@@ -129,8 +129,9 @@ class PushNotificationService
 
                     Log::warning('[PushNotification] FCM v1 send failed for token', [
                         'status' => $response->status(),
-                        'response' => $responseBody,
-                        'token' => substr($token, 0, 15).'...',
+                        'provider_status' => $responseBody['error']['status'] ?? null,
+                        'provider_error_code' => $responseBody['error']['details'][0]['errorCode'] ?? null,
+                        'masked_token' => $this->maskToken($token),
                     ]);
 
                     // Clean up unregistered or invalid tokens automatically
@@ -139,7 +140,9 @@ class PushNotificationService
 
                     if ($errorCode === 'UNREGISTERED' || $status === 'NOT_FOUND' || $response->status() === 404) {
                         DeviceToken::where('token', $token)->delete();
-                        Log::info("[PushNotification] Removed dead device token from database: {$token}");
+                        Log::info('[PushNotification] Removed an unregistered device token.', [
+                            'masked_token' => $this->maskToken($token),
+                        ]);
                     }
                 }
             } catch (\Throwable $e) {
@@ -180,7 +183,7 @@ class PushNotificationService
             if ($response->failed()) {
                 Log::warning('[PushNotification] FCM Legacy request failed', [
                     'status' => $response->status(),
-                    'response' => $response->body(),
+                    'provider_status' => $response->json('error') ?? null,
                 ]);
 
                 return false;
@@ -427,7 +430,7 @@ class PushNotificationService
     /**
      * New chat message notification.
      */
-    public function notifyNewMessage(ChatConversation $conversation, ChatMessage $message): void
+    public function notifyNewMessage(ChatConversation $conversation, ChatMessage $message): bool
     {
         // تخصيص نص الإشعار بناءً على نوع الرسالة (نص، تسجيل صوتي، أو مرفق)
         $bodyText = match ($message->type) {
@@ -449,15 +452,20 @@ class PushNotificationService
         }
 
         if (empty($tokens)) {
-            return;
+            return false;
         }
 
-        $this->send($tokens, $title, $body, [
+        return $this->send($tokens, $title, $body, [
             'type' => 'new_chat_message',
             'message_type' => (string) ($message->type ?? 'text'),
             'conversation_id' => (string) $conversation->id,
             'clinic_id' => (string) $conversation->clinic_id,
         ]);
+    }
+
+    private function maskToken(string $token): string
+    {
+        return strlen($token) > 10 ? substr($token, 0, 6).'...'.substr($token, -4) : '***';
     }
 
     /**

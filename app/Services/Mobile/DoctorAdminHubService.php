@@ -1666,7 +1666,9 @@ class DoctorAdminHubService
 </html>
 HTML;
 
-        \Illuminate\Support\Facades\Storage::disk('public')->put($relativeFilePath, $html);
+        if (! \Illuminate\Support\Facades\Storage::disk('local')->put($relativeFilePath, $html)) {
+            throw new \RuntimeException('Unable to store generated prescription document.');
+        }
 
         return [
             'file_path' => $relativeFilePath,
@@ -1735,7 +1737,7 @@ HTML;
                 $uploaded = app(\App\Services\FileService::class)->upload(
                     file: $uploadedFile,
                     directory: "prescriptions/{$clinicId}/{$patientId}",
-                    disk: 'public'
+                    disk: 'local'
                 );
                 $filePath = $uploaded['file_path'];
                 $fileName = $uploaded['file_name'];
@@ -1763,6 +1765,7 @@ HTML;
                 'clinic_id'         => $clinicId,
                 'patient_id'        => $patientId,
                 'doctor_id'         => $doctorId,
+                'source'            => 'doctor_issued',
                 'appointment_id'    => $videoCall->appointment_id,
                 'video_call_id'     => $videoCall->id,
                 'title'             => $data['title'],
@@ -1776,6 +1779,8 @@ HTML;
                 'refills_allowed'   => (int) ($data['refills_allowed'] ?? 0),
                 'refills_used'      => 0,
             ]);
+            app(\App\Services\Patient\MedicalDocumentAuditService::class)
+                ->record('prescription', $prescription, 'created');
 
             // Mark video call completed
             $videoCall->update([
@@ -5415,8 +5420,9 @@ HTML;
                     $folder = $msgType === 'voice' ? 'chat/voices' : 'chat/attachments';
                     $storedName = \Illuminate\Support\Str::random(40).'.'.$extension;
                     $attachmentPath = $folder.'/'.$storedName;
-                    \Illuminate\Support\Facades\Storage::disk('public')->put($attachmentPath, $decodedData);
-                    \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData);
+                    if (! \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData)) {
+                        return ['success' => false, 'message' => 'تعذر حفظ الملف المرفق.', 'error_code' => 500];
+                    }
 
                     $fileSize = $fileBytes >= 1048576
                         ? number_format($fileBytes / 1048576, 2).' MB'
@@ -6998,8 +7004,14 @@ HTML;
 HTML;
 
         try {
-            \Illuminate\Support\Facades\Storage::disk('public')->put($relativeFilePath, $html);
-        } catch (\Throwable $e) {}
+            $stored = \Illuminate\Support\Facades\Storage::disk('local')->put($relativeFilePath, $html);
+            if (! $stored) {
+                throw new \RuntimeException('تعذر حفظ ملف الروشتة.');
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Unable to store digital prescription file', ['exception' => $e->getMessage()]);
+            return ['success' => false, 'status_code' => 500, 'message' => 'تعذر حفظ ملف الروشتة.'];
+        }
 
         $structuredPayload = [
             'title' => $title,
@@ -7016,6 +7028,7 @@ HTML;
                 'clinic_id' => $clinicId,
                 'patient_id' => $patientId,
                 'doctor_id' => $doctorId,
+                'source' => 'doctor_issued',
                 'title' => $title,
                 'prescription_date' => $date,
                 'file_path' => $relativeFilePath,
@@ -7027,6 +7040,8 @@ HTML;
                 'refills_allowed' => $refillsAllowed,
                 'refills_used' => 0,
             ]);
+            app(\App\Services\Patient\MedicalDocumentAuditService::class)
+                ->record('prescription', $rx, 'created');
 
             // Notify patient in real time
             try {
@@ -7699,9 +7714,7 @@ HTML;
                 'gateway_name' => 'paymob',
             ]);
 
-            if (isset($input['gateway_active'])) {
-                $gateway->is_active = (bool) $input['gateway_active'];
-            }
+            $gateway->is_active = (bool) ($input['gateway_active'] ?? false);
 
             if (! empty($input['gateway_api_key'])) {
                 $gateway->api_key = $input['gateway_api_key'];

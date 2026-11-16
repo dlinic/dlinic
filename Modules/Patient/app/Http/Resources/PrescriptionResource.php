@@ -21,6 +21,7 @@ class PrescriptionResource extends JsonResource
             'clinic_id'           => $this->clinic_id,
             'patient_id'          => $this->patient_id,
             'doctor_id'           => $this->doctor_id,
+            'source'              => $this->source ?? 'legacy',
             'title'               => $this->title,
             'prescription_date'   => $this->prescription_date ? (is_string($this->prescription_date) ? $this->prescription_date : $this->prescription_date->format('Y-m-d')) : null,
             'notes'               => $this->notes,

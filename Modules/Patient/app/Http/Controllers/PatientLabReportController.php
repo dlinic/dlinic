@@ -7,6 +7,7 @@ namespace Modules\Patient\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Models\Patient;
+use App\Models\ClinicStaff;
 use App\Services\Patient\LabReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,9 @@ class PatientLabReportController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        if (! $this->canReadMedicalFiles($request)) {
+            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
+        }
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
@@ -57,6 +61,9 @@ class PatientLabReportController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
+        if (! $this->canReadMedicalFiles($request)) {
+            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
+        }
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
@@ -75,11 +82,30 @@ class PatientLabReportController extends Controller
      */
     public function download(Request $request, int $id): StreamedResponse
     {
+        abort_unless($this->canReadMedicalFiles($request), 403, 'ليس لديك صلاحية تحميل التقارير الطبية.');
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
 
         return $this->labReportService->downloadLabReport($id, $patient?->id, $clinicId);
+    }
+
+    private function canReadMedicalFiles(Request $request): bool
+    {
+        $user = $request->user();
+        if ($user instanceof Patient) {
+            return true;
+        }
+        if (! $user instanceof ClinicStaff || ! $user->is_active) {
+            return false;
+        }
+        if ($user->staff_type === 'doctor') {
+            return true;
+        }
+
+        return $user->hasPermission('view_patients')
+            || $user->hasPermission('manage_patients')
+            || $user->hasPermission('manage_prescriptions');
     }
 
     /**
@@ -89,6 +115,16 @@ class PatientLabReportController extends Controller
      */
     public function upload(UploadLabReportRequest $request): JsonResponse
     {
+        $actingUser = $request->user();
+        if ($actingUser instanceof \App\Models\ClinicStaff
+            && $actingUser->staff_type !== 'doctor'
+            && ! ($actingUser->role?->permissions()
+                ->whereIn('key', ['manage_patients', 'manage_prescriptions'])
+                ->where('is_active', true)
+                ->exists() ?? false)) {
+            return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية رفع تقرير طبي للمريض.'], 403);
+        }
+
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
@@ -99,10 +135,21 @@ class PatientLabReportController extends Controller
                 'message' => 'يجب تحديد معرف المريض.',
             ], 422);
         }
+        if (! Patient::where('clinic_id', $clinicId)->whereKey($patientId)->exists()) {
+            return response()->json(['success' => false, 'message' => 'المريض المحدد غير مسجل في هذه العيادة.'], 404);
+        }
+
+        $data = $request->validated();
+        $data['doctor_id'] = $actingUser instanceof \App\Models\ClinicStaff && $actingUser->staff_type === 'doctor'
+            ? $actingUser->id
+            : null;
+        $data['source'] = $actingUser instanceof \App\Models\ClinicStaff
+            ? ($actingUser->staff_type === 'doctor' ? 'doctor_issued' : 'staff_upload')
+            : 'patient_upload';
 
         $report = $this->labReportService->uploadLabReport(
             file: $request->file('file'),
-            data: $request->validated(),
+            data: $data,
             clinicId: $clinicId,
             patientId: $patientId
         );

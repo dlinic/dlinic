@@ -77,10 +77,11 @@ class PatientPrescriptionApiTest extends TestCase
     }
 
     /**
-     * 1. رفع روشتة طبية دون إرسال doctor_id -> يتم ربطها تلقائياً بطبيب العيادة الوحيد
+     * 1. Patient-uploaded prescriptions must remain unattributed to a doctor.
      */
-    public function test_patient_can_upload_prescription_and_auto_assigns_clinic_doctor(): void
+    public function test_patient_can_upload_prescription_without_falsely_assigning_a_doctor(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
@@ -103,24 +104,39 @@ class PatientPrescriptionApiTest extends TestCase
                     'title'             => 'روشتة علاج التهاب المفاصل',
                     'clinic_id'         => $this->clinic->id,
                     'patient_id'        => $this->patient->id,
-                    'doctor_id'         => $this->doctor->id, // تم التعيين تلقائياً لطبيب العيادة
+                    'doctor_id'         => null, // رفع المريض لا يوثق الروشتة على أنها صادرة عن طبيب
                     'prescription_date' => '2026-10-08',
                 ],
             ]);
 
+        $this->assertDatabaseHas('medical_document_audits', [
+            'document_type' => 'prescription',
+            'document_id' => $response->json('data.id'),
+            'patient_id' => $this->patient->id,
+            'action' => 'created',
+            'source' => 'patient_upload',
+            'actor_type' => Patient::class,
+            'actor_id' => $this->patient->id,
+        ]);
+        Storage::disk('local')->assertExists($response->json('data.file_path'));
+        Storage::disk('public')->assertMissing($response->json('data.file_path'));
+        $this->assertNotEmpty($response->json('data.file_url'));
+
         $this->assertDatabaseHas('prescriptions', [
             'clinic_id'  => $this->clinic->id,
             'patient_id' => $this->patient->id,
-            'doctor_id'  => $this->doctor->id,
+            'doctor_id'  => null,
+            'source'      => 'patient_upload',
             'title'      => 'روشتة علاج التهاب المفاصل',
         ]);
     }
 
     /**
-     * 2. رفع روشتة طبية مع تمرير doctor_id بشكل صريح
+     * 2. Ignore client-supplied doctor attribution on patient uploads.
      */
-    public function test_patient_can_upload_prescription_with_explicit_doctor_id(): void
+    public function test_patient_cannot_attribute_an_upload_to_a_doctor(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
@@ -139,10 +155,12 @@ class PatientPrescriptionApiTest extends TestCase
             ->assertJson([
                 'success' => true,
                 'data'    => [
-                    'doctor_id' => $this->doctor->id,
+                    'doctor_id' => null,
                     'file_type' => 'jpg',
                 ],
             ]);
+        Storage::disk('local')->assertExists($response->json('data.file_path'));
+        Storage::disk('public')->assertMissing($response->json('data.file_path'));
     }
 
     /**
@@ -340,13 +358,13 @@ class PatientPrescriptionApiTest extends TestCase
      */
     public function test_patient_can_delete_their_prescription(): void
     {
-        Storage::fake('public');
-        Storage::disk('public')->put('prescriptions/to_delete.pdf', 'DUMMY');
+        Storage::fake('local');
+        Storage::disk('local')->put('prescriptions/to_delete.pdf', 'DUMMY');
 
         $prescription = Prescription::create([
             'clinic_id'         => $this->clinic->id,
             'patient_id'        => $this->patient->id,
-            'doctor_id'         => $this->doctor->id,
+            'doctor_id'         => null,
             'title'             => 'روشتة مؤقتة للحذف',
             'file_path'         => 'prescriptions/to_delete.pdf',
         ]);
@@ -363,6 +381,16 @@ class PatientPrescriptionApiTest extends TestCase
             ]);
 
         $this->assertDatabaseMissing('prescriptions', ['id' => $prescription->id]);
-        Storage::disk('public')->assertMissing('prescriptions/to_delete.pdf');
+        $this->assertDatabaseHas('medical_document_audits', [
+            'document_type' => 'prescription',
+            'document_id' => $prescription->id,
+            'action' => 'delete_requested',
+        ]);
+        $this->assertDatabaseHas('medical_document_audits', [
+            'document_type' => 'prescription',
+            'document_id' => $prescription->id,
+            'action' => 'deleted',
+        ]);
+        Storage::disk('local')->assertMissing('prescriptions/to_delete.pdf');
     }
 }

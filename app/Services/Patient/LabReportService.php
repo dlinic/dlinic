@@ -89,6 +89,7 @@ class LabReportService
             'clinic_id'   => $clinicId,
             'patient_id'  => $patientId,
             'doctor_id'   => $data['doctor_id'] ?? null,
+            'source'      => $data['source'] ?? 'patient_upload',
             'title'       => $data['title'],
             'lab_name'    => $data['lab_name'] ?? null,
             'report_date' => $data['report_date'] ?? now()->toDateString(),
@@ -99,6 +100,8 @@ class LabReportService
             'file_type'   => $uploaded['file_type'],
             'file_size'   => $uploaded['file_size'],
         ]);
+
+        app(MedicalDocumentAuditService::class)->record('lab_report', $report, 'created');
 
         return $report->load(['doctor:id,name,title', 'clinic:id,name']);
     }
@@ -134,8 +137,14 @@ class LabReportService
     {
         $report = $this->getLabReportDetails($id, $patientId, $clinicId);
 
-        $this->fileService->delete($report->file_path, 'public');
+        app(MedicalDocumentAuditService::class)->record('lab_report', $report, 'delete_requested');
+        $this->fileService->delete($report->file_path, 'local');
 
-        return (bool) $report->delete();
+        $deleted = (bool) $report->delete();
+        if ($deleted) {
+            app(MedicalDocumentAuditService::class)->record('lab_report', $report, 'deleted');
+        }
+
+        return $deleted;
     }
 }

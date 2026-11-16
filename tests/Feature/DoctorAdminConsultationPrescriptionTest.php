@@ -34,6 +34,7 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
+        Storage::fake('local');
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال وحديثي الولادة',
@@ -197,6 +198,7 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'patient_id' => $this->patient->id,
             'doctor_id' => $this->doctor->id,
+            'source' => 'doctor_issued',
             'video_call_id' => $this->videoCall->id,
             'title' => 'استشارة فيديو - التهاب اللوزتين الحاد',
             'is_refillable' => true,
@@ -206,13 +208,21 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
 
         $prescription = Prescription::where('video_call_id', $this->videoCall->id)->first();
         $this->assertNotNull($prescription);
+        $this->assertDatabaseHas('medical_document_audits', [
+            'document_type' => 'prescription',
+            'document_id' => $prescription->id,
+            'action' => 'created',
+            'source' => 'doctor_issued',
+            'actor_type' => ClinicStaff::class,
+            'actor_id' => $this->doctor->id,
+        ]);
         $this->assertNotEmpty($prescription->file_path);
 
         // Verify generated digital document exists in storage
-        Storage::disk('public')->assertExists($prescription->file_path);
+        Storage::disk('local')->assertExists($prescription->file_path);
 
         // Verify content of generated HTML contains clinic, doctor, and patient details
-        $htmlContent = Storage::disk('public')->get($prescription->file_path);
+        $htmlContent = Storage::disk('local')->get($prescription->file_path);
         $this->assertStringContainsString('عيادة النور التخصصية', $htmlContent);
         $this->assertStringContainsString('د. خالد عبد الرحمن', $htmlContent);
         $this->assertStringContainsString('يوسف محمد', $htmlContent);
@@ -260,7 +270,7 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
         $prescription = Prescription::where('video_call_id', $this->videoCall->id)->first();
         $this->assertNotNull($prescription);
         $this->assertEquals('pdf', $prescription->file_type);
-        Storage::disk('public')->assertExists($prescription->file_path);
+        Storage::disk('local')->assertExists($prescription->file_path);
     }
 
     public function test_authorized_clinic_staff_with_permission_can_issue_prescription(): void

@@ -43,13 +43,8 @@ class LoginController extends Controller
         }
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
-
-            if ($user) {
-                $user->suspended = true;
-                $user->save();
-            }
-
-            toastr()->error('تم إيقاف الحساب مؤقتًا بعد محاولات دخول فاشلة.');
+            $seconds = RateLimiter::availableIn($key);
+            toastr()->error("محاولات دخول كثيرة. حاول مرة أخرى بعد {$seconds} ثانية.");
             return redirect()->back();
         }
 

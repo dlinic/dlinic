@@ -85,19 +85,14 @@ class PrescriptionService
         int $patientId,
         ?int $doctorId = null
     ): Prescription {
-        // 1. تحديد طبيب العيادة تلقائياً إذا لم يُمرر (كل عيادة لها طبيب واحد)
-        $resolvedDoctorId = $doctorId ?? ($data['doctor_id'] ?? null);
-        if (!$resolvedDoctorId && $clinicId > 0) {
-            $resolvedDoctorId = ClinicStaff::where('clinic_id', $clinicId)
-                ->where('staff_type', 'doctor')
-                ->value('id');
-        }
+        // Patient-uploaded files must not be attributed to a doctor implicitly.
+        $resolvedDoctorId = $doctorId;
 
         // 2. رفع الملف عبر خدمة الملفات العامة
         $uploaded = $this->fileService->upload(
             file: $file,
             directory: "prescriptions/{$clinicId}/{$patientId}",
-            disk: 'public'
+            disk: 'local'
         );
 
         // 3. تخزين بيانات الروشتة في قاعدة البيانات
@@ -105,6 +100,7 @@ class PrescriptionService
             'clinic_id'         => $clinicId,
             'patient_id'        => $patientId,
             'doctor_id'         => $resolvedDoctorId,
+            'source'            => $data['source'] ?? 'patient_upload',
             'title'             => $data['title'],
             'prescription_date' => $data['prescription_date'] ?? $data['date'] ?? now()->toDateString(),
             'notes'             => $data['notes'] ?? null,
@@ -113,6 +109,8 @@ class PrescriptionService
             'file_type'         => $uploaded['file_type'],
             'file_size'         => $uploaded['file_size'],
         ]);
+
+        app(MedicalDocumentAuditService::class)->record('prescription', $prescription, 'created');
 
         return $prescription->load(['doctor:id,name,title', 'clinic:id,name']);
     }
@@ -132,7 +130,7 @@ class PrescriptionService
         return $this->fileService->download(
             filePath: $prescription->file_path,
             downloadName: $prescription->file_name ?: ($prescription->title . '.' . ($prescription->file_type ?: 'pdf')),
-            disk: 'public'
+            disk: 'local'
         );
     }
 
@@ -148,8 +146,14 @@ class PrescriptionService
     {
         $prescription = $this->getPrescriptionDetails($id, $patientId, $clinicId);
 
-        $this->fileService->delete($prescription->file_path, 'public');
+        app(MedicalDocumentAuditService::class)->record('prescription', $prescription, 'delete_requested');
+        $this->fileService->delete($prescription->file_path, 'local');
 
-        return (bool) $prescription->delete();
+        $deleted = (bool) $prescription->delete();
+        if ($deleted) {
+            app(MedicalDocumentAuditService::class)->record('prescription', $prescription, 'deleted');
+        }
+
+        return $deleted;
     }
 }

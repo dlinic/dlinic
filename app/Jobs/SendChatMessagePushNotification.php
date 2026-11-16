@@ -20,7 +20,9 @@ class SendChatMessagePushNotification implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public int $tries = 1;
+    public int $tries = 3;
+
+    public array $backoff = [10, 30];
 
     public int $timeout = 60;
 
@@ -50,7 +52,9 @@ class SendChatMessagePushNotification implements ShouldQueue
                 return;
             }
 
-            $push->notifyNewMessage($conversation, $message);
+            if (! $push->notifyNewMessage($conversation, $message)) {
+                throw new \RuntimeException('Chat push notification was not accepted by the delivery service.');
+            }
         } finally {
             if ($previousTenant) {
                 $tenantManager->setTenant($previousTenant);
@@ -58,5 +62,15 @@ class SendChatMessagePushNotification implements ShouldQueue
                 $tenantManager->enableCentralBypass();
             }
         }
+    }
+
+    public function failed(\Throwable $exception): void
+    {
+        \Illuminate\Support\Facades\Log::error('Chat push notification exhausted its retry attempts.', [
+            'clinic_id' => $this->clinicId,
+            'conversation_id' => $this->conversationId,
+            'message_id' => $this->messageId,
+            'exception' => $exception->getMessage(),
+        ]);
     }
 }

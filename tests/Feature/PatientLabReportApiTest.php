@@ -81,6 +81,7 @@ class PatientLabReportApiTest extends TestCase
      */
     public function test_patient_can_upload_lab_report(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
@@ -104,7 +105,9 @@ class PatientLabReportApiTest extends TestCase
             ])
             ->assertJsonPath('data.title', 'تحليل صورة دم كاملة (CBC)')
             ->assertJsonPath('data.patient_id', $this->patient->id)
-            ->assertJsonPath('data.doctor_id', $this->doctor->id);
+            ->assertJsonPath('data.doctor_id', null)
+            ->assertJsonPath('data.source', 'patient_upload')
+            ->assertJsonPath('data.file_url', fn ($url) => is_string($url) && $url !== '');
 
         $reportId = $response->json('data.id');
         $storedPath = $response->json('data.file_path');
@@ -116,7 +119,8 @@ class PatientLabReportApiTest extends TestCase
             'title'      => 'تحليل صورة دم كاملة (CBC)',
         ]);
 
-        Storage::disk('public')->assertExists($storedPath);
+        Storage::disk('local')->assertExists($storedPath);
+        Storage::disk('public')->assertMissing($storedPath);
     }
 
     /**
@@ -289,6 +293,7 @@ class PatientLabReportApiTest extends TestCase
     public function test_patient_can_download_lab_report_file(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
 
         $filePath = 'lab_reports/test_download.pdf';
         Storage::disk('public')->put($filePath, 'PDF CONTENT DUMMY');

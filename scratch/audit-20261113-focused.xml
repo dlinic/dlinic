@@ -1,0 +1,649 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CLI Arguments" tests="110" assertions="303" errors="13" failures="5" skipped="0" time="126.794408">
+    <testsuite name="Tests\Feature\Admin\AppVersionManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" tests="9" assertions="22" errors="0" failures="0" skipped="0" time="6.388154">
+      <testcase name="test_guest_cannot_access_app_versions" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="28" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="2" time="2.052868"/>
+      <testcase name="test_admin_can_view_app_versions_index" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="34" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="4" time="0.586998"/>
+      <testcase name="test_admin_can_create_app_version_rule" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="53" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="3" time="0.656609"/>
+      <testcase name="test_admin_can_toggle_force_update" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="82" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="3" time="0.639914"/>
+      <testcase name="test_admin_can_toggle_active_status" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="105" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="1" time="0.498534"/>
+      <testcase name="test_admin_can_delete_app_version_rule" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="121" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="3" time="0.503627"/>
+      <testcase name="test_client_api_detects_force_update_when_version_is_below_min" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="137" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="2" time="0.486195"/>
+      <testcase name="test_client_api_detects_optional_update_when_between_min_and_latest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="165" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="2" time="0.462040"/>
+      <testcase name="test_client_api_returns_up_to_date_when_client_version_is_latest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\AppVersionManagementTest.php" line="189" class="Tests\Feature\Admin\AppVersionManagementTest" classname="Tests.Feature.Admin.AppVersionManagementTest" assertions="2" time="0.501370"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\BillingManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" tests="8" assertions="17" errors="0" failures="0" skipped="0" time="4.732889">
+      <testcase name="test_admin_can_view_subscriptions_index_page" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="61" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="1" time="0.610753"/>
+      <testcase name="test_admin_can_fetch_clinic_package_details" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="72" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="1" time="0.544777"/>
+      <testcase name="test_admin_can_store_subscription_invoice" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="85" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="3" time="0.596788"/>
+      <testcase name="test_validation_fails_when_both_discounts_provided" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="116" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="2" time="0.737334"/>
+      <testcase name="test_validation_fails_if_subscription_exceeds_clinic_contract" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="137" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="2" time="0.535824"/>
+      <testcase name="test_validation_fails_if_subscription_overlaps_previous" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="156" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="2" time="0.504014"/>
+      <testcase name="test_admin_can_update_subscription" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="190" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="3" time="0.554131"/>
+      <testcase name="test_admin_can_renew_subscription" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BillingManagementTest.php" line="234" class="Tests\Feature\Admin\BillingManagementTest" classname="Tests.Feature.Admin.BillingManagementTest" assertions="3" time="0.649267"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\BranchManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BranchManagementTest.php" tests="5" assertions="10" errors="0" failures="0" skipped="0" time="3.074814">
+      <testcase name="test_admin_can_view_branches_index_page" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BranchManagementTest.php" line="49" class="Tests\Feature\Admin\BranchManagementTest" classname="Tests.Feature.Admin.BranchManagementTest" assertions="1" time="0.823514"/>
+      <testcase name="test_admin_can_create_branch_with_valid_fields" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BranchManagementTest.php" line="64" class="Tests\Feature\Admin\BranchManagementTest" classname="Tests.Feature.Admin.BranchManagementTest" assertions="3" time="0.524172"/>
+      <testcase name="test_validation_fails_when_only_latitude_provided" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BranchManagementTest.php" line="91" class="Tests\Feature\Admin\BranchManagementTest" classname="Tests.Feature.Admin.BranchManagementTest" assertions="2" time="0.670102"/>
+      <testcase name="test_validation_fails_when_only_longitude_provided" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BranchManagementTest.php" line="110" class="Tests\Feature\Admin\BranchManagementTest" classname="Tests.Feature.Admin.BranchManagementTest" assertions="2" time="0.485524"/>
+      <testcase name="test_admin_can_toggle_branch_status" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\BranchManagementTest.php" line="129" class="Tests\Feature\Admin\BranchManagementTest" classname="Tests.Feature.Admin.BranchManagementTest" assertions="2" time="0.571503"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\ClinicFeatureManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicFeatureManagementTest.php" tests="5" assertions="11" errors="0" failures="0" skipped="0" time="4.053824">
+      <testcase name="test_admin_can_view_features_flags_index" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicFeatureManagementTest.php" line="75" class="Tests\Feature\Admin\ClinicFeatureManagementTest" classname="Tests.Feature.Admin.ClinicFeatureManagementTest" assertions="1" time="1.314970"/>
+      <testcase name="test_admin_can_enable_active_feature_for_clinic" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicFeatureManagementTest.php" line="86" class="Tests\Feature\Admin\ClinicFeatureManagementTest" classname="Tests.Feature.Admin.ClinicFeatureManagementTest" assertions="2" time="0.821744"/>
+      <testcase name="test_admin_cannot_enable_system_disabled_feature" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicFeatureManagementTest.php" line="111" class="Tests\Feature\Admin\ClinicFeatureManagementTest" classname="Tests.Feature.Admin.ClinicFeatureManagementTest" assertions="3" time="0.898924"/>
+      <testcase name="test_admin_cannot_disable_feature_without_notes" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicFeatureManagementTest.php" line="133" class="Tests\Feature\Admin\ClinicFeatureManagementTest" classname="Tests.Feature.Admin.ClinicFeatureManagementTest" assertions="3" time="0.533868"/>
+      <testcase name="test_admin_can_disable_feature_with_notes" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicFeatureManagementTest.php" line="166" class="Tests\Feature\Admin\ClinicFeatureManagementTest" classname="Tests.Feature.Admin.ClinicFeatureManagementTest" assertions="2" time="0.484318"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\ClinicManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicManagementTest.php" tests="6" assertions="20" errors="0" failures="0" skipped="0" time="5.150813">
+      <testcase name="test_admin_can_view_clinics_index_page" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicManagementTest.php" line="46" class="Tests\Feature\Admin\ClinicManagementTest" classname="Tests.Feature.Admin.ClinicManagementTest" assertions="1" time="1.127687"/>
+      <testcase name="test_admin_can_create_clinic_with_white_label_app_type" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicManagementTest.php" line="61" class="Tests\Feature\Admin\ClinicManagementTest" classname="Tests.Feature.Admin.ClinicManagementTest" assertions="3" time="1.194124"/>
+      <testcase name="test_admin_can_create_clinic_with_workspace_app_type" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicManagementTest.php" line="93" class="Tests\Feature\Admin\ClinicManagementTest" classname="Tests.Feature.Admin.ClinicManagementTest" assertions="6" time="0.658969"/>
+      <testcase name="test_app_type_is_not_changeable_via_update_request" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicManagementTest.php" line="126" class="Tests\Feature\Admin\ClinicManagementTest" classname="Tests.Feature.Admin.ClinicManagementTest" assertions="4" time="0.668522"/>
+      <testcase name="test_admin_can_manually_change_app_type_with_conscious_confirmation" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicManagementTest.php" line="168" class="Tests\Feature\Admin\ClinicManagementTest" classname="Tests.Feature.Admin.ClinicManagementTest" assertions="3" time="0.718545"/>
+      <testcase name="test_admin_cannot_change_app_type_without_conscious_confirmation" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ClinicManagementTest.php" line="206" class="Tests\Feature\Admin\ClinicManagementTest" classname="Tests.Feature.Admin.ClinicManagementTest" assertions="3" time="0.782967"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\ContentModerationTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php" tests="6" assertions="17" errors="1" failures="1" skipped="0" time="22.225857">
+      <testcase name="test_guest_cannot_access_content_moderation" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php" line="51" class="Tests\Feature\Admin\ContentModerationTest" classname="Tests.Feature.Admin.ContentModerationTest" assertions="2" time="0.778215"/>
+      <testcase name="test_admin_can_view_content_moderation_queue_tabs" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php" line="57" class="Tests\Feature\Admin\ContentModerationTest" classname="Tests.Feature.Admin.ContentModerationTest" assertions="6" time="1.412881"/>
+      <testcase name="test_admin_can_ban_and_unban_medical_video" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php" line="69" class="Tests\Feature\Admin\ContentModerationTest" classname="Tests.Feature.Admin.ContentModerationTest" assertions="7" time="0.829557"/>
+      <testcase name="test_admin_can_ban_and_approve_story" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php" line="108" class="Tests\Feature\Admin\ContentModerationTest" classname="Tests.Feature.Admin.ContentModerationTest" assertions="0" time="0.972104">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\Admin\ContentModerationTest::test_admin_can_ban_and_approve_story&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table stories has no column named moderation_status (Connection: sqlite, Database: :memory:, SQL: insert into "stories" ("clinic_id", "title", "video_path", "duration_seconds", "uploaded_at", "expires_at", "moderation_status", "updated_at", "created_at") values (1, ستوري يومي, stories/story.mp4, 30, 2026-11-13 17:41:01, 2026-11-14 17:41:01, approved, 2026-11-13 17:41:01, 2026-11-13 17:41:01))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php:110</error>
+      </testcase>
+      <testcase name="test_admin_can_moderate_qa_question_and_answer" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php" line="143" class="Tests\Feature\Admin\ContentModerationTest" classname="Tests.Feature.Admin.ContentModerationTest" assertions="1" time="16.655968">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\Admin\ContentModerationTest::test_admin_can_moderate_qa_question_and_answer&#13;
+Expected response status code [302] but received 500.
+Failed asserting that 500 is identical to 302.&#13;
+&#13;
+The following exception occurred during the last request:
+
+PDOException: SQLSTATE[HY000]: General error: 1 no such column: moderation_reason in D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:605
+Stack trace:
+#0 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(605): PDO-&gt;prepare('update "qa_ques...')
+#1 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(827): Illuminate\Database\Connection-&gt;Illuminate\Database\{closure}('update "qa_ques...', Array)
+#2 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection-&gt;runQueryCallback('update "qa_ques...', Array, Object(Closure))
+#3 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(597): Illuminate\Database\Connection-&gt;run('update "qa_ques...', Array, Object(Closure))
+#4 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(549): Illuminate\Database\Connection-&gt;affectingStatement('update "qa_ques...', Array)
+#5 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4234): Illuminate\Database\Connection-&gt;update('update "qa_ques...', Array)
+#6 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(1266): Illuminate\Database\Query\Builder-&gt;update(Object(Illuminate\Support\Collection))
+#7 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(1316): Illuminate\Database\Eloquent\Builder-&gt;update(Array)
+#8 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(1233): Illuminate\Database\Eloquent\Model-&gt;performUpdate(Object(Illuminate\Database\Eloquent\Builder))
+#9 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(1090): Illuminate\Database\Eloquent\Model-&gt;save(Array)
+#10 D:\xampp\htdocs\my_clinic\app\Http\Controllers\Admin\ContentModerationController.php(107): Illuminate\Database\Eloquent\Model-&gt;update(Array)
+#11 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(46): App\Http\Controllers\Admin\ContentModerationController-&gt;updateStatus(Object(Illuminate\Http\Request), 'qa', 1)
+#12 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Route.php(265): Illuminate\Routing\ControllerDispatcher-&gt;dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\Admin\ContentModerationController), 'updateStatus')
+#13 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Route.php(211): Illuminate\Routing\Route-&gt;runController()
+#14 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(822): Illuminate\Routing\Route-&gt;run()
+#15 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Routing\Router-&gt;Illuminate\Routing\{closure}(Object(Illuminate\Http\Request))
+#16 D:\xampp\htdocs\my_clinic\vendor\mcamara\laravel-localization\src\Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath.php(22): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#17 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#18 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(202): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#19 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): class@anonymous-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#20 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(202): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#21 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): class@anonymous-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#22 D:\xampp\htdocs\my_clinic\vendor\php-flasher\flasher-laravel\Middleware\FlasherMiddleware.php(49): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#23 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Flasher\Laravel\Middleware\FlasherMiddleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#24 D:\xampp\htdocs\my_clinic\vendor\php-flasher\flasher-laravel\Middleware\SessionMiddleware.php(49): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#25 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Flasher\Laravel\Middleware\SessionMiddleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#26 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Middleware\SubstituteBindings.php(50): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#27 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#28 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Auth\Middleware\Authenticate.php(63): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#29 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Auth\Middleware\Authenticate-&gt;handle(Object(Illuminate\Http\Request), Object(Closure), 'web')
+#30 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken.php(87): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#31 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\VerifyCsrfToken-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\View\Middleware\ShareErrorsFromSession.php(48): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#33 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\View\Middleware\ShareErrorsFromSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Session\Middleware\StartSession.php(120): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#35 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Session\Middleware\StartSession.php(63): Illuminate\Session\Middleware\StartSession-&gt;handleStatefulRequest(Object(Illuminate\Http\Request), Object(Illuminate\Session\Store), Object(Closure))
+#36 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Session\Middleware\StartSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#37 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse.php(36): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#38 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#39 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Cookie\Middleware\EncryptCookies.php(74): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#40 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Cookie\Middleware\EncryptCookies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#41 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#42 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(821): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#43 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(800): Illuminate\Routing\Router-&gt;runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#44 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(764): Illuminate\Routing\Router-&gt;runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#45 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(753): Illuminate\Routing\Router-&gt;dispatchToRoute(Object(Illuminate\Http\Request))
+#46 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(200): Illuminate\Routing\Router-&gt;dispatch(Object(Illuminate\Http\Request))
+#47 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Foundation\Http\Kernel-&gt;Illuminate\Foundation\Http\{closure}(Object(Illuminate\Http\Request))
+#48 D:\xampp\htdocs\my_clinic\vendor\nativephp\mobile\src\Http\Middleware\RenderEdgeComponents.php(14): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#49 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Native\Mobile\Http\Middleware\RenderEdgeComponents-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#50 D:\xampp\htdocs\my_clinic\app\Http\Middleware\EnforceMobilePlatformPolicies.php(17): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#51 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\EnforceMobilePlatformPolicies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#52 D:\xampp\htdocs\my_clinic\app\Http\Middleware\IdentifyTenant.php(85): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#53 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\IdentifyTenant-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#54 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#55 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#56 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#58 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#60 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#61 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#62 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#63 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#64 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#65 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#66 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#67 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#68 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#69 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#70 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#71 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#72 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#73 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#74 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#75 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#76 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(397): Illuminate\Foundation\Testing\TestCase-&gt;call('POST', '/admin/moderati...', Array, Array, Array, Array)
+#77 D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php(155): Illuminate\Foundation\Testing\TestCase-&gt;post('/admin/moderati...', Array)
+#78 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(1657): Tests\Feature\Admin\ContentModerationTest-&gt;test_admin_can_moderate_qa_question_and_answer()
+#79 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(515): PHPUnit\Framework\TestCase-&gt;runTest()
+#80 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase-&gt;runBare()
+#81 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\Admin\ContentModerationTest))
+#82 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase-&gt;run()
+#83 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite-&gt;run()
+#84 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#85 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\NullResultCache), Object(PHPUnit\Framework\TestSuite))
+#86 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#87 {main}
+
+Next Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 no such column: moderation_reason (Connection: sqlite, Database: :memory:, SQL: update "qa_questions" set "status" = rejected, "is_published" = 0, "moderation_reason" = إجابة غير دقيقة وتشكل خطراً على المريض, "updated_at" = 2026-11-13 17:41:02 where "id" = 1) in D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+Stack trace:
+#0 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(794): Illuminate\Database\Connection-&gt;runQueryCallback('update "qa_ques...', Array, Object(Closure))
+#1 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(597): Illuminate\Database\Connection-&gt;run('update "qa_ques...', Array, Object(Closure))
+#2 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php(549): Illuminate\Database\Connection-&gt;affectingStatement('update "qa_ques...', Array)
+#3 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php(4234): Illuminate\Database\Connection-&gt;update('update "qa_ques...', Array)
+#4 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php(1266): Illuminate\Database\Query\Builder-&gt;update(Object(Illuminate\Support\Collection))
+#5 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(1316): Illuminate\Database\Eloquent\Builder-&gt;update(Array)
+#6 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(1233): Illuminate\Database\Eloquent\Model-&gt;performUpdate(Object(Illuminate\Database\Eloquent\Builder))
+#7 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php(1090): Illuminate\Database\Eloquent\Model-&gt;save(Array)
+#8 D:\xampp\htdocs\my_clinic\app\Http\Controllers\Admin\ContentModerationController.php(107): Illuminate\Database\Eloquent\Model-&gt;update(Array)
+#9 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\ControllerDispatcher.php(46): App\Http\Controllers\Admin\ContentModerationController-&gt;updateStatus(Object(Illuminate\Http\Request), 'qa', 1)
+#10 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Route.php(265): Illuminate\Routing\ControllerDispatcher-&gt;dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\Admin\ContentModerationController), 'updateStatus')
+#11 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Route.php(211): Illuminate\Routing\Route-&gt;runController()
+#12 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(822): Illuminate\Routing\Route-&gt;run()
+#13 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Routing\Router-&gt;Illuminate\Routing\{closure}(Object(Illuminate\Http\Request))
+#14 D:\xampp\htdocs\my_clinic\vendor\mcamara\laravel-localization\src\Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath.php(22): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#15 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#16 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(202): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#17 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): class@anonymous-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#18 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(202): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#19 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): class@anonymous-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#20 D:\xampp\htdocs\my_clinic\vendor\php-flasher\flasher-laravel\Middleware\FlasherMiddleware.php(49): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#21 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Flasher\Laravel\Middleware\FlasherMiddleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#22 D:\xampp\htdocs\my_clinic\vendor\php-flasher\flasher-laravel\Middleware\SessionMiddleware.php(49): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#23 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Flasher\Laravel\Middleware\SessionMiddleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#24 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Middleware\SubstituteBindings.php(50): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#25 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#26 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Auth\Middleware\Authenticate.php(63): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#27 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Auth\Middleware\Authenticate-&gt;handle(Object(Illuminate\Http\Request), Object(Closure), 'web')
+#28 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken.php(87): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#29 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\VerifyCsrfToken-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\View\Middleware\ShareErrorsFromSession.php(48): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#31 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\View\Middleware\ShareErrorsFromSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Session\Middleware\StartSession.php(120): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#33 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Session\Middleware\StartSession.php(63): Illuminate\Session\Middleware\StartSession-&gt;handleStatefulRequest(Object(Illuminate\Http\Request), Object(Illuminate\Session\Store), Object(Closure))
+#34 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Session\Middleware\StartSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#35 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse.php(36): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#36 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#37 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Cookie\Middleware\EncryptCookies.php(74): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#38 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Cookie\Middleware\EncryptCookies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#39 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#40 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(821): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#41 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(800): Illuminate\Routing\Router-&gt;runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#42 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(764): Illuminate\Routing\Router-&gt;runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#43 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Routing\Router.php(753): Illuminate\Routing\Router-&gt;dispatchToRoute(Object(Illuminate\Http\Request))
+#44 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(200): Illuminate\Routing\Router-&gt;dispatch(Object(Illuminate\Http\Request))
+#45 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(180): Illuminate\Foundation\Http\Kernel-&gt;Illuminate\Foundation\Http\{closure}(Object(Illuminate\Http\Request))
+#46 D:\xampp\htdocs\my_clinic\vendor\nativephp\mobile\src\Http\Middleware\RenderEdgeComponents.php(14): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#47 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Native\Mobile\Http\Middleware\RenderEdgeComponents-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#48 D:\xampp\htdocs\my_clinic\app\Http\Middleware\EnforceMobilePlatformPolicies.php(17): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#49 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\EnforceMobilePlatformPolicies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#50 D:\xampp\htdocs\my_clinic\app\Http\Middleware\IdentifyTenant.php(85): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#51 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): App\Http\Middleware\IdentifyTenant-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#52 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#53 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#54 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TransformsRequest.php(21): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#56 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#58 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#59 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#60 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance.php(109): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#61 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#62 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#63 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#64 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#65 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#66 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#67 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#68 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Http\Middleware\ValidatePathEncoding.php(26): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#69 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#70 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Pipeline\Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;Illuminate\Pipeline\{closure}(Object(Illuminate\Http\Request))
+#71 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#72 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Http\Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#73 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(607): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#74 D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\MakesHttpRequests.php(397): Illuminate\Foundation\Testing\TestCase-&gt;call('POST', '/admin/moderati...', Array, Array, Array, Array)
+#75 D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php(155): Illuminate\Foundation\Testing\TestCase-&gt;post('/admin/moderati...', Array)
+#76 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(1657): Tests\Feature\Admin\ContentModerationTest-&gt;test_admin_can_moderate_qa_question_and_answer()
+#77 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(515): PHPUnit\Framework\TestCase-&gt;runTest()
+#78 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestRunner\TestRunner.php(87): PHPUnit\Framework\TestCase-&gt;runBare()
+#79 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\Admin\ContentModerationTest))
+#80 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestCase-&gt;run()
+#81 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\Framework\TestSuite.php(369): PHPUnit\Framework\TestSuite-&gt;run()
+#82 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#83 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\src\TextUI\Application.php(211): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\NullResultCache), Object(PHPUnit\Framework\TestSuite))
+#84 D:\xampp\htdocs\my_clinic\vendor\phpunit\phpunit\phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#85 {main}
+
+----------------------------------------------------------------------------------
+
+SQLSTATE[HY000]: General error: 1 no such column: moderation_reason (Connection: sqlite, Database: :memory:, SQL: update "qa_questions" set "status" = rejected, "is_published" = 0, "moderation_reason" = إجابة غير دقيقة وتشكل خطراً على المريض, "updated_at" = 2026-11-13 17:41:02 where "id" = 1)
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php:160</failure>
+      </testcase>
+      <testcase name="test_admin_can_delete_inappropriate_content" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\ContentModerationTest.php" line="175" class="Tests\Feature\Admin\ContentModerationTest" classname="Tests.Feature.Admin.ContentModerationTest" assertions="1" time="1.577133"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\DashboardMobileIntegrationTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" tests="7" assertions="25" errors="0" failures="1" skipped="0" time="10.350917">
+      <testcase name="test_reviews_and_disputes_routes_are_deleted" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" line="67" class="Tests\Feature\Admin\DashboardMobileIntegrationTest" classname="Tests.Feature.Admin.DashboardMobileIntegrationTest" assertions="4" time="3.779259">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\Admin\DashboardMobileIntegrationTest::test_reviews_and_disputes_routes_are_deleted&#13;
+Expected response status code [404] but received 200.
+Failed asserting that 200 is identical to 404.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php:72</failure>
+      </testcase>
+      <testcase name="test_app_version_check_endpoint" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" line="79" class="Tests\Feature\Admin\DashboardMobileIntegrationTest" classname="Tests.Feature.Admin.DashboardMobileIntegrationTest" assertions="7" time="1.315619"/>
+      <testcase name="test_mobile_device_token_storage" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" line="98" class="Tests\Feature\Admin\DashboardMobileIntegrationTest" classname="Tests.Feature.Admin.DashboardMobileIntegrationTest" assertions="3" time="1.141350"/>
+      <testcase name="test_suspended_clinic_is_intercepted_by_middleware" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" line="121" class="Tests\Feature\Admin\DashboardMobileIntegrationTest" classname="Tests.Feature.Admin.DashboardMobileIntegrationTest" assertions="3" time="1.398627"/>
+      <testcase name="test_disabled_feature_is_detected" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" line="142" class="Tests\Feature\Admin\DashboardMobileIntegrationTest" classname="Tests.Feature.Admin.DashboardMobileIntegrationTest" assertions="2" time="0.801118"/>
+      <testcase name="test_admin_can_access_clinic_payment_gateways_overview" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" line="152" class="Tests\Feature\Admin\DashboardMobileIntegrationTest" classname="Tests.Feature.Admin.DashboardMobileIntegrationTest" assertions="4" time="1.159309"/>
+      <testcase name="test_payment_methods_selector_live_check" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardMobileIntegrationTest.php" line="166" class="Tests\Feature\Admin\DashboardMobileIntegrationTest" classname="Tests.Feature.Admin.DashboardMobileIntegrationTest" assertions="2" time="0.755635"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\DashboardTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardTest.php" tests="1" assertions="2" errors="0" failures="0" skipped="0" time="1.598877">
+      <testcase name="test_admin_can_access_dashboard_and_see_stats" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\DashboardTest.php" line="71" class="Tests\Feature\Admin\DashboardTest" classname="Tests.Feature.Admin.DashboardTest" assertions="2" time="1.598877"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\PermissionManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PermissionManagementTest.php" tests="2" assertions="5" errors="0" failures="0" skipped="0" time="2.071063">
+      <testcase name="test_admin_can_view_permissions_index_page" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PermissionManagementTest.php" line="45" class="Tests\Feature\Admin\PermissionManagementTest" classname="Tests.Feature.Admin.PermissionManagementTest" assertions="3" time="1.071831"/>
+      <testcase name="test_admin_can_view_permission_show_page" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PermissionManagementTest.php" line="74" class="Tests\Feature\Admin\PermissionManagementTest" classname="Tests.Feature.Admin.PermissionManagementTest" assertions="2" time="0.999232"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\PlatformBroadcastManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" tests="7" assertions="20" errors="0" failures="0" skipped="0" time="6.751639">
+      <testcase name="test_guest_cannot_access_platform_broadcasts" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" line="64" class="Tests\Feature\Admin\PlatformBroadcastManagementTest" classname="Tests.Feature.Admin.PlatformBroadcastManagementTest" assertions="2" time="0.974275"/>
+      <testcase name="test_admin_can_view_platform_broadcasts_index_and_stats" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" line="70" class="Tests\Feature\Admin\PlatformBroadcastManagementTest" classname="Tests.Feature.Admin.PlatformBroadcastManagementTest" assertions="3" time="0.949454"/>
+      <testcase name="test_admin_can_view_create_broadcast_page" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" line="79" class="Tests\Feature\Admin\PlatformBroadcastManagementTest" classname="Tests.Feature.Admin.PlatformBroadcastManagementTest" assertions="3" time="1.046101"/>
+      <testcase name="test_admin_can_send_broadcast_to_all_users" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" line="88" class="Tests\Feature\Admin\PlatformBroadcastManagementTest" classname="Tests.Feature.Admin.PlatformBroadcastManagementTest" assertions="3" time="0.918315"/>
+      <testcase name="test_admin_can_send_broadcast_targeted_to_clinic" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" line="122" class="Tests\Feature\Admin\PlatformBroadcastManagementTest" classname="Tests.Feature.Admin.PlatformBroadcastManagementTest" assertions="3" time="0.844066"/>
+      <testcase name="test_broadcast_validation_requires_title_and_message" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" line="156" class="Tests\Feature\Admin\PlatformBroadcastManagementTest" classname="Tests.Feature.Admin.PlatformBroadcastManagementTest" assertions="3" time="0.834703"/>
+      <testcase name="test_admin_can_view_broadcast_details" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\PlatformBroadcastManagementTest.php" line="167" class="Tests\Feature\Admin\PlatformBroadcastManagementTest" classname="Tests.Feature.Admin.PlatformBroadcastManagementTest" assertions="3" time="1.184726"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Admin\WorkspaceQrManagementTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" tests="7" assertions="21" errors="0" failures="0" skipped="0" time="11.513051">
+      <testcase name="test_admin_can_regenerate_workspace_qr_token" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" line="84" class="Tests\Feature\Admin\WorkspaceQrManagementTest" classname="Tests.Feature.Admin.WorkspaceQrManagementTest" assertions="7" time="1.075778"/>
+      <testcase name="test_admin_cannot_regenerate_qr_token_for_suspended_clinic" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" line="112" class="Tests\Feature\Admin\WorkspaceQrManagementTest" classname="Tests.Feature.Admin.WorkspaceQrManagementTest" assertions="2" time="0.939527"/>
+      <testcase name="test_admin_cannot_regenerate_qr_token_for_white_label_clinic" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" line="128" class="Tests\Feature\Admin\WorkspaceQrManagementTest" classname="Tests.Feature.Admin.WorkspaceQrManagementTest" assertions="2" time="0.935784"/>
+      <testcase name="test_workspace_service_resolves_clinic_by_token_and_short_code" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" line="142" class="Tests\Feature\Admin\WorkspaceQrManagementTest" classname="Tests.Feature.Admin.WorkspaceQrManagementTest" assertions="2" time="1.090949"/>
+      <testcase name="test_admin_can_update_workspace_short_code_successfully" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" line="158" class="Tests\Feature\Admin\WorkspaceQrManagementTest" classname="Tests.Feature.Admin.WorkspaceQrManagementTest" assertions="2" time="1.567827"/>
+      <testcase name="test_admin_cannot_update_workspace_short_code_with_duplicate" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" line="173" class="Tests\Feature\Admin\WorkspaceQrManagementTest" classname="Tests.Feature.Admin.WorkspaceQrManagementTest" assertions="3" time="2.274484"/>
+      <testcase name="test_admin_cannot_update_workspace_short_code_with_invalid_chars" file="D:\xampp\htdocs\my_clinic\tests\Feature\Admin\WorkspaceQrManagementTest.php" line="204" class="Tests\Feature\Admin\WorkspaceQrManagementTest" classname="Tests.Feature.Admin.WorkspaceQrManagementTest" assertions="3" time="3.628703"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\Auth\RegistrationTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\Auth\RegistrationTest.php" tests="2" assertions="4" errors="0" failures="0" skipped="0" time="10.811563">
+      <testcase name="test_registration_screen_can_be_rendered" file="D:\xampp\htdocs\my_clinic\tests\Feature\Auth\RegistrationTest.php" line="12" class="Tests\Feature\Auth\RegistrationTest" classname="Tests.Feature.Auth.RegistrationTest" assertions="1" time="8.653007"/>
+      <testcase name="test_new_users_can_register" file="D:\xampp\htdocs\my_clinic\tests\Feature\Auth\RegistrationTest.php" line="19" class="Tests\Feature\Auth\RegistrationTest" classname="Tests.Feature.Auth.RegistrationTest" assertions="3" time="2.158556"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\TelehealthQaApiTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" tests="9" assertions="39" errors="0" failures="0" skipped="0" time="13.161993">
+      <testcase name="test_can_get_qa_overview" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="50" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="10" time="1.151002"/>
+      <testcase name="test_can_get_categories_list_with_counts" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="70" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="4" time="1.311768"/>
+      <testcase name="test_can_filter_faqs_by_category" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="85" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="4" time="1.990629"/>
+      <testcase name="test_can_search_faqs_by_keyword" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="99" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="3" time="1.702801"/>
+      <testcase name="test_can_submit_patient_question" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="110" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="3" time="1.234717"/>
+      <testcase name="test_validation_fails_on_empty_question" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="143" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="2" time="1.160556"/>
+      <testcase name="test_can_toggle_like_on_faq" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="155" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="5" time="1.940614"/>
+      <testcase name="test_can_increment_view_count" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="198" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="3" time="1.633445"/>
+      <testcase name="test_patient_can_get_their_submitted_questions" file="D:\xampp\htdocs\my_clinic\tests\Feature\TelehealthQaApiTest.php" line="217" class="Tests\Feature\TelehealthQaApiTest" classname="Tests.Feature.TelehealthQaApiTest" assertions="5" time="1.036461"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" tests="12" assertions="0" errors="12" failures="0" skipped="0" time="0.000000">
+      <testcase name="test_patient_a1_cannot_view_patient_a2_prescription" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="247" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_patient_a1_cannot_view_patient_a2_prescription&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:18, 2026-11-13 17:42:18))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_patient_a1_cannot_download_patient_a2_prescription" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="261" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_patient_a1_cannot_download_patient_a2_prescription&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:18, 2026-11-13 17:42:18))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_patient_a1_cannot_delete_patient_a2_prescription" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="275" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_patient_a1_cannot_delete_patient_a2_prescription&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:19, 2026-11-13 17:42:19))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_patient_a1_cannot_view_patient_a2_lab_report" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="290" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_patient_a1_cannot_view_patient_a2_lab_report&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:20, 2026-11-13 17:42:20))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_patient_a1_cannot_download_patient_a2_lab_report" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="304" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_patient_a1_cannot_download_patient_a2_lab_report&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:21, 2026-11-13 17:42:21))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_cross_clinic_staff_cannot_view_or_download_foreign_prescription" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="318" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_cross_clinic_staff_cannot_view_or_download_foreign_prescription&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:22, 2026-11-13 17:42:22))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_cross_clinic_staff_cannot_view_or_download_foreign_lab_report" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="340" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_cross_clinic_staff_cannot_view_or_download_foreign_lab_report&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:24, 2026-11-13 17:42:24))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_cross_clinic_doctor_cannot_view_foreign_patient_emr" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="362" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_cross_clinic_doctor_cannot_view_foreign_patient_emr&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:25, 2026-11-13 17:42:25))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_staff_without_permissions_cannot_access_refills_or_emr" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="378" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_staff_without_permissions_cannot_access_refills_or_emr&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:25, 2026-11-13 17:42:25))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_refill_approval_fails_when_refills_quota_is_exhausted" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="404" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_refill_approval_fails_when_refills_quota_is_exhausted&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:26, 2026-11-13 17:42:26))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_refill_request_cannot_be_decided_twice" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="438" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_refill_request_cannot_be_decided_twice&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:27, 2026-11-13 17:42:27))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+      <testcase name="test_disallowed_executable_files_are_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php" line="464" class="Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest" classname="Tests.Feature.EmrPrescriptionsAndRefillsSecurityTest" assertions="0" time="0.000000">
+        <error type="Illuminate\Database\QueryException">Tests\Feature\EmrPrescriptionsAndRefillsSecurityTest::test_disallowed_executable_files_are_rejected&#13;
+Illuminate\Database\QueryException: SQLSTATE[HY000]: General error: 1 table prescriptions has no column named is_refillable (Connection: sqlite, Database: :memory:, SQL: insert into "prescriptions" ("clinic_id", "patient_id", "doctor_id", "title", "prescription_date", "file_path", "file_name", "file_type", "file_size", "is_refillable", "refills_allowed", "refills_used", "updated_at", "created_at") values (1, 1, 1, روشتة علاج ضغط الدم, 2026-11-13 00:00:00, prescriptions/rx1.pdf, rx1.pdf, pdf, 1024, 1, 1, 0, 2026-11-13 17:42:27, 2026-11-13 17:42:27))
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:838
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:794
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:573
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Connection.php:537
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Processors\Processor.php:32
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Query\Builder.php:4170
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:2237
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1436
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1401
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:1240
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1219
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\helpers.php:393
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Builder.php:1218
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Support\Traits\ForwardsCalls.php:23
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2544
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Database\Eloquent\Model.php:2560
+D:\xampp\htdocs\my_clinic\tests\Feature\EmrPrescriptionsAndRefillsSecurityTest.php:181</error>
+      </testcase>
+    </testsuite>
+    <testsuite name="Tests\Feature\PaymentResilienceAndEdgeCasesTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" tests="19" assertions="77" errors="0" failures="2" skipped="0" time="16.894897">
+      <testcase name="test_duplicate_webhook_is_idempotently_ignored" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="155" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="8" time="1.930716"/>
+      <testcase name="test_out_of_order_failed_webhook_cannot_overturn_paid_payment" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="242" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="4" time="0.534551"/>
+      <testcase name="test_amount_mismatch_is_rejected_and_appointment_not_confirmed" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="314" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="3" time="0.576793"/>
+      <testcase name="test_currency_mismatch_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="382" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="3" time="0.576535"/>
+      <testcase name="test_forged_webhook_with_invalid_hmac_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="450" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="2" time="0.502565"/>
+      <testcase name="test_double_click_or_repeated_pay_reuses_active_session" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="472" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="6" time="1.113521"/>
+      <testcase name="test_payment_status_polling_is_read_only_and_idempotent" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="523" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="16" time="0.749760"/>
+      <testcase name="test_reconciliation_command_confirms_appointment_if_gateway_captured" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="575" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="4" time="1.004338"/>
+      <testcase name="test_fulfillment_job_is_idempotent_and_safe_against_duplicate_execution" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="639" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="4" time="0.597569"/>
+      <testcase name="test_signed_webhook_without_local_payment_is_rejected" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="684" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="1" time="0.537064"/>
+      <testcase name="test_payment_status_cannot_be_read_for_another_patient" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="703" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="1" time="0.806139"/>
+      <testcase name="test_payment_gateways_fail_closed_without_webhook_secret" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="732" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="2" time="0.760394"/>
+      <testcase name="test_mobile_appointment_pages_do_not_resolve_foreign_or_guest_appointments" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="743" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="3" time="1.656729">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\PaymentResilienceAndEdgeCasesTest::test_mobile_appointment_pages_do_not_resolve_foreign_or_guest_appointments&#13;
+Expected response status code [200] but received 403.
+Failed asserting that 403 is identical to 200.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\Concerns\AssertsStatusCodes.php:16
+D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php:772</failure>
+      </testcase>
+      <testcase name="test_booking_success_page_is_read_only_and_never_marks_payment_paid" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="775" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="1" time="0.523635">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\PaymentResilienceAndEdgeCasesTest::test_booking_success_page_is_read_only_and_never_marks_payment_paid&#13;
+Expected response status code [200] but received 403.
+Failed asserting that 403 is identical to 200.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\Concerns\AssertsStatusCodes.php:16
+D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php:796</failure>
+      </testcase>
+      <testcase name="test_mobile_appointments_query_cannot_select_another_patient" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="801" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="3" time="1.800854"/>
+      <testcase name="test_guest_cannot_create_a_booking_without_an_authenticated_patient_or_staff" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="821" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="3" time="0.988340"/>
+      <testcase name="test_failed_online_refund_does_not_mark_payment_as_refunded" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="837" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="5" time="0.790189"/>
+      <testcase name="test_moyasar_webhook_cannot_resurrect_a_refunded_payment" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="880" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="5" time="0.636076"/>
+      <testcase name="test_concurrent_payment_initialization_is_rejected_while_another_request_holds_the_lock" file="D:\xampp\htdocs\my_clinic\tests\Feature\PaymentResilienceAndEdgeCasesTest.php" line="936" class="Tests\Feature\PaymentResilienceAndEdgeCasesTest" classname="Tests.Feature.PaymentResilienceAndEdgeCasesTest" assertions="3" time="0.809130"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\DoctorAdminPatientReflectionVerificationTest" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminPatientReflectionVerificationTest.php" tests="5" assertions="13" errors="0" failures="1" skipped="0" time="8.014057">
+      <testcase name="test_doctor_profile_update_accepts_avatar_and_updates_staff" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminPatientReflectionVerificationTest.php" line="61" class="Tests\Feature\DoctorAdminPatientReflectionVerificationTest" classname="Tests.Feature.DoctorAdminPatientReflectionVerificationTest" assertions="3" time="2.305679"/>
+      <testcase name="test_broadcast_creates_in_app_notifications_for_infants_and_patients" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminPatientReflectionVerificationTest.php" line="83" class="Tests\Feature\DoctorAdminPatientReflectionVerificationTest" classname="Tests.Feature.DoctorAdminPatientReflectionVerificationTest" assertions="2" time="1.228441"/>
+      <testcase name="test_doctor_qa_reply_creates_notification_for_asking_patient" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminPatientReflectionVerificationTest.php" line="112" class="Tests\Feature\DoctorAdminPatientReflectionVerificationTest" classname="Tests.Feature.DoctorAdminPatientReflectionVerificationTest" assertions="2" time="1.362378"/>
+      <testcase name="test_queue_service_calls_patient_and_sends_notification" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminPatientReflectionVerificationTest.php" line="142" class="Tests\Feature\DoctorAdminPatientReflectionVerificationTest" classname="Tests.Feature.DoctorAdminPatientReflectionVerificationTest" assertions="5" time="1.616263"/>
+      <testcase name="test_queue_tracker_ajax_returns_json" file="D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminPatientReflectionVerificationTest.php" line="185" class="Tests\Feature\DoctorAdminPatientReflectionVerificationTest" classname="Tests.Feature.DoctorAdminPatientReflectionVerificationTest" assertions="1" time="1.501296">
+        <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DoctorAdminPatientReflectionVerificationTest::test_queue_tracker_ajax_returns_json&#13;
+Expected response status code [200] but received 403.
+Failed asserting that 403 is identical to 200.
+&#13;
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:175
+D:\xampp\htdocs\my_clinic\vendor\laravel\framework\src\Illuminate\Testing\Concerns\AssertsStatusCodes.php:16
+D:\xampp\htdocs\my_clinic\tests\Feature\DoctorAdminPatientReflectionVerificationTest.php:206</failure>
+      </testcase>
+    </testsuite>
+  </testsuite>
+</testsuites>

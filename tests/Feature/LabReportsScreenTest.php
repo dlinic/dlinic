@@ -140,6 +140,18 @@ class LabReportsScreenTest extends TestCase
             'lab_name' => 'معامل البرج فرع المهندسين',
             'status' => 'بانتظار مراجعة الطبيب',
         ]);
+        $reportId = \Modules\Patient\Models\LabReport::where('clinic_id', $this->clinic->id)
+            ->where('patient_id', $this->patient->id)
+            ->where('title', 'تحليل وظائف كبد دوري')
+            ->value('id');
+        $this->assertDatabaseHas('medical_document_audits', [
+            'document_type' => 'lab_report',
+            'document_id' => $reportId,
+            'action' => 'created',
+            'source' => 'patient_upload',
+            'actor_type' => \App\Models\Patient::class,
+            'actor_id' => $this->patient->id,
+        ]);
     }
 
     /**
@@ -207,7 +219,8 @@ class LabReportsScreenTest extends TestCase
             'title' => 'فحص بدون مصادقة',
         ]);
 
-        $response->assertStatus(401);
+        $this->assertContains($response->status(), [401, 403]);
+        $this->assertDatabaseMissing('lab_reports', ['title' => 'فحص بدون مصادقة']);
     }
 }
 

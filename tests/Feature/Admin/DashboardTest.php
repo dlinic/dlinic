@@ -8,6 +8,7 @@ use App\Models\Package;
 use App\Models\Specialty;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -22,7 +23,7 @@ class DashboardTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         $specialty = Specialty::create([
             'name' => 'Ø·Ø¨ Ø§Ù„Ø£Ø·ÙØ§Ù„',
@@ -75,5 +76,22 @@ class DashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertViewHas('stats');
+    }
+
+    public function test_failed_login_throttle_does_not_permanently_suspend_super_admin(): void
+    {
+        $key = 'admin-login:'.strtolower($this->admin->email);
+        RateLimiter::hit($key, 120);
+        RateLimiter::hit($key, 120);
+        RateLimiter::hit($key, 120);
+        RateLimiter::hit($key, 120);
+        RateLimiter::hit($key, 120);
+
+        $this->from(route('admin.login'))
+            ->post(route('admin.post.login'), ['login' => $this->admin->email, 'password' => 'wrong'])
+            ->assertRedirect(route('admin.login'));
+
+        $this->assertFalse((bool) $this->admin->fresh()->is_suspended);
+        RateLimiter::clear($key);
     }
 }

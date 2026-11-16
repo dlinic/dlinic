@@ -23,6 +23,7 @@ class Prescription extends Model
         'clinic_id',
         'patient_id',
         'doctor_id',
+        'source',
         'appointment_id',
         'video_call_id',
         'title',
@@ -103,7 +104,9 @@ class Prescription extends Model
      */
     public function getFileUrlAttribute(): ?string
     {
-        return app(FileService::class)->url($this->file_path);
+        return $this->file_path && \Illuminate\Support\Facades\Route::has('api.patient.prescriptions.download')
+            ? route('api.patient.prescriptions.download', ['id' => $this->id])
+            : null;
     }
 
     /**

@@ -35,6 +35,19 @@ class StaffQaController extends Controller
                 'message' => 'غير مصرح بهذا الإجراء. هذا المسار مخصص للطاقم الطبي فقط.',
             ], 403);
         }
+        $staff = $user;
+        if (! $staff->is_active) {
+            return response()->json(['success' => false, 'message' => 'حساب الطاقم غير نشط.'], 403);
+        }
+        if ($staff->staff_type !== 'doctor') {
+            $hasPermission = $staff->role?->permissions()
+                ->where('key', 'manage_chat')
+                ->where('is_active', true)
+                ->exists() ?? false;
+            if (! $hasPermission) {
+                return response()->json(['success' => false, 'message' => 'ليس لديك صلاحية إدارة الاستشارات والأسئلة الطبية.'], 403);
+            }
+        }
         return null;
     }
 
@@ -76,6 +89,10 @@ class StaffQaController extends Controller
      */
     public function faqs(Request $request): JsonResponse
     {
+        if ($authError = $this->authorizeStaff($request)) {
+            return $authError;
+        }
+
         $clinicId = $this->getClinicId($request);
 
         $query = QaQuestion::withoutGlobalScopes()
@@ -156,7 +173,7 @@ class StaffQaController extends Controller
         // Send patient notification
         if ($question->patient_id) {
             try {
-                \App\Models\MobilePatientNotification::create([
+                \Modules\Notification\Models\MobilePatientNotification::create([
                     'clinic_id' => $question->clinic_id,
                     'patient_id' => $question->patient_id,
                     'type' => 'qa_reply',
