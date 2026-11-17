@@ -1,8 +1,8 @@
 @props([
     'selectedType' => 'in_clinic',
     'hasVideoEnabled' => true,
-    'videoFee' => 300,
-    'clinicFee' => 350,
+    'videoFee' => null,
+    'clinicFee' => null,
     'mainBranchName' => 'الفرع الرئيسي',
     'types' => null,
 ])
@@ -15,7 +15,7 @@
                 'title' => 'كشف في العيادة',
                 'subtitle' => $mainBranchName ?: 'الحضور لمقر العيادة',
                 'icon' => 'apartment',
-                'price' => number_format((float) $clinicFee) . ' ج.م',
+                'price' => $clinicFee !== null ? number_format((float) $clinicFee) . ' ج.م' : '--',
                 'badge' => 'كشف سريري'
             ],
         ];
@@ -26,7 +26,7 @@
                 'title' => 'كشف أونلاين (فيديو)',
                 'subtitle' => 'استشارة طبية مرئية عبر التطبيق',
                 'icon' => 'video_camera_front',
-                'price' => number_format((float) $videoFee) . ' ج.م',
+                'price' => $videoFee !== null ? number_format((float) $videoFee) . ' ج.م' : '--',
                 'badge' => 'عن بُعد'
             ];
         }

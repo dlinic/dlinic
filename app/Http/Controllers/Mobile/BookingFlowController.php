@@ -38,6 +38,9 @@ class BookingFlowController extends Controller
         if (! $appointment && ($code !== null || $id !== null)) {
             abort(404, 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.');
         }
+        if (! $appointment) {
+            return redirect()->route('mobile.appointments')->with('warning', 'يرجى اختيار الموعد المراد سداده أولاً.');
+        }
         if ($appointment && $appointment->payment_status === 'paid') {
             return redirect()->route('mobile.booking.success', [
                 'booking_code' => $appointment->booking_code,
@@ -181,6 +184,52 @@ class BookingFlowController extends Controller
         $data = $this->bookingFlowService->getWaitlistData();
 
         return view('mobile.booking.waitlist', compact('data'));
+    }
+
+    public function joinWaitlist(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'preferred_date' => ['required', 'date', 'after_or_equal:today'],
+            'doctor_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
+            'service_id' => ['nullable', 'integer', 'exists:services,id'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $patient = auth('patient')->user();
+        if (! $patient) {
+            return redirect()->route('mobile.login')->with('warning', 'يرجى تسجيل الدخول أولاً للانضمام لقائمة الانتظار.');
+        }
+
+        $clinicId = session('active_clinic_id') ?? $patient->clinic_id ?? 1;
+
+        \App\Models\AppointmentWaitlist::withoutGlobalScopes()->updateOrCreate(
+            [
+                'clinic_id' => $clinicId,
+                'patient_id' => $patient->id,
+                'status' => 'pending',
+            ],
+            [
+                'doctor_id' => $validated['doctor_id'] ?? null,
+                'service_id' => $validated['service_id'] ?? null,
+                'preferred_date' => $validated['preferred_date'],
+                'notes' => $validated['notes'] ?? null,
+            ]
+        );
+
+        return redirect()->route('mobile.booking.waitlist')->with('success', 'تم تسجيلك في قائمة الانتظار الذكية بنجاح! سيصلك تنبيه فور توفر موعد شاغر.');
+    }
+
+    public function cancelWaitlist(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $patient = auth('patient')->user();
+        if ($patient) {
+            \App\Models\AppointmentWaitlist::withoutGlobalScopes()
+                ->where('patient_id', $patient->id)
+                ->whereIn('status', ['pending', 'notified'])
+                ->update(['status' => 'cancelled']);
+        }
+
+        return redirect()->route('mobile.booking.waitlist')->with('info', 'تم إلغاء تسجيلك في قائمة الانتظار.');
     }
 
     public function rescheduleCancel(BookingFlowQueryRequest $request): View

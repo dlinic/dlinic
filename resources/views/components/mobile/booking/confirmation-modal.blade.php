@@ -46,7 +46,7 @@
                     </div>
                     <div>
                         <span class="text-[9px] text-clinic-muted font-bold block">رقم الحجز والتأكيد</span>
-                        <span id="confirmed-booking-code" class="text-xs font-black text-clinic-primary font-mono" dir="ltr">#BK-84920</span>
+                        <span id="confirmed-booking-code" class="text-xs font-black text-clinic-primary font-mono" dir="ltr">--</span>
                     </div>
                 </div>
                 <span class="text-[9px] font-black px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
@@ -66,8 +66,8 @@
                 <div class="flex items-start gap-2.5">
                     <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 mt-0.5">apartment</span>
                     <div class="min-w-0">
-                        <span id="confirmed-branch-name" class="font-black text-clinic-text block">فرع سموحة</span>
-                        <span id="confirmed-branch-address" class="text-[10px] text-clinic-muted block truncate">شارع فوزي معاذ، سموحة، الإسكندرية</span>
+                        <span id="confirmed-branch-name" class="font-black text-clinic-text block">جاري تحميل بيانات الفرع...</span>
+                        <span id="confirmed-branch-address" class="text-[10px] text-clinic-muted block truncate">--</span>
                     </div>
                 </div>
             </div>
@@ -85,7 +85,7 @@
                     <span class="text-[9px] text-clinic-muted block font-bold">تاريخ الموعد</span>
                     <div class="flex items-center gap-1.5 mt-1 font-black text-clinic-text text-xs">
                         <span class="material-symbols-outlined text-[14px] text-clinic-primary">calendar_month</span>
-                        <span id="confirmed-date">اليوم</span>
+                        <span id="confirmed-date">--</span>
                     </div>
                 </div>
 
@@ -93,7 +93,7 @@
                     <span class="text-[9px] text-clinic-muted block font-bold">توقيت الكشف</span>
                     <div class="flex items-center gap-1.5 mt-1 font-black text-clinic-text text-xs">
                         <span class="material-symbols-outlined text-[14px] text-clinic-primary">schedule</span>
-                        <span id="confirmed-time" dir="ltr">10:00 ص</span>
+                        <span id="confirmed-time" dir="ltr">--</span>
                     </div>
                 </div>
             </div>
@@ -102,11 +102,11 @@
             <div class="bg-clinic-card p-2.5 rounded-2xl border border-clinic-border/60 flex items-center justify-between">
                 <div class="min-w-0">
                     <span class="text-[9px] text-clinic-muted block font-bold">نوع الخدمة</span>
-                    <span id="confirmed-service-title" class="font-black text-clinic-text text-xs truncate">كشف عيادة واستشارة أولى</span>
+                    <span id="confirmed-service-title" class="font-black text-clinic-text text-xs truncate">جاري التحميل...</span>
                 </div>
                 <div class="text-right shrink-0">
                     <span class="text-[9px] text-clinic-muted block font-bold">الرسوم</span>
-                    <span id="confirmed-service-price" class="font-black text-clinic-primary text-xs">450 ج.م</span>
+                    <span id="confirmed-service-price" class="font-black text-clinic-primary text-xs">--</span>
                 </div>
             </div>
         </div>

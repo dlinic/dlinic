@@ -234,6 +234,8 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         Route::get('/booking/appointment-details', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'appointmentDetails'])->name('booking.appointment-details');
         Route::get('/booking/queue-tracker', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'queueTracker'])->name('booking.queue-tracker');
         Route::get('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'waitlist'])->name('booking.waitlist');
+        Route::post('/booking/waitlist', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'joinWaitlist'])->name('booking.waitlist.join');
+        Route::post('/booking/waitlist/cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'cancelWaitlist'])->name('booking.waitlist.cancel');
         Route::get('/booking/reschedule-cancel', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'rescheduleCancel'])->name('booking.reschedule-cancel');
     });
 

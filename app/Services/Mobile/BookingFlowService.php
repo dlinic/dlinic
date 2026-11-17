@@ -102,22 +102,6 @@ class BookingFlowService
                 ])->values()->all()
             : [];
 
-        if (! $clinic && $stories === []) {
-            return [
-                'clinic_name' => 'عيادة د. سارة أحمد حسن التخصصية',
-                'clinic_id' => null,
-                'doctor_name' => 'د. سارة أحمد حسن',
-                'doctor_title' => 'استشاري أول طب الأطفال',
-                'doctor_avatar' => asset('images/default-doctor.svg'),
-                'stories' => [
-                    ['id' => 'demo-1', 'title' => 'استوري الطبيب اليومي', 'video_url' => null, 'duration' => '02:15', 'views' => 128, 'likes' => 24, 'uploaded_at' => 'اليوم'],
-                    ['id' => 'demo-2', 'title' => 'أهم 5 علامات لسلامة نمو الطفل ومتابعة منحنيات الوزن والطول', 'video_url' => null, 'duration' => '04:30', 'views' => 245, 'likes' => 41, 'uploaded_at' => 'أمس'],
-                    ['id' => 'demo-3', 'title' => 'نصائح طبية', 'video_url' => null, 'duration' => '01:45', 'views' => 96, 'likes' => 18, 'uploaded_at' => 'هذا الأسبوع'],
-                    ['id' => 'demo-4', 'title' => 'إرشادات طوارئ', 'video_url' => null, 'duration' => '03:10', 'views' => 180, 'likes' => 33, 'uploaded_at' => 'هذا الأسبوع'],
-                ],
-            ];
-        }
-
         return [
             'clinic_name' => $clinic?->name,
             'clinic_id' => $clinic?->id,
@@ -610,29 +594,58 @@ class BookingFlowService
     /**
      * Get Smart Waitlist Data
      */
-    public function getWaitlistData(): array
+    public function getWaitlistData(?int $clinicId = null): array
     {
-        // The local unauthenticated preview uses a generic, non-patient-specific
-        // example so the approved screen can be reviewed without selecting a real
-        // patient's private queue record. Production requests never enter this path.
-        if (request()->attributes->get('clinicflows_unauthenticated_preview')) {
-            return [
-                'registered' => true,
-                'doctor_name' => 'طبيب العيادة',
-                'requested_date' => 'موعد متاح عند الإلغاء',
-                'waitlist_position' => 2,
-                'status' => 'على قائمة الانتظار الذكية',
-                'alert_policy' => 'سيصلك إشعار عند توفر موعد مناسب في العيادة.',
-            ];
+        $patient = auth('patient')->user();
+        $targetClinicId = $clinicId ?? session('active_clinic_id');
+
+        if ($patient) {
+            $waitlistEntry = \App\Models\AppointmentWaitlist::withoutGlobalScopes()
+                ->where('patient_id', $patient->id)
+                ->when($targetClinicId, fn ($q) => $q->where('clinic_id', $targetClinicId))
+                ->whereIn('status', ['pending', 'notified'])
+                ->latest()
+                ->first();
+
+            if ($waitlistEntry) {
+                $position = \App\Models\AppointmentWaitlist::withoutGlobalScopes()
+                    ->where('clinic_id', $waitlistEntry->clinic_id)
+                    ->when($waitlistEntry->doctor_id, fn ($q) => $q->where('doctor_id', $waitlistEntry->doctor_id))
+                    ->whereDate('preferred_date', $waitlistEntry->preferred_date->toDateString())
+                    ->where('status', 'pending')
+                    ->where('id', '<=', $waitlistEntry->id)
+                    ->count();
+
+                $doctor = $waitlistEntry->doctor;
+                $clinic = $waitlistEntry->clinic;
+
+                return [
+                    'registered' => true,
+                    'waitlist_id' => $waitlistEntry->id,
+                    'doctor_name' => $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة',
+                    'requested_date' => $waitlistEntry->preferred_date->translatedFormat('l d F Y'),
+                    'waitlist_position' => max(1, $position),
+                    'status' => $waitlistEntry->status === 'notified' ? 'تم العثور على موعد شاغر' : 'على قائمة الانتظار الذكية',
+                    'alert_policy' => 'سيصلك إشعار لحظي ورسالة بمجرد توفر أي خانة أو موعد شاغر مناسب لك.',
+                ];
+            }
         }
+
+        $clinic = $targetClinicId ? \App\Models\Clinic::find($targetClinicId) : \App\Models\Clinic::first();
+        $doctors = $clinic ? $clinic->staff()->where('staff_type', 'doctor')->get(['id', 'name']) : collect();
+        $services = $clinic ? $clinic->services()->where('is_active', true)->get(['id', 'name', 'price']) : collect();
 
         return [
             'registered' => false,
-            'doctor_name' => null,
+            'waitlist_id' => null,
+            'clinic_id' => $clinic?->id,
+            'doctor_name' => $clinic?->doctor_name ?? 'طبيب العيادة',
             'requested_date' => null,
             'waitlist_position' => null,
             'status' => 'غير مسجل في قائمة الانتظار',
-            'alert_policy' => 'لا يوجد تسجيل انتظار مرتبط بحسابك حالياً.',
+            'alert_policy' => 'سجل رغبتك وسيقوم النظام الذكي بإدراجك وتنبيهك آلياً عند توفر أي موعد شاغر.',
+            'doctors' => $doctors,
+            'services' => $services,
         ];
     }
 

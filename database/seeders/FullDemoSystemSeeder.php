@@ -372,6 +372,54 @@ class FullDemoSystemSeeder extends Seeder
                     ]
                 );
             }
+
+            // Features & Online Payments
+            if (Schema::hasTable('features') && Schema::hasTable('clinic_features')) {
+                $features = [
+                    'online-booking' => 'الحجز الإلكتروني المباشر',
+                    'online-payments' => 'الدفع الإلكتروني عبر بطاقات ومحافظ',
+                    'video-consultations' => 'الاستشارات المرئية',
+                    'smart-queue' => 'الطابور الذكي',
+                    'discount-coupons' => 'كوبونات الخصم',
+                ];
+                foreach ($features as $fKey => $fName) {
+                    $feat = \App\Models\Feature::firstOrCreate(['key' => $fKey], [
+                        'name' => $fName,
+                        'price' => 0,
+                        'price_type' => 'monthly',
+                        'is_active' => true,
+                    ]);
+                    \App\Models\ClinicFeature::firstOrCreate([
+                        'clinic_id' => $clinic->id,
+                        'feature_id' => $feat->id,
+                    ], [
+                        'price' => 0,
+                        'is_enabled' => true,
+                        'is_active' => true,
+                    ]);
+                }
+            }
+
+            // Clinic Payment Gateway (Paymob Demo Test)
+            if (Schema::hasTable('clinic_payment_gateways')) {
+                \App\Models\ClinicPaymentGateway::updateOrCreate(
+                    ['clinic_id' => $clinic->id, 'clinic_staff_id' => null],
+                    [
+                        'gateway_name' => 'paymob',
+                        'is_active' => true,
+                        'api_key' => 'ZXlKaGJHY2lPaUpTVXpVeE5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SjBlWEFpT2lKbGJtNWxkQ0lzSW1saGRDSTZNVGN5TmpFMU9UYzJOU3dpYVhOeklqb2laWGh3YVhKbGN5SXNJbTVoYldVaU9pSmthV3hwYm1salgyTnZZbXh2Ym1Wa0lpd2lhWE4wSWpvaU1EUXdOelE1TURVaWZRLkFEZXhSZGFL',
+                        'integration_id_card' => '4289104',
+                        'integration_id_wallet' => '4289105',
+                        'iframe_id' => '841209',
+                        'hmac_secret' => 'B4839210984ABFC82910FE' . $clinic->id,
+                        'currency' => 'EGP',
+                        'extra_settings' => [
+                            'cash_collection_enabled' => true,
+                            'instapay_enabled' => true,
+                        ],
+                    ]
+                );
+            }
         }
 
         $tenantManager->switchCentral();

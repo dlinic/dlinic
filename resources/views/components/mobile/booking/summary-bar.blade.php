@@ -1,5 +1,5 @@
 @props([
-    'price' => 350,
+    'price' => null,
 ])
 
 <div class="w-full px-4 pt-2.5 pb-2 sm:pb-2 bg-clinic-card/95 backdrop-blur-md flex items-center justify-between gap-3 select-none">
@@ -7,7 +7,7 @@
     <div class="min-w-0 flex-1 text-right">
         <span class="text-[10px] text-clinic-muted block leading-tight font-bold">إجمالي تكلفة الكشف</span>
         <div class="flex items-baseline gap-1 mt-0.5">
-            <span id="summary-price-value" class="text-xl font-black text-clinic-primary leading-none tracking-tight">{{ $price }}</span>
+            <span id="summary-price-value" class="text-xl font-black text-clinic-primary leading-none tracking-tight">{{ $price !== null ? (is_numeric($price) ? number_format((float) $price) : $price) : '--' }}</span>
             <span class="text-[11px] font-black text-clinic-primary">ج.م</span>
         </div>
     </div>
