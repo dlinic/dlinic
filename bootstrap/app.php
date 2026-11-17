@@ -50,6 +50,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'myclinic_has_seen_onboarding',
             'myclinic_theme_mode',
             'myclinic_locale',
+            'mobile_locale',
             'active_clinic_id',
         ]);
 

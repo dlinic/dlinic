@@ -370,8 +370,9 @@ async function request(endpoint, options = {}) {
     }
 
     // 5. Inject Active Clinic ID header only if explicit context is present
+    const isStaffAuthEndpoint = url.includes('/auth/staff-login');
     const currentClinicId = getClinicId();
-    if (currentClinicId && !headers['X-Clinic-ID']) {
+    if (currentClinicId && !headers['X-Clinic-ID'] && !isStaffAuthEndpoint) {
         headers['X-Clinic-ID'] = String(currentClinicId);
     }
 

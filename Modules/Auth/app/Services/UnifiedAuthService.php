@@ -261,6 +261,22 @@ class UnifiedAuthService
     }
 
     /**
+     * Safely verify password supporting standard hashes with native password_verify fallback.
+     */
+    protected function verifyPassword(string $plain, ?string $hash): bool
+    {
+        if (empty($hash)) {
+            return false;
+        }
+
+        try {
+            return Hash::check($plain, $hash);
+        } catch (\Throwable) {
+            return password_verify($plain, $hash);
+        }
+    }
+
+    /**
      * Check Phone Number to determine User Type (Staff or Patient).
      *
      * @return array<string, mixed>
@@ -504,7 +520,9 @@ class UnifiedAuthService
 
         // Dynamically resolve clinic context from phone if not provided
         if (! $clinicId) {
-            $matchingStaff = ClinicStaff::where('phone', $phone)->get();
+            $matchingStaff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->where('phone', $phone)
+                ->get();
             if ($matchingStaff->isEmpty()) {
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
@@ -514,7 +532,7 @@ class UnifiedAuthService
                 );
             }
 
-            $validStaff = $matchingStaff->filter(fn ($s) => Hash::check($password, $s->password));
+            $validStaff = $matchingStaff->filter(fn ($s) => $this->verifyPassword($password, $s->password));
             if ($validStaff->isEmpty()) {
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
@@ -538,11 +556,12 @@ class UnifiedAuthService
             );
         }
 
-        $staff = ClinicStaff::where('phone', $phone)
+        $staff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('phone', $phone)
             ->where('clinic_id', $clinicId)
             ->first();
 
-        if (! $staff || ! Hash::check($password, $staff->password)) {
+        if (! $staff || ! $this->verifyPassword($password, $staff->password)) {
             $this->logAuthEvent('auth.login.denied', $clinicId, 'staff', null, 'invalid_credentials');
             return $this->errorResponse(
                 'INVALID_CREDENTIALS',
@@ -1021,7 +1040,7 @@ class UnifiedAuthService
                 $localPatient = Patient::where('phone', $phone)
                     ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                     ->first();
-                if ($localPatient && $localPatient->password && Hash::check($password, $localPatient->password)) {
+                if ($localPatient && $localPatient->password && $this->verifyPassword($password, $localPatient->password)) {
                     $globalProfile = PatientGlobalProfile::create([
                         'phone' => $phone,
                         'name' => $localPatient->name,
@@ -1033,7 +1052,7 @@ class UnifiedAuthService
                 }
             }
 
-            if (! $globalProfile || ! Hash::check($password, $globalProfile->password)) {
+            if (! $globalProfile || ! $this->verifyPassword($password, $globalProfile->password)) {
                 $this->logAuthEvent('auth.login.denied', $clinicId, 'patient', null, 'invalid_credentials');
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
@@ -1073,7 +1092,7 @@ class UnifiedAuthService
                 ->where('phone', $phone)
                 ->first();
 
-            if (! $patient || ! Hash::check($password, $patient->password)) {
+            if (! $patient || ! $this->verifyPassword($password, $patient->password)) {
                 $this->logAuthEvent('auth.login.denied', $clinicId, 'patient', null, 'invalid_credentials');
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
@@ -1989,7 +2008,7 @@ class UnifiedAuthService
     {
         $staff = ClinicStaff::where('email', $email)->first();
 
-        if (! $staff || ! Hash::check($password, $staff->password)) {
+        if (! $staff || ! $this->verifyPassword($password, $staff->password)) {
             return $this->errorResponse(
                 'INVALID_CREDENTIALS',
                 'بيانات الدخول غير صحيحة.',

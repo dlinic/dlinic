@@ -35,15 +35,20 @@ class FullDemoSystemSeeder extends Seeder
         $tenantManager->switchCentral();
 
         // 1. Super Admin
+        $adminData = [
+            'name' => 'Super Administrator',
+            'password' => Hash::make('AdminPass123!'),
+            'email_verified_at' => now(),
+        ];
+        if (Schema::hasColumn('users', 'is_super_admin')) {
+            $adminData['is_super_admin'] = true;
+        }
+        if (Schema::hasColumn('users', 'is_suspended')) {
+            $adminData['is_suspended'] = false;
+        }
         $superAdmin = User::updateOrCreate(
             ['email' => 'admin@myclinic.test'],
-            [
-                'name' => 'Super Administrator',
-                'password' => Hash::make('AdminPass123!'),
-                'is_super_admin' => true,
-                'is_suspended' => false,
-                'email_verified_at' => now(),
-            ]
+            $adminData
         );
 
         // 2. Specialties
@@ -185,17 +190,17 @@ class FullDemoSystemSeeder extends Seeder
             );
 
             // Doctor Staff
+            $staffData = [
+                'role_id' => $role->id,
+                'name' => $c['doctor_name'],
+                'email' => $c['doctor_email'],
+                'password' => Hash::make('Password123'),
+                'staff_type' => 'doctor',
+                'is_active' => true,
+            ];
             $doctorStaff = ClinicStaff::updateOrCreate(
                 ['clinic_id' => $clinic->id, 'phone' => $c['doctor_phone']],
-                [
-                    'role_id' => $role->id,
-                    'name' => $c['doctor_name'],
-                    'email' => $c['doctor_email'],
-                    'password' => Hash::make('Password123'),
-                    'staff_type' => 'doctor',
-                    'is_active' => true,
-                    'kyc_status' => 'approved',
-                ]
+                $staffData
             );
 
             // Weekly Schedules (Sunday to Saturday 09:00 - 21:00)

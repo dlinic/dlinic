@@ -9,7 +9,7 @@
 
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {initSimulatorClock} from '../services/simulatorClock.js';
-import {getAuthToken, fetchClinicConfig, STORAGE_KEYS, isPositiveInteger} from '../services/apiService.js';
+import {getAuthToken, getAuthGuard, fetchClinicConfig, STORAGE_KEYS, isPositiveInteger} from '../services/apiService.js';
 import {t, isRtl} from '../services/i18n.js';
 
 let currentSlide = 0;
@@ -17,9 +17,14 @@ let totalSlides = 0;
 let autoTimer = null;
 
 export function initOnboardingPage() {
-    // 1. Guard Check: If already authenticated, forward to active doctor screen
+    // 1. Guard Check: If already authenticated, forward to appropriate screen
     if (getAuthToken()) {
-        window.location.href = '/mobile/active-doctor';
+        const guard = (typeof getAuthGuard === 'function' ? getAuthGuard() : null) || localStorage.getItem('myclinic_auth_guard');
+        if (guard === 'staff') {
+            window.location.href = '/mobile/doctor-admin/dashboard';
+        } else {
+            window.location.href = '/mobile/active-doctor';
+        }
         return;
     }
 

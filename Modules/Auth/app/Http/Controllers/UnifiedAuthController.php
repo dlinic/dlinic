@@ -86,7 +86,9 @@ class UnifiedAuthController extends Controller
      */
     public function staffLogin(StaffLoginRequest $request): JsonResponse
     {
-        $clinicId = $this->authService->resolveCurrentClinicId($request);
+        $clinicId = $request->filled('clinic_id')
+            ? (int) $request->input('clinic_id')
+            : ($request->route('clinic_id') ? (int) $request->route('clinic_id') : null);
         $result = $this->authService->staffLogin(
             $request->validated('phone'),
             $request->validated('password'),

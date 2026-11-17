@@ -20,6 +20,15 @@ class LocaleController extends Controller
     {
         $isJsonRequest = $request->isMethod('post') || $request->wantsJson();
 
+        $themeMode = $request->input('theme_mode');
+        if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
+            session(['theme_mode' => $themeMode]);
+            cookie()->queue(cookie('myclinic_theme_mode', $themeMode, 60 * 24 * 365));
+        }
+
+        session(['myclinic_preferences_configured' => true]);
+        cookie()->queue(cookie('myclinic_preferences_configured', '1', 60 * 24 * 365));
+
         $multiLanguageEnabled = app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled();
         if (! $multiLanguageEnabled) {
             $locale = 'ar';
@@ -27,6 +36,21 @@ class LocaleController extends Controller
             cookie()->queue(cookie('mobile_locale', 'ar', 60 * 24 * 365));
             App::setLocale('ar');
             LaravelLocalization::setLocale('ar');
+
+            $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+            if ($user) {
+                $updates = ['locale' => 'ar'];
+                if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
+                    $updates['theme_mode'] = $themeMode;
+                }
+                try {
+                    $user->update($updates);
+                    if (method_exists($user, 'globalProfile') && $user->globalProfile) {
+                        $user->globalProfile->update($updates);
+                    }
+                } catch (\Throwable $e) {
+                }
+            }
 
             if ($isJsonRequest) {
                 return response()->json([
@@ -50,18 +74,10 @@ class LocaleController extends Controller
 
         session([
             'locale' => $locale,
-            'myclinic_preferences_configured' => true,
         ]);
         cookie()->queue(cookie('mobile_locale', $locale, 60 * 24 * 365));
-        cookie()->queue(cookie('myclinic_preferences_configured', '1', 60 * 24 * 365));
 
-        $themeMode = $request->input('theme_mode');
-        if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
-            session(['theme_mode' => $themeMode]);
-            cookie()->queue(cookie('myclinic_theme_mode', $themeMode, 60 * 24 * 365));
-        }
-
-        $user = auth('patient')->user() ?? auth()->user();
+        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
         if ($user) {
             $updates = ['locale' => $locale];
             if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {

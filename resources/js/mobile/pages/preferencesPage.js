@@ -135,8 +135,13 @@ export function initPreferencesPage() {
 
             const navigateNext = () => {
                 const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
+                const guard = localStorage.getItem('myclinic_auth_guard');
                 if (authToken) {
-                    window.location.href = '/mobile/active-doctor';
+                    if (guard === 'staff') {
+                        window.location.href = '/mobile/doctor-admin/dashboard';
+                    } else {
+                        window.location.href = '/mobile/active-doctor';
+                    }
                 } else {
                     const hasSeenOnboarding = localStorage.getItem('myclinic_has_seen_onboarding');
                     if (hasSeenOnboarding === '1' || hasSeenOnboarding === 'true') {

@@ -206,6 +206,21 @@ class AppointmentService
         $isOnlinePayment = $this->isOnlinePaymentMethod($requestedMethod);
         $requestedGatewayName = $this->gatewayNameForPaymentMethod($requestedMethod);
 
+        $service = null;
+        if ($serviceId) {
+            $service = Service::where('id', $serviceId)
+                ->where('clinic_id', $clinicId)
+                ->where('is_active', true)
+                ->where(function ($query) use ($branchId) {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
+                })
+                ->first();
+
+            if (! $service) {
+                return $this->error(422, 'الخدمة الطبية المحددة غير موجودة أو لا تنتمي لعيادتك.');
+            }
+        }
+
         // Calculate amount
         $amount = 0.0;
         if ($isFollowup) {
@@ -216,25 +231,12 @@ class AppointmentService
                 ->first();
             if ($videoSettings && (float) $videoSettings->consultation_fee > 0) {
                 $amount = (float) $videoSettings->consultation_fee;
-            } elseif ($serviceId && $serviceId !== 'telehealth') {
-                $service = Service::where('id', $serviceId)->where('clinic_id', $clinicId)->first();
-                $amount = $service ? (float) $service->price : 300.0;
+            } elseif ($service) {
+                $amount = (float) $service->price;
             } else {
                 $amount = 300.0;
             }
-        } elseif ($serviceId) {
-            $service = Service::where('id', $serviceId)
-                ->where('clinic_id', $clinicId)
-                ->where('is_active', true)
-                ->where(function ($query) use ($branchId) {
-                    $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
-                })
-                ->first();
-
-            if (! $service) {
-                return $this->error(403, 'الخدمة الطبية المحددة غير موجودة أو لا تنتمي لعيادتك.');
-            }
-
+        } elseif ($service) {
             $amount = (float) $service->price;
         }
         if (! $isFollowup && $amount <= 0.0) {

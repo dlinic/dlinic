@@ -42,11 +42,17 @@
                             @if ($data['clinic_name'])
                                 <p class="text-[10px] text-clinic-muted">منشور من {{ $data['clinic_name'] }}</p>
                             @endif
-                            <div class="flex items-center gap-4 border-t border-clinic-border pt-2 text-[10px] text-clinic-muted">
-                                @if ($story['uploaded_at']) <span>{{ $story['uploaded_at'] }}</span> @endif
-                                <span>{{ $story['views'] }} مشاهدة</span>
-                                <span>{{ $story['likes'] }} إعجاب</span>
-                                <span>{{ $story['duration'] }}</span>
+                            <div class="flex items-center gap-4 border-t border-clinic-border pt-2 text-[10px] text-clinic-muted font-bold">
+                                @if (!empty($story['uploaded_at'])) <span>{{ $story['uploaded_at'] }}</span> @endif
+                                <span class="flex items-center gap-1 text-clinic-primary">
+                                    <span class="material-symbols-outlined text-[14px]">visibility</span>
+                                    <span>{{ $story['views'] ?? 0 }} مشاهدة</span>
+                                </span>
+                                <span class="flex items-center gap-1 text-rose-500">
+                                    <span class="material-symbols-outlined text-[14px]">favorite</span>
+                                    <span>{{ $story['likes'] ?? 0 }} إعجاب</span>
+                                </span>
+                                @if (!empty($story['duration'])) <span class="font-mono text-clinic-muted">{{ $story['duration'] }}</span> @endif
                             </div>
                         </div>
                     </article>

@@ -58,6 +58,18 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
     }
 
     /**
+     * Get the tokenable model relationship without TenantScope restrictions.
+     */
+    public function tokenable()
+    {
+        $relation = $this->morphTo('tokenable');
+        if (class_exists(\App\Scopes\TenantScope::class)) {
+            $relation->withoutGlobalScope(\App\Scopes\TenantScope::class);
+        }
+        return $relation;
+    }
+
+    /**
      * Helper to lookup token hash on a specific model query.
      */
     protected static function lookupTokenOnQuery($query, string $token): ?self

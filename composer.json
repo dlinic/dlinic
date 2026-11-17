@@ -39,6 +39,15 @@
         ],
         "psr-4": {
             "App\\": "app/",
+            "Modules\\Appointment\\": "Modules/Appointment/app/",
+            "Modules\\Auth\\": "Modules/Auth/app/",
+            "Modules\\Chat\\": "Modules/Chat/app/",
+            "Modules\\Clinic\\": "Modules/Clinic/app/",
+            "Modules\\ClinicVideo\\": "Modules/ClinicVideo/app/",
+            "Modules\\Notification\\": "Modules/Notification/app/",
+            "Modules\\Patient\\": "Modules/Patient/app/",
+            "Modules\\Payment\\": "Modules/Payment/app/",
+            "Modules\\VideoCall\\": "Modules/VideoCall/app/",
             "Modules\\": "Modules/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"

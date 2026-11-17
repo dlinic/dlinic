@@ -24,7 +24,6 @@ class MobileAuthSessionController extends Controller
         ]);
 
         $user = $request->user();
-        $expectedClass = $data['user_type'] === 'patient' ? Patient::class : ClinicStaff::class;
         $token = $user?->currentAccessToken();
 
         // If patient token belongs to a PatientGlobalProfile, resolve the Patient record for the target clinic
@@ -36,7 +35,7 @@ class MobileAuthSessionController extends Controller
             if ($patient) {
                 $user = $patient;
             }
-        } elseif ($data['user_type'] === 'patient' && $user instanceof Patient && (int) $user->clinic_id !== (int) $data['clinic_id']) {
+        } elseif ($data['user_type'] === 'patient' && ($user instanceof Patient || $user instanceof \Modules\Patient\Models\Patient) && (int) $user->clinic_id !== (int) $data['clinic_id']) {
             if ($user->global_profile_id) {
                 $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
                     ->where('global_profile_id', $user->global_profile_id)
@@ -48,7 +47,11 @@ class MobileAuthSessionController extends Controller
             }
         }
 
-        if (! $user instanceof $expectedClass || ! $token instanceof PersonalAccessToken || ! $token->exists) {
+        $isExpectedUser = $data['user_type'] === 'patient'
+            ? ($user instanceof Patient || $user instanceof \Modules\Patient\Models\Patient)
+            : ($user instanceof ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff);
+
+        if (! $isExpectedUser || ! ($token instanceof \Laravel\Sanctum\PersonalAccessToken || $token instanceof PersonalAccessToken) || ! $token->exists) {
             abort(401, 'جلسة الدخول غير صالحة. سجّل الدخول مرة أخرى.');
         }
         if ($token->expires_at && $token->expires_at->isPast()) {

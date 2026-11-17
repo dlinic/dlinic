@@ -15,6 +15,18 @@ class EnsureMobilePatientAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Staff/Doctor session should not access patient routes, redirect to doctor dashboard
+        if (auth('staff')->check()) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'هذه الصفحة مخصصة للمرضى فقط.',
+                ], 403);
+            }
+
+            return redirect()->route('mobile.doctor-admin.dashboard');
+        }
+
         $patient = auth('patient')->user();
 
         if (! $patient && $request->bearerToken()) {

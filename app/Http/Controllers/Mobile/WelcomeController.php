@@ -128,8 +128,12 @@ class WelcomeController extends Controller
      * Displays the active doctor workspace screen for returning authenticated patients.
      * Pre-renders workspace and doctor details on server-side to eliminate client-side skeleton flashes.
      */
-    public function activeDoctor(Request $request): View
+    public function activeDoctor(Request $request): View|RedirectResponse
     {
+        if (auth('staff')->check()) {
+            return redirect()->route('mobile.doctor-admin.dashboard');
+        }
+
         $patient = auth('patient')->user();
         $workspaceData = null;
 

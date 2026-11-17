@@ -68,7 +68,6 @@
             :labReportCount="$labReportCount"
             :hasVideoEnabled="$clinic ? ($clinic->hasVideoConsultationsEnabled() || $clinic->hasFeature('video-consultations')) : false"
             :hasStoreEnabled="$clinic ? $clinic->hasFeature('clinic-store') : false"
-            :hasWaitlistEnabled="$clinic ? ($clinic->hasFeature('smart-queue') || $clinic->hasFeature('online-booking')) : false"
         />
         <a href="/mobile/ui-kit" class="hidden" aria-hidden="true">مكتبة المكونات الموحدة (UI Kit)</a>
 
