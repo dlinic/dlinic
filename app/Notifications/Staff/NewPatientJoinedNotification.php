@@ -13,7 +13,7 @@ class NewPatientJoinedNotification extends Notification
     use Queueable;
 
     public function __construct(
-        public Patient $patient,
+        public \Modules\Patient\Models\Patient|\App\Models\Patient $patient,
         public string $source = 'registration' // 'registration' or 'qr_scan'
     ) {}
 

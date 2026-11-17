@@ -79,6 +79,19 @@
                           class="w-full bg-clinic-bg-subtle text-clinic-text placeholder:text-clinic-muted/70 text-xs rounded-xl border border-clinic-border p-2.5 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary/20 transition-all font-medium resize-none"></textarea>
             </div>
 
+            <!-- خيار إخفاء الهوية في حال نشر السؤال -->
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-clinic-bg-subtle border border-clinic-border/60">
+                <label for="ask-anonymous-checkbox" class="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-clinic-text">
+                    <input type="checkbox" 
+                           id="ask-anonymous-checkbox" 
+                           name="is_anonymous" 
+                           value="1" 
+                           class="w-4 h-4 rounded-md border-clinic-border text-clinic-primary focus:ring-0 cursor-pointer" />
+                    <span>إرسال السؤال بهوية مجهولة (إخفاء اسمي)</span>
+                </label>
+                <span class="material-symbols-outlined text-[17px] text-clinic-muted">visibility_off</span>
+            </div>
+
             <!-- تنبيه الخصوصية والأمان -->
             <div class="p-2.5 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/60 flex items-start gap-2 text-[9px] text-clinic-muted leading-relaxed">
                 <span class="material-symbols-outlined text-clinic-primary text-[15px] shrink-0 mt-0.5">lock</span>

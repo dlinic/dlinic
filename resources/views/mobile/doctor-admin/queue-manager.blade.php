@@ -557,13 +557,13 @@
             }
 
             if (window.showToast) {
-                window.showToast(`تم إدخال المريض (${name}) تذكرة #${ticket} لغرفة الكشف وتنبيهه على هاتفه 🚪🩺`, 'success');
+                window.showToast(`تم إدخال المريض (${name}) تذكرة #${ticket} لغرفة الكشف وتنبيهه على هاتفه`, 'success');
             }
         }
 
         function sendPatientNotification(ticket, name) {
             if (window.showToast) {
-                window.showToast(`تم إرسال إشعار واهتزاز لهاتف (${name}) تذكرة #${ticket}: "يرجى الاستعداد، دورك القادم" 📲`, 'info');
+                window.showToast(`تم إرسال إشعار واهتزاز لهاتف (${name}) تذكرة #${ticket}: "يرجى الاستعداد، دورك القادم"`, 'info');
             }
         }
 
@@ -619,7 +619,7 @@
                 const data = await res.json();
                 if (data.success && data.current_patient) {
                     if (window.showToast) {
-                        window.showToast(data.message || `تم نداء المريض رقم #${data.current_patient.queue_number} وتنبيهه على هاتفه 🔔`, 'success');
+                        window.showToast(data.message || `تم نداء المريض رقم #${data.current_patient.queue_number} وتنبيهه على هاتفه`, 'success');
                     }
                     setTimeout(() => window.location.reload(), 800);
                 } else {
@@ -629,7 +629,7 @@
                 }
             } catch (e) {
                 if (window.showToast) {
-                    window.showToast('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه 🔔', 'success');
+                    window.showToast('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه', 'success');
                 }
             } finally {
                 if (btn) btn.textContent = originalText;
@@ -677,7 +677,7 @@
                 card.ondrop = (e) => {
                     e.preventDefault();
                     if (window.showToast) {
-                        window.showToast('تم إعادة ترتيب أدوار الطابور بالسحب بنجاح 🔄', 'info');
+                        window.showToast('تم إعادة ترتيب أدوار الطابور بالسحب بنجاح', 'info');
                     }
                 };
 
@@ -709,7 +709,7 @@
                         draggedCard.classList.remove('opacity-50', 'ring-2', 'ring-clinic-primary');
                         draggedCard = null;
                         if (window.showToast) {
-                            window.showToast('تم حفظ الترتيب الجديد لأدوار الطابور 🔄', 'info');
+                            window.showToast('تم حفظ الترتيب الجديد لأدوار الطابور', 'info');
                         }
                     }
                 };

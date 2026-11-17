@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Notification\Services;
 
-use Modules\Clinic\Models\ClinicStaff;
+use App\Models\ClinicStaff;
 use Modules\Patient\Models\Patient;
 use App\Notifications\Staff\NewPatientJoinedNotification;
 use Illuminate\Support\Facades\Log;

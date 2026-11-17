@@ -222,11 +222,7 @@
                         <span id="doctor-chat-send-icon" class="material-symbols-outlined text-[20px]">mic</span>
                     </button>
                 </div>
-                <div id="doctor-chat-sticker-panel" class="hidden px-3 py-2 bg-clinic-card border-t border-clinic-border grid grid-cols-6 gap-2">
-                    @foreach (['😊', '😍', '🥰', '👍', '👏', '🙏', '❤️', '🌷', '🩺', '💊', '🌡️', '🤒'] as $sticker)
-                        <button type="button" onclick="sendDoctorSticker('{{ $sticker }}')" class="h-10 rounded-xl bg-clinic-bg-subtle text-2xl active:scale-90" aria-label="إرسال ملصق {{ $sticker }}">{{ $sticker }}</button>
-                    @endforeach
-                </div>
+                <div id="doctor-chat-sticker-panel" class="hidden px-3 py-2 bg-clinic-card border-t border-clinic-border grid grid-cols-6 gap-2"></div>
             </div>
         </div>
 
@@ -718,7 +714,20 @@
         };
 
         window.toggleDoctorStickerPicker = function () {
-            document.getElementById('doctor-chat-sticker-panel')?.classList.toggle('hidden');
+            const panel = document.getElementById('doctor-chat-sticker-panel');
+            if (!panel) return;
+            if (panel.children.length === 0) {
+                const stickers = ["\u{1F60A}", "\u{1F60D}", "\u{1F970}", "\u{1F44D}", "\u{1F44F}", "\u{1F64F}", "\u{2764}\u{FE0F}", "\u{1F337}", "\u{1FA7A}", "\u{1F48A}", "\u{1F321}\u{FE0F}", "\u{1F912}"];
+                for (const s of stickers) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'h-10 rounded-xl bg-clinic-bg-subtle text-2xl active:scale-90';
+                    btn.textContent = s;
+                    btn.onclick = () => window.sendDoctorSticker(s);
+                    panel.appendChild(btn);
+                }
+            }
+            panel.classList.toggle('hidden');
         };
 
         window.sendDoctorSticker = function (sticker) {
@@ -1018,7 +1027,7 @@
 
                                 updateTotalUnreadCount(1);
                                 if (window.showToast) {
-                                    window.showToast('رسالة جديدة واردة من مريض 💬', 'info');
+                                    window.showToast('رسالة جديدة واردة من مريض', 'info');
                                 }
                             }
                         }

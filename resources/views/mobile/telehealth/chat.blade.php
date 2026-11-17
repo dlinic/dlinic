@@ -393,6 +393,7 @@
                     chatAttachmentLoadTimer = null;
                 });
                 chatInput?.addEventListener('input', () => {
+                    updateSendButtonMode();
                     if (chatInput.value.trim()) {
                         if (chatAttachmentLoadTimer) clearTimeout(chatAttachmentLoadTimer);
                         chatAttachmentLoadTimer = null;
@@ -570,6 +571,32 @@
                 });
 
                 if (btnOpenStickers && stickerPanel) {
+                    const grid = document.getElementById('chat-stickers-grid');
+                    if (grid && grid.children.length === 0) {
+                        const stickerData = {
+                            faces: ["\u{1F60A}", "\u{1F60D}", "\u{1F970}", "\u{1F618}", "\u{1F602}", "\u{1F607}", "\u{1F929}", "\u{1F60B}", "\u{1F61C}", "\u{1F917}", "\u{1F914}", "\u{1F634}", "\u{1F60E}", "\u{1F973}", "\u{1F97A}", "\u{1F622}", "\u{1F62D}", "\u{1F637}", "\u{1F912}", "\u{1F915}"],
+                            medical: ["\u{1FA7A}", "\u{1F48A}", "\u{1F489}", "\u{1FA79}", "\u{1FA78}", "\u{1F321}\u{FE0F}", "\u{1F9EC}", "\u{1F52C}", "\u{1F3E5}", "\u{1F691}", "\u{1F9B7}", "\u{1FAC0}", "\u{1FAC1}", "\u{1F9E0}", "\u{1F34F}", "\u{1F957}", "\u{1F95B}", "\u{1F4A7}"],
+                            gestures: ["\u{1F44D}", "\u{1F44E}", "\u{1F44F}", "\u{1F64C}", "\u{1F64F}", "\u{1F91D}", "\u{270C}\u{FE0F}", "\u{1F44A}", "\u{1F44B}", "\u{1F44C}", "\u{1F4AA}"],
+                            hearts: ["\u{2764}\u{FE0F}", "\u{1F496}", "\u{1F497}", "\u{1F493}", "\u{1F49E}", "\u{1F498}", "\u{1F48C}", "\u{1F494}", "\u{1F337}", "\u{1F338}", "\u{1F339}", "\u{2728}", "\u{2B50}", "\u{1F525}", "\u{1F4AF}"]
+                        };
+                        for (const [cat, items] of Object.entries(stickerData)) {
+                            for (const s of items) {
+                                const btn = document.createElement('button');
+                                btn.type = 'button';
+                                btn.className = 'chat-sticker-option h-9 w-full rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/15 flex items-center justify-center text-xl transition-transform active:scale-85 cursor-pointer';
+                                btn.dataset.category = cat;
+                                btn.dataset.sticker = s;
+                                btn.textContent = s;
+                                btn.onclick = () => {
+                                    stickerPanel.classList.add('hidden');
+                                    btnOpenStickers.setAttribute('aria-expanded', 'false');
+                                    sendMessage({ text: s, type: 'sticker' });
+                                };
+                                grid.appendChild(btn);
+                            }
+                        }
+                    }
+
                     btnOpenStickers.onclick = () => {
                         chatInput?.blur();
                         const isOpening = stickerPanel.classList.toggle('hidden') === false;
@@ -594,17 +621,6 @@
                                     btn.classList.add('hidden');
                                 }
                             });
-                        };
-                    });
-
-                    // Clicking any sticker sends it immediately as a big Messenger sticker
-                    stickerPanel.querySelectorAll('.chat-sticker-option').forEach(button => {
-                        button.onclick = () => {
-                            const sticker = button.getAttribute('data-sticker') || '';
-                            if (!sticker) return;
-                            stickerPanel.classList.add('hidden');
-                            btnOpenStickers.setAttribute('aria-expanded', 'false');
-                            sendMessage({ text: sticker, type: 'sticker' });
                         };
                     });
 

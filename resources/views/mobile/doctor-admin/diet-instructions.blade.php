@@ -84,26 +84,30 @@
                     <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 text-[10px] font-bold">
                         <button type="button" 
                                 @click="applyPreset('حمية DASH لصحة القلب وضغط الدم', 'الحمية والتغذية', 'خفض الصوديوم إلى ملعقة صغيرة يومياً والإكثار من الخضروات والفواكه الطازجة.', 'تقليل الملح في الطعام\nالامتناع عن الأغذية المحفوظة والمعلبات\nشرب 2 إلى 3 لترات ماء يومياً\nتناول حفنة مكسرات غير مملحة يومياً', 'emerald')"
-                                class="px-3 py-1 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap hover:bg-emerald-500/20 transition-colors cursor-pointer">
-                            🥗 حمية DASH للضغط
+                                class="px-3 py-1 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap hover:bg-emerald-500/20 transition-colors cursor-pointer inline-flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">nutrition</span>
+                            <span>حمية DASH للضغط</span>
                         </button>
 
                         <button type="button" 
                                 @click="applyPreset('حمية منخفضة المؤشر الجلايسيمي لمرضى السكري', 'الحمية والتغذية', 'التحكم في نسبة الكربوهيدرات والسكريات البسيطة لمنع ارتفاع السكر التراكمي.', 'الامتناع عن المشروبات الغازية والعصائر المحلاة\nاستبدال الخبز الأبيض بالحبوب الكاملة\nتناول وجبات صغيرة منتظمة كل 4 ساعات\nقياس السكر الصائم وعشوائي بانتظام', 'purple')"
-                                class="px-3 py-1 rounded-xl bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/25 whitespace-nowrap hover:bg-purple-500/20 transition-colors cursor-pointer">
-                            🩸 حمية السكري
+                                class="px-3 py-1 rounded-xl bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/25 whitespace-nowrap hover:bg-purple-500/20 transition-colors cursor-pointer inline-flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">bloodtype</span>
+                            <span>حمية السكري</span>
                         </button>
 
                         <button type="button" 
                                 @click="applyPreset('برنامج المشي والنشاط البدني التدريجي', 'النشاط البدني', 'تنشيط الدورة الدموية وتحسين كفاءة عضلة القلب دون إجهاد زائد.', 'المشي السريع لمدة 30 دقيقة يومياً\nالتوقف فوراً عند الشعور بضيق تنفس أو ألم صدري\nممارسة تمارين التمدد والإحماء قبل المشي\nشرب كوب ماء قبل وبعد التمرين', 'blue')"
-                                class="px-3 py-1 rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/25 whitespace-nowrap hover:bg-blue-500/20 transition-colors cursor-pointer">
-                            🚶‍♂️ برنامج المشي والنشاط
+                                class="px-3 py-1 rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/25 whitespace-nowrap hover:bg-blue-500/20 transition-colors cursor-pointer inline-flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">directions_walk</span>
+                            <span>برنامج المشي والنشاط</span>
                         </button>
 
                         <button type="button" 
                                 @click="applyPreset('إرشادات الانتظام الدوائي ومحاذير الاستخدام', 'الأدوية والمكملات', 'تناول الأدوية في مواعيدها المحددة بدقة وعدم وقف أي دواء فجأة.', 'تناول جرعة الصباح بعد الإفطار بنصف ساعة\nعدم تكرار الجرعة في حال نسيانها إذا اقترب موعد الجرعة التالية\nحفظ الأدوية بعيداً عن الرطوبة وأشعة الشمس\nإبلاغ الطبيب عند ظهور أي طفح جلدي أو أعراض تحسسية', 'amber')"
-                                class="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 whitespace-nowrap hover:bg-amber-500/20 transition-colors cursor-pointer">
-                            💊 الالتزام بالأدوية
+                                class="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 whitespace-nowrap hover:bg-amber-500/20 transition-colors cursor-pointer inline-flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[14px]">medication</span>
+                            <span>الالتزام بالأدوية</span>
                         </button>
                     </div>
                 </div>

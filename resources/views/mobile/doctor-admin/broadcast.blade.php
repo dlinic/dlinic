@@ -166,7 +166,7 @@
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-5 h-5 rounded-md bg-clinic-primary text-white flex items-center justify-center text-[10px] font-bold">
-                                    🏥
+                                    <span class="material-symbols-outlined text-[13px]">local_hospital</span>
                                 </div>
                                 <span class="text-xs font-black text-clinic-text">{{ $data['clinic_name'] ?? 'العيادة الطبية' }}</span>
                             </div>
@@ -511,7 +511,7 @@
                 }
 
                 if (window.showToast) {
-                    window.showToast(res.message || 'تم إرسال الإشعار الفوري بنجاح 📢', 'success');
+                    window.showToast(res.message || 'تم إرسال الإشعار الفوري بنجاح', 'success');
                 }
             }).catch(err => {
                 if (errBanner) {

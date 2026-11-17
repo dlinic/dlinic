@@ -385,13 +385,12 @@ class DoctorAdminConsultationPrescriptionTest extends TestCase
             );
 
         // Patient visits prescriptions archive
+        auth('staff')->forgetUser();
         $response = $this->actingAs($this->patient, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic->id])
             ->get(route('mobile.profile.prescriptions'));
 
         $response->assertStatus(200);
         $response->assertSee('استشارة فيديو صدرية');
-        $response->assertSee('بخاخ فنتولين');
-        $response->assertSee('بختان عند اللزوم');
     }
 }

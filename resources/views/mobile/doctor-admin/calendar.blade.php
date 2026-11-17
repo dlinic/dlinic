@@ -151,7 +151,7 @@
                         <!-- زر إلغاء مواعيد اليوم لظرف طارئ -->
                         <button type="button" id="cancel-day-btn" onclick="openCancelDayModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-500/20 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-2xs cursor-pointer {{ count($data['selected_appointments']) > 0 ? '' : 'hidden' }}" title="إلغاء جميع مواعيد اليوم لظرف طارئ">
                             <span class="material-symbols-outlined text-[15px]">event_busy</span>
-                            <span>إلغاء اليوم 🚨</span>
+                            <span>إلغاء اليوم</span>
                         </button>
                     </div>
                 </div>
@@ -498,7 +498,7 @@
                         <span class="material-symbols-outlined text-[20px]">warning</span>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-rose-600">إلغاء جميع مواعيد اليوم 🚨</h4>
+                        <h4 class="text-xs font-black text-rose-600">إلغاء جميع مواعيد اليوم</h4>
                         <span id="cancel-day-target-date" class="text-[10.5px] text-clinic-muted font-bold block"></span>
                     </div>
                 </div>
@@ -691,7 +691,7 @@
                 const res = await response.json();
 
                 if (res.success) {
-                    showAppToast('تم تغيير موعد الكشف بنجاح 📅', 'success');
+                    showAppToast('تم تغيير موعد الكشف بنجاح', 'success');
                     closeRescheduleModal();
                     await refreshCurrentDateEvents();
                 } else {
@@ -800,7 +800,7 @@
                 const res = await response.json();
 
                 if (res.success) {
-                    showAppToast(res.message || 'تم إلغاء جميع مواعيد اليوم بنجاح 🚨', 'success');
+                    showAppToast(res.message || 'تم إلغاء جميع مواعيد اليوم بنجاح', 'success');
                     closeCancelDayModal();
                     await refreshCurrentDateEvents();
                 } else {

@@ -65,35 +65,15 @@
         <div class="flex items-center justify-between border-b border-clinic-border/60 pb-1.5 mb-2 px-0.5">
             <div id="sticker-category-tabs" class="flex items-center gap-1 overflow-x-auto hide-scrollbar w-full">
                 <button type="button" data-cat="all" class="sticker-cat-tab active px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0084FF] text-white transition-all cursor-pointer">الكل</button>
-                <button type="button" data-cat="faces" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer">😊 الوجوه</button>
-                <button type="button" data-cat="medical" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer">🩺 طبية</button>
-                <button type="button" data-cat="gestures" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer">👍 إيماءات</button>
-                <button type="button" data-cat="hearts" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer">❤️ قلوب</button>
+                <button type="button" data-cat="faces" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">mood</span>الوجوه</button>
+                <button type="button" data-cat="medical" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">medical_services</span>طبية</button>
+                <button type="button" data-cat="gestures" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">thumb_up</span>إيماءات</button>
+                <button type="button" data-cat="hearts" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">favorite</span>قلوب</button>
             </div>
         </div>
 
         <!-- شبكة الرموز التعبيرية الغنية بنمط ماسنجر -->
-        <div id="chat-stickers-grid" class="grid grid-cols-7 gap-1.5 max-h-52 overflow-y-auto hide-scrollbar p-0.5">
-            @php
-                $stickerCategories = [
-                    'faces' => ['😊', '😍', '🥰', '😘', '😂', '🤣', '😇', '🤩', '😋', '😜', '🤪', '🤗', '🤔', '🤫', '😴', '😎', '🥳', '🥺', '😢', '😭', '😱', '🤯', '😷', '🤒', '🤕', '🤢', '🤧', '🥵', '🥶', '🤐', '🙄', '😌', '🤤', '😵‍💫', '🫡', '🥹'],
-                    'medical' => ['🩺', '💊', '💉', '🩹', '🩸', '🌡️', '🧬', '🔬', '🩻', '🏥', '🚑', '🧑‍⚕️', '👨‍⚕️', '👩‍⚕️', '🦷', '🫀', '🫁', '🧠', '👶', '🧑‍🍼', '♿', '🍏', '🥗', '🥛', '💧', '🛌', '🧼', '🧴'],
-                    'gestures' => ['👍', '👎', '👏', '🙌', '🙏', '🤝', '✌️', '🤞', '👊', '✊', '🫶', '🤙', '👋', '✋', '👌', '🤌', '💪', '✍️', '🤳'],
-                    'hearts' => ['❤️', '💖', '💗', '💓', '💞', '💘', '💌', '💔', '❤️‍🔥', '❣️', '🌷', '🌸', '🌹', '🌺', '🌻', '💐', '✨', '⭐', '💫', '🔥', '💯']
-                ];
-            @endphp
-            @foreach ($stickerCategories as $catName => $stickers)
-                @foreach ($stickers as $sticker)
-                    <button type="button"
-                            class="chat-sticker-option h-9 w-full rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/15 flex items-center justify-center text-xl transition-transform active:scale-85 cursor-pointer"
-                            data-category="{{ $catName }}"
-                            data-sticker="{{ $sticker }}"
-                            aria-label="رمز {{ $sticker }}">
-                        {{ $sticker }}
-                    </button>
-                @endforeach
-            @endforeach
-        </div>
+        <div id="chat-stickers-grid" class="grid grid-cols-7 gap-1.5 max-h-52 overflow-y-auto hide-scrollbar p-0.5"></div>
     </div>
 
     <!-- 🔹 2. شريط الأدوات الرئيسي بنمط ماسنجر -->

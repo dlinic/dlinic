@@ -684,11 +684,11 @@ class QueueService
                 ];
             }
 
-            if (in_array($target->status, ['cancelled', 'rejected'], true)) {
+            if (in_array($target->status, ['cancelled', 'rejected', 'completed'], true) || $target->queue_status === 'completed') {
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'لا يمكن استدعاء موعد ملغي أو مرفوض.',
+                    'message' => 'لا يمكن استدعاء موعد مكتمل أو ملغي.',
                 ];
             }
 

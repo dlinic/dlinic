@@ -27,6 +27,9 @@ class TelehealthService
         }
 
         $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        if (! $user) {
+            $user = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request());
+        }
         if ($user instanceof \App\Models\Patient && ! empty($user->clinic_id)) {
             $clinic = Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
             if ($clinic) {
@@ -87,7 +90,13 @@ class TelehealthService
 
         $messages = [];
         $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
-        $patientId = $user instanceof \App\Models\Patient ? $user->id : null;
+        if (! $user) {
+            $user = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request());
+        }
+        if (! $user) {
+            $user = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request());
+        }
+        $patientId = ($user instanceof \App\Models\Patient || $user instanceof \Modules\Patient\Models\Patient) ? $user->id : null;
 
         $conversationId = null;
         if ($patientId && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations') && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
@@ -190,6 +199,9 @@ class TelehealthService
     {
         $clinic = $this->resolveClinic();
         $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        if (! $user) {
+            $user = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request());
+        }
         $videoFeatureEnabled = (bool) $clinic?->hasVideoConsultationsEnabled();
 
         $videoCall = $roomId
@@ -451,7 +463,10 @@ class TelehealthService
         //        ];
 
         $user = auth('patient')->user() ?? auth()->user();
-        $patientId = $user instanceof \App\Models\Patient ? (int) $user->id : null;
+        if (! $user) {
+            $user = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request());
+        }
+        $patientId = ($user instanceof \App\Models\Patient || $user instanceof \Modules\Patient\Models\Patient) ? (int) $user->id : null;
         $clinic = $this->resolveClinic();
 
         return app(\Modules\Patient\Services\PatientQaService::class)->getOverview($patientId, null, $clinic?->id);

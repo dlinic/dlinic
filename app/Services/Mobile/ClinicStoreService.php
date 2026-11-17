@@ -172,7 +172,8 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
-        abort_unless($patient && (int) $patient->clinic_id === (int) $clinic->id, 401, 'سجّل الدخول لإرسال طلب إلى العيادة.');
+        abort_unless($patient, 401, 'سجّل الدخول لإرسال طلب إلى العيادة.');
+        abort_unless((int) $patient->clinic_id === (int) $clinic->id, 403, 'غير مصرح لك بإرسال طلب إلى عيادة أخرى.');
         $cartData = $this->getCartCheckoutData((int) $clinic->id);
         abort_if(empty($cartData['items']), 422, 'السلة فارغة.');
 
@@ -237,7 +238,8 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
-        abort_unless($patient && (int) $patient->clinic_id === (int) $clinic->id, 401, 'سجّل الدخول لإلغاء الطلب.');
+        abort_unless($patient, 401, 'سجّل الدخول لإلغاء الطلب.');
+        abort_unless((int) $patient->clinic_id === (int) $clinic->id, 403, 'غير مصرح لك بإلغاء طلب عيادة أخرى.');
 
         if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
             abort(404, 'الطلب غير موجود.');
@@ -490,9 +492,9 @@ class ClinicStoreService
         return 'mobile_store_'.$bucket.'_'.$owner.'_'.$clinicId;
     }
 
-    private function currentPatient(): ?Patient
+    private function currentPatient(): mixed
     {
         $user = auth('patient')->user() ?? request()->user();
-        return $user instanceof Patient ? $user : null;
+        return ($user instanceof \Modules\Patient\Models\Patient || $user instanceof \App\Models\Patient) ? $user : null;
     }
 }

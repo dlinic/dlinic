@@ -728,7 +728,7 @@
 
                     const result = await response.json();
                     if (response.ok && result.success) {
-                        toast('تم حفظ وتحديث جدول مواعيد العمل بنجاح 📅', 'success');
+                        toast('تم حفظ وتحديث جدول مواعيد العمل بنجاح', 'success');
                     } else {
                         toast(result.message || 'حدث خطأ أثناء حفظ مواعيد العمل', 'error');
                     }
@@ -907,7 +907,7 @@
                             newTabBtn.click();
                         }
 
-                        toast('تمت إضافة الفرع بنجاح 🏢', 'success');
+                        toast('تمت إضافة الفرع بنجاح', 'success');
                         closeAddBranchModal();
                         document.getElementById('add-branch-form').reset();
                     } else {
@@ -1045,7 +1045,7 @@
                             list.insertBefore(newItem, list.firstChild);
                         }
 
-                        toast('تمت إضافة الاستثناء وإيقاف الحجز بنجاح 📅', 'success');
+                        toast('تمت إضافة الاستثناء وإيقاف الحجز بنجاح', 'success');
                         closeAddExceptionModal();
                         document.getElementById('add-exception-form').reset();
                         toggleCustomTimesWrapper(true);
@@ -1122,7 +1122,7 @@
                                 </div>
                             `;
                         }
-                        toast('تم حذف الاستثناء بنجاح 🗑️', 'info');
+                        toast('تم حذف الاستثناء بنجاح', 'info');
                     }, 200);
                 } catch (err) {
                     console.error('Error deleting exception:', err);
