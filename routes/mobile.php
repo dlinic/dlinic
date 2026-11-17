@@ -261,6 +261,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::post('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'updateProfile'])->name('profile.update');
     Route::get('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'medicalHistory'])->name('profile.medical-history');
     Route::get('/profile/prescriptions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'prescriptions'])->name('profile.prescriptions');
+    Route::post('/profile/prescriptions/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadPrescription'])->name('profile.prescriptions.upload');
     Route::get('/profile/lab-reports', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'labReports'])->name('profile.lab-reports');
     Route::post('/profile/lab-reports/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadLabReport'])->name('profile.lab-reports.upload');
     Route::get('/profile/diet-instructions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'dietInstructions'])->name('profile.diet-instructions');
@@ -277,6 +278,10 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     });
     Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
     });
+
+    // Medical Records Secure Downloads (Protected by Patient & Staff Ownership / Tenant Isolation)
+    Route::get('/profile/prescriptions/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadPrescription'])->whereNumber('id')->name('profile.prescriptions.download');
+    Route::get('/profile/lab-reports/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadLabReport'])->whereNumber('id')->name('profile.lab-reports.download');
 
     // Section 4: Telehealth & Consultations Flow
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':video-consultations'])->group(function () {

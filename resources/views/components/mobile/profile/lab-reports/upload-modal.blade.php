@@ -73,22 +73,21 @@
 
         <!-- اسم المعمل أو مركز الأشعة -->
         <div class="space-y-1">
-            <label for="lab-name-input" class="text-[10px] font-bold text-clinic-muted block">اسم المعمل أو المركز الطبي (اختياري):</label>
+            <label for="lab-name-input" class="text-[10px] font-bold text-clinic-muted block">اسم المعمل أو المركز الطبي (مطلوب):</label>
             <input type="text" 
                    id="lab-name-input" 
-                   placeholder="مثال: معامل البرج، كايرو سكان، المختبر..."
+                   placeholder="أدخل اسم المعمل أو مركز الأشعة"
                    class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right" />
         </div>
 
-        <!-- تصنيف الفحص -->
+        <!-- تاريخ الفحص / صدور التقرير -->
         <div class="space-y-1">
-            <label for="lab-type-select" class="text-[10px] font-bold text-clinic-muted block">تصنيف التقرير:</label>
-            <select id="lab-type-select" class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right">
-                <option value="تحاليل دم">تحاليل دم ومعامل</option>
-                <option value="أشعة وموجات">أشعة وموجات صوتية</option>
-                <option value="رسم قلب">تخطيط ورسم قلب</option>
-                <option value="أخرى">تقارير وفحوصات أخرى</option>
-            </select>
+            <label for="lab-date-input" class="text-[10px] font-bold text-clinic-muted block">تاريخ الفحص / صدور التقرير (مطلوب):</label>
+            <input type="date" 
+                   id="lab-date-input" 
+                   value="{{ date('Y-m-d') }}"
+                   max="{{ date('Y-m-d') }}"
+                   class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right" />
         </div>
 
         <!-- ملاحظات للطبيب -->

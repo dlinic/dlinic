@@ -15,37 +15,41 @@
         </div>
 
         <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-right" id="lab-reports-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right" id="lab-reports-container">
             
-            <!-- 1. شريط إحصائي علوي مع زر رفع التقرير وطلبات الطبيب -->
+            <!-- 1. شريط إحصائي علوي مع زر رفع التقرير -->
             <x-mobile.profile.lab-reports.header-stats 
                 :totalFiles="$data['total_files'] ?? 0"
             />
 
-            <!-- 2. فلاتر التبويب السريع التفاعلية -->
-            <x-mobile.profile.lab-reports.filter-tabs 
-                :categories="$data['categories'] ?? ['الكل (0)']"
-                :activeIndex="0" 
-            />
-
-            <!-- 3. قائمة بطاقات التحاليل والأشعة -->
+            <!-- 2. قائمة بطاقات التحاليل والأشعة المباشرة بدون فلاتر تصنيف معقدة -->
             <div class="space-y-3" id="lab-reports-cards-list">
                 @foreach ($data['reports'] as $report)
                     <x-mobile.profile.lab-reports.report-card :report="$report" />
                 @endforeach
             </div>
-            @if (empty($data['reports']))
-                <div class="bg-clinic-card rounded-3xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">لا توجد تقارير مختبر أو أشعة مسجلة في ملفك حالياً.</div>
-            @endif
 
-            <!-- حالة عدم وجود نتائج عند الفلترة -->
-            <div id="lab-empty-filter-state" class="hidden bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2 py-10">
-                <div class="w-12 h-12 rounded-2xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
-                    <span class="material-symbols-outlined text-[24px]">science</span>
+            @if (empty($data['reports']))
+                <div class="bg-clinic-card rounded-3xl p-6 border border-dashed border-clinic-border text-center space-y-3 py-8">
+                    <div class="w-14 h-14 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto border border-purple-500/20 shadow-xs">
+                        <span class="material-symbols-outlined text-[28px]">science</span>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-sm font-black text-clinic-text">لا توجد تقارير مختبر أو أشعة مسجلة حالياً</h4>
+                        <p class="text-xs text-clinic-muted max-w-xs mx-auto leading-relaxed">
+                            يمكنك رفع نتائج الفحوصات والتحاليل لمشاركتها فوراً مع طبيبك المعالج.
+                        </p>
+                    </div>
+                    <div class="pt-2 flex items-center justify-center">
+                        <button type="button" 
+                                onclick="window.openLabUploadModal && window.openLabUploadModal()"
+                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-xs transition-all cursor-pointer">
+                            <span class="material-symbols-outlined text-[18px]">upload_file</span>
+                            <span>رفع تقرير / تحليل</span>
+                        </button>
+                    </div>
                 </div>
-                <h4 class="text-xs font-black text-clinic-text">لا توجد تقارير في هذا القسم</h4>
-                <p class="text-[10px] text-clinic-muted font-medium">جرب التبديل لقسم آخر أو رفع تقرير وفحص جديد.</p>
-            </div>
+            @endif
 
         </div>
     </div>
@@ -54,63 +58,22 @@
     <x-slot:modals>
         <x-mobile.profile.lab-reports.upload-modal/>
         <x-mobile.profile.lab-reports.preview-modal/>
-        <x-mobile.profile.lab-reports.doctor-requests-modal/>
     </x-slot:modals>
 
     @push('scripts')
     <script data-page-script>
         (function() {
-            // 🌟 1. الفلترة الفورية للتقارير
-            const filterButtons = document.querySelectorAll('.lab-filter-pill');
-            const reportCards = document.querySelectorAll('.lab-report-card-item');
-            const emptyState = document.getElementById('lab-empty-filter-state');
-
-            filterButtons.forEach(btn => {
-                btn.addEventListener('click', function() {
-                    const filter = this.getAttribute('data-filter');
-
-                    // تحديث مظهر الأزرار
-                    filterButtons.forEach(b => {
-                        b.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-xs');
-                        b.classList.add('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
-                    });
-                    this.classList.remove('bg-clinic-card', 'text-clinic-muted', 'border-clinic-border');
-                    this.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary', 'shadow-xs');
-
-                    let visibleCount = 0;
-                    reportCards.forEach(card => {
-                        const type = card.getAttribute('data-type');
-                        let match = (filter === 'all') || (type === filter);
-
-                        if (match) {
-                            card.classList.remove('hidden');
-                            visibleCount++;
-                        } else {
-                            card.classList.add('hidden');
-                        }
-                    });
-
-                    if (emptyState) {
-                        if (visibleCount === 0) {
-                            emptyState.classList.remove('hidden');
-                        } else {
-                            emptyState.classList.add('hidden');
-                        }
-                    }
-                });
-            });
-
-            // 🌟 2. التحكم بمودال رفع تقرير جديد (كاميرا / استوديو / PDF)
+            // 🌟 1. التحكم بمودال رفع التقرير
             const uploadModal = document.getElementById('lab-upload-modal');
             const fileInput = document.getElementById('lab-file-input');
             const cameraInput = document.getElementById('lab-camera-input');
-            const previewBox = document.getElementById('lab-upload-preview-box');
-            const filenameSpan = document.getElementById('lab-upload-filename');
-            const filesizeSpan = document.getElementById('lab-upload-filesize');
             const titleInput = document.getElementById('lab-title-input');
             const labNameInput = document.getElementById('lab-name-input');
-            const typeSelect = document.getElementById('lab-type-select');
+            const dateInput = document.getElementById('lab-date-input');
             const notesInput = document.getElementById('lab-notes-input');
+            const previewBox = document.getElementById('lab-upload-preview-box');
+            const previewFilename = document.getElementById('lab-upload-filename');
+            const previewFilesize = document.getElementById('lab-upload-filesize');
             const submitBtn = document.getElementById('lab-upload-submit-btn');
 
             window.openLabUploadModal = function() {
@@ -119,34 +82,21 @@
 
             window.closeLabUploadModal = function() {
                 if (uploadModal) uploadModal.classList.add('hidden');
-                window.resetLabUploadFile();
+                window.resetLabUploadFile && window.resetLabUploadFile();
             };
 
             window.handleLabFileSelected = function(input) {
-                if (!input || !input.files || !input.files[0]) return;
-                const file = input.files[0];
-
-                if (filenameSpan) filenameSpan.textContent = file.name;
-                if (filesizeSpan) {
-                    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-                    filesizeSpan.textContent = sizeMb + ' ميجابايت';
-                }
-                if (previewBox) {
-                    previewBox.classList.remove('hidden');
-                    previewBox.classList.add('flex');
-                }
-
-                // If other file input had a file, clear it so they don't conflict
-                if (input.id === 'lab-camera-input' && fileInput) {
-                    fileInput.value = '';
-                } else if (input.id === 'lab-file-input' && cameraInput) {
-                    cameraInput.value = '';
-                }
-
-                // Auto-fill title if empty
-                if (titleInput && !titleInput.value.trim()) {
-                    const cleanName = file.name.replace(/\.[^/.]+$/, "");
-                    titleInput.value = cleanName;
+                if (input.files && input.files[0]) {
+                    const file = input.files[0];
+                    if (previewFilename) previewFilename.textContent = file.name;
+                    if (previewFilesize) previewFilesize.textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+                    if (previewBox) {
+                        previewBox.classList.remove('hidden');
+                        previewBox.classList.add('flex');
+                    }
+                    if (titleInput && !titleInput.value.trim()) {
+                        titleInput.value = file.name.replace(/\.[^/.]+$/, "");
+                    }
                 }
             };
 
@@ -179,15 +129,25 @@
                     return;
                 }
 
+                const labName = labNameInput ? labNameInput.value.trim() : '';
+                if (!labName) {
+                    alert('يرجى إدخال اسم المعمل أو المركز الطبي.');
+                    if (labNameInput) labNameInput.focus();
+                    return;
+                }
+
+                const reportDate = dateInput ? dateInput.value : '';
+                if (!reportDate) {
+                    alert('يرجى تحديد تاريخ الفحص.');
+                    if (dateInput) dateInput.focus();
+                    return;
+                }
+
                 const formData = new FormData();
                 formData.append('file', file);
                 formData.append('title', title);
-                if (labNameInput && labNameInput.value.trim()) {
-                    formData.append('lab_name', labNameInput.value.trim());
-                }
-                if (typeSelect && typeSelect.value) {
-                    formData.append('type', typeSelect.value);
-                }
+                formData.append('lab_name', labName);
+                formData.append('report_date', reportDate);
                 if (notesInput && notesInput.value.trim()) {
                     formData.append('notes', notesInput.value.trim());
                 }
@@ -230,7 +190,7 @@
                 }
             };
 
-            // 🌟 3. التحكم بمودال المعاينة (Bottom Sheet)
+            // 🌟 2. التحكم بمودال المعاينة (Bottom Sheet)
             const previewModal = document.getElementById('lab-preview-modal');
             const modalTitle = document.getElementById('lab-modal-title');
             const modalSubtitle = document.getElementById('lab-modal-subtitle');
@@ -244,46 +204,19 @@
             window.previewLabReport = function(id, title, imageUrl, labName, date, status) {
                 if (modalTitle) modalTitle.textContent = title;
                 if (modalSubtitle) modalSubtitle.textContent = (labName || '') + ' • ' + (id || '');
-                if (modalImg) modalImg.src = imageUrl || 'https://images.unsplash.com/photo-1579154204601-01588f351e67?w=1000&auto=format&fit=crop&q=80';
+                if (modalImg) modalImg.src = imageUrl || '';
                 if (modalId) modalId.textContent = id;
                 if (modalSource) modalSource.textContent = labName || 'المختبر المعتمد';
                 if (modalDate) modalDate.textContent = 'تاريخ الفحص: ' + (date || '');
-                if (modalStatus) modalStatus.textContent = status || 'معتمد';
+                if (modalStatus) modalStatus.textContent = status || 'مسجل';
                 currentDownloadId = id;
+
                 if (previewModal) previewModal.classList.remove('hidden');
             };
 
             window.closeLabPreviewModal = function() {
                 if (previewModal) previewModal.classList.add('hidden');
             };
-
-            window.downloadCurrentLabReport = function() {
-                alert('جاري تحميل التقرير الطبي رقم: ' + (currentDownloadId || ''));
-            };
-
-            window.downloadLabReport = function(id) {
-                alert('جاري تحميل التقرير الطبي رقم: ' + id);
-            };
-
-            // 🌟 4. التحكم بمودال طلبات الطبيب
-            const docReqModal = document.getElementById('doctor-lab-requests-modal');
-            window.openDoctorLabRequestModal = function() {
-                if (docReqModal) docReqModal.classList.remove('hidden');
-            };
-            window.openDoctorLabRequestsModal = window.openDoctorLabRequestModal;
-            window.closeDoctorLabRequestModal = function() {
-                if (docReqModal) docReqModal.classList.add('hidden');
-            };
-            window.closeDoctorLabRequestsModal = window.closeDoctorLabRequestModal;
-
-            // إغلاق المودالات بزر Escape
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') {
-                    window.closeLabUploadModal();
-                    window.closeLabPreviewModal();
-                    window.closeDoctorLabRequestModal();
-                }
-            });
         })();
     </script>
     @endpush

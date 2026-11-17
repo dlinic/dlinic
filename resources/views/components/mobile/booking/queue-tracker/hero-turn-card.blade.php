@@ -85,7 +85,7 @@
             </div>
             <div class="w-full min-w-0 flex justify-center">
                 <span class="w-full max-w-full text-[9.5px] text-clinic-primary font-bold bg-clinic-primary/10 px-1.5 py-0.5 rounded-full block text-center min-w-0" title="{{ $remainingLabel ?? '' }}">
-                    {{ $remainingLabel ?? ($isToday ? 'أنت التالي في الدور 🎯' : 'حسب حجزك المؤكد') }}
+                    {{ $remainingLabel ?? ($isToday ? 'أنت التالي في الدور' : 'حسب حجزك المؤكد') }}
                 </span>
             </div>
         </div>

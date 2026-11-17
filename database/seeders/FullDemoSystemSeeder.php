@@ -289,6 +289,9 @@ class FullDemoSystemSeeder extends Seeder
                 ['name' => 'Vitamin C 1000mg', 'dose' => 'قرص فوار صباحاً', 'frequency' => 'مرة واحدة يومياً', 'duration' => '10 أيام'],
             ];
 
+            \Illuminate\Support\Facades\Storage::disk('local')->put('prescriptions/rx_' . $clinic->id . '_demo.html', '<h1>Prescription</h1>');
+            \Illuminate\Support\Facades\Storage::disk('local')->put('lab_reports/cbc_' . $clinic->id . '.pdf', '%PDF-1.4 demo');
+
             Prescription::updateOrCreate(
                 ['clinic_id' => $clinic->id, 'appointment_id' => $apptCompleted->id],
                 [
@@ -298,6 +301,7 @@ class FullDemoSystemSeeder extends Seeder
                     'prescription_date' => $yesterday,
                     'notes' => json_encode(['medications' => $meds, 'general_notes' => 'الراحة التامة وتناول السوائل الدافئة'], JSON_UNESCAPED_UNICODE),
                     'file_path' => 'prescriptions/rx_' . $clinic->id . '_demo.html',
+                    'file_name' => 'Prescription_Clinic_' . $clinic->id . '.pdf',
                 ]
             );
 
@@ -307,6 +311,7 @@ class FullDemoSystemSeeder extends Seeder
                 [
                     'doctor_id' => $doctorStaff->id,
                     'report_date' => $yesterday,
+                    'lab_name' => 'معمل العيادة التخصصي',
                     'file_path' => 'lab_reports/cbc_' . $clinic->id . '.pdf',
                     'file_name' => 'CBC_Report.pdf',
                     'notes' => 'نسبة الهيموجلوبين 13.8 - كافة المؤشرات طبيعية',
@@ -386,6 +391,7 @@ class FullDemoSystemSeeder extends Seeder
                     'video-consultations' => 'الاستشارات المرئية',
                     'smart-queue' => 'الطابور الذكي',
                     'discount-coupons' => 'كوبونات الخصم',
+                    'health-tracker' => 'تتبع المؤشرات الحيوية والضغط (Tracker)',
                 ];
                 foreach ($features as $fKey => $fName) {
                     $feat = \App\Models\Feature::firstOrCreate(['key' => $fKey], [

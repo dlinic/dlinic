@@ -58,12 +58,11 @@ class PatientSubScreensController extends Controller
     }
 
     /**
-     * 6. Family Members & Dependents Screen
+     * 6. Family Members & Dependents Screen (Excluded from MVP)
      */
-    public function familyMembers(\Illuminate\Http\Request $request): View
+    public function familyMembers(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
-        $data = $this->subScreensService->getFamilyMembersData($request);
-        return view('mobile.profile.family-members', compact('data'));
+        return redirect()->route('mobile.profile')->with('info', 'ميزة أفراد العائلة غير مفعلة في نسخة الـ MVP.');
     }
 
     public function addFamilyMember(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
@@ -149,12 +148,11 @@ class PatientSubScreensController extends Controller
     }
 
     /**
-     * 7. Medication Refill Request Screen
+     * 7. Medication Refill Request Screen (Excluded from MVP)
      */
-    public function refillRequest(\Illuminate\Http\Request $request): View
+    public function refillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
-        $data = $this->subScreensService->getMedicationRefillData($request);
-        return view('mobile.profile.refill-request', compact('data'));
+        return redirect()->route('mobile.profile.prescriptions')->with('info', 'تم إلغاء ميزة طلب تكرار الروشتة في نسخة الـ MVP.');
     }
 
     /**
@@ -233,8 +231,8 @@ class PatientSubScreensController extends Controller
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:pdf,jpeg,png,jpg,webp', 'max:15360'],
             'title' => ['required', 'string', 'max:150'],
-            'lab_name' => ['nullable', 'string', 'max:150'],
-            'type' => ['nullable', 'string', 'max:60'],
+            'lab_name' => ['required', 'string', 'max:150'],
+            'report_date' => ['required', 'date', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -251,10 +249,10 @@ class PatientSubScreensController extends Controller
             'doctor_id'   => null,
             'source'      => 'patient_upload',
             'title'       => $validated['title'],
-            'lab_name'    => $validated['lab_name'] ?? 'مرفوع من هاتف المريض',
-            'report_date' => now()->toDateString(),
+            'lab_name'    => $validated['lab_name'],
+            'report_date' => $validated['report_date'],
             'status'      => 'بانتظار مراجعة الطبيب',
-            'notes'       => $validated['notes'] ?? ($validated['type'] ?? null),
+            'notes'       => $validated['notes'] ?? null,
             'file_path'   => $uploaded['file_path'],
             'file_name'   => $uploaded['file_name'],
             'file_type'   => $uploaded['file_type'],
@@ -280,6 +278,124 @@ class PatientSubScreensController extends Controller
         }
 
         return redirect()->route('mobile.profile.lab-reports')->with('success', $msg);
+    }
+
+    /**
+     * Handle uploading a new prescription file/image from patient mobile.
+     */
+    public function uploadPrescription(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        abort_if($request->attributes->get('clinicflows_preview_patient'), 401, 'يجب تسجيل الدخول كـ مريض.');
+
+        $patient = auth('patient')->user() ?? auth()->user();
+        if (! $patient instanceof \App\Models\Patient && $request->user() instanceof \App\Models\Patient) {
+            $patient = $request->user();
+        }
+
+        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+
+        $clinicId = $patient->clinic_id ?? $request->query('clinic_id') ?? session('active_clinic_id');
+        abort_unless($clinicId, 422, 'لا توجد عيادة مرتبطة بحسابك.');
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf,jpeg,png,jpg,webp', 'max:15360'],
+            'title' => ['required', 'string', 'max:150'],
+            'prescription_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $fileService = app(\App\Services\FileService::class);
+        $uploaded = $fileService->upload(
+            file: $request->file('file'),
+            directory: "prescriptions/{$clinicId}/{$patient->id}",
+            disk: 'local'
+        );
+
+        $prescription = \Modules\Patient\Models\Prescription::create([
+            'clinic_id'         => $clinicId,
+            'patient_id'        => $patient->id,
+            'doctor_id'         => null,
+            'source'            => 'patient_upload',
+            'title'             => $validated['title'],
+            'prescription_date' => $validated['prescription_date'] ?? now()->toDateString(),
+            'notes'             => $validated['notes'] ?? null,
+            'file_path'         => $uploaded['file_path'],
+            'file_name'         => $uploaded['file_name'],
+            'file_type'         => $uploaded['file_type'],
+            'file_size'         => $uploaded['file_size'],
+            'is_refillable'     => false,
+        ]);
+        app(\App\Services\Patient\MedicalDocumentAuditService::class)
+            ->record('prescription', $prescription, 'created');
+
+        $msg = 'تم رفع الروشتة الطبية بنجاح وحفظها في ملفك الطبي.';
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data' => [
+                    'id' => 'RX-' . $prescription->id,
+                    'title' => $prescription->title,
+                    'file_url' => $prescription->file_url,
+                    'prescription_date' => $prescription->prescription_date?->toDateString(),
+                ],
+            ], 201);
+        }
+
+        return redirect()->route('mobile.profile.prescriptions')->with('success', $msg);
+    }
+
+    /**
+     * Secure download for Prescription files with strict tenant & ownership authorization.
+     */
+    public function downloadPrescription(\Illuminate\Http\Request $request, int $id): \Symfony\Component\HttpFoundation\Response
+    {
+        $patient = auth('patient')->user() ?? ($request->user() instanceof \App\Models\Patient ? $request->user() : null);
+        $staff = auth('staff')->user() ?? ($request->user() instanceof \App\Models\ClinicStaff ? $request->user() : null);
+
+        abort_unless($patient || $staff, 401, 'يجب تسجيل الدخول لتحميل الملف.');
+
+        $prescription = \Modules\Patient\Models\Prescription::withoutGlobalScopes()->findOrFail($id);
+
+        if ($patient) {
+            abort_if((int) $prescription->patient_id !== (int) $patient->id || (int) $prescription->clinic_id !== (int) $patient->clinic_id, 403, 'غير مصرح لك بتحميل هذه الروشتة.');
+        } elseif ($staff) {
+            abort_if((int) $prescription->clinic_id !== (int) $staff->clinic_id, 403, 'غير مصرح لك بالوصول لروشتات عيادة أخرى.');
+        }
+
+        abort_unless($prescription->file_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($prescription->file_path), 404, 'الملف المطلوب غير موجود.');
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->download(
+            $prescription->file_path,
+            $prescription->file_name ?? ('prescription_' . $prescription->id . '.pdf')
+        );
+    }
+
+    /**
+     * Secure download for Lab Reports with strict tenant & ownership authorization.
+     */
+    public function downloadLabReport(\Illuminate\Http\Request $request, int $id): \Symfony\Component\HttpFoundation\Response
+    {
+        $patient = auth('patient')->user() ?? ($request->user() instanceof \App\Models\Patient ? $request->user() : null);
+        $staff = auth('staff')->user() ?? ($request->user() instanceof \App\Models\ClinicStaff ? $request->user() : null);
+
+        abort_unless($patient || $staff, 401, 'يجب تسجيل الدخول لتحميل الملف.');
+
+        $report = \Modules\Patient\Models\LabReport::withoutGlobalScopes()->findOrFail($id);
+
+        if ($patient) {
+            abort_if((int) $report->patient_id !== (int) $patient->id || (int) $report->clinic_id !== (int) $patient->clinic_id, 403, 'غير مصرح لك بتحميل هذا التقرير.');
+        } elseif ($staff) {
+            abort_if((int) $report->clinic_id !== (int) $staff->clinic_id, 403, 'غير مصرح لك بالوصول لتقارير عيادة أخرى.');
+        }
+
+        abort_unless($report->file_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($report->file_path), 404, 'الملف المطلوب غير موجود.');
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->download(
+            $report->file_path,
+            $report->file_name ?? ('lab_report_' . $report->id . '.pdf')
+        );
     }
 
     /**

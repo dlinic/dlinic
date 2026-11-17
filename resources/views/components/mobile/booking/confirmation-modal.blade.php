@@ -32,7 +32,7 @@
             <div class="w-16 h-16 rounded-3xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-500/30 mx-auto flex items-center justify-center shadow-lg transform scale-105">
                 <span class="material-symbols-outlined text-[36px] fill animate-pulse">verified</span>
             </div>
-            <h3 id="success-modal-title" class="text-base font-black text-clinic-text">تم تأكيد حجز موعدك بنجاح! 🎉</h3>
+            <h3 id="success-modal-title" class="text-base font-black text-clinic-text">تم تأكيد حجز موعدك بنجاح!</h3>
             <p class="text-xs text-clinic-muted font-medium">سعداء باختياركم لعيادتنا، وتم إرسال كود الموعد إلى هاتفك.</p>
         </div>
 
@@ -50,7 +50,7 @@
                     </div>
                 </div>
                 <span class="text-[9px] font-black px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                    مؤكد رسمي 🟢
+                    مؤكد رسمياً
                 </span>
             </div>
 

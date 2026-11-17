@@ -175,14 +175,24 @@
             }
         }
 
+        const authToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('token') || '';
+        const authClinicId = localStorage.getItem('myclinic_clinic_id') || '';
+        const fetchHeaders = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+        };
+        if (authToken) {
+            fetchHeaders['Authorization'] = 'Bearer ' + authToken;
+        }
+        if (authClinicId) {
+            fetchHeaders['X-Clinic-ID'] = authClinicId;
+        }
+
         // Persist payment method (e.g. cash on arrival) in backend appointments table
         fetch('/mobile/booking/payment/confirm', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': csrfToken
-            },
+            headers: fetchHeaders,
             body: JSON.stringify({
                 booking_code: bookingCode,
                 appointment_id: cashAppointmentId ? parseInt(cashAppointmentId, 10) : null,

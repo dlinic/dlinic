@@ -77,7 +77,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     });
 
     // Patient & Staff shared: book, list, cancel, reschedule, pay
-    Route::post('/v1/appointments',                    [AppointmentController::class, 'store'])->middleware(['throttle:booking-create', 'clinic.feature:online-booking']);
+    Route::post('/v1/appointments',                    [AppointmentController::class, 'store'])->middleware(['throttle:booking-create', \App\Http\Middleware\EnsureClinicFeatureEnabled::class.':online-booking']);
     Route::get('/v1/appointments',                     [AppointmentController::class, 'index']);
     Route::get('/v1/appointments/{id}',                [AppointmentController::class, 'show']);
     Route::get('/v1/patient/appointments',             [AppointmentController::class, 'patientAppointments']);

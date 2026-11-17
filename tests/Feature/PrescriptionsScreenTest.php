@@ -2,103 +2,117 @@
 
 namespace Tests\Feature;
 
+use App\Models\Clinic;
+use App\Models\ClinicStaff;
+use App\Models\Patient;
+use App\Models\Specialty;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Modules\Patient\Models\Prescription;
 use Tests\TestCase;
 
 class PrescriptionsScreenTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $user;
+    protected Clinic $clinic;
+    protected ClinicStaff $doctor;
+    protected Patient $patient;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(\Database\Seeders\FullDemoSystemSeeder::class);
+
+        $this->clinic = Clinic::where('slug', 'dr-yassin-pediatrics')->firstOrFail();
+        $this->doctor = ClinicStaff::where('phone', '01011111111')->firstOrFail();
+        $this->patient = Patient::where('clinic_id', $this->clinic->id)->where('phone', '01099990001')->firstOrFail();
+    }
+
     /**
      * Test prescriptions archive screen renders successfully with all components.
      */
     public function test_prescriptions_screen_renders_successfully(): void
     {
+        $this->actingAs($this->patient, 'patient');
+
+        $prescription = Prescription::create([
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'doctor_id' => $this->doctor->id,
+            'title' => 'روشتة علاج نزلات البرد',
+            'prescription_date' => now()->toDateString(),
+            'file_path' => 'prescriptions/rx_test.pdf',
+            'file_name' => 'rx_test.pdf',
+            'file_size' => 1024,
+            'file_type' => 'PDF',
+            'source' => 'doctor_issued',
+        ]);
+
         $response = $this->get('/mobile/profile/prescriptions');
 
         $response->assertStatus(200);
 
         // Header & stats assertions
-        $response->assertSee('الروشتات وصرف الأدوية');
-        $response->assertSee('أرشيف الروشتات الطبية والجرعات النشطة');
-        $response->assertSee('3 روشتات نشطة');
-        $response->assertSee('تصوير ورفع روشتة');
+        $response->assertSee('الروشتات الطبية');
+        $response->assertSee('أرشيف الروشتات الموثقة والمرفوعة');
+        $response->assertSee('رفع روشتة جديدة');
 
-        // Filter tabs assertions
-        $response->assertSee('الكل (8)');
-        $response->assertSee('النشطة حالياً (3)');
-        $response->assertSee('روشتات إلكترونية (5)');
-        $response->assertSee('روشتات ورقية مصورة (3)');
+        // Doctor section grouping
+        $response->assertSee($this->doctor->name);
+        $response->assertSee($this->clinic->specialty->name);
 
-        // Doctor names & specialties
-        $response->assertSee('د. أحمد خليل');
-        $response->assertSee('استشاري أمراض القلب والأوعية الدموية');
-        $response->assertSee('د. سامح عبد العزيز');
-        $response->assertSee('استشاري جراحة العظام والمفاصل (خارجي)');
-
-        // Medication names
-        $response->assertSee('كونكور 5 مجم');
-        $response->assertSee('أسبوسيد 75 مجم');
-        $response->assertSee('أتور 20 مجم');
-
-        // Actions
-        $response->assertSee('تحميل PDF');
-        $response->assertSee('طلب تجديد الروشتة');
-        $response->assertSee('معاينة الصورة');
+        // Prescription card assertions
+        $response->assertSee('روشتة علاج نزلات البرد');
+        $response->assertSee('تحميل الروشتة (Download)');
 
         // Modals present
         $response->assertSee('prescription-upload-modal');
-        $response->assertSee('prescription-image-modal');
+
+        // Strictly verify NO refill request buttons or dosage tables
+        $response->assertDontSee('طلب تجديد الروشتة', false);
+        $response->assertDontSee('الأدوية والجرعات:', false);
+        $response->assertDontSee('مرات التكرار المتاحة:', false);
     }
 
     /**
-     * Test active filter attributes are present in DOM for dynamic JS filtering.
+     * Test patient can upload prescription (title + file).
      */
-    public function test_prescriptions_contain_filter_data_attributes(): void
+    public function test_patient_can_upload_prescription(): void
     {
-        $response = $this->get('/mobile/profile/prescriptions');
+        Storage::fake('local');
+        $this->actingAs($this->patient, 'patient');
 
-        $response->assertStatus(200);
-        $response->assertSee('data-filter="all"', false);
-        $response->assertSee('data-filter="active"', false);
-        $response->assertSee('data-filter="digital"', false);
-        $response->assertSee('data-filter="scanned"', false);
-        $response->assertSee('data-type="digital"', false);
-        $response->assertSee('data-status="active"', false);
+        $fakePdf = UploadedFile::fake()->create('external_rx.pdf', 300, 'application/pdf');
+
+        $res = $this->post('/mobile/profile/prescriptions/upload', [
+            'file' => $fakePdf,
+            'title' => 'روشتة خارجية دكتور أنف وأذن',
+            'notes' => 'أدوية الحساسية الموسمية',
+        ]);
+
+        $res->assertRedirect(route('mobile.profile.prescriptions'));
+
+        $this->assertDatabaseHas('prescriptions', [
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'title' => 'روشتة خارجية دكتور أنف وأذن',
+            'source' => 'patient_upload',
+        ]);
     }
 
     /**
-     * Test refill request screen renders successfully with all custom components.
+     * Test refill request screen redirects in MVP.
      */
-    public function test_refill_request_screen_renders_successfully(): void
+    public function test_refill_request_screen_redirects(): void
     {
+        $this->actingAs($this->patient, 'patient');
+
         $response = $this->get('/mobile/profile/refill-request');
-
-        $response->assertStatus(200);
-
-        // Header assertions
-        $response->assertSee('طلب تكرار وصرف الروشتة');
-        $response->assertSee('إعادة صرف أدويتك الدورية من صيدلية العيادة');
-
-        // Prescription card assertions
-        $response->assertSee('د. أحمد خليل');
-        $response->assertSee('فرع العيادة الرئيسي');
-        $response->assertSee('RX-2026-894');
-        $response->assertSee('مرات التكرار المتاحة:');
-
-        // Medications assertions
-        $response->assertSee('اختر الأدوية المطلوبة:');
-        $response->assertSee('تحديد الكل');
-        $response->assertSee('كونكور 5 مجم (Concor 5mg)');
-        $response->assertSee('أسبوسيد 75 مجم (Aspocid 75mg)');
-        $response->assertSee('أتور 20 مجم (Ator 20mg)');
-
-        // Delivery options assertions
-        $response->assertSee('طريقة الاستلام:');
-        $response->assertSee('استلام من صيدلية العيادة');
-        $response->assertSee('توصيل للمنزل عبر الصيدلية الشريكة');
-
-        // Button action assertions
-        $response->assertSee('تأكيد وإرسال طلب صرف الروشتة');
+        $response->assertRedirect(route('mobile.profile.prescriptions'));
     }
 }

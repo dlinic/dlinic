@@ -117,84 +117,48 @@ class PatientSubScreensService
         }
         $records = $patient ? $patient->prescriptions()->with('doctor')->latest('prescription_date')->get() : collect();
         $prescriptions = $records->map(function (Prescription $record) use ($doctorName, $specialty) {
-            $notes = $record->notes;
-            $medications = [];
-            $summaryNotes = $notes;
-            $type = 'record';
-
-            $startDate = $record->prescription_date ?? now();
-            $daysSinceStart = (int) $startDate->diffInDays(now(), false);
-
-            if (is_string($notes) && str_starts_with(trim($notes), '{')) {
-                $decoded = json_decode($notes, true);
-                if (is_array($decoded)) {
-                    $summaryNotes = $decoded['recommendations'] ?? ($decoded['general_notes'] ?? ($decoded['text_summary'] ?? ''));
-                    $meds = $decoded['medications'] ?? [];
-                    if (! empty($meds) && is_array($meds)) {
-                        $type = 'digital';
-                        $medications = array_map(function ($m) use ($daysSinceStart) {
-                            $remaining = null;
-                            $durationText = trim((string) ($m['duration'] ?? ''));
-                            if (preg_match('/(\d+)/u', $durationText, $matches)) {
-                                $durationDays = (int) $matches[1];
-                                if (preg_match('/week|weeks|أسبوع|اسبوع/u', $durationText)) {
-                                    $durationDays *= 7;
-                                } elseif (preg_match('/month|months|شهر/u', $durationText)) {
-                                    $durationDays *= 30;
-                                } elseif (preg_match('/hour|hours|ساعة|ساعات/u', $durationText)) {
-                                    $durationDays = max(1, (int) ceil($durationDays / 24));
-                                }
-                                $remaining = max(0, $durationDays - max(0, $daysSinceStart));
-                            }
-                            return [
-                                'name' => $m['name'] ?? '',
-                                'dose' => $m['dose'] ?? '',
-                                'timing' => $m['instructions'] ?? ($m['frequency'] ?? ($m['dose'] ?? 'حسب إرشادات الطبيب')),
-                                'remaining_days' => $remaining,
-                                'is_active' => $remaining === null ? null : $remaining > 0,
-                            ];
-                        }, $meds);
-                    }
-                }
-            }
-
-            $hasActiveMeds = ! empty($medications) ? collect($medications)->contains('is_active', true) : true;
-            $isRecent = $daysSinceStart <= 30;
-            $hasUnspecifiedDuration = collect($medications)->contains(fn ($medication) => $medication['is_active'] === null);
-            $status = $hasUnspecifiedDuration
-                ? 'تحتاج مراجعة'
-                : (($hasActiveMeds && ($isRecent || (bool) $record->is_refillable)) ? 'نشطة' : 'مكتملة');
+            $docName = $record->doctor?->name ?? ($record->source === 'patient_upload' ? 'روشتات مرفوعة من المريض' : $doctorName);
+            $docSpecialty = $record->doctor?->specialty ?: ($record->source === 'patient_upload' ? 'مرفوعات شخصية' : $specialty);
 
             return [
                 'id' => 'RX-'.$record->id,
-                'type' => $type,
-                'source_label' => match ($record->source) {
-                    'patient_upload' => 'مرفوعة من المريض',
-                    'doctor_issued' => 'صادرة من الطبيب',
-                    default => $type === 'digital' ? 'روشتة رقمية' : 'سجل روشتة',
-                },
-                'doctor_name' => $record->doctor?->name ?? ($record->source === 'patient_upload' ? 'مرفوعة من المريض' : $doctorName),
-                'doctor_specialty' => $record->doctor?->specialty ?: $specialty,
-                'date' => $record->prescription_date?->translatedFormat('d F Y') ?? 'غير محدد',
-                'status' => $status,
-                'diagnosis' => $record->title ?: ($summaryNotes ?: 'روشتة مسجلة'),
-                'summary_notes' => $summaryNotes,
-                'medications' => $medications,
-                'medications_count' => count($medications) > 0 ? (count($medications) . ' أدوية موصوفة') : null,
+                'raw_id' => $record->id,
+                'title' => $record->title ?: 'روشتة علاجية',
+                'doctor_id' => $record->doctor_id,
+                'doctor_name' => $docName,
+                'doctor_specialty' => $docSpecialty,
+                'date' => $record->prescription_date?->translatedFormat('d F Y') ?? ($record->created_at?->translatedFormat('d F Y') ?? 'غير محدد'),
                 'file_url' => $record->file_url,
                 'file_name' => $record->file_name,
-                'can_refill' => (bool) $record->is_refillable && (int) $record->refills_used < (int) $record->refills_allowed,
+                'file_size' => $record->formatted_file_size,
+                'file_type' => strtoupper((string) ($record->file_type ?: 'PDF')),
+                'source' => $record->source,
             ];
         })->values()->all();
+
+        // Group prescriptions by doctor
+        $grouped = [];
+        foreach ($prescriptions as $rx) {
+            $docKey = $rx['doctor_name'];
+            if (! isset($grouped[$docKey])) {
+                $grouped[$docKey] = [
+                    'doctor_name' => $docKey,
+                    'doctor_specialty' => $rx['doctor_specialty'],
+                    'doctor_id' => $rx['doctor_id'],
+                    'is_patient_upload' => $rx['source'] === 'patient_upload',
+                    'prescriptions' => [],
+                ];
+            }
+            $grouped[$docKey]['prescriptions'][] = $rx;
+        }
 
         return [
             'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
             'specialty' => $specialty,
-            'active_count' => collect($prescriptions)->where('can_refill', true)->count(),
             'total_count' => count($prescriptions),
-            'categories' => ['الكل ('.count($prescriptions).')'],
             'prescriptions' => $prescriptions,
+            'prescriptions_by_doctor' => array_values($grouped),
         ];
     }
 
@@ -213,9 +177,10 @@ class PatientSubScreensService
                 };
                 return [
                     'id' => 'LAB-'.$report->id,
+                    'raw_id' => $report->id,
                     'title' => $report->title ?: 'تقرير طبي',
                     'lab_name' => $report->lab_name ?: 'غير محدد',
-                    'date' => $report->report_date?->translatedFormat('d F Y') ?? 'غير محدد',
+                    'date' => $report->report_date?->translatedFormat('d F Y') ?? ($report->created_at?->translatedFormat('d F Y') ?? 'غير محدد'),
                     'type' => $type,
                     'icon' => $type === 'رسم قلب' ? 'ecg_heart' : ($type === 'أشعة وموجات' ? 'image' : 'science'),
                     'color' => $type === 'رسم قلب' ? 'emerald' : ($type === 'أشعة وموجات' ? 'blue' : 'purple'),
@@ -382,6 +347,7 @@ class PatientSubScreensService
         return [
             'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
+            'doctor_phone' => $clinic?->doctor_phone ?? $clinic?->phone ?? null,
             'summary_stats' => ['average_bp' => null, 'average_pulse' => null, 'status_overall' => null, 'compliance_rate' => null, 'compliance_text' => null, 'total_readings' => count($history)],
             'latest' => $latest ? [
                 'systolic' => $latest['sys'], 'diastolic' => $latest['dia'], 'heart_rate' => $latest['heart_rate'],
@@ -457,13 +423,13 @@ class PatientSubScreensService
     private function demoLabReportsData(): array
     {
         $reports = [
-            ['id' => 'LAB-2026-01', 'title' => 'تحليل دهون الدم الشامل (Lipid Profile)', 'lab_name' => 'معامل البرج - فرع التجمع', 'date' => '05 نوفمبر 2026', 'type' => 'تحليل دم', 'icon' => 'science', 'color' => 'purple', 'status' => 'طبيعي', 'file_size' => '1.2 MB', 'file_type' => 'PDF', 'file_url' => null],
-            ['id' => 'LAB-2026-02', 'title' => 'وظائف كبد وكلى كاملة (Liver & Kidney Function)', 'lab_name' => 'معامل البرج - فرع التجمع', 'date' => '02 نوفمبر 2026', 'type' => 'تحليل دم', 'icon' => 'science', 'color' => 'purple', 'status' => 'مراجعة الطبيب', 'file_size' => '980 KB', 'file_type' => 'PDF', 'file_url' => null],
-            ['id' => 'LAB-2026-03', 'title' => 'صورة دم كاملة (CBC)', 'lab_name' => 'معامل البرج - فرع التجمع', 'date' => '28 أكتوبر 2026', 'type' => 'تحليل دم', 'icon' => 'science', 'color' => 'purple', 'status' => 'طبيعي', 'file_size' => '760 KB', 'file_type' => 'PDF', 'file_url' => null],
-            ['id' => 'LAB-2026-04', 'title' => 'موجات صوتية على القلب (Echocardiogram - إيكو)', 'lab_name' => 'مركز كايرو سكان للأشعة', 'date' => '20 أكتوبر 2026', 'type' => 'أشعة وموجات', 'icon' => 'image', 'color' => 'blue', 'status' => 'مراجعة الطبيب', 'file_size' => '3.4 MB', 'file_type' => 'PDF', 'file_url' => null],
-            ['id' => 'LAB-2026-05', 'title' => 'تخطيط كهربية القلب (Resting 12-Lead ECG)', 'lab_name' => 'مركز القلب الدولي', 'date' => '15 أكتوبر 2026', 'type' => 'رسم قلب', 'icon' => 'ecg_heart', 'color' => 'emerald', 'status' => 'طبيعي', 'file_size' => '640 KB', 'file_type' => 'PDF', 'file_url' => null],
+            ['id' => 'LAB-2026-01', 'title' => 'تحليل دهون الدم الشامل (Lipid Profile)', 'lab_name' => 'معمل التحاليل الطبية المعتمد', 'date' => '05 نوفمبر 2026', 'type' => 'تحليل دم', 'icon' => 'science', 'color' => 'purple', 'status' => 'طبيعي', 'file_size' => '1.2 MB', 'file_type' => 'PDF', 'file_url' => null],
+            ['id' => 'LAB-2026-02', 'title' => 'وظائف كبد وكلى كاملة (Liver & Kidney Function)', 'lab_name' => 'معمل التحاليل الطبية المعتمد', 'date' => '02 نوفمبر 2026', 'type' => 'تحليل دم', 'icon' => 'science', 'color' => 'purple', 'status' => 'مراجعة الطبيب', 'file_size' => '980 KB', 'file_type' => 'PDF', 'file_url' => null],
+            ['id' => 'LAB-2026-03', 'title' => 'صورة دم كاملة (CBC)', 'lab_name' => 'معمل التحاليل الطبية المعتمد', 'date' => '28 أكتوبر 2026', 'type' => 'تحليل دم', 'icon' => 'science', 'color' => 'purple', 'status' => 'طبيعي', 'file_size' => '760 KB', 'file_type' => 'PDF', 'file_url' => null],
+            ['id' => 'LAB-2026-04', 'title' => 'موجات صوتية على القلب (Echocardiogram - إيكو)', 'lab_name' => 'مركز الأشعة المعتمد', 'date' => '20 أكتوبر 2026', 'type' => 'أشعة وموجات', 'icon' => 'image', 'color' => 'blue', 'status' => 'مراجعة الطبيب', 'file_size' => '3.4 MB', 'file_type' => 'PDF', 'file_url' => null],
+            ['id' => 'LAB-2026-05', 'title' => 'تخطيط كهربية القلب (Resting 12-Lead ECG)', 'lab_name' => 'مركز الفحوصات التخصصي', 'date' => '15 أكتوبر 2026', 'type' => 'رسم قلب', 'icon' => 'ecg_heart', 'color' => 'emerald', 'status' => 'طبيعي', 'file_size' => '640 KB', 'file_type' => 'PDF', 'file_url' => null],
         ];
-        return ['clinic_name' => 'عيادة د. أحمد خليل التخصصية', 'doctor_name' => 'د. أحمد خليل', 'total_files' => 5, 'categories' => ['الكل (5)', 'تحاليل دم (3)', 'أشعة وموجات (1)', 'رسم قلب (1)'], 'reports' => $reports];
+        return ['clinic_name' => 'العيادة الطبية', 'doctor_name' => 'طبيب العيادة', 'total_files' => 5, 'categories' => ['الكل (5)'], 'reports' => $reports];
     }
 
     private function demoDietInstructionsData(): array

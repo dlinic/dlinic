@@ -104,9 +104,19 @@ class Prescription extends Model
      */
     public function getFileUrlAttribute(): ?string
     {
-        return $this->file_path && \Illuminate\Support\Facades\Route::has('patient.prescriptions.download')
-            ? route('patient.prescriptions.download', ['id' => $this->id])
-            : null;
+        if (! $this->file_path) {
+            return null;
+        }
+
+        if (\Illuminate\Support\Facades\Route::has('mobile.profile.prescriptions.download')) {
+            return route('mobile.profile.prescriptions.download', ['id' => $this->id]);
+        }
+
+        if (\Illuminate\Support\Facades\Route::has('patient.prescriptions.download')) {
+            return route('patient.prescriptions.download', ['id' => $this->id]);
+        }
+
+        return null;
     }
 
     /**

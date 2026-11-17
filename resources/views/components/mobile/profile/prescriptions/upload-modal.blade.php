@@ -26,34 +26,50 @@
         </div>
 
         <!-- خيارات الرفع -->
-        <div class="space-y-2.5">
-            <label class="block p-4 rounded-2xl border-2 border-dashed border-clinic-border hover:border-clinic-primary/50 bg-clinic-bg-subtle/50 text-center cursor-pointer transition-colors group">
-                <input type="file" accept="image/*" capture="environment" class="hidden" id="prescription-file-input" onchange="window.handlePrescriptionFileSelected && window.handlePrescriptionFileSelected(this)" />
-                <div class="space-y-1.5 flex flex-col items-center">
-                    <div class="w-10 h-10 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <span class="material-symbols-outlined text-[22px]">add_a_photo</span>
-                    </div>
-                    <span class="text-xs font-black text-clinic-text block">التقط صورة الروشتة أو اختر من الاستوديو</span>
-                    <span class="text-[10px] text-clinic-muted block font-medium">يدعم صور JPG, PNG حتى 10 ميجابايت</span>
-                </div>
-            </label>
+        <div class="space-y-3">
+            <!-- 1. عنوان الروشتة -->
+            <div>
+                <label for="rx-title-input" class="text-[10px] font-bold text-clinic-muted block mb-1">عنوان الروشتة (مطلوب):</label>
+                <input type="text" 
+                       id="rx-title-input"
+                       placeholder="مثال: روشتة كشف أطفال أو متابعة الضغط"
+                       class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right" />
+            </div>
 
-            <!-- معاينة الصورة عند الاختيار -->
-            <div id="rx-upload-preview-box" class="hidden relative rounded-xl overflow-hidden border border-clinic-border h-28 bg-slate-900">
-                <img id="rx-upload-preview-img" src="" alt="معاينة" class="w-full h-full object-cover" />
-                <button type="button" 
-                        onclick="window.resetPrescriptionFile && window.resetPrescriptionFile()"
-                        class="absolute top-2 left-2 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xs">
-                    <span class="material-symbols-outlined text-[14px]">delete</span>
+            <!-- 2. اختيار الملف / الصورة -->
+            <div>
+                <label class="block p-4 rounded-2xl border-2 border-dashed border-clinic-border hover:border-clinic-primary/50 bg-clinic-bg-subtle/50 text-center cursor-pointer transition-colors group">
+                    <input type="file" accept="image/*,.pdf" class="hidden" id="prescription-file-input" onchange="window.handlePrescriptionFileSelected && window.handlePrescriptionFileSelected(this)" />
+                    <div class="space-y-1.5 flex flex-col items-center">
+                        <div class="w-10 h-10 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <span class="material-symbols-outlined text-[22px]">upload_file</span>
+                        </div>
+                        <span class="text-xs font-black text-clinic-text block">اختر صورة أو ملف الروشتة (PDF / صورة)</span>
+                        <span class="text-[10px] text-clinic-muted block font-medium">يدعم ملفات PDF وصور JPG, PNG حتى 15 ميجابايت</span>
+                    </div>
+                </label>
+            </div>
+
+            <!-- معاينة الملف / الصورة المحددة -->
+            <div id="rx-upload-preview-box" class="hidden p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border items-center justify-between">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="material-symbols-outlined text-clinic-primary text-[20px]">description</span>
+                    <div class="min-w-0">
+                        <span id="rx-upload-filename" class="text-xs font-bold text-clinic-text truncate font-mono block"></span>
+                        <span id="rx-upload-filesize" class="text-[9px] text-clinic-muted block"></span>
+                    </div>
+                </div>
+                <button type="button" onclick="window.resetPrescriptionFile && window.resetPrescriptionFile()" class="text-red-500 hover:text-red-600 p-1">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
                 </button>
             </div>
 
             <!-- ملاحظة اختيارية -->
             <div>
-                <label for="rx-note-input" class="text-[10px] font-bold text-clinic-muted block mb-1">ملاحظة للطبيب / الصيدلي (اختياري):</label>
+                <label for="rx-note-input" class="text-[10px] font-bold text-clinic-muted block mb-1">ملاحظات إضافية (اختياري):</label>
                 <input type="text" 
                        id="rx-note-input"
-                       placeholder="مثال: روشتة كشف خارجي لأدوية الضغط"
+                       placeholder="أي ملاحظات تود حفظها مع الروشتة..."
                        class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right" />
             </div>
         </div>

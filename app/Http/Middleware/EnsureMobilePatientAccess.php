@@ -29,11 +29,11 @@ class EnsureMobilePatientAccess
 
         $patient = auth('patient')->user();
 
-        if (! $patient && $request->bearerToken()) {
+        if (! $this->isPatient($patient) && $request->bearerToken()) {
             $accessToken = PersonalAccessToken::findToken($request->bearerToken());
             if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {
                 $tokenable = $accessToken->tokenable;
-                if ($tokenable instanceof Patient) {
+                if ($this->isPatient($tokenable)) {
                     $patient = $tokenable->withAccessToken($accessToken);
                     auth('patient')->setUser($patient);
                 } elseif ($tokenable instanceof \App\Models\PatientGlobalProfile || $tokenable instanceof \Modules\Auth\Models\PatientGlobalProfile) {
@@ -51,14 +51,14 @@ class EnsureMobilePatientAccess
         }
 
         // Reject raw auth token query parameter to prevent credential leakage in history / URLs
-        if (! $patient && $request->query('token')) {
+        if (! $this->isPatient($patient) && $request->query('token')) {
             // Deprecated: authentication via URL query string is disabled for security
         }
 
-        if (! $patient instanceof Patient) {
+        if (! $this->isPatient($patient)) {
             $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         }
-        if ($patient instanceof Patient && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
+        if ($this->isPatient($patient) && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
             && \App\Models\BlockedPhone::isBlocked((string) $patient->phone)) {
             $token = $patient->currentAccessToken();
             if ($token) $token->delete();
@@ -72,14 +72,14 @@ class EnsureMobilePatientAccess
 
             return redirect()->route('mobile.login')->withErrors(['phone' => 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.']);
         }
-        if (! $patient && $request->user() instanceof Patient) {
+        if (! $this->isPatient($patient) && $this->isPatient($request->user())) {
             $patient = $request->user();
         }
 
-        $isPreviewPatient = ! $patient instanceof Patient;
+        $isPreviewPatient = ! $this->isPatient($patient);
 
         // 🌟 In Local / Development Environment: Bypass auth requirement so simulator screens can be navigated freely without login
-        if (! $patient instanceof Patient && ! app()->environment('production')) {
+        if (! $this->isPatient($patient) && ! app()->environment('production')) {
             // Keep data-bearing appointment screens in a neutral preview state.  The
             // development preview fallback below is useful for static UI screens, but
             // must never turn an unauthenticated request into a real patient actor.
@@ -161,7 +161,7 @@ class EnsureMobilePatientAccess
                 }
             } catch (\Throwable $e) {}
 
-            if (! $patient instanceof Patient) {
+            if (! $this->isPatient($patient)) {
                 $patient = new Patient([
                     'id' => 1,
                     'clinic_id' => $clinicId,
@@ -196,7 +196,7 @@ class EnsureMobilePatientAccess
             return $next($request);
         }
 
-        if (! $patient instanceof Patient) {
+        if (! $this->isPatient($patient)) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
@@ -315,5 +315,10 @@ class EnsureMobilePatientAccess
         }
 
         return '/mobile/workspaces';
+    }
+
+    protected function isPatient(mixed $user): bool
+    {
+        return $user instanceof Patient || $user instanceof \Modules\Patient\Models\Patient;
     }
 }

@@ -753,7 +753,7 @@ class BookingFlowService
             return (int) $appointment->clinic_id === (int) $actor->clinic_id;
         }
 
-        if ($actor instanceof Patient) {
+        if ($actor instanceof Patient || $actor instanceof \Modules\Patient\Models\Patient) {
             if ($actor->phone && $appointment->patient?->phone && $actor->phone === $appointment->patient->phone) {
                 return true;
             }
@@ -765,7 +765,7 @@ class BookingFlowService
     }
 
     /** @return array<int, int> */
-    private function patientIds(Patient $patient): array
+    private function patientIds(mixed $patient): array
     {
         $ids = [(int) $patient->id];
         if ($patient->global_profile_id) {

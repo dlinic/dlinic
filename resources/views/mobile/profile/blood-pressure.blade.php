@@ -22,6 +22,33 @@
                 :latest="$data['latest'] ?? []"
             />
 
+            <!-- 🌟 طوارئ القلب والدعم العاجل -->
+            <div class="bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 rounded-3xl p-4 text-white shadow-md select-none text-right">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-2xl text-white">emergency</span>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-black">طوارئ القلب والدعم العاجل</h4>
+                            <p class="text-[10px] text-white/90">في حال وجود ألم حاد بالصدر أو ضيق تنفس مفاجئ</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="tel:123" class="px-3 py-1.5 rounded-xl bg-white text-rose-700 text-xs font-black shadow-xs flex items-center gap-1 active:scale-95">
+                            <span class="material-symbols-outlined text-[16px]">call</span>
+                            <span>طوارئ 123</span>
+                        </a>
+                        @if(!empty($data['doctor_phone']))
+                            <a href="tel:{{ $data['doctor_phone'] }}" class="px-3 py-1.5 rounded-xl bg-white/20 text-white text-xs font-black border border-white/30 flex items-center gap-1 active:scale-95">
+                                <span class="material-symbols-outlined text-[16px]">medical_services</span>
+                                <span>طبيب العيادة</span>
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
             <!-- 2. الرسم البياني الأسبوعي المعتمد للأيام السبعة -->
             <x-mobile.profile.blood-pressure.weekly-chart-card
                 :points="$data['chart_points'] ?? []"

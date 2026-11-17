@@ -67,47 +67,41 @@ class LabReportsScreenTest extends TestCase
         $response->assertSee('أرشيف المختبرات والتقارير والفحوصات');
         $response->assertSee('ملفات التحاليل والفحوصات');
         $response->assertSee('رفع تقرير / تحليل');
-        $response->assertSee('طلبات الطبيب للتحاليل');
 
-        // Filter tabs assertions
-        $response->assertSee('الكل (5)');
-        $response->assertSee('تحاليل دم (3)');
-        $response->assertSee('أشعة وموجات (1)');
-        $response->assertSee('رسم قلب (1)');
+        // Strictly verify removed elements per ClickUp instructions
+        $response->assertDontSee('طلبات الطبيب للتحاليل', false);
+        $response->assertDontSee('تحاليل دم (3)', false);
+        $response->assertDontSee('أشعة وموجات (1)', false);
+        $response->assertDontSee('رسم قلب (1)', false);
+        $response->assertDontSee('معامل البرج - فرع التجمع', false);
+        $response->assertDontSee('doctor-lab-requests-modal', false);
 
         // Reports assertions
         $response->assertSee('تحليل دهون الدم الشامل (Lipid Profile)');
-        $response->assertSee('معامل البرج - فرع التجمع');
+        $response->assertSee('معمل التحاليل الطبية المعتمد');
         $response->assertSee('موجات صوتية على القلب (Echocardiogram - إيكو)');
-        $response->assertSee('مركز كايرو سكان للأشعة');
-        $response->assertSee('تخطيط كهربية القلب (Resting 12-Lead ECG)');
-        $response->assertSee('وظائف كبد وكلى كاملة (Liver & Kidney Function)');
+        $response->assertSee('مركز الأشعة المعتمد');
 
         // Actions assertions
-        $response->assertSee('معاينة التقرير');
-        $response->assertSee('تحميل PDF');
+        $response->assertSee('تحميل التقرير (Download)');
 
         // Modals assertions
         $response->assertSee('lab-upload-modal');
         $response->assertSee('lab-preview-modal');
-        $response->assertSee('doctor-lab-requests-modal');
     }
 
     /**
-     * Test filter data attributes are present for dynamic client-side filtering.
+     * Test upload modal contains lab name and report date fields.
      */
-    public function test_lab_reports_contain_filter_data_attributes(): void
+    public function test_lab_reports_upload_modal_contains_required_fields(): void
     {
         $response = $this->get('/mobile/profile/lab-reports');
 
         $response->assertStatus(200);
-        $response->assertSee('data-filter="all"', false);
-        $response->assertSee('data-filter="blood"', false);
-        $response->assertSee('data-filter="radiology"', false);
-        $response->assertSee('data-filter="ecg"', false);
-        $response->assertSee('data-type="blood"', false);
-        $response->assertSee('data-type="radiology"', false);
-        $response->assertSee('data-type="ecg"', false);
+        $response->assertSee('اسم المعمل أو المركز الطبي');
+        $response->assertSee('تاريخ الفحص / صدور التقرير');
+        $response->assertSee('اسم أو نوع الفحص');
+        $response->assertDontSee('تصنيف التقرير', false);
     }
 
     /**
@@ -124,6 +118,7 @@ class LabReportsScreenTest extends TestCase
                 'file' => $fakePdf,
                 'title' => 'تحليل وظائف كبد دوري',
                 'lab_name' => 'معامل البرج فرع المهندسين',
+                'report_date' => now()->toDateString(),
                 'type' => 'تحاليل دم',
                 'notes' => 'تم عمل التحليل على الريق في الصباح الباكر',
             ]);
@@ -163,13 +158,16 @@ class LabReportsScreenTest extends TestCase
 
         $fakeImg = UploadedFile::fake()->image('chest_xray.jpg', 600, 600);
 
-        $this->actingAs($this->patient, 'patient')
+        $response = $this->actingAs($this->patient, 'patient')
             ->post(route('mobile.profile.lab-reports.upload'), [
                 'file' => $fakeImg,
                 'title' => 'أشعة عادية على الصدر',
                 'lab_name' => 'مركز كايرو سكان',
+                'report_date' => now()->toDateString(),
                 'type' => 'أشعة وموجات',
             ]);
+
+        $response->assertSessionHasNoErrors();
 
         session(['active_clinic_id' => $this->clinic->id]);
         $emrData = app(DoctorAdminHubService::class)->getPatientEmrData($this->patient->id);

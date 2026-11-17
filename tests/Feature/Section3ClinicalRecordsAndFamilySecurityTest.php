@@ -176,9 +176,8 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->get('/mobile/profile/family-members');
 
-        $response->assertStatus(200);
-        $response->assertSee('ملفات أفراد العائلة');
-        $response->assertSee('لا توجد ملفات تابعين مسجلة.');
+        $response->assertStatus(302);
+        $response->assertRedirect(route('mobile.profile'));
     }
 
     public function test_authenticated_patient_can_add_dependent_successfully(): void
@@ -310,6 +309,8 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
 
         $docResponse->assertStatus(201)
             ->assertJson(['success' => true]);
+
+        auth('staff')->forgetUser();
 
         // Patient views diet instructions
         $patientResponse = $this->actingAs($this->patient1, 'patient')
