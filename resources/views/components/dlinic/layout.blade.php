@@ -30,7 +30,7 @@
             font-family: 'Cairo', sans-serif;
         }
 
-        /* 📱 Bottom Safe-Area Insets for Android Navigation */
+        /* Bottom Safe-Area Insets for Android Navigation */
         .pb-safe-nav {
             padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), 16px);
         }

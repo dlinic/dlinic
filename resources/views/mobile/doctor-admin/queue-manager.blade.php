@@ -225,7 +225,7 @@
                         <select id="walkin-service" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
                             <option value="كشف عيادة مستعجل">كشف عيادة مستعجل</option>
                             <option value="استشارة وفحص متابعة">استشارة وفحص متابعة</option>
-                            <option value="طوارئ عاجلة 🚨">طوارئ عاجلة 🚨</option>
+                            <option value="طوارئ عاجلة">طوارئ عاجلة</option>
                         </select>
                     </div>
                 </div>

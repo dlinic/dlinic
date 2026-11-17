@@ -541,7 +541,7 @@
             const shareText = window.location.origin + '/mobile/booking?clinic=' + code;
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(shareText).then(() => {
-                    if (window.showToast) window.showToast('تم نسخ رابط حجز العيادة بنجاح 📋', 'success');
+                    if (window.showToast) window.showToast('تم نسخ رابط حجز العيادة بنجاح', 'success');
                 }).catch(() => {
                     if (window.showToast) window.showToast('كود العيادة: ' + code, 'info');
                 });

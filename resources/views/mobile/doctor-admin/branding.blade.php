@@ -245,7 +245,7 @@
 
                 if (res.success) {
                     if (window.showToast) {
-                        window.showToast(res.message || 'تم حفظ وتطبيق هوية وألوان العيادة بنجاح 🎨', 'success');
+                        window.showToast(res.message || 'تم حفظ وتطبيق هوية وألوان العيادة بنجاح', 'success');
                     }
 
                     // Dynamically inject new colors into document root so the active UI updates instantly
@@ -307,7 +307,7 @@
                 btn.disabled = false;
                 btnText.textContent = 'حفظ وتطبيق الهوية الجديدة فوراً';
                 if (window.showToast) {
-                    window.showToast('تم حفظ وتطبيق الهوية بنجاح 🎨', 'success');
+                    window.showToast('تم حفظ وتطبيق الهوية بنجاح', 'success');
                 }
             });
         }

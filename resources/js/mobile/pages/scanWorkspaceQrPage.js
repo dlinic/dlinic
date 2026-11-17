@@ -273,7 +273,7 @@ export class ScanWorkspaceQrPage {
             }
 
             if (result.success && result.code) {
-                this.updateCameraBadge('QR DETECTED ✓', true);
+                this.updateCameraBadge('QR DETECTED', true);
                 this.highlightDetectedQr(result.box);
 
                 // Give user smooth visual feedback of the locked bounding box
@@ -719,7 +719,7 @@ export class ScanWorkspaceQrPage {
                     setClinicId(clinicId);
                     const clinicName = clinic.name || clinic.doctor_name || t('workspaces.patient', 'الطبيب');
                     showToast({
-                        message: t('scan_qr.join_success', 'تم الانضمام إلى :clinic بنجاح 🏥', {clinic: clinicName, name: clinicName}),
+                        message: t('scan_qr.join_success', 'تم الانضمام إلى :clinic بنجاح', {clinic: clinicName, name: clinicName}),
                         type: 'success'
                     });
 

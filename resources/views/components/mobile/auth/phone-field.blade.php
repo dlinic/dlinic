@@ -26,7 +26,14 @@
     <div id="{{ $id }}-wrapper" data-input-wrapper="true" class="flex items-center gap-2 bg-clinic-card border border-clinic-border rounded-2xl p-2.5 px-3.5 focus-within:border-clinic-primary focus-within:ring-0 transition-all @error($name) input-field-error @enderror">
         <!-- Country Flag & Prefix -->
         <div class="flex items-center gap-1.5 text-xs font-bold text-clinic-muted border-e border-clinic-border pe-2.5 shrink-0 select-none whitespace-nowrap">
-            <span class="text-sm">🇪🇬</span>
+            <span class="inline-flex items-center justify-center shrink-0 w-5 h-3.5 rounded-xs overflow-hidden shadow-2xs border border-clinic-border/40">
+                <svg viewBox="0 0 24 16" class="w-full h-full block" aria-hidden="true">
+                    <rect width="24" height="5.33" fill="#c8102e"/>
+                    <rect y="5.33" width="24" height="5.34" fill="#ffffff"/>
+                    <rect y="10.67" width="24" height="5.33" fill="#000000"/>
+                    <ellipse cx="12" cy="8" rx="2" ry="1.6" fill="#c69214"/>
+                </svg>
+            </span>
             <span dir="ltr" class="font-mono text-clinic-text font-bold">+20</span>
         </div>
 

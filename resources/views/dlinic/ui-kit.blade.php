@@ -19,12 +19,12 @@
 
     <!-- Quick Navigation Pills -->
     <div class="bg-white px-4 py-2 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto hide-scrollbar sticky top-[57px] z-20">
-        <a href="#tokens" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">🎨 الألوان والرموز</a>
-        <a href="#buttons" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">🔘 الأزرار</a>
-        <a href="#badges" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">🏷️ الشارات</a>
-        <a href="#inputs" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">📝 المدخلات</a>
-        <a href="#cards" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">🃏 الكروت</a>
-        <a href="#clinical" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">🩺 المكونات الطبية</a>
+        <a href="#tokens" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">الألوان والرموز</a>
+        <a href="#buttons" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">الأزرار</a>
+        <a href="#badges" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">الشارات</a>
+        <a href="#inputs" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">المدخلات</a>
+        <a href="#cards" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">الكروت</a>
+        <a href="#clinical" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#0875D1] text-slate-600 text-[11px] font-bold whitespace-nowrap transition-colors">المكونات الطبية</a>
     </div>
 
     <div class="p-4 space-y-6 pb-20">

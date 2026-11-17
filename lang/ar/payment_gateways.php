@@ -20,7 +20,7 @@ return [
     'env_test'                    => 'تجريبي (Test / Sandbox)',
     'env_live'                    => 'مباشر وحقيقي (Live)',
     'api_key_label'               => 'API Key (المفتاح الأساسي للربط)',
-    'api_key_desc'                => 'موجود داخل حساب Paymob في Settings ⬅️ Account Info ⬅️ API Key.',
+    'api_key_desc'                => 'موجود داخل حساب Paymob في Settings -> Account Info -> API Key.',
     'integration_id_card_label'   => 'Integration ID (كروت الفيزا والماستركارد)',
     'integration_id_card_desc'    => 'معرف تكامل الكروت من صفحة Payment Integrations.',
     'integration_id_wallet_label' => 'Integration ID (محافظ إلكترونية - فودافون كاش)',

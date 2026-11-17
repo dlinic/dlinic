@@ -321,7 +321,7 @@
             })
             .then(res => {
                 closeAddProductModal();
-                if (window.showToast) window.showToast(res.message || 'تمت إضافة المنتج بنجاح 🛍️', 'success');
+                if (window.showToast) window.showToast(res.message || 'تمت إضافة المنتج بنجاح', 'success');
                 setTimeout(() => location.reload(), 700);
             })
             .catch(err => {
@@ -403,7 +403,7 @@
                 }
 
                 closeEditProductModal();
-                if (window.showToast) window.showToast(res.message || 'تم تحديث بيانات المنتج ومخزونه بنجاح 📦', 'success');
+                if (window.showToast) window.showToast(res.message || 'تم تحديث بيانات المنتج ومخزونه بنجاح', 'success');
             })
             .catch(err => {
                 if (window.showToast) window.showToast(err.message || 'تعذر تحديث بيانات المنتج', 'error');

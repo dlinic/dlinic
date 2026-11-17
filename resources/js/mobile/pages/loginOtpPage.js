@@ -69,7 +69,7 @@ class LoginOtpPage {
                     });
                     inputs[5].focus();
                     showToast({
-                        message: t('otp.debug_autofill', 'تم ملء رمز التحقق التجريبي تلقائياً: :otp 🔑', { otp: debugOtp }),
+                        message: t('otp.debug_autofill', 'تم ملء رمز التحقق التجريبي تلقائياً: :otp', { otp: debugOtp }),
                         type: 'info',
                         duration: 5000
                     });
@@ -144,7 +144,7 @@ class LoginOtpPage {
                     const lastIndex = Math.min(digits.length, inputs.length) - 1;
                     inputs[lastIndex].focus();
                     showToast({
-                        message: t('otp.pasted_success', 'تم لصق كود التحقق بنجاح 📋'),
+                        message: t('otp.pasted_success', 'تم لصق كود التحقق بنجاح'),
                         type: 'info'
                     });
                 }
@@ -244,7 +244,7 @@ class LoginOtpPage {
                     }
 
                     showToast({
-                        message: res?.message || t('otp.new_code_sent', 'تم إرسال كود تحقق جديد إلى هاتفك 📩'),
+                        message: res?.message || t('otp.new_code_sent', 'تم إرسال كود تحقق جديد إلى هاتفك'),
                         type: 'success'
                     });
 
@@ -326,7 +326,7 @@ class LoginOtpPage {
                         }
 
                         showToast({
-                            message: verifyRes?.message || t('otp.code_verified', 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة 🔒'),
+                            message: verifyRes?.message || t('otp.code_verified', 'تم تأكيد الكود بنجاح! يرجى إدخال كلمة المرور الجديدة'),
                             type: 'success'
                         });
                         setTimeout(() => {
@@ -351,7 +351,7 @@ class LoginOtpPage {
                         } catch (_) {}
 
                         showToast({
-                            message: verifyRes?.message || t('otp.verified_welcome', 'تم التحقق بنجاح! مرحباً بك 🩺'),
+                            message: verifyRes?.message || t('otp.verified_welcome', 'تم التحقق بنجاح! مرحباً بك'),
                             type: 'success'
                         });
 

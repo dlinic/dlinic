@@ -413,7 +413,7 @@
                         <div class="pt-2">
                             <a href="/mobile/doctor-admin/calendar" class="w-full bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white rounded-xl py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5 shadow-xs hover:shadow-sm transition-all active:scale-[0.98]">
                                 <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-                                <span>حجز موعد كشف جديد في التقويم 📅</span>
+                                <span>حجز موعد كشف جديد في التقويم</span>
                             </a>
                         </div>
                     </div>

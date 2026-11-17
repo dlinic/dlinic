@@ -489,12 +489,12 @@ class RegisterPage {
                 termsCard.classList.remove('h-[65%]');
                 termsCard.classList.add('h-[94%]');
                 if (expandTermsIcon) expandTermsIcon.textContent = 'close_fullscreen';
-                if (dragHint) dragHint.textContent = t('register.terms_drag_down', 'اسحب للأسفل للتصغير ⬇️');
+                if (dragHint) dragHint.textContent = t('register.terms_drag_down', 'اسحب للأسفل للتصغير');
             } else {
                 termsCard.classList.remove('h-[94%]');
                 termsCard.classList.add('h-[65%]');
                 if (expandTermsIcon) expandTermsIcon.textContent = 'open_in_full';
-                if (dragHint) dragHint.textContent = t('register.terms_drag_up', 'اسحب للأعلى لتوسيع القراءة ⬆️');
+                if (dragHint) dragHint.textContent = t('register.terms_drag_up', 'اسحب للأعلى لتوسيع القراءة');
             }
         };
 
@@ -575,7 +575,7 @@ class RegisterPage {
             acceptTermsBtn.addEventListener('click', () => {
                 if (checkbox) checkbox.checked = true;
                 showToast({
-                    message: t('register.terms_accepted', 'تمت الموافقة على الشروط والأحكام الطبية ✅'),
+                    message: t('register.terms_accepted', 'تمت الموافقة على الشروط والأحكام الطبية'),
                     type: 'success'
                 });
                 closeModal();
@@ -741,7 +741,7 @@ class RegisterPage {
                     }
 
                     showToast({
-                        message: res?.message || t('otp.resent_success', 'تم إرسال كود التحقق بنجاح! 📲'),
+                        message: res?.message || t('otp.resent_success', 'تم إرسال كود التحقق بنجاح!'),
                         type: 'success'
                     });
 

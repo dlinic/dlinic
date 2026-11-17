@@ -19,7 +19,6 @@
     <div class="flex items-center justify-between">
         <span class="text-xs font-black text-clinic-text flex items-center gap-1">
             <span>{{ __('mobile.workspaces.welcome_user', ['name' => $displayName]) }}</span>
-            <span>👋</span>
         </span>
         <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white shadow-2xs">
             {{ __('mobile.workspaces.registered_count', ['count' => $doctorsCount]) }}

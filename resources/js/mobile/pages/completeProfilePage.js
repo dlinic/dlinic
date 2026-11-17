@@ -416,7 +416,7 @@ class CompleteProfilePage {
                     }
 
                     showToast({
-                        message: t('complete_profile.save_success', 'تم حفظ بياناتك الطبية بنجاح! مرحباً بك 🩺'),
+                        message: t('complete_profile.save_success', 'تم حفظ بياناتك الطبية بنجاح! مرحباً بك'),
                         type: 'success'
                     });
 

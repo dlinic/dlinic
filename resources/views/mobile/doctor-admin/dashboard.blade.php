@@ -23,11 +23,17 @@
                 <div class="relative z-10 space-y-3.5">
                     <div class="flex flex-wrap gap-2">
                         <a href="{{ route('mobile.doctor-admin.analytics') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5 hover:bg-white/25 transition-all">
-                            <span>📊</span>
+                            <span class="material-symbols-outlined text-[16px]">bar_chart</span>
                             <span>التحليلات والذكاء الإداري</span>
                         </a>
-                        <a href="{{ route('mobile.doctor-admin.lab-reports') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold">🧪 التحاليل الواردة</a>
-                        <a href="{{ route('mobile.doctor-admin.vitals-monitor') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold">🩺 مراقبة القياسات</a>
+                        <a href="{{ route('mobile.doctor-admin.lab-reports') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">science</span>
+                            <span>التحاليل الواردة</span>
+                        </a>
+                        <a href="{{ route('mobile.doctor-admin.vitals-monitor') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">vital_signs</span>
+                            <span>مراقبة القياسات</span>
+                        </a>
                     </div>
                     <!-- رأس الكارت: الترحيب والحالة السريرية -->
                     <div class="flex justify-between items-center">
@@ -36,7 +42,7 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                                 <span>جلسة الكشف نشطة</span>
                             </div>
-                            <h2 class="text-base font-black text-white tracking-tight">أهلاً بك، {{ $data['doctor_name'] }} 👋</h2>
+                            <h2 class="text-base font-black text-white tracking-tight">أهلاً بك، {{ $data['doctor_name'] }}</h2>
                         </div>
                         <button type="button" onclick="window.refreshDashboardQueue()" title="تحديث البيانات المباشرة" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 shadow-xs transition-transform active:scale-90 cursor-pointer">
                             <span class="material-symbols-outlined text-[19px]">sync</span>
@@ -729,14 +735,14 @@
 
         function callNextPatient() {
             if (window.showToast) {
-                window.showToast('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه 🔔', 'success');
+                window.showToast('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه', 'success');
             } else {
-                alert('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه 🔔');
+                alert('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه');
             }
         }
 
         window.refreshDashboardQueue = function () {
-            if (window.showToast) window.showToast('جاري تحديث بيانات الطابور والمؤشرات الحيوية... 🔄', 'info');
+            if (window.showToast) window.showToast('جاري تحديث بيانات الطابور والمؤشرات الحيوية...', 'info');
             setTimeout(() => {
                 location.reload();
             }, 400);

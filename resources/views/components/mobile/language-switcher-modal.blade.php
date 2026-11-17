@@ -57,7 +57,13 @@
                data-no-spa
                class="flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer {{ $currentLocale === 'ar' ? 'bg-clinic-primary-light/40 border-clinic-primary shadow-xs' : 'bg-clinic-bg-subtle hover:bg-clinic-primary-light/20 border-clinic-border' }}">
                 <div class="flex items-center gap-3">
-                    <span class="text-xl shrink-0" role="img" aria-label="العربية">🇸🇦</span>
+                    <span class="inline-flex items-center justify-center shrink-0 w-6 h-4 rounded-xs overflow-hidden shadow-2xs border border-clinic-border/40">
+                        <svg viewBox="0 0 30 20" class="w-full h-full block" aria-hidden="true">
+                            <rect width="30" height="20" fill="#006c35"/>
+                            <rect x="6" y="13" width="18" height="1.8" rx="0.5" fill="#ffffff"/>
+                            <text x="15" y="10" font-size="7" font-weight="bold" fill="#ffffff" text-anchor="middle" font-family="sans-serif">عربي</text>
+                        </svg>
+                    </span>
                     <div class="text-start">
                         <span class="text-xs font-black text-clinic-text">{{ __('mobile.switcher.ar_name') }}</span>
                     </div>
@@ -73,7 +79,18 @@
                data-no-spa
                class="flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer {{ $currentLocale === 'en' ? 'bg-clinic-primary-light/40 border-clinic-primary shadow-xs' : 'bg-clinic-bg-subtle hover:bg-clinic-primary-light/20 border-clinic-border' }}">
                 <div class="flex items-center gap-3">
-                    <span class="text-xl shrink-0" role="img" aria-label="English">🇬🇧</span>
+                    <span class="inline-flex items-center justify-center shrink-0 w-6 h-4 rounded-xs overflow-hidden shadow-2xs border border-clinic-border/40">
+                        <svg viewBox="0 0 60 40" class="w-full h-full block" aria-hidden="true">
+                            <clipPath id="uk-clip"><path d="M0 0v40h60V0z"/></clipPath>
+                            <g clip-path="url(#uk-clip)">
+                                <path d="M0 0v40h60V0z" fill="#012169"/>
+                                <path d="M0 0l60 40m0-40L0 40" stroke="#fff" stroke-width="8"/>
+                                <path d="M0 0l60 40m0-40L0 40" stroke="#c8102e" stroke-width="4"/>
+                                <path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/>
+                                <path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/>
+                            </g>
+                        </svg>
+                    </span>
                     <div class="text-start">
                         <span class="text-xs font-black text-clinic-text">{{ __('mobile.switcher.en_name') }}</span>
                     </div>

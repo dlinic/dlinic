@@ -770,7 +770,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200 || response.status === 201) && (result.success !== false)) {
-                        showToastNotification(result.message || (isEdit ? 'تم تحديث الدور بنجاح ✨' : 'تم إنشاء الدور الجديد بنجاح ✨'), 'success');
+                        showToastNotification(result.message || (isEdit ? 'تم تحديث الدور بنجاح' : 'تم إنشاء الدور الجديد بنجاح'), 'success');
                         closeRoleModal();
 
                         // تحديث القائمة فوراً

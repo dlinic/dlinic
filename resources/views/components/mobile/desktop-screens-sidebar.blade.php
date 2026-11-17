@@ -301,17 +301,18 @@
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
                                 @if ($isCurrent)
-                                    <span class="px-1.5 py-0.2 rounded-full bg-white/20 text-white text-[8px] font-black">
-                                        الحالية 🔴
+                                    <span class="px-1.5 py-0.2 rounded-full bg-white/20 text-white text-[8px] font-black flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                                        <span>الحالية</span>
                                     </span>
                                 @elseif ($isCompleted)
                                     <span
                                         class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 text-[8px] font-black">
-                                        معتمد ✅
+                                        معتمد
                                     </span>
                                 @else
                                     <span class="px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-300/90 border border-amber-500/20 text-[8px] font-bold">
-                                        قيد التنفيذ ⏳
+                                        قيد التنفيذ
                                     </span>
                                 @endif
                                 <span

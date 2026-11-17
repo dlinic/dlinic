@@ -20,7 +20,7 @@ return [
     'env_test'                    => 'Test / Sandbox',
     'env_live'                    => 'Live',
     'api_key_label'               => 'API Key (Primary Connection Key)',
-    'api_key_desc'                => 'Found inside Paymob account under Settings ⬅️ Account Info ⬅️ API Key.',
+    'api_key_desc'                => 'Found inside Paymob account under Settings -> Account Info -> API Key.',
     'integration_id_card_label'   => 'Integration ID (Visa & MasterCard)',
     'integration_id_card_desc'    => 'Card integration ID from Payment Integrations page.',
     'integration_id_wallet_label' => 'Integration ID (Mobile Wallets - Vodafone Cash)',

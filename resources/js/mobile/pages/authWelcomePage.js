@@ -173,11 +173,11 @@ function setupTermsModal() {
         if (isExpanded) {
             card.style.height = '94%';
             if (expandIcon) expandIcon.textContent = 'close_fullscreen';
-            if (dragHint) dragHint.textContent = t('register.terms_drag_down', 'اسحب للأسفل للتصغير ⬇️');
+            if (dragHint) dragHint.textContent = t('register.terms_drag_down', 'اسحب للأسفل للتصغير');
         } else {
             card.style.height = '65%';
             if (expandIcon) expandIcon.textContent = 'open_in_full';
-            if (dragHint) dragHint.textContent = t('register.terms_drag_up', 'اسحب للأعلى لتوسيع القراءة ⬆️');
+            if (dragHint) dragHint.textContent = t('register.terms_drag_up', 'اسحب للأعلى لتوسيع القراءة');
         }
     };
 

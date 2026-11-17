@@ -12,12 +12,12 @@
 
     <!-- Quick Jump Sub-Navigation -->
     <div class="bg-clinic-card/95 backdrop-blur-md px-4 py-2 border-b border-clinic-border flex items-center gap-1.5 overflow-x-auto hide-scrollbar sticky top-[65px] z-30 transition-colors shadow-xs">
-        <a href="#tokens" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🎨 الألوان والرموز</a>
-        <a href="#buttons" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🔘 الأزرار</a>
-        <a href="#badges" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🏷️ الشارات</a>
-        <a href="#inputs" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">📝 المدخلات</a>
-        <a href="#cards" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🃏 الكروت</a>
-        <a href="#clinical" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">🩺 المكونات الطبية</a>
+        <a href="#tokens" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">الألوان والرموز</a>
+        <a href="#buttons" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">الأزرار</a>
+        <a href="#badges" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">الشارات</a>
+        <a href="#inputs" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">المدخلات</a>
+        <a href="#cards" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">الكروت</a>
+        <a href="#clinical" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-light hover:text-clinic-primary text-clinic-muted text-[11px] font-bold whitespace-nowrap transition-colors">المكونات الطبية</a>
     </div>
 
     <!-- 2. Main Showcase Scrollable Content -->

@@ -30,7 +30,7 @@
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>ملف طبي نشط • {{ $patientId }}</span>
                 </div>
-                <h2 id="patient-greeting" class="text-base font-black text-white tracking-tight">أهلاً بك، {{ $patientName }} 👋</h2>
+                <h2 id="patient-greeting" class="text-base font-black text-white tracking-tight">أهلاً بك، {{ $patientName }}</h2>
             </div>
             <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 overflow-hidden flex items-center justify-center text-white shrink-0 shadow-xs">
                 @if ($patientAvatar)

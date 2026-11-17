@@ -184,7 +184,7 @@ export function initBranchMapModal() {
     function calculateLiveRoute() {
         if (!currentBranch) return;
 
-        if (gpsBtnText) gpsBtnText.textContent = 'جاري رسم الاتجاهات... 📡';
+        if (gpsBtnText) gpsBtnText.textContent = 'جاري رسم الاتجاهات...';
 
         if (!navigator.geolocation) {
             showToast({
@@ -224,7 +224,7 @@ export function initBranchMapModal() {
                 if (routeInfoEl) routeInfoEl.classList.remove('hidden');
                 if (resetBtn) resetBtn.classList.remove('hidden');
 
-                if (gpsBtnText) gpsBtnText.textContent = 'إعادة حساب الاتجاهات 📍';
+                if (gpsBtnText) gpsBtnText.textContent = 'إعادة حساب الاتجاهات';
 
                 // 4. Success Toast Notification
                 showToast({

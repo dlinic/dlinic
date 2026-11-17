@@ -171,7 +171,6 @@ function updateWelcomeBanner(count) {
             <div class="flex items-center justify-between">
                 <span class="text-xs font-black text-clinic-text flex items-center gap-1">
                     <span>${escapeHtml(welcomeGreeting)}</span>
-                    <span>👋</span>
                 </span>
                 <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white shadow-2xs">
                     ${escapeHtml(t('workspaces.registered_count', `${count} أطباء مسجلين`, {count}))}
@@ -429,7 +428,7 @@ function setupContinueButton() {
                 }
 
                 showToast({
-                    message: t('workspaces.switch_success', 'تم التبديل إلى العيادة بنجاح 👨‍⚕️'),
+                    message: t('workspaces.switch_success', 'تم التبديل إلى العيادة بنجاح'),
                     type: 'success'
                 });
                 setTimeout(() => {

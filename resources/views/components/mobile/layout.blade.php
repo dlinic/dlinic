@@ -204,7 +204,7 @@
                 }, true);
             }
 
-            // 📱 Seamless Soft Keyboard Observer (Zero Delay & Instant Restoration)
+            // Seamless Soft Keyboard Observer (Zero Delay & Instant Restoration)
             (function setupKeyboardDetector() {
                 var baseHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
@@ -248,7 +248,7 @@
             color-scheme: dark;
         }
 
-        /* 🚫 Universal Focus & Tap Highlight Reset (Removes black focus border outline across the entire app) */
+        /* Universal Focus & Tap Highlight Reset (Removes black focus border outline across the entire app) */
         *, *::before, *::after {
             -webkit-tap-highlight-color: transparent !important;
         }
@@ -267,7 +267,7 @@
             outline: none !important;
         }
 
-        /* 🌟 Twemoji Messenger-Style High-Res Graphics */
+        /* Twemoji Messenger-Style High-Res Graphics */
         img.emoji {
             height: 1.25em;
             width: 1.25em;
@@ -307,7 +307,7 @@
             }
         }
 
-        /* 📱 Bottom Safe-Area Insets for Android Gesture Line & 3-Button Navigation Bar */
+        /* Bottom Safe-Area Insets for Android Gesture Line & 3-Button Navigation Bar */
         #mobile-footer-container,
         .pb-safe-nav {
             padding-bottom: 16px;
@@ -333,7 +333,7 @@
         }
         @endif
 
-        /* 📱 Seamless Virtual Keyboard Handling: Prevent squishing scrollable forms */
+        /* Seamless Virtual Keyboard Handling: Prevent squishing scrollable forms */
         body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
         body[data-keyboard-open="true"] .sticky.bottom-0 {
             display: none !important;
@@ -367,14 +367,14 @@
                 $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
                 $currentSpecialtySlug = $hubService->getClinicSpecialtySlug();
                 $specialtiesList = [
-                    ['slug' => 'general', 'label' => 'الطب العام', 'icon' => '🩺'],
-                    ['slug' => 'internal', 'label' => 'الباطنة', 'icon' => '🩺'],
-                    ['slug' => 'gynecology', 'label' => 'نسا وتوليد', 'icon' => '🤰'],
-                    ['slug' => 'dentistry', 'label' => 'الأسنان', 'icon' => '🦷'],
-                    ['slug' => 'pediatrics', 'label' => 'الأطفال', 'icon' => '👶'],
-                    ['slug' => 'ophthalmology', 'label' => 'العيون', 'icon' => '👁️'],
-                    ['slug' => 'dermatology', 'label' => 'الجلدية', 'icon' => '🔬'],
-                    ['slug' => 'psychiatry', 'label' => 'النفسية', 'icon' => '🧠'],
+                    ['slug' => 'general', 'label' => 'الطب العام', 'icon' => 'stethoscope'],
+                    ['slug' => 'internal', 'label' => 'الباطنة', 'icon' => 'vital_signs'],
+                    ['slug' => 'gynecology', 'label' => 'نسا وتوليد', 'icon' => 'pregnant_woman'],
+                    ['slug' => 'dentistry', 'label' => 'الأسنان', 'icon' => 'dentistry'],
+                    ['slug' => 'pediatrics', 'label' => 'الأطفال', 'icon' => 'child_care'],
+                    ['slug' => 'ophthalmology', 'label' => 'العيون', 'icon' => 'visibility'],
+                    ['slug' => 'dermatology', 'label' => 'الجلدية', 'icon' => 'dermatology'],
+                    ['slug' => 'psychiatry', 'label' => 'النفسية', 'icon' => 'psychology'],
                 ];
             @endphp
             <div id="simulator-specialty-bar" class="hidden sm:flex flex-col w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-2.5 shadow-sm border border-slate-200/90 dark:border-slate-800 text-right select-none gap-1.5 flex-shrink-0">
@@ -393,7 +393,7 @@
                         <a href="{{ request()->fullUrlWithQuery(['specialty' => $spec['slug']]) }}"
                            title="{{ $spec['label'] }}"
                            class="px-2.5 py-1 rounded-xl text-[11px] font-black whitespace-nowrap transition-all flex items-center gap-1 {{ $isActive ? 'bg-clinic-primary text-white shadow-xs ring-2 ring-clinic-primary/25' : 'bg-slate-100 hover:bg-slate-200/90 text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700' }}">
-                            <span>{{ $spec['icon'] }}</span>
+                            <span class="material-symbols-outlined text-[13px]">{{ $spec['icon'] }}</span>
                             <span>{{ $spec['label'] }}</span>
                         </a>
                     @endforeach

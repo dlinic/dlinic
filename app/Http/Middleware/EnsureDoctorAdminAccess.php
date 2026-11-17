@@ -324,8 +324,11 @@ class EnsureDoctorAdminAccess
 
         // 2. Check if authenticated as patient (Patients MUST NOT access doctor admin under any circumstance)
         $isPatient = auth()->guard('patient')->check()
+            || ($request->user() instanceof \Modules\Patient\Models\Patient)
             || ($request->user() instanceof \App\Models\Patient)
+            || ($request->user('sanctum') instanceof \Modules\Patient\Models\Patient)
             || ($request->user('sanctum') instanceof \App\Models\Patient)
+            || ($request->user('patient') instanceof \Modules\Patient\Models\Patient)
             || ($request->user('patient') instanceof \App\Models\Patient);
 
         if ($isPatient) {

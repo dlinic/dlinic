@@ -123,7 +123,7 @@ class ForgotPasswordPage {
                     }
 
                     showToast({
-                        message: res?.message || t('forgot_password.code_sent_success', 'تم إرسال كود التحقق بنجاح! 📲'),
+                        message: res?.message || t('forgot_password.code_sent_success', 'تم إرسال كود التحقق بنجاح!'),
                         type: 'success'
                     });
 

@@ -38,7 +38,14 @@
             </label>
             <div class="relative flex items-center">
                 <div class="absolute right-3.5 flex items-center gap-1.5 text-clinic-text text-xs font-black pointer-events-none border-l border-clinic-border pl-2.5">
-                    <span class="text-base">🇪🇬</span>
+                    <span class="inline-flex items-center justify-center shrink-0 w-5 h-3.5 rounded-xs overflow-hidden shadow-2xs border border-clinic-border/40">
+                        <svg viewBox="0 0 24 16" class="w-full h-full block" aria-hidden="true">
+                            <rect width="24" height="5.33" fill="#c8102e"/>
+                            <rect y="5.33" width="24" height="5.34" fill="#ffffff"/>
+                            <rect y="10.67" width="24" height="5.33" fill="#000000"/>
+                            <ellipse cx="12" cy="8" rx="2" ry="1.6" fill="#c69214"/>
+                        </svg>
+                    </span>
                     <span dir="ltr" class="text-clinic-muted font-bold">+20</span>
                 </div>
                 <input type="tel" 

@@ -14,7 +14,6 @@
             <h1 class="text-lg font-black text-dlinic-text tracking-tight">
                 {{ $userName }}
             </h1>
-            <span class="text-lg">👋</span>
         </div>
     </div>
 

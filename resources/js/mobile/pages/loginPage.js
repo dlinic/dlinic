@@ -210,7 +210,7 @@ class LoginPage {
                     } catch (_) {}
 
                     showToast({
-                        message: loginRes?.message || t('login.success', 'تم تسجيل الدخول بنجاح! مرحباً بك 🩺'),
+                        message: loginRes?.message || t('login.success', 'تم تسجيل الدخول بنجاح! مرحباً بك'),
                         type: 'success'
                     });
 

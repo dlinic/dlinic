@@ -173,7 +173,7 @@ class NewPasswordPage {
                     else if (score === 1) strengthLabel.textContent = t('new_password.strength_weak', 'قوة كلمة المرور: ضعيفة');
                     else if (score === 2) strengthLabel.textContent = t('new_password.strength_medium', 'قوة كلمة المرور: متوسطة');
                     else if (score === 3) strengthLabel.textContent = t('new_password.strength_good', 'قوة كلمة المرور: جيدة جداً');
-                    else strengthLabel.textContent = t('new_password.strength_excellent', 'قوة كلمة المرور: ممتازة 🛡️');
+                    else strengthLabel.textContent = t('new_password.strength_excellent', 'قوة كلمة المرور: ممتازة');
                 }
             });
         }
@@ -271,7 +271,7 @@ class NewPasswordPage {
                     sessionStorage.removeItem('myclinic_debug_otp');
 
                     showToast({
-                        message: res?.message || t('new_password.reset_success', 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن 🔐'),
+                        message: res?.message || t('new_password.reset_success', 'تم تحديث كلمة المرور بنجاح! يمكنك الدخول الآن'),
                         type: 'success'
                     });
 

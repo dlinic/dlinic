@@ -985,7 +985,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200) && result.success !== false) {
-                        showToastNotification(result.message || 'تم تحديث صلاحيات الموظف بنجاح ✨', 'success');
+                        showToastNotification(result.message || 'تم تحديث صلاحيات الموظف بنجاح', 'success');
 
                         // تحديث الكائن محلياً
                         currentEditingStaff.permissions = [...currentSelectedPermissionKeys];
@@ -1124,7 +1124,7 @@
                         if (confirmBtnText) confirmBtnText.textContent = originalText;
 
                         closeDeleteConfirmModal();
-                        showToastNotification(`تم حذف ${name} من طاقم العيادة بنجاح 🗑️`, 'info');
+                        showToastNotification(`تم حذف ${name} من طاقم العيادة بنجاح`, 'info');
                     }, 300);
                 } catch (err) {
                     // في حال انقطاع الشبكة، إزالة البطاقة محلياً مع تنبيه
@@ -1138,7 +1138,7 @@
                         if (confirmBtn) confirmBtn.disabled = false;
                         if (confirmBtnText) confirmBtnText.textContent = originalText;
                         closeDeleteConfirmModal();
-                        showToastNotification(`تم حذف ${name} بنجاح 🗑️`, 'info');
+                        showToastNotification(`تم حذف ${name} بنجاح`, 'info');
                     }, 300);
                 }
             };
@@ -1735,7 +1735,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 201) && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم حفظ وإرسال دعوة الانضمام للموظف بنجاح 🎉', 'success');
+                        showToastNotification(result.message || 'تم حفظ وإرسال دعوة الانضمام للموظف بنجاح', 'success');
 
                         if (nameInput) nameInput.value = '';
                         if (phoneInput) phoneInput.value = '';
@@ -1965,7 +1965,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200) && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم تحديث بيانات الموظف بنجاح ✨', 'success');
+                        showToastNotification(result.message || 'تم تحديث بيانات الموظف بنجاح', 'success');
                         closeEditStaffModal();
 
                         // تحديث بيانات الموظف في الواجهة

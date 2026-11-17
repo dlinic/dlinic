@@ -153,14 +153,14 @@
                                             <h6 class="text-xs font-bold text-clinic-text truncate">{{ $video->title ?: ($video->description ?: 'فيديو تعريفي للعيادة') }}</h6>
                                             <div class="text-[10px] text-clinic-muted flex items-center gap-2 flex-wrap">
                                                 @if($video->category)
-                                                    <span class="bg-clinic-primary/10 text-clinic-primary px-2 py-0.5 rounded-md font-bold">🏷️ {{ $video->category->name }}</span>
+                                                    <span class="bg-clinic-primary/10 text-clinic-primary px-2 py-0.5 rounded-md font-bold">{{ $video->category->name }}</span>
                                                 @endif
-                                                <span>⏱ {{ $video->duration_seconds }} ثانية</span>
+                                                <span>{{ $video->duration_seconds }} ثانية</span>
                                                 <span>•</span>
                                                 @if($video->branch)
-                                                    <span>🏢 {{ $video->branch->name }}</span>
+                                                    <span>{{ $video->branch->name }}</span>
                                                 @else
-                                                    <span>🏢 عام</span>
+                                                    <span>عام</span>
                                                 @endif
                                             </div>
                                         </div>
@@ -353,7 +353,7 @@
                     const result = await response.json();
 
                     if (response.ok && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم حذف الفيديو بنجاح من العرض 🗑️', 'success');
+                        showToastNotification(result.message || 'تم حذف الفيديو بنجاح من العرض', 'success');
                         closeDeleteModal();
                         const card = document.getElementById(`video-card-${targetId}`);
                         if (card) {
@@ -381,7 +381,7 @@
                         });
                         const fbData = await fallbackRes.json();
                         if (fallbackRes.ok && fbData.success) {
-                            showToastNotification(fbData.message || 'تم حذف الفيديو بنجاح 🗑️', 'success');
+                            showToastNotification(fbData.message || 'تم حذف الفيديو بنجاح', 'success');
                             closeDeleteModal();
                             setTimeout(() => location.reload(), 500);
                         } else {
@@ -469,12 +469,12 @@
                         const maxAllowed = {{ $data['max_allowed'] ?? 3 }};
 
                         if (recentCount >= maxAllowed) {
-                            showToastNotification('تم استهلاك الحد الأسبوعي للفيديوهات (3 فيديوهات أسبوعياً) ⚠️', 'warning');
+                            showToastNotification('تم استهلاك الحد الأسبوعي للفيديوهات (3 فيديوهات أسبوعياً)', 'warning');
                             return;
                         }
 
                         if (!selectedVideoFile) {
-                            showToastNotification('يرجى اختيار ملف فيديو صالح أولاً 🎬', 'warning');
+                            showToastNotification('يرجى اختيار ملف فيديو صالح أولاً', 'warning');
                             return;
                         }
 
@@ -504,7 +504,7 @@
                             const data = await response.json();
 
                             if ((response.ok || response.status === 201) && data.success) {
-                                showToastNotification(data.message || 'تم نشر الفيديو بنجاح ومشاركته مع المرضى 🎬', 'success');
+                                showToastNotification(data.message || 'تم نشر الفيديو بنجاح ومشاركته مع المرضى', 'success');
                                 setTimeout(() => location.reload(), 700);
                             } else {
                                 // محاولة ثانية عبر Fallback Web route
@@ -515,7 +515,7 @@
                                 });
                                 const fbData = await fbResponse.json();
                                 if (fbResponse.ok && fbData.success) {
-                                    showToastNotification(fbData.message || 'تم نشر الفيديو بنجاح ومشاركته مع المرضى 🎬', 'success');
+                                    showToastNotification(fbData.message || 'تم نشر الفيديو بنجاح ومشاركته مع المرضى', 'success');
                                     setTimeout(() => location.reload(), 700);
                                 } else {
                                     let errorMsg = data.message || fbData.message || 'حدث خطأ أثناء رفع الفيديو.';
