@@ -18,8 +18,8 @@ class MessageSent implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public readonly ChatConversation $conversation,
-        public readonly ChatMessage $message,
+        public ChatConversation $conversation,
+        public ChatMessage $message,
     ) {}
 
     /**

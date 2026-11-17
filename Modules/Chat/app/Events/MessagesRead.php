@@ -15,8 +15,8 @@ class MessagesRead implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public readonly int $conversationId,
-        public readonly string $readerType,  // 'patient' | 'staff'
+        public int $conversationId,
+        public string $readerType,  // 'patient' | 'staff'
     ) {}
 
     /**

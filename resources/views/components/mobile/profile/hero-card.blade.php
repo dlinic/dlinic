@@ -34,7 +34,7 @@
             <!-- الشارات الطبية (فصيلة الدم، السن، الوزن) -->
             <div
                 class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
-                @if (!empty($patient['blood_type']))<span class="text-rose-500 font-black">🩸 {{ $patient['blood_type'] }}</span>@endif
+                @if (!empty($patient['blood_type']))<span class="text-rose-500 font-black inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[13px] text-rose-500 inline-block align-middle select-none">bloodtype</span>{{ $patient['blood_type'] }}</span>@endif
                 <span class="text-clinic-border">•</span>
                 <span>{{ $patient['age'] ?? 'العمر غير مسجل' }}</span>
                 <span class="text-clinic-border">•</span>

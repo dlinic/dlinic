@@ -22,6 +22,9 @@ class PatientProfileService
 
         /** @var Patient|null $patient */
         $patient = auth('patient')->user() ?? auth()->user();
+        if (! $patient instanceof Patient && ! $patient instanceof \Modules\Patient\Models\Patient) {
+            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        }
 
         if (! $patient instanceof Patient || $request->attributes->get('clinicflows_preview_patient')) {
             return [

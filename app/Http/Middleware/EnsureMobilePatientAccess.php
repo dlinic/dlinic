@@ -29,30 +29,40 @@ class EnsureMobilePatientAccess
 
         $patient = auth('patient')->user();
 
-        if (! $this->isPatient($patient) && $request->bearerToken()) {
-            $accessToken = PersonalAccessToken::findToken($request->bearerToken());
-            if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {
-                $tokenable = $accessToken->tokenable;
-                if ($this->isPatient($tokenable)) {
-                    $patient = $tokenable->withAccessToken($accessToken);
-                    auth('patient')->setUser($patient);
-                } elseif ($tokenable instanceof \App\Models\PatientGlobalProfile || $tokenable instanceof \Modules\Auth\Models\PatientGlobalProfile) {
-                    $clinicId = $request->header('X-Clinic-ID') ?? $request->query('clinic_id') ?? session('active_clinic_id');
-                    $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-                        ->where('global_profile_id', $tokenable->id)
-                        ->when($clinicId, fn ($q) => $q->where('clinic_id', (int) $clinicId))
-                        ->first();
-                    if ($patient) {
-                        $patient = $patient->withAccessToken($accessToken);
+        if (! $this->isPatient($patient)) {
+            $rawToken = $request->bearerToken() ?: ($request->query('token') ? (string) $request->query('token') : null);
+            if ($rawToken) {
+                $accessToken = PersonalAccessToken::findToken($rawToken);
+                if ($accessToken && (! $accessToken->expires_at || ! $accessToken->expires_at->isPast())) {
+                    $tokenable = null;
+                    if (! empty($accessToken->tokenable_type) && ! empty($accessToken->tokenable_id)) {
+                        $modelClass = \Illuminate\Database\Eloquent\Relations\Relation::getMorphedModel($accessToken->tokenable_type) ?? $accessToken->tokenable_type;
+                        if (class_exists($modelClass)) {
+                            $tokenable = method_exists($modelClass, 'withoutGlobalScopes')
+                                ? $modelClass::withoutGlobalScopes()->find($accessToken->tokenable_id)
+                                : $modelClass::find($accessToken->tokenable_id);
+                        }
+                    }
+                    if (! $tokenable) {
+                        $tokenable = $accessToken->tokenable;
+                    }
+
+                    if ($this->isPatient($tokenable)) {
+                        $patient = $tokenable->withAccessToken($accessToken);
                         auth('patient')->setUser($patient);
+                    } elseif ($tokenable instanceof \App\Models\PatientGlobalProfile || $tokenable instanceof \Modules\Auth\Models\PatientGlobalProfile) {
+                        $clinicId = $request->header('X-Clinic-ID') ?? $request->query('clinic_id') ?? session('active_clinic_id');
+                        $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                            ->where('global_profile_id', $tokenable->id)
+                            ->when($clinicId, fn ($q) => $q->where('clinic_id', (int) $clinicId))
+                            ->first();
+                        if ($patient) {
+                            $patient = $patient->withAccessToken($accessToken);
+                            auth('patient')->setUser($patient);
+                        }
                     }
                 }
             }
-        }
-
-        // Reject raw auth token query parameter to prevent credential leakage in history / URLs
-        if (! $this->isPatient($patient) && $request->query('token')) {
-            // Deprecated: authentication via URL query string is disabled for security
         }
 
         if (! $this->isPatient($patient)) {

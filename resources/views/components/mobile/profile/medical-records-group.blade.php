@@ -39,8 +39,8 @@
                     <span class="material-symbols-outlined text-[18px]">prescriptions</span>
                 </div>
                 <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">الروشتات وصرف الأدوية</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">الجرعات، المواعيد، وتكرار الروشتة</span>
+                    <span class="text-xs font-black text-clinic-text block truncate">الروشتات الطبية</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">الجرعات، التعليمات، وتفاصيل العلاج</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">

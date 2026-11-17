@@ -82,7 +82,7 @@
                             if (completed === 0) {
                                 counter.textContent = 'انقر لتحديد ما التزمت به اليوم';
                             } else if (completed === total) {
-                                counter.textContent = 'أحسنت! أتممت كافة التوصيات (' + completed + '/' + total + ') 🎉';
+                                counter.textContent = 'أحسنت! أتممت كافة التوصيات (' + completed + '/' + total + ') بنجاح';
                             } else {
                                 counter.textContent = 'أتممت ' + completed + ' من ' + total + ' اليوم';
                             }

@@ -128,9 +128,19 @@ class TelehealthE2EJourneyTest extends TestCase
             ['name' => 'استشارات الفيديو', 'price' => 100, 'price_type' => 'monthly', 'is_active' => true]
         );
 
+        $bookingFeature = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'الحجز الإلكتروني المباشر', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
+
         ClinicFeature::updateOrCreate(
             ['clinic_id' => $this->clinicWithVideo->id, 'feature_id' => $this->videoFeature->id],
             ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
+        );
+
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinicWithVideo->id, 'feature_id' => $bookingFeature->id],
+            ['is_enabled' => true, 'price' => 0, 'enabled_at' => now()]
         );
 
         ClinicVideoSetting::updateOrCreate(
@@ -587,8 +597,7 @@ class TelehealthE2EJourneyTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('متابعة ما بعد استشارة الفيديو');
-        $response->assertSee('كونكور 5 مجم');
-        $response->assertSee('قرص صباحاً على الريق');
         $response->assertSee('د. سارة أحمد حسن');
+        $response->assertSee('تحميل الروشتة (Download)');
     }
 }

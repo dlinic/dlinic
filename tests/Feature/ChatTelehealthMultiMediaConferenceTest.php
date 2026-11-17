@@ -344,6 +344,8 @@ class ChatTelehealthMultiMediaConferenceTest extends TestCase
             ]));
         $this->assertTrue(in_array($responseDoctorIdor->status(), [403, 404], true));
 
+        auth('staff')->forgetUser();
+
         // 4. Patient A can download own attachment with inline disposition
         $responseInline = $this->actingAs($this->patientA, 'patient')
             ->withSession(['active_clinic_id' => $this->clinicA->id])

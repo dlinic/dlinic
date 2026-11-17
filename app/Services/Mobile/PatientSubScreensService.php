@@ -22,7 +22,10 @@ class PatientSubScreensService
         if (! $patient instanceof Patient && $request->user() instanceof Patient) {
             $patient = $request->user();
         }
-        if ($patient instanceof Patient) {
+        if (! $patient) {
+            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        }
+        if ($patient instanceof Patient || $patient instanceof \Modules\Patient\Models\Patient) {
             $patient = $patient->fresh() ?? $patient;
         }
 

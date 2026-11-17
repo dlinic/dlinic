@@ -87,7 +87,7 @@ class TelehealthController extends Controller
         ]);
 
         $patient = auth('patient')->user() ?? $request->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول بحساب مريض.');
+        abort_unless($this->isPatient($patient), 401, 'يجب تسجيل الدخول بحساب مريض.');
         $clinic = $this->telehealthService->resolveClinic();
         abort_unless($clinic, 422, 'اختر العيادة المرتبطة بحسابك.');
         abort_unless(
@@ -168,7 +168,7 @@ class TelehealthController extends Controller
         ]);
 
         $patient = auth('patient')->user() ?? $request->user();
-        if (! $patient instanceof \App\Models\Patient) {
+        if (! $this->isPatient($patient)) {
             return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
         }
         $clinic = $this->telehealthService->resolveClinic();
@@ -427,7 +427,7 @@ class TelehealthController extends Controller
     public function fetchMessages(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
     {
         $patient = auth('patient')->user() ?? $request->user();
-        if (! $patient instanceof \App\Models\Patient) {
+        if (! $this->isPatient($patient)) {
             return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
         }
         $clinic = $this->telehealthService->resolveClinic();
@@ -505,7 +505,7 @@ class TelehealthController extends Controller
     public function downloadChatAttachment(\Illuminate\Http\Request $request, int $messageId): \Symfony\Component\HttpFoundation\Response
     {
         $patient = auth('patient')->user() ?? request()->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401);
+        abort_unless($this->isPatient($patient), 401);
         $clinic = $this->telehealthService->resolveClinic();
         abort_unless($clinic, 404);
 
@@ -548,7 +548,7 @@ class TelehealthController extends Controller
     public function toggleLikeFaq(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         $patient = auth('patient')->user() ?? $request->user();
-        $patientId = $patient instanceof \App\Models\Patient ? (int) $patient->id : null;
+        $patientId = $this->isPatient($patient) ? (int) $patient->id : null;
         $deviceUuid = $request->header('X-Device-UUID') ?? $request->input('device_uuid') ?? session()->getId();
         $clinic = $this->telehealthService->resolveClinic();
 
@@ -581,5 +581,13 @@ class TelehealthController extends Controller
             'success' => true,
             'views_count' => $viewsCount,
         ]);
+    }
+
+    /**
+     * Determine if given user is a valid patient model.
+     */
+    protected function isPatient(mixed $user): bool
+    {
+        return $user instanceof \Modules\Patient\Models\Patient || $user instanceof \App\Models\Patient;
     }
 }
