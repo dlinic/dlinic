@@ -74,6 +74,10 @@ trait BelongsToTenant
             return null;
         }
 
+        if (config('database.default') === 'sqlite') {
+            return null;
+        }
+
         // Single-database mode: use the default connection (no separate tenant connection)
         if (! config('tenancy.multi_database', true)) {
             return null;

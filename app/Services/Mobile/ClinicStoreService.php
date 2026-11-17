@@ -20,19 +20,40 @@ class ClinicStoreService
 {
     protected function resolveClinic(?int $clinicId = null): Clinic
     {
-        $patient = $this->currentPatient();
-        if ($patient) {
-            abort_unless($patient->clinic_id, 404, 'لا توجد عيادة مرتبطة بهذا الحساب.');
-            $clinic = Clinic::whereKey($patient->clinic_id)->where('status', 'active')->first();
-            abort_unless($clinic, 404, 'العيادة المرتبطة بالحساب غير متاحة.');
-            return $clinic;
+        if ($clinicId) {
+            $clinic = Clinic::whereKey($clinicId)->where('status', 'active')->first();
+            if ($clinic) {
+                session(['active_clinic_id' => $clinic->id]);
+                try {
+                    app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
+                } catch (\Throwable $e) {}
+                return $clinic;
+            }
         }
 
-        $clinicId = $clinicId ?: (session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->header('X-Clinic-ID') ?? request()->input('clinic_id'));
-        $clinic = $clinicId
-            ? Clinic::whereKey($clinicId)->where('status', 'active')->first()
+        $patient = $this->currentPatient();
+        if ($patient && $patient->clinic_id) {
+            $clinic = Clinic::whereKey($patient->clinic_id)->where('status', 'active')->first();
+            if ($clinic) {
+                session(['active_clinic_id' => $clinic->id]);
+                try {
+                    app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
+                } catch (\Throwable $e) {}
+                return $clinic;
+            }
+        }
+
+        $resolvedClinicId = session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->header('X-Clinic-ID') ?? request()->input('clinic_id');
+        $clinic = $resolvedClinicId
+            ? Clinic::whereKey($resolvedClinicId)->where('status', 'active')->first()
             : Clinic::where('status', 'active')->orderBy('id')->first();
         abort_unless($clinic, 404, 'لا توجد عيادة نشطة لعرض المتجر.');
+
+        session(['active_clinic_id' => $clinic->id]);
+        try {
+            app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
+        } catch (\Throwable $e) {}
+
         return $clinic;
     }
 
@@ -41,11 +62,11 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
 
-        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+        if (! \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_products')) {
             return [];
         }
 
-        return StoreProduct::query()->where('clinic_id', $clinic->id)->where('is_visible', true)->orderBy('name')->get()
+        return StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->orderBy('name')->get()
             ->map(fn (StoreProduct $product) => $this->formatProduct($product))
             ->values()->all();
     }
@@ -71,15 +92,15 @@ class ClinicStoreService
     public function getProductDetailData(int $id = 0, ?int $clinicId = null): array
     {
         $clinic = $this->resolveClinic($clinicId);
-        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+        if (! \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_products')) {
             abort(404, 'المنتج غير موجود.');
         }
-        $product = StoreProduct::query()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($id);
+        $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($id);
         abort_unless($product, 404, 'المنتج غير موجود.');
         $formatted = $this->formatProduct($product);
         $patient = $this->currentPatient();
         $reviews = collect();
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_store_reviews')) {
+        if (\Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_reviews')) {
             $reviews = StoreReview::query()->where('clinic_id', $clinic->id)->where('product_id', $product->id)
                 ->where('is_published', true)->latest()->limit(10)->get();
         }
@@ -88,13 +109,13 @@ class ClinicStoreService
             'clinic' => $clinic,
             'clinic_name' => $clinic->name,
             'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة',
-            'is_favorite' => $patient && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_favorites') && StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $product->id)->exists(),
+            'is_favorite' => $patient && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_favorites') && StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $product->id)->exists(),
             'reviews' => $reviews->map(fn (StoreReview $review) => [
                 'rating' => $review->rating,
                 'comment' => $review->comment,
                 'date' => $review->created_at?->translatedFormat('d F Y'),
             ])->all(),
-            'can_review' => $patient && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_order_items') && StoreOrderItem::query()->where('product_id', $product->id)
+            'can_review' => $patient && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_order_items') && StoreOrderItem::query()->where('product_id', $product->id)
                 ->whereHas('order', fn ($query) => $query->where('patient_id', $patient->id)->where('clinic_id', $clinic->id)->where('status', 'delivered'))->exists(),
         ]);
     }
@@ -103,11 +124,11 @@ class ClinicStoreService
     public function getCartItems(int $clinicId): array
     {
         $cart = session()->get($this->sessionKey('cart', $clinicId), []);
-        if (! is_array($cart) || $cart === [] || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+        if (! is_array($cart) || $cart === [] || ! \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_products')) {
             return [];
         }
 
-        return StoreProduct::query()->where('clinic_id', $clinicId)->where('is_visible', true)->whereIn('id', array_keys($cart))->get()
+        return StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinicId)->where('is_visible', true)->whereIn('id', array_keys($cart))->get()
             ->map(fn (StoreProduct $product) => [
                 'id' => $product->id,
                 'name' => $product->name,
@@ -121,7 +142,7 @@ class ClinicStoreService
     public function addToCart(int $productId, int $quantity, ?int $clinicId = null): void
     {
         $clinic = $this->resolveClinic($clinicId);
-        $product = StoreProduct::where('clinic_id', $clinic->id)->where('is_visible', true)->find($productId);
+        $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($productId);
         abort_unless($product && $product->stock > 0, 404, 'المنتج غير متاح أو نفد المخزون.');
 
         $key = $this->sessionKey('cart', (int) $clinic->id);
@@ -138,7 +159,7 @@ class ClinicStoreService
         if ($quantity <= 0) {
             unset($cart[$productId]);
         } else {
-            $product = StoreProduct::where('clinic_id', $clinic->id)->where('is_visible', true)->find($productId);
+            $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($productId);
             abort_unless($product && $product->stock > 0, 404, 'المنتج غير متاح.');
             $cart[$productId] = min((int) $product->stock, 20, max(1, $quantity));
         }
@@ -181,7 +202,7 @@ class ClinicStoreService
             $subtotal = 0.0;
             $locked = [];
             foreach ($cartData['items'] as $item) {
-                $product = StoreProduct::where('clinic_id', $clinic->id)->where('is_visible', true)->whereKey($item['id'])->lockForUpdate()->first();
+                $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->whereKey($item['id'])->lockForUpdate()->first();
                 abort_unless($product && $product->stock >= $item['quantity'], 422, 'تغير المخزون أثناء إتمام الطلب. حدّث السلة وحاول مرة أخرى.');
                 $locked[] = [$product, $item['quantity']];
                 $subtotal += (float) $product->price * $item['quantity'];
@@ -241,7 +262,7 @@ class ClinicStoreService
         abort_unless($patient, 401, 'سجّل الدخول لإلغاء الطلب.');
         abort_unless((int) $patient->clinic_id === (int) $clinic->id, 403, 'غير مصرح لك بإلغاء طلب عيادة أخرى.');
 
-        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
+        if (! \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_orders')) {
             abort(404, 'الطلب غير موجود.');
         }
 
@@ -335,7 +356,7 @@ class ClinicStoreService
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
         abort_unless($patient, 401, 'سجّل الدخول لحفظ المنتجات.');
-        abort_unless(StoreProduct::where('clinic_id', $clinic->id)->where('is_visible', true)->whereKey($productId)->exists(), 404, 'المنتج غير موجود.');
+        abort_unless(StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->whereKey($productId)->exists(), 404, 'المنتج غير موجود.');
         $favorite = StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $productId)->first();
         if ($favorite) {
             $favorite->delete();
@@ -350,7 +371,7 @@ class ClinicStoreService
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
         abort_unless($patient, 401, 'سجّل الدخول لإضافة تقييم.');
-        $product = StoreProduct::where('clinic_id', $clinic->id)->where('is_visible', true)->findOrFail($productId);
+        $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->findOrFail($productId);
         $purchased = StoreOrderItem::where('product_id', $product->id)
             ->whereHas('order', fn ($query) => $query->where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('status', 'delivered'))
             ->exists();
@@ -494,7 +515,16 @@ class ClinicStoreService
 
     private function currentPatient(): mixed
     {
-        $user = auth('patient')->user() ?? request()->user();
-        return ($user instanceof \Modules\Patient\Models\Patient || $user instanceof \App\Models\Patient) ? $user : null;
+        $patient = auth('patient')->user();
+        if (! $patient) {
+            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request());
+        }
+        if (! $patient && request()->user()) {
+            $user = request()->user();
+            if ($user instanceof \Modules\Patient\Models\Patient || $user instanceof \App\Models\Patient) {
+                $patient = $user;
+            }
+        }
+        return $patient;
     }
 }
