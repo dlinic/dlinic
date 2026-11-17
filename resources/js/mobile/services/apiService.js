@@ -632,30 +632,33 @@ export const authService = {
             throw createPhoneInvalidError();
         }
 
-        const cId = clinic_id || getClinicId();
-        if (!cId) {
-            throw createClinicRequiredError();
-        }
+        const cId = clinic_id ? parseInt(clinic_id, 10) : null;
 
         const currentLocale = localStorage.getItem('myclinic_locale') || 'ar';
         const currentTheme = localStorage.getItem('myclinic_theme_mode') || 'light';
 
-        const res = await api.post('/v1/auth/staff-login', {
+        const payload = {
             phone: normPhone,
             password,
-            clinic_id: parseInt(cId, 10),
             remember_me,
             device_token,
             platform,
             locale: currentLocale,
             theme_mode: currentTheme,
-        });
+        };
 
+        if (cId) {
+            payload.clinic_id = cId;
+        }
+
+        const res = await api.post('/v1/auth/staff-login', payload);
+
+        const resolvedClinicId = res?.clinic_id || res?.user?.clinic_id || cId;
         if (res && res.token) {
             storeAuthData({
                 token: res.token,
                 user: res.user,
-                clinic_id: cId,
+                clinic_id: resolvedClinicId,
                 guard: 'staff',
             });
         }

@@ -22,6 +22,11 @@ class WelcomeController extends Controller
      */
     public function index(Request $request): RedirectResponse
     {
+        // 0. If doctor/staff is authenticated, redirect directly to doctor-admin dashboard
+        if (auth('staff')->check()) {
+            return redirect()->route('mobile.doctor-admin.dashboard');
+        }
+
         // 1. If patient is authenticated via web/patient guard, proceed to active doctor screen
         if (auth('patient')->check() || auth()->check()) {
             return redirect()->route('mobile.active-doctor');
@@ -51,6 +56,10 @@ class WelcomeController extends Controller
      */
     public function preferences(Request $request): View|RedirectResponse
     {
+        if (auth('staff')->check()) {
+            return redirect()->route('mobile.doctor-admin.dashboard');
+        }
+
         $hasPreferences = $request->cookie('myclinic_preferences_configured') === '1'
             || $request->session()->get('myclinic_preferences_configured') === true;
 
@@ -77,6 +86,10 @@ class WelcomeController extends Controller
      */
     public function onboarding(Request $request): View|RedirectResponse
     {
+        if (auth('staff')->check()) {
+            return redirect()->route('mobile.doctor-admin.dashboard');
+        }
+
         if (auth('patient')->check() || auth()->check()) {
             return redirect()->route('mobile.active-doctor');
         }
@@ -98,6 +111,10 @@ class WelcomeController extends Controller
      */
     public function authWelcome(Request $request): View|RedirectResponse
     {
+        if (auth('staff')->check()) {
+            return redirect()->route('mobile.doctor-admin.dashboard');
+        }
+
         if (auth('patient')->check() || auth()->check()) {
             return redirect()->route('mobile.active-doctor');
         }
@@ -142,9 +159,6 @@ class WelcomeController extends Controller
             if ($clinicId && preg_match('/^[1-9][0-9]*$/', (string) $clinicId)) {
                 $clinic = $this->clinicFeatureService->findActiveClinicWithSpecialty((int) $clinicId);
             }
-            if (! $clinic) {
-                $clinic = Clinic::where('status', 'active')->first();
-            }
 
             if ($clinic) {
                 $workspaceData = [
@@ -158,8 +172,8 @@ class WelcomeController extends Controller
                         'is_available_today' => true,
                     ],
                     'patient' => [
-                        'name' => $patient?->name ?? 'مريض العيادة',
-                        'file_number' => $patient?->file_number ?? '1',
+                        'name' => $patient?->name,
+                        'file_number' => $patient?->file_number,
                     ],
                 ];
             }

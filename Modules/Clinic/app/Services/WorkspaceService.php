@@ -161,6 +161,56 @@ class WorkspaceService
      */
     public function getPatientWorkspaces($patient, ?int $currentClinicId = null): \Illuminate\Support\Collection
     {
+        // 1. Staff / Doctor user
+        if ($patient instanceof ClinicStaff || $patient instanceof \App\Models\ClinicStaff) {
+            $staffRecords = ClinicStaff::withoutGlobalScopes()
+                ->where('phone', $patient->phone)
+                ->where('is_active', true)
+                ->get();
+
+            $clinicIds = $staffRecords->pluck('clinic_id')->filter()->unique()->all();
+            if (empty($clinicIds)) {
+                return collect();
+            }
+
+            $clinics = Clinic::whereIn('id', $clinicIds)
+                ->where('status', 'active')
+                ->select('id', 'name', 'doctor_name', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
+                ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+                ->get()
+                ->keyBy('id');
+
+            $cachedActiveClinicId = Cache::get("staff_active_clinic_{$patient->phone}");
+            $activeClinicId = $currentClinicId ?: (int) ($cachedActiveClinicId ?: $patient->clinic_id);
+
+            $validRecords = $staffRecords->filter(fn ($s) => $clinics->has($s->clinic_id));
+            $validRecords->each(function ($item) use ($clinics, $activeClinicId) {
+                $item->setRelation('clinic', $clinics->get($item->clinic_id));
+                $item->is_current = ((int) $item->clinic_id === (int) $activeClinicId);
+            });
+
+            return $validRecords->values();
+        }
+
+        // 2. Local Patient without global profile
+        if ($patient instanceof Patient && empty($patient->global_profile_id)) {
+            $clinic = Clinic::whereKey($patient->clinic_id)
+                ->where('status', 'active')
+                ->select('id', 'name', 'doctor_name', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
+                ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+                ->first();
+
+            if (! $clinic) {
+                return collect();
+            }
+
+            $patient->setRelation('clinic', $clinic);
+            $patient->is_current = true;
+
+            return collect([$patient]);
+        }
+
+        // 3. Global Patient
         $globalProfileId = ($patient instanceof Patient) ? $patient->global_profile_id : ($patient->id ?? null);
 
         if (! $globalProfileId) {
@@ -213,6 +263,93 @@ class WorkspaceService
      */
     public function switchWorkspaceClinic($patient, int $targetClinicId): array
     {
+        // 1. Staff / Doctor switch
+        if ($patient instanceof ClinicStaff || $patient instanceof \App\Models\ClinicStaff) {
+            $targetStaffRecord = ClinicStaff::withoutGlobalScopes()
+                ->where('phone', $patient->phone)
+                ->where('clinic_id', $targetClinicId)
+                ->where('is_active', true)
+                ->first();
+
+            if (! $targetStaffRecord) {
+                throw ValidationException::withMessages([
+                    'clinic_id' => 'أنت غير مسجل كطبيب أو موظف في هذه العيادة.',
+                ]);
+            }
+
+            $clinic = Clinic::find($targetClinicId);
+            if (! $clinic || $clinic->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'clinic_id' => 'هذه العيادة غير متاحة أو متوقفة حالياً.',
+                ]);
+            }
+
+            $currentToken = $patient->currentAccessToken();
+            if ($currentToken) {
+                $abilities = $currentToken->abilities ?? [];
+                $clinicAbility = "clinic:{$clinic->id}";
+                if (! in_array($clinicAbility, $abilities, true)) {
+                    $abilities[] = $clinicAbility;
+                    $currentToken->abilities = $abilities;
+                }
+                $currentToken->tokenable_type = $targetStaffRecord->getMorphClass();
+                $currentToken->tokenable_id = $targetStaffRecord->id;
+                $currentToken->save();
+            }
+
+            Cache::put("staff_active_clinic_{$patient->phone}", $clinic->id, now()->addDays(30));
+
+            if (class_exists(\App\Services\Tenancy\TenantManager::class)) {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
+            }
+
+            return [
+                'success' => true,
+                'message' => "تم التبديل إلى عيادة ({$clinic->name}) بنجاح.",
+                'clinic' => [
+                    'id' => $clinic->id,
+                    'name' => $clinic->name,
+                    'doctor_name' => $clinic->doctor_name,
+                    'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+                    'primary_color' => $clinic->primary_color,
+                ],
+                'staff' => [
+                    'id' => $targetStaffRecord->id,
+                    'name' => $targetStaffRecord->name,
+                    'clinic_id' => $clinic->id,
+                ],
+            ];
+        }
+
+        // 2. Local Patient switch
+        if ($patient instanceof Patient && empty($patient->global_profile_id)) {
+            if ((int) $patient->clinic_id !== $targetClinicId) {
+                throw ValidationException::withMessages([
+                    'clinic_id' => 'أنت غير منضم لهذه العيادة حالياً.',
+                ]);
+            }
+
+            $clinic = Clinic::find($targetClinicId);
+            return [
+                'success' => true,
+                'message' => "أنت بالفعل في عيادة ({$clinic?->name}).",
+                'clinic' => [
+                    'id' => $clinic?->id,
+                    'name' => $clinic?->name,
+                    'doctor_name' => $clinic?->doctor_name,
+                    'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
+                    'primary_color' => $clinic?->primary_color,
+                ],
+                'patient' => [
+                    'id' => $patient->id,
+                    'name' => $patient->name,
+                    'clinic_id' => $patient->clinic_id,
+                    'file_number' => (string) $patient->id,
+                ],
+            ];
+        }
+
+        // 3. Global Patient switch
         $globalProfileId = ($patient instanceof Patient) ? $patient->global_profile_id : ($patient->id ?? null);
 
         if (! $globalProfileId) {
@@ -296,6 +433,54 @@ class WorkspaceService
      */
     public function getCurrentPatientWorkspace($patient, ?int $requestedClinicId = null): array
     {
+        // 1. Staff / Doctor
+        if ($patient instanceof ClinicStaff || $patient instanceof \App\Models\ClinicStaff) {
+            $cachedActiveClinicId = Cache::get("staff_active_clinic_{$patient->phone}");
+            $clinicId = $requestedClinicId ?: ($cachedActiveClinicId ?: $patient->clinic_id);
+            $clinic = Clinic::with(['specialty', 'branches'])->find($clinicId);
+            return [
+                'clinic' => [
+                    'id' => $clinic?->id,
+                    'name' => $clinic?->name,
+                    'doctor_name' => $clinic?->doctor_name,
+                    'specialty' => $clinic?->specialty?->name,
+                    'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
+                    'primary_color' => $clinic?->primary_color,
+                    'branches' => $clinic?->branches?->map(fn($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
+                ],
+                'staff' => [
+                    'id' => $patient->id,
+                    'name' => $patient->name,
+                    'clinic_id' => $patient->clinic_id,
+                ],
+                'upcoming_appointments' => [],
+            ];
+        }
+
+        // 2. Local Patient without global profile
+        if ($patient instanceof Patient && empty($patient->global_profile_id)) {
+            $clinic = Clinic::with(['specialty', 'branches'])->find($patient->clinic_id);
+            return [
+                'clinic' => [
+                    'id' => $clinic?->id,
+                    'name' => $clinic?->name,
+                    'doctor_name' => $clinic?->doctor_name,
+                    'specialty' => $clinic?->specialty?->name,
+                    'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
+                    'primary_color' => $clinic?->primary_color,
+                    'branches' => $clinic?->branches?->map(fn($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
+                ],
+                'patient' => [
+                    'id' => $patient->id,
+                    'name' => $patient->name,
+                    'clinic_id' => $patient->clinic_id,
+                    'file_number' => (string) $patient->id,
+                ],
+                'upcoming_appointments' => [],
+            ];
+        }
+
+        // 3. Global Patient
         $globalProfileId = ($patient instanceof Patient) ? $patient->global_profile_id : ($patient->id ?? null);
 
         if (! $globalProfileId) {

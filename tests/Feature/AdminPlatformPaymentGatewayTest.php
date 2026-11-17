@@ -23,6 +23,7 @@ class AdminPlatformPaymentGatewayTest extends TestCase
 
         $this->admin = User::factory()->create([
             'email' => 'admin@platform.com',
+            'is_super_admin' => true,
         ]);
 
         $this->withoutMiddleware([

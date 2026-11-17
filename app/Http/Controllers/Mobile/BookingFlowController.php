@@ -179,11 +179,9 @@ class BookingFlowController extends Controller
         return view('mobile.booking.queue-tracker', compact('data'));
     }
 
-    public function waitlist(): View
+    public function waitlist(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $data = $this->bookingFlowService->getWaitlistData();
-
-        return view('mobile.booking.waitlist', compact('data'));
+        return redirect()->route('mobile.booking.queue-tracker', $request->query());
     }
 
     public function joinWaitlist(Request $request): \Illuminate\Http\RedirectResponse

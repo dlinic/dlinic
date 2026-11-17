@@ -83,16 +83,6 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
-        $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
-
-        if (! $isPatient && ! $isGlobal) {
-            return $this->moduleApiResponse([
-                'success' => false,
-                'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
-            ], 403);
-        }
-
         try {
             $records = $this->workspaceService->getPatientWorkspaces(
                 $user,
@@ -121,16 +111,6 @@ class WorkspaceController extends Controller
     {
         $user = $request->user();
 
-        $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
-        $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
-
-        if (! $isPatient && ! $isGlobal) {
-            return $this->moduleApiResponse([
-                'success' => false,
-                'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
-            ], 403);
-        }
-
         try {
             $result = $this->workspaceService->switchWorkspaceClinic(
                 $user,
@@ -154,16 +134,6 @@ class WorkspaceController extends Controller
     public function currentClinic(WorkspaceContextRequest $request)
     {
         $user = $request->user();
-
-        $isPatient = $user instanceof Patient && (bool) $user->global_profile_id;
-        $isGlobal = ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) || ($user instanceof \Modules\Auth\Models\PatientGlobalProfile);
-
-        if (! $isPatient && ! $isGlobal) {
-            return $this->moduleApiResponse([
-                'success' => false,
-                'message' => 'غير مصرح بهذا الإجراء إلا لمرضى المنصة المشتركة (Workspace).',
-            ], 403);
-        }
 
         try {
             $data = $this->workspaceService->getCurrentPatientWorkspace(

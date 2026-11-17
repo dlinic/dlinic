@@ -41,6 +41,29 @@
             <form id="complete-profile-form" method="POST" action="/mobile/complete-profile" class="space-y-4 pt-1" onsubmit="return false;">
                 @csrf
 
+                @php
+                    $rawReturnTo = request('return_to');
+                    $safeReturnTo = null;
+                    if ($rawReturnTo && is_string($rawReturnTo)) {
+                        $host = parse_url($rawReturnTo, PHP_URL_HOST);
+                        $path = parse_url($rawReturnTo, PHP_URL_PATH);
+                        $query = parse_url($rawReturnTo, PHP_URL_QUERY);
+                        $isSameHost = empty($host) || $host === request()->getHost();
+                        if ($isSameHost && is_string($path) && str_starts_with($path, '/mobile/') && !str_starts_with($path, '//') && !str_contains($path, '\\')) {
+                            $safeReturnTo = $path . ($query ? '?' . $query : '');
+                        }
+                    }
+                    $clinicId = request('clinic_id');
+                    $skipUrl = $safeReturnTo ?: ($clinicId ? "/mobile/active-doctor?clinic_id={$clinicId}" : '/mobile/choose-doctor');
+                @endphp
+
+                @if ($safeReturnTo)
+                    <input type="hidden" name="return_to" id="complete-profile-return-to" value="{{ $safeReturnTo }}">
+                @endif
+                @if ($clinicId)
+                    <input type="hidden" name="clinic_id" id="complete-profile-clinic-id" value="{{ $clinicId }}">
+                @endif
+
                 <!-- Chronic Diseases Multi-Picker -->
                 <x-mobile.auth.medical-profile.chronic-diseases-picker/>
 
@@ -77,7 +100,7 @@
             :btnIcon="null"
             :switchText="'ترغب في استكمال البيانات لاحقاً؟'"
             :switchActionText="'تخطي الآن'"
-            switchActionUrl="/mobile/choose-doctor"
+            :switchActionUrl="$skipUrl"
             :securityText="__('mobile.login.security_badge')"
         />
 

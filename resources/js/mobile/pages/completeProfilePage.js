@@ -27,6 +27,20 @@ class CompleteProfilePage {
             setClinicId(urlClinic);
         }
 
+        // Dynamically update skip link if return_to is present
+        const rawReturnTo = urlParams.get('return_to') || document.getElementById('complete-profile-return-to')?.value;
+        if (rawReturnTo) {
+            try {
+                const parsed = new URL(rawReturnTo, window.location.origin);
+                if (parsed.origin === window.location.origin && parsed.pathname.startsWith('/mobile/')) {
+                    const skipLink = document.querySelector('a[href*="/mobile/choose-doctor"], a[href*="/mobile/active-doctor"]');
+                    if (skipLink) {
+                        skipLink.setAttribute('href', parsed.pathname + parsed.search);
+                    }
+                }
+            } catch (_) {}
+        }
+
         // 3. Setup Checkbox Interactive Card Styling
         this.setupCardCheckboxes();
 
@@ -408,7 +422,7 @@ class CompleteProfilePage {
 
                     setTimeout(() => {
                         const urlParams = new URLSearchParams(window.location.search);
-                        const rawReturnTo = urlParams.get('return_to');
+                        const rawReturnTo = urlParams.get('return_to') || document.getElementById('complete-profile-return-to')?.value;
                         let safeReturn = null;
                         if (rawReturnTo) {
                             try {

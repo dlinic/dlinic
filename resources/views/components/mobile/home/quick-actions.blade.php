@@ -4,7 +4,6 @@
     'labReportCount' => 0,
     'hasVideoEnabled' => true,
     'hasStoreEnabled' => false,
-    'hasWaitlistEnabled' => false,
 ])
 
 {{--
@@ -107,28 +106,6 @@
                 </div>
             </div>
             <div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-all">
-                <span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">arrow_back</span>
-            </div>
-        </a>
-        @endif
-
-        {{-- قائمة الانتظار الذكية مؤجلة حتى ربطها بقاعدة البيانات. --}}
-        @if (false && $hasWaitlistEnabled)
-        <!-- 6. قائمة الانتظار الذكية (Smart VIP Waitlist - Full Width) -->
-        <a href="/mobile/booking/waitlist" class="bg-gradient-to-l from-amber-500/10 via-clinic-card to-clinic-card rounded-2xl p-3.5 flex items-center justify-between border border-amber-500/25 hover:border-amber-500/50 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm col-span-2 group active:scale-98">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/25 shadow-2xs group-hover:scale-105 transition-transform">
-                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">hourglass_top</span>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs text-clinic-text font-bold">قائمة الانتظار الذكية</span>
-                        <span class="px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[8px] font-bold uppercase tracking-wider">ميزة ذكية</span>
-                    </div>
-                    <p class="text-[10px] text-clinic-muted truncate mt-0.5">سجّل طلب انتظار لموعد متاح لدى العيادة</p>
-                </div>
-            </div>
-            <div class="w-8 h-8 rounded-full bg-amber-500/10 text-amber-600 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center shrink-0 transition-all">
                 <span class="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">arrow_back</span>
             </div>
         </a>

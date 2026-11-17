@@ -1,6 +1,6 @@
 @props([
-    'doctorName' => 'طبيب العيادة',
-    'clinicName' => 'العيادة التخصصية',
+    'doctorName' => null,
+    'clinicName' => null,
 ])
 
 {{-- 
@@ -59,7 +59,7 @@
                 <!-- Doctor -->
                 <div class="flex items-center gap-2.5">
                     <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0">stethoscope</span>
-                    <span class="font-black text-clinic-text">{{ $doctorName }} ({{ $clinicName }})</span>
+                    <span class="font-black text-clinic-text">{{ $doctorName ? ($clinicName ? "{$doctorName} ({$clinicName})" : $doctorName) : ($clinicName ?: '--') }}</span>
                 </div>
 
                 <!-- Branch -->

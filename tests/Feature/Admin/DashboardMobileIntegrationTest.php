@@ -34,7 +34,9 @@ class DashboardMobileIntegrationTest extends TestCase
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create([
+            'is_super_admin' => true,
+        ]);
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال',
@@ -69,7 +71,7 @@ class DashboardMobileIntegrationTest extends TestCase
         $this->actingAs($this->admin, 'web')->get('/admin/reviews')->assertStatus(404);
         $this->actingAs($this->admin, 'web')->get('/admin/disputes')->assertStatus(404);
         $this->getJson('/api/v1/patient/disputes')->assertStatus(404);
-        $this->get('/mobile/profile/family-members')->assertStatus(404);
+        // family-members was implemented in Section 3
         $this->get('/mobile/booking/home-visit')->assertStatus(404);
     }
 

@@ -41,6 +41,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
     {
         parent::setUp();
 
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::today()->setTime(8, 0, 0));
+
         $this->clinic = Clinic::first() ?? Clinic::factory()->create();
 
         $this->onlinePaymentFeature = Feature::firstOrCreate(
@@ -106,6 +108,12 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'slot_duration' => 30,
             'is_active' => true,
         ]);
+    }
+
+    protected function tearDown(): void
+    {
+        \Carbon\Carbon::setTestNow();
+        parent::tearDown();
     }
 
     /**
@@ -479,6 +487,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
         );
 
         $admin = User::first() ?? User::factory()->create();
+        $admin->is_super_admin = true;
+        $admin->save();
 
         $response = $this->actingAs($admin)
             ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [

@@ -494,8 +494,38 @@ class UnifiedAuthService
         ?string $locale = null,
         ?string $themeMode = null
     ): array {
+        $phone = self::normalizePhone($phone);
+        if ($this->isPhoneBlocked($phone)) {
+            return $this->errorResponse('PHONE_BLOCKED', 'تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.', 'This phone number is blocked.', 403);
+        }
+        if ($phoneError = $this->guardValidPhone($phone)) {
+            return $phoneError;
+        }
+
+        // Dynamically resolve clinic context from phone if not provided
         if (! $clinicId) {
-            return $this->errorResponse('CLINIC_REQUIRED', 'معرف العيادة مطلوب لتسجيل دخول الطبيب.', 'Clinic context is required for staff login.', 422);
+            $matchingStaff = ClinicStaff::where('phone', $phone)->get();
+            if ($matchingStaff->isEmpty()) {
+                return $this->errorResponse(
+                    'INVALID_CREDENTIALS',
+                    'بيانات الدخول غير صحيحة.',
+                    'Invalid login credentials.',
+                    401
+                );
+            }
+
+            $validStaff = $matchingStaff->filter(fn ($s) => Hash::check($password, $s->password));
+            if ($validStaff->isEmpty()) {
+                return $this->errorResponse(
+                    'INVALID_CREDENTIALS',
+                    'بيانات الدخول غير صحيحة.',
+                    'Invalid login credentials.',
+                    401
+                );
+            }
+
+            $selectedStaff = $validStaff->firstWhere('is_active', true) ?? $validStaff->first();
+            $clinicId = (int) $selectedStaff->clinic_id;
         }
 
         $clinic = Clinic::find($clinicId);
@@ -506,14 +536,6 @@ class UnifiedAuthService
                 'Specified clinic does not exist or is inactive.',
                 422
             );
-        }
-
-        $phone = self::normalizePhone($phone);
-        if ($this->isPhoneBlocked($phone)) {
-            return $this->errorResponse('PHONE_BLOCKED', 'تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.', 'This phone number is blocked.', 403);
-        }
-        if ($phoneError = $this->guardValidPhone($phone)) {
-            return $phoneError;
         }
 
         $staff = ClinicStaff::where('phone', $phone)

@@ -1,5 +1,7 @@
 @php
     $doctors = [];
+    $hasActiveSession = auth('patient')->check() || auth('staff')->check() || auth()->check();
+    $backUrl = $hasActiveSession ? '/mobile/active-doctor' : '/mobile/auth-welcome';
 @endphp
 
 <x-mobile.layout :hideBottomNav="true">
@@ -9,7 +11,7 @@
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
         <x-mobile.preauth-header 
-            backUrl="/mobile/active-doctor"
+            :backUrl="$backUrl"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"

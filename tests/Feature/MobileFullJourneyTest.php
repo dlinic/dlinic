@@ -53,6 +53,15 @@ class MobileFullJourneyTest extends TestCase
             'workspace_qr_token' => 'sample_token_123',
         ]);
 
+        $bookingFeature = \App\Models\Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'الحجز الإلكتروني', 'is_active' => true, 'price' => 0.00, 'price_type' => 'monthly']
+        );
+        \App\Models\ClinicFeature::firstOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $bookingFeature->id],
+            ['price' => 0.00, 'is_enabled' => true, 'is_active' => true]
+        );
+
         $this->branch = Branch::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'فرع المهندسين',
@@ -307,8 +316,23 @@ class MobileFullJourneyTest extends TestCase
 
     public function test_step16_payment_screen_renders_clean_header(): void
     {
-        $response = $this->withSession(['active_clinic_id' => $this->clinic->id])
-            ->get('/mobile/booking/payment?clinic_id=' . $this->clinic->id);
+        $appt = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'patient_id' => $this->patient->id,
+            'service_id' => $this->clinicService->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'pending',
+            'type' => 'clinic',
+            'payment_status' => 'unpaid',
+        ]);
+
+        $response = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/booking/payment?clinic_id=' . $this->clinic->id . '&appointment_id=' . $appt->id);
         $response->assertOk();
         $this->assertCleanHeader($response);
     }

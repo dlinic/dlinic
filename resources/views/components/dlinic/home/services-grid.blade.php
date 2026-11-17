@@ -119,27 +119,6 @@
             </div>
         </a>
 
-        <!-- قائمة الانتظار الذكية مؤجلة حتى ربطها بقاعدة البيانات. -->
-        <div class="hidden" aria-hidden="true">
-        <a href="/mobile/booking/waitlist" class="bg-gradient-to-l from-amber-500/10 via-dlinic-card to-dlinic-card rounded-2xl p-3 flex items-center justify-between border border-amber-500/20 hover:border-amber-500/50 transition-all group active:scale-[0.99] shadow-2xs">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                    <span class="material-symbols-outlined text-[22px]">hourglass_top</span>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-dlinic-text">قائمة الانتظار الذكية</span>
-                        <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[8px] font-bold">ميزة ذكية</span>
-                    </div>
-                    <p class="text-[9px] text-dlinic-muted truncate mt-0.5">تنبيهك فور توفير موعد ملغي أو متاح في جدول العيادة...</p>
-                </div>
-            </div>
-            <div class="w-7 h-7 rounded-full bg-amber-100 text-amber-800 group-hover:bg-amber-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-            </div>
-        </a>
-        </div>
-
     </div>
 
 </section>

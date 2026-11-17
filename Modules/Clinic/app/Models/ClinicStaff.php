@@ -313,7 +313,15 @@ class ClinicStaff extends Authenticatable
             return asset('images/doctors/dr_sara_portrait.png');
         }
 
-        return 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
+        return asset('images/default-doctor.svg');
+    }
+
+    /**
+     * Check if staff member is a doctor.
+     */
+    public function isDoctor(): bool
+    {
+        return $this->staff_type === 'doctor';
     }
 
     /**

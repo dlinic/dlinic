@@ -117,13 +117,18 @@
                             <span>{{ __('mobile.active_doctor.active_current_doctor') }}</span>
                         </div>
 
+                        @php
+                            $patientFileNum = is_array($patient) ? ($patient['file_number'] ?? null) : ($patient?->file_number ?? null);
+                        @endphp
+                        @if(!empty($patientFileNum))
                         <!-- Medical File ID Badge -->
                         <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-muted text-[10px] font-mono font-black border border-clinic-border/60">
                             <span class="material-symbols-outlined text-[13px] text-clinic-primary" aria-hidden="true">badge</span>
                             <span id="active-doctor-file-number">
-                                {{ __('mobile.active_doctor.file_prefix') }}: #{{ is_array($patient) ? ($patient['file_number'] ?? '1') : ($patient?->file_number ?? '1') }}
+                                {{ __('mobile.active_doctor.file_prefix') }}: #{{ $patientFileNum }}
                             </span>
                         </div>
+                        @endif
                     </div>
 
                     <!-- Doctor Profile Details -->
@@ -141,10 +146,10 @@
                         <!-- Texts -->
                         <div class="flex-1 min-w-0 space-y-1">
                             <h2 id="active-doctor-name" class="text-sm font-black text-clinic-text leading-snug truncate">
-                                {{ is_array($clinic) ? ($clinic['doctor_name'] ?? $clinic['name'] ?? 'د. سارة أحمد حسن') : ($clinic->doctor_name ?? $clinic->name ?? 'د. سارة أحمد حسن') }}
+                                {{ is_array($clinic) ? ($clinic['doctor_name'] ?? $clinic['name'] ?? '--') : ($clinic->doctor_name ?? $clinic->name ?? '--') }}
                             </h2>
                             <p id="active-doctor-specialty" class="text-xs font-bold text-clinic-primary leading-normal truncate">
-                                {{ is_array($clinic) ? ($clinic['specialty'] ?? 'طب الأطفال') : ($clinic->specialty?->name ?? 'طب الأطفال') }}
+                                {{ is_array($clinic) ? ($clinic['specialty'] ?? '') : ($clinic->specialty?->name ?? '') }}
                             </p>
                         </div>
                     </div>

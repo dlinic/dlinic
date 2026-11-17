@@ -1,14 +1,3 @@
-@php
-    $scannedDoctor = [
-        'id' => 2,
-        'code' => 'DR-QR-88219',
-        'name' => __('mobile.scan_qr.sample_doctor_name'),
-        'specialty' => __('mobile.scan_qr.sample_doctor_specialty'),
-        'branches' => __('mobile.scan_qr.sample_doctor_branches'),
-        'image' => 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
-    ];
-@endphp
-
 <x-mobile.layout :hideBottomNav="true">
     <x-slot:title>{{ __('mobile.scan_qr.page_title') }}</x-slot:title>
 
@@ -35,12 +24,6 @@
             <!-- Scanned Doctor Preview Card (Hidden until resolved) -->
             <div id="scanned-doctor-preview-wrapper" class="hidden">
                 <x-mobile.scan-qr.scanned-preview
-                    :doctorId="$scannedDoctor['id']"
-                    :doctorCode="$scannedDoctor['code']"
-                    :doctorName="$scannedDoctor['name']"
-                    :doctorSpecialty="$scannedDoctor['specialty']"
-                    :doctorBranches="$scannedDoctor['branches']"
-                    :doctorImage="$scannedDoctor['image']"
                     confirmUrl="/mobile/home"
                     workspacesUrl="/mobile/workspaces"
                 />

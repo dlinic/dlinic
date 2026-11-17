@@ -1,20 +1,20 @@
 @props([
-    'doctorId' => 2,
-    'doctorCode' => 'DR-QR-88219',
+    'doctorId' => null,
+    'doctorCode' => null,
     'doctorName' => null,
     'doctorSpecialty' => null,
     'doctorBranches' => null,
-    'doctorImage' => 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
-    'confirmUrl' => '/mobile/home?doctor_id=2',
+    'doctorImage' => null,
+    'confirmUrl' => '/mobile/home',
     'workspacesUrl' => '/mobile/workspaces',
 ])
 
 @php
-    $displayDoctorCode = !empty($doctorCode) ? $doctorCode : 'DR-QR-88219';
-    $displayDoctorName = !empty($doctorName) ? $doctorName : __('mobile.scan_qr.sample_doctor_name');
-    $displayDoctorSpecialty = !empty($doctorSpecialty) ? $doctorSpecialty : __('mobile.scan_qr.sample_doctor_specialty');
-    $displayDoctorBranches = !empty($doctorBranches) ? $doctorBranches : __('mobile.scan_qr.sample_doctor_branches');
-    $displayDoctorImage = !empty($doctorImage) ? $doctorImage : 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80';
+    $displayDoctorCode = !empty($doctorCode) ? $doctorCode : '--';
+    $displayDoctorName = !empty($doctorName) ? $doctorName : '--';
+    $displayDoctorSpecialty = !empty($doctorSpecialty) ? $doctorSpecialty : '';
+    $displayDoctorBranches = !empty($doctorBranches) ? $doctorBranches : '';
+    $displayDoctorImage = !empty($doctorImage) ? $doctorImage : asset('images/default-doctor.svg');
 @endphp
 
 {{--

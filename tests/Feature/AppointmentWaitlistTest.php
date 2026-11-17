@@ -92,15 +92,13 @@ class AppointmentWaitlistTest extends TestCase
         ]);
     }
 
-    public function test_waitlist_screen_renders_unregistered_state_with_join_form(): void
+    public function test_waitlist_screen_redirects_to_realtime_queue_tracker(): void
     {
         $this->actingAs($this->patient, 'patient');
 
         $response = $this->get('/mobile/booking/waitlist?clinic_id=' . $this->clinic->id);
 
-        $response->assertOk();
-        $response->assertSee('الانضمام لقائمة الانتظار الذكية');
-        $response->assertSee(route('mobile.booking.waitlist.join'));
+        $response->assertRedirect(route('mobile.booking.queue-tracker', ['clinic_id' => $this->clinic->id]));
     }
 
     public function test_patient_can_join_waitlist(): void
@@ -145,9 +143,7 @@ class AppointmentWaitlistTest extends TestCase
 
         $response = $this->get('/mobile/booking/waitlist?clinic_id=' . $this->clinic->id);
 
-        $response->assertOk();
-        $response->assertSee('أنت مسجل في قائمة الانتظار الذكية');
-        $response->assertSee('إلغاء التسجيل في قائمة الانتظار');
+        $response->assertRedirect(route('mobile.booking.queue-tracker', ['clinic_id' => $this->clinic->id]));
     }
 
     public function test_patient_can_cancel_waitlist_registration(): void

@@ -16,6 +16,7 @@ import {
     getAuthToken,
     isAuthenticated,
     getAuthUser,
+    getAuthGuard,
     getClinicId,
     setClinicId
 } from '../services/apiService.js';
@@ -419,9 +420,10 @@ function setupContinueButton() {
         try {
             const res = await workspaceService.switchClinic(selectedClinicId);
             if (res && res.success) {
+                const currentGuard = (typeof getAuthGuard === 'function' ? getAuthGuard() : null) || localStorage.getItem('myclinic_auth_guard') || 'patient';
                 // Synchronize browser server session with the switched clinic
                 try {
-                    await authService.establishBrowserSession(getAuthToken(), selectedClinicId, 'patient');
+                    await authService.establishBrowserSession(getAuthToken(), selectedClinicId, currentGuard);
                 } catch (sErr) {
                     console.warn('[Gateway] Browser session sync warning:', sErr);
                 }
@@ -431,7 +433,11 @@ function setupContinueButton() {
                     type: 'success'
                 });
                 setTimeout(() => {
-                    window.location.href = `/mobile/home?clinic_id=${selectedClinicId}`;
+                    if (currentGuard === 'staff') {
+                        window.location.href = `/mobile/doctor-admin/dashboard?clinic_id=${selectedClinicId}`;
+                    } else {
+                        window.location.href = `/mobile/home?clinic_id=${selectedClinicId}`;
+                    }
                 }, 400);
             } else {
                 throw new Error(res?.message || t('workspaces.switch_failed', 'تعذر التبديل إلى العيادة المختارة.'));

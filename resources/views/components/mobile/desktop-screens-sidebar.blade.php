@@ -83,8 +83,6 @@
                 ['name' => '10_AppointmentDetailsScreen', 'label' => 'تذكرة الكشف والباركود QR', 'url' => '/mobile/booking/appointment-details', 'status' => 'completed', 'icon' => 'confirmation_number'],
                 ['name' => '11_MyAppointmentsScreen', 'label' => 'قائمة مواعيدي وتاريخ الكشوفات', 'url' => '/mobile/appointments', 'status' => 'completed', 'icon' => 'event_note'],
                 ['name' => '12_RealtimeQueueTrackerScreen', 'label' => 'متابعة طابور العيادة اللحظي', 'url' => '/mobile/booking/queue-tracker', 'status' => 'completed', 'icon' => 'hourglass_top'],
-                // قائمة الانتظار الذكية مؤجلة حتى ربطها بقاعدة البيانات.
-                ['name' => '13_WaitlistScreen', 'label' => 'قائمة الانتظار الذكية', 'url' => '/mobile/booking/waitlist', 'status' => 'deferred', 'icon' => 'notifications_active'],
                 ['name' => '14_RescheduleCancelAppointment', 'label' => 'تعديل أو إلغاء الموعد', 'url' => '/mobile/booking/reschedule-cancel', 'status' => 'completed', 'icon' => 'edit_calendar'],
             ]
         ],
