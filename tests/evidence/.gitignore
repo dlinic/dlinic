@@ -5,3 +5,6 @@
 !release-report.json
 !report-schema.json
 !ClinicFlowEvidenceReport.php
+!audit-run-report.json
+!test-suite-execution.log
+!evidence-doctor-dashboard.png

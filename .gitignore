@@ -38,6 +38,9 @@ screenshots
 !/tests/evidence/release-report.json
 !/tests/evidence/report-schema.json
 !/tests/evidence/ClinicFlowEvidenceReport.php
+!/tests/evidence/audit-run-report.json
+!/tests/evidence/test-suite-execution.log
+!/tests/evidence/evidence-doctor-dashboard.png
 coverage/
 playwright-report/
 test-results/

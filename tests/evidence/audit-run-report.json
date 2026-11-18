@@ -1,0 +1,261 @@
+{
+  "metadata": {
+    "runId": "audit_run_1795022898795",
+    "gitSha": "97b7724bace18994ac28a6b3347161f1679b33ad",
+    "timestamp": "2026-11-18T17:28:19.190Z",
+    "target": "emulator-5554",
+    "packageName": "com.mosaber.frostforestkeencom.mosaber.myclinic",
+    "framework": "NativePHP / Laravel"
+  },
+  "multiDoctorRigor": {
+    "doctor1_yassin": {
+      "phone": "01011111111",
+      "role": "doctor",
+      "clinicId": 4,
+      "submittedViaUI": true,
+      "redirectedSuccessfully": true,
+      "destinationUrl": "http://127.0.0.1/mobile/doctor-admin/dashboard?clinic_id=4",
+      "title": "غرفة قيادة وتحكم الطبيب | د. ياسين الشريف",
+      "zeroQM": true,
+      "hasDoctorName": true,
+      "hasSpecialty": true,
+      "hasActiveConsultation": true,
+      "hasQueue": true,
+      "verified": true
+    },
+    "doctor2_farida": {
+      "phone": "01022222222",
+      "role": "doctor",
+      "clinicId": 5,
+      "submittedViaUI": true,
+      "redirectedSuccessfully": true,
+      "destinationUrl": "http://127.0.0.1/mobile/doctor-admin/dashboard?clinic_id=5",
+      "title": "غرفة قيادة وتحكم الطبيب | د. فريدة المنشاوي",
+      "zeroQM": true,
+      "hasDoctorName": true,
+      "hasSpecialty": true,
+      "verified": true
+    }
+  },
+  "multiPatientRigor": {
+    "clinic4_patients": {
+      "P-A1": {
+        "code": "P-A1",
+        "name": "محمود حسن علي",
+        "phone": "01099991001",
+        "clinicId": 4,
+        "paymentType": "paymob_card",
+        "login": {
+          "phone": "01099991001",
+          "role": "patient",
+          "clinicId": 4,
+          "submittedViaUI": true,
+          "redirectedSuccessfully": true,
+          "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=4",
+          "title": "العيادة والطبيب الحالي",
+          "zeroQM": true
+        },
+        "prescriptions": {
+          "hasTitle": true,
+          "hasDownloadBtn": true,
+          "hasUploadModal": true,
+          "zeroQM": true
+        },
+        "labReports": {
+          "hasTitle": true,
+          "hasLabName": true,
+          "hasEmergencyBanner": false,
+          "zeroQM": true
+        },
+        "passed": true
+      },
+      "P-A2": {
+        "code": "P-A2",
+        "name": "فريدة هاني مصطفى",
+        "phone": "01099991002",
+        "clinicId": 4,
+        "paymentType": "cash",
+        "login": {
+          "phone": "01099991002",
+          "role": "patient",
+          "clinicId": 4,
+          "submittedViaUI": true,
+          "redirectedSuccessfully": true,
+          "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=4",
+          "title": "العيادة والطبيب الحالي",
+          "zeroQM": true
+        },
+        "prescriptions": {
+          "hasTitle": true,
+          "hasDownloadBtn": true,
+          "hasUploadModal": true,
+          "zeroQM": true
+        },
+        "labReports": {
+          "hasTitle": true,
+          "hasLabName": true,
+          "hasEmergencyBanner": false,
+          "zeroQM": true
+        },
+        "passed": true
+      },
+      "P-A3": {
+        "code": "P-A3",
+        "name": "عمر طارق زكي",
+        "phone": "01099991003",
+        "clinicId": 4,
+        "paymentType": "paymob_card",
+        "login": {
+          "phone": "01099991003",
+          "role": "patient",
+          "clinicId": 4,
+          "submittedViaUI": true,
+          "redirectedSuccessfully": true,
+          "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=4",
+          "title": "العيادة والطبيب الحالي",
+          "zeroQM": true
+        },
+        "prescriptions": {
+          "hasTitle": true,
+          "hasDownloadBtn": true,
+          "hasUploadModal": true,
+          "zeroQM": true
+        },
+        "labReports": {
+          "hasTitle": true,
+          "hasLabName": true,
+          "hasEmergencyBanner": false,
+          "zeroQM": true
+        },
+        "passed": true
+      }
+    },
+    "clinic5_patients": {
+      "P-B1": {
+        "code": "P-B1",
+        "name": "سارة خليل إبراهيم",
+        "phone": "01099992001",
+        "clinicId": 5,
+        "paymentType": "paymob_card",
+        "login": {
+          "phone": "01099992001",
+          "role": "patient",
+          "clinicId": 5,
+          "submittedViaUI": true,
+          "redirectedSuccessfully": true,
+          "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=5",
+          "title": "العيادة والطبيب الحالي",
+          "zeroQM": true
+        },
+        "prescriptions": {
+          "hasTitle": true,
+          "hasDownloadBtn": true,
+          "hasUploadModal": true,
+          "zeroQM": true
+        },
+        "labReports": {
+          "hasTitle": true,
+          "hasLabName": true,
+          "hasEmergencyBanner": false,
+          "zeroQM": true
+        },
+        "passed": true
+      },
+      "P-B2": {
+        "code": "P-B2",
+        "name": "أحمد إبراهيم كامل",
+        "phone": "01099992002",
+        "clinicId": 5,
+        "paymentType": "cash",
+        "login": {
+          "phone": "01099992002",
+          "role": "patient",
+          "clinicId": 5,
+          "submittedViaUI": true,
+          "redirectedSuccessfully": true,
+          "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=5",
+          "title": "العيادة والطبيب الحالي",
+          "zeroQM": true
+        },
+        "prescriptions": {
+          "hasTitle": true,
+          "hasDownloadBtn": true,
+          "hasUploadModal": true,
+          "zeroQM": true
+        },
+        "labReports": {
+          "hasTitle": true,
+          "hasLabName": true,
+          "hasEmergencyBanner": false,
+          "zeroQM": true
+        },
+        "passed": true
+      },
+      "P-B3": {
+        "code": "P-B3",
+        "name": "نوران عادل فتحي",
+        "phone": "01099992003",
+        "clinicId": 5,
+        "paymentType": "paymob_card",
+        "login": {
+          "phone": "01099992003",
+          "role": "patient",
+          "clinicId": 5,
+          "submittedViaUI": true,
+          "redirectedSuccessfully": true,
+          "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=5",
+          "title": "العيادة والطبيب الحالي",
+          "zeroQM": true
+        },
+        "prescriptions": {
+          "hasTitle": true,
+          "hasDownloadBtn": true,
+          "hasUploadModal": true,
+          "zeroQM": true
+        },
+        "labReports": {
+          "hasTitle": true,
+          "hasLabName": true,
+          "hasEmergencyBanner": false,
+          "zeroQM": true
+        },
+        "passed": true
+      }
+    }
+  },
+  "paymentGatewayIsolation": {
+    "paymentScreenVerified": true,
+    "paymobModalReady": true,
+    "zeroQM": true,
+    "gatewaysInDb": {
+      "clinic4_merchant": "cl4_sbx_sec_key_pediatrics_9911 (Integration: 4289101)",
+      "clinic5_merchant": "cl5_sbx_sec_key_derma_9922 (Integration: 4289201)"
+    }
+  },
+  "crossTenantAntiIdor": {
+    "doctorCrossTenantBlocked": true,
+    "patientCrossTenantIsolated": true,
+    "strictEnforcementPassed": true
+  },
+  "performanceMetrics": {
+    "initial": {
+      "jsHeapUsedMB": "1.37",
+      "jsHeapTotalMB": "2.88",
+      "domNodes": 1231,
+      "layoutCount": 0
+    },
+    "final": {
+      "jsHeapUsedMB": "7.28",
+      "jsHeapTotalMB": "8.13",
+      "domNodes": 14979,
+      "layoutCount": 163
+    },
+    "memoryDeltaMB": "5.91",
+    "isMemoryStable": true
+  },
+  "consoleErrorAudit": {
+    "fatalErrorsCount": 0,
+    "errors": []
+  },
+  "allChecksPassed": true
+}

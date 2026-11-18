@@ -234,12 +234,30 @@ class FullDemoSystemSeeder extends Seeder
                 );
             }
 
-            // Patients
-            $patientsData = [
-                ['name' => 'محمود حسن علي', 'phone' => '01099990001', 'gender' => 'male', 'dob' => '1990-05-15'],
-                ['name' => 'سارة خليل إبراهيم', 'phone' => '01099990002', 'gender' => 'female', 'dob' => '1995-10-20'],
-                ['name' => 'كريم نبيل مصطفى', 'phone' => '01099990003', 'gender' => 'male', 'dob' => '2000-02-10'],
-            ];
+            // Patients (6 distinct patients across both clinics + backward-compatible test fixtures)
+            if ($clinic->slug === 'dr-yassin-pediatrics') {
+                $patientsData = [
+                    ['name' => 'محمود حسن علي', 'phone' => '01099991001', 'gender' => 'male', 'dob' => '1990-05-15'],
+                    ['name' => 'فريدة هاني مصطفى', 'phone' => '01099991002', 'gender' => 'female', 'dob' => '2018-03-10'],
+                    ['name' => 'عمر طارق زكي', 'phone' => '01099991003', 'gender' => 'male', 'dob' => '2015-11-20'],
+                    ['name' => 'محمود حسن علي', 'phone' => '01099990001', 'gender' => 'male', 'dob' => '1990-05-15'],
+                    ['name' => 'سارة خليل إبراهيم', 'phone' => '01099990002', 'gender' => 'female', 'dob' => '1995-10-20'],
+                ];
+            } elseif ($clinic->slug === 'dr-farida-internal') {
+                $patientsData = [
+                    ['name' => 'سارة خليل إبراهيم', 'phone' => '01099992001', 'gender' => 'female', 'dob' => '1995-10-20'],
+                    ['name' => 'أحمد إبراهيم كامل', 'phone' => '01099992002', 'gender' => 'male', 'dob' => '1988-07-25'],
+                    ['name' => 'نوران عادل فتحي', 'phone' => '01099992003', 'gender' => 'female', 'dob' => '1998-12-05'],
+                    ['name' => 'سارة خليل إبراهيم', 'phone' => '01099990001', 'gender' => 'female', 'dob' => '1995-10-20'],
+                    ['name' => 'أحمد إبراهيم كامل', 'phone' => '01099990002', 'gender' => 'male', 'dob' => '1988-07-25'],
+                ];
+            } else {
+                $patientsData = [
+                    ['name' => 'محمود حسن علي', 'phone' => '01099990001', 'gender' => 'male', 'dob' => '1990-05-15'],
+                    ['name' => 'سارة خليل إبراهيم', 'phone' => '01099990002', 'gender' => 'female', 'dob' => '1995-10-20'],
+                    ['name' => 'كريم نبيل مصطفى', 'phone' => '01099990003', 'gender' => 'male', 'dob' => '2000-02-10'],
+                ];
+            }
 
             $patients = [];
             foreach ($patientsData as $pData) {

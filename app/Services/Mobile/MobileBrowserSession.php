@@ -17,10 +17,10 @@ class MobileBrowserSession
     public const TOKEN_ID_KEY = 'mobile_auth_token_id';
     public const CLINIC_ID_KEY = 'mobile_auth_clinic_id';
 
-    public function resolvePatient(Request $request): ?Patient
+    public function resolvePatient(Request $request): Patient|\Modules\Patient\Models\Patient|null
     {
         $principal = $this->resolvePrincipal($request, 'patient');
-        if (! $principal instanceof Patient) {
+        if (! $principal instanceof Patient && ! $principal instanceof \Modules\Patient\Models\Patient) {
             return null;
         }
 
@@ -28,10 +28,10 @@ class MobileBrowserSession
         return $principal;
     }
 
-    public function resolveStaff(Request $request): ?ClinicStaff
+    public function resolveStaff(Request $request): ClinicStaff|\Modules\Clinic\Models\ClinicStaff|null
     {
         $principal = $this->resolvePrincipal($request, 'staff');
-        if (! $principal instanceof ClinicStaff) {
+        if (! $principal instanceof ClinicStaff && ! $principal instanceof \Modules\Clinic\Models\ClinicStaff) {
             return null;
         }
 
@@ -59,7 +59,7 @@ class MobileBrowserSession
         }
     }
 
-    private function resolvePrincipal(Request $request, string $guard): Patient|ClinicStaff|null
+    private function resolvePrincipal(Request $request, string $guard): Patient|\Modules\Patient\Models\Patient|ClinicStaff|\Modules\Clinic\Models\ClinicStaff|null
     {
         if (! $request->hasSession() || $request->session()->get(self::GUARD_KEY) !== $guard) {
             return null;
@@ -78,8 +78,18 @@ class MobileBrowserSession
             return null;
         }
 
-        $principal = $token->tokenable;
-        $expectedClass = $guard === 'patient' ? Patient::class : ClinicStaff::class;
+        $principal = null;
+        if (! empty($token->tokenable_type) && ! empty($token->tokenable_id)) {
+            $modelClass = \Illuminate\Database\Eloquent\Relations\Relation::getMorphedModel($token->tokenable_type) ?? $token->tokenable_type;
+            if (class_exists($modelClass)) {
+                $principal = method_exists($modelClass, 'withoutGlobalScopes')
+                    ? $modelClass::withoutGlobalScopes()->find($token->tokenable_id)
+                    : $modelClass::find($token->tokenable_id);
+            }
+        }
+        if (! $principal) {
+            $principal = $token->tokenable;
+        }
 
         // If patient token belongs to a PatientGlobalProfile, resolve the Patient record for this clinic
         if ($guard === 'patient' && ($principal instanceof \App\Models\PatientGlobalProfile || $principal instanceof \Modules\Auth\Models\PatientGlobalProfile)) {
@@ -90,7 +100,7 @@ class MobileBrowserSession
         }
 
         // If patient token belongs to another clinic under the same global profile, resolve the target clinic patient
-        if ($guard === 'patient' && $principal instanceof Patient && (int) $principal->clinic_id !== (int) $clinicId) {
+        if ($guard === 'patient' && ($principal instanceof Patient || $principal instanceof \Modules\Patient\Models\Patient) && (int) $principal->clinic_id !== (int) $clinicId) {
             if ($principal->global_profile_id) {
                 $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
                     ->where('global_profile_id', $principal->global_profile_id)
@@ -102,7 +112,11 @@ class MobileBrowserSession
             }
         }
 
-        if (! $principal instanceof $expectedClass || (int) $principal->clinic_id !== (int) $clinicId) {
+        $isStaff = ($principal instanceof ClinicStaff || $principal instanceof \Modules\Clinic\Models\ClinicStaff);
+        $isPatient = ($principal instanceof Patient || $principal instanceof \Modules\Patient\Models\Patient);
+        $isValidPrincipal = $guard === 'patient' ? $isPatient : $isStaff;
+
+        if (! $isValidPrincipal || (int) $principal->clinic_id !== (int) $clinicId) {
             $this->forget($request);
             return null;
         }

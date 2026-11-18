@@ -639,7 +639,7 @@ class UnifiedAuthService
             $abilities[] = 'role:doctor';
         }
 
-        if ($clinic && $clinic->app_type === 'workspace') {
+        if ($clinic) {
             $abilities[] = "clinic:{$clinic->id}";
         }
 
@@ -1157,7 +1157,7 @@ class UnifiedAuthService
             'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
             'guard' => 'patient',
             'token' => $token,
-            'clinic_id' => $patient?->clinic_id,
+            'clinic_id' => $patient?->clinic_id ?: $clinicId,
             'user' => $freshUser,
         ];
     }
@@ -2044,7 +2044,7 @@ class UnifiedAuthService
         if ($staff->staff_type === 'doctor' && ! in_array('role:doctor', $abilities, true)) {
             $abilities[] = 'role:doctor';
         }
-        if ($clinic && $clinic->app_type === 'workspace') {
+        if ($clinic) {
             $abilities[] = "clinic:{$clinic->id}";
         }
         $token = $staff->createToken($tokenName, $abilities)->plainTextToken;
