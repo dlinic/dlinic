@@ -96,6 +96,29 @@ class EnsureMobilePatientAccess
             // Otherwise a guessed appointment id (or /appointments) could render the
             // first patient's private booking history during local/e2e runs.
             $routeName = $request->route()?->getName();
+
+            // Strictly disallow unauthenticated preview access to private EMR records and sensitive health profiles
+            $isEmrRoute = in_array($routeName, [
+                'mobile.profile.prescriptions',
+                'mobile.profile.prescriptions.upload',
+                'mobile.profile.prescriptions.download',
+                'mobile.profile.lab-reports',
+                'mobile.profile.lab-reports.upload',
+                'mobile.profile.medical-history',
+                'mobile.profile.medical-history.store',
+                'mobile.profile.blood-pressure',
+                'mobile.profile.blood-pressure.store',
+                'mobile.profile.refill-request',
+                'mobile.profile.refill-request.store',
+            ], true);
+
+            if ($isEmrRoute) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => 'هذا الحساب غير مصرح له بالوصول إلى السجلات الطبية دون تسجيل الدخول.'], 403);
+                }
+
+                abort(403, 'هذا الحساب غير مصرح له بالوصول إلى السجلات الطبية دون تسجيل الدخول.');
+            }
             $isPaymentOrSuccess = in_array($routeName, [
                 'mobile.booking.payment',
                 'mobile.booking.success',

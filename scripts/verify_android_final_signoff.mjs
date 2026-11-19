@@ -1042,7 +1042,8 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
 
   // 2. Patient A1 (Clinic 4) attempting to access Clinic 5 Prescriptions
   console.log('  → Testing Patient A1 access to Clinic 5 Prescriptions...');
-  await cdp.uiLogin('patient', 4, '01099991001', 'Password123', 'active-doctor');
+  const patientLoginRes = await cdp.uiLogin('patient', 4, '01099991001', 'Password123', 'active-doctor');
+  console.log('    Patient A1 UI Login Status:', patientLoginRes);
   await cdp.navigate('http://127.0.0.1/mobile/profile/prescriptions?clinic_id=5', 2500);
 
   const patientIdorCheck = await cdp.eval(`(() => {
