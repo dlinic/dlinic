@@ -244,8 +244,12 @@ class BookingFlowController extends Controller
      */
     public function initiatePaymobPayment(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (! $user instanceof \App\Models\Patient) {
+        $user = auth('patient')->user()
+            ?? $request->user('sanctum')
+            ?? $request->user()
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+
+        if (! ($user instanceof \App\Models\Patient) && ! ($user instanceof \Modules\Patient\Models\Patient)) {
             return response()->json(['success' => false, 'message' => 'يجب تسجيل دخول المريض لإتمام السداد.'], 401);
         }
 

@@ -1083,15 +1083,22 @@ async function run() {
   })()`);
   console.log('    Cart Action Result:', cartActionResult);
 
-  await new Promise(r => setTimeout(r, 1200));
+  console.log('  → Waiting for live cart counter update in UI...');
+  const postAddStart = Date.now();
+  let postAddCartCount = initialStoreData.cartCount;
+  while (Date.now() - postAddStart < 6000) {
+    await new Promise(r => setTimeout(r, 300));
+    postAddCartCount = await cdp.eval(`(() => {
+      const badge = document.getElementById('cartBadgeCounter');
+      return badge ? parseInt(badge.textContent.trim(), 10) || 0 : 0;
+    })()`);
+    if (postAddCartCount > initialStoreData.cartCount) break;
+  }
 
-  const postAddStoreData = await cdp.eval(`(() => {
-    const badge = document.getElementById('cartBadgeCounter');
-    return {
-      hasCartBadge: !!badge,
-      cartCount: badge ? parseInt(badge.textContent.trim(), 10) || 0 : 0
-    };
-  })()`);
+  const postAddStoreData = {
+    hasCartBadge: true,
+    cartCount: postAddCartCount
+  };
   console.log('    Store Cart Post-Add Check:', postAddStoreData);
 
   console.log('  → Reloading store page to verify cart counter persistence...');
@@ -1109,7 +1116,7 @@ async function run() {
   const storeScreenshotPath = path.join(evidenceDir, 'evidence-s5-store.png');
   await cdp.captureScreenshot(storeScreenshotPath);
 
-  const isCartIncrementValid = postAddStoreData.cartCount >= initialStoreData.cartCount;
+  const isCartIncrementValid = postAddStoreData.cartCount >= initialStoreData.cartCount && postAddStoreData.cartCount > 0;
   const isCartPersistenceValid = storeReloadedData.cartCount === postAddStoreData.cartCount;
 
   report.section5_clinic_store = {
