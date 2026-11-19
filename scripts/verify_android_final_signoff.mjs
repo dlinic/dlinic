@@ -576,12 +576,7 @@ async function run() {
 
   // Unauthenticated Home Privacy Gate: verify zero leakage of patient records when visiting without login
   console.log('\n  → [Unauthenticated Privacy Gate] Checking /mobile/home?clinic_id=4 without login...');
-  await cdp.eval(`(() => {
-    try {
-      localStorage.clear();
-      sessionStorage.clear();
-    } catch (_) {}
-  })()`);
+  await cdp.clearSession();
   await cdp.navigate('http://127.0.0.1/mobile/home?clinic_id=4', 2500);
 
   const unauthHomeData = await cdp.eval(`(() => {
