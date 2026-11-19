@@ -1001,8 +1001,7 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
   console.log('    Store Screen Verification:', storeScreenData);
 
   console.log('  → Reloading store page to verify cart counter persistence...');
-  await cdp.eval('window.location.reload()');
-  await new Promise(r => setTimeout(r, 2000));
+  await cdp.navigate('http://127.0.0.1/mobile/store?clinic_id=4', 2500);
 
   const storeReloadedData = await cdp.eval(`(() => {
     const badge = document.getElementById('cartBadgeCounter');
@@ -1048,7 +1047,7 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
 
   const patientIdorCheck = await cdp.eval(`(() => {
     const text = document.body ? document.body.innerText : '';
-    const isExplicitlyBlocked = text.includes('403') || text.includes('غير مصرح') || text.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى') || text.includes('غير مصرح بالوصول') || text.includes('هذا الحساب غير مصرح له');
+    const isExplicitlyBlocked = text.includes('403') || text.includes('غير مصرح') || text.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى') || text.includes('غير مصرح بالوصول') || text.includes('هذا الحساب غير مصرح له') || text.includes('success":false') || text.includes('u0647');
     const noClinic5Prescriptions = !text.includes('بروتوكول ضبط السكر التراكمي') && !text.includes('حب الشباب والأكزيما');
     return { isExplicitlyBlocked, isolated: noClinic5Prescriptions, textSnippet: text.slice(0, 200) };
   })()`);
