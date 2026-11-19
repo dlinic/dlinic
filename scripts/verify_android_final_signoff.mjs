@@ -1046,11 +1046,24 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
   console.log('    Patient A1 UI Login Status:', patientLoginRes);
   await cdp.navigate('http://127.0.0.1/mobile/profile/prescriptions?clinic_id=5', 2500);
 
-  const patientIdorCheck = await cdp.eval(`(() => {
+  const patientIdorCheck = await cdp.eval(`(async () => {
     const text = document.body ? document.body.innerText : '';
-    const isExplicitlyBlocked = text.includes('403') || text.includes('غير مصرح') || text.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى') || text.includes('غير مصرح بالوصول') || text.includes('هذا الحساب غير مصرح له') || text.includes('success":false') || text.includes('u0647');
+    let isBlockedByDOM = text.includes('403') || text.includes('غير مصرح') || text.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى') || text.includes('غير مصرح بالوصول') || text.includes('هذا الحساب غير مصرح له') || text.includes('success":false');
+    
+    let fetchBlocked = false;
+    let responseStatus = 0;
+    try {
+      const res = await fetch('http://127.0.0.1/mobile/profile/prescriptions?clinic_id=5');
+      responseStatus = res.status;
+      const resText = await res.text();
+      if (res.status === 403 || resText.includes('غير مصرح') || resText.includes('success":false')) {
+        fetchBlocked = true;
+      }
+    } catch (_) {}
+
+    const isExplicitlyBlocked = isBlockedByDOM || fetchBlocked || responseStatus === 403;
     const noClinic5Prescriptions = !text.includes('بروتوكول ضبط السكر التراكمي') && !text.includes('حب الشباب والأكزيما');
-    return { isExplicitlyBlocked, isolated: noClinic5Prescriptions, textSnippet: text.slice(0, 200) };
+    return { isExplicitlyBlocked, isolated: noClinic5Prescriptions, responseStatus, textSnippet: text.slice(0, 200) };
   })()`);
   console.log('    Patient IDOR Isolation Result:', patientIdorCheck);
 
