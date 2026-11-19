@@ -5,7 +5,12 @@
 -- Explicit non-real sandbox mock credentials for demonstration testing.
 -- ==============================================================================
 
--- 1. Ensure Features in Platform Catalog
+-- 1. Ensure Features in Platform Catalog & Specialty Integrity
+INSERT OR IGNORE INTO specialties (id, name, slug, description, is_active, created_at, updated_at)
+VALUES (6, 'الجلدية والتجميل', 'dermatology', 'الأمراض الجلدية وجراحة التجميل والعناية بالبشرة', 1, datetime('now'), datetime('now'));
+
+UPDATE clinics SET specialty_id = 6 WHERE id = 5;
+
 INSERT OR REPLACE INTO features (id, name, key, description, price, price_type, is_active, created_at, updated_at)
 VALUES
 (1, 'استشارات الفيديو', 'video-consultations', 'استشارات الفيديو والطب الاتصالي', 0.00, 'monthly', 1, datetime('now'), datetime('now')),
@@ -129,8 +134,10 @@ VALUES
 (505, 5, 7, 105, 5, 8, date('now'), '15:00:00', '15:30:00', 'confirmed', 'cash', 'unpaid', 0.00, 2, 'waiting', datetime('now'), datetime('now')),
 -- P-B3: Confirmed Visit - Online Paid via Paymob Sandbox Card
 (506, 5, 7, 106, 5, 9, date('now', '+2 days'), '17:00:00', '17:30:00', 'confirmed', 'paymob_card', 'paid', 150.00, 3, 'waiting', datetime('now'), datetime('now')),
--- P-A3: Pending Online Appointment specifically for Webhook Simulation & DB State Mutation Verification
-(507, 4, 6, 103, 4, 5, date('now', '+3 days'), '11:00:00', '11:30:00', 'pending', 'paymob_card', 'unpaid', 0.00, 4, 'waiting', datetime('now'), datetime('now'));
+-- P-A3: Pending Online Appointment specifically for Webhook Simulation & DB State Mutation Verification (Clinic 4)
+(507, 4, 6, 103, 4, 5, date('now', '+3 days'), '11:00:00', '11:30:00', 'pending', 'paymob_card', 'unpaid', 0.00, 4, 'waiting', datetime('now'), datetime('now')),
+-- P-B3: Pending Online Appointment specifically for Webhook Simulation & DB State Mutation Verification (Clinic 5)
+(508, 5, 7, 106, 5, 9, date('now', '+3 days'), '12:00:00', '12:30:00', 'pending', 'paymob_card', 'unpaid', 0.00, 4, 'waiting', datetime('now'), datetime('now'));
 
 -- 11. Payments: Individual Customer References & Sandbox Payment Tokens per Patient
 INSERT OR REPLACE INTO payments (id, clinic_id, appointment_id, patient_id, amount, refunded_amount, currency, payment_method, gateway_name, paymob_order_id, transaction_id, payment_token, status, paid_at, created_at, updated_at)

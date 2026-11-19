@@ -49,10 +49,12 @@
         <a href="/mobile/chat" 
            aria-label="المحادثة والدردشة الطبية"
            aria-current="{{ $active === 'chat' ? 'page' : 'false' }}"
-           class="flex flex-col items-center justify-center flex-1 py-1 transition-colors relative {{ $active === 'chat' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
-            <span class="material-symbols-outlined text-[24px] {{ $active === 'chat' ? 'fill' : '' }}" aria-hidden="true">forum</span>
-            <span class="text-[11px] mt-0.5">المحادثة</span>
-            <span class="absolute top-1 right-1/4 w-2 h-2 bg-clinic-warning rounded-full ring-2 ring-clinic-card" title="رسائل جديدة"></span>
+           class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $active === 'chat' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
+            <div class="relative inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[24px] {{ $active === 'chat' ? 'fill' : '' }}" aria-hidden="true">forum</span>
+                <span class="absolute -top-0.5 -end-1 w-2 h-2 bg-clinic-warning rounded-full ring-2 ring-clinic-card" title="رسائل جديدة"></span>
+            </div>
+            <span class="text-[11px] mt-0.5 whitespace-nowrap">المحادثة</span>
         </a>
         @endif
 

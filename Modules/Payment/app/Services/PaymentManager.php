@@ -38,7 +38,8 @@ class PaymentManager
         }
 
         // 1. Check doctor-specific active gateway configuration
-        $query = ClinicPaymentGateway::where('clinic_id', $staff->clinic_id)
+        $query = ClinicPaymentGateway::withoutGlobalScopes()
+            ->where('clinic_id', $staff->clinic_id)
             ->where('clinic_staff_id', $staff->id)
             ->where('is_active', true);
 
@@ -67,7 +68,8 @@ class PaymentManager
         $currency = null;
 
         if ($staff) {
-            $currency = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+            $currency = ClinicPaymentGateway::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
                 ->where('clinic_staff_id', $staff->id)
                 ->where('gateway_name', $normalizedGateway)
                 ->where('is_active', true)
@@ -75,7 +77,8 @@ class PaymentManager
         }
 
         if (! $currency) {
-            $currency = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+            $currency = ClinicPaymentGateway::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
                 ->whereNull('clinic_staff_id')
                 ->where('gateway_name', $normalizedGateway)
                 ->where('is_active', true)
@@ -97,7 +100,8 @@ class PaymentManager
         }
 
         // Find clinic-level gateway (where clinic_staff_id is null)
-        $query = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+        $query = ClinicPaymentGateway::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
             ->whereNull('clinic_staff_id')
             ->where('is_active', true);
 
@@ -115,7 +119,8 @@ class PaymentManager
             }
 
             // Only an omitted provider may use the clinic's active default.
-            $config = ClinicPaymentGateway::where('clinic_id', $clinic->id)
+            $config = ClinicPaymentGateway::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
                 ->whereNull('clinic_staff_id')
                 ->where('is_active', true)
                 ->first();

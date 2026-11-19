@@ -261,16 +261,6 @@ class EnsureMobilePatientAccess
             ], 403);
         }
 
-        if (! app()->environment('production')) {
-            $patient->clinic_id = $clinicId;
-            auth()->guard('patient')->setUser($patient);
-            $request->setUserResolver(fn ($guard = null) => $patient);
-            session([
-                'active_clinic_id' => $clinicId,
-                \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $clinicId,
-            ]);
-            return $next($request);
-        }
         if ($clinicAbilities->isNotEmpty()) {
             if (! $clinicAbilities->contains($clinicId)) {
                 abort(403, 'هذا الحساب غير مصرح له بالوصول إلى مساحة العمل المطلوبة.');

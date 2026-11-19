@@ -13,7 +13,7 @@ class NotificationsController extends Controller
     /**
      * Display the mobile notifications center.
      */
-    public function index(Request $request): \Illuminate\View\View|\Illuminate\Http\RedirectResponse
+    public function index(Request $request): \Illuminate\View\View|\Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
     {
         // Redirect staff/doctor to dedicated staff notifications center
         if (auth('staff')->check() || $request->user() instanceof \App\Models\ClinicStaff) {

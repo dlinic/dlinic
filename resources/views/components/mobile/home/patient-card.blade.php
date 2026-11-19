@@ -32,11 +32,21 @@
                 </div>
                 <h2 id="patient-greeting" class="text-base font-black text-white tracking-tight">أهلاً بك، {{ $patientName }}</h2>
             </div>
-            <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 overflow-hidden flex items-center justify-center text-white shrink-0 shadow-xs">
-                @if ($patientAvatar)
-                    <img src="{{ $patientAvatar }}" alt="صورة {{ $patientName }}" class="w-full h-full object-cover">
+            <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 overflow-hidden flex items-center justify-center text-white shrink-0 shadow-xs relative">
+                @php
+                    $patientInitial = mb_substr(trim($patientName), 0, 1, 'UTF-8') ?: 'م';
+                    $hasCustomAvatar = !empty($patientAvatar) && !str_contains($patientAvatar, 'default-avatar');
+                    $cleanPatientDomId = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$patientId) ?: 'default';
+                @endphp
+                @if ($hasCustomAvatar)
+                    <img src="{{ $patientAvatar }}" alt="" class="w-full h-full object-cover" onerror="this.remove(); var fb = document.getElementById('avatar-fallback-{{ $cleanPatientDomId }}'); if(fb) fb.style.display='flex';">
+                    <div id="avatar-fallback-{{ $cleanPatientDomId }}" class="w-full h-full items-center justify-center font-bold text-sm bg-white/20 text-white" style="display: none;">
+                        {{ $patientInitial }}
+                    </div>
                 @else
-                    <span class="material-symbols-outlined text-[22px] animate-pulse-subtle" aria-hidden="true">ecg_heart</span>
+                    <div class="w-full h-full flex items-center justify-center font-bold text-sm bg-white/20 text-white">
+                        {{ $patientInitial }}
+                    </div>
                 @endif
             </div>
         </div>
@@ -51,14 +61,24 @@
 
         <!-- القياسات الحيوية الثلاثة (Spacious Precision Vitals Chips) -->
         <div class="grid grid-cols-3 gap-2.5 pt-0.5">
+            @php
+                $isBpUnrecorded = empty($bp) || $bp === 'غير مسجل' || $bp === '—';
+                $bpVal = $isBpUnrecorded ? '—' : $bp;
+                $isHrUnrecorded = empty($hr) || $hr === 'غير مسجل' || $hr === '—';
+                $hrVal = $isHrUnrecorded ? '—' : $hr;
+            @endphp
             <!-- 1. ضغط الدم -->
             <a href="/mobile/tracker" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
                 <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-sky-200">
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">speed</span>
                 </div>
                 <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">ضغط الدم</span>
-                <span id="vital-bp" class="text-sm font-black text-white tracking-tight" dir="ltr">{{ $bp }}</span>
-                <span class="text-[9px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 whitespace-nowrap">{{ $bpStatus }}</span>
+                <span id="vital-bp" class="text-sm font-black text-white tracking-tight" dir="ltr">{{ $bpVal }}</span>
+                @if($isBpUnrecorded)
+                    <span class="text-[9px] text-white/75 font-semibold px-2 py-0.5 rounded-full bg-white/10 whitespace-nowrap">غير مسجل</span>
+                @else
+                    <span class="text-[9px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 whitespace-nowrap">{{ $bpStatus }}</span>
+                @endif
             </a>
 
             <!-- 2. النبض -->
@@ -67,8 +87,12 @@
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">favorite</span>
                 </div>
                 <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">معدل النبض</span>
-                <span id="vital-hr" class="text-sm font-black text-white tracking-tight" dir="ltr">{{ $hr }}</span>
-                <span class="text-[9px] text-sky-200 font-bold px-2 py-0.5 rounded-full bg-sky-500/25 whitespace-nowrap">{{ $hrStatus }}</span>
+                <span id="vital-hr" class="text-sm font-black text-white tracking-tight" dir="ltr">{{ $hrVal }}</span>
+                @if($isHrUnrecorded)
+                    <span class="text-[9px] text-white/75 font-semibold px-2 py-0.5 rounded-full bg-white/10 whitespace-nowrap">غير مسجل</span>
+                @else
+                    <span class="text-[9px] text-sky-200 font-bold px-2 py-0.5 rounded-full bg-sky-500/25 whitespace-nowrap">{{ $hrStatus }}</span>
+                @endif
             </a>
 
             <!-- 3. الأدوية -->

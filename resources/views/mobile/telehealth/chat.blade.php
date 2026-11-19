@@ -1174,21 +1174,7 @@
                     if (btnSend) btnSend.disabled = true;
 
                     try {
-                        if (!convId) {
-                            const startResponse = await fetch('/api/v1/chat/conversations', {
-                                method: 'POST',
-                                headers: { ...getChatApiHeaders(), 'Content-Type': 'application/json' },
-                                credentials: 'omit',
-                                body: JSON.stringify({}),
-                            });
-                            const startData = await startResponse.json().catch(() => ({}));
-                            if (!startResponse.ok || !startData.success || !startData.data?.id) {
-                                throw new Error(startData.message || 'تعذر فتح محادثة العيادة.');
-                            }
-                            convId = startData.data.id;
-                        }
-
-                        const headers = getChatApiHeaders();
+                        const headers = getChatHeaders();
                         headers['Content-Type'] = 'application/json';
                         const payload = {
                             message: text.trim() || null,
@@ -1224,10 +1210,10 @@
                             scrollToBottom(true);
                         }
 
-                        const response = await fetch(`/api/v1/chat/conversations/${encodeURIComponent(convId)}/messages`, {
+                        const response = await fetch('{{ route('mobile.telehealth.chat.send') }}', {
                             method: 'POST',
                             headers,
-                            credentials: 'omit',
+                            credentials: 'same-origin',
                             body: JSON.stringify(payload)
                         });
                         const data = await response.json().catch(() => ({}));

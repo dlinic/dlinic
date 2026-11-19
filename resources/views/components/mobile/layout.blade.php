@@ -310,12 +310,12 @@
         /* Bottom Safe-Area Insets for Android Gesture Line & 3-Button Navigation Bar */
         #mobile-footer-container,
         .pb-safe-nav {
-            padding-bottom: 16px;
-            padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px);
+            padding-bottom: 32px;
+            padding-bottom: max(env(safe-area-inset-bottom, 32px), 32px);
         }
         .pb-safe-action {
-            padding-bottom: calc(0.75rem + 16px) !important;
-            padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 16px), 16px)) !important;
+            padding-bottom: calc(0.75rem + 32px) !important;
+            padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 32px), 32px)) !important;
         }
         @if ($showSimulator ?? false)
         @media (min-width: 640px) {

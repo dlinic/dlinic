@@ -143,10 +143,32 @@ $app = Application::configure(basePath: dirname(__DIR__))
                         ], 403);
                     }
 
+                    // 419 Page Expired / CSRF Token Mismatch
+                    if ($status === 419 || $e instanceof \Illuminate\Session\TokenMismatchException) {
+                        if ($request->expectsJson() || $request->ajax()) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'انتهت صلاحية الجلسة، يرجى إعادة المحاولة.',
+                            ], 419);
+                        }
+
+                        return redirect()->route('mobile.login')->with('warning', 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.');
+                    }
+
+                    // 404 Not Found
+                    if ($status === 404) {
+                        return response()->view('mobile.errors.404', [], 404);
+                    }
+
                     if ($status < 500) {
-                        return response()->view('mobile.errors.500', [
-                            'exception' => $e,
-                        ], $status);
+                        if ($request->expectsJson() || $request->ajax()) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => $e->getMessage() ?: 'تعذر استكمال الطلب.',
+                            ], $status);
+                        }
+
+                        return redirect()->route('mobile.home')->with('warning', $e->getMessage() ?: 'تعذر استكمال الطلب المطلوب.');
                     }
                 }
 
