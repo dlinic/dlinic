@@ -41,12 +41,22 @@ class UniqueAcrossStaffAndPatients implements ValidationRule
             return;
         }
 
+        $isStaffIgnore = $this->ignoreId && in_array($this->ignoreType, [
+            ClinicStaff::class,
+            \Modules\Clinic\Models\ClinicStaff::class,
+        ], true);
+
+        $isPatientIgnore = $this->ignoreId && in_array($this->ignoreType, [
+            Patient::class,
+            \Modules\Patient\Models\Patient::class,
+        ], true);
+
         // Check if value exists in clinic_staff (email or phone) for this clinic
         $existsInStaff = ClinicStaff::where('clinic_id', $this->clinicId)
             ->where(function ($query) use ($value) {
                 $query->where('email', $value)->orWhere('phone', $value);
             })
-            ->when($this->ignoreId && $this->ignoreType === ClinicStaff::class, function ($query) {
+            ->when($isStaffIgnore, function ($query) {
                 $query->where('id', '!=', $this->ignoreId);
             })
             ->exists();
@@ -56,7 +66,7 @@ class UniqueAcrossStaffAndPatients implements ValidationRule
             ->where(function ($query) use ($value) {
                 $query->where('email', $value)->orWhere('phone', $value);
             })
-            ->when($this->ignoreId && $this->ignoreType === Patient::class, function ($query) {
+            ->when($isPatientIgnore, function ($query) {
                 $query->where('id', '!=', $this->ignoreId);
             })
             ->exists();

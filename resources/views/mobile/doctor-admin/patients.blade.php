@@ -91,7 +91,7 @@
                 @forelse ($data['patients'] as $patient)
                     <div id="patient-card-{{ $patient['id'] }}"
                          data-card-id="{{ $patient['id'] }}"
-                         data-search-text="{{ mb_strtolower($patient['name'] . ' ' . $patient['phone'] . ' ' . ($patient['notes'] ?? '')) }}"
+                         data-search-text="{{ mb_strtolower($patient['name'] . ' ' . $patient['phone'] . ' ' . (is_array($patient['notes'] ?? null) ? implode(' ', $patient['notes']) : ($patient['notes'] ?? ''))) }}"
                          class="patient-directory-card bg-clinic-card rounded-2xl border border-clinic-border/80 p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-right">
 
                         <!-- رأس البطاقة: الأفاتار + الاسم + الشارات -->
@@ -169,7 +169,7 @@
 
                             @if (!empty($patient['notes']))
                                 <div class="text-[10px] text-clinic-muted italic pt-0.5 truncate">
-                                    ملاحظة: {{ $patient['notes'] }}
+                                    ملاحظة: {{ is_array($patient['notes']) ? implode(', ', $patient['notes']) : $patient['notes'] }}
                                 </div>
                             @endif
                         </div>

@@ -336,6 +336,7 @@ class DoctorAdminScreensEnhancementsTest extends TestCase
         $this->assertEquals(3, count($firstInstruction['tips']));
 
         // 4. Patient profile diet-instructions screen dynamically renders this instruction
+        app('auth')->forgetGuards();
         $patientDietResponse = $this->actingAs($this->patient, 'patient')
             ->withSession([
                 'active_clinic_id' => $this->clinic->id,
@@ -348,6 +349,7 @@ class DoctorAdminScreensEnhancementsTest extends TestCase
         $patientDietResponse->assertSee('شرب 2.5 لتر ماء يومياً');
 
         // 5. Doctor can delete the instruction
+        app('auth')->forgetGuards();
         $instructionId = $firstInstruction['id'];
         $delResponse = $this->actingAs($this->doctor, 'staff')
             ->withSession([

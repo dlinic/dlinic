@@ -142,7 +142,9 @@ class DoctorAdminOperationsTest extends TestCase
     {
         $response = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
-        ])->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-NON-EXISTING-999'), [
+            'active_doctor_id' => $this->doctorA->id,
+        ])->actingAs($this->doctorA, 'staff')
+        ->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-NON-EXISTING-999'), [
             'status' => 'delivered',
         ]);
 
@@ -157,7 +159,9 @@ class DoctorAdminOperationsTest extends TestCase
     {
         $response = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
-        ])->postJson(route('mobile.doctor-admin.qa.reply', 'QA-NON-EXISTING-999'), [
+            'active_doctor_id' => $this->doctorA->id,
+        ])->actingAs($this->doctorA, 'staff')
+        ->postJson(route('mobile.doctor-admin.qa.reply', 'QA-NON-EXISTING-999'), [
             'answer' => 'الرد الطبي التخصصي',
         ]);
 

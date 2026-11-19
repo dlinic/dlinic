@@ -184,6 +184,8 @@ class DoctorAdminPatientReflectionVerificationTest extends TestCase
      */
     public function test_queue_tracker_ajax_returns_json(): void
     {
+        app('auth')->forgetGuards();
+
         $patient = Patient::factory()->create([
             'clinic_id' => $this->clinic->id,
         ]);

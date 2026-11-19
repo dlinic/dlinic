@@ -6646,7 +6646,7 @@ HTML;
                 'name' => $p->name,
                 'phone' => $p->phone,
                 'email' => $p->email,
-                'notes' => $p->notes,
+                'notes' => is_array($p->notes) ? implode(', ', array_filter($p->notes, 'is_string')) : (is_string($p->notes) ? $p->notes : ''),
                 'gender' => $p->gender,
                 'age' => $p->age,
                 'is_phone_verified' => ! is_null($p->phone_verified_at),

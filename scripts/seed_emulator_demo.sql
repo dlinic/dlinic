@@ -1,30 +1,51 @@
 -- ==============================================================================
 -- 🏥 Deterministic Idempotent Seeder for Android Emulator Sign-Off
 -- Scope: Clinics 4 (Pediatrics) & 5 (Internal/Derma)
--- Zero destructive global DELETE statements; deterministic IDs (101-606).
+-- Zero destructive global DELETE statements; deterministic IDs (101-607).
+-- Explicit non-real sandbox mock credentials for demonstration testing.
 -- ==============================================================================
 
--- 1. Enable Features (including online-payments & clinic-store)
+-- 1. Ensure Features in Platform Catalog
+INSERT OR REPLACE INTO features (id, name, key, description, price, price_type, is_active, created_at, updated_at)
+VALUES
+(1, 'استشارات الفيديو', 'video-consultations', 'استشارات الفيديو والطب الاتصالي', 0.00, 'monthly', 1, datetime('now'), datetime('now')),
+(2, 'شاشة الطابور اللحظي الذكي', 'smart-queue', 'إدارة وتتبع طابور العيادة في الوقت الحقيقي', 0.00, 'monthly', 1, datetime('now'), datetime('now')),
+(3, 'المحادثة الطبية السريعة', 'medical-chat', 'التواصل المباشر والآمن بين الطبيب والمريض', 0.00, 'monthly', 1, datetime('now'), datetime('now')),
+(4, 'كوبونات الخصم والعروض الترويجية', 'discount-coupons', 'إنشاء وإدارة حملات الخصم', 0.00, 'monthly', 1, datetime('now'), datetime('now')),
+(5, 'بوابة الدفع الإلكتروني (Paymob)', 'online-payments', 'الدفع بالبطاقات والمحافظ الإلكترونية', 0.00, 'monthly', 1, datetime('now'), datetime('now')),
+(6, 'متجر العيادة والمستلزمات الطبية', 'clinic-store', 'بيع المنتجات والمستلزمات الطبية المعتمدة', 0.00, 'monthly', 1, datetime('now'), datetime('now')),
+(7, 'الحجز المباشر عبر التطبيق', 'online-booking', 'إتاحة حجز المواعيد واختيار الخدمات عبر التطبيق', 0.00, 'monthly', 1, datetime('now'), datetime('now'));
+
+-- 2. Enable Features for Demo Clinics (4: Pediatrics, 5: Internal/Derma)
 INSERT OR REPLACE INTO clinic_features (clinic_id, feature_id, is_enabled, price, enabled_at, created_at, updated_at)
 VALUES
+(4, 1, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(4, 2, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(4, 3, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
 (4, 5, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(4, 6, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(4, 7, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(5, 1, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(5, 2, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(5, 3, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
 (5, 5, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
-(4, 9, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
-(5, 9, 1, 0.00, datetime('now'), datetime('now'), datetime('now'));
+(5, 6, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
+(5, 7, 1, 0.00, datetime('now'), datetime('now'), datetime('now'));
 
--- 2. Payment Gateways: Distinct Merchant & Sandbox Configs per Clinic
+-- 3. Payment Gateways: Distinct Merchant & Dummy Mock Sandbox Configs per Clinic
+-- Note: Credentials are non-real sandbox mock tokens dedicated strictly to automated verification.
 INSERT OR REPLACE INTO clinic_payment_gateways (id, clinic_id, clinic_staff_id, gateway_name, is_active, api_key, integration_id_card, integration_id_wallet, iframe_id, hmac_secret, currency, created_at, updated_at)
 VALUES
-(401, 4, 4, 'paymob', 1, 'cl4_sbx_sec_key_pediatrics_9911', '4289101', '4289102', '89201', 'cl4_hmac_secret_ped_9911', 'EGP', datetime('now'), datetime('now')),
-(501, 5, 5, 'paymob', 1, 'cl5_sbx_sec_key_derma_9922', '4289201', '4289202', '89202', 'cl5_hmac_secret_derma_9922', 'EGP', datetime('now'), datetime('now'));
+(401, 4, null, 'paymob', 1, 'cl4_sbx_mock_sec_key_pediatrics_9911', '4289101', '4289102', '89201', 'cl4_hmac_mock_secret_ped_9911', 'EGP', datetime('now'), datetime('now')),
+(501, 5, null, 'paymob', 1, 'cl5_sbx_mock_sec_key_derma_9922', '4289201', '4289202', '89202', 'cl5_hmac_mock_secret_derma_9922', 'EGP', datetime('now'), datetime('now'));
 
--- 3. Ensure Branches
+-- 4. Ensure Branches
 INSERT OR REPLACE INTO branches (id, clinic_id, name, phone, address, status, created_at, updated_at)
 VALUES
 (6, 4, 'الفرع الرئيسي - المعادي', '01011111111', 'شارع النصر المعادي، القاهرة', 'active', datetime('now'), datetime('now')),
 (7, 5, 'الفرع الرئيسي - مصر الجديدة', '01022222222', 'شارع الميرغني، مصر الجديدة، القاهرة', 'active', datetime('now'), datetime('now'));
 
--- 4. Ensure Services
+-- 5. Ensure Services
 INSERT OR REPLACE INTO services (id, clinic_id, branch_id, title, price, estimated_duration, is_active, created_at, updated_at)
 VALUES
 (4, 4, 6, 'كشف أطفال عام ومتابعة نمو', 250.00, '30 دقيقة', 1, datetime('now'), datetime('now')),
@@ -34,7 +55,7 @@ VALUES
 (9, 5, 7, 'استشارة متابعة سكر وضغط', 150.00, '20 دقيقة', 1, datetime('now'), datetime('now')),
 (10, 5, 7, 'فحص وظائف كبد وكلى شامل', 450.00, '45 دقيقة', 1, datetime('now'), datetime('now'));
 
--- 5. Weekly Schedules
+-- 6. Weekly Schedules
 INSERT OR REPLACE INTO schedules (id, clinic_id, branch_id, clinic_staff_id, day_of_week, start_time, end_time, slot_duration, is_active, created_at, updated_at)
 VALUES
 (41, 4, 6, 4, 'sunday', '09:00:00', '21:00:00', 30, 1, datetime('now'), datetime('now')),
@@ -52,7 +73,7 @@ VALUES
 (56, 5, 7, 5, 'friday', '09:00:00', '21:00:00', 30, 1, datetime('now'), datetime('now')),
 (57, 5, 7, 5, 'saturday', '09:00:00', '21:00:00', 30, 1, datetime('now'), datetime('now'));
 
--- 6. SIX INDEPENDENT PATIENTS (3 for Clinic 4, 3 for Clinic 5) with UNIQUE Phones & Passwords ('Password123')
+-- 7. SIX INDEPENDENT PATIENTS (3 for Clinic 4, 3 for Clinic 5) with UNIQUE Phones & Passwords ('Password123')
 INSERT OR REPLACE INTO patient_global_profiles (id, phone, name, password, gender, birth_date, created_at, updated_at)
 VALUES
 (101, '01099991001', 'محمود حسن علي', '$2y$12$iw9TjAUTqK9GuDlLvl7kHOznoJgzEdD6ecVUEaJvg3qlVzgnz4hxS', 'male', '1990-05-15', datetime('now'), datetime('now')),
@@ -73,20 +94,10 @@ VALUES
 (105, 5, 105, 'أحمد إبراهيم كامل', '01099992002', 'male', '1988-07-25', '$2y$12$iw9TjAUTqK9GuDlLvl7kHOznoJgzEdD6ecVUEaJvg3qlVzgnz4hxS', datetime('now'), datetime('now'), datetime('now')),
 (106, 5, 106, 'نوران عادل فتحي', '01099992003', 'female', '1998-12-05', '$2y$12$iw9TjAUTqK9GuDlLvl7kHOznoJgzEdD6ecVUEaJvg3qlVzgnz4hxS', datetime('now'), datetime('now'), datetime('now'));
 
--- 7. Store Products (Deterministic IDs: 201-206)
-INSERT OR REPLACE INTO clinic_store_products (id, clinic_id, name, category, description, price, stock, is_visible, features, created_at, updated_at)
-VALUES
-(201, 4, 'فيتامين د للأطفال (نقط)', 'فيتامينات ومكملات', 'نقط فيتامين د3 تركيز 400 وحدة دولية لتعزيز صحة العظام والأسنان ونمو الرضع.', 120.00, 25, 1, '["تركيز 400 وحدة", "خال من السكر", "مناسب لحديثي الولادة"]', datetime('now'), datetime('now')),
-(202, 4, 'شراب كالسيوم ومغنيسيوم', 'فيتامينات ومكملات', 'مكمل غذائي غني بالكالسيوم والزنك والمغنيسيوم لدعم الطول والنمو الحركي للطفل.', 85.00, 15, 1, '["طعم برتقال محبب", "امتصاص سريع", "آمن تماماً"]', datetime('now'), datetime('now')),
-(203, 4, 'مقياس حرارة ديجيتال دقيق للأطفال', 'أجهزة طبية منزلية', 'جهاز قياس درجة الحرارة عن بعد بالأشعة تحت الحمراء مع شاشة ملونة وتنبيه صوتي.', 220.00, 8, 1, '["قراءة خلال ثانية", "ذاكرة لآخر 30 قراءة", "شاشة إضاءة ليلية"]', datetime('now'), datetime('now')),
-(204, 5, 'كريم مرطب طبي علاجي للبشرة', 'عناية بالبشرة', 'كريم ترطيب عميق بالسيراميد وحمض الهيالورونيك لتهدئة الجفاف والأكزيما.', 190.00, 30, 1, '["خال من العطور", "ترطيب 24 ساعة", "سريع الامتصاص"]', datetime('now'), datetime('now')),
-(205, 5, 'غسول طبي للبشرة الحساسة', 'عناية بالبشرة', 'غسول رغوي لطيف ينظف المسام بعمق دون تجريد البشرة من زيوتها الطبيعية.', 210.00, 12, 1, '["معادل للحموضة pH", "لا يسبب انسداد المسام", "مناسب للاستخدام اليومي"]', datetime('now'), datetime('now')),
-(206, 5, 'جهاز قياس السكر الذكي', 'أجهزة قياس السكر', 'جهاز قياس سكر فوري مع شاشة مضيئة وبلوتوث للتوصيل بالهاتف.', 380.00, 10, 1, '["عينة دم متناهية الصغر", "ذاكرة لـ 500 قياس", "توصيل بالبلوتوث"]', datetime('now'), datetime('now'));
-
--- 8. Prescriptions (Deterministic IDs: 301-306)
+-- 8. Prescriptions for all 6 Patients (Deterministic IDs: 301-306)
 INSERT OR REPLACE INTO prescriptions (id, clinic_id, patient_id, doctor_id, title, prescription_date, file_path, file_name, file_type, file_size, notes, source, created_at, updated_at)
 VALUES
-(301, 4, 101, 4, 'بروتوكول علاج حساسية الصدر', date('now', '-2 days'), 'prescriptions/ped_101.pdf', 'روشتة_أطفال.pdf', 'pdf', 102400, 'الالتزام ببخاخ الصدر مرتين يومياً', 'system', datetime('now'), datetime('now')),
+(301, 4, 101, 4, 'التهاب حاد في الشعب الهوائية', date('now', '-2 days'), 'prescriptions/ped_101.pdf', 'روشتة_شعب_هوائية.pdf', 'pdf', 102400, 'تناول مضاد حيوي كل 12 ساعة لمدة 7 أيام', 'system', datetime('now'), datetime('now')),
 (302, 4, 102, 4, 'مكملات النمو وفيتامين د', date('now', '-1 days'), 'prescriptions/ped_102.pdf', 'روشتة_فيتامينات.pdf', 'pdf', 98000, 'أربع نقاط يومياً بعد الرضاعة', 'system', datetime('now'), datetime('now')),
 (303, 4, 103, 4, 'علاج النزلة المعوية ومحلول الجفاف', date('now'), 'prescriptions/ped_103.pdf', 'روشتة_نزلة.pdf', 'pdf', 110000, 'كيس محلول بعد كل إسهال', 'system', datetime('now'), datetime('now')),
 (304, 5, 104, 5, 'بروتوكول ضبط السكر التراكمي', date('now', '-3 days'), 'prescriptions/derma_104.pdf', 'روشتة_سكر.pdf', 'pdf', 104800, 'قرص منظم السكر بعد الإفطار', 'system', datetime('now'), datetime('now')),
@@ -103,12 +114,12 @@ VALUES
 (405, 5, 105, 5, 'تحليل وظائف كلى ودهون ثلاثية', 'معامل المنشاوي التخصصية', date('now', '-2 days'), 'طبيعي', 'labs/lipid_105.pdf', 'تقرير_دهون.pdf', 'pdf', 224000, 'الكوليسترول واليوريا في الحدود الآمنة', 'system', datetime('now'), datetime('now')),
 (406, 5, 106, 5, 'تحليل حساسية الجلد IgE', 'معامل النور للأشعة والتحاليل', date('now', '-1 days'), 'طبيعي', 'labs/ige_106.pdf', 'تقرير_حساسية.pdf', 'pdf', 201000, 'تحسس بسيط تجاه غبار الطلع', 'system', datetime('now'), datetime('now'));
 
--- 10. Appointments for all 6 Patients (Deterministic IDs: 501-506) with BOTH Cash and Online Paymob Sandbox Card
+-- 10. Appointments for all 6 Patients (Deterministic IDs: 501-507) with BOTH Cash and Online Paymob Sandbox Card
 INSERT OR REPLACE INTO appointments (id, clinic_id, branch_id, patient_id, clinic_staff_id, service_id, appointment_date, start_time, end_time, status, payment_method, payment_status, paid_amount, queue_number, queue_status, created_at, updated_at)
 VALUES
 -- P-A1: Completed Visit - Online Paid via Paymob Sandbox Card
 (501, 4, 6, 101, 4, 4, date('now', '-2 days'), '10:00:00', '10:30:00', 'completed', 'paymob_card', 'paid', 250.00, 1, 'served', datetime('now'), datetime('now')),
--- P-A2: Confirmed Visit - Paid via Cash on arrival
+-- P-A2: Confirmed Visit - Live UI Checkout (Cash on Arrival)
 (502, 4, 6, 102, 4, 4, date('now'), '14:00:00', '14:30:00', 'confirmed', 'cash', 'unpaid', 0.00, 2, 'waiting', datetime('now'), datetime('now')),
 -- P-A3: Confirmed Visit - Online Paid via Paymob Sandbox Card
 (503, 4, 6, 103, 4, 5, date('now', '+1 days'), '16:00:00', '16:30:00', 'confirmed', 'paymob_card', 'paid', 120.00, 3, 'waiting', datetime('now'), datetime('now')),
@@ -117,7 +128,9 @@ VALUES
 -- P-B2: Confirmed Visit - Paid via Cash on arrival
 (505, 5, 7, 105, 5, 8, date('now'), '15:00:00', '15:30:00', 'confirmed', 'cash', 'unpaid', 0.00, 2, 'waiting', datetime('now'), datetime('now')),
 -- P-B3: Confirmed Visit - Online Paid via Paymob Sandbox Card
-(506, 5, 7, 106, 5, 9, date('now', '+2 days'), '17:00:00', '17:30:00', 'confirmed', 'paymob_card', 'paid', 150.00, 3, 'waiting', datetime('now'), datetime('now'));
+(506, 5, 7, 106, 5, 9, date('now', '+2 days'), '17:00:00', '17:30:00', 'confirmed', 'paymob_card', 'paid', 150.00, 3, 'waiting', datetime('now'), datetime('now')),
+-- P-A3: Pending Online Appointment specifically for Webhook Simulation & DB State Mutation Verification
+(507, 4, 6, 103, 4, 5, date('now', '+3 days'), '11:00:00', '11:30:00', 'pending', 'paymob_card', 'unpaid', 0.00, 4, 'waiting', datetime('now'), datetime('now'));
 
 -- 11. Payments: Individual Customer References & Sandbox Payment Tokens per Patient
 INSERT OR REPLACE INTO payments (id, clinic_id, appointment_id, patient_id, amount, refunded_amount, currency, payment_method, gateway_name, paymob_order_id, transaction_id, payment_token, status, paid_at, created_at, updated_at)
@@ -129,4 +142,25 @@ VALUES
 -- P-B1 Payment: Paymob Sandbox Card
 (604, 5, 504, 104, 300.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl5_pb1_504', 'txn_cl5_pb1_sbx_9901', 'tok_sandbox_cl5_pb1_9901', 'paid', datetime('now', '-1 days'), datetime('now'), datetime('now')),
 -- P-B3 Payment: Paymob Sandbox Card
-(606, 5, 506, 106, 150.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl5_pb3_506', 'txn_cl5_pb3_sbx_9903', 'tok_sandbox_cl5_pb3_9903', 'paid', datetime('now', '-30 minutes'), datetime('now'), datetime('now'));
+(606, 5, 506, 106, 150.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl5_pb3_506', 'txn_cl5_pb3_sbx_9903', 'tok_sandbox_cl5_pb3_9903', 'paid', datetime('now', '-30 minutes'), datetime('now'), datetime('now')),
+-- P-A3 Payment: Pending for Webhook Execution Testing (Order ID: paymob_ord_cl4_live_test_507)
+(607, 4, 507, 103, 120.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl4_live_test_507', null, 'tok_sbx_live_test_507', 'pending', null, datetime('now'), datetime('now'));
+
+-- 12. Section 4: Chat Conversations & Messages (Patient 101 with Dr. Yassin at Clinic 4)
+INSERT OR REPLACE INTO chat_conversations (id, clinic_id, patient_id, clinic_staff_id, last_message_at, created_at, updated_at)
+VALUES
+(1, 4, 101, 4, datetime('now'), datetime('now'), datetime('now'));
+
+INSERT OR REPLACE INTO chat_messages (id, chat_conversation_id, sender_type, sender_id, type, message, is_read, read_at, created_at, updated_at)
+VALUES
+(1, 1, 'patient', 101, 'text', 'السلام عليكم يا دكتور ياسين، هل جرعة الفيتامين مستمرة بنفس المعدل؟', 1, datetime('now', '-2 hours'), datetime('now', '-2 hours'), datetime('now', '-2 hours')),
+(2, 1, 'staff', 4, 'text', 'وعليكم السلام يا أستاذ محمود. نعم مستمرة 4 نقاط يومياً بعد الرضاعة كما وضحنا في الروشتة.', 1, datetime('now', '-1 hours'), datetime('now', '-1 hours'), datetime('now', '-1 hours')),
+(3, 1, 'patient', 101, 'text', 'شكراً جزيلاً دكتورنا الفاضل، ربي يبارك فيك وفي مجهودك.', 1, datetime('now', '-30 minutes'), datetime('now', '-30 minutes'), datetime('now', '-30 minutes'));
+
+-- 13. Section 5: Clinic Store Products (Clinic 4 & Clinic 5)
+INSERT OR REPLACE INTO clinic_store_products (id, clinic_id, name, category, description, price, stock, is_visible, created_at, updated_at)
+VALUES
+(1, 4, 'فيتامين د3 للأطفال قطرات (400 وحدة)', 'أدوية وفيتامينات', 'مكمل غذائي أساسي لدعم صحة العظام والأسنان ونمو الأطفال الرضع.', 85.00, 50, 1, datetime('now'), datetime('now')),
+(2, 4, 'ميزان حرارة ديجيتال فوري للأطفال', 'أجهزة طبية', 'قياس سريع ودقيق لدرجة حرارة الرضع والأطفال خلال ثانيتين بشاشة مضيئة.', 250.00, 20, 1, datetime('now'), datetime('now')),
+(3, 4, 'محلول ملحي لغسيل وتنظيف أنف الرضع', 'عناية وأطفال', 'بخاخ ماء بحر معقم لتخفيف احتقان الأنف وتنظيف المجرى التنفسي.', 120.00, 35, 1, datetime('now'), datetime('now')),
+(4, 5, 'مرطب ملطف للبشرة الحساسة والأكزيما', 'عناية بالبشرة', 'كريم طبي مهدئ للحكة والجفاف الشديد مناسب لمرضى حساسية الجلد.', 195.00, 30, 1, datetime('now'), datetime('now'));

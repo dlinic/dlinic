@@ -61,17 +61,27 @@ class EnsureClinicFeatureEnabled
      */
     protected function resolveCurrentClinic(Request $request): ?Clinic
     {
-        $tenant = $this->tenantManager->getTenant();
-        if ($tenant instanceof Clinic) {
-            return $tenant;
-        }
-
         $clinicId = $request->header('X-Clinic-ID')
-            ?? $request->cookie('active_clinic_id')
-            ?? session('active_clinic_id')
             ?? $request->route('clinic_id')
             ?? $request->input('clinic_id')
             ?? $request->query('clinic_id');
+
+        if (! $clinicId) {
+            $appointmentId = $request->route('appointment_id')
+                ?? $request->input('appointment_id')
+                ?? $request->query('appointment_id');
+
+            if ($appointmentId && is_numeric($appointmentId)) {
+                $clinicId = \App\Models\Appointment::withoutGlobalScopes()
+                    ->where('id', (int) $appointmentId)
+                    ->value('clinic_id');
+            }
+        }
+
+        if (! $clinicId) {
+            $clinicId = $request->cookie('active_clinic_id')
+                ?? session('active_clinic_id');
+        }
 
         if (! $clinicId && auth('patient')->check()) {
             $patient = auth('patient')->user();
@@ -81,7 +91,15 @@ class EnsureClinicFeatureEnabled
         }
 
         if ($clinicId && is_numeric($clinicId)) {
-            return Clinic::find((int) $clinicId);
+            $clinic = Clinic::find((int) $clinicId);
+            if ($clinic) {
+                return $clinic;
+            }
+        }
+
+        $tenant = $this->tenantManager->getTenant();
+        if ($tenant instanceof Clinic) {
+            return $tenant;
         }
 
         return null;

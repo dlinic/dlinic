@@ -714,7 +714,7 @@ class BookingFlowService
             }
 
             if ($appointmentId) {
-                $apt = Appointment::with($relations)->find($appointmentId);
+                $apt = Appointment::withoutGlobalScopes()->with($relations)->find($appointmentId);
                 if ($apt && ($isSessionOwner || ($actor && $this->canViewAppointment($apt, $actor)))) {
                     return $apt;
                 }
@@ -722,14 +722,14 @@ class BookingFlowService
 
             if ($bookingCode) {
                 if (is_numeric($bookingCode)) {
-                    $apt = Appointment::with($relations)->find((int) $bookingCode);
+                    $apt = Appointment::withoutGlobalScopes()->with($relations)->find((int) $bookingCode);
                     if ($apt && ($isSessionOwner || ($actor && $this->canViewAppointment($apt, $actor)))) {
                         return $apt;
                     }
                 }
 
                 if (preg_match('/APT-\d{4}-(\d+)/', $bookingCode, $m)) {
-                    $apt = Appointment::with($relations)->find((int) $m[1]);
+                    $apt = Appointment::withoutGlobalScopes()->with($relations)->find((int) $m[1]);
                     if ($apt && ($isSessionOwner || ($actor && $this->canViewAppointment($apt, $actor)))) {
                         return $apt;
                     }
@@ -744,7 +744,11 @@ class BookingFlowService
 
     private function authenticatedActor(): mixed
     {
-        return auth('patient')->user() ?? auth('staff')->user() ?? request()->user();
+        return auth('patient')->user()
+            ?? auth('staff')->user()
+            ?? request()->user()
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request())
+            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff(request());
     }
 
     private function canViewAppointment(Appointment $appointment, mixed $actor): bool
