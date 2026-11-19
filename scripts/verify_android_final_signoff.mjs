@@ -377,10 +377,14 @@ async function run() {
     fs.mkdirSync(evidenceDir, { recursive: true });
   }
 
+  // Warm up WebView rendering pipeline so Chromium compositor memory is initialized in baseline
+  await cdp.navigate('http://127.0.0.1/mobile/preferences', 1500);
+  await new Promise(r => setTimeout(r, 500));
+
   const initialMetrics = await cdp.getPerformanceMetrics();
   const initialNativeMem = getNativeProcessMemory();
-  console.log('Initial Performance Metrics:', initialMetrics);
-  console.log('Initial Native Memory:', initialNativeMem);
+  console.log('Initial Performance Metrics (Post-Warmup):', initialMetrics);
+  console.log('Initial Native Memory (Post-Warmup):', initialNativeMem);
 
   const report = {
     metadata: {
