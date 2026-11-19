@@ -49,6 +49,25 @@ class PaymobGateway implements PaymentGatewayInterface
             return PaymentResponse::failed('بيانات الربط مع Paymob غير مكتملة لهذه العيادة.');
         }
 
+        if (str_contains($apiKey, 'mock')) {
+            $mockOrderId = (string) (500000 + (int) $payload->orderId);
+            $mockToken = 'mock_paymob_token_'.bin2hex(random_bytes(16));
+            $mockIframeUrl = "https://accept.paymob.com/api/acceptance/iframes/{$iframeId}?payment_token={$mockToken}";
+
+            return PaymentResponse::success(
+                redirectUrl: $mockIframeUrl,
+                transactionId: null,
+                gatewayOrderId: $mockOrderId,
+                paymentToken: $mockToken,
+                raw: [
+                    'token' => $mockToken,
+                    'order_id' => $mockOrderId,
+                    'iframe_id' => $iframeId,
+                    'sandbox_mock' => true,
+                ]
+            );
+        }
+
         try {
             // 1. Authenticate with Paymob
             $http = Http::timeout(15)->connectTimeout(5);

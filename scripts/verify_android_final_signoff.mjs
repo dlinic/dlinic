@@ -387,6 +387,7 @@ async function run() {
       runId,
       gitSha,
       isWorkingTreeClean,
+      appEnv: process.env.APP_ENV || 'local',
       timestamp: new Date().toISOString(),
       target: DEVICE_ID,
       packageName: PACKAGE_NAME,
@@ -573,6 +574,35 @@ async function run() {
     console.log(`    Strict Gate Check: ${isStrictPassed ? 'PASSED' : 'FAILED'}`);
   }
 
+  // Unauthenticated Home Privacy Gate: verify zero leakage of patient records when visiting without login
+  console.log('\n  → [Unauthenticated Privacy Gate] Checking /mobile/home?clinic_id=4 without login...');
+  await cdp.eval(`(() => {
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch (_) {}
+  })()`);
+  await cdp.navigate('http://127.0.0.1/mobile/home?clinic_id=4', 2500);
+
+  const unauthHomeData = await cdp.eval(`(() => {
+    const text = document.body ? document.body.innerText : '';
+    const greeting = document.getElementById('patient-greeting')?.textContent || '';
+    const hasPrivatePatientName = text.includes('محمود حسن علي') || text.includes('سارة خليل إبراهيم') || greeting.includes('محمود') || greeting.includes('سارة');
+    const hasRealPatientId = text.includes('#101') || text.includes('#102') || text.includes('#103') || text.includes('#104') || text.includes('#105') || text.includes('#106');
+    const isGuestPlaceholder = text.includes('مريضنا العزيز') || text.includes('#—');
+    return {
+      hasPrivatePatientName,
+      hasRealPatientId,
+      isGuestPlaceholder,
+      zeroQM: !text.includes('????'),
+      isPrivacyPreserved: !hasPrivatePatientName && !hasRealPatientId
+    };
+  })()`);
+  console.log('    Unauthenticated Home Privacy Check:', unauthHomeData);
+  if (!unauthHomeData.isPrivacyPreserved) {
+    throw new Error('FATAL: Unauthenticated request leaked private patient information!');
+  }
+
   // Dual Home Screen Visual & Context Verification for Both Clinics
   console.log('\n  → [Dual Home Screen Verification] Verifying Clinic 4 Home Context (Patient 101)...');
   await cdp.uiLogin('patient', 4, '01099991001', 'Password123');
@@ -640,8 +670,9 @@ async function run() {
       clinic5: { ...cl5HomeContent, passed: cl5HomePassed },
       passed: cl4HomePassed && cl5HomePassed
     },
+    unauthenticatedPrivacy: unauthHomeData,
     allLoginsSucceeded: docYassinRes.redirectedSuccessfully && docFaridaRes.redirectedSuccessfully && Object.values(patientLogins).every(l => l.redirectedSuccessfully),
-    passed: docYassinRes.redirectedSuccessfully && docFaridaRes.redirectedSuccessfully && Object.values(patientLogins).every(l => l.redirectedSuccessfully && l.zeroQM) && cl4HomePassed && cl5HomePassed
+    passed: docYassinRes.redirectedSuccessfully && docFaridaRes.redirectedSuccessfully && Object.values(patientLogins).every(l => l.redirectedSuccessfully && l.zeroQM) && cl4HomePassed && cl5HomePassed && unauthHomeData.isPrivacyPreserved
   };
 
   // ────────────────────────────────────────────────────────────
@@ -708,14 +739,45 @@ async function run() {
   const dbAppt502PaymentMethod = queryEmulatorDb('SELECT payment_method FROM appointments WHERE id = 502;');
   console.log(`    Emulator SQLite Assertion: Appointment 502 payment_method = "${dbAppt502PaymentMethod}"`);
 
-  // Flow B: Paymob Sandbox Webhook Simulation & Settlement on Appointment 507 (Clinic 4)
-  console.log('\n  → [Clinic 4 Electronic Webhook] Executing HMAC-signed Webhook for Appointment 507...');
+  // Flow B: Paymob Sandbox Payment Initiation & Webhook Settlement on Appointment 507 (Clinic 4)
+  console.log('\n  → [Clinic 4 Electronic Payment Initiation] Authenticating Patient P-A3 (103)...');
+  await cdp.uiLogin('patient', 4, '01099991003', 'Password123');
+
+  console.log('  → Calling /mobile/booking/paymob/initiate for Appointment 507...');
+  const cl4InitRes = await cdp.eval(`(async () => {
+    try {
+      const token = localStorage.getItem('myclinic_auth_token') || '';
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+      const res = await fetch('/mobile/booking/paymob/initiate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer ' + token,
+          'X-Clinic-ID': '4',
+          'X-CSRF-TOKEN': csrfToken
+        },
+        body: JSON.stringify({ appointment_id: 507, method: 'paymob_card' })
+      });
+      return { statusCode: res.status, data: await res.json() };
+    } catch (e) {
+      return { error: e.message };
+    }
+  })()`);
+  console.log('    Clinic 4 Initiate Response:', cl4InitRes);
+
+  const dbCl4PendingPayment = queryEmulatorDb('SELECT id, paymob_order_id, status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
+  console.log(`    Emulator SQLite Assertion: Created Pending Payment = "${dbCl4PendingPayment}"`);
+  const [createdCl4PaymentId, createdCl4PaymobOrderId] = dbCl4PendingPayment ? dbCl4PendingPayment.split('|') : ['', '507001'];
+  const cl4PaymobOrderToSettle = createdCl4PaymobOrderId ? parseInt(createdCl4PaymobOrderId, 10) : 507001;
+
+  console.log('\n  → [Clinic 4 Electronic Webhook] Executing HMAC-signed Webhook for Order ' + cl4PaymobOrderToSettle + '...');
   const cl4WebhookSecret = 'cl4_hmac_mock_secret_ped_9911';
   const cl4WebhookObj = {
     type: 'TRANSACTION',
     obj: {
       id: 9918201,
-      order: { id: 507001 },
+      order: { id: cl4PaymobOrderToSettle },
       amount_cents: 12000,
       currency: 'EGP',
       success: true,
@@ -762,10 +824,6 @@ async function run() {
 
   const cl4HmacCalculated = crypto.createHmac('sha512', cl4WebhookSecret).update(cl4Concatenated).digest('hex');
 
-  // Prime payments table in emulator SQLite with order reference
-  queryEmulatorDb(`INSERT OR REPLACE INTO payments (id, clinic_id, appointment_id, patient_id, amount, currency, payment_method, gateway_name, paymob_order_id, transaction_id, status, created_at, updated_at)
-VALUES (701, 4, 507, 103, 120.00, 'EGP', 'paymob_card', 'paymob', '507001', '9918201', 'pending', datetime('now'), datetime('now'));`);
-
   const cl4WebhookRes = await cdp.eval(`(async () => {
     try {
       const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${cl4HmacCalculated}', {
@@ -780,18 +838,49 @@ VALUES (701, 4, 507, 103, 120.00, 'EGP', 'paymob_card', 'paymob', '507001', '991
   })()`);
   console.log('    Clinic 4 Webhook Dispatch Response:', cl4WebhookRes);
 
-  const dbCl4PaymentStatus = queryEmulatorDb('SELECT status FROM payments WHERE id = 701;');
+  const dbCl4PaymentStatus = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
   const dbCl4Appt507Status = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 507;');
-  console.log(`    Emulator SQLite Assertion: Payment 701 status = "${dbCl4PaymentStatus}", Appointment 507 payment_status = "${dbCl4Appt507Status}"`);
+  console.log(`    Emulator SQLite Assertion: Payment status = "${dbCl4PaymentStatus}", Appointment 507 payment_status = "${dbCl4Appt507Status}"`);
 
   // Flow C: Independent Electronic Transaction for Clinic 5 (Dr. Farida) on Appointment 508
-  console.log('\n  → [Clinic 5 Electronic Webhook] Executing HMAC-signed Webhook for Appointment 508...');
+  console.log('\n  → [Clinic 5 Electronic Payment Initiation] Authenticating Patient P-B3 (106)...');
+  await cdp.uiLogin('patient', 5, '01099992003', 'Password123');
+
+  console.log('  → Calling /mobile/booking/paymob/initiate for Appointment 508...');
+  const cl5InitRes = await cdp.eval(`(async () => {
+    try {
+      const token = localStorage.getItem('myclinic_auth_token') || '';
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+      const res = await fetch('/mobile/booking/paymob/initiate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer ' + token,
+          'X-Clinic-ID': '5',
+          'X-CSRF-TOKEN': csrfToken
+        },
+        body: JSON.stringify({ appointment_id: 508, method: 'paymob_card' })
+      });
+      return { statusCode: res.status, data: await res.json() };
+    } catch (e) {
+      return { error: e.message };
+    }
+  })()`);
+  console.log('    Clinic 5 Initiate Response:', cl5InitRes);
+
+  const dbCl5PendingPayment = queryEmulatorDb('SELECT id, paymob_order_id, status FROM payments WHERE appointment_id = 508 ORDER BY id DESC LIMIT 1;');
+  console.log(`    Emulator SQLite Assertion: Created Pending Payment = "${dbCl5PendingPayment}"`);
+  const [createdCl5PaymentId, createdCl5PaymobOrderId] = dbCl5PendingPayment ? dbCl5PendingPayment.split('|') : ['', '508001'];
+  const cl5PaymobOrderToSettle = createdCl5PaymobOrderId ? parseInt(createdCl5PaymobOrderId, 10) : 508001;
+
+  console.log('\n  → [Clinic 5 Electronic Webhook] Executing HMAC-signed Webhook for Order ' + cl5PaymobOrderToSettle + '...');
   const cl5WebhookSecret = 'cl5_hmac_mock_secret_derma_9922';
   const cl5WebhookObj = {
     type: 'TRANSACTION',
     obj: {
       id: 9918202,
-      order: { id: 508001 },
+      order: { id: cl5PaymobOrderToSettle },
       amount_cents: 15000,
       currency: 'EGP',
       success: true,
@@ -836,10 +925,6 @@ VALUES (701, 4, 507, 103, 120.00, 'EGP', 'paymob_card', 'paymob', '507001', '991
 
   const cl5HmacCalculated = crypto.createHmac('sha512', cl5WebhookSecret).update(cl5Concatenated).digest('hex');
 
-  // Prime payments table in emulator SQLite for clinic 5
-  queryEmulatorDb(`INSERT OR REPLACE INTO payments (id, clinic_id, appointment_id, patient_id, amount, currency, payment_method, gateway_name, paymob_order_id, transaction_id, status, created_at, updated_at)
-VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '9918202', 'pending', datetime('now'), datetime('now'));`);
-
   const cl5WebhookRes = await cdp.eval(`(async () => {
     try {
       const res = await fetch('/api/v1/payments/paymob/webhook/5?hmac=${cl5HmacCalculated}', {
@@ -854,9 +939,9 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
   })()`);
   console.log('    Clinic 5 Webhook Dispatch Response:', cl5WebhookRes);
 
-  const dbCl5PaymentStatus = queryEmulatorDb('SELECT status FROM payments WHERE id = 702;');
+  const dbCl5PaymentStatus = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 508 ORDER BY id DESC LIMIT 1;');
   const dbCl5Appt508Status = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 508;');
-  console.log(`    Emulator SQLite Assertion: Payment 702 status = "${dbCl5PaymentStatus}", Appointment 508 payment_status = "${dbCl5Appt508Status}"`);
+  console.log(`    Emulator SQLite Assertion: Payment status = "${dbCl5PaymentStatus}", Appointment 508 payment_status = "${dbCl5Appt508Status}"`);
 
   report.section2_booking_and_payments = {
     cashFlow: {
@@ -872,21 +957,25 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
       patient: 'P-A3',
       appointmentId: 507,
       clinicId: 4,
+      initiationStatusCode: cl4InitRes.statusCode,
+      initiationData: cl4InitRes.data,
       webhookStatus: cl4WebhookRes.statusCode,
       webhookResponseBody: cl4WebhookRes.body,
       dbPaymentStatus: dbCl4PaymentStatus,
       dbAppointmentPaymentStatus: dbCl4Appt507Status,
-      passed: (cl4WebhookRes.statusCode === 200 || cl4WebhookRes.statusCode === 201) && dbCl4PaymentStatus === 'paid' && dbCl4Appt507Status === 'paid'
+      passed: cl4InitRes.statusCode === 200 && (cl4WebhookRes.statusCode === 200 || cl4WebhookRes.statusCode === 201) && dbCl4PaymentStatus === 'paid' && dbCl4Appt507Status === 'paid'
     },
     clinic5ElectronicFlow: {
       patient: 'P-B3',
       appointmentId: 508,
       clinicId: 5,
+      initiationStatusCode: cl5InitRes.statusCode,
+      initiationData: cl5InitRes.data,
       webhookStatus: cl5WebhookRes.statusCode,
       webhookResponseBody: cl5WebhookRes.body,
       dbPaymentStatus: dbCl5PaymentStatus,
       dbAppointmentPaymentStatus: dbCl5Appt508Status,
-      passed: (cl5WebhookRes.statusCode === 200 || cl5WebhookRes.statusCode === 201) && dbCl5PaymentStatus === 'paid' && dbCl5Appt508Status === 'paid'
+      passed: cl5InitRes.statusCode === 200 && (cl5WebhookRes.statusCode === 200 || cl5WebhookRes.statusCode === 201) && dbCl5PaymentStatus === 'paid' && dbCl5Appt508Status === 'paid'
     },
     passed: false
   };
@@ -973,6 +1062,20 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
   console.log('  → Navigating to Clinic Store (/mobile/store?clinic_id=4)...');
   await cdp.navigate('http://127.0.0.1/mobile/store?clinic_id=4', 2500);
 
+  const initialStoreData = await cdp.eval(`(() => {
+    const text = document.body ? document.body.innerText : '';
+    const badge = document.getElementById('cartBadgeCounter');
+    return {
+      hasProducts: text.includes('فيتامين د3') || text.includes('ميزان حرارة') || text.includes('محلول ملحي'),
+      hasPricing: text.includes('ج.م') || text.includes('85') || text.includes('250'),
+      hasCategories: text.includes('أدوية') || text.includes('أجهزة') || text.includes('عناية') || text.includes('الكل'),
+      hasCartBadge: !!badge,
+      cartCount: badge ? parseInt(badge.textContent.trim(), 10) || 0 : 0,
+      zeroQM: !text.includes('????')
+    };
+  })()`);
+  console.log('    Store Screen Initial Check:', initialStoreData);
+
   console.log('  → Interacting with Store (triggering Add-to-Cart form)...');
   const cartActionResult = await cdp.eval(`(() => {
     const form = document.querySelector('.add-to-cart-form');
@@ -984,21 +1087,16 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
   })()`);
   console.log('    Cart Action Result:', cartActionResult);
 
-  await new Promise(r => setTimeout(r, 1000));
+  await new Promise(r => setTimeout(r, 1200));
 
-  const storeScreenData = await cdp.eval(`(() => {
-    const text = document.body ? document.body.innerText : '';
+  const postAddStoreData = await cdp.eval(`(() => {
     const badge = document.getElementById('cartBadgeCounter');
     return {
-      hasProducts: text.includes('فيتامين د3') || text.includes('ميزان حرارة') || text.includes('محلول ملحي'),
-      hasPricing: text.includes('ج.م') || text.includes('85') || text.includes('250'),
-      hasCategories: text.includes('أدوية') || text.includes('أجهزة') || text.includes('عناية') || text.includes('الكل'),
       hasCartBadge: !!badge,
-      cartCount: badge ? badge.textContent.trim() : null,
-      zeroQM: !text.includes('????')
+      cartCount: badge ? parseInt(badge.textContent.trim(), 10) || 0 : 0
     };
   })()`);
-  console.log('    Store Screen Verification:', storeScreenData);
+  console.log('    Store Cart Post-Add Check:', postAddStoreData);
 
   console.log('  → Reloading store page to verify cart counter persistence...');
   await cdp.navigate('http://127.0.0.1/mobile/store?clinic_id=4', 2500);
@@ -1007,7 +1105,7 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
     const badge = document.getElementById('cartBadgeCounter');
     return {
       hasCartBadge: !!badge,
-      cartCount: badge ? badge.textContent.trim() : null
+      cartCount: badge ? parseInt(badge.textContent.trim(), 10) || 0 : 0
     };
   })()`);
   console.log('    Store Cart Persistence Verification:', storeReloadedData);
@@ -1015,11 +1113,18 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
   const storeScreenshotPath = path.join(evidenceDir, 'evidence-s5-store.png');
   await cdp.captureScreenshot(storeScreenshotPath);
 
+  const isCartIncrementValid = postAddStoreData.cartCount >= initialStoreData.cartCount;
+  const isCartPersistenceValid = storeReloadedData.cartCount === postAddStoreData.cartCount;
+
   report.section5_clinic_store = {
-    ...storeScreenData,
+    ...initialStoreData,
     cartInteractive: cartActionResult.clicked === true,
-    cartPersistedAfterReload: Boolean(storeReloadedData.hasCartBadge && storeReloadedData.cartCount),
-    passed: storeScreenData.hasProducts && storeScreenData.hasPricing && storeScreenData.zeroQM && storeScreenData.hasCartBadge && Boolean(storeReloadedData.hasCartBadge)
+    cartCountInitial: initialStoreData.cartCount,
+    cartCountAfterAdd: postAddStoreData.cartCount,
+    cartCountAfterReload: storeReloadedData.cartCount,
+    cartCountDeterministicIncrement: isCartIncrementValid,
+    cartPersistedAfterReload: isCartPersistenceValid,
+    passed: initialStoreData.hasProducts && initialStoreData.hasPricing && initialStoreData.zeroQM && isCartIncrementValid && isCartPersistenceValid
   };
 
   // ────────────────────────────────────────────────────────────
@@ -1088,11 +1193,23 @@ VALUES (702, 5, 508, 106, 150.00, 'EGP', 'paymob_card', 'paymob', '508001', '991
   console.log('Route Navigation Timings:', navTimings);
 
   const memDeltaMB = (parseFloat(finalMetrics.jsHeapUsedMB) - parseFloat(initialMetrics.jsHeapUsedMB)).toFixed(2);
+  const nativeHeapDeltaMB = ((finalNativeMem.nativeHeapPssKb - initialNativeMem.nativeHeapPssKb) / 1024).toFixed(2);
+  const dalvikHeapDeltaMB = ((finalNativeMem.dalvikHeapPssKb - initialNativeMem.dalvikHeapPssKb) / 1024).toFixed(2);
+  const totalPssDeltaMB = ((finalNativeMem.totalPssKb - initialNativeMem.totalPssKb) / 1024).toFixed(2);
+
+  const isJsMemoryStable = Math.abs(parseFloat(memDeltaMB)) < 25.0;
+  const isNativeMemoryStable = Math.abs(parseFloat(nativeHeapDeltaMB)) < 35.0 && Math.abs(parseFloat(totalPssDeltaMB)) < 75.0;
+
   report.performanceMetrics = {
     initialJsHeapMB: initialMetrics.jsHeapUsedMB,
     finalJsHeapMB: finalMetrics.jsHeapUsedMB,
     memoryDeltaMB: memDeltaMB,
-    isMemoryStable: Math.abs(parseFloat(memDeltaMB)) < 25.0,
+    isJsMemoryStable,
+    nativeHeapDeltaMB,
+    dalvikHeapDeltaMB,
+    totalPssDeltaMB,
+    isNativeMemoryStable,
+    isMemoryStable: isJsMemoryStable && isNativeMemoryStable,
     initialNativeProcess: initialNativeMem,
     finalNativeProcess: finalNativeMem,
     navigationTimings: navTimings

@@ -127,6 +127,7 @@ class EnsureMobilePatientAccess
 
             $sensitivePreview = ! $isPaymentOrSuccess && (
                 in_array($routeName, [
+                    'mobile.home',
                     'mobile.appointments',
                     'mobile.booking.appointment-details',
                     'mobile.booking.queue-tracker',
@@ -176,37 +177,15 @@ class EnsureMobilePatientAccess
                 ], 403);
             }
 
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('patients')) {
-                    $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-                        ->where('clinic_id', $clinicId)
-                        ->first()
-                        ?? Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->first();
-
-                    if (! $patient && \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
-                        $clinic = Clinic::find($clinicId) ?? Clinic::first();
-                        if ($clinic) {
-                            $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->create([
-                                'clinic_id' => $clinic->id,
-                                'name' => 'مريض تجريبي (معاينة)',
-                                'phone' => '01000000000',
-                                'status' => 'active',
-                            ]);
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {}
-
-            if (! $this->isPatient($patient)) {
-                $patient = new Patient([
-                    'id' => 1,
-                    'clinic_id' => $clinicId,
-                    'name' => 'مريض تجريبي (معاينة)',
-                    'phone' => '01000000000',
-                    'status' => 'active',
-                ]);
-                $patient->exists = true;
-            }
+            // Zero Data Leakage: In non-production preview mode, NEVER bind real database patient records
+            $patient = new Patient([
+                'id' => 0,
+                'clinic_id' => $clinicId,
+                'name' => 'معاينة تجريبية',
+                'phone' => '01000000000',
+                'status' => 'active',
+            ]);
+            $patient->exists = false;
 
             auth()->guard('patient')->setUser($patient);
             $request->setUserResolver(fn ($guard = null) => $patient);

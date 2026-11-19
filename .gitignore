@@ -40,7 +40,7 @@ screenshots
 !/tests/evidence/ClinicFlowEvidenceReport.php
 !/tests/evidence/audit-run-report.json
 !/tests/evidence/test-suite-execution.log
-!/tests/evidence/evidence-doctor-dashboard.png
+!/tests/evidence/*.png
 coverage/
 playwright-report/
 test-results/

@@ -140,6 +140,7 @@ VALUES
 (508, 5, 7, 106, 5, 9, date('now', '+3 days'), '12:00:00', '12:30:00', 'pending', 'paymob_card', 'unpaid', 0.00, 4, 'waiting', datetime('now'), datetime('now'));
 
 -- 11. Payments: Individual Customer References & Sandbox Payment Tokens per Patient
+DELETE FROM payments WHERE appointment_id IN (507, 508);
 INSERT OR REPLACE INTO payments (id, clinic_id, appointment_id, patient_id, amount, refunded_amount, currency, payment_method, gateway_name, paymob_order_id, transaction_id, payment_token, status, paid_at, created_at, updated_at)
 VALUES
 -- P-A1 Payment: Paymob Sandbox Card
@@ -149,9 +150,7 @@ VALUES
 -- P-B1 Payment: Paymob Sandbox Card
 (604, 5, 504, 104, 300.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl5_pb1_504', 'txn_cl5_pb1_sbx_9901', 'tok_sandbox_cl5_pb1_9901', 'paid', datetime('now', '-1 days'), datetime('now'), datetime('now')),
 -- P-B3 Payment: Paymob Sandbox Card
-(606, 5, 506, 106, 150.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl5_pb3_506', 'txn_cl5_pb3_sbx_9903', 'tok_sandbox_cl5_pb3_9903', 'paid', datetime('now', '-30 minutes'), datetime('now'), datetime('now')),
--- P-A3 Payment: Pending for Webhook Execution Testing (Order ID: paymob_ord_cl4_live_test_507)
-(607, 4, 507, 103, 120.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl4_live_test_507', null, 'tok_sbx_live_test_507', 'pending', null, datetime('now'), datetime('now'));
+(606, 5, 506, 106, 150.00, 0.00, 'EGP', 'paymob_card', 'paymob', 'paymob_ord_cl5_pb3_506', 'txn_cl5_pb3_sbx_9903', 'tok_sandbox_cl5_pb3_9903', 'paid', datetime('now', '-30 minutes'), datetime('now'), datetime('now'));
 
 -- 12. Section 4: Chat Conversations & Messages (Patient 101 with Dr. Yassin at Clinic 4)
 INSERT OR REPLACE INTO chat_conversations (id, clinic_id, patient_id, clinic_staff_id, last_message_at, created_at, updated_at)
