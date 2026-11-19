@@ -56,10 +56,10 @@ class PaymobGateway implements PaymentGatewayInterface
 
             return PaymentResponse::success(
                 redirectUrl: $mockIframeUrl,
-                transactionId: null,
-                gatewayOrderId: $mockOrderId,
                 paymentToken: $mockToken,
-                raw: [
+                gatewayOrderId: $mockOrderId,
+                message: 'تم تجهيز رابط الدفع بنجاح',
+                rawData: [
                     'token' => $mockToken,
                     'order_id' => $mockOrderId,
                     'iframe_id' => $iframeId,
