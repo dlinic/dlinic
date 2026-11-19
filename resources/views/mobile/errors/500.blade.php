@@ -37,7 +37,7 @@
                     <span>{{ $isAr ? 'إعادة المحاولة' : 'Try Again' }}</span>
                 </button>
 
-                <a href="/mobile/workspaces" 
+                <a href="{{ route('mobile.auth-welcome') }}" 
                    class="w-full py-3.5 px-4 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] border border-clinic-border text-clinic-text text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">home</span>
                     <span>{{ $isAr ? 'العودة للرئيسية' : 'Go to Home' }}</span>

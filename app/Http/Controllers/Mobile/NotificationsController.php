@@ -26,7 +26,16 @@ class NotificationsController extends Controller
             ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
 
         if (! $patient instanceof Patient) {
-            abort(401, 'يجب تسجيل الدخول لعرض التنبيهات.');
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'يجب تسجيل الدخول لعرض التنبيهات.',
+                ], 401);
+            }
+
+            return redirect()->route('mobile.login', [
+                'return_to' => $request->fullUrl(),
+            ])->with('warning', 'يجب تسجيل الدخول لعرض التنبيهات.');
         }
 
         $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));

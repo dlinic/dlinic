@@ -111,8 +111,38 @@ $app = Application::configure(basePath: dirname(__DIR__))
                     return response()->view('mobile.errors.404', [], 404);
                 }
 
-                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
-                    $status = $e->getStatusCode();
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException) {
+                    $status = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : ($e instanceof \Illuminate\Auth\AuthenticationException ? 401 : 403);
+
+                    // 401 Unauthorized: Redirect to login with friendly message
+                    if ($status === 401) {
+                        if ($request->expectsJson() || $request->ajax()) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => $e->getMessage() ?: 'يجب تسجيل الدخول للمتابعة.',
+                            ], 401);
+                        }
+
+                        return redirect()->route('mobile.login', [
+                            'return_to' => $request->fullUrl(),
+                        ])->with('warning', $e->getMessage() ?: 'يرجى تسجيل الدخول أولاً للمتابعة.');
+                    }
+
+                    // 403 Forbidden: Render friendly access restricted screen
+                    if ($status === 403) {
+                        if ($request->expectsJson() || $request->ajax()) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => $e->getMessage() ?: 'غير مصرح بالوصول إلى هذا المحتوى.',
+                            ], 403);
+                        }
+
+                        return response()->view('mobile.errors.403', [
+                            'exception' => $e,
+                            'message' => $e->getMessage() ?: 'غير مصرح بالوصول إلى هذه الصفحة أو العيادة.',
+                        ], 403);
+                    }
+
                     if ($status < 500) {
                         return response()->view('mobile.errors.500', [
                             'exception' => $e,
