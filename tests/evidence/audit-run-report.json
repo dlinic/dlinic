@@ -1,29 +1,146 @@
 {
   "metadata": {
-    "runId": "audit_run_1795095474520",
-    "gitSha": "f62958b8d8c25b6f3459eb10c235734c45a8b1e0",
+    "runId": "audit_run_1795117292898",
+    "gitSha": "e9cc8a0f0a7cb02e4cae793b0a4163e7b7913b69",
     "isWorkingTreeClean": true,
-    "timestamp": "2026-11-19T13:37:54.680Z",
+    "timestamp": "2026-11-19T19:41:39.966Z",
     "target": "emulator-5554",
     "packageName": "com.mosaber.frostforestkeencom.mosaber.myclinic",
+    "processPid": "10684",
+    "apiLevel": "30",
+    "buildId": "sdk_gphone_x86_64-userdebug 11 RSR1.240422.006 12134477 dev-keys",
+    "packageVersion": "1.0.13",
+    "apkHash": "8a43d4129540211bd254774d3bcafb803a6062ed29a3a0e6e1dc0261f78f5b09",
+    "databaseSource": "emulator_sqlite:app_storage/persisted_data/database/database.sqlite",
     "framework": "NativePHP / Laravel",
     "credentialsAcknowledgement": {
-      "passwords": "All 8 test actors utilize standardized non-production credential: Password123",
-      "paymentGateways": "Clinic 4 and 5 utilize mock sandbox tokens (cl4_sbx_mock_..., cl5_sbx_mock_...) for secure local test verification"
+      "passwords": "All 8 test actors utilize standardized non-production credential (masked as ********)",
+      "paymentGateways": "Clinic 4 and 5 utilize distinct mock sandbox credentials (cl4_sbx_..., cl5_sbx_...) for isolated testing"
     }
   },
-  "section1_auth_and_onboarding": {},
+  "section1_auth_and_onboarding": {
+    "doctors": {
+      "DR-A": {
+        "phoneMasked": "0101****111",
+        "role": "doctor",
+        "clinicId": 4,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/doctor-admin/dashboard?clinic_id=4",
+        "title": "غرفة قيادة وتحكم الطبيب | د. ياسين الشريف",
+        "zeroQM": true
+      },
+      "DR-B": {
+        "phoneMasked": "0102****222",
+        "role": "doctor",
+        "clinicId": 5,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/doctor-admin/dashboard?clinic_id=5",
+        "title": "غرفة قيادة وتحكم الطبيب | د. فريدة المنشاوي",
+        "zeroQM": true
+      }
+    },
+    "patients": {
+      "P-A1": {
+        "phoneMasked": "0109****001",
+        "role": "patient",
+        "clinicId": 4,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=4",
+        "title": "العيادة والطبيب الحالي",
+        "zeroQM": true
+      },
+      "P-A2": {
+        "phoneMasked": "0109****002",
+        "role": "patient",
+        "clinicId": 4,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=4",
+        "title": "العيادة والطبيب الحالي",
+        "zeroQM": true
+      },
+      "P-A3": {
+        "phoneMasked": "0109****003",
+        "role": "patient",
+        "clinicId": 4,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=4",
+        "title": "العيادة والطبيب الحالي",
+        "zeroQM": true
+      },
+      "P-B1": {
+        "phoneMasked": "0109****001",
+        "role": "patient",
+        "clinicId": 5,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=5",
+        "title": "العيادة والطبيب الحالي",
+        "zeroQM": true
+      },
+      "P-B2": {
+        "phoneMasked": "0109****002",
+        "role": "patient",
+        "clinicId": 5,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=5",
+        "title": "العيادة والطبيب الحالي",
+        "zeroQM": true
+      },
+      "P-B3": {
+        "phoneMasked": "0109****003",
+        "role": "patient",
+        "clinicId": 5,
+        "submittedViaUI": true,
+        "redirectedSuccessfully": true,
+        "destinationUrl": "http://127.0.0.1/mobile/active-doctor?clinic_id=5",
+        "title": "العيادة والطبيب الحالي",
+        "zeroQM": true
+      }
+    },
+    "totalAccountsTested": 8,
+    "dualHomeVerification": {
+      "clinic4": {
+        "hasClinicName": true,
+        "hasSpecialty": true,
+        "hasPatientName": true,
+        "hasPatientId": true,
+        "zeroQM": true,
+        "bp": "—",
+        "hr": "—",
+        "passed": true
+      },
+      "clinic5": {
+        "hasClinicName": true,
+        "hasSpecialty": true,
+        "hasPatientName": true,
+        "hasPatientId": true,
+        "zeroQM": true,
+        "bp": "—",
+        "hr": "—",
+        "passed": true
+      },
+      "passed": true
+    },
+    "allLoginsSucceeded": true,
+    "passed": true
+  },
   "section2_booking_and_payments": {
     "cashFlow": {
-      "initialCheck": {
+      "patient": "P-A2",
+      "appointmentId": 502,
+      "clinicId": 4,
+      "initialScreen": {
         "hasCash": true,
         "hasElectronic": true,
         "hasActionBtn": true,
         "btnDisabled": false,
         "zeroQM": true
-      },
-      "submitResult": {
-        "clicked": true
       },
       "successScreen": {
         "url": "http://127.0.0.1/mobile/booking/success?booking_code=APT-2026-0502&appointment_id=502&payment_method=cash",
@@ -32,35 +149,39 @@
         "hasCashBadge": true,
         "zeroQM": true
       },
-      "databaseVerified": true,
+      "dbPaymentMethod": "cash",
       "passed": true
     },
-    "electronicWebhookFlow": {
-      "webhookResult": {
-        "status": 200,
-        "ok": true,
-        "data": {
-          "status": "success",
-          "transaction_id": "99887766"
-        }
-      },
-      "databaseVerified": true,
+    "clinic4ElectronicFlow": {
+      "patient": "P-A3",
+      "appointmentId": 507,
+      "clinicId": 4,
+      "webhookStatus": 200,
+      "webhookResponseBody": "{\"status\":\"success\",\"transaction_id\":\"9918201\"}",
+      "dbPaymentStatus": "paid",
+      "dbAppointmentPaymentStatus": "paid",
       "passed": true
     },
-    "gatewaysInDb": {
-      "clinic4_merchant": "cl4_sbx_mock_sec_key_pediatrics_9911 (Integration: 4289101)",
-      "clinic5_merchant": "cl5_sbx_mock_sec_key_derma_9922 (Integration: 4289201)"
-    }
+    "clinic5ElectronicFlow": {
+      "patient": "P-B3",
+      "appointmentId": 508,
+      "clinicId": 5,
+      "webhookStatus": 200,
+      "webhookResponseBody": "{\"status\":\"success\",\"transaction_id\":\"9918202\"}",
+      "dbPaymentStatus": "paid",
+      "dbAppointmentPaymentStatus": "paid",
+      "passed": true
+    },
+    "passed": true
   },
   "section3_emr_prescriptions_labs": {
     "P-A1": {
       "code": "P-A1",
       "name": "محمود حسن علي",
-      "phone": "01099991001",
       "clinicId": 4,
       "paymentType": "paymob_card",
       "login": {
-        "phone": "01099991001",
+        "phoneMasked": "0109****001",
         "role": "patient",
         "clinicId": 4,
         "submittedViaUI": true,
@@ -86,11 +207,10 @@
     "P-A2": {
       "code": "P-A2",
       "name": "فريدة هاني مصطفى",
-      "phone": "01099991002",
       "clinicId": 4,
       "paymentType": "cash",
       "login": {
-        "phone": "01099991002",
+        "phoneMasked": "0109****002",
         "role": "patient",
         "clinicId": 4,
         "submittedViaUI": true,
@@ -116,11 +236,10 @@
     "P-A3": {
       "code": "P-A3",
       "name": "عمر طارق زكي",
-      "phone": "01099991003",
       "clinicId": 4,
       "paymentType": "paymob_card",
       "login": {
-        "phone": "01099991003",
+        "phoneMasked": "0109****003",
         "role": "patient",
         "clinicId": 4,
         "submittedViaUI": true,
@@ -146,11 +265,10 @@
     "P-B1": {
       "code": "P-B1",
       "name": "سارة خليل إبراهيم",
-      "phone": "01099992001",
       "clinicId": 5,
       "paymentType": "paymob_card",
       "login": {
-        "phone": "01099992001",
+        "phoneMasked": "0109****001",
         "role": "patient",
         "clinicId": 5,
         "submittedViaUI": true,
@@ -176,11 +294,10 @@
     "P-B2": {
       "code": "P-B2",
       "name": "أحمد إبراهيم كامل",
-      "phone": "01099992002",
       "clinicId": 5,
       "paymentType": "cash",
       "login": {
-        "phone": "01099992002",
+        "phoneMasked": "0109****002",
         "role": "patient",
         "clinicId": 5,
         "submittedViaUI": true,
@@ -206,11 +323,10 @@
     "P-B3": {
       "code": "P-B3",
       "name": "نوران عادل فتحي",
-      "phone": "01099992003",
       "clinicId": 5,
       "paymentType": "paymob_card",
       "login": {
-        "phone": "01099992003",
+        "phoneMasked": "0109****003",
         "role": "patient",
         "clinicId": 5,
         "submittedViaUI": true,
@@ -236,23 +352,30 @@
   },
   "section4_telehealth_and_chat": {
     "hasDoctorName": true,
-    "hasMessages": true,
+    "hasSentMessage": true,
     "hasInputField": true,
+    "hasStickerToggle": true,
     "zeroQM": true,
+    "messageSentSuccessfully": true,
+    "persistedAfterReload": true,
     "passed": true
   },
   "section5_clinic_store": {
     "hasProducts": true,
     "hasPricing": true,
     "hasCategories": true,
+    "hasCartBadge": true,
+    "cartCount": "11",
     "zeroQM": true,
+    "cartInteractive": true,
+    "cartPersistedAfterReload": true,
     "passed": true
   },
   "section6_doctor_admin_hub": {
     "doctor1_yassin": {
       "code": "DR-A",
       "login": {
-        "phone": "01011111111",
+        "phoneMasked": "0101****111",
         "role": "doctor",
         "clinicId": 4,
         "submittedViaUI": true,
@@ -283,7 +406,7 @@
     "doctor2_farida": {
       "code": "DR-B",
       "login": {
-        "phone": "01022222222",
+        "phoneMasked": "0102****222",
         "role": "doctor",
         "clinicId": 5,
         "submittedViaUI": true,
@@ -298,7 +421,8 @@
         "zeroQM": true
       },
       "verified": true
-    }
+    },
+    "passed": true
   },
   "crossTenantAntiIdor": {
     "doctorCrossTenantBlocked": true,
@@ -306,20 +430,28 @@
     "strictEnforcementPassed": true
   },
   "performanceMetrics": {
-    "initial": {
-      "jsHeapUsedMB": "1.21",
-      "jsHeapTotalMB": "1.63",
-      "domNodes": 84,
-      "layoutCount": 0
+    "initialJsHeapMB": "1.19",
+    "finalJsHeapMB": "1.81",
+    "memoryDeltaMB": "0.62",
+    "isMemoryStable": true,
+    "initialNativeProcess": {
+      "rawSummary": "Native Heap    43462    43432        0       67    44284    56288    49672     2619 | Dalvik Heap     5005     4968        0      152     5716     7477     3739     3738 | Native Heap:    43432                          44284 | TOTAL PSS:   290446            TOTAL RSS:   381212       TOTAL SWAP PSS:      393",
+      "nativeHeapPssKb": 43462,
+      "dalvikHeapPssKb": 5005,
+      "totalPssKb": 290446
     },
-    "final": {
-      "jsHeapUsedMB": "2.44",
-      "jsHeapTotalMB": "3.63",
-      "domNodes": 2687,
-      "layoutCount": 209
+    "finalNativeProcess": {
+      "rawSummary": "Native Heap    50441    50412        0       66    51260    63156    56015     3817 | Dalvik Heap     5748     3848     1820       64     6500     7550     3791     3759 | Native Heap:    50412                          51260 | TOTAL PSS:   343772            TOTAL RSS:   438780       TOTAL SWAP PSS:      259",
+      "nativeHeapPssKb": 50441,
+      "dalvikHeapPssKb": 5748,
+      "totalPssKb": 343772
     },
-    "memoryDeltaMB": "1.23",
-    "isMemoryStable": true
+    "navigationTimings": {
+      "domInteractiveMs": 1501,
+      "domContentLoadedMs": 6,
+      "loadEventMs": 0,
+      "durationMs": 1632
+    }
   },
   "consoleErrorAudit": {
     "fatalErrorsCount": 0,
