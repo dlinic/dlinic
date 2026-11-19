@@ -1,799 +1,114 @@
 
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::notify_clinic_created_dispatches_notification_to_all_admins(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::notify_app_status_changed_records_correct_status_info(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::notify_subscription_expiring_and_expired_creates_alerts(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::admin_can_view_notifications_index_page(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::admin_can_fetch_unread_count_via_json(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::admin_can_mark_notification_as_read(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::admin_can_mark_all_notifications_as_read(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::admin_can_delete_notification(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::reading_notification_by_one_admin_does_not_affect_other_admins(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::admin_can_authenticate_private_broadcast_channel(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\AdminNotificationTest::notify_clinic_created_excludes_acting_admin_who_created_it(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\BranchDeactivationNotificationTest::deactivating_branch_sends_reschedule_notifications_to_patients_with_upcoming_appointments(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\BranchDeactivationNotificationTest::deactivating_branch_via_toggle_status_triggers_notifications(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\BranchDeactivationNotificationTest::duplicate_notifications_are_prevented_if_branch_is_toggled_again_same_day(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_returns_422_when_neither_clinic_id_nor_slug_is_provided(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_returns_422_when_clinic_id_is_decimal(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_returns_422_when_clinic_id_is_zero_or_negative_or_non_numeric(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_retrieves_config_successfully_by_slug(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_returns_404_for_inactive_clinic_by_id_and_slug(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_returns_404_for_non_existent_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_correctly_populates_app_config_field_from_app_relationship(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_returns_null_app_config_when_clinic_has_no_app_record(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_explicitly_returns_null_for_onboarding_slides_as_documented_contract(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppConfigContractTest::it_returns_multi_language_enabled_flag_based_on_config(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppTelemetryTest::client_app_can_report_version_and_build_id_telemetry(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppTelemetryTest::client_app_can_report_crash_and_attach_to_build_record(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppTelemetryTest::admin_can_view_central_telemetry_dashboard(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicAppTelemetryTest::telemetry_rejects_missing_version_or_build_id(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicFeatureMobileGateTest::patient_is_blocked_from_telehealth_when_feature_disabled_for_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicFeatureMobileGateTest::patient_can_access_telehealth_when_feature_is_enabled_for_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicFeatureMobileGateTest::patient_is_blocked_from_clinic_store_when_feature_disabled(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicFeatureMobileGateTest::patient_can_access_clinic_store_when_feature_is_enabled(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicFeatureMobileGateTest::patient_is_blocked_from_blood_pressure_tracker_when_feature_disabled(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicFeatureMobileGateTest::json_request_to_disabled_feature_returns_clean_403_json(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicSuspendedInterceptionTest::patient_accessing_suspended_clinic_home_is_intercepted_with_clear_message(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicSuspendedInterceptionTest::json_request_to_suspended_clinic_returns_403_with_clean_code(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicSuspendedInterceptionTest::patient_accessing_appointments_on_suspended_clinic_receives_interception_not_404(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ClinicSuspendedInterceptionTest::patient_accessing_active_clinic_is_not_intercepted(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::doctor_can_access_staff_management_screen_and_sees_real_database_staff(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::empty_state_is_rendered_when_clinic_has_no_assistants_or_secretaries(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::staff_member_with_manage_staff_permission_can_access_staff_screen(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::staff_member_without_manage_staff_permission_cannot_access_staff_screen(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::patient_cannot_access_staff_management_screen(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::doctor_can_create_new_staff_member_with_working_shifts_via_api(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::doctor_can_update_staff_member_and_working_shifts_via_api(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAdminStaffIntegrationTest::doctor_can_toggle_staff_status_and_delete_staff_via_api(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::doctor_can_login_with_valid_credentials_and_receives_doctor_role_and_abilities(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::doctor_login_fails_when_clinic_is_suspended_or_inactive(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::doctor_login_fails_when_staff_account_is_deactivated(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::doctor_login_fails_with_invalid_password(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::doctor_can_establish_mobile_browser_session_and_access_doctor_admin(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::non_doctor_staff_is_forbidden_from_establishing_doctor_mobile_session(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::doctor_can_reset_password_via_otp_and_revokes_all_active_tokens_on_other_devices(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::doctor_cannot_use_patient_otp_to_reset_password_account_binding(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::legacy_staff_login_succeeds_for_active_doctor_and_fails_for_inactive_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::patient_can_register_via_step1_and_step2_and_auto_login(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::patient_registration_fails_when_clinic_is_suspended(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::patient_can_login_with_password_and_receives_patient_role(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::patient_login_fails_when_clinic_is_suspended(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::patient_login_rejects_invalid_platform_type(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::patient_cannot_access_doctor_admin_hub_routes(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::switching_from_doctor_to_patient_on_mobile_session_clears_doctor_state(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorAndPatientAuthDeepReviewTest::logout_revokes_current_token_and_deletes_device_token(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::non_doctor_staff_cannot_access_staff_and_role_management(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_can_list_permissions_roles_and_staff(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_can_create_role_with_uniqueness_validation(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_cannot_create_staff_with_duplicate_phone_or_email_in_patients(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_can_toggle_staff_status_and_revoke_tokens(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::has_permission_respects_clinic_feature_flags(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::created_staff_can_login_without_double_hashing_and_resource_has_required_columns(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_cannot_create_role_with_permissions_of_disabled_features(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_cannot_modify_default_system_role(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_cannot_assign_default_system_role_to_staff(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::updating_staff_password_revokes_active_tokens(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::phone_is_unique_per_clinic_allowing_same_phone_in_different_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_can_delete_unused_custom_role(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_cannot_delete_default_system_role(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_cannot_delete_role_assigned_to_staff(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_cannot_delete_role_belonging_to_another_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::doctor_can_access_roles_screen_in_section_6(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\DoctorStaffManagementTest::patient_cannot_access_roles_screen(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\LiveChatScreenTest::chat_screen_has_document_only_accept_filter(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\LiveChatScreenTest::gateway_screen_renders_neutral_greeting_without_fake_mohamed(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\MobileI18nTest::test_screens_render_arabic_rtl(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\MobileI18nTest::test_screens_render_english_ltr(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::patient_can_book_an_appointment_successfully(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::booking_fails_when_slot_overlaps_with_existing_appointment(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::patient_can_fetch_categorized_appointments(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::patient_can_cancel_their_own_appointment(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::patient_cannot_cancel_another_patients_appointment(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::patient_can_reschedule_their_own_appointment(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::mobile_booking_screen_renders_successfully(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::mobile_booking_success_screen_renders_with_real_appointment(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::mobile_appointment_details_screen_renders_real_data_guidelines_and_map(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::mobile_reschedule_cancel_screen_renders_with_real_appointment(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::mobile_my_appointments_screen_renders_with_real_appointments(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PatientBookingAndAppointmentsTest::mobile_my_appointments_screen_renders_empty_state_when_no_appointments(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::patient_can_register_device_token(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::staff_can_register_device_token(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::user_can_remove_device_token(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::logout_removes_device_token_when_provided(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::push_service_logs_payload_gracefully_when_fcm_key_is_not_set(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::push_service_dispatches_http_to_firebase_when_key_is_configured(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::push_service_dispatches_http_v1_and_cleans_up_unregistered_tokens(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::confirming_appointment_sends_operational_push_notification_with_branch_and_time(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::canceling_day_sends_push_notification_to_all_affected_patients(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::rejecting_appointment_sends_push_notification_to_patient(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::chat_message_triggers_push_notification(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::push_service_extracts_correct_payload_for_confirmed_appointment(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::notifications_module_endpoints_register_and_remove_device_token(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::staff_can_broadcast_notification_to_patients(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\PushNotificationTest::patient_cannot_broadcast_notification_to_patients(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::unauthorized_staff_cannot_store_weekly_schedule(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::doctor_can_store_weekly_schedule_with_multiple_shifts(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::cannot_store_overlapping_shifts_on_same_day(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::authorized_staff_can_store_exception(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::storing_closure_exception_cancels_and_notifies_existing_appointments(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::generate_slots_for_regular_schedule(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::generate_slots_respects_closure_exception(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::booking_appointment_prevents_double_booking(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\ScheduleAndSlotsTest::authorized_staff_can_delete_exception(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::doctor_can_list_and_search_clinic_patients(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::doctor_can_view_patient_file_with_statistics_and_history(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::nurse_with_view_patients_permission_can_view_but_cannot_update(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::secretary_with_manage_patients_permission_can_update_contact_and_notes(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::staff_without_permissions_is_rejected_with_403(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::patient_token_cannot_access_staff_patients_endpoints(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::cross_clinic_data_isolation_returns_404_for_patients_from_other_clinics(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\StaffPatientManagementTest::update_validates_phone_uniqueness_within_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::patient_register_step1_validates_required_fields_with_arabic_messages(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::patient_register_step1_validates_birth_date_must_be_valid_and_in_the_past(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::patient_login_validates_required_fields_with_arabic_messages(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::forgot_password_validates_phone_field(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::reset_password_validates_otp_and_password_confirmation(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::complete_patient_profile_requires_authentication(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::patient_login_fails_with_wrong_password(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::authenticated_user_can_logout_and_revoke_sanctum_token(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthFormRequestsTest::check_phone_fails_for_non_existent_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthLocalizationTest::patient_login_with_wrong_password_returns_english_message_and_error_code(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthLocalizationTest::patient_login_with_wrong_password_returns_arabic_message_in_arabic_mode(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthLocalizationTest::forgot_password_returns_english_message_when_patient_not_found(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthLocalizationTest::forgot_password_returns_arabic_message_when_patient_not_found_in_arabic_mode(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthLocalizationTest::validation_errors_return_english_messages_when_accept_language_en(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthLocalizationTest::x_app_locale_header_is_also_honored_for_english(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthLocalizationTest::it_ignores_accept_language_en_when_multi_language_disabled(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthNewFlowsTest::patient_register_step1_caches_data_and_sends_otp(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthNewFlowsTest::patient_register_step2_creates_user_and_logs_in(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthNewFlowsTest::patient_password_login_works_correctly(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthNewFlowsTest::forgot_password_sends_otp_and_reset_password_revokes_tokens(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthNewFlowsTest::workspace_patient_can_join_additional_clinics(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthNewFlowsTest::workspace_patient_can_join_additional_clinics_via_short_code(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_stores_hashed_password_in_cache_and_never_plaintext(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_locks_out_and_invalidates_otp_after_three_failed_attempts_in_registration(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_locks_out_otp_after_three_failed_attempts_in_password_reset(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_enforces_ip_rate_limiting_on_registration_even_when_phone_numbers_differ(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_retains_cached_data_and_prevents_orphan_records_when_transaction_rolls_back(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::patient_register_step2_succeeds_with_cached_password_hash(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_handles_legacy_otp_request_and_verify_with_real_schema_and_hashed_code(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_enforces_cross_clinic_tenancy_isolation_for_otp_verification(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_enforces_cross_clinic_tenancy_isolation_for_password_reset(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_rejects_registration_when_request_clinic_does_not_match_cached_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_returns_409_conflict_on_duplicate_or_concurrent_otp_consumption(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_invalidates_otp_and_returns_500_when_otp_sender_service_fails(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_allows_independent_otp_generation_for_same_phone_in_different_clinics(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_enforces_account_binding_on_password_reset(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_guarantees_owner_safe_lock_release_behavior(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_strictly_rejects_unbound_null_clinic_otp_verification(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_prevents_cross_clinic_otp_masking_when_multiple_otps_exist(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_enforces_required_clinic_id_on_legacy_otp_request(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_normalizes_phone_formatting_preventing_rate_limit_bypass(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_enforces_active_clinic_on_both_legacy_otp_request_and_verify(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_strictly_restricts_resend_otp_to_registration_and_rejects_password_reset(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_verifies_otp_hashing_with_argon2_and_bcrypt_and_plaintext_fallback(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_asserts_otp_generation_lock_lease_duration_is_at_least_30_seconds_and_configurable(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_invalidates_active_unbound_otps_in_rollout_and_proves_unbound_otps_are_rejected(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_rejects_invalid_phone_formats_in_auth_requests(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_accepts_and_normalizes_valid_phone_formats(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_enforces_service_level_guards_for_invalid_phones(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthSecurityHardeningTest::it_returns_neutral_rate_limit_message_on_excessive_logins(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::it_identifies_existing_active_staff_user_on_check_phone(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::it_denies_check_phone_for_inactive_staff_user(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::it_identifies_patient_user_and_sends_otp_on_check_phone(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::it_enforces_60_second_resend_lock_for_otp(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::it_enforces_hourly_limit_of_5_otp_attempts(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::staff_can_login_with_valid_password_and_receive_permissions(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::staff_login_fails_with_invalid_password(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::patient_can_verify_otp_and_login(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::patient_otp_verification_fails_if_code_already_used(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::new_patient_can_complete_profile(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::patient_can_complete_medical_profile_and_store_in_notes_as_json(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::patient_complete_profile_rejects_invalid_emergency_contact_phone(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::patient_complete_profile_accepts_valid_emergency_contact_phone(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::it_scopes_staff_check_phone_to_workspace_clinic_when_clinic_id_is_provided(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::workspace_staff_login_issues_token_with_clinic_scoped_ability(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::workspace_patient_otp_verification_creates_patient_and_scoped_token(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\UnifiedAuthTest::middleware_enforces_token_workspace_matching(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\WorkspaceBackendSecurityTest::it_prevents_staff_phone_enumeration_with_identical_neutral_response(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\WorkspaceBackendSecurityTest::it_enforces_phone_validation_on_staff_check_phone(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\WorkspaceBackendSecurityTest::it_denies_cross_workspace_access_without_silent_fallback_when_clinic_id_is_explicitly_requested(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\WorkspaceBackendSecurityTest::it_enforces_bounds_and_format_validation_on_resolve_workspace_qr(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\WorkspaceBackendSecurityTest::it_enforces_bounds_and_format_validation_on_join_workspace(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   WARN  Metadata found in doc-comment for method Tests\Feature\WorkspaceBackendSecurityTest::it_strictly_validates_clinic_id_as_positive_integer_in_current_clinic(). Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12. Update your test code to use attributes instead.
-
-   PASS  Tests\Unit\VideoCallBookingTest
-  ✓ payment deadline after noon adds three hours                         1.01s  
-  ✓ payment deadline at noon is three pm                                 0.38s  
-  ✓ payment deadline before noon starts from noon until three pm         0.31s  
-  ✓ room credentials generation                                          0.64s  
-  ✓ ice servers include google stun                                      0.55s  
-
-   PASS  Tests\Feature\Admin\DashboardMobileIntegrationTest
-  ✓ reviews and disputes routes are deleted                              1.32s  
-  ✓ app version check endpoint                                           0.23s  
-  ✓ mobile device token storage                                          0.24s  
-  ✓ suspended clinic is intercepted by middleware                        0.26s  
-  ✓ disabled feature is detected                                         0.18s  
-  ✓ admin can access clinic payment gateways overview                    0.27s  
-  ✓ payment methods selector live check                                  0.74s  
-
-   PASS  Tests\Feature\AdminMobileOperationsTest
-  ✓ crash telemetry api ingestion and admin purge                        0.53s  
-  ✓ push templates engine crud and status toggle                         0.24s  
-  ✓ in app hero banners management and api                               0.28s  
-  ✓ doctor kyc verification queue                                        0.40s  
-  ✓ sms monitor and anti spam guard                                      0.24s  
-  ✓ mobile active sessions guard                                         0.33s  
-  ✓ global mobile maintenance mode                                       0.21s  
-  ✓ patient payment reconciliation refund with transaction guard         0.69s  
-
-   PASS  Tests\Feature\AdminPlatformPaymentGatewayTest
-  ✓ guest cannot access platform payment settings                        0.27s  
-  ✓ admin can view platform payment settings                             0.81s  
-  ✓ admin can update platform paymob credentials                         0.48s  
-  ✓ payment manager for platform uses saved credentials                  0.46s  
-  ✓ admin can test paymob connection via ajax                            0.49s  
-
-   PASS  Tests\Feature\BookingPaymentScreenTest
-  ✓ booking payment screen redirects when no appointment specified       0.28s  
-  ✓ booking payment screen renders successfully with valid appointment   0.75s  
-
-   PASS  Tests\Feature\DoctorAdminAppointmentScenariosTest
-  ✓ staff can create walk in appointment for unregistered patient        0.29s  
-  ✓ staff can mark appointment as no show                                0.24s  
-  ✓ staff can reschedule appointment                                     0.26s  
-  ✓ staff can cancel appointment with emergency reason                   0.24s  
-  ✓ staff can preview and execute cancel day                             0.28s  
-
-   PASS  Tests\Feature\DoctorAdminChatInboxTest
-  ✓ doctor can view chat inbox                                           0.35s  
-  ✓ staff browser session returns the rotated csrf token                 0.26s  
-  ✓ staff with manage chat can view chat inbox                           0.32s  
-  ✓ doctor and staff can fetch messages                                  0.29s  
-  ✓ doctor can send text message                                         0.73s  
-  ✓ staff with permission can send text message                          0.49s  
-  ✓ doctor can send attachment                                           0.66s  
-  ✓ doctor can send json base64 attachment from nativephp webview        0.35s  
-  ✓ doctor can send a sticker message                                    0.27s  
-
-   PASS  Tests\Feature\DoctorAdminConsultationPrescriptionTest
-  ✓ doctor can view video calls screen with prescribe button             0.38s  
-  ✓ doctor can issue electronic prescription and recommendation post ca… 0.40s  
-  ✓ doctor can issue prescription with uploaded file                     0.23s  
-  ✓ authorized clinic staff with permission can issue prescription       0.33s  
-  ✓ unauthorized staff without permission cannot issue prescription      0.24s  
-  ✓ cross clinic access is forbidden                                     0.39s  
-  ✓ validation fails when title is missing                               0.33s  
-  ✓ patient can see issued consultation prescription in their archive    0.41s  
-
-   PASS  Tests\Feature\DoctorAdminEmrAndHealthRecordsTest
-  ✓ doctor can view prescriptions list and create screen                 0.41s  
-  ✓ doctor can store digital prescription and notifies patient           0.32s  
-  ✓ doctor can view patient emr standalone and quick modal               0.35s  
-  ✓ doctor can view and approve refill request                           0.75s  
-  ✓ doctor can reject refill request with reason                         0.38s  
-  ✓ doctor can manage referral program and adjust points                 0.37s  
-  ✓ doctor can manage clinic payment methods                             0.41s  
-  ✓ patient side screens reflect referral and payment methods            1.17s  
-  ✓ unauthorized patient cannot access doctor admin screens              0.36s  
-
-   PASS  Tests\Feature\DoctorAdminHubAndSmartQueueDeepReviewTest
-  ✓ staff can register walk in patient atomically via api                0.44s  
-  ✓ walk in registration requires patient name and phone                 0.51s  
-  ✓ doctor admin hub queue walk in endpoint                              0.23s  
-  ✓ cannot check in cancelled or rejected appointment                    0.24s  
-  ✓ cannot hold or recall cancelled or completed appointment             0.28s  
-  ✓ cannot finish cancelled appointment                                  0.23s  
-  ✓ call next patient progresses queue atomically                        0.26s  
-  ✓ patient can track live queue and estimates correctly                 0.21s  
-  ✓ patient cannot query other patients appointment idor protection      0.49s  
-  ✓ patient with global profile resolves acting clinic appointment       0.61s  
-  ✓ authenticated patient is strictly blocked from doctor admin hub      0.47s  
-  ✓ staff cannot header spoof or access another clinic resources         0.34s  
-  ✓ staff cannot access or advance another clinic queue                  0.36s  
-  ✓ receptionist with manage appointments can access queue but not staf… 0.43s  
-
-   PASS  Tests\Feature\DoctorAdminOperationsTest
-  ✓ doctor sends chat message and persists with staff sender type        0.28s  
-  ✓ non existent store order status update returns 404 json              0.35s  
-  ✓ non existent qa reply returns 404 json                               0.21s  
-  ✓ doctor settings enforces allowlist and filters unauthorized keys     0.37s  
-  ✓ doctor cannot update delete or toggle service of another clinic      0.57s  
-  ✓ doctor can manage own clinic services                                0.80s  
-  ✓ broadcast reporting honesty                                          0.24s  
-  ✓ store product creation and visibility toggle                         0.30s  
-  ✓ store order status progression                                       0.68s  
-  ✓ story upload requires video file and validates input                 0.40s  
-  ✓ broadcast actually filters audience by age                           0.47s  
-  ✓ store product update persists in state                               0.40s  
-  ✓ store product price validation rejects negative or invalid           0.30s  
-  ✓ story upload with file creates story model with 24h expiry           0.55s  
-  ✓ story lifecycle upload display and delete                            0.46s  
-  ✓ cross clinic story delete forbidden                                  0.85s  
-  ✓ specialty switching pediatrics vs dentistry vs psychiatry            1.39s  
-  ✓ specialty switching gynecology and internal medicine                 0.45s  
-  ✓ white label branding reflects active clinic and doctor               0.31s  
-  ✓ default fallback is general and not pediatric                        0.24s  
-  ✓ all section 6 screens render for non pediatric clinic                1.16s  
-  ✓ pediatric clinic renders pediatric navigation                        0.41s  
-  ✓ real database appointments drive queue with isolation                0.50s  
-  ✓ queue manager dedicated screen and walkin modal                      0.48s  
-
-   PASS  Tests\Feature\DoctorAdminPatientDirectoryAndNotificationTest
-  ✓ new patient registration dispatches notification to doctor and secr… 0.53s  
-  ✓ patient qr scan join dispatches notification to doctor and secretar… 0.24s  
-  ✓ doctor can view and manage notifications in section 6                0.31s  
-  ✓ doctor can access patient directory and see all registered patients  0.29s  
-  ✓ authorized staff can access patient directory                        0.28s  
-  ✓ patient is redirected away from doctor patient directory             0.25s  
-  ✓ patient directory search filters results                             0.33s  
-  ✓ patient directory filter by no appointments                          0.28s  
-  ✓ ajax patient details endpoint returns json                           0.25s  
-
-   PASS  Tests\Feature\DoctorAdminPatientReflectionVerificationTest
-  ✓ doctor profile update accepts avatar and updates staff               0.29s  
-  ✓ broadcast creates in app notifications for infants and patients      0.34s  
-  ✓ doctor qa reply creates notification for asking patient              0.29s  
-  ✓ queue service calls patient and sends notification                   0.26s  
-  ✓ queue tracker ajax returns json                                      0.32s  
-
-   PASS  Tests\Feature\DoctorAdminPaymentsTest
-  ✓ doctor can view payments screen with real database records           0.34s  
-  ✓ payments are isolated between clinics                                0.30s  
-  ✓ authorized staff with view payments permission can access            0.38s  
-  ✓ unauthorized staff without permission is forbidden 403               0.68s  
-  ✓ staff from another clinic cannot access foreign clinic payments      0.59s  
-  ✓ empty state renders cleanly when no payments exist                   0.32s  
-  ✓ doctor can view revenue report screen with real database records     0.32s  
-
-   PASS  Tests\Feature\DoctorAdminQaManagementTest
-  ✓ qa management screen renders properly                                0.81s  
-  ✓ doctor replies to pending question and publishes to faq              0.59s  
-  ✓ doctor replies without publishing to faq                             0.32s  
-  ✓ doctor stores new faq directly                                       0.33s  
-  ✓ doctor toggles publish status                                        0.52s  
-  ✓ staff qa api pending and reply endpoints                             0.22s  
-  ✓ doctor updates answer for published faq                              0.37s  
-  ✓ staff qa api update answer endpoint                                  0.39s  
-  ✓ patient can like and view faq and reflects in doctor admin           0.44s  
-
-   PASS  Tests\Feature\DoctorAdminRefundManagementTest
-  ✓ doctor sees executive refund button on paid payments                 0.35s  
-  ✓ view only staff cannot execute refund                                0.43s  
-  ✓ doctor can execute full refund and settle appointment and dispute    0.26s  
-  ✓ authorized billing staff can execute partial refund                  0.25s  
-  ✓ cannot refund payment of another clinic tenant isolation             0.36s  
-  ✓ automatic paymob refund on appointment rejection in section 6        0.29s  
-
-   PASS  Tests\Feature\DoctorAdminRevenueReportTest
-  ✓ doctor can view revenue report with real database aggregations       0.39s  
-  ✓ staff with view payments permission can access                       0.82s  
-  ✓ staff with manage billing permission can access                      0.27s  
-  ✓ staff without permission is forbidden                                0.34s  
-  ✓ inactive staff is forbidden                                          0.28s  
-  ✓ staff cannot access other clinic revenue report                      0.27s  
-  ✓ patient is redirected away                                           0.23s  
-  ✓ period filter filters payments accurately                            0.56s  
-  ✓ branch filter filters payments accurately                            0.27s  
-  ✓ empty clinic returns clean zero data without errors                  0.27s  
-  ✓ revenue report returns json when requested via ajax                  0.20s  
-
-   PASS  Tests\Feature\DoctorAdminScreensEnhancementsTest
-  ✓ doctor can view certificates manager screen                          0.49s  
-  ✓ doctor can update credentials and memberships                        0.24s  
-  ✓ doctor can add and delete certificates and awards                    0.36s  
-  ✓ vacation mode blocks booking engine and slots                        0.35s  
-  ✓ doctor can write diet and care instructions for patient              0.38s  
-  ✓ doctor can view wallet and manage payout requests                    0.33s  
-
-   PASS  Tests\Feature\DoctorAdminStaffIntegrationTest
-  ✓ doctor can access staff management screen and sees real database st… 0.65s  
-  ✓ empty state is rendered when clinic has no assistants or secretarie… 0.48s  
-  ✓ staff member with manage staff permission can access staff screen    0.67s  
-  ✓ staff member without manage staff permission cannot access staff sc… 0.38s  
-  ✓ patient cannot access staff management screen                        0.31s  
-  ✓ doctor can create new staff member with working shifts via api       0.47s  
-  ✓ doctor can update staff member and working shifts via api            0.52s  
-  ✓ doctor can toggle staff status and delete staff via api              0.33s  
-
    PASS  Tests\Feature\EnsureMobilePatientAccessTest
-  ✓ unauthenticated request to home in production redirects to login     0.70s  
-  ✓ unauthenticated request to home in non production renders guest wit… 1.23s  
-  ✓ unauthenticated request to emr routes strictly returns 403           0.51s  
-  ✓ patient cross clinic idor strictly returns 403                       0.49s  
+  ✓ unauthenticated request to home in production redirects to login     1.73s  
+  ✓ unauthenticated request to home in non production renders guest wit… 0.50s  
+  ✓ unauthenticated request to emr routes strictly returns 403           0.56s  
+  ✓ patient cross clinic idor strictly returns 403                       0.51s  
 
-   PASS  Tests\Feature\MobileFullJourneyTest
-  ✓ step1 initial preferences screen renders and saves settings          0.21s  
-  ✓ step2 onboarding welcome clean header and navigation                 0.29s  
-  ✓ step3 auth welcome screen renders actions                            0.24s  
-  ✓ step4 login screen renders clean header                              0.26s  
-  ✓ step5 login authentication success for patient                       0.34s  
-  ✓ step6 login otp screen renders clean header                          0.38s  
-  ✓ step7 forgot password and new password screens clean headers         0.53s  
-  ✓ step8 registration and complete profile screens clean headers        0.28s  
-  ✓ step9 choose doctor screen renders clean header                      0.22s  
-  ✓ step10 active doctor screen renders clean header                     0.27s  
-  ✓ step11 scan qr screen renders and resolves clinic code               0.24s  
-  ✓ step12 booking wizard renders clean header                           0.57s  
-  ✓ step13 calendar days and slots api return available times            0.51s  
-  ✓ step15 patient submits appointment booking                           0.36s  
-  ✓ step16 payment screen renders clean header                           0.29s  
-  ✓ step17 booking success screen renders clean header                   0.43s  
-  ✓ step18 queue tracker screen renders clean header                     0.27s  
-  ✓ step19 appointment details screen renders clean header               0.28s  
-  ✓ step20 patient profile and subscreens render clean headers           0.29s  
-  ✓ step21 logout clears session and redirects                           0.23s  
-
-   PASS  Tests\Feature\MultiTenantPaymentStrategyTest
-  ✓ default payment methods returns only cash when feature disabled      0.26s  
-  ✓ returns cash and online methods when clinic has active gateway       0.23s  
-  ✓ patient can book appointment with default cash payment               0.27s  
-  ✓ booking with online payment fails if clinic lacks feature            0.30s  
-  ✓ booking with online payment succeeds and creates pending payment     0.38s  
-  ✓ paymob webhook confirms appointment and marks payment paid           0.29s  
-  ✓ staff can mark appointment as paid cash                              0.31s  
-  ✓ admin can save and update clinic paymob credentials                  0.20s  
-  ✓ requires approval setting holds cash appointment pending until staf… 0.32s  
-  ✓ requires approval with online payment workflow                       0.41s  
-  ✓ appointment setting supports payment timeout hours                   0.43s  
-  ✓ expired payment appointment is automatically cancelled and slot fre… 0.32s  
-  ✓ followup free appointment confirmed without payment                  0.30s  
-  ✓ deposit online payment workflow                                      0.25s  
-  ✓ cash appointment cancellation keeps refund pending until cash is re… 0.29s  
-  ✓ online cancellation refunds directly to card via gateway             0.29s  
-  ✓ staff can refund appointment via gateway                             0.58s  
-  ✓ rescheduling paid appointment preserves payment and handles differe… 0.24s  
-  ✓ rescheduling to different branch with branch service pricing         0.26s  
-  ✓ payment deadline reminder command                                    0.21s  
-  ✓ repeated unpaid cancellations flags patient for approval             0.24s  
-
-   PASS  Tests\Feature\NotificationsAdversarialSecurityTest
-  ✓ patient a cannot mark as read patient b notification                 0.27s  
-  ✓ patient a cannot delete patient b notification                       0.31s  
-  ✓ patient cannot mark all read for another clinic                      0.28s  
-  ✓ staff without manage notifications permission cannot access or send… 0.27s  
-  ✓ authorized staff with permission can broadcast isolated to clinic    0.27s  
-  ✓ zero data fabrication broadcast overview returns empty when no hist… 0.24s  
-  ✓ unauthenticated device token deletion rejected                       0.22s  
-  ✓ user cannot delete another users device token                        0.27s  
-  ✓ payment deadline reminder creates in app notification for patient    0.23s  
-  ✓ staff cannot mark read or delete non existent staff notification     0.26s  
-
-   PASS  Tests\Feature\PatientPaymentMethodsApiTest
-  ✓ authenticated patient can get clinic payment methods                 0.25s  
-  ✓ patient payment methods with service estimation detects free follow… 0.26s  
-  ✓ public query param resolution works                                  0.21s  
-
-   PASS  Tests\Feature\PaymentAndFinancialCycleDeepReviewTest
-  ✓ forged hmac webhook is rejected fail closed with 403                 0.23s  
-  ✓ missing webhook hmac is rejected with 400 or 403                     0.25s  
-  ✓ idempotent duplicate webhook acknowledges 200 without duplication    0.30s  
-  ✓ amount mismatch webhook is rejected and leaves appointment pending   0.28s  
-  ✓ currency mismatch webhook is rejected and leaves appointment pendin… 0.30s  
-  ✓ terminal state locking refunded payment cannot transition to paid    0.31s  
-  ✓ zero unearned refunds cancelling unpaid appointment does not refund  0.38s  
-  ✓ cash appointment cancellation instructs reception refund without ga… 0.39s  
-  ✓ multi tenant financial isolation clinic a cannot refund clinic b pa… 0.26s  
-  ✓ staff without billing permission cannot issue refund                 0.33s  
-
-   PASS  Tests\Feature\PaymentReportApiTest
-  ✓ doctor can list payments                                             0.26s  
-  ✓ secretary with permission can list payments                          0.25s  
-  ✓ nurse without permission is forbidden                                0.25s  
-  ✓ doctor can view revenue report                                       0.27s  
-  ✓ doctor can view single payment                                       0.42s  
-
-   PASS  Tests\Feature\PaymentResilienceAndEdgeCasesTest
-  ✓ duplicate webhook is idempotently ignored                            0.26s  
-  ✓ out of order failed webhook cannot overturn paid payment             0.21s  
-  ✓ amount mismatch is rejected and appointment not confirmed            0.47s  
-  ✓ currency mismatch is rejected                                        0.25s  
-  ✓ forged webhook with invalid hmac is rejected                         0.39s  
-  ✓ double click or repeated pay reuses active session                   0.26s  
-  ✓ payment status polling is read only and idempotent                   0.28s  
-  ✓ reconciliation command confirms appointment if gateway captured      0.32s  
-  ✓ fulfillment job is idempotent and safe against duplicate execution   0.33s  
-  ✓ signed webhook without local payment is rejected                     0.24s  
-  ✓ payment status cannot be read for another patient                    0.24s  
-  ✓ payment gateways fail closed without webhook secret                  0.21s  
-  ✓ mobile appointment pages do not resolve foreign or guest appointmen… 0.30s  
-  ✓ booking success page is read only and never marks payment paid       0.28s  
-  ✓ mobile appointments query cannot select another patient              0.22s  
-  ✓ guest cannot create a booking without an authenticated patient or s… 0.20s  
-  ✓ failed online refund does not mark payment as refunded               0.24s  
-  ✓ moyasar webhook cannot resurrect a refunded payment                  0.34s  
-  ✓ concurrent payment initialization is rejected while another request… 0.54s  
-
-   WARN  Tests\Feature\Section1And2EnhancementsTest
-  ✓ login screen preserves and passes return to to register link         0.41s  
-  ✓ register screen preserves and passes return to to login link         0.67s  
-  ✓ confirm payment method endpoint persists cash to appointments table  0.31s  
-  ✓ booking success screen persists payment method and renders cash lab… 0.41s  
-  ✓ diet instructions screen renders safely without crashing             0.38s  
-  - insurance screen renders safely without crashing → Route mobile.pro… 0.20s  
-  ✓ home screen renders interactive empty state when no upcoming appoin… 0.26s  
-  ✓ prescriptions screen renders booking cta in empty state              0.28s  
-  ✓ welcome controller redirects doctor staff to doctor admin dashboard  0.46s  
-  ✓ doctor staff can login without specifying clinic id and resolves cl… 0.41s  
-  ✓ workspace my clinics allows doctor staff and returns 200             0.23s  
-  ✓ workspace my clinics allows local patient without global profile an… 0.31s  
-  ✓ patient can join and cancel smart waitlist                           0.55s  
-  ✓ payment screen redirects to appointments when no appointment specif… 0.49s  
-  ✓ complete profile screen preserves return to url in skip action       0.25s  
+   PASS  Tests\Feature\Section1WebFlowAuditTest
+  ✓ s1 1 preferences and onboarding persistence and direction            0.47s  
+  ✓ s1 2 doctor staff login without clinic id and proper dashboard rout… 0.63s  
+  ✓ s1 3 patient login and workspace context                             0.56s  
+  ✓ s1 4 new patient registration flow and clinic binding                0.59s  
+  ✓ s1 5 forgot password anti enumeration anti replay and password upda… 0.48s  
+  ✓ s1 6 workspace qr resolution and clean views without mocks           0.53s  
+  ✓ s1 7 adversarial security and boundary checks                        0.57s  
+  ✓ s1 8 rate limiting and anti spam                                     0.46s  
+  ✓ s1 9 sensitive data protection and session revocation                0.48s  
+  ✓ s1 10 empty states and arabic rtl                                    0.54s  
+  ✓ s1 11 performance and role matrix                                    1.10s  
 
    PASS  Tests\Feature\Section2BookingAndPaymentAuditTest
-  ✓ s2 1 services and branches reflect db changes dynamically            0.85s  
-  ✓ s2 2 full booking flow for patient and doctor confirmation           0.64s  
-  ✓ s2 3 guards reject past slots and foreign clinic services            1.35s  
-  ✓ s2 4 slot concurrency and duplicate booking prevention               1.57s  
-  ✓ s2 5 and s2 7 no static discount and server side calculation         0.91s  
-  ✓ s2 6 and s2 8 payment confirm and financial records integrity        1.19s  
-  ✓ s2 9 home visit and waitlist excluded from patient ui                1.68s  
-  ✓ s2 10 booking confirmation and details display                       1.60s  
-  ✓ s2 11 doctor stories simplified only views and likes                 0.68s  
-  ✓ s2 12 cross clinic tenant isolation for bookings                     0.57s  
+  ✓ s2 1 services and branches reflect db changes dynamically            0.67s  
+  ✓ s2 2 full booking flow for patient and doctor confirmation           0.56s  
+  ✓ s2 3 guards reject past slots and foreign clinic services            0.67s  
+  ✓ s2 4 slot concurrency and duplicate booking prevention               0.64s  
+  ✓ s2 5 and s2 7 no static discount and server side calculation         0.85s  
+  ✓ s2 6 and s2 8 payment confirm and financial records integrity        0.42s  
+  ✓ s2 9 home visit and waitlist excluded from patient ui                0.68s  
+  ✓ s2 10 booking confirmation and details display                       0.76s  
+  ✓ s2 11 doctor stories simplified only views and likes                 0.85s  
+  ✓ s2 12 cross clinic tenant isolation for bookings                     0.50s  
+
+   PASS  Tests\Feature\Section3MedicalRecordsAuditTest
+  ✓ s3 1 two different doctors and clinics multi user setup              0.50s  
+  ✓ s3 2 patient views prescriptions grouped by treating doctor          0.54s  
+  ✓ s3 3 patient can upload and download prescription securely           0.69s  
+  ✓ s3 4 patient can upload and download lab report with required field… 0.56s  
+  ✓ s3 5 idor protection patient cannot access other patient documents   1.03s  
+  ✓ s3 6 cross tenant doctor isolation                                   0.51s  
+  ✓ s3 7 malicious and oversized files rejected with arabic validation   0.41s  
+  ✓ s3 8 empty states for new patients                                   1.04s  
+  ✓ s3 9 vitals blood pressure emergency and diet instructions from db   0.54s  
+  ✓ s3 10 strict elimination of family members and refill requests       0.48s  
+
+   PASS  Tests\Feature\Section4TelehealthAndChatAuditTest
+  ✓ s4 1 multi doctor and multi patient setup                            0.47s  
+  ✓ s4 2 patient and doctor live consultation chat flow                  0.53s  
+  ✓ s4 3 strict chat and attachment tenant isolation anti idor           0.53s  
+  ✓ s4 4 video call room creation and strict access control              0.85s  
+  ✓ s4 5 video call session lifecycle and expiration                     0.90s  
+  ✓ s4 6 medical qa submission doctor reply and clinic isolation         0.57s  
+  ✓ s4 7 chat adversarial validation empty and executable files          0.54s  
+  ✓ s4 8 chat empty state for new patient                                0.49s  
+  ✓ s4 9 pre call check and audio consultation routes                    0.51s  
+
+   PASS  Tests\Feature\Section5ClinicStoreAuditTest
+  ✓ s5 1 multi clinic catalog real prices and hidden exclusion           0.76s  
+  ✓ s5 2 cart management and quantity limits                             0.54s  
+  ✓ s5 3 anti price tampering calculates total strictly from db          0.56s  
+  ✓ s5 4 concurrency stock guard atomic deduction and out of stock       0.54s  
+  ✓ s5 5 order lifecycle tracking and pending cancellation with stock r… 1.33s  
+  ✓ s5 6 doctor pipeline and terminal states protection                  0.62s  
+  ✓ s5 7 verified reviews gate enforces delivered order                  0.52s  
+  ✓ s5 8 multi tenant cart partitioning and cross clinic prevention      0.48s  
+  ✓ s5 9 anti idor order tracking and history isolation                  0.54s  
 
    PASS  Tests\Feature\Section6DoctorAdminAuditTest
-  ✓ s6 1 dashboard kpis and dynamic database aggregations                0.85s  
-  ✓ s6 2 strict patient isolation and emr cross tenant prevention        1.73s  
-  ✓ s6 3 smart queue lifecycle transitions and atomic call next          0.89s  
-  ✓ s6 4 state machine protection completed appointment immutable        0.54s  
-  ✓ s6 5 issuing prescriptions bound to patient appointment and clinic   0.47s  
-  ✓ s6 6 lab reports review and cross clinic protection                  0.56s  
-  ✓ s6 7 financial reports and revenue exact database calculations       0.60s  
-  ✓ s6 8 cross tenant doctor and unauthorized patient deep link blockin… 0.47s  
+  ✓ s6 1 dashboard kpis and dynamic database aggregations                0.66s  
+  ✓ s6 2 strict patient isolation and emr cross tenant prevention        1.23s  
+  ✓ s6 3 smart queue lifecycle transitions and atomic call next          0.54s  
+  ✓ s6 4 state machine protection completed appointment immutable        0.58s  
+  ✓ s6 5 issuing prescriptions bound to patient appointment and clinic   0.59s  
+  ✓ s6 6 lab reports review and cross clinic protection                  0.60s  
+  ✓ s6 7 financial reports and revenue exact database calculations       0.73s  
+  ✓ s6 8 cross tenant doctor and unauthorized patient deep link blockin… 0.63s  
 
-   PASS  Tests\Feature\Section6NotificationsSmartRemindersE2ETest
-  ✓ patient can register and remove device token                         0.52s  
-  ✓ staff can register and remove device token                           0.40s  
-  ✓ patient notification center index and unread count                   0.26s  
-  ✓ patient can mark notification as read                                0.31s  
-  ✓ patient can mark all notifications as read                           0.28s  
-  ✓ patient can delete notification                                      0.21s  
-  ✓ anti idor patient cannot access or modify other patients notificati… 0.27s  
-  ✓ doctor notification hub actions                                      0.35s  
-  ✓ smart attendance reminder command dispatches and creates in app car… 0.24s  
-  ✓ smart payment deadline reminder command creates in app notification  0.32s  
-  ✓ store order flow notifies doctor and patient                         0.28s  
-  ✓ live queue turn progress notification                                0.23s  
-  ✓ broadcast overview and dispatch creates in app and push alerts       0.29s  
-  ✓ push notification template dynamic interpolation                     0.25s  
+   PASS  Tests\Feature\PaymentAndFinancialCycleDeepReviewTest
+  ✓ forged hmac webhook is rejected fail closed with 403                 0.51s  
+  ✓ missing webhook hmac is rejected with 400 or 403                     0.21s  
+  ✓ idempotent duplicate webhook acknowledges 200 without duplication    0.32s  
+  ✓ amount mismatch webhook is rejected and leaves appointment pending   0.25s  
+  ✓ currency mismatch webhook is rejected and leaves appointment pendin… 0.27s  
+  ✓ terminal state locking refunded payment cannot transition to paid    0.38s  
+  ✓ zero unearned refunds cancelling unpaid appointment does not refund  0.35s  
+  ✓ cash appointment cancellation instructs reception refund without ga… 0.26s  
+  ✓ multi tenant financial isolation clinic a cannot refund clinic b pa… 0.22s  
+  ✓ staff without billing permission cannot issue refund                 0.31s  
 
-   PASS  Tests\Feature\Section7FinanceAndDoctorWalletE2ETest
-  ✓ doctor wallet electronic balance computation                         0.37s  
-  ✓ minimum withdrawal threshold enforced                                0.25s  
-  ✓ overdraft protection rejects requests exceeding available balance    0.27s  
-  ✓ doctor can submit valid payout requests via different channels       0.39s  
-  ✓ doctor can cancel pending payout request and restore wallet balance  0.26s  
-  ✓ immutable terminal states cannot cancel approved or rejected payout  0.22s  
-  ✓ finance can approve payout request with transaction reference        0.24s  
-  ✓ finance can reject payout request and amount is restored to wallet   0.23s  
-  ✓ multi tenant financial and payout idor isolation                     0.25s  
-  ✓ reception can mark appointment paid cash                             0.31s  
-  ✓ terminal payment state locking                                       0.23s  
-  ✓ zero unearned refunds invariant                                      0.27s  
+   PASS  Tests\Feature\MultiTenantPaymentStrategyTest
+  ✓ default payment methods returns only cash when feature disabled      0.23s  
+  ✓ returns cash and online methods when clinic has active gateway       0.45s  
+  ✓ patient can book appointment with default cash payment               0.53s  
+  ✓ booking with online payment fails if clinic lacks feature            0.22s  
+  ✓ booking with online payment succeeds and creates pending payment     0.28s  
+  ✓ paymob webhook confirms appointment and marks payment paid           0.26s  
+  ✓ staff can mark appointment as paid cash                              0.24s  
+  ✓ admin can save and update clinic paymob credentials                  0.42s  
+  ✓ requires approval setting holds cash appointment pending until staf… 0.37s  
+  ✓ requires approval with online payment workflow                       0.43s  
+  ✓ appointment setting supports payment timeout hours                   0.24s  
+  ✓ expired payment appointment is automatically cancelled and slot fre… 0.35s  
+  ✓ followup free appointment confirmed without payment                  0.35s  
+  ✓ deposit online payment workflow                                      0.35s  
+  ✓ cash appointment cancellation keeps refund pending until cash is re… 0.28s  
+  ✓ online cancellation refunds directly to card via gateway             0.29s  
+  ✓ staff can refund appointment via gateway                             0.29s  
+  ✓ rescheduling paid appointment preserves payment and handles differe… 0.37s  
+  ✓ rescheduling to different branch with branch service pricing         0.31s  
+  ✓ payment deadline reminder command                                    0.29s  
+  ✓ repeated unpaid cancellations flags patient for approval             0.28s  
 
-   PASS  Tests\Feature\TechnicalAuditRemediationTest
-  ✓ 01 public registration does not grant super admin access             0.25s  
-  ✓ 02 patient invoking doctor action is rejected with 403               0.39s  
-  ✓ 03 read only staff cannot issue prescriptions or approve refills     0.24s  
-  ✓ 04 same phone as patient and doctor scopes recovery correctly        0.21s  
-  ✓ 05 switching between two clinics strictly isolates data              0.22s  
-  ✓ 06 new patient requesting follow up is rejected without prior consu… 0.24s  
-  ✓ 07 repeated request with idempotency key prevents duplicate booking  0.27s  
-  ✓ 08 concurrent booking of last slot succeeds for only one patient     0.26s  
-  ✓ 09 payment webhook succeeds during maintenance and confirms booking  0.24s  
-  ✓ 10 rescheduling failure does not issue unlinked refund               0.19s  
-  ✓ 11 prescription issued by doctor generates valid downloadable file   0.22s  
-  ✓ 12 accessing lab report outside account is forbidden                 0.21s  
-  ✓ 13 simultaneous withdrawal requests prevent exceeding balance        0.24s  
-  ✓ 14 background job executes within correct tenant clinic context      0.24s  
-  ✓ 15 provisioning new clinic has complete module migrations parity     0.23s  
-  ✓ 16 clearing cache preserves core clinic settings from database       0.29s  
-  ✓ 17 network disconnect during video call maintains secure room state  0.21s  
-
-  Tests:    1 skipped, 324 passed (1711 assertions)
-  Duration: 130.13s
+  Tests:    92 passed (635 assertions)
+  Duration: 49.48s
 

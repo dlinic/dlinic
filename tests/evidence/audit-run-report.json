@@ -1,12 +1,13 @@
 {
   "metadata": {
-    "runId": "audit_run_1795117292898",
-    "gitSha": "e9cc8a0f0a7cb02e4cae793b0a4163e7b7913b69",
+    "runId": "audit_run_1795124398105",
+    "gitSha": "85e43023c5782002d4c70bd155ac4ea956db87eb",
     "isWorkingTreeClean": true,
-    "timestamp": "2026-11-19T19:41:39.966Z",
+    "appEnv": "local",
+    "timestamp": "2026-11-19T21:40:07.388Z",
     "target": "emulator-5554",
     "packageName": "com.mosaber.frostforestkeencom.mosaber.myclinic",
-    "processPid": "10684",
+    "processPid": "12307",
     "apiLevel": "30",
     "buildId": "sdk_gphone_x86_64-userdebug 11 RSR1.240422.006 12134477 dev-keys",
     "packageVersion": "1.0.13",
@@ -127,6 +128,13 @@
       },
       "passed": true
     },
+    "unauthenticatedPrivacy": {
+      "hasPrivatePatientName": false,
+      "hasRealPatientId": false,
+      "isGuestPlaceholder": true,
+      "zeroQM": true,
+      "isPrivacyPreserved": true
+    },
     "allLoginsSucceeded": true,
     "passed": true
   },
@@ -156,6 +164,19 @@
       "patient": "P-A3",
       "appointmentId": 507,
       "clinicId": 4,
+      "initiationStatusCode": 200,
+      "initiationData": {
+        "status": "success",
+        "success": true,
+        "is_live": true,
+        "gateway": "paymob",
+        "order_id": 507,
+        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=mock_paymob_token_d2d2b53e47e059d03a63177b055bf033",
+        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=mock_paymob_token_d2d2b53e47e059d03a63177b055bf033",
+        "payment_token": "mock_paymob_token_d2d2b53e47e059d03a63177b055bf033",
+        "method": "paymob_card",
+        "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
+      },
       "webhookStatus": 200,
       "webhookResponseBody": "{\"status\":\"success\",\"transaction_id\":\"9918201\"}",
       "dbPaymentStatus": "paid",
@@ -166,6 +187,19 @@
       "patient": "P-B3",
       "appointmentId": 508,
       "clinicId": 5,
+      "initiationStatusCode": 200,
+      "initiationData": {
+        "status": "success",
+        "success": true,
+        "is_live": true,
+        "gateway": "paymob",
+        "order_id": 508,
+        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=mock_paymob_token_d85692e5b8d59b986d0d1b487197f5e5",
+        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=mock_paymob_token_d85692e5b8d59b986d0d1b487197f5e5",
+        "payment_token": "mock_paymob_token_d85692e5b8d59b986d0d1b487197f5e5",
+        "method": "paymob_card",
+        "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
+      },
       "webhookStatus": 200,
       "webhookResponseBody": "{\"status\":\"success\",\"transaction_id\":\"9918202\"}",
       "dbPaymentStatus": "paid",
@@ -365,9 +399,13 @@
     "hasPricing": true,
     "hasCategories": true,
     "hasCartBadge": true,
-    "cartCount": "11",
+    "cartCount": 0,
     "zeroQM": true,
     "cartInteractive": true,
+    "cartCountInitial": 0,
+    "cartCountAfterAdd": 1,
+    "cartCountAfterReload": 1,
+    "cartCountDeterministicIncrement": true,
     "cartPersistedAfterReload": true,
     "passed": true
   },
@@ -430,27 +468,32 @@
     "strictEnforcementPassed": true
   },
   "performanceMetrics": {
-    "initialJsHeapMB": "1.19",
-    "finalJsHeapMB": "1.81",
-    "memoryDeltaMB": "0.62",
+    "initialJsHeapMB": "2.33",
+    "finalJsHeapMB": "2.87",
+    "memoryDeltaMB": "0.54",
+    "isJsMemoryStable": true,
+    "nativeHeapDeltaMB": "2.19",
+    "dalvikHeapDeltaMB": "3.68",
+    "totalPssDeltaMB": "9.62",
+    "isNativeMemoryStable": true,
     "isMemoryStable": true,
     "initialNativeProcess": {
-      "rawSummary": "Native Heap    43462    43432        0       67    44284    56288    49672     2619 | Dalvik Heap     5005     4968        0      152     5716     7477     3739     3738 | Native Heap:    43432                          44284 | TOTAL PSS:   290446            TOTAL RSS:   381212       TOTAL SWAP PSS:      393",
-      "nativeHeapPssKb": 43462,
-      "dalvikHeapPssKb": 5005,
-      "totalPssKb": 290446
+      "rawSummary": "Native Heap    51848    51816        0       69    52656    65076    57193     4263 | Dalvik Heap     5380     3444     1888       68     6092     7581     3807     3774 | Native Heap:    51816                          52656 | TOTAL PSS:   356339            TOTAL RSS:   444104       TOTAL SWAP PSS:      279",
+      "nativeHeapPssKb": 51848,
+      "dalvikHeapPssKb": 5380,
+      "totalPssKb": 356339
     },
     "finalNativeProcess": {
-      "rawSummary": "Native Heap    50441    50412        0       66    51260    63156    56015     3817 | Dalvik Heap     5748     3848     1820       64     6500     7550     3791     3759 | Native Heap:    50412                          51260 | TOTAL PSS:   343772            TOTAL RSS:   438780       TOTAL SWAP PSS:      259",
-      "nativeHeapPssKb": 50441,
-      "dalvikHeapPssKb": 5748,
-      "totalPssKb": 343772
+      "rawSummary": "Native Heap    54092    54060        0       68    54900    67336    58371     5100 | Dalvik Heap     9144     7208     1888       68     9856     7582     3791     3791 | Native Heap:    54060                          54900 | TOTAL PSS:   366187            TOTAL RSS:   454532       TOTAL SWAP PSS:      278",
+      "nativeHeapPssKb": 54092,
+      "dalvikHeapPssKb": 9144,
+      "totalPssKb": 366187
     },
     "navigationTimings": {
-      "domInteractiveMs": 1501,
-      "domContentLoadedMs": 6,
+      "domInteractiveMs": 2160,
+      "domContentLoadedMs": 14,
       "loadEventMs": 0,
-      "durationMs": 1632
+      "durationMs": 2441
     }
   },
   "consoleErrorAudit": {
