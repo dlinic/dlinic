@@ -45,7 +45,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::get('/auth-welcome', [\App\Http\Controllers\Mobile\WelcomeController::class, 'authWelcome'])->name('auth-welcome');
 
     // Mobile Logout Handler
-    Route::post('/logout', function (\Illuminate\Http\Request $request) {
+    Route::match(['get', 'post'], '/logout', function (\Illuminate\Http\Request $request) {
         try {
             app(\App\Services\Mobile\MobileBrowserSession::class)->revoke($request);
 
