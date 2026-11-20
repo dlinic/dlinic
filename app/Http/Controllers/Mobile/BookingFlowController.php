@@ -272,16 +272,15 @@ class BookingFlowController extends Controller
         }
 
         $payment = $result['data'] ?? [];
-        $isSandboxMock = ! empty($payment['sandbox_mock'])
-            || str_contains((string) ($payment['payment_token'] ?? ''), 'mock')
-            || str_contains((string) ($payment['redirect_url'] ?? ''), 'mock');
+        $isSandboxMock = (bool) ($payment['is_sandbox_mock'] ?? false);
+        $mode = (string) ($payment['gateway_mode'] ?? ($isSandboxMock ? 'sandbox_simulation' : 'production_live'));
 
         return response()->json([
             'status' => 'success',
             'success' => true,
             'is_live' => ! $isSandboxMock && ! empty($payment['redirect_url']),
             'is_sandbox_mock' => $isSandboxMock,
-            'mode' => $isSandboxMock ? 'sandbox_simulation' : 'production_live',
+            'mode' => $mode,
             'gateway' => 'paymob',
             'order_id' => $payment['appointment_id'] ?? $appointmentId,
             'iframe_url' => $payment['redirect_url'] ?? null,

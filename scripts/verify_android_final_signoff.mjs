@@ -78,7 +78,7 @@ function getNativeProcessMemory() {
   }
 }
 
-/** Sanitize sensitive tokens, hashes and credentials from report objects */
+/** Sanitize sensitive tokens, hashes and credentials completely from report objects and logs */
 function sanitizePaymentData(obj) {
   if (!obj || typeof obj !== 'object') return obj;
   const clone = JSON.parse(JSON.stringify(obj));
@@ -86,15 +86,15 @@ function sanitizePaymentData(obj) {
   const sanitizeStr = (str) => {
     if (typeof str !== 'string') return str;
     return str
-      .replace(/(mock_paymob_token_|token=)[a-zA-Z0-9_-]{8,}/gi, '$1[REDACTED]')
+      .replace(/(mock_paymob_token_|token=)[a-zA-Z0-9_-]{4,}/gi, '$1[REDACTED]')
       .replace(/payment_token=[a-zA-Z0-9_.-]+/gi, 'payment_token=[REDACTED]');
   };
 
   const traverse = (o) => {
     for (const k in o) {
       if (typeof o[k] === 'string') {
-        if (k.toLowerCase().includes('token') && o[k].length > 8) {
-          o[k] = o[k].slice(0, 12) + '****';
+        if (k.toLowerCase().includes('token') && o[k].length > 4) {
+          o[k] = '[REDACTED]';
         } else {
           o[k] = sanitizeStr(o[k]);
         }
@@ -106,6 +106,35 @@ function sanitizePaymentData(obj) {
 
   traverse(clone);
   return clone;
+}
+
+/** Calculate standard Paymob HMAC-SHA512 from transaction payload */
+function calculatePaymobHmac(payloadObj, secret) {
+  const toPhpStr = (v) => (typeof v === 'boolean' ? (v ? '1' : '') : (v === null || v === undefined ? '' : String(v)));
+  const concatenated = [
+    toPhpStr(payloadObj.amount_cents),
+    toPhpStr(payloadObj.created_at),
+    toPhpStr(payloadObj.currency),
+    toPhpStr(payloadObj.error_occured),
+    toPhpStr(payloadObj.has_parent_transaction),
+    toPhpStr(payloadObj.id),
+    toPhpStr(payloadObj.integration_id),
+    toPhpStr(payloadObj.is_3d_secure),
+    toPhpStr(payloadObj.is_auth),
+    toPhpStr(payloadObj.is_capture),
+    toPhpStr(payloadObj.is_refunded),
+    toPhpStr(payloadObj.is_standalone_payment),
+    toPhpStr(payloadObj.is_voided),
+    toPhpStr(payloadObj.order ? payloadObj.order.id : ''),
+    toPhpStr(payloadObj.owner),
+    toPhpStr(payloadObj.pending),
+    toPhpStr(payloadObj.source_data ? payloadObj.source_data.pan : ''),
+    toPhpStr(payloadObj.source_data ? payloadObj.source_data.sub_type : ''),
+    toPhpStr(payloadObj.source_data ? payloadObj.source_data.type : ''),
+    toPhpStr(payloadObj.success)
+  ].join('');
+
+  return crypto.createHmac('sha512', secret).update(concatenated).digest('hex');
 }
 
 class CDPClient {
@@ -829,7 +858,7 @@ async function run() {
       return { error: e.message };
     }
   })()`);
-  console.log('    Clinic 4 Initiate Response:', cl4InitRes);
+  console.log('    Clinic 4 Initiate Response:', sanitizePaymentData(cl4InitRes));
 
   const dbCl4PendingPayment = queryEmulatorDb('SELECT id, paymob_order_id, status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
   console.log(`    Emulator SQLite Assertion: Created Pending Payment = "${dbCl4PendingPayment}"`);
@@ -862,32 +891,7 @@ async function run() {
     }
   };
 
-  const toPhpStr = (v) => (typeof v === 'boolean' ? (v ? '1' : '') : (v === null || v === undefined ? '' : String(v)));
-
-  const cl4Concatenated = [
-    toPhpStr(cl4WebhookObj.obj.amount_cents),
-    toPhpStr(cl4WebhookObj.obj.created_at),
-    toPhpStr(cl4WebhookObj.obj.currency),
-    toPhpStr(cl4WebhookObj.obj.error_occured),
-    toPhpStr(cl4WebhookObj.obj.has_parent_transaction),
-    toPhpStr(cl4WebhookObj.obj.id),
-    toPhpStr(cl4WebhookObj.obj.integration_id),
-    toPhpStr(cl4WebhookObj.obj.is_3d_secure),
-    toPhpStr(cl4WebhookObj.obj.is_auth),
-    toPhpStr(cl4WebhookObj.obj.is_capture),
-    toPhpStr(cl4WebhookObj.obj.is_refunded),
-    toPhpStr(cl4WebhookObj.obj.is_standalone_payment),
-    toPhpStr(cl4WebhookObj.obj.is_voided),
-    toPhpStr(cl4WebhookObj.obj.order.id),
-    toPhpStr(cl4WebhookObj.obj.owner),
-    toPhpStr(cl4WebhookObj.obj.pending),
-    toPhpStr(cl4WebhookObj.obj.source_data.pan),
-    toPhpStr(cl4WebhookObj.obj.source_data.sub_type),
-    toPhpStr(cl4WebhookObj.obj.source_data.type),
-    toPhpStr(cl4WebhookObj.obj.success)
-  ].join('');
-
-  const cl4HmacCalculated = crypto.createHmac('sha512', cl4WebhookSecret).update(cl4Concatenated).digest('hex');
+  const cl4HmacCalculated = calculatePaymobHmac(cl4WebhookObj.obj, cl4WebhookSecret);
 
   const cl4WebhookRes = await cdp.eval(`(async () => {
     try {
@@ -932,7 +936,7 @@ async function run() {
       return { error: e.message };
     }
   })()`);
-  console.log('    Clinic 5 Initiate Response:', cl5InitRes);
+  console.log('    Clinic 5 Initiate Response:', sanitizePaymentData(cl5InitRes));
 
   const dbCl5PendingPayment = queryEmulatorDb('SELECT id, paymob_order_id, status FROM payments WHERE appointment_id = 508 ORDER BY id DESC LIMIT 1;');
   console.log(`    Emulator SQLite Assertion: Created Pending Payment = "${dbCl5PendingPayment}"`);
@@ -965,30 +969,7 @@ async function run() {
     }
   };
 
-  const cl5Concatenated = [
-    toPhpStr(cl5WebhookObj.obj.amount_cents),
-    toPhpStr(cl5WebhookObj.obj.created_at),
-    toPhpStr(cl5WebhookObj.obj.currency),
-    toPhpStr(cl5WebhookObj.obj.error_occured),
-    toPhpStr(cl5WebhookObj.obj.has_parent_transaction),
-    toPhpStr(cl5WebhookObj.obj.id),
-    toPhpStr(cl5WebhookObj.obj.integration_id),
-    toPhpStr(cl5WebhookObj.obj.is_3d_secure),
-    toPhpStr(cl5WebhookObj.obj.is_auth),
-    toPhpStr(cl5WebhookObj.obj.is_capture),
-    toPhpStr(cl5WebhookObj.obj.is_refunded),
-    toPhpStr(cl5WebhookObj.obj.is_standalone_payment),
-    toPhpStr(cl5WebhookObj.obj.is_voided),
-    toPhpStr(cl5WebhookObj.obj.order.id),
-    toPhpStr(cl5WebhookObj.obj.owner),
-    toPhpStr(cl5WebhookObj.obj.pending),
-    toPhpStr(cl5WebhookObj.obj.source_data.pan),
-    toPhpStr(cl5WebhookObj.obj.source_data.sub_type),
-    toPhpStr(cl5WebhookObj.obj.source_data.type),
-    toPhpStr(cl5WebhookObj.obj.success)
-  ].join('');
-
-  const cl5HmacCalculated = crypto.createHmac('sha512', cl5WebhookSecret).update(cl5Concatenated).digest('hex');
+  const cl5HmacCalculated = calculatePaymobHmac(cl5WebhookObj.obj, cl5WebhookSecret);
 
   const cl5WebhookRes = await cdp.eval(`(async () => {
     try {
@@ -1026,6 +1007,9 @@ async function run() {
   const isTamperedHmacRejected = forgedHmacRes.statusCode === 403;
 
   console.log('  → [Payment Adversarial] Testing Duplicate Webhook Idempotency for Order ' + cl4PaymobOrderToSettle + '...');
+  const dbStatusBeforeDup = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
+  const dbApptStatusBeforeDup = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 507;');
+
   const duplicateWebhookRes = await cdp.eval(`(async () => {
     try {
       const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${cl4HmacCalculated}', {
@@ -1039,13 +1023,33 @@ async function run() {
     }
   })()`);
   console.log('    Duplicate Webhook Response:', duplicateWebhookRes);
-  const isDuplicateIdempotent = duplicateWebhookRes.statusCode === 200 && (duplicateWebhookRes.body.includes('duplicate_ignored') || duplicateWebhookRes.body.includes('success'));
+
+  const dbStatusAfterDup = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
+  const dbApptStatusAfterDup = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 507;');
+
+  const isDuplicateIdempotent = duplicateWebhookRes.statusCode === 200
+    && duplicateWebhookRes.body.includes('"status":"duplicate_ignored"')
+    && dbStatusBeforeDup === 'paid'
+    && dbStatusAfterDup === 'paid'
+    && dbApptStatusBeforeDup === 'paid'
+    && dbApptStatusAfterDup === 'paid';
 
   console.log('  → [Payment Adversarial] Testing Unlinked Unknown Order Webhook...');
-  const unknownOrderObj = { ...cl4WebhookObj, obj: { ...cl4WebhookObj.obj, order: { id: 999999 } } };
+  const unknownTransactionId = 9918999;
+  const unknownOrderId = 999999;
+  const unknownOrderObj = {
+    type: 'TRANSACTION',
+    obj: {
+      ...cl4WebhookObj.obj,
+      id: unknownTransactionId,
+      order: { id: unknownOrderId }
+    }
+  };
+  const unknownOrderHmacCalculated = calculatePaymobHmac(unknownOrderObj.obj, cl4WebhookSecret);
+
   const unknownOrderRes = await cdp.eval(`(async () => {
     try {
-      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${cl4HmacCalculated}', {
+      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${unknownOrderHmacCalculated}', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(${JSON.stringify(unknownOrderObj)})
@@ -1056,7 +1060,8 @@ async function run() {
     }
   })()`);
   console.log('    Unknown Order Webhook Response:', unknownOrderRes);
-  const isUnknownOrderRejected = unknownOrderRes.statusCode === 422 || unknownOrderRes.statusCode === 403;
+  const isUnknownOrderRejected = unknownOrderRes.statusCode === 422
+    && unknownOrderRes.body.includes('عملية الدفع غير مرتبطة بطلب محلي');
 
   report.section2_booking_and_payments = {
     cashFlow: {
@@ -1099,9 +1104,29 @@ async function run() {
       passed: cl5InitRes.statusCode === 200 && (cl5WebhookRes.statusCode === 200 || cl5WebhookRes.statusCode === 201) && dbCl5PaymentStatus === 'paid' && dbCl5Appt508Status === 'paid'
     },
     adversarialPaymentChecks: {
-      forgedHmacRejected: isTamperedHmacRejected,
-      duplicateWebhookIdempotent: isDuplicateIdempotent,
-      unknownOrderRejected: isUnknownOrderRejected,
+      forgedHmacRejected: {
+        passed: isTamperedHmacRejected,
+        statusCode: forgedHmacRes.statusCode,
+        expectedStatusCode: 403
+      },
+      duplicateWebhookIdempotent: {
+        passed: isDuplicateIdempotent,
+        statusCode: duplicateWebhookRes.statusCode,
+        responseStatus: 'duplicate_ignored',
+        responseBody: duplicateWebhookRes.body,
+        dbPaymentStatusBefore: dbStatusBeforeDup,
+        dbPaymentStatusAfter: dbStatusAfterDup,
+        dbApptStatusBefore: dbApptStatusBeforeDup,
+        dbApptStatusAfter: dbApptStatusAfterDup
+      },
+      unknownOrderRejected: {
+        passed: isUnknownOrderRejected,
+        statusCode: unknownOrderRes.statusCode,
+        expectedStatusCode: 422,
+        unlinkedTransactionId: unknownTransactionId,
+        unlinkedOrderId: unknownOrderId,
+        responseBody: unknownOrderRes.body
+      },
       passed: isTamperedHmacRejected && isDuplicateIdempotent && isUnknownOrderRejected
     },
     passed: false

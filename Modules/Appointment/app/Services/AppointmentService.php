@@ -2800,6 +2800,9 @@ class AppointmentService
                     ? $channel
                     : ($existingPayment->payment_method ?? $channel);
 
+                $isExistingSandbox = str_contains((string) ($existingPayment->payment_token ?? ''), 'mock')
+                    || str_contains((string) ($existingPayment->checkout_url ?? ''), 'mock');
+
                 return [
                     'success' => true,
                     'status_code' => 200,
@@ -2813,6 +2816,8 @@ class AppointmentService
                         'redirect_url' => $existingPayment->checkout_url,
                         'payment_token' => $existingPayment->payment_token,
                         'deadline_at' => $appointment->payment_deadline_at->toIso8601String(),
+                        'is_sandbox_mock' => $isExistingSandbox,
+                        'gateway_mode' => $isExistingSandbox ? 'sandbox_simulation' : 'production_live',
                     ],
                 ];
             }
@@ -2898,6 +2903,10 @@ class AppointmentService
                 return $this->error(502, 'تعذر حفظ جلسة الدفع الإلكترونية. حاول مرة أخرى لاحقاً.');
             }
 
+            $isSandboxMock = ! empty($paymentResponse->rawData['sandbox_mock'])
+                || (bool) ($paymentResponse->rawData['is_sandbox'] ?? false);
+            $gatewayMode = $isSandboxMock ? 'sandbox_simulation' : 'production_live';
+
             return [
                 'success' => true,
                 'status_code' => 200,
@@ -2911,6 +2920,8 @@ class AppointmentService
                     'redirect_url' => $paymentResponse->redirectUrl,
                     'payment_token' => $paymentResponse->paymentToken,
                     'deadline_at' => $deadline->toIso8601String(),
+                    'is_sandbox_mock' => $isSandboxMock,
+                    'gateway_mode' => $gatewayMode,
                 ],
             ];
         } finally {
