@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "runId": "audit_run_1795189228793",
-    "gitSha": "4d7d25417f0c5ff3d86d6af407abb46ee340dc5b",
+    "runId": "audit_run_1795192746042",
+    "gitSha": "fe20c68d01c58c2ca1782a0995fcded36e706a75",
     "isWorkingTreeClean": true,
     "appEnv": "local",
-    "timestamp": "2026-11-20T15:40:36.897Z",
+    "timestamp": "2026-11-20T16:39:12.686Z",
     "target": "emulator-5554",
     "packageName": "com.mosaber.frostforestkeencom.mosaber.myclinic",
-    "processPid": "13875",
+    "processPid": "14664",
     "apiLevel": "30",
     "buildId": "sdk_gphone_x86_64-userdebug 11 RSR1.240422.006 12134477 dev-keys",
     "packageVersion": "1.0.13",
@@ -180,7 +180,7 @@
         "order_id": 507,
         "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=[REDACTED]",
         "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=[REDACTED]",
-        "payment_token": "mock_paymob_****",
+        "payment_token": "[REDACTED]",
         "method": "paymob_card",
         "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
       },
@@ -208,7 +208,7 @@
         "order_id": 508,
         "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=[REDACTED]",
         "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=[REDACTED]",
-        "payment_token": "mock_paymob_****",
+        "payment_token": "[REDACTED]",
         "method": "paymob_card",
         "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
       },
@@ -219,9 +219,29 @@
       "passed": true
     },
     "adversarialPaymentChecks": {
-      "forgedHmacRejected": true,
-      "duplicateWebhookIdempotent": true,
-      "unknownOrderRejected": true,
+      "forgedHmacRejected": {
+        "passed": true,
+        "statusCode": 403,
+        "expectedStatusCode": 403
+      },
+      "duplicateWebhookIdempotent": {
+        "passed": true,
+        "statusCode": 200,
+        "responseStatus": "duplicate_ignored",
+        "responseBody": "{\"status\":\"duplicate_ignored\",\"transaction_id\":\"9918201\",\"message\":\"\\u062a\\u0645\\u062a \\u0645\\u0639\\u0627\\u0644\\u062c\\u0629 \\u0647\\u0630\\u0647 \\u0627\\u0644\\u0639\\u0645\\u0644\\u064a\\u0629 \\u0645\\u0633\\u0628\\u0642\\u0627\\u064b \\u0628\\u0646\\u062c\\u0627\\u062d.\"}",
+        "dbPaymentStatusBefore": "paid",
+        "dbPaymentStatusAfter": "paid",
+        "dbApptStatusBefore": "paid",
+        "dbApptStatusAfter": "paid"
+      },
+      "unknownOrderRejected": {
+        "passed": true,
+        "statusCode": 422,
+        "expectedStatusCode": 422,
+        "unlinkedTransactionId": 9918999,
+        "unlinkedOrderId": 999999,
+        "responseBody": "{\"message\":\"\\u0639\\u0645\\u0644\\u064a\\u0629 \\u0627\\u0644\\u062f\\u0641\\u0639 \\u063a\\u064a\\u0631 \\u0645\\u0631\\u062a\\u0628\\u0637\\u0629 \\u0628\\u0637\\u0644\\u0628 \\u0645\\u062d\\u0644\\u064a.\"}"
+      },
       "passed": true
     },
     "passed": true
@@ -496,32 +516,32 @@
     "strictEnforcementPassed": true
   },
   "performanceMetrics": {
-    "initialJsHeapMB": "2.04",
+    "initialJsHeapMB": "2.18",
     "finalJsHeapMB": "2.46",
-    "memoryDeltaMB": "0.42",
+    "memoryDeltaMB": "0.28",
     "isJsMemoryStable": true,
-    "nativeHeapDeltaMB": "2.19",
-    "dalvikHeapDeltaMB": "3.11",
-    "totalPssDeltaMB": "7.90",
+    "nativeHeapDeltaMB": "2.44",
+    "dalvikHeapDeltaMB": "3.38",
+    "totalPssDeltaMB": "8.58",
     "isNativeMemoryStable": true,
     "isMemoryStable": true,
     "initialNativeProcess": {
-      "rawSummary": "Native Heap    56936    56908        0       65    57744    71424    62894     5063 | Dalvik Heap     6196     4264     1888       62     6912     7537     3785     3752 | Native Heap:    56908                          57744 | TOTAL PSS:   350051            TOTAL RSS:   448900       TOTAL SWAP PSS:      257",
-      "nativeHeapPssKb": 56936,
-      "dalvikHeapPssKb": 6196,
-      "totalPssKb": 350051
+      "rawSummary": "Native Heap    52280    52252        0       65    53088    65952    57696     4674 | Dalvik Heap     5565     3676     1804       63     6324     7523     3778     3745 | Native Heap:    52252                          53088 | TOTAL PSS:   342688            TOTAL RSS:   441220       TOTAL SWAP PSS:      258",
+      "nativeHeapPssKb": 52280,
+      "dalvikHeapPssKb": 5565,
+      "totalPssKb": 342688
     },
     "finalNativeProcess": {
-      "rawSummary": "Native Heap    59177    59148        0       66    59984    73584    64820     4969 | Dalvik Heap     9382     7448     1888       64    10096     7860     3930     3930 | Native Heap:    59148                          59984 | TOTAL PSS:   358143            TOTAL RSS:   456144       TOTAL SWAP PSS:      268",
-      "nativeHeapPssKb": 59177,
-      "dalvikHeapPssKb": 9382,
-      "totalPssKb": 358143
+      "rawSummary": "Native Heap    54780    54752        0       65    55588    68244    59523     4762 | Dalvik Heap     9025     7136     1804       63     9784     7560     3780     3780 | Native Heap:    54752                          55588 | TOTAL PSS:   351469            TOTAL RSS:   450116       TOTAL SWAP PSS:      258",
+      "nativeHeapPssKb": 54780,
+      "dalvikHeapPssKb": 9025,
+      "totalPssKb": 351469
     },
     "navigationTimings": {
-      "timeToDomInteractiveMs": 1797,
-      "domContentLoadedDurationMs": 12,
-      "loadEventDurationMs": 2,
-      "totalNavigationDurationMs": 2084
+      "timeToDomInteractiveMs": 1937,
+      "domContentLoadedDurationMs": 4,
+      "loadEventDurationMs": 0,
+      "totalNavigationDurationMs": 2088
     }
   },
   "consoleErrorAudit": {
