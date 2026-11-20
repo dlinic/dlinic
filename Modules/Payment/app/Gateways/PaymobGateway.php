@@ -27,6 +27,23 @@ class PaymobGateway implements PaymentGatewayInterface
         return 'paymob';
     }
 
+    public function isSandbox(): bool
+    {
+        $apiKey = (string) ($this->credentials['api_key'] ?? config('services.paymob.api_key', ''));
+        $extraSettings = $this->credentials['extra_settings'] ?? [];
+        $mode = $extraSettings['mode'] ?? $this->credentials['mode'] ?? config('services.paymob.mode');
+
+        if (! empty($mode)) {
+            return in_array(strtolower((string) $mode), ['test', 'sandbox'], true);
+        }
+
+        if (str_contains($apiKey, 'mock') || str_contains($apiKey, 'test') || str_contains($apiKey, 'sandbox')) {
+            return true;
+        }
+
+        return ! app()->isProduction();
+    }
+
     public function setCredentials(array $credentials): self
     {
         $this->credentials = $credentials;
@@ -64,6 +81,8 @@ class PaymobGateway implements PaymentGatewayInterface
                     'order_id' => $mockOrderId,
                     'iframe_id' => $iframeId,
                     'sandbox_mock' => true,
+                    'is_sandbox' => true,
+                    'mode' => 'sandbox_simulation',
                 ]
             );
         }
@@ -142,6 +161,9 @@ class PaymobGateway implements PaymentGatewayInterface
                 ? "https://accept.paymob.com/api/acceptance/iframes/{$iframeId}?payment_token={$paymentKey}"
                 : "https://accept.paymob.com/standalone?payment_token={$paymentKey}";
 
+            $isSandbox = $this->isSandbox();
+            $mode = $isSandbox ? 'sandbox_test' : 'production_live';
+
             return PaymentResponse::success(
                 redirectUrl: $redirectUrl,
                 paymentToken: $paymentKey,
@@ -150,6 +172,9 @@ class PaymobGateway implements PaymentGatewayInterface
                 rawData: [
                     'order_id' => $paymobOrderId,
                     'payment_token' => $paymentKey,
+                    'is_sandbox' => $isSandbox,
+                    'sandbox_mock' => false,
+                    'mode' => $mode,
                 ]
             );
         } catch (\Throwable $e) {

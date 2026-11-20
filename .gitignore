@@ -30,7 +30,12 @@ storybook-static
 screenshots
 /graphify-out
 .agents
-.specify
+# .specify tracked for audit compliance
+.specify/workflows/runs/
+!.specify/spec.md
+!.specify/plan.md
+!.specify/tasks.md
+!.specify/memory/constitution.md
 /tests/evidence/*
 !/tests/evidence/README.md
 !/tests/evidence/.gitignore

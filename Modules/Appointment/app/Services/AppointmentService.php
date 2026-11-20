@@ -2800,8 +2800,12 @@ class AppointmentService
                     ? $channel
                     : ($existingPayment->payment_method ?? $channel);
 
-                $isExistingSandbox = str_contains((string) ($existingPayment->payment_token ?? ''), 'mock')
+                $isExistingMock = str_contains((string) ($existingPayment->payment_token ?? ''), 'mock')
                     || str_contains((string) ($existingPayment->checkout_url ?? ''), 'mock');
+                $isExistingSandbox = $isExistingMock
+                    || (method_exists($gateway, 'isSandbox') && $gateway->isSandbox())
+                    || ! app()->isProduction();
+                $existingMode = $isExistingMock ? 'sandbox_simulation' : ($isExistingSandbox ? 'sandbox_test' : 'production_live');
 
                 return [
                     'success' => true,
@@ -2816,8 +2820,9 @@ class AppointmentService
                         'redirect_url' => $existingPayment->checkout_url,
                         'payment_token' => $existingPayment->payment_token,
                         'deadline_at' => $appointment->payment_deadline_at->toIso8601String(),
-                        'is_sandbox_mock' => $isExistingSandbox,
-                        'gateway_mode' => $isExistingSandbox ? 'sandbox_simulation' : 'production_live',
+                        'is_sandbox_mock' => $isExistingMock,
+                        'is_sandbox' => $isExistingSandbox,
+                        'gateway_mode' => $existingMode,
                     ],
                 ];
             }
@@ -2903,9 +2908,13 @@ class AppointmentService
                 return $this->error(502, 'تعذر حفظ جلسة الدفع الإلكترونية. حاول مرة أخرى لاحقاً.');
             }
 
-            $isSandboxMock = ! empty($paymentResponse->rawData['sandbox_mock'])
-                || (bool) ($paymentResponse->rawData['is_sandbox'] ?? false);
-            $gatewayMode = $isSandboxMock ? 'sandbox_simulation' : 'production_live';
+            $isSandboxMock = ! empty($paymentResponse->rawData['sandbox_mock']);
+            $isGatewaySandbox = ! empty($paymentResponse->rawData['is_sandbox'])
+                || (method_exists($gateway, 'isSandbox') && $gateway->isSandbox());
+            $isSandbox = $isSandboxMock || $isGatewaySandbox || ! app()->isProduction();
+
+            $gatewayMode = $paymentResponse->rawData['mode']
+                ?? ($isSandboxMock ? 'sandbox_simulation' : ($isSandbox ? 'sandbox_test' : 'production_live'));
 
             return [
                 'success' => true,
@@ -2921,6 +2930,7 @@ class AppointmentService
                     'payment_token' => $paymentResponse->paymentToken,
                     'deadline_at' => $deadline->toIso8601String(),
                     'is_sandbox_mock' => $isSandboxMock,
+                    'is_sandbox' => $isSandbox,
                     'gateway_mode' => $gatewayMode,
                 ],
             ];

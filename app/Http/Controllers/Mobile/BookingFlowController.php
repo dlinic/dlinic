@@ -273,12 +273,14 @@ class BookingFlowController extends Controller
 
         $payment = $result['data'] ?? [];
         $isSandboxMock = (bool) ($payment['is_sandbox_mock'] ?? false);
-        $mode = (string) ($payment['gateway_mode'] ?? ($isSandboxMock ? 'sandbox_simulation' : 'production_live'));
+        $isSandbox = (bool) ($payment['is_sandbox'] ?? $isSandboxMock);
+        $mode = (string) ($payment['gateway_mode'] ?? ($isSandboxMock ? 'sandbox_simulation' : ($isSandbox ? 'sandbox_test' : 'production_live')));
 
         return response()->json([
             'status' => 'success',
             'success' => true,
-            'is_live' => ! $isSandboxMock && ! empty($payment['redirect_url']),
+            'is_live' => $mode === 'production_live' && ! empty($payment['redirect_url']),
+            'is_sandbox' => $isSandbox,
             'is_sandbox_mock' => $isSandboxMock,
             'mode' => $mode,
             'gateway' => 'paymob',
