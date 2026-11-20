@@ -272,18 +272,23 @@ class BookingFlowController extends Controller
         }
 
         $payment = $result['data'] ?? [];
+        $isSandboxMock = ! empty($payment['sandbox_mock'])
+            || str_contains((string) ($payment['payment_token'] ?? ''), 'mock')
+            || str_contains((string) ($payment['redirect_url'] ?? ''), 'mock');
 
         return response()->json([
             'status' => 'success',
             'success' => true,
-            'is_live' => ! empty($payment['redirect_url']),
+            'is_live' => ! $isSandboxMock && ! empty($payment['redirect_url']),
+            'is_sandbox_mock' => $isSandboxMock,
+            'mode' => $isSandboxMock ? 'sandbox_simulation' : 'production_live',
             'gateway' => 'paymob',
             'order_id' => $payment['appointment_id'] ?? $appointmentId,
             'iframe_url' => $payment['redirect_url'] ?? null,
             'redirect_url' => $payment['redirect_url'] ?? null,
             'payment_token' => $payment['payment_token'] ?? null,
             'method' => $method,
-            'message' => $result['message'] ?? 'تم إنشاء جلسة الدفع الإلكتروني بنجاح.',
+            'message' => $result['message'] ?? ($isSandboxMock ? 'تم إنشاء جلسة دفع تجريبية (Sandbox).' : 'تم إنشاء جلسة الدفع الإلكتروني بنجاح.'),
         ], $result['status_code'] ?? 200);
     }
 }

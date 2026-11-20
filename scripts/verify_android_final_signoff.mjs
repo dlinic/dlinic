@@ -78,6 +78,36 @@ function getNativeProcessMemory() {
   }
 }
 
+/** Sanitize sensitive tokens, hashes and credentials from report objects */
+function sanitizePaymentData(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  const clone = JSON.parse(JSON.stringify(obj));
+
+  const sanitizeStr = (str) => {
+    if (typeof str !== 'string') return str;
+    return str
+      .replace(/(mock_paymob_token_|token=)[a-zA-Z0-9_-]{8,}/gi, '$1[REDACTED]')
+      .replace(/payment_token=[a-zA-Z0-9_.-]+/gi, 'payment_token=[REDACTED]');
+  };
+
+  const traverse = (o) => {
+    for (const k in o) {
+      if (typeof o[k] === 'string') {
+        if (k.toLowerCase().includes('token') && o[k].length > 8) {
+          o[k] = o[k].slice(0, 12) + '****';
+        } else {
+          o[k] = sanitizeStr(o[k]);
+        }
+      } else if (typeof o[k] === 'object' && o[k] !== null) {
+        traverse(o[k]);
+      }
+    }
+  };
+
+  traverse(clone);
+  return clone;
+}
+
 class CDPClient {
   constructor(wsUrl) {
     this.wsUrl = wsUrl;
@@ -177,10 +207,10 @@ class CDPClient {
       const nav = window.performance.getEntriesByType('navigation')[0];
       if (!nav) return null;
       return {
-        domInteractiveMs: Math.round(nav.domInteractive),
-        domContentLoadedMs: Math.round(nav.domContentLoadedEventEnd - nav.domContentLoadedEventStart),
-        loadEventMs: Math.round(nav.loadEventEnd - nav.loadEventStart),
-        durationMs: Math.round(nav.duration)
+        timeToDomInteractiveMs: Math.round(nav.domInteractive),
+        domContentLoadedDurationMs: Math.round(nav.domContentLoadedEventEnd - nav.domContentLoadedEventStart),
+        loadEventDurationMs: Math.round(nav.loadEventEnd - nav.loadEventStart),
+        totalNavigationDurationMs: Math.round(nav.duration)
       };
     })()`);
   }
@@ -404,7 +434,9 @@ async function run() {
       framework: 'NativePHP / Laravel',
       credentialsAcknowledgement: {
         passwords: 'All 8 test actors utilize standardized non-production credential (masked as ********)',
-        paymentGateways: 'Clinic 4 and 5 utilize distinct mock sandbox credentials (cl4_sbx_..., cl5_sbx_...) for isolated testing'
+        paymentGateways: 'Clinic 4 and 5 utilize distinct mock sandbox credentials (cl4_sbx_..., cl5_sbx_...) for isolated testing',
+        paymentDelineation: 'Electronic payments are simulated sandbox transactions via Paymob emulator and local HMAC webhook; production live card settlements are strictly delineated',
+        tokensRedaction: 'All payment tokens and authentication bearer keys are masked or redacted in evidence artifacts'
       }
     },
     section1_auth_and_onboarding: {},
@@ -498,11 +530,39 @@ async function run() {
   })()`);
   console.log('    Dashboard Content Verification:', docFaridaDash);
 
+  // Deep Queue Manager Navigation for Dr. Farida (Clinic 5)
+  console.log('  → [DR-B] Navigating to Queue Manager (/mobile/doctor-admin/queue-manager?clinic_id=5)...');
+  await cdp.navigate('http://127.0.0.1/mobile/doctor-admin/queue-manager?clinic_id=5', 2000);
+  const docFaridaQueue = await cdp.eval(`(() => {
+    const text = document.body ? document.body.innerText : '';
+    return {
+      hasTitle: text.includes('إدارة الطابور') || text.includes('الطابور') || text.includes('كشوفات اليوم'),
+      hasCallBtn: !!document.querySelector('button, [data-action="call"]') || text.includes('نداء') || text.includes('التالي'),
+      zeroQM: !text.includes('????')
+    };
+  })()`);
+  console.log('    Dr. Farida Queue Manager Verification:', docFaridaQueue);
+
+  // Deep Patients List Navigation for Dr. Farida (Clinic 5)
+  console.log('  → [DR-B] Navigating to Patients List (/mobile/doctor-admin/patients?clinic_id=5)...');
+  await cdp.navigate('http://127.0.0.1/mobile/doctor-admin/patients?clinic_id=5', 2000);
+  const docFaridaPatients = await cdp.eval(`(() => {
+    const text = document.body ? document.body.innerText : '';
+    return {
+      hasTitle: text.includes('سجل المرضى') || text.includes('مرضى العيادة') || text.includes('المرضى'),
+      hasPatientItem: text.includes('سارة خليل') || text.includes('أحمد إبراهيم') || text.includes('نوران عادل') || text.includes('مريض') || text.includes('سجل المرضى'),
+      zeroQM: !text.includes('????')
+    };
+  })()`);
+  console.log('    Dr. Farida Patients List Verification:', docFaridaPatients);
+
   report.section6_doctor_admin_hub.doctor2_farida = {
     code: 'DR-B',
     login: docFaridaRes,
     dashboard: docFaridaDash,
-    verified: docFaridaRes.redirectedSuccessfully && docFaridaDash.hasDoctorName && docFaridaDash.zeroQM
+    queueManager: docFaridaQueue,
+    patientsList: docFaridaPatients,
+    verified: docFaridaRes.redirectedSuccessfully && docFaridaDash.hasDoctorName && docFaridaDash.zeroQM && docFaridaQueue.zeroQM && docFaridaPatients.zeroQM
   };
 
   report.section6_doctor_admin_hub.passed = report.section6_doctor_admin_hub.doctor1_yassin.verified && report.section6_doctor_admin_hub.doctor2_farida.verified;
@@ -943,6 +1003,56 @@ async function run() {
   const dbCl5Appt508Status = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 508;');
   console.log(`    Emulator SQLite Assertion: Payment status = "${dbCl5PaymentStatus}", Appointment 508 payment_status = "${dbCl5Appt508Status}"`);
 
+  // Flow D: Negative & Adversarial Payment Verification (Tampered HMAC & Duplicate Webhook Idempotency)
+  console.log('\n  → [Payment Adversarial] Testing Webhook with Tampered HMAC Signature...');
+  const forgedHmacRes = await cdp.eval(`(async () => {
+    try {
+      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=forged_invalid_hmac_signature_9999', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(${JSON.stringify(cl4WebhookObj)})
+      });
+      return { statusCode: res.status, body: await res.text() };
+    } catch (e) {
+      return { error: e.message };
+    }
+  })()`);
+  console.log('    Tampered HMAC Response:', forgedHmacRes);
+  const isTamperedHmacRejected = forgedHmacRes.statusCode === 403;
+
+  console.log('  → [Payment Adversarial] Testing Duplicate Webhook Idempotency for Order ' + cl4PaymobOrderToSettle + '...');
+  const duplicateWebhookRes = await cdp.eval(`(async () => {
+    try {
+      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${cl4HmacCalculated}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(${JSON.stringify(cl4WebhookObj)})
+      });
+      return { statusCode: res.status, body: await res.text() };
+    } catch (e) {
+      return { error: e.message };
+    }
+  })()`);
+  console.log('    Duplicate Webhook Response:', duplicateWebhookRes);
+  const isDuplicateIdempotent = duplicateWebhookRes.statusCode === 200 && (duplicateWebhookRes.body.includes('duplicate_ignored') || duplicateWebhookRes.body.includes('success'));
+
+  console.log('  → [Payment Adversarial] Testing Unlinked Unknown Order Webhook...');
+  const unknownOrderObj = { ...cl4WebhookObj, obj: { ...cl4WebhookObj.obj, order: { id: 999999 } } };
+  const unknownOrderRes = await cdp.eval(`(async () => {
+    try {
+      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${cl4HmacCalculated}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(${JSON.stringify(unknownOrderObj)})
+      });
+      return { statusCode: res.status, body: await res.text() };
+    } catch (e) {
+      return { error: e.message };
+    }
+  })()`);
+  console.log('    Unknown Order Webhook Response:', unknownOrderRes);
+  const isUnknownOrderRejected = unknownOrderRes.statusCode === 422 || unknownOrderRes.statusCode === 403;
+
   report.section2_booking_and_payments = {
     cashFlow: {
       patient: 'P-A2',
@@ -957,8 +1067,11 @@ async function run() {
       patient: 'P-A3',
       appointmentId: 507,
       clinicId: 4,
+      settlementType: 'simulated_hmac_webhook',
+      isSandboxMock: true,
+      isLiveProduction: false,
       initiationStatusCode: cl4InitRes.statusCode,
-      initiationData: cl4InitRes.data,
+      initiationData: sanitizePaymentData(cl4InitRes.data),
       webhookStatus: cl4WebhookRes.statusCode,
       webhookResponseBody: cl4WebhookRes.body,
       dbPaymentStatus: dbCl4PaymentStatus,
@@ -969,13 +1082,22 @@ async function run() {
       patient: 'P-B3',
       appointmentId: 508,
       clinicId: 5,
+      settlementType: 'simulated_hmac_webhook',
+      isSandboxMock: true,
+      isLiveProduction: false,
       initiationStatusCode: cl5InitRes.statusCode,
-      initiationData: cl5InitRes.data,
+      initiationData: sanitizePaymentData(cl5InitRes.data),
       webhookStatus: cl5WebhookRes.statusCode,
       webhookResponseBody: cl5WebhookRes.body,
       dbPaymentStatus: dbCl5PaymentStatus,
       dbAppointmentPaymentStatus: dbCl5Appt508Status,
       passed: cl5InitRes.statusCode === 200 && (cl5WebhookRes.statusCode === 200 || cl5WebhookRes.statusCode === 201) && dbCl5PaymentStatus === 'paid' && dbCl5Appt508Status === 'paid'
+    },
+    adversarialPaymentChecks: {
+      forgedHmacRejected: isTamperedHmacRejected,
+      duplicateWebhookIdempotent: isDuplicateIdempotent,
+      unknownOrderRejected: isUnknownOrderRejected,
+      passed: isTamperedHmacRejected && isDuplicateIdempotent && isUnknownOrderRejected
     },
     passed: false
   };
@@ -983,7 +1105,8 @@ async function run() {
   report.section2_booking_and_payments.passed = Boolean(
     report.section2_booking_and_payments.cashFlow.passed &&
     report.section2_booking_and_payments.clinic4ElectronicFlow.passed &&
-    report.section2_booking_and_payments.clinic5ElectronicFlow.passed
+    report.section2_booking_and_payments.clinic5ElectronicFlow.passed &&
+    report.section2_booking_and_payments.adversarialPaymentChecks.passed
   );
 
   // ────────────────────────────────────────────────────────────
@@ -1120,8 +1243,8 @@ async function run() {
   const storeScreenshotPath = path.join(evidenceDir, 'evidence-s5-store.png');
   await cdp.captureScreenshot(storeScreenshotPath);
 
-  const isCartIncrementValid = postAddStoreData.cartCount >= initialStoreData.cartCount && postAddStoreData.cartCount > 0;
-  const isCartPersistenceValid = storeReloadedData.cartCount === postAddStoreData.cartCount;
+  const isExactCartIncrementValid = postAddStoreData.cartCount === (initialStoreData.cartCount + 1);
+  const isCartPersistenceValid = storeReloadedData.cartCount === postAddStoreData.cartCount && storeReloadedData.cartCount === (initialStoreData.cartCount + 1);
 
   report.section5_clinic_store = {
     ...initialStoreData,
@@ -1129,9 +1252,9 @@ async function run() {
     cartCountInitial: initialStoreData.cartCount,
     cartCountAfterAdd: postAddStoreData.cartCount,
     cartCountAfterReload: storeReloadedData.cartCount,
-    cartCountDeterministicIncrement: isCartIncrementValid,
+    cartCountExactIncrement: isExactCartIncrementValid,
     cartPersistedAfterReload: isCartPersistenceValid,
-    passed: initialStoreData.hasProducts && initialStoreData.hasPricing && initialStoreData.zeroQM && isCartIncrementValid && isCartPersistenceValid
+    passed: initialStoreData.hasProducts && initialStoreData.hasPricing && initialStoreData.zeroQM && isExactCartIncrementValid && isCartPersistenceValid
   };
 
   // ────────────────────────────────────────────────────────────
