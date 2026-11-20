@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "runId": "audit_run_1795192746042",
-    "gitSha": "fe20c68d01c58c2ca1782a0995fcded36e706a75",
+    "runId": "audit_run_1795194126860",
+    "gitSha": "fbe1df5328b98fe2d553082b261a58487e66f59b",
     "isWorkingTreeClean": true,
     "appEnv": "local",
-    "timestamp": "2026-11-20T16:39:12.686Z",
+    "timestamp": "2026-11-20T17:02:14.600Z",
     "target": "emulator-5554",
     "packageName": "com.mosaber.frostforestkeencom.mosaber.myclinic",
-    "processPid": "14664",
+    "processPid": "15041",
     "apiLevel": "30",
     "buildId": "sdk_gphone_x86_64-userdebug 11 RSR1.240422.006 12134477 dev-keys",
     "packageVersion": "1.0.13",
@@ -174,6 +174,7 @@
         "status": "success",
         "success": true,
         "is_live": false,
+        "is_sandbox": true,
         "is_sandbox_mock": true,
         "mode": "sandbox_simulation",
         "gateway": "paymob",
@@ -202,6 +203,7 @@
         "status": "success",
         "success": true,
         "is_live": false,
+        "is_sandbox": true,
         "is_sandbox_mock": true,
         "mode": "sandbox_simulation",
         "gateway": "paymob",
@@ -516,32 +518,32 @@
     "strictEnforcementPassed": true
   },
   "performanceMetrics": {
-    "initialJsHeapMB": "2.18",
-    "finalJsHeapMB": "2.46",
-    "memoryDeltaMB": "0.28",
+    "initialJsHeapMB": "2.08",
+    "finalJsHeapMB": "2.07",
+    "memoryDeltaMB": "-0.01",
     "isJsMemoryStable": true,
-    "nativeHeapDeltaMB": "2.44",
-    "dalvikHeapDeltaMB": "3.38",
-    "totalPssDeltaMB": "8.58",
+    "nativeHeapDeltaMB": "6.98",
+    "dalvikHeapDeltaMB": "-0.27",
+    "totalPssDeltaMB": "37.31",
     "isNativeMemoryStable": true,
     "isMemoryStable": true,
     "initialNativeProcess": {
-      "rawSummary": "Native Heap    52280    52252        0       65    53088    65952    57696     4674 | Dalvik Heap     5565     3676     1804       63     6324     7523     3778     3745 | Native Heap:    52252                          53088 | TOTAL PSS:   342688            TOTAL RSS:   441220       TOTAL SWAP PSS:      258",
-      "nativeHeapPssKb": 52280,
-      "dalvikHeapPssKb": 5565,
-      "totalPssKb": 342688
+      "rawSummary": "Native Heap    44632    44604        0       66    45440    57160    51389     1826 | Dalvik Heap     5924     5888        0      146     6632     7443     3722     3721 | Native Heap:    44604                          45440 | TOTAL PSS:   304341            TOTAL RSS:   398056       TOTAL SWAP PSS:      386",
+      "nativeHeapPssKb": 44632,
+      "dalvikHeapPssKb": 5924,
+      "totalPssKb": 304341
     },
     "finalNativeProcess": {
-      "rawSummary": "Native Heap    54780    54752        0       65    55588    68244    59523     4762 | Dalvik Heap     9025     7136     1804       63     9784     7560     3780     3780 | Native Heap:    54752                          55588 | TOTAL PSS:   351469            TOTAL RSS:   450116       TOTAL SWAP PSS:      258",
-      "nativeHeapPssKb": 54780,
-      "dalvikHeapPssKb": 9025,
-      "totalPssKb": 351469
+      "rawSummary": "Native Heap    51780    51752        0       65    52588    64724    56818     4335 | Dalvik Heap     5649     3760     1804       63     6408     7580     3806     3774 | Native Heap:    51752                          52588 | TOTAL PSS:   342544            TOTAL RSS:   441004       TOTAL SWAP PSS:      258",
+      "nativeHeapPssKb": 51780,
+      "dalvikHeapPssKb": 5649,
+      "totalPssKb": 342544
     },
     "navigationTimings": {
-      "timeToDomInteractiveMs": 1937,
-      "domContentLoadedDurationMs": 4,
+      "timeToDomInteractiveMs": 2299,
+      "domContentLoadedDurationMs": 8,
       "loadEventDurationMs": 0,
-      "totalNavigationDurationMs": 2088
+      "totalNavigationDurationMs": 2472
     }
   },
   "consoleErrorAudit": {
