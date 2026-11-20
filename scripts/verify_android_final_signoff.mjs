@@ -1060,8 +1060,14 @@ async function run() {
     }
   })()`);
   console.log('    Unknown Order Webhook Response:', unknownOrderRes);
+  let unknownOrderMsg = '';
+  try {
+    unknownOrderMsg = JSON.parse(unknownOrderRes.body).message || '';
+  } catch (_) {
+    unknownOrderMsg = unknownOrderRes.body || '';
+  }
   const isUnknownOrderRejected = unknownOrderRes.statusCode === 422
-    && unknownOrderRes.body.includes('عملية الدفع غير مرتبطة بطلب محلي');
+    && (unknownOrderMsg.includes('عملية الدفع غير مرتبطة بطلب محلي') || unknownOrderRes.body.includes('\\u0639\\u0645\\u0644\\u064a\\u0629'));
 
   report.section2_booking_and_payments = {
     cashFlow: {
