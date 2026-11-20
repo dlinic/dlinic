@@ -1,114 +1,139 @@
 
    PASS  Tests\Feature\EnsureMobilePatientAccessTest
-  ✓ unauthenticated request to home in production redirects to login     1.73s  
-  ✓ unauthenticated request to home in non production renders guest wit… 0.50s  
-  ✓ unauthenticated request to emr routes strictly returns 403           0.56s  
-  ✓ patient cross clinic idor strictly returns 403                       0.51s  
+  ✓ unauthenticated request to home in production redirects to login     1.93s  
+  ✓ unauthenticated request to home in non production renders guest wit… 0.66s  
+  ✓ unauthenticated request to emr routes strictly returns 403           0.73s  
+  ✓ patient cross clinic idor strictly returns 403                       0.65s  
 
    PASS  Tests\Feature\Section1WebFlowAuditTest
-  ✓ s1 1 preferences and onboarding persistence and direction            0.47s  
-  ✓ s1 2 doctor staff login without clinic id and proper dashboard rout… 0.63s  
-  ✓ s1 3 patient login and workspace context                             0.56s  
-  ✓ s1 4 new patient registration flow and clinic binding                0.59s  
-  ✓ s1 5 forgot password anti enumeration anti replay and password upda… 0.48s  
-  ✓ s1 6 workspace qr resolution and clean views without mocks           0.53s  
-  ✓ s1 7 adversarial security and boundary checks                        0.57s  
-  ✓ s1 8 rate limiting and anti spam                                     0.46s  
-  ✓ s1 9 sensitive data protection and session revocation                0.48s  
-  ✓ s1 10 empty states and arabic rtl                                    0.54s  
-  ✓ s1 11 performance and role matrix                                    1.10s  
+  ✓ s1 1 preferences and onboarding persistence and direction            0.44s  
+  ✓ s1 2 doctor staff login without clinic id and proper dashboard rout… 0.80s  
+  ✓ s1 3 patient login and workspace context                             0.73s  
+  ✓ s1 4 new patient registration flow and clinic binding                0.54s  
+  ✓ s1 5 forgot password anti enumeration anti replay and password upda… 0.55s  
+  ✓ s1 6 workspace qr resolution and clean views without mocks           0.69s  
+  ✓ s1 7 adversarial security and boundary checks                        1.02s  
+  ✓ s1 8 rate limiting and anti spam                                     1.27s  
+  ✓ s1 9 sensitive data protection and session revocation                0.61s  
+  ✓ s1 10 empty states and arabic rtl                                    0.61s  
+  ✓ s1 11 performance and role matrix                                    0.60s  
 
    PASS  Tests\Feature\Section2BookingAndPaymentAuditTest
-  ✓ s2 1 services and branches reflect db changes dynamically            0.67s  
-  ✓ s2 2 full booking flow for patient and doctor confirmation           0.56s  
-  ✓ s2 3 guards reject past slots and foreign clinic services            0.67s  
-  ✓ s2 4 slot concurrency and duplicate booking prevention               0.64s  
-  ✓ s2 5 and s2 7 no static discount and server side calculation         0.85s  
-  ✓ s2 6 and s2 8 payment confirm and financial records integrity        0.42s  
-  ✓ s2 9 home visit and waitlist excluded from patient ui                0.68s  
-  ✓ s2 10 booking confirmation and details display                       0.76s  
-  ✓ s2 11 doctor stories simplified only views and likes                 0.85s  
-  ✓ s2 12 cross clinic tenant isolation for bookings                     0.50s  
+  ✓ s2 1 services and branches reflect db changes dynamically            0.73s  
+  ✓ s2 2 full booking flow for patient and doctor confirmation           0.71s  
+  ✓ s2 3 guards reject past slots and foreign clinic services            1.14s  
+  ✓ s2 4 slot concurrency and duplicate booking prevention               1.15s  
+  ✓ s2 5 and s2 7 no static discount and server side calculation         0.67s  
+  ✓ s2 6 and s2 8 payment confirm and financial records integrity        0.69s  
+  ✓ s2 9 home visit and waitlist excluded from patient ui                0.78s  
+  ✓ s2 10 booking confirmation and details display                       0.77s  
+  ✓ s2 11 doctor stories simplified only views and likes                 0.72s  
+  ✓ s2 12 cross clinic tenant isolation for bookings                     0.64s  
 
    PASS  Tests\Feature\Section3MedicalRecordsAuditTest
-  ✓ s3 1 two different doctors and clinics multi user setup              0.50s  
-  ✓ s3 2 patient views prescriptions grouped by treating doctor          0.54s  
-  ✓ s3 3 patient can upload and download prescription securely           0.69s  
-  ✓ s3 4 patient can upload and download lab report with required field… 0.56s  
-  ✓ s3 5 idor protection patient cannot access other patient documents   1.03s  
-  ✓ s3 6 cross tenant doctor isolation                                   0.51s  
-  ✓ s3 7 malicious and oversized files rejected with arabic validation   0.41s  
-  ✓ s3 8 empty states for new patients                                   1.04s  
-  ✓ s3 9 vitals blood pressure emergency and diet instructions from db   0.54s  
-  ✓ s3 10 strict elimination of family members and refill requests       0.48s  
+  ✓ s3 1 two different doctors and clinics multi user setup              1.09s  
+  ✓ s3 2 patient views prescriptions grouped by treating doctor          0.59s  
+  ✓ s3 3 patient can upload and download prescription securely           1.03s  
+  ✓ s3 4 patient can upload and download lab report with required field… 0.57s  
+  ✓ s3 5 idor protection patient cannot access other patient documents   0.83s  
+  ✓ s3 6 cross tenant doctor isolation                                   0.69s  
+  ✓ s3 7 malicious and oversized files rejected with arabic validation   0.46s  
+  ✓ s3 8 empty states for new patients                                   1.16s  
+  ✓ s3 9 vitals blood pressure emergency and diet instructions from db   0.94s  
+  ✓ s3 10 strict elimination of family members and refill requests       0.57s  
 
    PASS  Tests\Feature\Section4TelehealthAndChatAuditTest
-  ✓ s4 1 multi doctor and multi patient setup                            0.47s  
-  ✓ s4 2 patient and doctor live consultation chat flow                  0.53s  
-  ✓ s4 3 strict chat and attachment tenant isolation anti idor           0.53s  
-  ✓ s4 4 video call room creation and strict access control              0.85s  
-  ✓ s4 5 video call session lifecycle and expiration                     0.90s  
-  ✓ s4 6 medical qa submission doctor reply and clinic isolation         0.57s  
-  ✓ s4 7 chat adversarial validation empty and executable files          0.54s  
-  ✓ s4 8 chat empty state for new patient                                0.49s  
-  ✓ s4 9 pre call check and audio consultation routes                    0.51s  
+  ✓ s4 1 multi doctor and multi patient setup                            0.52s  
+  ✓ s4 2 patient and doctor live consultation chat flow                  0.60s  
+  ✓ s4 3 strict chat and attachment tenant isolation anti idor           0.74s  
+  ✓ s4 4 video call room creation and strict access control              0.63s  
+  ✓ s4 5 video call session lifecycle and expiration                     0.55s  
+  ✓ s4 6 medical qa submission doctor reply and clinic isolation         0.90s  
+  ✓ s4 7 chat adversarial validation empty and executable files          0.59s  
+  ✓ s4 8 chat empty state for new patient                                0.64s  
+  ✓ s4 9 pre call check and audio consultation routes                    0.67s  
 
    PASS  Tests\Feature\Section5ClinicStoreAuditTest
-  ✓ s5 1 multi clinic catalog real prices and hidden exclusion           0.76s  
-  ✓ s5 2 cart management and quantity limits                             0.54s  
-  ✓ s5 3 anti price tampering calculates total strictly from db          0.56s  
-  ✓ s5 4 concurrency stock guard atomic deduction and out of stock       0.54s  
-  ✓ s5 5 order lifecycle tracking and pending cancellation with stock r… 1.33s  
-  ✓ s5 6 doctor pipeline and terminal states protection                  0.62s  
-  ✓ s5 7 verified reviews gate enforces delivered order                  0.52s  
-  ✓ s5 8 multi tenant cart partitioning and cross clinic prevention      0.48s  
-  ✓ s5 9 anti idor order tracking and history isolation                  0.54s  
+  ✓ s5 1 multi clinic catalog real prices and hidden exclusion           0.72s  
+  ✓ s5 2 cart management and quantity limits                             0.64s  
+  ✓ s5 3 anti price tampering calculates total strictly from db          0.59s  
+  ✓ s5 4 concurrency stock guard atomic deduction and out of stock       0.66s  
+  ✓ s5 5 order lifecycle tracking and pending cancellation with stock r… 0.70s  
+  ✓ s5 6 doctor pipeline and terminal states protection                  1.30s  
+  ✓ s5 7 verified reviews gate enforces delivered order                  0.93s  
+  ✓ s5 8 multi tenant cart partitioning and cross clinic prevention      0.40s  
+  ✓ s5 9 anti idor order tracking and history isolation                  0.49s  
 
    PASS  Tests\Feature\Section6DoctorAdminAuditTest
-  ✓ s6 1 dashboard kpis and dynamic database aggregations                0.66s  
-  ✓ s6 2 strict patient isolation and emr cross tenant prevention        1.23s  
-  ✓ s6 3 smart queue lifecycle transitions and atomic call next          0.54s  
-  ✓ s6 4 state machine protection completed appointment immutable        0.58s  
-  ✓ s6 5 issuing prescriptions bound to patient appointment and clinic   0.59s  
-  ✓ s6 6 lab reports review and cross clinic protection                  0.60s  
-  ✓ s6 7 financial reports and revenue exact database calculations       0.73s  
-  ✓ s6 8 cross tenant doctor and unauthorized patient deep link blockin… 0.63s  
+  ✓ s6 1 dashboard kpis and dynamic database aggregations                0.64s  
+  ✓ s6 2 strict patient isolation and emr cross tenant prevention        0.98s  
+  ✓ s6 3 smart queue lifecycle transitions and atomic call next          0.62s  
+  ✓ s6 4 state machine protection completed appointment immutable        0.52s  
+  ✓ s6 5 issuing prescriptions bound to patient appointment and clinic   0.60s  
+  ✓ s6 6 lab reports review and cross clinic protection                  0.63s  
+  ✓ s6 7 financial reports and revenue exact database calculations       0.57s  
+  ✓ s6 8 cross tenant doctor and unauthorized patient deep link blockin… 0.87s  
 
-   PASS  Tests\Feature\PaymentAndFinancialCycleDeepReviewTest
-  ✓ forged hmac webhook is rejected fail closed with 403                 0.51s  
-  ✓ missing webhook hmac is rejected with 400 or 403                     0.21s  
-  ✓ idempotent duplicate webhook acknowledges 200 without duplication    0.32s  
-  ✓ amount mismatch webhook is rejected and leaves appointment pending   0.25s  
-  ✓ currency mismatch webhook is rejected and leaves appointment pendin… 0.27s  
-  ✓ terminal state locking refunded payment cannot transition to paid    0.38s  
-  ✓ zero unearned refunds cancelling unpaid appointment does not refund  0.35s  
-  ✓ cash appointment cancellation instructs reception refund without ga… 0.26s  
-  ✓ multi tenant financial isolation clinic a cannot refund clinic b pa… 0.22s  
-  ✓ staff without billing permission cannot issue refund                 0.31s  
+   PASS  Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest
+  ✓ authenticated patient sees empty state when zero dependents          0.33s  
+  ✓ authenticated patient can add dependent successfully                 0.33s  
+  ✓ patient a cannot delete patient b dependent idor protection          0.28s  
+  ✓ patient can delete own dependent                                     0.27s  
+  ✓ blood pressure rejects fatal or impossible vital signs               0.30s  
+  ✓ blood pressure saves valid reading and reflects in doctor emr        1.07s  
+  ✓ doctor can assign diet instruction and patient sees it               0.49s  
+  ✓ cross clinic doctor cannot view or modify patient diet instructions… 0.27s  
+  ✓ doctor emr displays allergy warning when present                     0.31s  
+  ✓ unauthorized staff without view patients permission is blocked from… 0.32s  
+
+   PASS  Tests\Feature\DoctorAdminPatientReflectionVerificationTest
+  ✓ doctor profile update accepts avatar and updates staff               0.32s  
+  ✓ broadcast creates in app notifications for infants and patients      0.29s  
+  ✓ doctor qa reply creates notification for asking patient              0.25s  
+  ✓ queue service calls patient and sends notification                   0.40s  
+  ✓ queue tracker ajax returns json                                      0.37s  
+
+   PASS  Tests\Feature\DoctorAdminScreensEnhancementsTest
+  ✓ doctor can view certificates manager screen                          0.95s  
+  ✓ doctor can update credentials and memberships                        0.25s  
+  ✓ doctor can add and delete certificates and awards                    0.49s  
+  ✓ vacation mode blocks booking engine and slots                        1.16s  
+  ✓ doctor can write diet and care instructions for patient              0.46s  
+  ✓ doctor can view wallet and manage payout requests                    0.43s  
+
+   PASS  Tests\Feature\DoctorAdminConsultationPrescriptionTest
+  ✓ doctor can view video calls screen with prescribe button             0.31s  
+  ✓ doctor can issue electronic prescription and recommendation post ca… 0.30s  
+  ✓ doctor can issue prescription with uploaded file                     0.26s  
+  ✓ authorized clinic staff with permission can issue prescription       0.27s  
+  ✓ unauthorized staff without permission cannot issue prescription      0.27s  
+  ✓ cross clinic access is forbidden                                     0.22s  
+  ✓ validation fails when title is missing                               0.27s  
+  ✓ patient can see issued consultation prescription in their archive    0.38s  
 
    PASS  Tests\Feature\MultiTenantPaymentStrategyTest
-  ✓ default payment methods returns only cash when feature disabled      0.23s  
-  ✓ returns cash and online methods when clinic has active gateway       0.45s  
-  ✓ patient can book appointment with default cash payment               0.53s  
-  ✓ booking with online payment fails if clinic lacks feature            0.22s  
-  ✓ booking with online payment succeeds and creates pending payment     0.28s  
-  ✓ paymob webhook confirms appointment and marks payment paid           0.26s  
-  ✓ staff can mark appointment as paid cash                              0.24s  
-  ✓ admin can save and update clinic paymob credentials                  0.42s  
-  ✓ requires approval setting holds cash appointment pending until staf… 0.37s  
-  ✓ requires approval with online payment workflow                       0.43s  
-  ✓ appointment setting supports payment timeout hours                   0.24s  
+  ✓ default payment methods returns only cash when feature disabled      0.28s  
+  ✓ returns cash and online methods when clinic has active gateway       0.24s  
+  ✓ patient can book appointment with default cash payment               0.26s  
+  ✓ booking with online payment fails if clinic lacks feature            0.23s  
+  ✓ booking with online payment succeeds and creates pending payment     0.36s  
+  ✓ paymob webhook confirms appointment and marks payment paid           0.27s  
+  ✓ staff can mark appointment as paid cash                              0.31s  
+  ✓ admin can save and update clinic paymob credentials                  0.26s  
+  ✓ requires approval setting holds cash appointment pending until staf… 0.31s  
+  ✓ requires approval with online payment workflow                       0.45s  
+  ✓ appointment setting supports payment timeout hours                   0.29s  
   ✓ expired payment appointment is automatically cancelled and slot fre… 0.35s  
-  ✓ followup free appointment confirmed without payment                  0.35s  
-  ✓ deposit online payment workflow                                      0.35s  
-  ✓ cash appointment cancellation keeps refund pending until cash is re… 0.28s  
-  ✓ online cancellation refunds directly to card via gateway             0.29s  
+  ✓ followup free appointment confirmed without payment                  0.34s  
+  ✓ deposit online payment workflow                                      0.54s  
+  ✓ cash appointment cancellation keeps refund pending until cash is re… 0.31s  
+  ✓ online cancellation refunds directly to card via gateway             0.28s  
   ✓ staff can refund appointment via gateway                             0.29s  
-  ✓ rescheduling paid appointment preserves payment and handles differe… 0.37s  
-  ✓ rescheduling to different branch with branch service pricing         0.31s  
-  ✓ payment deadline reminder command                                    0.29s  
-  ✓ repeated unpaid cancellations flags patient for approval             0.28s  
+  ✓ rescheduling paid appointment preserves payment and handles differe… 0.29s  
+  ✓ rescheduling to different branch with branch service pricing         0.32s  
+  ✓ payment deadline reminder command                                    0.23s  
+  ✓ repeated unpaid cancellations flags patient for approval             0.33s  
 
-  Tests:    92 passed (635 assertions)
-  Duration: 49.48s
+  Tests:    111 passed (749 assertions)
+  Duration: 63.87s
 

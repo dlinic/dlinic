@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "runId": "audit_run_1795124398105",
-    "gitSha": "85e43023c5782002d4c70bd155ac4ea956db87eb",
+    "runId": "audit_run_1795189228793",
+    "gitSha": "4d7d25417f0c5ff3d86d6af407abb46ee340dc5b",
     "isWorkingTreeClean": true,
     "appEnv": "local",
-    "timestamp": "2026-11-19T21:40:07.388Z",
+    "timestamp": "2026-11-20T15:40:36.897Z",
     "target": "emulator-5554",
     "packageName": "com.mosaber.frostforestkeencom.mosaber.myclinic",
-    "processPid": "12307",
+    "processPid": "13875",
     "apiLevel": "30",
     "buildId": "sdk_gphone_x86_64-userdebug 11 RSR1.240422.006 12134477 dev-keys",
     "packageVersion": "1.0.13",
@@ -16,7 +16,9 @@
     "framework": "NativePHP / Laravel",
     "credentialsAcknowledgement": {
       "passwords": "All 8 test actors utilize standardized non-production credential (masked as ********)",
-      "paymentGateways": "Clinic 4 and 5 utilize distinct mock sandbox credentials (cl4_sbx_..., cl5_sbx_...) for isolated testing"
+      "paymentGateways": "Clinic 4 and 5 utilize distinct mock sandbox credentials (cl4_sbx_..., cl5_sbx_...) for isolated testing",
+      "paymentDelineation": "Electronic payments are simulated sandbox transactions via Paymob emulator and local HMAC webhook; production live card settlements are strictly delineated",
+      "tokensRedaction": "All payment tokens and authentication bearer keys are masked or redacted in evidence artifacts"
     }
   },
   "section1_auth_and_onboarding": {
@@ -164,16 +166,21 @@
       "patient": "P-A3",
       "appointmentId": 507,
       "clinicId": 4,
+      "settlementType": "simulated_hmac_webhook",
+      "isSandboxMock": true,
+      "isLiveProduction": false,
       "initiationStatusCode": 200,
       "initiationData": {
         "status": "success",
         "success": true,
-        "is_live": true,
+        "is_live": false,
+        "is_sandbox_mock": true,
+        "mode": "sandbox_simulation",
         "gateway": "paymob",
         "order_id": 507,
-        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=mock_paymob_token_d2d2b53e47e059d03a63177b055bf033",
-        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=mock_paymob_token_d2d2b53e47e059d03a63177b055bf033",
-        "payment_token": "mock_paymob_token_d2d2b53e47e059d03a63177b055bf033",
+        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=[REDACTED]",
+        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=[REDACTED]",
+        "payment_token": "mock_paymob_****",
         "method": "paymob_card",
         "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
       },
@@ -187,16 +194,21 @@
       "patient": "P-B3",
       "appointmentId": 508,
       "clinicId": 5,
+      "settlementType": "simulated_hmac_webhook",
+      "isSandboxMock": true,
+      "isLiveProduction": false,
       "initiationStatusCode": 200,
       "initiationData": {
         "status": "success",
         "success": true,
-        "is_live": true,
+        "is_live": false,
+        "is_sandbox_mock": true,
+        "mode": "sandbox_simulation",
         "gateway": "paymob",
         "order_id": 508,
-        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=mock_paymob_token_d85692e5b8d59b986d0d1b487197f5e5",
-        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=mock_paymob_token_d85692e5b8d59b986d0d1b487197f5e5",
-        "payment_token": "mock_paymob_token_d85692e5b8d59b986d0d1b487197f5e5",
+        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=[REDACTED]",
+        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=[REDACTED]",
+        "payment_token": "mock_paymob_****",
         "method": "paymob_card",
         "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
       },
@@ -204,6 +216,12 @@
       "webhookResponseBody": "{\"status\":\"success\",\"transaction_id\":\"9918202\"}",
       "dbPaymentStatus": "paid",
       "dbAppointmentPaymentStatus": "paid",
+      "passed": true
+    },
+    "adversarialPaymentChecks": {
+      "forgedHmacRejected": true,
+      "duplicateWebhookIdempotent": true,
+      "unknownOrderRejected": true,
       "passed": true
     },
     "passed": true
@@ -405,7 +423,7 @@
     "cartCountInitial": 0,
     "cartCountAfterAdd": 1,
     "cartCountAfterReload": 1,
-    "cartCountDeterministicIncrement": true,
+    "cartCountExactIncrement": true,
     "cartPersistedAfterReload": true,
     "passed": true
   },
@@ -458,6 +476,16 @@
         "hasSpecialty": true,
         "zeroQM": true
       },
+      "queueManager": {
+        "hasTitle": true,
+        "hasCallBtn": true,
+        "zeroQM": true
+      },
+      "patientsList": {
+        "hasTitle": true,
+        "hasPatientItem": true,
+        "zeroQM": true
+      },
       "verified": true
     },
     "passed": true
@@ -468,32 +496,32 @@
     "strictEnforcementPassed": true
   },
   "performanceMetrics": {
-    "initialJsHeapMB": "2.33",
-    "finalJsHeapMB": "2.87",
-    "memoryDeltaMB": "0.54",
+    "initialJsHeapMB": "2.04",
+    "finalJsHeapMB": "2.46",
+    "memoryDeltaMB": "0.42",
     "isJsMemoryStable": true,
     "nativeHeapDeltaMB": "2.19",
-    "dalvikHeapDeltaMB": "3.68",
-    "totalPssDeltaMB": "9.62",
+    "dalvikHeapDeltaMB": "3.11",
+    "totalPssDeltaMB": "7.90",
     "isNativeMemoryStable": true,
     "isMemoryStable": true,
     "initialNativeProcess": {
-      "rawSummary": "Native Heap    51848    51816        0       69    52656    65076    57193     4263 | Dalvik Heap     5380     3444     1888       68     6092     7581     3807     3774 | Native Heap:    51816                          52656 | TOTAL PSS:   356339            TOTAL RSS:   444104       TOTAL SWAP PSS:      279",
-      "nativeHeapPssKb": 51848,
-      "dalvikHeapPssKb": 5380,
-      "totalPssKb": 356339
+      "rawSummary": "Native Heap    56936    56908        0       65    57744    71424    62894     5063 | Dalvik Heap     6196     4264     1888       62     6912     7537     3785     3752 | Native Heap:    56908                          57744 | TOTAL PSS:   350051            TOTAL RSS:   448900       TOTAL SWAP PSS:      257",
+      "nativeHeapPssKb": 56936,
+      "dalvikHeapPssKb": 6196,
+      "totalPssKb": 350051
     },
     "finalNativeProcess": {
-      "rawSummary": "Native Heap    54092    54060        0       68    54900    67336    58371     5100 | Dalvik Heap     9144     7208     1888       68     9856     7582     3791     3791 | Native Heap:    54060                          54900 | TOTAL PSS:   366187            TOTAL RSS:   454532       TOTAL SWAP PSS:      278",
-      "nativeHeapPssKb": 54092,
-      "dalvikHeapPssKb": 9144,
-      "totalPssKb": 366187
+      "rawSummary": "Native Heap    59177    59148        0       66    59984    73584    64820     4969 | Dalvik Heap     9382     7448     1888       64    10096     7860     3930     3930 | Native Heap:    59148                          59984 | TOTAL PSS:   358143            TOTAL RSS:   456144       TOTAL SWAP PSS:      268",
+      "nativeHeapPssKb": 59177,
+      "dalvikHeapPssKb": 9382,
+      "totalPssKb": 358143
     },
     "navigationTimings": {
-      "domInteractiveMs": 2160,
-      "domContentLoadedMs": 14,
-      "loadEventMs": 0,
-      "durationMs": 2441
+      "timeToDomInteractiveMs": 1797,
+      "domContentLoadedDurationMs": 12,
+      "loadEventDurationMs": 2,
+      "totalNavigationDurationMs": 2084
     }
   },
   "consoleErrorAudit": {
