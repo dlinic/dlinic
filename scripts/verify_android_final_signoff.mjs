@@ -740,6 +740,11 @@ async function run() {
   // ────────────────────────────────────────────────────────────
   console.log('\n=== [3/6] Section 2: Real Payment Execution & Webhook Settlement Gate ===');
 
+  // Reset test appointments and purge prior test payments to ensure clean idempotent run
+  queryEmulatorDb("UPDATE appointments SET payment_method = NULL, payment_status = 'unpaid', status = 'pending' WHERE id = 502;");
+  queryEmulatorDb("DELETE FROM payments WHERE appointment_id IN (507, 508);");
+  queryEmulatorDb("UPDATE appointments SET payment_status = 'unpaid', status = 'pending', paid_amount = 0 WHERE id IN (507, 508);");
+
   // Flow A: Real Cash On Arrival Checkout via UI for Patient P-A2 on Appointment 502
   console.log('  → [Cash Checkout] Authenticating Patient P-A2 at Clinic 4...');
   await cdp.uiLogin('patient', 4, '01099991002', 'Password123');
