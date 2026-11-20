@@ -743,7 +743,7 @@ async function run() {
   // Reset test appointments and purge prior test payments to ensure clean idempotent run
   queryEmulatorDb("UPDATE appointments SET payment_method = 'cash', payment_status = 'unpaid', status = 'confirmed' WHERE id = 502;");
   queryEmulatorDb("DELETE FROM payments WHERE appointment_id IN (507, 508);");
-  queryEmulatorDb("UPDATE appointments SET payment_method = 'paymob_card', payment_status = 'unpaid', status = 'pending', paid_amount = 0 WHERE id IN (507, 508);");
+  queryEmulatorDb("UPDATE appointments SET payment_method = 'paymob_card', payment_status = 'unpaid', status = 'pending', paid_amount = 0, payment_deadline_at = datetime('now', '+2 days') WHERE id IN (507, 508);");
 
   // Flow A: Real Cash On Arrival Checkout via UI for Patient P-A2 on Appointment 502
   console.log('  → [Cash Checkout] Authenticating Patient P-A2 at Clinic 4...');
