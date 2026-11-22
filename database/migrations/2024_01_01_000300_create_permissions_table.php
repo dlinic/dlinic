@@ -15,8 +15,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('permissions')) {
-        Schema::create('permissions', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('permissions')) {
+        Schema::connection(config('tenancy.central_connection', 'central'))->create('permissions', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('key')->unique(); // المفتاح التقني للصلاحية (يُستخدم في الكود)
             $table->string('name'); // الاسم الظاهر للصلاحية
@@ -33,6 +33,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('permissions');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('permissions');
     }
 };

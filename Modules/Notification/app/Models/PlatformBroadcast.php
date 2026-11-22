@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\User;
 use App\Models\Clinic;
+use App\Traits\BelongsToCentral;
 
 class PlatformBroadcast extends Model
 {
-    use HasFactory;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'platform_broadcasts';
 

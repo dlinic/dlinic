@@ -15,6 +15,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('permissions')) {
+            return;
+        }
+
         Schema::create('permissions', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->string('key')->unique(); // المفتاح التقني للصلاحية (يُستخدم في الكود)

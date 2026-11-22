@@ -15,8 +15,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('specialties')) {
-            Schema::create('specialties', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('specialties')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->create('specialties', function (Blueprint $table) {
                 $table->id(); // المعرف الفريد
                 $table->string('name'); // اسم التخصص
                 $table->string('slug')->unique(); // الـ Slug الفريد في الـ URL
@@ -32,6 +32,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('specialties');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('specialties');
     }
 };

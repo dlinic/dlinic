@@ -4,10 +4,11 @@ namespace Modules\Clinic\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\BelongsToCentral;
 
 class AppVersion extends Model
 {
-    use HasFactory;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'app_versions';
 
