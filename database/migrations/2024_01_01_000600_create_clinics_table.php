@@ -15,8 +15,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('clinics')) {
-            Schema::create('clinics', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('clinics')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->create('clinics', function (Blueprint $table) {
                 $table->id(); // المعرف الفريد
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete(); // معرف Master Admin الذي أنشأ العيادة
                 $table->foreignId('specialty_id')->nullable()->constrained()->nullOnDelete(); // معرف التخصص الطبي (اختياري / يدعم الطب العام)
@@ -54,6 +54,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('clinics');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('clinics');
     }
 };

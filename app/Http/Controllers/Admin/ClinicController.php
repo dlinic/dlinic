@@ -2,6 +2,282 @@
 
 namespace App\Http\Controllers\Admin;
 
-class ClinicController extends \Modules\Clinic\Http\Controllers\Admin\ClinicController
+use App\Http\Controllers\Controller;
+use Modules\Clinic\Http\Requests\ClinicRequest;
+use Modules\Clinic\Http\Requests\PreviewPackageChangeRequest;
+use Modules\Clinic\Http\Requests\ChangePackageRequest;
+use Modules\Clinic\Http\Requests\ToggleClinicFeatureRequest;
+use Modules\Clinic\Http\Requests\ChangeClinicAppTypeRequest;
+use Modules\Clinic\Http\Requests\UpdateClinicShortCodeRequest;
+use App\Models\Clinic;
+use App\Models\ClinicFeature;
+use App\Models\Feature;
+use App\Models\Package;
+use App\Models\Specialty;
+use App\Services\Admin\ClinicService;
+use Illuminate\Http\Request;
+
+class ClinicController extends Controller
 {
+    protected ClinicService $clinicService;
+
+    public function __construct(ClinicService $clinicService)
+    {
+        $this->clinicService = $clinicService;
+    }
+
+    /**
+     * Display listing of clinics with search, filters and pagination.
+     */
+    public function index(Request $request)
+    {
+        $clinics = $this->clinicService->getPaginated([
+            'search'        => $request->search,
+            'status'        => $request->status,
+            'specialty_id'  => $request->specialty_id,
+            'package_id'    => $request->package_id,
+            'app_type'      => $request->app_type,
+            'contract_date' => $request->contract_date,
+        ]);
+
+        $specialties = Specialty::active()->get();
+        $packages = Package::active()->get();
+
+        return view('admin.clinics.index', compact('clinics', 'specialties', 'packages'));
+    }
+
+    /**
+     * Show form for creating a new clinic.
+     */
+    public function create()
+    {
+        $specialties = Specialty::active()->get();
+        $packages = Package::active()->get();
+
+        return view('admin.clinics.create', compact('specialties', 'packages'));
+    }
+
+    /**
+     * Store newly created clinic and associated Doctor Owner.
+     */
+    public function store(ClinicRequest $request)
+    {
+        $kycFiles = [
+            'syndicate_card'   => $request->file('syndicate_card'),
+            'medical_license'  => $request->file('medical_license'),
+            'facility_license' => $request->file('facility_license'),
+        ];
+
+        $this->clinicService->store($request->validated(), $request->file('logo'), $kycFiles);
+
+        toastr()->success(__('clinics.success_add'));
+        return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Display detailed tabs view for a clinic.
+     */
+    public function show(Clinic $clinic)
+    {
+        $clinic->load([
+            'specialty',
+            'user',
+            'billings.package',
+            'app',
+            'branches',
+            'staff.role',
+            'patients',
+            'appointments.patient',
+            'clinicFeatures.feature',
+            'activityLogs.causer',
+        ]);
+
+        $allFeatures = Feature::active()->get();
+        $packages = Package::active()->get();
+
+        return view('admin.clinics.show', compact('clinic', 'allFeatures', 'packages'));
+    }
+
+    /**
+     * Show form for editing clinic & doctor owner details.
+     */
+    public function edit(Clinic $clinic)
+    {
+        $clinic->load(['activeSubscription.package', 'billings.package']);
+        $specialties = Specialty::active()->get();
+        $packages = Package::active()->get();
+
+        return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages'));
+    }
+
+    /**
+     * Update clinic & doctor owner details.
+     */
+    public function update(ClinicRequest $request, Clinic $clinic)
+    {
+        $kycFiles = [
+            'syndicate_card'   => $request->file('syndicate_card'),
+            'medical_license'  => $request->file('medical_license'),
+            'facility_license' => $request->file('facility_license'),
+        ];
+
+        $this->clinicService->update($clinic, $request->validated(), $request->file('logo'), $kycFiles);
+
+        toastr()->success(__('clinics.success_edit'));
+        return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Delete clinic if no operational data exists.
+     */
+    public function destroy(Clinic $clinic)
+    {
+        $deleted = $this->clinicService->delete($clinic);
+
+        if (!$deleted) {
+            toastr()->error(__('clinics.cannot_delete_has_data'));
+            return redirect()->route('admin.clinics.index');
+        }
+
+        toastr()->success(__('clinics.success_delete'));
+        return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Toggle status (active/suspended) of clinic via AJAX.
+     */
+    public function toggleStatus(Request $request, Clinic $clinic)
+    {
+        $status = $request->status === 'active' ? 'active' : 'suspended';
+        $updatedClinic = $this->clinicService->toggleStatus($clinic, $status);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('clinics.status_updated'),
+            'status'  => $updatedClinic->status,
+        ]);
+    }
+
+    /**
+     * Preview package change features list before confirming.
+     */
+    public function previewPackageChange(PreviewPackageChangeRequest $request, Clinic $clinic)
+    {
+        $package = Package::findOrFail($request->validated('package_id'));
+        $preview = $this->clinicService->previewPackageChange($clinic, $package);
+
+        return response()->json([
+            'success'                  => true,
+            'new_package'              => $preview['new_package'],
+            'to_be_activated'          => $preview['to_be_activated'],
+            'to_remain_active'         => $preview['to_remain_active'],
+            'candidates_for_disabling' => $preview['candidates_for_disabling'],
+        ]);
+    }
+
+    /**
+     * Confirm package change: activate new package features & disable confirmed candidate features.
+     */
+    public function changePackage(ChangePackageRequest $request, Clinic $clinic)
+    {
+        $data = $request->validated();
+        $package = Package::findOrFail($data['package_id']);
+        $disableFeatureIds = $data['disable_feature_ids'] ?? [];
+
+        $this->clinicService->confirmPackageChange($clinic, $package, $disableFeatureIds);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم تطبيق قالب الباقة الجديدة وتحديث ميزات العيادة بنجاح.',
+            ]);
+        }
+
+        toastr()->success('تم تطبيق قالب الباقة الجديدة وتحديث ميزات العيادة بنجاح.');
+        return redirect()->back();
+    }
+
+    /**
+     * Toggle a specific Feature Flag for a clinic from clinic details view.
+     */
+    public function toggleFeature(ToggleClinicFeatureRequest $request, Clinic $clinic, Feature $feature)
+    {
+        $clinicFeature = ClinicFeature::firstOrNew([
+            'clinic_id'  => $clinic->id,
+            'feature_id' => $feature->id,
+        ]);
+
+        $isEnabled = (bool) $request->is_enabled;
+        $clinicFeature->is_enabled = $isEnabled;
+        $clinicFeature->price = $clinicFeature->price ?? $feature->price;
+        if ($isEnabled) {
+            $clinicFeature->enabled_at = now();
+        } else {
+            $clinicFeature->disabled_at = now();
+        }
+        $clinicFeature->save();
+
+        return response()->json([
+            'success'    => true,
+            'message'    => __('clinics.feature_status_updated'),
+            'is_enabled' => $clinicFeature->is_enabled,
+        ]);
+    }
+
+    /**
+     * Change clinic app type manually with a conscious confirmation.
+     */
+    public function changeAppType(ChangeClinicAppTypeRequest $request, Clinic $clinic)
+    {
+        $oldType = $clinic->app_type;
+        $newType = $oldType === 'white_label' ? 'workspace' : 'white_label';
+
+        $this->clinicService->changeAppType($clinic, $newType);
+
+        toastr()->success("تم تغيير نوع تطبيق العيادة بنجاح إلى " . ($newType === 'workspace' ? 'Workspace' : 'White-label'));
+        return redirect()->back();
+    }
+
+    /**
+     * Regenerate the workspace QR token for a clinic (Revoke).
+     */
+    public function regenerateQrToken(Clinic $clinic, \Modules\Clinic\Services\WorkspaceService $workspaceService)
+    {
+        if ($clinic->app_type !== 'workspace') {
+            toastr()->error('لا يمكن توليد QR إلا لعيادة من نوع Workspace.');
+            return redirect()->back();
+        }
+
+        if ($clinic->status !== 'active') {
+            toastr()->error('يجب أن تكون العيادة نشطة لتوليد وعرض رمز QR.');
+            return redirect()->back();
+        }
+
+        $workspaceService->regenerateQrToken($clinic);
+
+        toastr()->success('تم إعادة توليد رمز QR وإبطال الرمز القديم بنجاح.');
+        return redirect()->back();
+    }
+
+    /**
+     * Update the workspace custom short code for a clinic.
+     */
+    public function updateShortCode(UpdateClinicShortCodeRequest $request, Clinic $clinic)
+    {
+        if ($clinic->app_type !== 'workspace') {
+            toastr()->error('لا يمكن تعيين كود قصير إلا لعيادة من نوع Workspace.');
+            return redirect()->back();
+        }
+
+        $clinic->update([
+            'workspace_short_code' => $request->validated('workspace_short_code'),
+        ]);
+
+        // Invalidate matrix caching
+        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
+        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_active_features");
+
+        toastr()->success(__('clinics.success_short_code_updated'));
+        return redirect()->back();
+    }
 }

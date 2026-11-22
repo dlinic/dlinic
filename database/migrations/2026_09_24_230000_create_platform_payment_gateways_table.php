@@ -14,8 +14,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('platform_payment_gateways')) {
-            Schema::create('platform_payment_gateways', function (Blueprint $table) {
+        $schema = Schema::connection(config('tenancy.central_connection', 'central'));
+
+        if (!$schema->hasTable('platform_payment_gateways')) {
+            $schema->create('platform_payment_gateways', function (Blueprint $table) {
                 $table->id();
                 $table->string('gateway_name', 50)->default('paymob')->unique();
                 $table->boolean('is_active')->default(true);
@@ -37,6 +39,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('platform_payment_gateways');
+        Schema::connection(config('tenancy.central_connection', 'central'))
+            ->dropIfExists('platform_payment_gateways');
     }
 };

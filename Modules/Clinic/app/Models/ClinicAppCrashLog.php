@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
 use Modules\Clinic\Models\ClinicApp;
+use App\Traits\BelongsToCentral;
 
 class ClinicAppCrashLog extends Model
 {
-    use HasFactory;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'clinic_app_crash_logs';
 

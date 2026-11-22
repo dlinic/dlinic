@@ -15,8 +15,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('users')) {
-            Schema::create('users', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('users')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->create('users', function (Blueprint $table) {
                 $table->id(); // المعرف الفريد
                 $table->uuid('uuid')->unique(); // المعرف الـ UUID الفريد
                 $table->string('name'); // الاسم
@@ -37,6 +37,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('users');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('users');
     }
 };

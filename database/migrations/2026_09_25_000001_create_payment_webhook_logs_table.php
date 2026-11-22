@@ -8,8 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('payment_webhook_logs')) {
-            Schema::create('payment_webhook_logs', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('payment_webhook_logs')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->create('payment_webhook_logs', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('clinic_id')->nullable()->index();
                 $table->string('gateway_name', 50)->default('paymob');
@@ -29,6 +29,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('payment_webhook_logs');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('payment_webhook_logs');
     }
 };
