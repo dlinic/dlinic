@@ -31,14 +31,20 @@ class SmsMonitorService
         $todayOtps = $monthOtps = $usedOtps = $totalOtps = 0;
         $successRate = 0.0;
         $suspiciousNumbers = collect();
+        $blockedPhoneNumbers = collect();
 
         if (Schema::hasTable('patient_otps')) {
-            $totalOtps = PatientOtp::count();
-            $todayOtps = PatientOtp::whereDate('created_at', today())->count();
-            $monthOtps = PatientOtp::whereMonth('created_at', now()->month)
-                ->whereYear('created_at', now()->year)
-                ->count();
-            $usedOtps = PatientOtp::where('is_used', true)->count();
+            $agg = PatientOtp::query()
+                ->selectRaw(
+                    'COUNT(*) as total_otps, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_otps, SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END) as month_otps, SUM(CASE WHEN is_used = 1 THEN 1 ELSE 0 END) as used_otps',
+                    [now()->startOfDay(), now()->startOfMonth(), now()->endOfMonth()]
+                )
+                ->first();
+
+            $totalOtps = (int) ($agg->total_otps ?? 0);
+            $todayOtps = (int) ($agg->today_otps ?? 0);
+            $monthOtps = (int) ($agg->month_otps ?? 0);
+            $usedOtps = (int) ($agg->used_otps ?? 0);
             $successRate = $totalOtps > 0 ? round(($usedOtps / $totalOtps) * 100, 1) : 0.0;
 
             $suspiciousNumbers = PatientOtp::select('phone', DB::raw('count(*) as attempts_count'), DB::raw('max(created_at) as last_attempt_at'))
@@ -48,14 +54,28 @@ class SmsMonitorService
                 ->orderByDesc('attempts_count')
                 ->limit(20)
                 ->get();
+
+            $rawPhones = $suspiciousNumbers->pluck('phone')->filter()->all();
+            if ($rawPhones !== [] && Schema::hasTable('blocked_phones')) {
+                $normalizedPhones = array_map(static fn (string $p): string => (string) preg_replace('/[^\d+]/', '', $p), $rawPhones);
+                $lookupPhones = array_values(array_unique(array_merge($rawPhones, $normalizedPhones)));
+
+                $blockedPhoneNumbers = BlockedPhone::query()
+                    ->whereIn('phone', $lookupPhones)
+                    ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                    ->pluck('phone')
+                    ->flip();
+            }
         }
 
-        return compact('todayOtps', 'monthOtps', 'usedOtps', 'totalOtps', 'successRate', 'suspiciousNumbers');
+        return compact('todayOtps', 'monthOtps', 'usedOtps', 'totalOtps', 'successRate', 'suspiciousNumbers', 'blockedPhoneNumbers');
     }
 
     public function blockedPhones()
     {
-        return BlockedPhone::latest()->paginate(15);
+        return BlockedPhone::select(['id', 'phone', 'reason', 'expires_at', 'created_at'])
+            ->latest()
+            ->paginate(15);
     }
 
     public function blockPhone(array $data, ?int $actorId): string
@@ -85,7 +105,9 @@ class SmsMonitorService
     private function revokeSessionsForPhone(string $phone): void
     {
         $tenantManager = app(TenantManager::class);
-        $clinics = Clinic::on(config('tenancy.central_connection', 'central'))->get();
+        $clinics = Clinic::on(config('tenancy.central_connection', 'central'))
+            ->select(['id', 'database_name'])
+            ->get();
 
         try {
             PatientGlobalProfile::on(config('tenancy.central_connection', 'central'))

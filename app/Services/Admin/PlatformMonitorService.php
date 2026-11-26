@@ -19,15 +19,24 @@ class PlatformMonitorService
     public function devices(): array
     {
         $types = [Patient::class, LegacyPatient::class, ClinicStaff::class, LegacyClinicStaff::class];
-        $tokens = DeviceToken::query();
+        $agg = DeviceToken::query()
+            ->selectRaw("COUNT(*) as total, SUM(CASE WHEN platform = 'ios' THEN 1 ELSE 0 END) as ios, SUM(CASE WHEN platform = 'android' THEN 1 ELSE 0 END) as android, SUM(CASE WHEN platform IS NULL THEN 1 ELSE 0 END) as unknown")
+            ->first();
+
         $stats = [
-            'total' => (clone $tokens)->count(),
-            'ios' => (clone $tokens)->where('platform', 'ios')->count(),
-            'android' => (clone $tokens)->where('platform', 'android')->count(),
-            'unknown' => (clone $tokens)->whereNull('platform')->count(),
+            'total' => (int) ($agg->total ?? 0),
+            'ios' => (int) ($agg->ios ?? 0),
+            'android' => (int) ($agg->android ?? 0),
+            'unknown' => (int) ($agg->unknown ?? 0),
         ];
-        $recentTokens = DeviceToken::whereIn('tokenable_type', $types)->latest()->paginate(20);
-        $campaigns = PlatformBroadcast::with('clinic')->latest()->paginate(10, ['*'], 'campaign_page');
+        $recentTokens = DeviceToken::whereIn('tokenable_type', $types)
+            ->select(['id', 'platform', 'tokenable_type', 'tokenable_id', 'created_at'])
+            ->latest()
+            ->paginate(20);
+        $campaigns = PlatformBroadcast::with('clinic:id,name')
+            ->select(['id', 'clinic_id', 'title', 'platform', 'tokens_count', 'status', 'created_at'])
+            ->latest()
+            ->paginate(10, ['*'], 'campaign_page');
 
         return compact('stats', 'recentTokens', 'campaigns');
     }
@@ -44,9 +53,15 @@ class PlatformMonitorService
             ->selectRaw('COUNT(*) as calls_count, COALESCE(SUM(TIMESTAMPDIFF(MINUTE, started_at, ended_at)), 0) as minutes')
             ->groupBy('clinic_id')->get()->keyBy('clinic_id');
         $clinics = Clinic::orderBy('name')->get(['id', 'name']);
-        $recentCalls = (clone $calls)->with('clinic')->latest()->paginate(20);
-        $monthlyCalls = (clone $month)->count();
-        $disconnectRate = $monthlyCalls ? round((clone $month)->where('status', 'missed')->count() * 100 / $monthlyCalls, 1) : 0;
+        $recentCalls = (clone $calls)->with('clinic:id,name')
+            ->select(['id', 'clinic_id', 'patient_name', 'status', 'started_at', 'ended_at', 'created_at'])
+            ->latest()
+            ->paginate(20);
+        $monthStats = (clone $month)
+            ->selectRaw("COUNT(*) as total_calls, SUM(CASE WHEN status = 'missed' THEN 1 ELSE 0 END) as missed_calls")
+            ->first();
+        $monthlyCalls = (int) ($monthStats->total_calls ?? 0);
+        $disconnectRate = $monthlyCalls ? round(((int) ($monthStats->missed_calls ?? 0)) * 100 / $monthlyCalls, 1) : 0;
 
         return compact('active', 'minutes', 'clinics', 'monthlyByClinic', 'recentCalls', 'disconnectRate');
     }
@@ -58,6 +73,9 @@ class PlatformMonitorService
 
     public function modes()
     {
-        return ClinicApp::with('clinic')->orderBy('id')->paginate(20);
+        return ClinicApp::with('clinic:id,name')
+            ->select(['id', 'clinic_id', 'app_name', 'app_mode'])
+            ->orderBy('id')
+            ->paginate(20);
     }
 }

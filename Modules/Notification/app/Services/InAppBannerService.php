@@ -14,7 +14,21 @@ class InAppBannerService
 {
     public function paginate(array $filters): LengthAwarePaginator
     {
-        $query = InAppBanner::with('clinic')->ordered();
+        $query = InAppBanner::with('clinic:id,name')
+            ->select([
+                'id',
+                'clinic_id',
+                'title',
+                'subtitle',
+                'badge_text',
+                'image_path',
+                'link_type',
+                'link_action',
+                'background_color',
+                'display_order',
+                'is_active',
+            ])
+            ->ordered();
         if (! empty($filters['clinic_id'])) {
             $query->where('clinic_id', $filters['clinic_id']);
         }
@@ -32,7 +46,7 @@ class InAppBannerService
 
     public function clinics()
     {
-        return Clinic::orderBy('name')->get();
+        return Clinic::orderBy('name')->get(['id', 'name']);
     }
 
     public function store(array $data, ?UploadedFile $image, bool $isActive): InAppBanner

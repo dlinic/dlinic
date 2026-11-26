@@ -29,7 +29,14 @@ class ClinicAppService
      */
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = ClinicApp::query()->with(['clinic']);
+        $query = ClinicApp::query()
+            ->select([
+                'id', 'clinic_id', 'app_name', 'icon', 'android_package_name',
+                'ios_bundle_id', 'version', 'build_number', 'primary_color',
+                'secondary_color', 'status', 'rejection_reason',
+                'google_play_url', 'app_store_url',
+            ])
+            ->with(['clinic:id,name,doctor_name']);
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];

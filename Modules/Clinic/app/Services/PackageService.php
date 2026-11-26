@@ -17,7 +17,7 @@ class PackageService
     public function getAllActive()
     {
         return Cache::remember('all_active_packages', 600, function () {
-            return Package::where('is_active', true)->orderBy('name')->get();
+            return Package::where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'price']);
         });
     }
 
@@ -31,8 +31,8 @@ class PackageService
     public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
         $query = Package::query()
-            ->withCount(['billings as clinics_count'])
-            ->with('features');
+            ->select(['id', 'name', 'slug', 'price', 'billing_cycle', 'is_active'])
+            ->withCount(['billings as clinics_count']);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];

@@ -40,8 +40,8 @@ class ClinicController extends Controller
             'contract_date' => $request->contract_date,
         ]);
 
-        $specialties = Specialty::active()->get();
-        $packages = Package::active()->get();
+        $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
+        $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
 
         return view('admin.clinics.index', compact('clinics', 'specialties', 'packages'));
     }
@@ -51,8 +51,8 @@ class ClinicController extends Controller
      */
     public function create()
     {
-        $specialties = Specialty::active()->get();
-        $packages = Package::active()->get();
+        $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
+        $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
 
         return view('admin.clinics.create', compact('specialties', 'packages'));
     }
@@ -80,20 +80,24 @@ class ClinicController extends Controller
     public function show(Clinic $clinic)
     {
         $clinic->load([
-            'specialty',
-            'user',
-            'billings.package',
-            'app',
-            'branches',
-            'staff.role',
-            'patients',
-            'appointments.patient',
-            'clinicFeatures.feature',
+            'specialty:id,name',
+            'billings:id,clinic_id,package_id,amount,billing_cycle,starts_at,ends_at,payment_status',
+            'billings.package:id,name',
+            'app:id,clinic_id,app_name,status,android_package_name,ios_bundle_id',
+            'branches:id,clinic_id,name,phone,address,status,google_maps_url',
+            'staff:id,clinic_id,role_id,name,staff_type,phone,email,specialty,is_active',
+            'staff.role:id,name',
+            'patients:id,clinic_id,name,phone,gender,created_at',
+            'appointments:id,clinic_id,patient_id,appointment_date,start_time,type,status',
+            'appointments.patient:id,name',
+            'clinicFeatures:id,clinic_id,feature_id,is_enabled,price',
+            'clinicFeatures.feature:id,name,key',
+            'activityLogs:id,clinic_id,causer_type,causer_id,action,description,created_at',
             'activityLogs.causer',
         ]);
 
-        $allFeatures = Feature::active()->get();
-        $packages = Package::active()->get();
+        $allFeatures = Feature::active()->select(['id', 'name', 'key', 'price'])->get();
+        $packages = Package::active()->select(['id', 'name', 'price'])->get();
 
         return view('admin.clinics.show', compact('clinic', 'allFeatures', 'packages'));
     }
@@ -103,9 +107,15 @@ class ClinicController extends Controller
      */
     public function edit(Clinic $clinic)
     {
-        $clinic->load(['activeSubscription.package', 'billings.package']);
-        $specialties = Specialty::active()->get();
-        $packages = Package::active()->get();
+        $clinic->load([
+            'activeSubscription' => fn ($q) => $q->select([
+                'clinic_billing.id',
+                'clinic_billing.clinic_id',
+                'clinic_billing.package_id',
+            ])->with('package:id,name'),
+        ]);
+        $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
+        $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
 
         return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages'));
     }

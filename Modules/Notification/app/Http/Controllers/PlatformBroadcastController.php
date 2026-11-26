@@ -71,7 +71,7 @@ class PlatformBroadcastController extends Controller
      */
     public function show(PlatformBroadcast $platformBroadcast): View
     {
-        $platformBroadcast->load(['admin', 'clinic']);
+        $platformBroadcast->load(['admin:id,name,email', 'clinic:id,name']);
 
         return view('admin.broadcasts.show', compact('platformBroadcast'));
     }

@@ -528,18 +528,44 @@
                     </table>
                 </div>
 
-                <!-- Tab: Payment Gateway (Paymob & Moyasar & Per-Doctor) -->
+                <!-- Tab: Paymob account per doctor -->
                 <div class="tab-pane fade" id="payment-gateway" role="tabpanel">
                     @php
-                        $hasOnlinePaymentFeature = $clinic->hasFeature('online-payments');
-                        $paymobGateway = \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->whereNull('clinic_staff_id')->where('gateway_name', 'paymob')->first();
-                        $moyasarGateway = \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->whereNull('clinic_staff_id')->where('gateway_name', 'moyasar')->first();
+                        $hasOnlinePaymentFeature = $clinic->relationLoaded('clinicFeatures')
+                            ? $clinic->clinicFeatures->contains(fn ($cf) => $cf->is_enabled && ($cf->feature?->key === 'online-payments'))
+                            : $clinic->hasFeature('online-payments');
                         $doctorsList = $clinic->staff->where('staff_type', 'doctor');
                         $selectedDoctorId = request('doctor_id');
-                        $activeDoctorGateway = null;
-                        if ($selectedDoctorId) {
-                            $activeDoctorGateway = \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->first();
+                        if (!$selectedDoctorId || !$doctorsList->contains('id', (int) $selectedDoctorId)) {
+                            $selectedDoctorId = $doctorsList->first()?->id;
                         }
+                        $paymobGateway = $selectedDoctorId
+                            ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
+                            : null;
+                        $paymobExtra = $paymobGateway?->extra_settings ?? [];
+                        $paymobCallbackUrls = collect([
+                            'card' => ['label' => 'Card', 'setting' => 'sandbox_integration_id_card'],
+                            'wallet' => ['label' => 'Wallet', 'setting' => 'sandbox_integration_id_wallet'],
+                            'cash' => ['label' => 'Cash', 'setting' => 'sandbox_integration_id_cash'],
+                        ])->map(function (array $channel) use ($paymobExtra, $clinic) {
+                            $integrationId = $paymobExtra[$channel['setting']] ?? null;
+                            if ((! is_string($integrationId) && ! is_int($integrationId)) || ! ctype_digit((string) $integrationId)) {
+                                return null;
+                            }
+
+                            return [
+                                'label' => $channel['label'],
+                                'integration_id' => (string) $integrationId,
+                                'processed_url' => route('payments.paymob.clinic-webhook-by-integration', [
+                                    'clinic_id' => $clinic->id,
+                                    'integration_id' => $integrationId,
+                                ]),
+                                'response_url' => route('payments.paymob.clinic-response-by-integration', [
+                                    'clinic_id' => $clinic->id,
+                                    'integration_id' => $integrationId,
+                                ]),
+                            ];
+                        })->filter()->values();
                     @endphp
 
                     <div class="row">
@@ -570,20 +596,16 @@
                                 <!-- Navigation Pills for Gateways -->
                                 <ul class="nav nav-pills mb-3 bg-light p-2 rounded border" id="gatewayPills" role="tablist">
                                     <li class="nav-item">
-                                        <a class="nav-link active font-weight-bold" id="pill-moyasar-tab" data-toggle="pill" href="#pill-moyasar" role="tab">
-                                            <i class="fa fa-shield"></i> بوابة ميسر (Moyasar - مدى / Apple Pay / STC Pay)
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link font-weight-bold" id="pill-paymob-tab" data-toggle="pill" href="#pill-paymob" role="tab">
+                                        <a class="nav-link active font-weight-bold" id="pill-paymob-tab" data-toggle="pill" href="#pill-paymob" role="tab">
                                             <i class="fa fa-credit-card"></i> بوابة Paymob (بطاقات ومحافظ إلكترونية)
                                         </a>
                                     </li>
                                 </ul>
 
                                 <div class="tab-content" id="gatewayPillsContent">
-                                    <!-- 1. MOYASAR TAB -->
-                                    <div class="tab-pane fade show active" id="pill-moyasar" role="tabpanel">
+                                    {{-- Legacy Moyasar UI is intentionally not rendered; this product uses Paymob only. --}}
+                                    {{-- <!-- 1. MOYASAR TAB -->
+                                    <div class="tab-pane fade d-none" id="pill-moyasar" role="tabpanel">
                                         <div class="tile shadow-sm border p-4">
                                             <form method="POST" action="{{ route('admin.clinics.payment-gateway.update', $clinic) }}">
                                                 @csrf
@@ -700,12 +722,32 @@
                                         </div>
                                     </div>
 
+                                    --}}
                                     <!-- 2. PAYMOB TAB -->
-                                    <div class="tab-pane fade" id="pill-paymob" role="tabpanel">
+                                    <div class="tab-pane fade show active" id="pill-paymob" role="tabpanel">
                                         <div class="tile shadow-sm border p-4">
                                             <form method="POST" action="{{ route('admin.clinics.payment-gateway.update', $clinic) }}">
                                                 @csrf
                                                 <input type="hidden" name="gateway_name" value="paymob">
+                                                <input type="hidden" name="clinic_staff_id" value="{{ $selectedDoctorId }}">
+
+                                                <div class="form-group">
+                                                    <label class="font-weight-bold" for="paymob_doctor_selector">حساب الطبيب</label>
+                                                    <select id="paymob_doctor_selector" class="form-control" onchange="if(this.value){window.location.href='{{ route('admin.clinics.show', $clinic) }}?doctor_id='+this.value+'#payment-gateway'}">
+                                                        @foreach($doctorsList as $doc)
+                                                            <option value="{{ $doc->id }}" @selected((int) $selectedDoctorId === (int) $doc->id)>{{ $doc->name }} ({{ $doc->specialty ?: 'طبيب' }})</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <small class="form-text text-muted">بيانات Paymob مستقلة لهذا الطبيب ولا تُشارك مع طبيب آخر أو إعداد العيادة.</small>
+                                                </div>
+
+                                                <div class="form-group">
+                                                    <label class="font-weight-bold" for="paymob_mode">بيئة Paymob</label>
+                                                    <select name="mode" id="paymob_mode" class="form-control" required>
+                                                        <option value="">اختر البيئة صراحةً</option>
+                                                        <option value="sandbox_test" @selected(($paymobExtra['mode'] ?? '') === 'sandbox_test')>Sandbox لدى Paymob</option>
+                                                    </select>
+                                                </div>
 
                                                 <div class="form-group row align-items-center border-bottom pb-3">
                                                     <label class="col-sm-4 col-form-label font-weight-bold">{{ __('clinics.gateway_status_for_patients') }}</label>
@@ -716,43 +758,48 @@
                                                                 <span class="flip-indecator" data-toggle-on="{{ __('clinics.enabled_label') }}" data-toggle-off="{{ __('clinics.disabled_label') }}"></span>
                                                             </label>
                                                         </div>
-                                                        <small class="form-text text-muted">{{ __('clinics.gateway_status_note') }}</small>
+                                                        <small class="form-text text-muted">يبدأ الحساب متوقفاً؛ اختبر بيانات Sandbox أولاً، ثم فعّله. أي تعديل على بيانات الربط يلغي اعتماد الاختبار.</small>
                                                     </div>
                                                 </div>
 
-                                                <div class="form-group">
-                                                    <label class="font-weight-bold">Paymob API Key: <span class="text-danger">*</span></label>
-                                                    <input type="password" name="api_key" id="paymob_api_key" class="form-control" placeholder="{{ __('clinics.api_key_placeholder') }}" value="{{ $paymobGateway ? $paymobGateway->api_key : '' }}">
-                                                    <small class="form-text text-muted">{{ __('clinics.api_key_encrypted_note') }}</small>
+                                                <div class="alert alert-info py-2">
+                                                    إصدار Android الجاري اعتماده يقبل حسابات Paymob Sandbox المنفصلة لكل طبيب فقط. تُحفظ المفاتيح على الخادم مشفّرة ولا تُرسل إلى التطبيق.
                                                 </div>
 
-                                                <div class="row">
-                                                    <div class="col-md-6 form-group">
-                                                        <label class="font-weight-bold">{{ __('clinics.integration_id_card_label') }}</label>
-                                                        <input type="text" name="integration_id_card" class="form-control" placeholder="{{ __('clinics.integration_id_card_placeholder') }}" value="{{ $paymobGateway ? $paymobGateway->integration_id_card : '' }}">
-                                                        <small class="form-text text-muted">{{ __('clinics.integration_id_card_desc') }}</small>
+                                                <details class="border rounded p-3 mb-3">
+                                                    <summary class="font-weight-bold">بيانات Sandbox المنفصلة لهذا الطبيب</summary>
+                                                    <div class="row mt-3">
+                                                         <div class="col-md-6 form-group">
+                                                             <label>Sandbox API Key</label>
+                                                             <input type="password" name="sandbox_api_key" class="form-control" autocomplete="new-password" placeholder="مفتاح محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                         </div>
+                                                         <div class="col-md-6 form-group">
+                                                             <label>Sandbox Secret Key</label>
+                                                             <input type="password" name="sandbox_secret_key" class="form-control" autocomplete="new-password" placeholder="egy_sk_test_...">
+                                                         </div>
+                                                         <div class="col-md-6 form-group">
+                                                             <label>Sandbox Public Key</label>
+                                                             <input type="password" name="sandbox_public_key" class="form-control" autocomplete="new-password" placeholder="egy_pk_test_...">
+                                                         </div>
+                                                         <div class="col-md-6 form-group">
+                                                             <label>Sandbox HMAC Secret</label>
+                                                             <input type="password" name="sandbox_hmac_secret" class="form-control" autocomplete="new-password" placeholder="سر محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                         </div>
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Sandbox Card Integration ID</label>
+                                                            <input type="text" name="sandbox_integration_id_card" class="form-control" value="{{ $paymobExtra['sandbox_integration_id_card'] ?? '' }}">
+                                                        </div>
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Sandbox Wallet Integration ID</label>
+                                                            <input type="text" name="sandbox_integration_id_wallet" class="form-control" value="{{ $paymobExtra['sandbox_integration_id_wallet'] ?? '' }}">
+                                                        </div>
+                                                        <div class="col-md-6 form-group">
+                                                             <label>Sandbox Cash Integration ID</label>
+                                                            <input type="text" name="sandbox_integration_id_cash" class="form-control" value="{{ $paymobExtra['sandbox_integration_id_cash'] ?? '' }}">
+                                                            <small class="form-text text-muted">قناة Paymob النقدية تحتاج اختبار تكاملها بشكل مستقل.</small>
+                                                        </div>
                                                     </div>
-
-                                                    <div class="col-md-6 form-group">
-                                                        <label class="font-weight-bold">{{ __('clinics.integration_id_wallet_label') }}</label>
-                                                        <input type="text" name="integration_id_wallet" class="form-control" placeholder="{{ __('clinics.integration_id_wallet_placeholder') }}" value="{{ $paymobGateway ? $paymobGateway->integration_id_wallet : '' }}">
-                                                        <small class="form-text text-muted">{{ __('clinics.integration_id_wallet_desc') }}</small>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row">
-                                                    <div class="col-md-6 form-group">
-                                                        <label class="font-weight-bold">Paymob iFrame ID:</label>
-                                                        <input type="text" name="iframe_id" class="form-control" placeholder="{{ __('clinics.iframe_id_placeholder') }}" value="{{ $paymobGateway ? $paymobGateway->iframe_id : '' }}">
-                                                        <small class="form-text text-muted">{{ __('clinics.iframe_id_desc') }}</small>
-                                                    </div>
-
-                                                    <div class="col-md-6 form-group">
-                                                        <label class="font-weight-bold">Paymob HMAC Secret: <span class="text-danger">*</span></label>
-                                                        <input type="password" name="hmac_secret" class="form-control" placeholder="{{ __('clinics.hmac_secret_placeholder') }}" value="{{ $paymobGateway ? $paymobGateway->hmac_secret : '' }}">
-                                                        <small class="form-text text-muted">{{ __('clinics.hmac_secret_desc') }}</small>
-                                                    </div>
-                                                </div>
+                                                </details>
 
                                                 <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                                                     <button type="button" id="btn-test-paymob-connection" class="btn btn-outline-info">
@@ -770,34 +817,42 @@
 
                             <div class="col-md-4">
                                 <div class="tile bg-light border shadow-sm p-4">
-                                    <h6 class="font-weight-bold text-dark mb-3"><i class="fa fa-info-circle text-primary"></i> روابط الـ Webhook للإشعارات الفورية</h6>
-                                    
-                                    <label class="small font-weight-bold text-muted">رابط Webhook بوابة ميسر (Moyasar):</label>
-                                    <div class="input-group mb-3">
-                                        <input type="text" id="clinic-moyasar-webhook-url" class="form-control form-control-sm text-left font-mono" readonly value="{{ url('/api/v1/payments/moyasar/webhook/' . $clinic->id) }}" dir="ltr">
-                                        <div class="input-group-append">
-                                            <button class="btn btn-sm btn-secondary" type="button" onclick="navigator.clipboard.writeText($('#clinic-moyasar-webhook-url').val()); if (typeof toastr !== 'undefined') toastr.success('تم نسخ رابط Moyasar Webhook بنجاح');">
-                                                <i class="fa fa-copy"></i>
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <h6 class="font-weight-bold text-dark mb-3"><i class="fa fa-info-circle text-primary"></i> روابط Paymob لكل تكامل</h6>
 
-                                    <label class="small font-weight-bold text-muted">رابط Webhook بوابة Paymob:</label>
-                                    <div class="input-group mb-3">
-                                        <input type="text" id="clinic-webhook-url" class="form-control form-control-sm text-left font-mono" readonly value="{{ url('/api/v1/payments/paymob/webhook/' . $clinic->id) }}" dir="ltr">
-                                        <div class="input-group-append">
-                                            <button class="btn btn-sm btn-secondary" type="button" onclick="navigator.clipboard.writeText($('#clinic-webhook-url').val()); if (typeof toastr !== 'undefined') toastr.success('{{ __('clinics.webhook_copied') }}');">
-                                                <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
-                                            </button>
+                                    @forelse($paymobCallbackUrls as $callback)
+                                        <div class="border rounded p-2 mb-3">
+                                            <strong>{{ $callback['label'] }} — Integration {{ $callback['integration_id'] }}</strong>
+                                            <label class="small font-weight-bold text-muted mt-2">Integration Processed Callback URL (POST)</label>
+                                            <div class="input-group mb-2">
+                                                <input type="text" class="form-control form-control-sm text-left font-mono" readonly value="{{ $callback['processed_url'] }}" dir="ltr">
+                                                <div class="input-group-append">
+                                                    <button class="btn btn-sm btn-secondary" type="button" onclick="navigator.clipboard.writeText(this.closest('.input-group').querySelector('input').value); if (typeof toastr !== 'undefined') toastr.success('{{ __('clinics.webhook_copied') }}');">
+                                                        <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <label class="small font-weight-bold text-muted">Integration Response Callback URL (GET)</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control form-control-sm text-left font-mono" readonly value="{{ $callback['response_url'] }}" dir="ltr">
+                                                <div class="input-group-append">
+                                                    <button class="btn btn-sm btn-secondary" type="button" onclick="navigator.clipboard.writeText(this.closest('.input-group').querySelector('input').value); if (typeof toastr !== 'undefined') toastr.success('{{ __('clinics.webhook_copied') }}');">
+                                                        <i class="fa fa-copy"></i> {{ __('clinics.copy_btn') }}
+                                                    </button>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
+                                    @empty
+                                        <div class="alert alert-warning py-2 small">أدخل واحفظ أرقام تكامل Sandbox للطبيب أولاً لعرض روابط Callback الخاصة بكل تكامل.</div>
+                                    @endforelse
 
                                     <div class="alert alert-info py-2 small mb-0">
                                         <i class="fa fa-lightbulb-o"></i> <strong>{{ __('clinics.important_notes') }}</strong>
                                         <ul class="mb-0 pr-3 mt-1">
                                             <li>{{ __('clinics.note_cash_always_available') }}</li>
-                                            <li>يمكن لكل طبيب تحديد حسابه الخاص في Moyasar وتفعيل طرق الدفع (مدى، Apple Pay، STC Pay).</li>
-                                            <li>{{ __('clinics.note_funds_direct_to_doctor') }}</li>
+                                            <li>إنشاء جلسة الدفع لا يحتاج روابط callback في الطلب. لاختبار التسوية النهائية، انسخ رابط POST إلى Integration Processed Callback URL ورابط GET إلى Integration Response Callback URL في التكامل المطابق بعد إتاحة الخادم على HTTPS عام.</li>
+                                            <li>يجب أن يكون النطاق متاحاً عبر HTTPS من Paymob؛ عناوين localhost لا تستقبل callbacks.</li>
+                                            <li>كل موعد يستخدم حساب Paymob الخاص بالطبيب المحدد.</li>
+                                            <li>لا تُشارك بيانات الاعتماد بين الأطباء أو مع إعداد العيادة.</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -1064,41 +1119,9 @@
             });
         });
 
-        // Test Paymob Connection
-        $('#btn-test-moyasar-connection').on('click', function() {
-            var btn = $(this);
-            var apiKey = $('#moyasar_api_key').val();
-            var doctorId = $('#moyasar_doctor_id').val();
-            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> فحص الاتصال...');
-
-            $.ajax({
-                url: "{{ route('admin.clinics.payment-gateway.test', $clinic) }}",
-                type: "POST",
-                data: {
-                    _token: "{{ csrf_token() }}",
-                    gateway_name: 'moyasar',
-                    clinic_staff_id: doctorId,
-                    api_key: apiKey
-                },
-                success: function(res) {
-                    btn.prop('disabled', false).html('<i class="fa fa-bolt"></i> فحص الاتصال بسيرفرات Moyasar');
-                    if (res.success) {
-                        if (typeof toastr !== "undefined") toastr.success(res.message);
-                    } else {
-                        if (typeof toastr !== "undefined") toastr.warning(res.message);
-                    }
-                },
-                error: function(xhr) {
-                    btn.prop('disabled', false).html('<i class="fa fa-bolt"></i> فحص الاتصال بسيرفرات Moyasar');
-                    var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : "فشل الاتصال بسيرفرات Moyasar";
-                    if (typeof toastr !== "undefined") toastr.error(msg);
-                }
-            });
-        });
-
         $('#btn-test-paymob-connection').on('click', function() {
             var btn = $(this);
-            var apiKey = $('#paymob_api_key').val();
+            var doctorId = $('input[name="clinic_staff_id"]').val();
             btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> {{ __('clinics.testing_connection') }}');
 
             $.ajax({
@@ -1106,7 +1129,8 @@
                 type: "POST",
                 data: {
                     _token: "{{ csrf_token() }}",
-                    api_key: apiKey
+                    gateway_name: 'paymob',
+                    clinic_staff_id: doctorId
                 },
                 success: function(res) {
                     btn.prop('disabled', false).html('<i class="fa fa-bolt"></i> {{ __('clinics.test_connection') }}');

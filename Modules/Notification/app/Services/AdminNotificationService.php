@@ -41,7 +41,7 @@ class AdminNotificationService
             $query->where('id', '!=', $excludeId);
         }
 
-        $admins = $query->get();
+        $admins = $query->select(['id', 'name', 'email'])->get();
 
         if ($admins->isEmpty()) {
             return;
@@ -190,7 +190,7 @@ class AdminNotificationService
      */
     public function getRecent(User $user, int $limit = 5): Collection
     {
-        return $user->notifications()->take($limit)->get();
+        return $user->notifications()->select(['id', 'data', 'read_at', 'created_at'])->take($limit)->get();
     }
 
     /**
@@ -198,7 +198,7 @@ class AdminNotificationService
      */
     public function getPaginated(User $user, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = $user->notifications();
+        $query = $user->notifications()->select(['id', 'data', 'read_at', 'created_at']);
 
         // Filter by read status
         if (!empty($filters['status'])) {

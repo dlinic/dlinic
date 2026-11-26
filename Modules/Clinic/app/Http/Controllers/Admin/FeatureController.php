@@ -56,7 +56,10 @@ class FeatureController extends Controller
      */
     public function show(Feature $feature)
     {
-        $feature->load(['packages', 'clinics']);
+        $feature->load([
+            'packages:id,name,price',
+            'clinics:id,name,doctor_name',
+        ]);
         return view('admin.features.show', compact('feature'));
     }
 

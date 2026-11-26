@@ -55,7 +55,10 @@ class PermissionController extends Controller
      */
     public function show(Permission $permission)
     {
-        $permission->load(['roles.clinic', 'roles.staff']);
+        $permission->load([
+            'roles:id,clinic_id,name,created_at',
+            'roles.clinic:id,name',
+        ]);
         return view('admin.permissions.show', compact('permission'));
     }
 

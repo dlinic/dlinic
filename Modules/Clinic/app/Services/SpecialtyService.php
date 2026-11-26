@@ -18,7 +18,7 @@ class SpecialtyService
     public function getAllActive()
     {
         return Cache::remember('all_active_specialties', 600, function () {
-            return Specialty::where('is_active', true)->orderBy('name')->get();
+            return Specialty::where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug']);
         });
     }
 
@@ -31,7 +31,8 @@ class SpecialtyService
      */
     public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
-        $query = Specialty::query();
+        $query = Specialty::query()
+            ->select(['id', 'name', 'slug', 'description', 'is_active']);
 
         // Search by name
         if (!empty($filters['search'])) {

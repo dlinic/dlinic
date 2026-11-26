@@ -12,7 +12,19 @@ class PushTemplateService
     public function paginate(array $filters): LengthAwarePaginator
     {
         PushNotificationTemplate::seedDefaultTemplates();
-        $query = PushNotificationTemplate::query()->latest();
+        $query = PushNotificationTemplate::query()
+            ->select([
+                'id',
+                'name',
+                'trigger_key',
+                'target_audience',
+                'title_template',
+                'body_template',
+                'variables_hint',
+                'is_active',
+                'created_at',
+            ])
+            ->latest();
 
         if (! empty($filters['audience'])) {
             $query->where('target_audience', $filters['audience']);

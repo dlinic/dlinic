@@ -25,9 +25,13 @@ class NotificationController extends Controller
 
         $notifications = $this->notificationService->getPaginated($user, $filters, 15);
 
+        $baseStats = $user->notifications()
+            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) as unread')
+            ->first();
+
         $stats = [
-            'total'         => $user->notifications()->count(),
-            'unread'        => $user->unreadNotifications()->count(),
+            'total'         => (int) ($baseStats->total ?? 0),
+            'unread'        => (int) ($baseStats->unread ?? 0),
             'clinics'       => $user->notifications()->where('data->type', 'clinic_created')->count(),
             'apps'          => $user->notifications()->where('data->type', 'clinic_app_build')->count(),
             'subscriptions' => $user->notifications()->where('data->type', 'subscription_alert')->count(),

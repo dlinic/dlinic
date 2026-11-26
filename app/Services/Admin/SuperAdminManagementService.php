@@ -11,7 +11,8 @@ class SuperAdminManagementService
 {
     public function admins(array $filters)
     {
-        $query = User::where('is_super_admin', true);
+        $query = User::select(['id', 'uuid', 'name', 'email', 'phone', 'is_suspended'])
+            ->where('is_super_admin', true);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];

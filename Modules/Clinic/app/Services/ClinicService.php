@@ -40,7 +40,22 @@ class ClinicService
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = Clinic::query()
-            ->with(['specialty', 'user', 'activeSubscription.package', 'app', 'staff']);
+            ->select([
+                'id', 'slug', 'name', 'doctor_name', 'doctor_phone',
+                'logo', 'primary_color', 'app_type', 'status',
+                'starts_at', 'ends_at', 'specialty_id', 'user_id',
+                'created_at', 'updated_at',
+            ])
+            ->with([
+                'specialty:id,name',
+                'user:id,name',
+                'activeSubscription' => fn ($q) => $q->select([
+                    'clinic_billing.id',
+                    'clinic_billing.clinic_id',
+                    'clinic_billing.package_id',
+                ])->with('package:id,name'),
+                'app:id,clinic_id,status',
+            ]);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
@@ -524,33 +539,40 @@ class ClinicService
      */
     public function checkExpiringContracts(): array
     {
-        $thresholdDate = now()->addDays(7);
+        $thresholdDate = now()->addDays(7)->toDateString();
         $expiringClinics = [];
 
-        $clinics = Clinic::where('status', 'active')->get();
+        $clinics = Clinic::select(['id', 'slug', 'name', 'doctor_name', 'ends_at'])
+            ->where('status', 'active')
+            ->whereNotNull('ends_at')
+            ->whereDate('ends_at', '<=', $thresholdDate)
+            ->get();
+
+        if ($clinics->isEmpty()) {
+            return [];
+        }
+
+        $loggedClinicIds = ActivityLog::whereIn('clinic_id', $clinics->pluck('id'))
+            ->where('action', 'daily_contract_expiry_reminder')
+            ->whereDate('created_at', now()->toDateString())
+            ->pluck('clinic_id')
+            ->flip();
+
         foreach ($clinics as $clinic) {
-            if ($clinic->ends_at && $clinic->ends_at->lte($thresholdDate)) {
-                $expiringClinics[] = [
-                    'clinic'         => $clinic,
-                    'days_remaining' => now()->diffInDays($clinic->ends_at, false),
-                ];
+            $expiringClinics[] = [
+                'clinic'         => $clinic,
+                'days_remaining' => now()->diffInDays($clinic->ends_at, false),
+            ];
 
-                // Log daily reminder if not already logged today
-                $alreadyLoggedToday = ActivityLog::where('clinic_id', $clinic->id)
-                    ->where('action', 'daily_contract_expiry_reminder')
-                    ->whereDate('created_at', now()->toDateString())
-                    ->exists();
-
-                if (!$alreadyLoggedToday) {
-                    $this->activityLogService->log(
-                        $clinic->id,
-                        'daily_contract_expiry_reminder',
-                        "تنبيه يومي: اقتراب انتهاء العقد الكلي للعيادة '{$clinic->name}' بتاريخ {$clinic->ends_at->format('Y-m-d')}. يرجى تجديد العقد من لوحة التحكم.",
-                        $clinic,
-                        'System',
-                        0
-                    );
-                }
+            if (! $loggedClinicIds->has($clinic->id)) {
+                $this->activityLogService->log(
+                    $clinic->id,
+                    'daily_contract_expiry_reminder',
+                    "تنبيه يومي: اقتراب انتهاء العقد الكلي للعيادة '{$clinic->name}' بتاريخ {$clinic->ends_at->format('Y-m-d')}. يرجى تجديد العقد من لوحة التحكم.",
+                    $clinic,
+                    'System',
+                    0
+                );
             }
         }
 

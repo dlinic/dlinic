@@ -29,7 +29,7 @@ class ClinicAppController extends Controller
         $filters = $request->only(['search', 'clinic_id', 'status']);
         $apps = $this->clinicAppService->getPaginated($filters, 10);
 
-        $clinics = Clinic::orderBy('name')->get();
+        $clinics = Clinic::select(['id', 'name', 'doctor_name'])->orderBy('name')->get();
 
         return view('admin.clinic_apps.index', compact('apps', 'clinics', 'filters'));
     }
@@ -150,8 +150,11 @@ class ClinicAppController extends Controller
     {
         $app = $clinic_app;
         $app->load([
-            'clinic',
-            'crashLogs' => fn ($q) => $q->latest()->limit(20),
+            'clinic:id,name,slug,doctor_name,app_type,primary_color,secondary_color,logo,description,status',
+            'crashLogs' => fn ($q) => $q->select([
+                'id', 'clinic_app_id', 'app_version', 'build_id', 'platform',
+                'error_message', 'stack_trace', 'created_at',
+            ])->latest()->limit(20),
         ]);
 
         // استخدام نفس مصدر الحقيقة الموجود في 1.5 (ClinicFeatureService) بدل إعادة
@@ -182,11 +185,20 @@ class ClinicAppController extends Controller
      */
     public function telemetryOverview(Request $request)
     {
-        $crashes = \Modules\Clinic\Models\ClinicAppCrashLog::with(['clinicApp', 'clinic'])
+        $crashes = \Modules\Clinic\Models\ClinicAppCrashLog::select([
+            'id', 'clinic_app_id', 'clinic_id', 'app_version', 'build_id',
+            'platform', 'error_message', 'status', 'device_info', 'stack_trace', 'created_at',
+        ])
+            ->with(['clinicApp:id,app_name', 'clinic:id,name'])
             ->latest()
             ->paginate(15);
 
-        $appsWithTelemetry = ClinicApp::with('clinic')
+        $appsWithTelemetry = ClinicApp::select([
+            'id', 'clinic_id', 'app_name', 'version',
+            'last_reported_version', 'last_reported_build_id',
+            'last_telemetry_ping_at', 'crash_reports_count',
+        ])
+            ->with('clinic:id,name')
             ->whereNotNull('last_telemetry_ping_at')
             ->orWhere('crash_reports_count', '>', 0)
             ->latest('last_telemetry_ping_at')

@@ -1,39 +1,62 @@
-# Feature Specification: Android Audit Production Readiness & Reviewer Remediation (Round 7)
+# Feature Specification: Super Admin Dashboard Query Optimization, Column Projection & Strict Eager Loading
 
-- **Feature Code:** `035-android-production-readiness-round7`
-- **Scope:** Dynamic Gateway Environment Binding (Test/Sandbox vs Production Live), Exact 20-Field HMAC Documentation, and Git Tracking for SDD Artifacts.
-- **Status:** Approved / Implementing
-
----
-
-## 1. Problem Statement & Reviewer Feedback Analysis (Round 6 Review)
-In Round 6 review, the reviewer confirmed that all 4 previous issues (genuine unlinked order with valid HMAC, duplicate webhook idempotency with database state immutability, complete token redaction, and simulated settlement labeling) passed 100%.
-
-One core engineering note and two documentation notes were raised:
-1. **Core Gateway Mode Classification Binding to Gateway Environment:**
-   - In `AppointmentService.php`, any response missing `sandbox_mock` or `is_sandbox` previously fell back to `production_live`.
-   - In `PaymobGateway.php`, the non-mock path (when actual Paymob HTTP calls are made) did not pass `is_sandbox`, `sandbox_mock`, or `mode` in `rawData`.
-   - As a result, a non-mock test/sandbox Paymob integration could erroneously be described as `production_live`.
-   - *Requirement:* Bind classification directly to the gateway's actual environment configuration:
-     - Implement `PaymobGateway::isSandbox(): bool` evaluating `mode`, `api_key`, `extra_settings`, and `app()->isProduction()`.
-     - In `PaymobGateway::initiatePayment()`, pass explicit `'is_sandbox'`, `'sandbox_mock'`, and `'mode'` in `rawData` for both mock (`sandbox_simulation`) and real (`sandbox_test` or `production_live`) paths.
-     - In `AppointmentService.php`, accurately determine `is_sandbox` and `gateway_mode` using gateway methods and application environment, ensuring non-production environments never claim `production_live`.
-     - In `BookingFlowController.php`, enforce `'is_live' => $mode === 'production_live' && ! empty($payment['redirect_url'])`.
-
-2. **HMAC 20-Field Documentation Alignment:**
-   - The HMAC concatenation function in `scripts/verify_android_final_signoff.mjs` concatenates exactly 20 values (`amount_cents`, `created_at`, `currency`, `error_occured`, `has_parent_transaction`, `id`, `integration_id`, `is_3d_secure`, `is_auth`, `is_capture`, `is_refunded`, `is_standalone_payment`, `is_voided`, `order.id`, `owner`, `pending`, `source_data.pan`, `source_data.sub_type`, `source_data.type`, `success`).
-   - *Requirement:* Align all documentation, comments, and reports to state **20 standard transaction fields**.
-
-3. **SDD Artifacts Git Tracking:**
-   - `.specify/` was excluded by `.gitignore:33`.
-   - *Requirement:* Whitelist and track `.specify/` artifacts (`spec.md`, `plan.md`, `tasks.md`, `memory/constitution.md`) in Git commits for reviewer auditing.
+- **Feature Code:** `033-super-admin-query-optimization`
+- **Scope:** All Super Admin routes (`routes/web.php` -> `admin.*`), Admin Controllers, Admin Services, and Admin Blade Views (`resources/views/admin/**` & `resources/views/layouts/admin/**`).
+- **Constitution Alignment:** Strictly adheres to `.specify/memory/constitution.md` (Decoupled Fast Verification, Zero Fabrication, Multi-Tenant Isolation, RTL Arabic Precision, Exhaustive Delivery Gate).
 
 ---
 
-## 2. Acceptance Criteria
-- [x] **AC 1:** `PaymobGateway::isSandbox()` correctly returns `true` for mock, test keys, test mode, or non-production environment.
-- [x] **AC 2:** `PaymobGateway::initiatePayment()` passes explicit `is_sandbox`, `sandbox_mock`, and `mode` for both mock and live paths.
-- [x] **AC 3:** `AppointmentService::initiatePatientPayment()` sets `gateway_mode` accurately (`sandbox_simulation`, `sandbox_test`, or `production_live`).
-- [x] **AC 4:** `BookingFlowController.php` guarantees `is_live === false` whenever mode is not `production_live`.
-- [x] **AC 5:** HMAC computation is formally documented across all 20 standard transaction fields.
-- [x] **AC 6:** `.specify/` SDD artifacts are tracked and committed into Git on `saber` and `main`.
+## 1. Problem Statement
+
+Across the Super Admin dashboard (`admin.*`), controllers, services, and shared admin layouts frequently execute unprojected `Model::get()`, `Model::all()`, `with(['relation'])`, and per-row helper calls inside Blade loops:
+1. **Unprojected Column Selection (`SELECT *`)**: Dropdowns (`Clinic::orderBy('name')->get()`, `Specialty::active()->get()`, `Package::active()->get()`, `Feature::active()->get()`), listing queries, and eager-loaded relations fetch all table columns—including large `TEXT`/`LONGTEXT` blobs (`build_logs`, `build_artifacts`, `description`, `stack_trace`), encrypted/sensitive fields (`api_key`, `hmac_secret`, `password`, `token`, `workspace_qr_token`), and unused audit columns.
+2. **Unused & Unprojected Eager Loading**: Controllers load full relation graphs that are never rendered on that screen (e.g., `staff` on `clinics.index`, `features` on `packages.index`, `staff`/`schedules`/`scheduleExceptions` on `branches.show`, `roles.staff` on `permissions.show`, `user` on `clinics.show`, `specialty`/`activeSubscription` on `clinic-payment-gateways.index`, `patient` on `account-deletion-requests.index`), or eager-load relations with `SELECT *` instead of `relation:col1,col2`.
+3. **N+1 Queries & Missing SQL Filtering**:
+   - `ClinicPaymentGatewayOverviewController`: `clinic_gateways/index.blade.php` invokes `$clinic->hasFeature('online-payments')` inside `@forelse`, causing 2 extra SQL queries per clinic row.
+   - `SmsMonitorService` / `sms_monitor/index.blade.php`: invokes `BlockedPhone::isBlocked($item->phone)` inside `@forelse` per suspicious phone number.
+   - `ClinicService::checkExpiringContracts()` & `BillingService::checkExpiringSubscriptions()`: load all active `Clinic` rows into PHP memory, filter in PHP, and issue per-clinic `ClinicBilling`/`ActivityLog` queries inside `foreach`.
+   - `BillingController::invoice()`: accesses `$subscription->clinic->specialty->name` without eager-loading `clinic.specialty`.
+   - `layouts/admin/_aside.blade.php`: duplicates `unreadNotifications()->count()` already computed in `_header.blade.php`.
+   - Separate `COUNT(*)` queries for dashboard/status widgets on `mobile-sessions`, `clinic-payment-gateways`, `sms-monitor`, `doctor-kyc`, and `moderation` where consolidated aggregate queries reduce database round-trips.
+
+---
+
+## 2. Functional Requirements & User Stories
+
+### FR-1: Route-Audited Explicit Column Projection (`select(...)`)
+Every query across all Super Admin `admin.*` routes MUST explicitly select only the columns required by its controller, service logic, JSON response, and Blade template—always including primary keys, route keys (`slug` where `getRouteKeyName()` is `'slug'`), and foreign keys required for Eloquent relationship matching.
+
+### FR-2: Strictly Scoped & Projected Eager Loading (`with(['rel:cols'])`)
+- Remove all unused eager-loaded relations across Super Admin controllers and services.
+- Constrain all retained eager-loaded relations to only the foreign key, primary key, route key, and displayed columns (e.g., `clinic:id,name`, `package:id,name`, `specialty:id,name`).
+- Add missing eager loads where Blade views dereference nested relations (`clinic.specialty` on subscription invoice).
+
+### FR-3: N+1 Elimination & Aggregate Query Consolidation
+- Replace per-row Blade queries (`hasFeature('online-payments')` in `clinic_gateways/index.blade.php`, `BlockedPhone::isBlocked()` in `sms_monitor/index.blade.php`, `unreadNotifications()->count()` in `_aside.blade.php`) with precomputed or batched lookups/aggregates.
+- Push date filtering into SQL in `ClinicService::checkExpiringContracts()`, batch `ActivityLog` daily reminder existence checks in `ClinicService` and `BillingService`, and replace per-clinic `ClinicBilling` N+1 queries in `checkExpiringSubscriptions()` with preloaded/aggregated billing end dates.
+
+### FR-4: Security & Non-Exposure Invariant
+- Sensitive credential/secret/token columns (`password`, `remember_token`, `token`, `api_key`, `hmac_secret`, `publishable_key`, `sandbox_api_key`) MUST NOT be selected into listing/overview queries unless explicitly needed (e.g., `ClinicPaymentGateway::isConfigured()` in gateway overview).
+
+### FR-5: Full Backward Compatibility & Behavioral Parity
+- Every Super Admin route (`GET`, `POST`, `PUT`, `DELETE`, AJAX endpoints) MUST render without undefined property notices, broken route generation (`slug` vs `id`), missing counts, or altered UI output/contracts.
+
+---
+
+## 3. Edge Cases & Constraints
+1. **Route Model Binding Keys:** `Clinic`, `Package`, `Specialty` use `slug` as `getRouteKeyName()`; any model passed to `route('admin.clinics.*', $clinic)`, `route('admin.packages.*', $package)`, or `route('admin.specialties.*', $specialty)` MUST include `slug` in `select()`.
+2. **SQLite & MySQL Compatibility:** `latestOfMany()` (`activeSubscription`) and conditional `COUNT(*)`/`SUM(CASE WHEN ...)` queries MUST work identically on both SQLite (test suite / NativePHP) and MySQL (production).
+3. **Mutators & Accessors:** Models with accessors reading underlying attributes (e.g. `User::getSuspendAttribute()` reading `is_suspended`, `Story::getIsExpiredAttribute()`/`getRemainingHoursAttribute()` reading `expires_at`, `Clinic::getLogoUrlAttribute()` reading `logo`) MUST select the backing database columns.
+4. **Pagination:** `withQueryString()` and paginator totals/links must remain completely unchanged.
+
+---
+
+## 4. Acceptance Criteria
+- **AC-1:** All Super Admin index, show, create, edit, and monitor routes use explicit column `select()` on base queries, dropdown queries, and eager-loaded relations.
+- **AC-2:** Zero unused eager loads remain in audited Super Admin controllers/services (`clinics.index`, `clinics.show`, `branches.show`, `packages.index`, `permissions.show`, `clinic-payment-gateways.index`, `account-deletion-requests.index`, `moderation.index`).
+- **AC-3:** N+1 queries on `clinic-payment-gateways.index`, `sms-monitor.index`, `subscriptions.index` (`checkExpiringSubscriptions`), `clinics.index` (`checkExpiringContracts`), `subscriptions.invoice`, and `_aside.blade.php` are eliminated.
+- **AC-4:** Existing Super Admin test suite (`tests/Feature/Admin/*`, `AdminMobileOperationsTest`, `AdminNotificationTest`, `AdminPlatformPaymentGatewayTest`, `ClinicAppTelemetryTest`) passes 100%.
+- **AC-5:** Dedicated Super Admin Query Optimization & Regression Test suite verifies:
+  - Reduced SQL query counts (anti-N+1 assertions via `DB::enableQueryLog()`).
+  - HTTP 200 rendering with real data across all Super Admin `GET` routes without missing attributes or broken links.
+  - Sensitive columns (such as `personal_access_tokens.token`, `device_tokens.token`, `clinic_apps.build_logs`, `users.password`) are NOT fetched on listing routes.

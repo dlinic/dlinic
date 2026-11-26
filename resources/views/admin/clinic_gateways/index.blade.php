@@ -5,8 +5,8 @@
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-credit-card"></i> بوابات دفع العيادات (Paymob & Moyasar Sub-Accounts)</h1>
-            <p>إدارة مركزية لحسابات الربط البنكي للعيادات والتحقق الحي من جاهزية استقبال مدفوعات الحجز عبر الموبايل</p>
+            <h1><i class="fa fa-credit-card"></i> إعدادات Paymob للأطباء</h1>
+            <p>إدارة إعدادات Paymob لكل طبيب والتحقق من جاهزية استقبال مدفوعات الحجز</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">الرئيسية</a></li>
@@ -62,9 +62,8 @@
             </div>
             <div class="col-md-3 mb-2">
                 <select name="gateway" class="form-control">
-                    <option value="">جميع مزودي بوابات الدفع</option>
+                    <option value="">كل إعدادات Paymob</option>
                     <option value="paymob" @selected($gatewayFilter === 'paymob')>Paymob (مصر)</option>
-                    <option value="moyasar" @selected($gatewayFilter === 'moyasar')>Moyasar (السعودية)</option>
                 </select>
             </div>
             <div class="col-md-3 mb-2">
@@ -101,7 +100,9 @@
                     @forelse($clinics as $clinic)
                         @php
                             $gateway = $clinic->paymentGateway;
-                            $hasFeature = $clinic->hasFeature('online-payments');
+                            $hasFeature = isset($clinic->has_online_payments)
+                                ? (bool) $clinic->has_online_payments
+                                : $clinic->hasFeature('online-payments');
                             $isConfigured = $gateway && $gateway->isConfigured();
                             $isActive = $gateway && $gateway->is_active;
                         @endphp
@@ -122,11 +123,7 @@
                             </td>
                             <td>
                                 @if($gateway)
-                                    @if($gateway->gateway_name === 'moyasar')
-                                        <span class="badge badge-info"><i class="fa fa-globe"></i> Moyasar (ميسر)</span>
-                                    @else
-                                        <span class="badge badge-primary"><i class="fa fa-credit-card"></i> Paymob</span>
-                                    @endif
+                                    <span class="badge badge-primary"><i class="fa fa-credit-card"></i> Paymob</span>
                                 @else
                                     <span class="text-muted small">لم يتم الربط</span>
                                 @endif
@@ -148,16 +145,7 @@
                                 </span>
                             </td>
                             <td>
-                                @if($gateway && $gateway->isConfigured())
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-info test-gateway-btn"
-                                            data-url="{{ route('admin.clinics.payment-gateway.test', $clinic) }}"
-                                            data-gateway="{{ $gateway->gateway_name }}">
-                                        <i class="fa fa-bolt"></i> فحص الاتصال
-                                    </button>
-                                @else
-                                    <span class="text-muted small">غير متاح للفحص</span>
-                                @endif
+                                <span class="text-muted small">اختبر حساب الطبيب من شاشة إعداداته</span>
                             </td>
                             <td>
                                 <a href="{{ route('admin.clinics.show', $clinic) }}#payment-gateway"

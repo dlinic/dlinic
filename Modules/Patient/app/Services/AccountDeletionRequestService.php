@@ -21,7 +21,8 @@ class AccountDeletionRequestService
 
     public function paginate(?string $status): LengthAwarePaginator
     {
-        return AccountDeletionRequest::with('patient')
+        return AccountDeletionRequest::query()
+            ->select(['id', 'patient_name', 'patient_phone', 'status', 'created_at'])
             ->when($status, fn ($query) => $query->where('status', $status))
             ->latest()
             ->paginate(20)

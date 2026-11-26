@@ -172,7 +172,7 @@
                 <span class="material-symbols-outlined app-menu__icon">notifications</span>
                 <span class="app-menu__label">{{ __('notifications.notifications_and_alerts') }}</span>
                 @php
-                    $asideUnread = auth('web')->check() ? auth('web')->user()->unreadNotifications()->count() : 0;
+                    $asideUnread = $unreadNotificationsCount ?? (auth('web')->check() ? auth('web')->user()->unreadNotifications()->count() : 0);
                 @endphp
                 @if($asideUnread > 0)
                     <span class="badge badge-danger badge-pill mr-auto ml-1" style="font-size: 10px;">{{ $asideUnread }}</span>

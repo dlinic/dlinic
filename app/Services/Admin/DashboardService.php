@@ -88,7 +88,9 @@ class DashboardService
             $totalAppointments = 0;
 
             if (config('tenancy.multi_database') && config('database.default') !== 'sqlite') {
-                $clinicsByDatabase = Clinic::all()->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName());
+                $clinicsByDatabase = Clinic::select(['id', 'database_name'])
+                    ->get()
+                    ->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName());
                 $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
                 foreach ($clinicsByDatabase as $databaseName => $databaseClinics) {
                     try {
@@ -130,12 +132,16 @@ class DashboardService
 
             // 5. Feature Flags Metrics (Section 1.5)
             $totalActiveAddons = ClinicFeature::where('is_enabled', true)->count();
-            $mostPopularAddon = Feature::withCount(['clinicFeatures' => function ($q) {
-                $q->where('is_enabled', true);
-            }])->orderBy('clinic_features_count', 'desc')->first();
+            $mostPopularAddon = Feature::select(['id', 'name'])
+                ->withCount(['clinicFeatures' => function ($q) {
+                    $q->where('is_enabled', true);
+                }])
+                ->orderBy('clinic_features_count', 'desc')
+                ->first();
 
             // 6. Packages Distribution
-            $mostPopularPackage = Package::withCount('billings')
+            $mostPopularPackage = Package::select(['id', 'name'])
+                ->withCount('billings')
                 ->orderBy('billings_count', 'desc')
                 ->first();
 
@@ -174,12 +180,20 @@ class DashboardService
             }
 
             // 9. Recent Activity Logs & Overdue Clinics Table
-            $recentActivities = ActivityLog::with('clinic')
+            $recentActivities = ActivityLog::select(['id', 'clinic_id', 'action', 'description', 'created_at'])
+                ->with(['clinic:id,name'])
                 ->latest()
                 ->take(6)
                 ->get();
 
-            $overdueClinicsList = Clinic::with('activeSubscription.package')
+            $overdueClinicsList = Clinic::select(['id', 'slug', 'name', 'ends_at'])
+                ->with([
+                    'activeSubscription' => fn ($q) => $q->select([
+                        'clinic_billing.id',
+                        'clinic_billing.clinic_id',
+                        'clinic_billing.package_id',
+                    ])->with('package:id,name'),
+                ])
                 ->whereNotNull('ends_at')
                 ->where('ends_at', '<', $now->toDateString())
                 ->orderBy('ends_at', 'asc')

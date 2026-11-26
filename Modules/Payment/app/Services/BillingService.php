@@ -32,7 +32,17 @@ class BillingService
      */
     public function getPaginatedSubscriptions(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = ClinicBilling::query()->with(['clinic', 'package']);
+        $query = ClinicBilling::query()
+            ->select([
+                'id', 'clinic_id', 'package_id', 'months_count',
+                'starts_at', 'ends_at', 'amount', 'gross_amount',
+                'discount_percent', 'discount_amount', 'net_amount',
+                'payment_status', 'created_at',
+            ])
+            ->with([
+                'clinic:id,name,slug',
+                'package:id,name',
+            ]);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
@@ -419,12 +429,32 @@ class BillingService
         $thresholdDate = now()->addDays(7);
         $expiringClinics = [];
 
-        $clinics = Clinic::where('status', 'active')->get();
+        $clinics = Clinic::select(['id', 'name'])
+            ->where('status', 'active')
+            ->get();
+
+        if ($clinics->isEmpty()) {
+            return [];
+        }
+
+        $clinicIds = $clinics->pluck('id');
+        $latestBillingEndDates = ClinicBilling::whereIn('clinic_id', $clinicIds)
+            ->select('clinic_id', DB::raw('MAX(ends_at) as max_ends_at'))
+            ->groupBy('clinic_id')
+            ->pluck('max_ends_at', 'clinic_id');
+
+        $loggedClinicIds = ActivityLog::whereIn('clinic_id', $clinicIds)
+            ->where('action', 'daily_subscription_expiry_reminder')
+            ->whereDate('created_at', now()->toDateString())
+            ->pluck('clinic_id')
+            ->flip();
+
         foreach ($clinics as $clinic) {
-            $lastBilling = ClinicBilling::where('clinic_id', $clinic->id)->latest('ends_at')->first();
+            $maxEndsAt = $latestBillingEndDates->get($clinic->id);
+            $lastBilling = $maxEndsAt ? (object) ['ends_at' => Carbon::parse($maxEndsAt)] : null;
 
             // If no billing exists or last billing ends within 7 days (or already past)
-            if (!$lastBilling || $lastBilling->ends_at->lte($thresholdDate)) {
+            if (! $lastBilling || $lastBilling->ends_at->lte($thresholdDate)) {
                 $expiringClinics[] = [
                     'clinic'             => $clinic,
                     'last_billing'       => $lastBilling,
@@ -432,13 +462,7 @@ class BillingService
                     'needs_new_invoice'  => true,
                 ];
 
-                // Log daily reminder in activity logs if not already logged today
-                $alreadyLoggedToday = ActivityLog::where('clinic_id', $clinic->id)
-                    ->where('action', 'daily_subscription_expiry_reminder')
-                    ->whereDate('created_at', now()->toDateString())
-                    ->exists();
-
-                if (!$alreadyLoggedToday) {
+                if (! $loggedClinicIds->has($clinic->id)) {
                     $this->activityLogService->log(
                         $clinic->id,
                         'daily_subscription_expiry_reminder',
@@ -475,7 +499,16 @@ class BillingService
      */
     public function getPaginatedPatientPayments(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Payment::query()->with(['patient.clinic', 'appointment']);
+        $query = Payment::query()
+            ->select([
+                'id', 'clinic_id', 'patient_id', 'appointment_id',
+                'transaction_id', 'paymob_order_id', 'payment_method',
+                'amount', 'status', 'refund_reason', 'created_at',
+            ])
+            ->with([
+                'patient:id,clinic_id,name,phone',
+                'patient.clinic:id,name',
+            ]);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];

@@ -38,7 +38,7 @@ class PackageController extends Controller
      */
     public function create()
     {
-        $features = Feature::active()->get();
+        $features = Feature::active()->select(['id', 'name', 'key'])->get();
         return view('admin.packages.create', compact('features'));
     }
 
@@ -58,7 +58,11 @@ class PackageController extends Controller
      */
     public function show(Package $package)
     {
-        $package->load(['features', 'billings.clinic']);
+        $package->load([
+            'features:id,name,key,is_active',
+            'billings:id,clinic_id,package_id,starts_at,ends_at',
+            'billings.clinic:id,name,doctor_name',
+        ]);
         return view('admin.packages.show', compact('package'));
     }
 
@@ -67,8 +71,8 @@ class PackageController extends Controller
      */
     public function edit(Package $package)
     {
-        $features = Feature::active()->get();
-        $package->load('features');
+        $features = Feature::active()->select(['id', 'name', 'key'])->get();
+        $package->load(['features:id']);
         return view('admin.packages.edit', compact('package', 'features'));
     }
 

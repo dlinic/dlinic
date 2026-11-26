@@ -20,7 +20,7 @@
         @php
             $adminUser = auth('web')->user();
             $unreadNotificationsCount = $adminUser ? $adminUser->unreadNotifications()->count() : 0;
-            $recentNotifications = $adminUser ? $adminUser->notifications()->take(6)->get() : collect();
+            $recentNotifications = $adminUser ? $adminUser->notifications()->take(6)->get(['id', 'data', 'read_at', 'created_at']) : collect();
         @endphp
         <li class="dropdown" id="admin-notifications-dropdown">
             <a class="app-nav__item admin-bell-trigger" href="#" data-toggle="dropdown" aria-label="{{ __('notifications.notifications') }}" id="admin-notifications-bell">

@@ -25,7 +25,8 @@ class BranchService
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
         $query = Branch::query()
-            ->with(['clinic'])
+            ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'created_at', 'updated_at'])
+            ->with(['clinic:id,name,slug'])
             ->withCount('appointments');
 
         if (!empty($filters['search'])) {

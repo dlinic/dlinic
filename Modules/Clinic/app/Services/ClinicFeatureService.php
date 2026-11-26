@@ -37,7 +37,12 @@ class ClinicFeatureService
      */
     public function getPaginatedClinicFeatures(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = ClinicFeature::query()->with(['clinic', 'feature']);
+        $query = ClinicFeature::query()
+            ->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price', 'notes', 'updated_at'])
+            ->with([
+                'clinic:id,name,doctor_name',
+                'feature:id,name,key,price,is_active',
+            ]);
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];
@@ -77,8 +82,11 @@ class ClinicFeatureService
         $cacheKey = "clinic_{$clinic->id}_features_matrix";
 
         return Cache::remember($cacheKey, 600, function () use ($clinic) {
-            $systemFeatures = Feature::orderBy('name')->get();
-            $clinicFeaturesMap = ClinicFeature::where('clinic_id', $clinic->id)
+            $systemFeatures = Feature::select(['id', 'name', 'key', 'description', 'price_type', 'price', 'is_active'])
+                ->orderBy('name')
+                ->get();
+            $clinicFeaturesMap = ClinicFeature::select(['id', 'feature_id', 'is_enabled', 'price', 'enabled_at', 'disabled_at', 'notes'])
+                ->where('clinic_id', $clinic->id)
                 ->get()
                 ->keyBy('feature_id');
 

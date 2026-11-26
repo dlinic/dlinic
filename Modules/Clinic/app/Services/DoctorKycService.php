@@ -11,7 +11,14 @@ class DoctorKycService
 {
     public function listing(array $filters): array
     {
-        $query = ClinicStaff::query()->with(['clinic', 'role'])->where('staff_type', 'doctor')->latest();
+        $query = ClinicStaff::query()
+            ->select([
+                'id', 'clinic_id', 'name', 'phone', 'title', 'specialty',
+                'medical_syndicate_number', 'medical_license_number', 'kyc_status', 'created_at',
+            ])
+            ->with(['clinic:id,name'])
+            ->where('staff_type', 'doctor')
+            ->latest('id');
         if (! empty($filters['status'])) $query->where('kyc_status', $filters['status']);
         if (! empty($filters['clinic_id'])) $query->where('clinic_id', $filters['clinic_id']);
         if (! empty($filters['search'])) {
@@ -22,18 +29,24 @@ class DoctorKycService
                 ->orWhere('medical_license_number', 'like', "%{$search}%"));
         }
 
+        $statusCounts = ClinicStaff::where('staff_type', 'doctor')
+            ->selectRaw("SUM(CASE WHEN kyc_status = 'pending' THEN 1 ELSE 0 END) as pending_count")
+            ->selectRaw("SUM(CASE WHEN kyc_status = 'approved' THEN 1 ELSE 0 END) as approved_count")
+            ->selectRaw("SUM(CASE WHEN kyc_status = 'rejected' THEN 1 ELSE 0 END) as rejected_count")
+            ->first();
+
         return [
             'doctors' => $query->paginate(15)->withQueryString(),
-            'clinics' => Clinic::orderBy('name')->get(),
-            'pendingCount' => ClinicStaff::where('staff_type', 'doctor')->where('kyc_status', 'pending')->count(),
-            'approvedCount' => ClinicStaff::where('staff_type', 'doctor')->where('kyc_status', 'approved')->count(),
-            'rejectedCount' => ClinicStaff::where('staff_type', 'doctor')->where('kyc_status', 'rejected')->count(),
+            'clinics' => Clinic::orderBy('name')->get(['id', 'name']),
+            'pendingCount' => (int) ($statusCounts->pending_count ?? 0),
+            'approvedCount' => (int) ($statusCounts->approved_count ?? 0),
+            'rejectedCount' => (int) ($statusCounts->rejected_count ?? 0),
         ];
     }
 
     public function find(int $doctorId): ClinicStaff
     {
-        return ClinicStaff::with(['clinic', 'role'])->findOrFail($doctorId);
+        return ClinicStaff::with(['clinic:id,name'])->findOrFail($doctorId);
     }
 
     public function approve(int $doctorId, ?int $adminId): ClinicStaff

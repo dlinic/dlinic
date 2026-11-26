@@ -20,7 +20,8 @@ class FeatureService
      */
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Feature::query();
+        $query = Feature::query()
+            ->select(['id', 'name', 'key', 'price', 'price_type', 'is_active']);
 
         // Search by name or key
         if (!empty($filters['search'])) {

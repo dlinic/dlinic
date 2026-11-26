@@ -76,7 +76,10 @@
                             <tbody>
                                 @forelse($suspiciousNumbers as $item)
                                     @php
-                                        $isAlreadyBlocked = \App\Models\BlockedPhone::isBlocked($item->phone);
+                                        $normalizedPhone = preg_replace('/[^\d+]/', '', $item->phone);
+                                        $isAlreadyBlocked = isset($blockedPhoneNumbers)
+                                            ? ($blockedPhoneNumbers->has($item->phone) || $blockedPhoneNumbers->has($normalizedPhone))
+                                            : \App\Models\BlockedPhone::isBlocked($item->phone);
                                     @endphp
                                     <tr class="{{ $item->attempts_count >= 5 ? 'table-danger' : '' }}">
                                         <td><code dir="ltr">{{ $item->phone }}</code></td>

@@ -16,7 +16,9 @@ class PermissionService
      */
     public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
-        $query = Permission::query()->withCount('roles');
+        $query = Permission::query()
+            ->select(['id', 'name', 'key', 'description', 'is_active'])
+            ->withCount('roles');
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];

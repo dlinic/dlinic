@@ -16,7 +16,12 @@ class PlatformBroadcastService
 
     public function listingData(array $filters): array
     {
-        $query = PlatformBroadcast::with(['admin', 'clinic'])->latest();
+        $query = PlatformBroadcast::select([
+            'id', 'user_id', 'clinic_id', 'title', 'message',
+            'target_audience', 'platform', 'tokens_count', 'created_at',
+        ])
+            ->with(['admin:id,name', 'clinic:id,name'])
+            ->latest();
         foreach (['target_audience', 'platform'] as $key) {
             if (! empty($filters[$key])) {
                 $query->where($key, $filters[$key]);
@@ -28,11 +33,13 @@ class PlatformBroadcastService
                 ->orWhere('message', 'like', "%{$search}%"));
         }
 
+        $tokenCounts = $this->getTokenCountsByRole();
+
         return [
             'broadcasts' => $query->paginate(15)->withQueryString(),
-            'totalPatientTokens' => DeviceToken::whereIn('tokenable_type', [Patient::class, \Modules\Patient\Models\Patient::class])->count(),
-            'totalStaffTokens' => DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])->count(),
-            'totalAllTokens' => DeviceToken::count(),
+            'totalPatientTokens' => $tokenCounts['patients'],
+            'totalStaffTokens' => $tokenCounts['doctors'],
+            'totalAllTokens' => $tokenCounts['all'],
             'totalBroadcasts' => PlatformBroadcast::count(),
             'clinics' => Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']),
         ];
@@ -42,11 +49,30 @@ class PlatformBroadcastService
     {
         return [
             'clinics' => Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']),
-            'counts' => [
-                'all' => DeviceToken::count(),
-                'patients' => DeviceToken::whereIn('tokenable_type', [Patient::class, \Modules\Patient\Models\Patient::class])->count(),
-                'doctors' => DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])->count(),
-            ],
+            'counts' => $this->getTokenCountsByRole(),
+        ];
+    }
+
+    /**
+     * Consolidate device token counts into a single aggregate query.
+     *
+     * @return array{all: int, patients: int, doctors: int}
+     */
+    private function getTokenCountsByRole(): array
+    {
+        $patientTypes = [Patient::class, \App\Models\Patient::class];
+        $staffTypes = [ClinicStaff::class, \App\Models\ClinicStaff::class];
+
+        $row = DeviceToken::query()
+            ->selectRaw('COUNT(*) as total_all')
+            ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as total_patients', $patientTypes)
+            ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as total_staff', $staffTypes)
+            ->first();
+
+        return [
+            'all' => (int) ($row->total_all ?? 0),
+            'patients' => (int) ($row->total_patients ?? 0),
+            'doctors' => (int) ($row->total_staff ?? 0),
         ];
     }
 

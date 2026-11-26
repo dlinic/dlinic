@@ -14,13 +14,23 @@ class ContentModerationService
 {
     public function listing(string $tab, string $status, ?string $clinicId, ?string $search): array
     {
+        $videoStats = ClinicVideo::query()
+            ->selectRaw("COUNT(*) as total_videos, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_videos")
+            ->first();
+        $storyStats = Story::query()
+            ->selectRaw("COUNT(*) as total_stories, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_stories")
+            ->first();
+        $qaStats = QaQuestion::query()
+            ->selectRaw("COUNT(*) as total_qa, SUM(CASE WHEN status = 'rejected' OR is_published = 0 THEN 1 ELSE 0 END) as banned_qa")
+            ->first();
+
         $stats = [
-            'total_videos' => ClinicVideo::count(),
-            'banned_videos' => ClinicVideo::where('moderation_status', 'banned')->count(),
-            'total_stories' => Story::count(),
-            'banned_stories' => Story::where('moderation_status', 'banned')->count(),
-            'total_qa' => QaQuestion::count(),
-            'banned_qa' => QaQuestion::where('status', 'rejected')->orWhere('is_published', false)->count(),
+            'total_videos' => (int) ($videoStats->total_videos ?? 0),
+            'banned_videos' => (int) ($videoStats->banned_videos ?? 0),
+            'total_stories' => (int) ($storyStats->total_stories ?? 0),
+            'banned_stories' => (int) ($storyStats->banned_stories ?? 0),
+            'total_qa' => (int) ($qaStats->total_qa ?? 0),
+            'banned_qa' => (int) ($qaStats->banned_qa ?? 0),
         ];
         $clinics = Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']);
         $items = match ($tab) {
@@ -81,7 +91,23 @@ class ContentModerationService
 
     private function videosQuery(string $status, ?string $clinicId, ?string $search): Builder
     {
-        $query = ClinicVideo::with(['clinic', 'branch'])->latest();
+        $query = ClinicVideo::with(['clinic:id,name', 'branch:id,name'])
+            ->select([
+                'id',
+                'clinic_id',
+                'branch_id',
+                'title',
+                'description',
+                'video_path',
+                'duration_seconds',
+                'views_count',
+                'likes_count',
+                'moderation_status',
+                'moderation_reason',
+                'uploaded_at',
+                'created_at',
+            ])
+            ->latest();
         if (in_array($status, ['approved', 'banned'], true)) $query->where('moderation_status', $status);
         if ($clinicId) $query->where('clinic_id', $clinicId);
         if ($search) $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"));
@@ -90,7 +116,21 @@ class ContentModerationService
 
     private function storiesQuery(string $status, ?string $clinicId, ?string $search): Builder
     {
-        $query = Story::with(['clinic', 'branch'])->latest();
+        $query = Story::with(['clinic:id,name'])
+            ->select([
+                'id',
+                'clinic_id',
+                'title',
+                'video_path',
+                'views_count',
+                'likes_count',
+                'expires_at',
+                'moderation_status',
+                'moderation_reason',
+                'uploaded_at',
+                'created_at',
+            ])
+            ->latest();
         if (in_array($status, ['approved', 'banned'], true)) $query->where('moderation_status', $status);
         if ($clinicId) $query->where('clinic_id', $clinicId);
         if ($search) $query->where('title', 'like', "%{$search}%");
@@ -99,7 +139,20 @@ class ContentModerationService
 
     private function qaQuery(string $status, ?string $clinicId, ?string $search): Builder
     {
-        $query = QaQuestion::with(['clinic', 'category', 'patient'])->latest();
+        $query = QaQuestion::with(['clinic:id,name', 'category:id,name'])
+            ->select([
+                'id',
+                'clinic_id',
+                'category_id',
+                'question',
+                'details',
+                'answer',
+                'is_published',
+                'status',
+                'moderation_reason',
+                'created_at',
+            ])
+            ->latest();
         if ($status === 'approved') $query->where('is_published', true);
         elseif ($status === 'banned') $query->where(fn ($q) => $q->where('is_published', false)->orWhere('status', 'rejected'));
         if ($clinicId) $query->where('clinic_id', $clinicId);

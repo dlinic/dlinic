@@ -27,13 +27,13 @@ class ClinicFeatureController extends Controller
         $filters = $request->only(['search', 'clinic_id', 'feature_id', 'is_enabled']);
         $clinicFeatures = $this->clinicFeatureService->getPaginatedClinicFeatures($filters, 10);
 
-        $clinics = Clinic::orderBy('name')->get();
-        $features = Feature::orderBy('name')->get();
+        $clinics = Clinic::select(['id', 'name', 'doctor_name'])->orderBy('name')->get();
+        $features = Feature::select(['id', 'name', 'key'])->orderBy('name')->get();
 
         $selectedClinic = null;
         $clinicMatrix = [];
         if ($request->filled('clinic_id')) {
-            $selectedClinic = Clinic::find($request->clinic_id);
+            $selectedClinic = Clinic::select(['id', 'name', 'doctor_name'])->find($request->clinic_id);
             if ($selectedClinic) {
                 $clinicMatrix = $this->clinicFeatureService->getClinicFeaturesMatrix($selectedClinic);
             }

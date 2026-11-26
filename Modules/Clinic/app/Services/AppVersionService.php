@@ -11,7 +11,21 @@ class AppVersionService
 {
     public function paginate(): LengthAwarePaginator
     {
-        return AppVersion::latest()->paginate(10);
+        return AppVersion::query()
+            ->select([
+                'id',
+                'platform',
+                'app_type',
+                'min_supported_version',
+                'latest_version',
+                'is_force_update',
+                'google_play_url',
+                'app_store_url',
+                'is_active',
+                'created_at',
+            ])
+            ->latest()
+            ->paginate(10);
     }
 
     public function store(array $data): AppVersion

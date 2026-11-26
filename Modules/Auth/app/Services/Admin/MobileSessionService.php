@@ -12,7 +12,9 @@ class MobileSessionService
 {
     public function paginate(array $filters): array
     {
-        $query = DB::table('personal_access_tokens')->latest('last_used_at');
+        $query = DB::table('personal_access_tokens')
+            ->select(['id', 'tokenable_type', 'tokenable_id', 'name', 'abilities', 'last_used_at', 'created_at'])
+            ->latest('last_used_at');
 
         if (! empty($filters['token_name'])) {
             $query->where('name', $filters['token_name']);
@@ -34,8 +36,20 @@ class MobileSessionService
             }
         }
 
-        $patients = $patientIds === [] ? collect() : Patient::with('clinic')->whereIn('id', array_unique($patientIds))->get()->keyBy('id');
-        $staffs = $staffIds === [] ? collect() : ClinicStaff::with('clinic')->whereIn('id', array_unique($staffIds))->get()->keyBy('id');
+        $patients = $patientIds === []
+            ? collect()
+            : Patient::select(['id', 'clinic_id', 'name', 'phone'])
+                ->with(['clinic:id,name'])
+                ->whereIn('id', array_unique($patientIds))
+                ->get()
+                ->keyBy('id');
+        $staffs = $staffIds === []
+            ? collect()
+            : ClinicStaff::select(['id', 'clinic_id', 'name', 'phone'])
+                ->with(['clinic:id,name'])
+                ->whereIn('id', array_unique($staffIds))
+                ->get()
+                ->keyBy('id');
         foreach ($tokens as $token) {
             if (str_contains($token->tokenable_type, 'Patient')) {
                 $token->user = $patients->get($token->tokenable_id);
@@ -49,11 +63,17 @@ class MobileSessionService
             }
         }
 
+        $tokenCounts = DB::table('personal_access_tokens')
+            ->selectRaw('COUNT(*) as total_tokens')
+            ->selectRaw("SUM(CASE WHEN tokenable_type LIKE '%Patient%' THEN 1 ELSE 0 END) as patient_tokens")
+            ->selectRaw("SUM(CASE WHEN tokenable_type LIKE '%Staff%' THEN 1 ELSE 0 END) as staff_tokens")
+            ->first();
+
         return [
             'tokens' => $tokens,
-            'totalTokens' => DB::table('personal_access_tokens')->count(),
-            'patientTokensCount' => DB::table('personal_access_tokens')->where('tokenable_type', 'like', '%Patient%')->count(),
-            'staffTokensCount' => DB::table('personal_access_tokens')->where('tokenable_type', 'like', '%Staff%')->count(),
+            'totalTokens' => (int) ($tokenCounts->total_tokens ?? 0),
+            'patientTokensCount' => (int) ($tokenCounts->patient_tokens ?? 0),
+            'staffTokensCount' => (int) ($tokenCounts->staff_tokens ?? 0),
         ];
     }
 
