@@ -47,7 +47,7 @@ class MobileUiKitTest extends TestCase
         $response->assertSee('المكونات السريرية الجاهزة (Clinical Components)');
     }
 
-    public function test_mobile_desktop_sidebar_includes_ui_kit_link(): void
+    public function test_mobile_patient_home_does_not_expose_internal_ui_kit_link(): void
     {
         $specialty = \App\Models\Specialty::create(['name' => 'عام', 'is_active' => true]);
         $clinic = \App\Models\Clinic::create([
@@ -62,7 +62,7 @@ class MobileUiKitTest extends TestCase
         $response = $this->withSession(['active_clinic_id' => $clinic->id])->get('/mobile/home');
 
         $response->assertStatus(200);
-        $response->assertSee('/mobile/ui-kit');
-        $response->assertSee('مكتبة المكونات الموحدة (UI Kit)');
+        $response->assertDontSee('/mobile/ui-kit');
+        $response->assertDontSee('مكتبة المكونات الموحدة (UI Kit)');
     }
 }

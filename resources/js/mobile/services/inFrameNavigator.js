@@ -34,8 +34,10 @@ let speculationGeneration = 0;
 let navigationGeneration = 0;
 let interactionGeneration = 0;
 let currentContextIdentity = null;
-let navigatorInitialized = false;
-let trackedInteractions = false;
+let visibleContextIdentity = null;
+let initializedWindow = null;
+let initializedDocument = null;
+const trackedInteractionDocuments = new WeakSet();
 let wrappedFetch = null;
 
 function isMobileUrl(url) {
@@ -49,8 +51,12 @@ function isMobileUrl(url) {
     }
 }
 
+function isTrustedAndroid() {
+    return window.location.protocol === 'https:' && navigator.userAgent.includes('NativePHP/Android DlinicApp');
+}
+
 function isCacheableUrl(url) {
-    if (!isMobileUrl(url)) return false;
+    if (!isMobileUrl(url) || isTrustedAndroid()) return false;
     try {
         return CACHEABLE_PATHS.has(new URL(url, window.location.origin).pathname);
     } catch {
@@ -88,7 +94,10 @@ function getContextInfo(url) {
         || safeStorageValue(globalThis.localStorage, 'myclinic_selected_doctor_id')
         || safeStorageValue(globalThis.sessionStorage, 'myclinic_clinic_id')
         || '';
-    const identity = JSON.stringify([token, userId, role, clinic]);
+    const branch = parsed.searchParams.get('branch_id')
+        || safeStorageValue(globalThis.localStorage, 'myclinic_branch_id')
+        || '';
+    const identity = JSON.stringify([token, userId, role, clinic, branch]);
     if (currentContextIdentity !== null && currentContextIdentity !== identity) {
         clearPageCache();
     }
@@ -110,6 +119,26 @@ export function clearPageCache() {
     pageCache.clear();
     speculationGeneration += 1;
     abortPendingRequests();
+}
+
+function clearPrivatePageDom() {
+    if (typeof document === 'undefined') return;
+
+    for (const id of [
+        'mobile-main-viewport',
+        'mobile-footer-container',
+        'mobile-drawer-container',
+        'mobile-modals-container',
+        'desktop-screens-sidebar',
+    ]) {
+        const element = document.getElementById(id);
+        if (element) element.innerHTML = '';
+    }
+
+    const viewport = document.getElementById('mobile-main-viewport');
+    if (viewport && typeof viewport.setAttribute === 'function') {
+        viewport.setAttribute('aria-busy', 'true');
+    }
 }
 
 function getCachedPage(url) {
@@ -250,8 +279,8 @@ export function installPageCacheMutationInvalidation() {
 }
 
 function trackUserInteractions() {
-    if (trackedInteractions || typeof document === 'undefined') return;
-    trackedInteractions = true;
+    if (typeof document === 'undefined' || trackedInteractionDocuments.has(document)) return;
+    trackedInteractionDocuments.add(document);
     const markInteraction = () => { interactionGeneration += 1; };
     ['pointerdown', 'touchstart', 'input', 'change', 'keydown', 'wheel'].forEach(type => {
         document.addEventListener(type, markInteraction, {capture: true, passive: true});
@@ -260,8 +289,15 @@ function trackUserInteractions() {
 }
 
 export function initInFrameNavigator() {
-    if (typeof window === 'undefined' || typeof document === 'undefined' || navigatorInitialized) return;
-    navigatorInitialized = true;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    if (window.location && isMobileUrl(window.location.href)) {
+        visibleContextIdentity = getContextInfo(window.location.href).identity;
+    }
+    if (initializedWindow === window && initializedDocument === document) return;
+
+    initializedWindow = window;
+    initializedDocument = document;
     installPageCacheMutationInvalidation();
     trackUserInteractions();
     document.addEventListener('click', handleLinkClick);
@@ -269,6 +305,23 @@ export function initInFrameNavigator() {
         const url = window.location.href;
         if (isMobileUrl(url)) navigateToUrl(url, false);
     });
+    window.addEventListener('mobile:session-invalidated', () => {
+        navigationGeneration += 1;
+        clearPageCache();
+        clearPrivatePageDom();
+        visibleContextIdentity = null;
+    });
+    if (isTrustedAndroid()) {
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) window.location.reload();
+        });
+        window.addEventListener('storage', event => {
+            if (event.key === null || /^myclinic_(auth_|clinic_id$|branch_id$)/.test(event.key)) {
+                clearPageCache();
+                window.location.reload();
+            }
+        });
+    }
 }
 
 function handleLinkClick(event) {
@@ -318,6 +371,12 @@ export async function navigateToUrl(url, pushState = true) {
 
     const targetUrl = new URL(url, window.location.origin).href;
     const generation = ++navigationGeneration;
+    const {requestKey, identity} = getContextInfo(targetUrl);
+    if (visibleContextIdentity !== null && visibleContextIdentity !== identity) {
+        clearPrivatePageDom();
+    }
+    visibleContextIdentity = identity;
+    const stillCurrent = () => generation === navigationGeneration && getContextInfo(targetUrl).requestKey === requestKey;
     prioritizeNavigationRequest(targetUrl);
     const progressBar = document.getElementById('simulator-progress-bar');
     const mainViewport = document.getElementById('mobile-main-viewport');
@@ -327,10 +386,35 @@ export async function navigateToUrl(url, pushState = true) {
         const interactionAtDisplay = interactionGeneration;
         const applied = applyPageHtml(cached.html, targetUrl, pushState);
         fetchPageHtml(targetUrl, 'revalidate').then(async freshHtml => {
-            if (!freshHtml || generation !== navigationGeneration || interactionAtDisplay !== interactionGeneration
-                || !isCurrentUrl(targetUrl)) return;
+            if (generation !== navigationGeneration || !isCurrentUrl(targetUrl)) return;
+
+            const currentContext = getContextInfo(targetUrl);
+            if (currentContext.requestKey !== requestKey) {
+                clearPageCache();
+                clearPrivatePageDom();
+                visibleContextIdentity = currentContext.identity;
+                return;
+            }
+
+            if (!freshHtml) {
+                clearPageCache();
+                clearPrivatePageDom();
+                window.location.href = targetUrl;
+                return;
+            }
+
+            if (interactionAtDisplay !== interactionGeneration) return;
             await applyPageHtml(freshHtml, targetUrl, false, {preserveScroll: true});
-        }).catch(() => undefined);
+        }).catch(() => {
+            if (generation !== navigationGeneration || !isCurrentUrl(targetUrl)) return;
+
+            const currentContext = getContextInfo(targetUrl);
+            if (currentContext.requestKey !== requestKey) {
+                clearPageCache();
+                clearPrivatePageDom();
+                visibleContextIdentity = currentContext.identity;
+            }
+        });
         await applied;
         return;
     }
@@ -338,7 +422,7 @@ export async function navigateToUrl(url, pushState = true) {
     showProgress(progressBar, 0.25);
     try {
         const html = await fetchPageHtml(targetUrl, 'foreground');
-        if (generation !== navigationGeneration) return;
+        if (!stillCurrent()) return;
         if (!html) {
             window.location.href = targetUrl;
             return;
@@ -348,7 +432,7 @@ export async function navigateToUrl(url, pushState = true) {
     } catch (error) {
         if (!error || error.name !== 'AbortError') {
             console.warn('[inFrameNavigator] Navigation failed; loading the destination normally.');
-            if (generation === navigationGeneration) window.location.href = targetUrl;
+            if (stillCurrent()) window.location.href = targetUrl;
         }
     } finally {
         if (generation === navigationGeneration) {
@@ -367,6 +451,9 @@ async function applyPageHtml(html, url, pushState = true, options = {}) {
         mainViewport.innerHTML = newMain.innerHTML;
         mainViewport.scrollTop = options.preserveScroll ? previousScrollTop : 0;
         mainViewport.style.opacity = '1';
+        if (typeof mainViewport.removeAttribute === 'function') {
+            mainViewport.removeAttribute('aria-busy');
+        }
     }
 
     const currentFooter = document.getElementById('mobile-footer-container');

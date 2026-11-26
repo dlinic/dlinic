@@ -15,14 +15,16 @@ class BillingManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Clinic $clinic;
+
     protected Package $package;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال',

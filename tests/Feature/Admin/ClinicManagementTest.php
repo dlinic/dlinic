@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Clinic;
-use App\Models\Feature;
 use App\Models\Package;
 use App\Models\Specialty;
 use App\Models\User;
@@ -15,7 +14,9 @@ class ClinicManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Specialty $specialty;
+
     protected Package $package;
 
     protected function setUp(): void
@@ -23,7 +24,7 @@ class ClinicManagementTest extends TestCase
         parent::setUp();
 
         // Create an admin user
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         // Create a specialty
         $this->specialty = Specialty::create([
@@ -112,7 +113,7 @@ class ClinicManagementTest extends TestCase
             ->post(route('admin.clinics.store'), $clinicData);
 
         $response->assertRedirect(route('admin.clinics.index'));
-        
+
         $clinic = Clinic::where('name', 'مجمع رعاية الفم')->first();
         $this->assertNotNull($clinic);
         $this->assertEquals('workspace', $clinic->app_type);

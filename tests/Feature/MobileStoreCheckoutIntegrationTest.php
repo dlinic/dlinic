@@ -111,6 +111,7 @@ class MobileStoreCheckoutIntegrationTest extends TestCase
                 ->assertOk()
                 ->assertJsonPath('success', true);
         }
+        auth('staff')->forgetUser();
 
         $this->actingAs($patient, 'patient')
             ->get('/mobile/store/order-tracking?clinic_id='.$clinic->id.'&order_id='.$orderId)

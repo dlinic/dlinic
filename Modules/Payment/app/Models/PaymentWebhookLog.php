@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class PaymentWebhookLog extends Model
 {
-    use HasFactory, BelongsToCentral;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'payment_webhook_logs';
 
@@ -29,27 +29,26 @@ class PaymentWebhookLog extends Model
     ];
 
     protected $casts = [
-        'amount'  => 'decimal:2',
+        'amount' => 'decimal:2',
         'payload' => 'array',
     ];
 
     /**
-     * Sanitize sensitive credit card details from incoming payload.
+     * Remove credentials, payment tokens, card data, and personal details from persisted webhook payloads.
      */
     public static function sanitizePayload(array $payload): array
     {
         $sensitiveKeys = [
             'card_number', 'pan', 'card_num', 'cvv', 'cvn', 'cvc',
-            'card_token', 'password', 'api_key', 'token', 'secret',
+            'card_token', 'payment_token', 'token', 'password', 'api_key',
+            'secret', 'hmac', 'signature', 'x-paymob-hmac', 'email',
+            'phone', 'phone_number', 'first_name', 'last_name', 'name',
+            'address', 'street', 'postal_code', 'profile_id',
         ];
 
         array_walk_recursive($payload, function (&$value, $key) use ($sensitiveKeys) {
             if (in_array(strtolower((string) $key), $sensitiveKeys, true)) {
-                if (is_string($value) && strlen($value) > 4) {
-                    $value = str_repeat('*', strlen($value) - 4) . substr($value, -4);
-                } else {
-                    $value = '***REDACTED***';
-                }
+                $value = '[REDACTED]';
             }
         });
 
@@ -73,17 +72,17 @@ class PaymentWebhookLog extends Model
         ?string $ipAddress = null
     ): self {
         return self::create([
-            'clinic_id'      => $clinicId,
-            'gateway_name'   => $gatewayName,
-            'event_type'     => $eventType,
-            'status'         => $status,
+            'clinic_id' => $clinicId,
+            'gateway_name' => $gatewayName,
+            'event_type' => $eventType,
+            'status' => $status,
             'transaction_id' => $transactionId,
-            'order_id'       => $orderId,
-            'amount'         => $amount,
-            'currency'       => $currency,
-            'payload'        => $payload ? self::sanitizePayload($payload) : null,
-            'error_message'  => $errorMessage,
-            'ip_address'     => $ipAddress,
+            'order_id' => $orderId,
+            'amount' => $amount,
+            'currency' => $currency,
+            'payload' => $payload ? self::sanitizePayload($payload) : null,
+            'error_message' => $errorMessage,
+            'ip_address' => $ipAddress,
         ]);
     }
 }

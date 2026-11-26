@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>إرسال إشعار جماعي | لوحة إدارة العيادة</x-slot:title>
 
-    <meta name="clinic-id" content="{{ $data['clinic_id'] ?? session('active_clinic_id', 1) }}">
+    <meta name="clinic-id" content="{{ $data['clinic_id'] ?? '' }}">
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
@@ -251,7 +251,7 @@
                                 </div>
                                 <span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 text-[11px]">
                                     <span class="material-symbols-outlined text-[14px]">done_all</span>
-                                    <span>تم التوجيه ({{ $b['dispatched_count'] ?? '0' }})</span>
+                                    <span>{{ $b['delivery_label'] ?? 'محفوظ داخل التطبيق' }} ({{ $b['dispatched_count'] ?? '0' }})</span>
                                 </span>
                             </div>
                         </div>
@@ -417,15 +417,12 @@
             }
 
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            const clinicId = document.querySelector('meta[name="clinic-id"]')?.getAttribute('content') || '{{ $data['clinic_id'] ?? session('active_clinic_id', 1) }}';
-
             fetch('/mobile/doctor-admin/broadcast', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    'X-Clinic-ID': clinicId
+                    'X-CSRF-TOKEN': csrfToken
                 },
                 body: JSON.stringify({
                     title: title,
@@ -497,7 +494,8 @@
                     iconSpan.className = 'material-symbols-outlined text-[14px]';
                     iconSpan.textContent = 'done_all';
                     const statusText = document.createElement('span');
-                    statusText.textContent = `تم التوجيه (${res.sent ?? res.dispatched_count ?? 0})`;
+                    const resultCount = Number(res.persisted_count) > 0 ? res.persisted_count : (res.sent ?? res.dispatched_count ?? 0);
+                    statusText.textContent = `${res.delivery_label || 'محفوظ داخل التطبيق'} (${resultCount})`;
                     statusSpan.appendChild(iconSpan);
                     statusSpan.appendChild(statusText);
 

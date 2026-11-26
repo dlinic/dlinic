@@ -8,13 +8,11 @@ use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Role;
-use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Specialty;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Patient\Models\Prescription;
-use Modules\Patient\Models\QaCategory;
 use Modules\Patient\Models\QaQuestion;
 use Modules\VideoCall\Models\VideoCall;
 use Tests\TestCase;
@@ -24,14 +22,23 @@ class AdversarialSection3And4AuditTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected Branch $branch1;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Service $service1;
+
     protected string $patient1Token;
+
     protected string $patient2Token;
 
     protected function setUp(): void
@@ -148,7 +155,7 @@ class AdversarialSection3And4AuditTest extends TestCase
      */
     public function test_refill_request_rejects_unowned_prescription(): void
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('prescriptions') || !\Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests')) {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('prescriptions') || ! \Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests')) {
             $this->markTestSkipped('Prescriptions or Refill table not migrated in test environment');
         }
 
@@ -167,13 +174,18 @@ class AdversarialSection3And4AuditTest extends TestCase
         // Patient 2 attempts to refill Patient 1's prescription
         $response = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
             ->actingAs($this->patient2, 'patient')
-            ->post('/mobile/profile/refill-request', [
+            ->postJson('/mobile/profile/refill-request', [
                 'medications' => [$prescription1->id],
                 'delivery_method' => 'pickup',
             ]);
 
         // Must fail with 422 because Patient 2 does not own this prescription
-        $this->assertEquals(422, $response->status(), 'IDOR breach: Patient was able to request refill on an unowned prescription!');
+        $response->assertUnprocessable();
+        $this->assertDatabaseMissing('medication_refill_requests', [
+            'clinic_id' => $this->clinic1->id,
+            'patient_id' => $this->patient2->id,
+            'prescription_id' => $prescription1->id,
+        ]);
     }
 
     /**
@@ -181,7 +193,7 @@ class AdversarialSection3And4AuditTest extends TestCase
      */
     public function test_refill_request_rejects_when_refills_exhausted(): void
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('prescriptions') || !\Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests')) {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('prescriptions') || ! \Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests')) {
             $this->markTestSkipped('Prescriptions or Refill table not migrated in test environment');
         }
 
@@ -199,12 +211,18 @@ class AdversarialSection3And4AuditTest extends TestCase
 
         $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->actingAs($this->patient1, 'patient')
-            ->post('/mobile/profile/refill-request', [
+            ->postJson('/mobile/profile/refill-request', [
                 'medications' => [$prescription->id],
                 'delivery_method' => 'pickup',
             ]);
 
-        $this->assertEquals(422, $response->status(), 'Business logic breach: Refill was accepted when refills_allowed is exhausted!');
+        $response->assertUnprocessable();
+        $this->assertDatabaseMissing('medication_refill_requests', [
+            'clinic_id' => $this->clinic1->id,
+            'patient_id' => $this->patient1->id,
+            'prescription_id' => $prescription->id,
+        ]);
+        $this->assertSame(2, $prescription->fresh()->refills_used);
     }
 
     /**
@@ -213,11 +231,11 @@ class AdversarialSection3And4AuditTest extends TestCase
      */
     public function test_telehealth_video_room_unauthorized_patient_access_is_blocked(): void
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
             $this->markTestSkipped('Video calls table not present');
         }
 
-        $privateRoomId = 'room_secret_patient_1_' . uniqid();
+        $privateRoomId = 'room_secret_patient_1_'.uniqid();
         $videoCall = VideoCall::create([
             'clinic_id' => $this->clinic1->id,
             'patient_id' => $this->patient1->id,
@@ -262,7 +280,7 @@ class AdversarialSection3And4AuditTest extends TestCase
      */
     public function test_doctor_qa_public_feed_does_not_leak_patient_ids(): void
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
             $this->markTestSkipped('qa_questions table not migrated');
         }
 
@@ -343,6 +361,80 @@ class AdversarialSection3And4AuditTest extends TestCase
         $this->assertNull($upcoming, 'Data Privacy Leak: Patient 2 can see Patient 1 upcoming appointment on Home screen!');
     }
 
+    public function test_home_uses_saved_service_title_and_links_to_the_matching_appointment_ticket(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic1->id,
+            'branch_id' => $this->branch1->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor1->id,
+            'service_id' => $this->service1->id,
+            'appointment_date' => Carbon::tomorrow()->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'status' => 'confirmed',
+            'notes' => 'ملاحظة داخلية خاصة يجب ألا تظهر للمريض',
+        ]);
+
+        \Modules\Appointment\Models\ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic1->id,
+            'preparation_instructions' => [
+                'title' => 'تعليمات العيادة',
+                'items' => ['إحضار نتائج التحاليل السابقة'],
+                'notes' => 'الحضور قبل الموعد بعشر دقائق',
+            ],
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->actingAs($this->patient1, 'patient')
+            ->get("/mobile/home?clinic_id={$this->clinic1->id}");
+
+        $response->assertOk()
+            ->assertSee($this->service1->title)
+            ->assertSee('appointment-details?appointment_id='.$appointment->id)
+            ->assertSee('booking_code='.$appointment->booking_code)
+            ->assertSee(route('mobile.booking', ['clinic_id' => $this->clinic1->id]), false)
+            ->assertSee(route('mobile.profile.prescriptions', ['clinic_id' => $this->clinic1->id]), false)
+            ->assertSee(route('mobile.profile.lab-reports', ['clinic_id' => $this->clinic1->id]), false)
+            ->assertSee('maps/search/?api=1&query='.rawurlencode($this->branch1->address))
+            ->assertSee('إحضار نتائج التحاليل السابقة')
+            ->assertSee('الحضور قبل الموعد بعشر دقائق')
+            ->assertDontSee('ملاحظة داخلية خاصة يجب ألا تظهر للمريض');
+
+        $upcoming = $response->viewData('upcomingAppointment');
+        $this->assertSame($this->service1->title, $upcoming['type']);
+        $this->assertSame($appointment->booking_code, $upcoming['bookingCode']);
+        $this->assertStringContainsString('إحضار نتائج التحاليل السابقة', $upcoming['prep']);
+        $this->assertStringNotContainsString('ملاحظة داخلية خاصة يجب ألا تظهر للمريض', $upcoming['prep']);
+    }
+
+    public function test_home_rejects_untrusted_configured_map_urls(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic1->id,
+            'branch_id' => $this->branch1->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor1->id,
+            'service_id' => $this->service1->id,
+            'appointment_date' => Carbon::tomorrow()->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'status' => 'confirmed',
+        ]);
+        $this->branch1->update(['google_maps_url' => 'https://attacker.example/steal']);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->actingAs($this->patient1, 'patient')
+            ->get("/mobile/home?clinic_id={$this->clinic1->id}");
+
+        $response->assertOk()
+            ->assertDontSee('https://attacker.example/steal')
+            ->assertSee('maps/search/?api=1&query='.rawurlencode($this->branch1->address));
+
+        $this->assertNotSame('https://attacker.example/steal', $response->viewData('upcomingAppointment')['mapHref']);
+        $this->assertSame($appointment->booking_code, $response->viewData('upcomingAppointment')['bookingCode']);
+    }
+
     /**
      * ADVERSARIAL TEST 8: Section 3 - Doctor Profile Title Prefix Deduplication
      * Ensures "د. د." is never rendered in title or header.
@@ -364,7 +456,7 @@ class AdversarialSection3And4AuditTest extends TestCase
      */
     public function test_insurance_screen_renders_safely_when_coverage_rate_is_missing(): void
     {
-        if (!\Illuminate\Support\Facades\Route::has('mobile.profile.insurance')) {
+        if (! \Illuminate\Support\Facades\Route::has('mobile.profile.insurance')) {
             $this->markTestSkipped('Insurance screen consolidated into profile in adc9175');
         }
 

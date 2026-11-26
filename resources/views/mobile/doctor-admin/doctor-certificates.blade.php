@@ -72,7 +72,7 @@
                 <div class="grid grid-cols-3 gap-2 text-center pt-0.5">
                     <div class="bg-clinic-bg-subtle rounded-2xl p-2 border border-clinic-border/60">
                         <span class="text-[9px] text-clinic-muted font-bold block">سنوات الخبرة</span>
-                        <strong class="text-xs font-black font-mono text-clinic-text">{{ $data['doctor']['experience_years'] }} سنة</strong>
+                    <strong class="text-xs font-black font-mono text-clinic-text">{{ $data['doctor']['experience_years'] !== null ? $data['doctor']['experience_years'].' سنة' : 'غير مسجل' }}</strong>
                     </div>
                     <div class="bg-clinic-bg-subtle rounded-2xl p-2 border border-clinic-border/60">
                         <span class="text-[9px] text-clinic-muted font-bold block">الشهادات المسجلة</span>

@@ -16,7 +16,11 @@ use Modules\Patient\Http\Controllers\PatientLabReportController;
 use Modules\Patient\Http\Controllers\PatientMedicalHistoryController;
 use Modules\Patient\Http\Controllers\PatientPrescriptionController;
 
-Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+Route::middleware([
+    'auth:sanctum',
+    \App\Http\Middleware\EnsureClinicIsActive::class,
+    'ensure.clinic.token',
+])->group(function () {
     // Patient Management (Staff)
     Route::middleware('staff.permission:view_patients,manage_patients')->group(function () {
         Route::get('/v1/staff/patients', [ClinicPatientController::class, 'index']);
@@ -94,14 +98,14 @@ use Modules\Patient\Http\Controllers\StaffQaController;
 
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
     ->prefix('v1/patient/qa')->name('patient.qa.')->group(function () {
-    Route::get('/overview', [PatientQaController::class, 'overview'])->name('overview');
-    Route::get('/categories', [PatientQaController::class, 'categories'])->name('categories');
-    Route::get('/faqs', [PatientQaController::class, 'faqs'])->name('faqs');
-    Route::post('/faqs/{id}/view', [PatientQaController::class, 'incrementView'])->name('faqs.view');
-    Route::post('/questions', [PatientQaController::class, 'submitQuestion'])->name('questions.submit');
-    Route::post('/faqs/{id}/like', [PatientQaController::class, 'toggleLike'])->name('faqs.like');
-    Route::get('/my-questions', [PatientQaController::class, 'myQuestions'])->name('my-questions');
-});
+        Route::get('/overview', [PatientQaController::class, 'overview'])->name('overview');
+        Route::get('/categories', [PatientQaController::class, 'categories'])->name('categories');
+        Route::get('/faqs', [PatientQaController::class, 'faqs'])->name('faqs');
+        Route::post('/faqs/{id}/view', [PatientQaController::class, 'incrementView'])->name('faqs.view');
+        Route::post('/questions', [PatientQaController::class, 'submitQuestion'])->name('questions.submit');
+        Route::post('/faqs/{id}/like', [PatientQaController::class, 'toggleLike'])->name('faqs.like');
+        Route::get('/my-questions', [PatientQaController::class, 'myQuestions'])->name('my-questions');
+    });
 
 /*
 |--------------------------------------------------------------------------
@@ -110,10 +114,10 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
 */
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
     ->prefix('v1/staff/qa')->name('staff.qa.')->group(function () {
-    Route::get('/pending', [StaffQaController::class, 'pending'])->name('pending');
-    Route::get('/faqs', [StaffQaController::class, 'faqs'])->name('faqs');
-    Route::post('/{id}/reply', [StaffQaController::class, 'reply'])->name('reply');
-    Route::post('/faqs', [StaffQaController::class, 'storeFaq'])->name('faqs.store');
-    Route::patch('/{id}/publish', [StaffQaController::class, 'togglePublish'])->name('publish.toggle');
-    Route::patch('/{id}/answer', [StaffQaController::class, 'updateAnswer'])->name('answer.update');
-});
+        Route::get('/pending', [StaffQaController::class, 'pending'])->name('pending');
+        Route::get('/faqs', [StaffQaController::class, 'faqs'])->name('faqs');
+        Route::post('/{id}/reply', [StaffQaController::class, 'reply'])->name('reply');
+        Route::post('/faqs', [StaffQaController::class, 'storeFaq'])->name('faqs.store');
+        Route::patch('/{id}/publish', [StaffQaController::class, 'togglePublish'])->name('publish.toggle');
+        Route::patch('/{id}/answer', [StaffQaController::class, 'updateAnswer'])->name('answer.update');
+    });

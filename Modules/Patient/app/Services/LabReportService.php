@@ -19,23 +19,26 @@ class LabReportService
     /**
      * جلب قائمة تحاليل وفحوصات المريض لعيادة محددة
      *
-     * @param int $clinicId
-     * @param int $patientId
-     * @param string|null $search
      * @return Collection<int, LabReport>
      */
-    public function getPatientLabReports(int $clinicId, int $patientId, ?string $search = null): Collection
+    public function getPatientLabReports(int $clinicId, int $patientId, ?string $search = null, ?int $doctorId = null): Collection
     {
         $query = LabReport::query()
             ->with(['doctor:id,name,title', 'clinic:id,name'])
             ->where('clinic_id', $clinicId)
             ->where('patient_id', $patientId);
 
+        if ($doctorId !== null) {
+            $query->where(function ($doctorQuery) use ($doctorId) {
+                $doctorQuery->where('doctor_id', $doctorId)->orWhereNull('doctor_id');
+            });
+        }
+
         if ($search && trim($search) !== '') {
             $term = trim($search);
             $query->where(function ($q) use ($term) {
                 $q->where('title', 'like', "%{$term}%")
-                  ->orWhere('lab_name', 'like', "%{$term}%");
+                    ->orWhere('lab_name', 'like', "%{$term}%");
             });
         }
 
@@ -44,13 +47,8 @@ class LabReportService
 
     /**
      * جلب تفاصيل تقرير محدد مع التحقق من صلاحية المريض والعيادة
-     *
-     * @param int $id
-     * @param int|null $patientId
-     * @param int|null $clinicId
-     * @return LabReport
      */
-    public function getLabReportDetails(int $id, ?int $patientId = null, ?int $clinicId = null): LabReport
+    public function getLabReportDetails(int $id, ?int $patientId = null, ?int $clinicId = null, ?int $doctorId = null): LabReport
     {
         $report = LabReport::with(['doctor:id,name,title', 'patient:id,name,phone', 'clinic:id,name'])
             ->findOrFail($id);
@@ -63,17 +61,15 @@ class LabReportService
             abort(403, 'غير مصرح لك بالوصول إلى بيانات عيادة أخرى.');
         }
 
+        if ($doctorId !== null && $report->doctor_id !== null && (int) $report->doctor_id !== $doctorId) {
+            abort(403, 'غير مصرح لك بتحميل تقرير لم يصدره حسابك الطبي.');
+        }
+
         return $report;
     }
 
     /**
      * رفع وحفظ تقرير طبي جديد
-     *
-     * @param UploadedFile $file
-     * @param array $data
-     * @param int $clinicId
-     * @param int $patientId
-     * @return LabReport
      */
     public function uploadLabReport(UploadedFile $file, array $data, int $clinicId, int $patientId): LabReport
     {
@@ -86,19 +82,19 @@ class LabReportService
 
         // 2. إنشاء وتخزين سجل التقرير في قاعدة البيانات
         $report = LabReport::create([
-            'clinic_id'   => $clinicId,
-            'patient_id'  => $patientId,
-            'doctor_id'   => $data['doctor_id'] ?? null,
-            'source'      => $data['source'] ?? 'patient_upload',
-            'title'       => $data['title'],
-            'lab_name'    => $data['lab_name'] ?? null,
+            'clinic_id' => $clinicId,
+            'patient_id' => $patientId,
+            'doctor_id' => $data['doctor_id'] ?? null,
+            'source' => $data['source'] ?? 'patient_upload',
+            'title' => $data['title'],
+            'lab_name' => $data['lab_name'] ?? null,
             'report_date' => $data['report_date'] ?? now()->toDateString(),
-            'status'      => $data['status'] ?? 'طبيعي',
-            'notes'       => $data['notes'] ?? null,
-            'file_path'   => $uploaded['file_path'],
-            'file_name'   => $uploaded['file_name'],
-            'file_type'   => $uploaded['file_type'],
-            'file_size'   => $uploaded['file_size'],
+            'status' => $data['status'] ?? 'طبيعي',
+            'notes' => $data['notes'] ?? null,
+            'file_path' => $uploaded['file_path'],
+            'file_name' => $uploaded['file_name'],
+            'file_type' => $uploaded['file_type'],
+            'file_size' => $uploaded['file_size'],
         ]);
 
         app(MedicalDocumentAuditService::class)->record('lab_report', $report, 'created');
@@ -108,30 +104,20 @@ class LabReportService
 
     /**
      * تحميل ملف التقرير الطبي
-     *
-     * @param int $id
-     * @param int|null $patientId
-     * @param int|null $clinicId
-     * @return StreamedResponse
      */
-    public function downloadLabReport(int $id, ?int $patientId = null, ?int $clinicId = null): StreamedResponse
+    public function downloadLabReport(int $id, ?int $patientId = null, ?int $clinicId = null, ?int $doctorId = null): StreamedResponse
     {
-        $report = $this->getLabReportDetails($id, $patientId, $clinicId);
+        $report = $this->getLabReportDetails($id, $patientId, $clinicId, $doctorId);
 
         return $this->fileService->download(
             filePath: $report->file_path,
-            downloadName: $report->file_name ?: ($report->title . '.' . ($report->file_type ?: 'pdf')),
+            downloadName: $report->file_name ?: ($report->title.'.'.($report->file_type ?: 'pdf')),
             disk: 'local'
         );
     }
 
     /**
      * حذف تقرير طبي وملفه المخزن
-     *
-     * @param int $id
-     * @param int|null $patientId
-     * @param int|null $clinicId
-     * @return bool
      */
     public function deleteLabReport(int $id, ?int $patientId = null, ?int $clinicId = null): bool
     {

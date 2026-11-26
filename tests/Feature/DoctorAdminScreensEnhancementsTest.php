@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
-use App\Models\ClinicAppointmentSetting;
 use App\Models\ClinicStaff;
 use App\Models\DoctorAward;
 use App\Models\DoctorCertificate;
@@ -16,7 +15,6 @@ use App\Models\Patient;
 use App\Services\Booking\AppointmentService;
 use App\Services\Mobile\BookingService;
 use App\Services\Mobile\DoctorAdminHubService;
-use App\Services\Mobile\PatientSubScreensService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -26,8 +24,11 @@ class DoctorAdminScreensEnhancementsTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient;
 
     protected function setUp(): void
@@ -64,6 +65,7 @@ class DoctorAdminScreensEnhancementsTest extends TestCase
             'featured_certificate' => 'الزمالة البريطانية للأطباء MRCP',
             'memberships' => 'الجمعية المصرية للغدد الصماء والسكري (EASD), الجمعية الأمريكية للسكري (ADA)',
         ]);
+        $this->doctor->branches()->sync([$this->branch->id]);
 
         $this->patient = Patient::create([
             'clinic_id' => $this->clinic->id,
@@ -296,6 +298,25 @@ class DoctorAdminScreensEnhancementsTest extends TestCase
      */
     public function test_doctor_can_write_diet_and_care_instructions_for_patient(): void
     {
+        $service = \App\Models\Service::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'title' => 'استشارة ومتابعة',
+            'price' => 0,
+            'is_active' => true,
+        ]);
+        \App\Models\Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'service_id' => $service->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => today()->toDateString(),
+            'start_time' => now()->format('H:i:s'),
+            'end_time' => now()->addMinutes(30)->format('H:i:s'),
+            'status' => 'confirmed',
+        ]);
+
         // 1. Doctor views diet instructions screen for patient
         $viewResponse = $this->actingAs($this->doctor, 'staff')
             ->withSession([

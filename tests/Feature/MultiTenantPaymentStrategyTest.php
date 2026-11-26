@@ -17,8 +17,11 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Modules\Appointment\Models\ClinicAppointmentSetting;
+use Modules\Payment\Services\PaymentManager;
 use Tests\TestCase;
 
 class MultiTenantPaymentStrategyTest extends TestCase
@@ -40,6 +43,11 @@ class MultiTenantPaymentStrategyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        config([
+            'services.paymob.mode' => 'sandbox',
+            'services.paymob.sandbox_api_key' => 'test_api_key_123',
+        ]);
 
         \Carbon\Carbon::setTestNow(\Carbon\Carbon::today()->setTime(8, 0, 0));
 
@@ -76,7 +84,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'role_id' => $doctorRole->id,
             'name' => 'د. طارق الحكيم',
-            'phone' => '01099887766',
+            'phone' => '01099887767',
             'password' => bcrypt('password123'),
             'staff_type' => 'doctor',
             'is_active' => true,
@@ -86,6 +94,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'name' => 'محمد علي',
             'phone' => '01122334455',
+            'email' => 'patient@example.test',
             'is_active' => true,
         ]);
 
@@ -116,6 +125,120 @@ class MultiTenantPaymentStrategyTest extends TestCase
         parent::tearDown();
     }
 
+    private function markSandboxGatewayVerified(ClinicPaymentGateway $gateway, int $merchantProfileId): ClinicPaymentGateway
+    {
+        $gateway->refresh();
+        $settings = $gateway->extra_settings ?? [];
+        $suffix = substr(hash('sha256', (string) $gateway->clinic_staff_id), 0, 24);
+        $settings['sandbox_secret_key'] ??= 'egy_sk_test_'.$suffix;
+        $settings['sandbox_public_key'] ??= 'egy_pk_test_'.$suffix;
+        $settings['verified_methods'] = array_keys(array_filter([
+            'card' => $settings['sandbox_integration_id_card'] ?? null,
+            'wallet' => $settings['sandbox_integration_id_wallet'] ?? null,
+            'cash' => $settings['sandbox_integration_id_cash'] ?? null,
+        ], static fn ($id): bool => is_string($id) && $id !== ''));
+        $gateway->forceFill(['extra_settings' => $settings])->save();
+        $gateway->refresh();
+        $settings = $gateway->extra_settings ?? [];
+        $credentialFingerprint = $gateway->currentCredentialFingerprint();
+        $this->assertNotNull($credentialFingerprint);
+
+        $gateway->forceFill([
+            'extra_settings' => $settings,
+            'test_verified_at' => now(),
+            'verified_credential_fingerprint' => $credentialFingerprint,
+            'verified_merchant_fingerprint' => hash_hmac(
+                'sha256',
+                'paymob-merchant-profile:'.$merchantProfileId,
+                (string) config('app.key')
+            ),
+        ])->save();
+
+        return $gateway->fresh();
+    }
+
+    private function bindPaymentToDoctorGateway(Payment $payment, ClinicPaymentGateway $gateway, string $channel = 'card'): void
+    {
+        $settings = $gateway->extra_settings ?? [];
+        $payment->forceFill([
+            'payment_method' => $channel,
+            'doctor_gateway_id' => $gateway->id,
+            'credential_generation' => $gateway->currentCredentialFingerprint(),
+            'attempt_integration_id' => $settings['sandbox_integration_id_'.$channel] ?? null,
+        ])->save();
+    }
+
+    private function intentionResponse(int|string $integrationId, int $orderId): array
+    {
+        return [
+            'client_secret' => 'egy_csk_test_multitenantcheckout',
+            'intention_order_id' => $orderId,
+            'id' => 'pi_test_'.str_pad((string) $orderId, 16, '0', STR_PAD_LEFT),
+            'payment_methods' => [[
+                'integration_id' => (int) $integrationId,
+                'live' => false,
+            ]],
+        ];
+    }
+
+    public function test_captured_payment_refund_rejects_rotated_doctor_credentials_before_http(): void
+    {
+        $gateway = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'currency' => 'EGP',
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'original_refund_key',
+                'sandbox_integration_id_card' => '432101',
+                'sandbox_iframe_id' => '876501',
+                'sandbox_hmac_secret' => 'original_refund_hmac',
+            ],
+        ]);
+        $gateway = $this->markSandboxGatewayVerified($gateway, 1901);
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->toDateString(),
+            'start_time' => '17:00:00',
+            'end_time' => '17:30:00',
+            'status' => 'confirmed',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
+        ]);
+        $payment = Payment::create([
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 350.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'transaction_id' => 'TXN-ROTATED-CREDENTIALS',
+            'status' => 'paid',
+        ]);
+        $this->bindPaymentToDoctorGateway($payment, $gateway);
+
+        $settings = $gateway->extra_settings;
+        $settings['sandbox_api_key'] = 'rotated_refund_key';
+        $gateway->update(['extra_settings' => $settings]);
+        Http::preventStrayRequests();
+
+        try {
+            app(PaymentManager::class)->forCapturedDoctorPayment($payment->fresh(), $appointment);
+            $this->fail('A refund must not use credentials rotated after the captured payment.');
+        } catch (\InvalidArgumentException $exception) {
+            $this->assertStringContainsString('تعذر مطابقة حساب الطبيب', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
+
     /**
      * 1. Test: Clinic without online-payments feature only returns Cash as available method.
      */
@@ -137,25 +260,34 @@ class MultiTenantPaymentStrategyTest extends TestCase
     /**
      * 2. Test: Clinic with online-payments feature and active gateway returns Cash (default) + Card + Wallet.
      */
-    public function test_returns_cash_and_online_methods_when_clinic_has_active_gateway(): void
+    public function test_returns_cash_and_only_the_doctors_own_paymob_methods(): void
     {
         ClinicFeature::updateOrCreate(
             ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        ClinicPaymentGateway::updateOrCreate(
-            ['clinic_id' => $this->clinic->id, 'gateway_name' => 'paymob'],
+        $gatewayConfig = ClinicPaymentGateway::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'clinic_staff_id' => $this->doctor->id, 'gateway_name' => 'paymob'],
             [
                 'is_active' => true,
-                'api_key' => 'test_api_key_123',
-                'integration_id_card' => '1001',
-                'integration_id_wallet' => '1002',
-                'hmac_secret' => 'test_hmac_secret_456',
+                'extra_settings' => [
+                    'mode' => 'sandbox_test',
+                    'sandbox_api_key' => 'doctor_scoped_test_key',
+                    'sandbox_integration_id_card' => '12345',
+                    'sandbox_integration_id_wallet' => '12346',
+                    'sandbox_iframe_id' => '67890',
+                    'sandbox_hmac_secret' => 'doctor_scoped_hmac',
+                ],
             ]
         );
+        $doctorGateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->where('gateway_name', 'paymob')
+            ->firstOrFail();
+        $this->markSandboxGatewayVerified($doctorGateway, 1101);
 
-        $response = $this->getJson("/api/v1/clinics/{$this->clinic->id}/payment-methods");
+        $response = $this->getJson("/api/v1/clinics/{$this->clinic->id}/payment-methods?doctor_id={$this->doctor->id}");
 
         $response->assertOk()
             ->assertJsonPath('success', true)
@@ -163,6 +295,113 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ->assertJsonPath('data.0.id', 'cash')
             ->assertJsonPath('data.1.id', 'card')
             ->assertJsonPath('data.2.id', 'wallet');
+
+        $doctorRole = Role::where('clinic_id', $this->clinic->id)->where('name', 'طبيب معالج')->firstOrFail();
+        $secondDoctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'name' => 'د. منى المستقلة',
+            'phone' => '01099887755',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+        $secondDoctorGateway = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $secondDoctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'second_doctor_private_test_key',
+                'sandbox_integration_id_wallet' => '22346',
+                'sandbox_iframe_id' => '77890',
+                'sandbox_hmac_secret' => 'second_doctor_private_hmac',
+                'enabled_methods' => ['wallet'],
+            ],
+        ]);
+        $this->markSandboxGatewayVerified($secondDoctorGateway, 1102);
+        $secondDoctorMethods = $this->getJson("/api/v1/clinics/{$this->clinic->id}/payment-methods?doctor_id={$secondDoctor->id}");
+        $secondDoctorMethods->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', 'cash')
+            ->assertJsonPath('data.1.id', 'wallet');
+        $this->assertSame('second_doctor_private_test_key', $secondDoctorGateway->fresh()->extra_settings['sandbox_api_key']);
+        $this->assertStringNotContainsString(
+            'second_doctor_private_test_key',
+            (string) \Illuminate\Support\Facades\DB::table('clinic_payment_gateways')
+                ->where('clinic_id', $this->clinic->id)
+                ->where('clinic_staff_id', $secondDoctor->id)
+                ->value('extra_settings')
+        );
+
+        ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->delete();
+        ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'extra_settings' => ['mode' => 'sandbox_simulation'],
+        ]);
+
+        $withoutDoctorAccount = $this->getJson("/api/v1/clinics/{$this->clinic->id}/payment-methods?doctor_id={$this->doctor->id}");
+        $withoutDoctorAccount->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', 'cash');
+    }
+
+    public function test_unverified_paymob_channels_are_hidden_and_cannot_be_enabled(): void
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+        $gateway = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'channel_gate_test_key',
+                'sandbox_integration_id_card' => '4001',
+                'sandbox_integration_id_wallet' => '4002',
+                'sandbox_integration_id_cash' => '4003',
+                'sandbox_iframe_id' => '4004',
+                'sandbox_hmac_secret' => 'channel_gate_hmac',
+                'enabled_methods' => ['card', 'wallet', 'cash'],
+            ],
+        ]);
+        $this->markSandboxGatewayVerified($gateway, 1199);
+        $settings = $gateway->fresh()->extra_settings;
+        $settings['verified_methods'] = ['card'];
+        $gateway->update(['extra_settings' => $settings]);
+
+        $available = app(\Modules\Payment\Services\PaymentManager::class)
+            ->getAvailablePaymentMethods($this->clinic, $this->doctor);
+        $this->assertSame(['cash', 'card'], array_column($available, 'id'));
+
+        $this->actingAs($this->doctor)
+            ->postJson('/api/v1/doctor/payment-gateways/toggle-method', [
+                'method' => 'wallet',
+                'enabled' => true,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('success', false);
+        $this->assertSame(['card', 'wallet', 'cash'], $gateway->fresh()->enabled_methods);
+
+        $settings['verified_methods'] = ['card', 'wallet'];
+        $gateway->update(['extra_settings' => $settings]);
+        $this->actingAs($this->doctor)
+            ->postJson('/api/v1/doctor/payment-gateways/toggle-method', [
+                'method' => 'wallet',
+                'enabled' => true,
+            ])
+            ->assertOk();
+        $available = app(\Modules\Payment\Services\PaymentManager::class)
+            ->getAvailablePaymentMethods($this->clinic, $this->doctor);
+        $this->assertSame(['cash', 'card', 'wallet'], array_column($available, 'id'));
     }
 
     /**
@@ -235,8 +474,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        ClinicPaymentGateway::updateOrCreate(
-            ['clinic_id' => $this->clinic->id, 'gateway_name' => 'paymob'],
+        $gatewayConfig = ClinicPaymentGateway::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'clinic_staff_id' => $this->doctor->id, 'gateway_name' => 'paymob'],
             [
                 'is_active' => true,
                 'api_key' => 'test_api_key_123',
@@ -244,15 +483,26 @@ class MultiTenantPaymentStrategyTest extends TestCase
                 'integration_id_wallet' => '1002',
                 'iframe_id' => '5555',
                 'hmac_secret' => 'test_hmac_secret_456',
+                'extra_settings' => [
+                    'mode' => 'sandbox',
+                    'sandbox_api_key' => 'test_api_key_123',
+                    'sandbox_integration_id_card' => '1001',
+                    'sandbox_integration_id_wallet' => '1002',
+                    'sandbox_iframe_id' => '5555',
+                    'sandbox_hmac_secret' => 'test_hmac_secret_456',
+                ],
             ]
         );
+        $onlineGateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->where('gateway_name', 'paymob')
+            ->firstOrFail();
+        $this->markSandboxGatewayVerified($onlineGateway, 1103);
 
-        // Fake Paymob HTTP calls
-        Http::fake([
-            '*/auth/tokens' => Http::response(['token' => 'mock_auth_token_xyz'], 200),
-            '*/ecommerce/orders' => Http::response(['id' => 987654], 200),
-            '*/acceptance/payment_keys' => Http::response(['token' => 'mock_payment_key_abc'], 200),
-        ]);
+        // Fake the current doctor checkout flow: one Sandbox Intention, no charge.
+        Http::fake(fn ($request) => str_ends_with($request->url(), '/v1/intention/')
+            ? Http::response($this->intentionResponse($request['payment_methods'][0], 987654), 201)
+            : Http::response([], 404));
 
         $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
@@ -271,7 +521,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $response->assertStatus(201)
             ->assertJsonPath('success', true)
             ->assertJsonPath('payment.required', true)
-            ->assertJsonPath('payment.payment_token', 'mock_payment_key_abc');
+            ->assertJsonPath('payment.payment_token', 'egy_csk_test_multitenantcheckout');
 
         $this->assertDatabaseHas('appointments', [
             'clinic_id' => $this->clinic->id,
@@ -300,14 +550,35 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $hmacSecret = 'super_secret_hmac_123';
 
         ClinicPaymentGateway::updateOrCreate(
-            ['clinic_id' => $this->clinic->id, 'gateway_name' => 'paymob'],
+            ['clinic_id' => $this->clinic->id, 'clinic_staff_id' => $this->doctor->id, 'gateway_name' => 'paymob'],
             [
                 'is_active' => true,
                 'api_key' => 'test_api_key_123',
                 'integration_id_card' => '1001',
                 'hmac_secret' => $hmacSecret,
+                'extra_settings' => [
+                    'mode' => 'sandbox',
+                    'sandbox_api_key' => 'test_api_key_123',
+                    'sandbox_integration_id_card' => '1001',
+                    'sandbox_iframe_id' => '5555',
+                    'sandbox_hmac_secret' => $hmacSecret,
+                ],
             ]
         );
+        $gatewayConfig = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->where('gateway_name', 'paymob')
+            ->firstOrFail();
+        $this->markSandboxGatewayVerified($gatewayConfig, 1104);
+        $gatewayConfig->refresh();
+        $gatewayConfig = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->where('gateway_name', 'paymob')
+            ->firstOrFail();
+        $doctorGateway = app(PaymentManager::class)->forDoctorConfiguration($gatewayConfig);
+        $this->assertInstanceOf(\Modules\Payment\Gateways\PaymobGateway::class, $doctorGateway);
+        $checkoutFingerprint = $doctorGateway->doctorCheckoutFingerprint('card', requireEnabled: false);
+        $this->assertNotNull($checkoutFingerprint);
 
         $appointment = Appointment::create([
             'clinic_id' => $this->clinic->id,
@@ -334,6 +605,11 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'payment_method' => 'card',
             'gateway_name' => 'paymob',
             'paymob_order_id' => 'PMB-ORD-777',
+            'gateway_response' => [
+                'integration_id' => 1001,
+                'gateway_mode' => 'sandbox_test',
+                'doctor_checkout_fingerprint' => $checkoutFingerprint,
+            ],
             'status' => 'pending',
         ]);
 
@@ -384,9 +660,22 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         $hmac = hash_hmac('sha512', $string, $hmacSecret);
 
-        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
-            'obj' => $data,
-            'hmac' => $hmac,
+        // Paymob signs textual booleans but sends JSON booleans in Processed callbacks.
+        $processedTransaction = array_map(fn ($value) => match ($value) {
+            'true' => true,
+            'false' => false,
+            default => $value,
+        }, $data);
+        $processedTransaction['source_data'] = [
+            'pan' => $data['source_data_pan'],
+            'sub_type' => $data['source_data_sub_type'],
+            'type' => $data['source_data_type'],
+        ];
+        unset($processedTransaction['source_data_pan'], $processedTransaction['source_data_sub_type'], $processedTransaction['source_data_type']);
+
+        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
+            'type' => 'TRANSACTION',
+            'obj' => $processedTransaction,
         ]);
 
         $response->assertOk()
@@ -477,7 +766,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
     }
 
     /**
-     * 8. Test: Super Admin can update and encrypt clinic Paymob credentials via Admin route.
+     * 8. Test: Super Admin must verify doctor Sandbox credentials before activating them.
      */
     public function test_admin_can_save_and_update_clinic_paymob_credentials(): void
     {
@@ -490,27 +779,469 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $admin->is_super_admin = true;
         $admin->save();
 
+        $this->actingAs($admin)
+            ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
+                'gateway_name' => 'paymob',
+                'clinic_staff_id' => $this->doctor->id,
+                'mode' => 'production_live',
+                'is_active' => 1,
+            ])
+            ->assertSessionHasErrors('mode');
+        $this->assertSame(0, ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->count());
+
         $response = $this->actingAs($admin)
             ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
-                'is_active' => 1,
-                'api_key' => 'live_sec_key_xyz987',
-                'integration_id_card' => '765432',
-                'integration_id_wallet' => '765433',
-                'iframe_id' => '12345',
-                'hmac_secret' => 'hmac_secret_super_999',
+                'gateway_name' => 'paymob',
+                'clinic_staff_id' => $this->doctor->id,
+                'mode' => 'sandbox_test',
+                'is_active' => 0,
+                'sandbox_api_key' => 'sandbox_sec_key_xyz987',
+                'sandbox_secret_key' => 'egy_sk_test_admincredential987',
+                'sandbox_public_key' => 'egy_pk_test_admincredential987',
+                'sandbox_integration_id_card' => '765432',
+                'sandbox_integration_id_wallet' => '765433',
+                'sandbox_integration_id_cash' => '765434',
+                'sandbox_iframe_id' => '12345',
+                'sandbox_hmac_secret' => 'hmac_secret_sandbox_999',
             ]);
 
         $response->assertRedirect();
 
-        $gateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)->first();
+        $gateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->first();
         $this->assertNotNull($gateway);
+        $this->assertFalse($gateway->is_active);
+        $this->assertSame('sandbox_sec_key_xyz987', $gateway->extra_settings['sandbox_api_key']);
+        $this->assertSame('765432', $gateway->extra_settings['sandbox_integration_id_card']);
+
+        $probeIntegrationIds = [];
+        Http::fake(function ($request) use (&$probeIntegrationIds) {
+            if (! str_ends_with($request->url(), '/v1/intention/')) {
+                return Http::response([], 404);
+            }
+
+            $integrationId = (int) $request['payment_methods'][0];
+            $probeIntegrationIds[] = $integrationId;
+
+            return Http::response($this->intentionResponse($integrationId, 7654321 + count($probeIntegrationIds)), 201);
+        });
+        $connectionResponse = $this->postJson(route('admin.clinics.payment-gateway.test', $this->clinic), [
+            'gateway_name' => 'paymob',
+            'clinic_staff_id' => $this->doctor->id,
+        ]);
+        $this->assertSame(200, $connectionResponse->status(), $connectionResponse->getContent());
+        $connectionResponse->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('integration_verified', true)
+            ->assertJsonPath('verified_channels', ['card', 'wallet', 'cash'])
+            ->assertJsonMissingPath('payment_token');
+        Http::assertSentCount(3);
+        $this->assertSame([765432, 765433, 765434], $probeIntegrationIds);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v1/intention/')
+            && $request['amount'] === 100
+            && $request['items'][0]['amount'] === 100
+            && ! array_intersect(['notification_url', 'redirection_url'], array_keys($request->data())));
+
+        $this->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
+            'gateway_name' => 'paymob',
+            'clinic_staff_id' => $this->doctor->id,
+            'mode' => 'sandbox_test',
+            'is_active' => 1,
+            'sandbox_api_key' => 'sandbox_sec_key_xyz987',
+            'sandbox_secret_key' => 'egy_sk_test_admincredential987',
+            'sandbox_public_key' => 'egy_pk_test_admincredential987',
+            'sandbox_integration_id_card' => '765432',
+            'sandbox_iframe_id' => '12345',
+            'sandbox_hmac_secret' => 'hmac_secret_sandbox_999',
+        ])->assertRedirect();
+
+        $gateway->refresh();
         $this->assertTrue($gateway->is_active);
-        $this->assertEquals('live_sec_key_xyz987', $gateway->api_key);
-        $this->assertEquals('765432', $gateway->integration_id_card);
-        $this->assertEquals('hmac_secret_super_999', $gateway->hmac_secret);
+        $this->assertNotNull($gateway->test_verified_at);
+        $this->assertSame(['card', 'wallet', 'cash'], $gateway->extra_settings['verified_methods']);
+        $storedSettings = json_decode(
+            (string) DB::table('clinic_payment_gateways')->where('id', $gateway->id)->value('extra_settings'),
+            true,
+            flags: JSON_THROW_ON_ERROR
+        );
+        $this->assertNotSame('sandbox_sec_key_xyz987', $storedSettings['sandbox_api_key']);
+        $this->assertSame('sandbox_sec_key_xyz987', Crypt::decryptString($storedSettings['sandbox_api_key']));
 
         // Ensure clinic helper reports online payments enabled
         $this->assertTrue($this->clinic->fresh()->hasOnlinePaymentsEnabled());
+    }
+
+    public function test_admin_clinic_page_shows_each_paymob_callback_url_without_secrets(): void
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+
+        $admin = User::first() ?? User::factory()->create();
+        $admin->is_super_admin = true;
+        $admin->save();
+
+        ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => false,
+            'currency' => 'EGP',
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'write-only-api-key',
+                'sandbox_hmac_secret' => 'write-only-hmac-secret',
+                'sandbox_integration_id_card' => '765432',
+                'sandbox_integration_id_wallet' => '765433',
+                'sandbox_integration_id_cash' => '765434',
+            ],
+        ]);
+
+        $response = $this->withoutMiddleware([
+            \Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class,
+            \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
+            \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath::class,
+        ])->actingAs($admin)
+            ->get(route('admin.clinics.show', ['clinic' => $this->clinic, 'doctor_id' => $this->doctor->id]));
+
+        $response->assertOk()
+            ->assertSee('Integration Processed Callback URL (POST)')
+            ->assertSee('Integration Response Callback URL (GET)')
+            ->assertSee(route('payments.paymob.clinic-webhook-by-integration', [
+                'clinic_id' => $this->clinic->id,
+                'integration_id' => 765432,
+            ]), false)
+            ->assertSee(route('payments.paymob.clinic-response-by-integration', [
+                'clinic_id' => $this->clinic->id,
+                'integration_id' => 765432,
+            ]), false)
+            ->assertSee(route('payments.paymob.clinic-webhook-by-integration', [
+                'clinic_id' => $this->clinic->id,
+                'integration_id' => 765433,
+            ]), false)
+            ->assertSee(route('payments.paymob.clinic-response-by-integration', [
+                'clinic_id' => $this->clinic->id,
+                'integration_id' => 765433,
+            ]), false)
+            ->assertSee(route('payments.paymob.clinic-webhook-by-integration', [
+                'clinic_id' => $this->clinic->id,
+                'integration_id' => 765434,
+            ]), false)
+            ->assertSee(route('payments.paymob.clinic-response-by-integration', [
+                'clinic_id' => $this->clinic->id,
+                'integration_id' => 765434,
+            ]), false)
+            ->assertDontSee('write-only-api-key')
+            ->assertDontSee('write-only-hmac-secret');
+    }
+
+    public function test_invalid_admin_paymob_submission_does_not_flash_secret_fields_to_the_session(): void
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+
+        $admin = User::first() ?? User::factory()->create();
+        $admin->is_super_admin = true;
+        $admin->save();
+
+        $secretFields = [
+            'api_key' => 'live-secret-must-not-be-flashed',
+            'hmac_secret' => 'live-hmac-must-not-be-flashed',
+            'sandbox_api_key' => 'sandbox-secret-must-not-be-flashed',
+            'sandbox_hmac_secret' => 'sandbox-hmac-must-not-be-flashed',
+        ];
+
+        $this->from(route('admin.clinics.show', $this->clinic))
+            ->actingAs($admin)
+            ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
+                'gateway_name' => 'paymob',
+                'clinic_staff_id' => $this->doctor->id,
+                'mode' => 'production_live',
+                ...$secretFields,
+            ])
+            ->assertRedirect(route('admin.clinics.show', $this->clinic))
+            ->assertSessionHasErrors('mode');
+
+        $oldInput = session()->get('_old_input', []);
+        foreach (array_keys($secretFields) as $secretField) {
+            $this->assertArrayNotHasKey($secretField, $oldInput, "{$secretField} must never be stored in flashed validation input.");
+        }
+    }
+
+    public function test_admin_does_not_verify_gateway_when_paymob_rejects_the_test_integration(): void
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+
+        $admin = User::first() ?? User::factory()->create();
+        $admin->is_super_admin = true;
+        $admin->save();
+
+        $this->actingAs($admin)
+            ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
+                'gateway_name' => 'paymob',
+                'clinic_staff_id' => $this->doctor->id,
+                'mode' => 'sandbox_test',
+                'is_active' => false,
+                'sandbox_api_key' => 'doctor_sandbox_api_key',
+                'sandbox_secret_key' => 'egy_sk_test_rejectfixture456',
+                'sandbox_public_key' => 'egy_pk_test_rejectfixture456',
+                'sandbox_integration_id_card' => '456789',
+                'sandbox_iframe_id' => '67890',
+                'sandbox_hmac_secret' => 'doctor_sandbox_hmac',
+            ])
+            ->assertRedirect();
+
+        $gateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->where('gateway_name', 'paymob')
+            ->firstOrFail();
+
+        Http::fake(['*/v1/intention/' => Http::response(['detail' => 'invalid integration'], 404)]);
+
+        $this->postJson(route('admin.clinics.payment-gateway.test', $this->clinic), [
+            'gateway_name' => 'paymob',
+            'clinic_staff_id' => $this->doctor->id,
+        ])->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('integration_verified', false);
+
+        $gateway->refresh();
+        $this->assertNull($gateway->test_verified_at);
+        $this->assertNull($gateway->verified_credential_fingerprint);
+        Http::assertSentCount(1);
+    }
+
+    public function test_one_paymob_merchant_profile_cannot_be_verified_for_two_doctors(): void
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+
+        $sharedSecretKey = 'egy_sk_test_sharedmerchant123456';
+        $sharedPublicKey = 'egy_pk_test_sharedmerchant123456';
+        $accountMaterial = hash('sha256', $sharedSecretKey.'|'.$sharedPublicKey);
+        $merchantFingerprint = hash_hmac(
+            'sha256',
+            'paymob-merchant-credentials:'.$accountMaterial,
+            (string) config('app.key')
+        );
+        $gatewayConfig = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => false,
+            'currency' => 'EGP',
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'first_doctor_api_key',
+                'sandbox_secret_key' => $sharedSecretKey,
+                'sandbox_public_key' => $sharedPublicKey,
+                'sandbox_integration_id_card' => '765438',
+                'sandbox_iframe_id' => '12345',
+                'sandbox_hmac_secret' => 'first_doctor_hmac',
+            ],
+            'verified_merchant_fingerprint' => $merchantFingerprint,
+            'test_verified_at' => now(),
+        ]);
+
+        $secondDoctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $this->doctor->role_id,
+            'name' => 'د. طبيب الحساب المكرر',
+            'phone' => '01077770001',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+        ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $secondDoctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => false,
+            'currency' => 'EGP',
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'second_doctor_api_key',
+                'sandbox_secret_key' => $sharedSecretKey,
+                'sandbox_public_key' => $sharedPublicKey,
+                'sandbox_integration_id_card' => '765439',
+                'sandbox_iframe_id' => '12345',
+                'sandbox_hmac_secret' => 'second_doctor_hmac',
+                'enabled_methods' => ['card'],
+            ],
+        ]);
+        $admin = User::first() ?? User::factory()->create();
+        $admin->is_super_admin = true;
+        $admin->save();
+        Http::fake(['*/v1/intention/' => Http::response(
+            $this->intentionResponse(765439, 7654390),
+            201
+        )]);
+
+        $gateway = ClinicPaymentGateway::where('clinic_staff_id', $secondDoctor->id)
+            ->where('gateway_name', 'paymob')
+            ->firstOrFail();
+        $response = $this->actingAs($admin)->postJson(route('admin.clinics.payment-gateway.test', $this->clinic), [
+            'gateway_name' => 'paymob',
+            'clinic_staff_id' => $secondDoctor->id,
+        ]);
+
+        $response->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('integration_verified', false);
+        $gateway->refresh();
+        $this->assertFalse($gateway->is_active);
+        $this->assertNull($gateway->test_verified_at);
+        $this->assertNull($gateway->verified_merchant_fingerprint);
+        $this->assertSame(1, ClinicPaymentGateway::where('verified_merchant_fingerprint', $merchantFingerprint)->count());
+        Http::assertSentCount(1);
+    }
+
+    public function test_doctor_cannot_self_provision_or_activate_paymob_credentials(): void
+    {
+        $token = $this->doctor->createToken('doctor-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/doctor/payment-gateways', [
+                'gateway_name' => 'paymob',
+                'mode' => 'sandbox_test',
+                'is_active' => true,
+                'sandbox_api_key' => 'doctor-supplied-secret',
+                'sandbox_integration_id_card' => '12345',
+                'sandbox_iframe_id' => '67890',
+                'sandbox_hmac_secret' => 'doctor-supplied-hmac',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(0, ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->count());
+    }
+
+    public function test_doctor_gateway_read_api_is_self_scoped_and_never_returns_credentials(): void
+    {
+        $doctorRole = Role::where('clinic_id', $this->clinic->id)
+            ->where('name', 'طبيب معالج')
+            ->firstOrFail();
+        $secondDoctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $doctorRole->id,
+            'name' => 'د. حساب الدفع الثاني',
+            'phone' => '01099887754',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+
+        $firstGateway = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'first_doctor_sandbox_api_key',
+                'sandbox_integration_id_card' => '123451',
+                'sandbox_iframe_id' => '678901',
+                'sandbox_hmac_secret' => 'first_doctor_sandbox_hmac',
+            ],
+        ]);
+        $secondGateway = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $secondDoctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'second_doctor_sandbox_api_key',
+                'sandbox_integration_id_card' => '123452',
+                'sandbox_iframe_id' => '678902',
+                'sandbox_hmac_secret' => 'second_doctor_sandbox_hmac',
+            ],
+        ]);
+        $this->markSandboxGatewayVerified($firstGateway, 2101);
+        $this->markSandboxGatewayVerified($secondGateway, 2102);
+
+        $this->assertNotSame(
+            $firstGateway->fresh()->verified_merchant_fingerprint,
+            $secondGateway->fresh()->verified_merchant_fingerprint,
+            'Each doctor must be verified against a different merchant identity.'
+        );
+
+        $firstToken = $this->doctor->createToken('first-doctor-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
+        $firstResponse = $this->withHeader('Authorization', "Bearer {$firstToken}")
+            ->getJson('/api/v1/doctor/payment-gateways');
+
+        $firstResponse->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(1, 'gateways')
+            ->assertJsonPath('gateways.0.id', $firstGateway->id)
+            ->assertJsonPath('gateways.0.is_configured', true)
+            ->assertJsonMissingPath('gateways.0.api_key')
+            ->assertJsonMissingPath('gateways.0.hmac_secret')
+            ->assertJsonMissingPath('gateways.0.extra_settings');
+        $firstBody = $firstResponse->getContent();
+        $this->assertStringNotContainsString('first_doctor_sandbox_api_key', $firstBody);
+        $this->assertStringNotContainsString('first_doctor_sandbox_hmac', $firstBody);
+        $this->assertStringNotContainsString('second_doctor_sandbox_api_key', $firstBody);
+        $this->assertStringNotContainsString('second_doctor_sandbox_hmac', $firstBody);
+
+        // Simulate a fresh HTTP request after the authenticated actor changes.
+        app('auth')->forgetGuards();
+        $secondToken = $secondDoctor->createToken('second-doctor-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
+        $secondResponse = $this->withHeader('Authorization', "Bearer {$secondToken}")
+            ->getJson('/api/v1/doctor/payment-gateways');
+
+        $secondResponse->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(1, 'gateways')
+            ->assertJsonPath('gateways.0.id', $secondGateway->id)
+            ->assertJsonPath('gateways.0.is_configured', true)
+            ->assertJsonMissingPath('gateways.0.api_key')
+            ->assertJsonMissingPath('gateways.0.hmac_secret')
+            ->assertJsonMissingPath('gateways.0.extra_settings');
+        $secondBody = $secondResponse->getContent();
+        $this->assertStringNotContainsString('second_doctor_sandbox_api_key', $secondBody);
+        $this->assertStringNotContainsString('second_doctor_sandbox_hmac', $secondBody);
+        $this->assertStringNotContainsString('first_doctor_sandbox_api_key', $secondBody);
+        $this->assertStringNotContainsString('first_doctor_sandbox_hmac', $secondBody);
+    }
+
+    public function test_doctor_production_credentials_are_never_discovered_for_the_android_sandbox_release(): void
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+        $gatewayConfig = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'api_key' => 'live_api_key',
+            'integration_id_card' => '888001',
+            'hmac_secret' => 'live_hmac_secret',
+            'currency' => 'EGP',
+            'extra_settings' => ['mode' => 'production_live'],
+        ]);
+
+        $methods = app(PaymentManager::class)
+            ->getAvailablePaymentMethods($this->clinic, $this->doctor);
+
+        $this->assertSame(['cash'], array_column($methods, 'id'));
+        $gateway = app(PaymentManager::class)
+            ->forDoctor($this->doctor, 'paymob');
+        $this->assertNull($gateway->resolveMode());
     }
 
     /**
@@ -590,8 +1321,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        ClinicPaymentGateway::updateOrCreate(
-            ['clinic_id' => $this->clinic->id],
+        $gatewayConfig = ClinicPaymentGateway::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'clinic_staff_id' => $this->doctor->id, 'gateway_name' => 'paymob'],
             [
                 'gateway_name' => 'paymob',
                 'is_active' => true,
@@ -600,8 +1331,17 @@ class MultiTenantPaymentStrategyTest extends TestCase
                 'integration_id_wallet' => '333444',
                 'iframe_id' => '555666',
                 'hmac_secret' => 'test_hmac_secret_abc',
+                'extra_settings' => [
+                    'mode' => 'sandbox',
+                    'sandbox_api_key' => 'test_api_key_12345',
+                    'sandbox_integration_id_card' => '111222',
+                    'sandbox_integration_id_wallet' => '333444',
+                    'sandbox_iframe_id' => '555666',
+                    'sandbox_hmac_secret' => 'test_hmac_secret_abc',
+                ],
             ]
         );
+        $this->markSandboxGatewayVerified($gatewayConfig, 1105);
 
         // Enable requires_approval setting
         \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(
@@ -610,11 +1350,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
         );
 
         // Mock Paymob HTTP endpoints
-        Http::fake([
-            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'mock_auth_token'], 200),
-            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 999888], 201),
-            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'mock_payment_key_xyz'], 201),
-        ]);
+        Http::fake(fn ($request) => str_ends_with($request->url(), '/v1/intention/')
+            ? Http::response($this->intentionResponse($request['payment_methods'][0], 999888), 201)
+            : Http::response([], 404));
 
         // 2. Patient books appointment with online payment
         app('auth')->forgetGuards();
@@ -662,6 +1400,10 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $appointment->refresh();
         $this->assertEquals('pending', $appointment->payment_status);
         $this->assertNotNull($appointment->payment_deadline_at);
+        $attempt = Payment::where('appointment_id', $appointmentId)->sole();
+        $this->assertNotEmpty($attempt->attempt_reference);
+        $this->assertSame($attempt->attempt_reference, $attempt->idempotency_token);
+        Http::assertSentCount(1);
 
         // 5. Patient requests payment checkout details
         app('auth')->forgetGuards();
@@ -671,6 +1413,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $payResponse->assertOk()
             ->assertJsonPath('data.channel', 'card')
             ->assertJsonStructure(['data' => ['redirect_url', 'payment_token']]);
+        $this->assertSame(1, Payment::where('appointment_id', $appointmentId)->count());
+        Http::assertSentCount(1);
 
         // 6. Paymob webhook confirms payment
         $objData = [
@@ -720,7 +1464,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $hmac = hash_hmac('sha512', $string, 'test_hmac_secret_abc');
 
         $webhookResponse = $this->postJson(
-            "/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}",
+            "/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}",
             [
                 'obj' => $objData,
                 'hmac' => $hmac,
@@ -781,8 +1525,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        ClinicPaymentGateway::updateOrCreate(
-            ['clinic_id' => $this->clinic->id],
+        $gatewayConfig = ClinicPaymentGateway::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'clinic_staff_id' => $this->doctor->id, 'gateway_name' => 'paymob'],
             [
                 'gateway_name' => 'paymob',
                 'is_active' => true,
@@ -791,8 +1535,17 @@ class MultiTenantPaymentStrategyTest extends TestCase
                 'integration_id_wallet' => '333444',
                 'iframe_id' => '555666',
                 'hmac_secret' => 'test_hmac_secret_abc',
+                'extra_settings' => [
+                    'mode' => 'sandbox',
+                    'sandbox_api_key' => 'test_api_key_12345',
+                    'sandbox_integration_id_card' => '111222',
+                    'sandbox_integration_id_wallet' => '333444',
+                    'sandbox_iframe_id' => '555666',
+                    'sandbox_hmac_secret' => 'test_hmac_secret_abc',
+                ],
             ]
         );
+        $this->markSandboxGatewayVerified($gatewayConfig, 1106);
 
         \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(
             ['clinic_id' => $this->clinic->id],
@@ -803,11 +1556,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ]
         );
 
-        Http::fake([
-            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'mock_auth_token'], 200),
-            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 888111], 201),
-            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'mock_key'], 201),
-        ]);
+        Http::fake(fn ($request) => str_ends_with($request->url(), '/v1/intention/')
+            ? Http::response($this->intentionResponse($request['payment_methods'][0], 888111), 201)
+            : Http::response([], 404));
 
         // 1. Patient 1 books 15:00
         app('auth')->forgetGuards();
@@ -950,8 +1701,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'feature_id' => $this->onlinePaymentFeature->id,
         ], ['is_active' => true, 'price' => 0.00]);
 
-        ClinicPaymentGateway::create([
+        $gatewayConfig = ClinicPaymentGateway::create([
             'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
             'gateway_name' => 'paymob',
             'api_key' => 'test_api_key_dep',
             'integration_id_card' => '2001',
@@ -960,7 +1712,16 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'hmac_secret' => 'test_hmac_deposit_123',
             'currency' => 'EGP',
             'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox',
+                'sandbox_api_key' => 'test_api_key_dep',
+                'sandbox_integration_id_card' => '2001',
+                'sandbox_integration_id_wallet' => '2002',
+                'sandbox_iframe_id' => '3001',
+                'sandbox_hmac_secret' => 'test_hmac_deposit_123',
+            ],
         ]);
+        $this->markSandboxGatewayVerified($gatewayConfig, 1107);
 
         // 2. Configure 20% deposit policy
         ClinicAppointmentSetting::updateOrCreate(
@@ -973,11 +1734,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
         );
 
         // Mock Paymob HTTP endpoints
-        Http::fake([
-            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'auth_token_dep'], 200),
-            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 'PMB-DEP-100'], 200),
-            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'mock_dep_key'], 200),
-        ]);
+        Http::fake(fn ($request) => str_ends_with($request->url(), '/v1/intention/')
+            ? Http::response($this->intentionResponse($request['payment_methods'][0], 765400100), 201)
+            : Http::response([], 404));
 
         $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
 
@@ -1022,7 +1781,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'is_refunded' => 'false',
             'is_standalone_payment' => 'true',
             'is_voided' => 'false',
-            'order' => ['id' => 'PMB-DEP-100'],
+            'order' => ['id' => 765400100],
             'owner' => 1,
             'pending' => 'false',
             'source_data_pan' => '2345',
@@ -1034,7 +1793,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $hmacString = $data['amount_cents'].$data['created_at'].$data['currency'].$data['error_occured'].$data['has_parent_transaction'].$data['id'].$data['integration_id'].$data['is_3d_secure'].$data['is_auth'].$data['is_capture'].$data['is_refunded'].$data['is_standalone_payment'].$data['is_voided'].$data['order']['id'].$data['owner'].$data['pending'].$data['source_data_pan'].$data['source_data_sub_type'].$data['source_data_type'].$data['success'];
         $hmac = hash_hmac('sha512', $hmacString, 'test_hmac_deposit_123');
 
-        $webhookResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
+        $webhookResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
             'obj' => $data,
             'hmac' => $hmac,
         ]);
@@ -1095,8 +1854,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'feature_id' => $this->onlinePaymentFeature->id,
         ], ['is_active' => true, 'price' => 0.00]);
 
-        ClinicPaymentGateway::create([
+        $gatewayConfig = ClinicPaymentGateway::create([
             'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
             'gateway_name' => 'paymob',
             'api_key' => 'test_api_key_cancel',
             'integration_id_card' => '2001',
@@ -1105,7 +1865,16 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'hmac_secret' => 'mock_hmac_secret',
             'currency' => 'EGP',
             'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox',
+                'sandbox_api_key' => 'test_api_key_cancel',
+                'sandbox_integration_id_card' => '2001',
+                'sandbox_integration_id_wallet' => '2002',
+                'sandbox_iframe_id' => '3001',
+                'sandbox_hmac_secret' => 'mock_hmac_secret',
+            ],
         ]);
+        $this->markSandboxGatewayVerified($gatewayConfig, 1108);
 
         $appointment = Appointment::create([
             'clinic_id' => $this->clinic->id,
@@ -1133,6 +1902,10 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'transaction_id' => 'TXN-CANCEL-123',
             'status' => 'paid',
         ]);
+        $this->bindPaymentToDoctorGateway($payment, $gatewayConfig);
+        $gatewayConfig->update(['is_active' => false]);
+        $this->assertFalse($gatewayConfig->fresh()->isSandboxVerified());
+        $this->assertTrue($gatewayConfig->fresh()->hasVerifiedSandboxCredentials());
 
         Http::fake([
             'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'auth_ref_token'], 200),
@@ -1155,6 +1928,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         $payment->refresh();
         $this->assertEquals('refunded', $payment->status);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/api/auth/tokens')
+            && ($request['api_key'] ?? null) === 'test_api_key_cancel');
     }
 
     /**
@@ -1189,8 +1964,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'feature_id' => $this->onlinePaymentFeature->id,
         ], ['is_active' => true, 'price' => 0.00]);
 
-        ClinicPaymentGateway::create([
+        $gatewayConfig = ClinicPaymentGateway::create([
             'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
             'gateway_name' => 'paymob',
             'api_key' => 'test_api_key_ref',
             'integration_id_card' => '2001',
@@ -1199,7 +1975,16 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'hmac_secret' => 'mock_hmac_secret',
             'currency' => 'EGP',
             'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox',
+                'sandbox_api_key' => 'test_api_key_ref',
+                'sandbox_integration_id_card' => '2001',
+                'sandbox_integration_id_wallet' => '2002',
+                'sandbox_iframe_id' => '3001',
+                'sandbox_hmac_secret' => 'mock_hmac_secret',
+            ],
         ]);
+        $this->markSandboxGatewayVerified($gatewayConfig, 1109);
 
         $appointment = Appointment::create([
             'clinic_id' => $this->clinic->id,
@@ -1216,7 +2001,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'paid_amount' => 350.00,
         ]);
 
-        Payment::create([
+        $payment = Payment::create([
             'clinic_id' => $this->clinic->id,
             'appointment_id' => $appointment->id,
             'patient_id' => $this->patient->id,
@@ -1227,6 +2012,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'transaction_id' => 'TXN-999000',
             'status' => 'paid',
         ]);
+        $this->bindPaymentToDoctorGateway($payment, $gatewayConfig);
 
         // Mock Paymob refund endpoints
         Http::fake([
@@ -1250,6 +2036,8 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $appointment->refresh();
         $this->assertEquals('refunded', $appointment->payment_status);
         $this->assertEquals('cancelled', $appointment->status);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/api/auth/tokens')
+            && ($request['api_key'] ?? null) === 'test_api_key_ref');
     }
 
     /**

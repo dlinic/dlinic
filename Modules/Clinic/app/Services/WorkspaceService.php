@@ -3,11 +3,12 @@
 namespace Modules\Clinic\Services;
 
 use App\Models\Clinic;
-use Modules\Clinic\Models\ClinicStaff;
-use Modules\Patient\Models\Patient;
+use App\Support\QrCodeSvgGenerator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 
 /**
  * WorkspaceService
@@ -68,7 +69,7 @@ class WorkspaceService
 
     /**
      * بناء الرابط الكامل المشفّر داخل صورة الـ QR (Deep Link لتطبيق Dlinic).
-     * يتطلب: composer require simplesoftwareio/simple-qrcode
+     * Generates a self-contained SVG using the shared server-side QR renderer.
      */
     public function buildQrImageSvg(Clinic $clinic): string
     {
@@ -79,7 +80,7 @@ class WorkspaceService
 
         $deepLink = "myclinicapp://join-workspace?token={$clinic->workspace_qr_token}";
 
-        return \SimpleSoftwareIO\QrCode\Facades\QrCode::size(300)->generate($deepLink);
+        return QrCodeSvgGenerator::generate($deepLink, 300);
     }
 
     /**
@@ -330,6 +331,7 @@ class WorkspaceService
             }
 
             $clinic = Clinic::find($targetClinicId);
+
             return [
                 'success' => true,
                 'message' => "أنت بالفعل في عيادة ({$clinic?->name}).",
@@ -438,6 +440,7 @@ class WorkspaceService
             $cachedActiveClinicId = Cache::get("staff_active_clinic_{$patient->phone}");
             $clinicId = $requestedClinicId ?: ($cachedActiveClinicId ?: $patient->clinic_id);
             $clinic = Clinic::with(['specialty', 'branches'])->find($clinicId);
+
             return [
                 'clinic' => [
                     'id' => $clinic?->id,
@@ -446,7 +449,7 @@ class WorkspaceService
                     'specialty' => $clinic?->specialty?->name,
                     'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
                     'primary_color' => $clinic?->primary_color,
-                    'branches' => $clinic?->branches?->map(fn($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
+                    'branches' => $clinic?->branches?->map(fn ($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
                 ],
                 'staff' => [
                     'id' => $patient->id,
@@ -460,6 +463,7 @@ class WorkspaceService
         // 2. Local Patient without global profile
         if ($patient instanceof Patient && empty($patient->global_profile_id)) {
             $clinic = Clinic::with(['specialty', 'branches'])->find($patient->clinic_id);
+
             return [
                 'clinic' => [
                     'id' => $clinic?->id,
@@ -468,7 +472,7 @@ class WorkspaceService
                     'specialty' => $clinic?->specialty?->name,
                     'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
                     'primary_color' => $clinic?->primary_color,
-                    'branches' => $clinic?->branches?->map(fn($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
+                    'branches' => $clinic?->branches?->map(fn ($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
                 ],
                 'patient' => [
                     'id' => $patient->id,

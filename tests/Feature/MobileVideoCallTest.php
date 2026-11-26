@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
 use App\Models\ClinicFeature;
+use App\Models\ClinicStaff;
 use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\Role;
@@ -111,6 +111,14 @@ class MobileVideoCallTest extends TestCase
         ClinicFeature::updateOrCreate(
             ['clinic_id' => $this->clinic->id, 'feature_id' => $videoFeature->id],
             ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
+        );
+        $bookingFeature = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'الحجز الإلكتروني', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $bookingFeature->id],
+            ['is_enabled' => true, 'price' => 0, 'enabled_at' => now()]
         );
         \Modules\VideoCall\Models\ClinicVideoSetting::updateOrCreate(
             ['clinic_id' => $this->clinic->id],

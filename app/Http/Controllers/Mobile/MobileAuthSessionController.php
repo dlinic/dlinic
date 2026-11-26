@@ -75,7 +75,11 @@ class MobileAuthSessionController extends Controller
             abort(403, 'توكن الدخول غير مصرح له بالعيادة المحددة.');
         }
 
-        $request->session()->regenerate();
+        $previousTokenId = $request->session()->get(MobileBrowserSession::TOKEN_ID_KEY);
+
+        // Destroy the old session identifier so a session captured before login or
+        // an account switch cannot continue to resolve the previous workspace.
+        $request->session()->regenerate(true);
         $request->session()->forget(['active_doctor_id', 'active_staff_id', 'patient_id']);
         $request->session()->put([
             MobileBrowserSession::GUARD_KEY => $data['user_type'],
@@ -87,6 +91,16 @@ class MobileAuthSessionController extends Controller
             $request->session()->put('active_doctor_id', (int) $user->id);
             $request->session()->put('active_staff_id', (int) $user->id);
         }
+
+        // A same-client account switch must revoke the previous bearer token as
+        // well as replacing the browser session binding. Re-establishing the
+        // same token (for example after a route refresh) remains idempotent.
+        if (is_numeric($previousTokenId)
+            && (int) $previousTokenId > 0
+            && (int) $previousTokenId !== (int) $token->getKey()) {
+            PersonalAccessToken::query()->whereKey((int) $previousTokenId)->delete();
+        }
+
         $user->withAccessToken($token);
         auth($data['user_type'])->setUser($user);
 

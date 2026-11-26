@@ -85,7 +85,10 @@ class ComprehensiveSeedersAuditTest extends TestCase
         $seederFile = file_get_contents(database_path('seeders/PlatformSettingSeeder.php'));
 
         $this->assertStringContainsString('PlatformSetting::updateOrCreate', $seederFile);
-        $this->assertStringContainsString('PlatformPaymentGateway::updateOrCreate', $seederFile);
+        $this->assertStringContainsString('PlatformPaymentGateway::firstOrCreate', $seederFile);
+        $this->assertStringNotContainsString("'api_key'", $seederFile);
+        $this->assertStringNotContainsString("'integration_id_card'", $seederFile);
+        $this->assertStringNotContainsString("'hmac_secret'", $seederFile);
         $this->assertStringContainsString('AppVersion::updateOrCreate', $seederFile);
         $this->assertStringContainsString('InAppBanner::updateOrCreate', $seederFile);
         $this->assertStringContainsString('PushNotificationTemplate::seedDefaultTemplates', $seederFile);
@@ -119,7 +122,10 @@ class ComprehensiveSeedersAuditTest extends TestCase
 
         // Additional tenant tables now seeded
         $this->assertStringContainsString('VideoCategory::create', $seederFile);
-        $this->assertStringContainsString('ClinicPaymentGateway::create', $seederFile);
+        $this->assertStringContainsString('ClinicPaymentGateway::firstOrCreate', $seederFile);
+        $this->assertStringNotContainsString('ClinicPaymentGateway::create', $seederFile);
+        $this->assertStringNotContainsString("'api_key'", $seederFile);
+        $this->assertStringNotContainsString("'hmac_secret'", $seederFile);
         $this->assertStringContainsString('ClinicCoupon::create', $seederFile);
         $this->assertStringContainsString('Prescription::create', $seederFile);
         $this->assertStringContainsString('LabReport::create', $seederFile);
@@ -131,4 +137,3 @@ class ComprehensiveSeedersAuditTest extends TestCase
         $this->assertStringContainsString('AccountDeletionRequest::create', $seederFile);
     }
 }
-

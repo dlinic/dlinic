@@ -23,16 +23,27 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected ClinicStaff $doctorA;
+
     protected ClinicStaff $doctorB;
+
     protected ClinicStaff $staffWithChatA;
+
     protected ClinicStaff $staffWithoutChatA;
+
     protected Patient $patientA1;
+
     protected Patient $patientA2;
+
     protected Patient $patientB1;
+
     protected ChatConversation $conversationA1;
+
     protected ChatConversation $conversationA2;
+
     protected ChatConversation $conversationB1;
 
     protected function setUp(): void
@@ -458,6 +469,8 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
 
         $response = $this->get("/mobile/telehealth/chat/attachments/{$message->id}?clinic_id={$this->clinicA->id}");
 
-        $response->assertStatus(401);
+        $response->assertRedirect(route('mobile.login', [
+            'return_to' => url("/mobile/telehealth/chat/attachments/{$message->id}?clinic_id={$this->clinicA->id}"),
+        ]));
     }
 }

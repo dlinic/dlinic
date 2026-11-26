@@ -137,7 +137,7 @@ async function loadActiveDoctorData() {
 
         const specialtyEl = document.getElementById('active-doctor-specialty');
         if (specialtyEl) {
-            specialtyEl.textContent = clinic.specialty || t('active_doctor.default_specialty', 'استشاري أمراض الباطنة والقلب');
+            specialtyEl.textContent = clinic.specialty || t('active_doctor.specialty_unavailable', 'التخصص غير مسجل');
         }
 
         const branchEl = document.getElementById('active-doctor-branch');
@@ -161,7 +161,9 @@ async function loadActiveDoctorData() {
         }
 
         // Handle Real Today Availability based on Branches Schedule
-        const isAvailableToday = clinic.is_available_today ?? true;
+        const isAvailableToday = typeof clinic.is_available_today === 'boolean'
+            ? clinic.is_available_today
+            : null;
         const statusIconBox = document.getElementById('clinic-status-icon-box');
         const statusIcon = document.getElementById('clinic-status-icon');
         const statusBadge = document.getElementById('clinic-availability-badge');
@@ -175,12 +177,18 @@ async function loadActiveDoctorData() {
                 if (statusDot) statusDot.className = 'w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse';
                 if (statusIconBox) statusIconBox.className = 'w-8 h-8 rounded-xl bg-clinic-success/15 text-clinic-success flex items-center justify-center shrink-0';
                 if (statusIcon) statusIcon.textContent = 'check_circle';
-            } else {
+            } else if (isAvailableToday === false) {
                 statusText.textContent = t('active_doctor.unavailable_today', 'غير متاح اليوم');
                 statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-black shrink-0';
                 if (statusDot) statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
                 if (statusIconBox) statusIconBox.className = 'w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0';
                 if (statusIcon) statusIcon.textContent = 'schedule';
+            } else {
+                statusText.textContent = t('active_doctor.availability_unknown', 'حالة المواعيد غير متاحة');
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[11px] font-black shrink-0';
+                if (statusDot) statusDot.className = 'hidden';
+                if (statusIconBox) statusIconBox.className = 'w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center shrink-0';
+                if (statusIcon) statusIcon.textContent = 'help';
             }
         }
 

@@ -240,7 +240,7 @@
 
     <script>
         (function () {
-            const clinicId = {{ $data['clinic_id'] ?? 1 }};
+            const clinicId = {{ $data['clinic_id'] ?? 0 }};
             const authToken = @json($data['api_token'] ?? null);
             const csrfToken = '{{ csrf_token() }}';
 

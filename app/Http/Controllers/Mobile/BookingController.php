@@ -7,14 +7,14 @@ namespace App\Http\Controllers\Mobile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Mobile\StoreBookingRequest;
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
-use App\Models\PatientGlobalProfile;
 use App\Services\Mobile\BookingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Modules\Auth\Models\PatientGlobalProfile;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 
 class BookingController extends Controller
 {

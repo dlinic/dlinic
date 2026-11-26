@@ -2,10 +2,7 @@
 
 namespace App\Providers;
 
-use Native\Laravel\Facades\Window;
-use Native\Laravel\Contracts\ProvidesPhpIni;
-
-class NativeAppServiceProvider implements ProvidesPhpIni
+class NativeAppServiceProvider
 {
     /**
      * Executed once the native application has been booted.
@@ -13,16 +10,20 @@ class NativeAppServiceProvider implements ProvidesPhpIni
      */
     public function boot(): void
     {
-        Window::open();
+        // Release builds use the trusted backend. Local migrations and preview
+        // actors are allowed only in an explicitly enabled local development run.
+        if (! app()->environment('local') || ! config('nativephp.android.allow_local_preview', false)) {
+            return;
+        }
 
         try {
-            if (!\Illuminate\Support\Facades\Schema::hasTable('users')) {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('users')) {
                 \Illuminate\Support\Facades\Artisan::call('migrate', [
                     '--force' => true,
                 ]);
             }
 
-            if (!\Illuminate\Support\Facades\Schema::hasTable('patients')) {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('patients')) {
                 \Illuminate\Support\Facades\Artisan::call('migrate', [
                     '--path' => app(\App\Services\Tenancy\TenantManager::class)->getTenantMigrationPaths(),
                     '--force' => true,
@@ -36,16 +37,9 @@ class NativeAppServiceProvider implements ProvidesPhpIni
                 ]);
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('NativeApp seed check error: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('NativeApp local preview initialization failed.', [
+                'exception' => get_class($e),
+            ]);
         }
-    }
-
-    /**
-     * Return an array of php.ini directives to be set.
-     */
-    public function phpIni(): array
-    {
-        return [
-        ];
     }
 }

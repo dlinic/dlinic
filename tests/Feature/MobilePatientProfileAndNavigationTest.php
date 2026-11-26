@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
+use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\Role;
 use App\Models\Service;
@@ -19,9 +21,13 @@ class MobilePatientProfileAndNavigationTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch1;
+
     protected Branch $branch2;
+
     protected Service $service;
+
     protected Patient $patient;
 
     protected function setUp(): void
@@ -42,6 +48,21 @@ class MobilePatientProfileAndNavigationTest extends TestCase
             'slug' => 'al-nokhba-cardio',
             'status' => 'active',
         ]);
+
+        foreach ([
+            'online-booking' => 'الحجز الإلكتروني',
+            'clinic-store' => 'متجر العيادة',
+            'video-consultations' => 'استشارات الفيديو',
+        ] as $key => $name) {
+            $feature = Feature::firstOrCreate(
+                ['key' => $key],
+                ['name' => $name, 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+            );
+            ClinicFeature::updateOrCreate(
+                ['clinic_id' => $this->clinic->id, 'feature_id' => $feature->id],
+                ['is_enabled' => true, 'price' => 0]
+            );
+        }
 
         $this->branch1 = Branch::create([
             'clinic_id' => $this->clinic->id,
@@ -114,7 +135,7 @@ class MobilePatientProfileAndNavigationTest extends TestCase
     public function test_patient_profile_screen_renders_dynamic_data(): void
     {
         $response = $this->actingAs($this->patient, 'patient')
-            ->get('/mobile/profile?clinic_id=' . $this->clinic->id);
+            ->get('/mobile/profile?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
         $response->assertSee('كريم مجدي إبراهيم');
@@ -130,10 +151,10 @@ class MobilePatientProfileAndNavigationTest extends TestCase
     public function test_patient_prescriptions_screen_renders_dynamic_data(): void
     {
         $response = $this->actingAs($this->patient, 'patient')
-            ->get('/mobile/profile/prescriptions?clinic_id=' . $this->clinic->id);
+            ->get('/mobile/profile/prescriptions?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
-        $response->assertSee('الروشتات وصرف الأدوية');
+        $response->assertSee('الروشتات الطبية');
         $response->assertSee('د. حسام الشريف');
         $response->assertSee('dir="rtl"', false);
     }
@@ -144,7 +165,7 @@ class MobilePatientProfileAndNavigationTest extends TestCase
     public function test_patient_lab_reports_screen_renders_dynamic_data(): void
     {
         $response = $this->actingAs($this->patient, 'patient')
-            ->get('/mobile/profile/lab-reports?clinic_id=' . $this->clinic->id);
+            ->get('/mobile/profile/lab-reports?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
         $response->assertSee('التحاليل والأشعة الطبية');
@@ -158,12 +179,12 @@ class MobilePatientProfileAndNavigationTest extends TestCase
     public function test_patient_edit_and_medical_history_screens(): void
     {
         $editResponse = $this->actingAs($this->patient, 'patient')
-            ->get('/mobile/profile/edit?clinic_id=' . $this->clinic->id);
+            ->get('/mobile/profile/edit?clinic_id='.$this->clinic->id);
         $editResponse->assertStatus(200);
         $editResponse->assertSee('كريم مجدي إبراهيم');
 
         $historyResponse = $this->actingAs($this->patient, 'patient')
-            ->get('/mobile/profile/medical-history?clinic_id=' . $this->clinic->id);
+            ->get('/mobile/profile/medical-history?clinic_id='.$this->clinic->id);
         $historyResponse->assertStatus(200);
         $historyResponse->assertSee('كريم مجدي إبراهيم');
     }
@@ -174,7 +195,7 @@ class MobilePatientProfileAndNavigationTest extends TestCase
     public function test_home_quick_actions_linking(): void
     {
         $response = $this->actingAs($this->patient, 'patient')
-            ->get('/mobile/home?clinic_id=' . $this->clinic->id);
+            ->get('/mobile/home?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
         $response->assertSee('/mobile/profile/prescriptions');
@@ -204,7 +225,7 @@ class MobilePatientProfileAndNavigationTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->get('/mobile/doctor-profile?clinic_id=' . $this->clinic->id);
+        $response = $this->get('/mobile/doctor-profile?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
         // Clinic and doctor context precede the branch in the generated query string.

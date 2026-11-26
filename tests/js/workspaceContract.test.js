@@ -646,6 +646,45 @@ describe('Mobile Workspace Contracts & Service Verification', () => {
             }
         });
 
+        test('missing specialty and schedule metadata render neutral states instead of invented data', async () => {
+            storeAuthData({
+                token: '[REDACTED:API key param]',
+                user: { id: 1, name: 'مريض محلي' },
+                guard: 'patient',
+                clinic_id: '3',
+            });
+
+            const originalGet = api.get;
+            api.get = async () => ({
+                success: true,
+                data: {
+                    clinic: {
+                        id: 3,
+                        name: 'عيادة بلا تخصص أو جدول',
+                        doctor_name: 'د. بلا جدول',
+                        branches: [],
+                    },
+                    patient: { id: 10, name: 'مريض محلي' },
+                },
+            });
+
+            try {
+                initActiveDoctorPage();
+                await new Promise(r => setTimeout(r, 10));
+
+                const specialtyEl = domElements.get('active-doctor-specialty');
+                const statusBadge = domElements.get('clinic-availability-badge');
+                const statusText = domElements.get('clinic-availability-text');
+
+                assert.notEqual(specialtyEl?.textContent, 'Consultant Internal Medicine/Cardiology');
+                assert.ok(specialtyEl?.textContent, 'missing specialty should have a localized fallback');
+                assert.notEqual(statusText?.textContent, 'متاح اليوم');
+                assert.match(statusBadge?.className || '', /bg-clinic-bg-subtle/);
+            } finally {
+                api.get = originalGet;
+            }
+        });
+
         test('401 response from workspace/current immediately redirects patient to /mobile/login', async () => {
             storeAuthData({
                 token: 'expired-token',

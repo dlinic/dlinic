@@ -9,8 +9,8 @@ use App\Models\Clinic;
 use App\Models\Payment;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Payment\Services\PaymentManager;
 
 class RetryPendingPriceDifferenceRefundCommand extends Command
@@ -26,6 +26,7 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
     {
         if (! $this->option('confirm-not-refunded')) {
             $this->error('Check the payment provider first, then pass --confirm-not-refunded to prevent duplicate refunds.');
+
             return self::FAILURE;
         }
 
@@ -36,6 +37,7 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
             $clinic = Clinic::find($clinicId);
             if (! $clinic) {
                 $this->error('The clinic for this payment was not found.');
+
                 return self::FAILURE;
             }
             if (config('tenancy.multi_database') && config('database.default') !== 'sqlite') {
@@ -45,6 +47,7 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
             $payment = Payment::withoutGlobalScopes()->whereKey($paymentId)->first();
             if (! $payment || $payment->refund_type !== 'partial_pending') {
                 $this->error('This payment has no pending price-difference refund.');
+
                 return self::FAILURE;
             }
 
@@ -54,6 +57,18 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
             $gatewayName = (string) ($pending['gateway'] ?? $payment->gateway_name ?? '');
             if ($amount <= 0 || $transactionId === '' || $gatewayName === '') {
                 $this->error('Pending refund details are incomplete; no request was sent.');
+
+                return self::FAILURE;
+            }
+
+            $appointment = Appointment::withoutGlobalScopes()
+                ->whereKey($payment->appointment_id)
+                ->where('clinic_id', $clinicId)
+                ->first();
+            $doctor = $appointment?->doctor;
+            if (! $doctor || (int) $doctor->clinic_id !== $clinicId || $doctor->staff_type !== 'doctor') {
+                $this->error('The appointment has no valid doctor account; no refund request was sent.');
+
                 return self::FAILURE;
             }
 
@@ -63,19 +78,17 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
                     return false;
                 }
                 $locked->update(['refund_type' => 'partial_retry_processing']);
+
                 return true;
             });
             if (! $claimed) {
                 $this->error('This refund is no longer pending or another retry is already running.');
+
                 return self::FAILURE;
             }
             $payment->refresh();
 
-            $appointment = Appointment::withoutGlobalScopes()->whereKey($payment->appointment_id)->first();
-            $doctor = $appointment?->doctor;
-            $gateway = $doctor
-                ? $paymentManager->forDoctor($doctor, $gatewayName)
-                : $paymentManager->forClinic($clinic, $gatewayName);
+            $gateway = $paymentManager->forDoctor($doctor, $gatewayName);
             $result = $gateway->refundPayment($transactionId, $amount, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
             if (! ($result['success'] ?? false)) {
                 $pending['error'] = $result['message'] ?? 'The provider rejected the retry.';
@@ -87,6 +100,7 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
                     'refund_type' => 'partial_pending',
                 ]);
                 $this->error($pending['error']);
+
                 return self::FAILURE;
             }
 
@@ -114,6 +128,7 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
             }
 
             $this->info("Refund retry succeeded for payment {$paymentId}: {$amount}.");
+
             return self::SUCCESS;
         } catch (\Throwable $exception) {
             if ($payment?->exists && $payment->refund_type === 'partial_retry_processing') {
@@ -129,6 +144,7 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
                 'exception' => $exception->getMessage(),
             ]);
             $this->error($exception->getMessage());
+
             return self::FAILURE;
         } finally {
             $tenantManager->enableCentralBypass();

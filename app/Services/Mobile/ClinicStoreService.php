@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Mobile;
 
 use App\Models\Clinic;
-use App\Models\Patient;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Clinic\Models\StoreFavorite;
@@ -14,45 +12,20 @@ use Modules\Clinic\Models\StoreOrder;
 use Modules\Clinic\Models\StoreOrderItem;
 use Modules\Clinic\Models\StoreProduct;
 use Modules\Clinic\Models\StoreReview;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ClinicStoreService
 {
     protected function resolveClinic(?int $clinicId = null): Clinic
     {
-        if ($clinicId) {
-            $clinic = Clinic::whereKey($clinicId)->where('status', 'active')->first();
-            if ($clinic) {
-                session(['active_clinic_id' => $clinic->id]);
-                try {
-                    app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
-                } catch (\Throwable $e) {}
-                return $clinic;
-            }
-        }
-
         $patient = $this->currentPatient();
-        if ($patient && $patient->clinic_id) {
-            $clinic = Clinic::whereKey($patient->clinic_id)->where('status', 'active')->first();
-            if ($clinic) {
-                session(['active_clinic_id' => $clinic->id]);
-                try {
-                    app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
-                } catch (\Throwable $e) {}
-                return $clinic;
-            }
-        }
+        $resolvedClinicId = $clinicId ?? $patient?->clinic_id ?? session('active_clinic_id');
+        abort_unless($resolvedClinicId, 404, 'اختر عيادة نشطة لعرض المتجر.');
+        abort_if($patient && (int) $patient->clinic_id !== (int) $resolvedClinicId, 403, 'المتجر غير متاح في مساحة العمل الحالية.');
 
-        $resolvedClinicId = session('active_clinic_id') ?? request()->cookie('active_clinic_id') ?? request()->header('X-Clinic-ID') ?? request()->input('clinic_id');
-        $clinic = $resolvedClinicId
-            ? Clinic::whereKey($resolvedClinicId)->where('status', 'active')->first()
-            : Clinic::where('status', 'active')->orderBy('id')->first();
+        $clinic = Clinic::whereKey($resolvedClinicId)->where('status', 'active')->first();
         abort_unless($clinic, 404, 'لا توجد عيادة نشطة لعرض المتجر.');
 
-        session(['active_clinic_id' => $clinic->id]);
-        try {
-            app(\App\Services\Tenancy\TenantManager::class)->setTenantById($clinic->id);
-        } catch (\Throwable $e) {}
+        app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
 
         return $clinic;
     }
@@ -249,7 +222,7 @@ class ClinicStoreService
                 $pushService->notifyNewStoreOrder($order);
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('[ClinicStoreService] Failed notifying new store order: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('[ClinicStoreService] Failed notifying new store order: '.$e->getMessage());
         }
 
         return $this->formatOrder($order, $clinic);
@@ -315,6 +288,7 @@ class ClinicStoreService
                     ->orWhere('id', is_numeric($orderId) ? (int) $orderId : 0);
             })
             ->first();
+
         return $order ? $this->formatOrder($order, $clinic) : [];
     }
 
@@ -348,6 +322,7 @@ class ClinicStoreService
                 'comment' => $review->comment,
                 'date' => $review->created_at?->translatedFormat('d F Y'),
             ])->all();
+
         return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة', 'wishlist' => $wishlist, 'my_reviews' => $reviews];
     }
 
@@ -360,9 +335,11 @@ class ClinicStoreService
         $favorite = StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $productId)->first();
         if ($favorite) {
             $favorite->delete();
+
             return false;
         }
         StoreFavorite::create(['clinic_id' => $clinic->id, 'patient_id' => $patient->id, 'product_id' => $productId]);
+
         return true;
     }
 
@@ -387,6 +364,7 @@ class ClinicStoreService
         $reviewQuery = StoreReview::where('clinic_id', $product->clinic_id)->where('product_id', $product->id)->where('is_published', true);
         $count = (clone $reviewQuery)->count();
         $rating = $count ? round((float) (clone $reviewQuery)->avg('rating'), 1) : null;
+
         return [
             'id' => (int) $product->id,
             'name' => $product->name,
@@ -468,6 +446,7 @@ class ClinicStoreService
         if ($order->status === 'cancelled') {
             $steps[] = ['title' => 'أُلغي الطلب من العيادة', 'time' => $order->updated_at?->format('h:i A'), 'done' => true, 'current' => true];
         }
+
         return [
             'id' => $order->order_number,
             'order_id' => $order->order_number,
@@ -503,6 +482,7 @@ class ClinicStoreService
         do {
             $number = 'ORD-'.now()->format('ymd').'-'.Str::upper(Str::random(6));
         } while (StoreOrder::where('clinic_id', $clinicId)->where('order_number', $number)->exists());
+
         return $number;
     }
 
@@ -510,6 +490,7 @@ class ClinicStoreService
     {
         $patientId = $this->currentPatient()?->id;
         $owner = $patientId ? 'patient_'.$patientId : 'guest_'.session()->getId();
+
         return 'mobile_store_'.$bucket.'_'.$owner.'_'.$clinicId;
     }
 
@@ -525,6 +506,7 @@ class ClinicStoreService
                 $patient = $user;
             }
         }
+
         return $patient;
     }
 }

@@ -434,7 +434,7 @@
     @push('scripts')
     <script>
         // إعداد بيانات العميل وترويسات الـ API
-        const clinicId = {{ (int) ($data['clinic_id'] ?? 1) }};
+        const clinicId = {{ (int) ($data['clinic_id'] ?? 0) }};
         const csrfToken = '{{ csrf_token() }}';
         let authToken = '{{ $data['api_token'] ?? '' }}' || localStorage.getItem('myclinic_auth_token') || localStorage.getItem('token') || '';
         if ('{{ $data['api_token'] ?? '' }}') {

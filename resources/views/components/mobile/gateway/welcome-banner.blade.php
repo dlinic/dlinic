@@ -1,6 +1,6 @@
 @props([
     'userName' => null,
-    'doctorsCount' => 0,
+    'doctorsCount' => null,
     'description' => null,
 ])
 
@@ -20,9 +20,11 @@
         <span class="text-xs font-black text-clinic-text flex items-center gap-1">
             <span>{{ __('mobile.workspaces.welcome_user', ['name' => $displayName]) }}</span>
         </span>
-        <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white shadow-2xs">
-            {{ __('mobile.workspaces.registered_count', ['count' => $doctorsCount]) }}
-        </span>
+        @if ($doctorsCount !== null)
+            <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-clinic-primary text-white shadow-2xs">
+                {{ __('mobile.workspaces.registered_count', ['count' => $doctorsCount]) }}
+            </span>
+        @endif
     </div>
     <p class="text-[11px] text-clinic-muted font-medium leading-relaxed">
         {{ $displayDescription }}

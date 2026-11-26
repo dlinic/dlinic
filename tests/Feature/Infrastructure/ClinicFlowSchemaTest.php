@@ -2,16 +2,19 @@
 
 namespace Tests\Feature\Infrastructure;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ClinicFlowSchemaTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
         if (! Schema::hasTable('slot_reservations')) {
-            $this->artisan('migrate', ['--path' => 'database/migrations/tenant', '--force' => true]);
+            $this->artisan('migrate', ['--path' => 'Modules/Appointment/database/migrations/tenant', '--force' => true]);
         }
     }
 

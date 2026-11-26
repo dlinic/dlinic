@@ -15,7 +15,54 @@ class WebhookResult
         public readonly string $paymentMethod = 'card',
         public readonly array $rawPayload = [],
         public readonly ?string $errorMessage = null,
+        public readonly ?string $integrationId = null,
+        public readonly ?int $amountCents = null,
+        public readonly ?bool $hasExplicitSuccess = null,
+        public readonly ?bool $isPending = null,
+        public readonly ?bool $isAuth = null,
+        public readonly ?bool $isCapture = null,
+        public readonly ?bool $isStandalonePayment = null,
+        public readonly ?bool $isVoided = null,
+        public readonly ?bool $isRefunded = null,
+        public readonly ?bool $errorOccurred = null,
     ) {}
+
+    public function hasValidPaymobIdentity(): bool
+    {
+        return ! empty($this->transactionId)
+            && ! empty($this->gatewayOrderId)
+            && is_string($this->integrationId)
+            && ctype_digit($this->integrationId)
+            && (int) $this->integrationId > 0
+            && $this->amountCents !== null
+            && $this->amountCents > 0
+            && preg_match('/^[A-Z]{3}$/', strtoupper($this->currency)) === 1;
+    }
+
+    public function isSettlementEligible(): bool
+    {
+        return $this->isSuccess
+            && $this->hasExplicitSuccess === true
+            && $this->hasValidPaymobIdentity()
+            && $this->isPending === false
+            && $this->isAuth === false
+            && $this->isVoided === false
+            && $this->isRefunded === false
+            && $this->errorOccurred === false
+            && ($this->isStandalonePayment === true || $this->isCapture === true);
+    }
+
+    public function isDefinitiveFailure(): bool
+    {
+        return ! $this->isSuccess
+            && $this->hasExplicitSuccess === true
+            && $this->hasValidPaymobIdentity()
+            && $this->isPending === false
+            && $this->isAuth === false
+            && $this->isVoided === false
+            && $this->isRefunded === false
+            && $this->errorOccurred === true;
+    }
 
     public static function success(
         string $transactionId,
@@ -36,10 +83,22 @@ class WebhookResult
         );
     }
 
-    public static function failure(string $errorMessage, array $rawPayload = []): self
-    {
+    public static function failure(
+        string $errorMessage,
+        array $rawPayload = [],
+        ?string $transactionId = null,
+        ?string $gatewayOrderId = null,
+        float $amount = 0.0,
+        string $currency = 'EGP',
+        string $paymentMethod = 'card',
+    ): self {
         return new self(
             isSuccess: false,
+            transactionId: $transactionId,
+            gatewayOrderId: $gatewayOrderId,
+            amount: $amount,
+            currency: $currency,
+            paymentMethod: $paymentMethod,
             rawPayload: $rawPayload,
             errorMessage: $errorMessage,
         );

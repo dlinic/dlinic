@@ -47,7 +47,7 @@
         <x-mobile.preauth-header
             :avatarImage="$clinicLogo"
             :title="$clinic ? $clinicTitle : 'Dlinic'"
-            :subtitle="$clinic ? $doctorSubtitle : 'منظومة الرعاية الصحية الذكية'"
+            :subtitle="$doctorSubtitle"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />

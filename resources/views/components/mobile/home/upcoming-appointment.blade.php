@@ -8,9 +8,10 @@
     'upcomingBranch' => 'الفرع الرئيسي',
     'upcomingPrep' => 'يرجى إحضار السجل الطبي والتحاليل السابقة لمراجعتها أثناء الكشف',
     'status' => 'مؤكد',
-    'manageHref' => '/mobile/booking/success',
-    'mapHref' => 'https://maps.google.com',
-    'chatHref' => '/mobile/chat',
+    'manageHref' => null,
+    'appointmentsHref' => null,
+    'mapHref' => null,
+    'chatHref' => null,
 ])
 
 {{--
@@ -26,7 +27,7 @@
             <span class="material-symbols-outlined text-[17px] text-clinic-primary">calendar_clock</span>
             <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">موعدك القادم مع {{ $doctorName }}</h2>
         </div>
-        <a href="/mobile/appointments" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5">
+        <a href="{{ $appointmentsHref ?: route('mobile.appointments') }}" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5">
             <span>سجل المواعيد</span>
             <span class="material-symbols-outlined text-[13px]">arrow_back</span>
         </a>
@@ -85,21 +86,27 @@
         <!-- Preparation / Instructions Box -->
         <div class="bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5 flex items-center gap-2 text-[10px] text-amber-900 dark:text-amber-300">
             <span class="material-symbols-outlined text-[16px] text-amber-600 shrink-0" aria-hidden="true">info</span>
-            <span class="font-medium leading-relaxed">{{ $upcomingPrep }}</span>
+            <span class="font-medium leading-relaxed line-clamp-3">{{ $upcomingPrep }}</span>
         </div>
 
         <!-- Action Buttons -->
         <div class="flex gap-2 pt-0.5">
+            @if($manageHref)
             <a href="{{ $manageHref }}" class="flex-1 py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-98 text-white font-bold text-xs rounded-xl text-center flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_2</span>
                 <span>عرض تذكرة الكشف</span>
             </a>
-            <a href="{{ $mapHref }}" target="_blank" class="w-10 h-10 bg-clinic-primary/[0.05] text-clinic-primary hover:bg-clinic-primary hover:text-white rounded-xl flex items-center justify-center border border-clinic-primary/15 active:scale-95 transition-all cursor-pointer" title="الاتجاهات وفروع العيادة على الخريطة" aria-label="الاتجاهات على الخريطة">
+            @endif
+            @if($mapHref)
+            <a href="{{ $mapHref }}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 bg-clinic-primary/[0.05] text-clinic-primary hover:bg-clinic-primary hover:text-white rounded-xl flex items-center justify-center border border-clinic-primary/15 active:scale-95 transition-all cursor-pointer" title="الاتجاهات وفروع العيادة على الخريطة" aria-label="الاتجاهات على الخريطة">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions</span>
             </a>
+            @endif
+            @if($chatHref)
             <a href="{{ $chatHref }}" class="w-10 h-10 bg-clinic-primary/[0.05] text-clinic-primary hover:bg-clinic-primary hover:text-white rounded-xl flex items-center justify-center border border-clinic-primary/15 active:scale-95 transition-all cursor-pointer" title="محادثة بخصوص الموعد" aria-label="محادثة بخصوص الموعد">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
             </a>
+            @endif
         </div>
     </div>
 </section>

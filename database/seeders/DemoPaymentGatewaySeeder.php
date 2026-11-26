@@ -12,7 +12,7 @@ use Modules\Payment\Models\ClinicPaymentGateway;
 class DemoPaymentGatewaySeeder extends Seeder
 {
     /**
-     * Seed Paymob test payment gateways for demo clinics.
+     * Enable online-payment entitlements without creating shared or simulated accounts.
      */
     public function run(): void
     {
@@ -34,24 +34,22 @@ class DemoPaymentGatewaySeeder extends Seeder
                 ['is_enabled' => true, 'price' => 400.00]
             );
 
-            // 2. Seed active Paymob test credentials
-            ClinicPaymentGateway::updateOrCreate(
-                ['clinic_id' => $clinic->id, 'clinic_staff_id' => null],
-                [
-                    'gateway_name' => 'paymob',
-                    'is_active' => true,
-                    'api_key' => 'ZXlKaGJHY2lPaUpTVXpVeE5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SjBlWEFpT2lKbGJtNWxkQ0lzSW1saGRDSTZNVGN5TmpFMU9UYzJOU3dpYVhOeklqb2laWGh3YVhKbGN5SXNJbTVoYldVaU9pSmthV3hwYm1salgyTnZZbXh2Ym1Wa0lpd2lhWE4wSWpvaU1EUXdOelE1TURVaWZRLkFEZXhSZGFL',
-                    'integration_id_card' => '4289104',
-                    'integration_id_wallet' => '4289105',
-                    'iframe_id' => '841209',
-                    'hmac_secret' => 'B4839210984ABFC82910FE' . $clinic->id,
-                    'currency' => 'EGP',
-                    'extra_settings' => [
-                        'cash_collection_enabled' => true,
-                        'instapay_enabled' => true,
-                    ],
-                ]
-            );
         }
+
+        // Never create mock/shared gateways. Scrub legacy clinic-wide rows so
+        // appointment payments require an explicit, doctor-scoped Paymob account.
+        ClinicPaymentGateway::query()
+            ->whereIn('clinic_id', $clinics->modelKeys())
+            ->whereNull('clinic_staff_id')
+            ->where('gateway_name', 'paymob')
+            ->update([
+                'is_active' => false,
+                'api_key' => null,
+                'integration_id_card' => null,
+                'integration_id_wallet' => null,
+                'iframe_id' => null,
+                'hmac_secret' => null,
+                'extra_settings' => json_encode(['mode' => 'unconfigured'], JSON_THROW_ON_ERROR),
+            ]);
     }
 }

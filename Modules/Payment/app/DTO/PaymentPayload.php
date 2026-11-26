@@ -8,13 +8,13 @@ class PaymentPayload
 {
     public function __construct(
         public readonly float $amount,
-        public readonly string $currency = 'EGP',
+        public readonly string $currency = '',
         public readonly string $orderId = '',
         public readonly int $clinicId = 0,
         public readonly ?int $patientId = null,
         public readonly ?int $appointmentId = null,
-        public readonly string $customerName = 'Patient',
-        public readonly string $customerEmail = 'patient@myclinic.com',
+        public readonly string $customerName = '',
+        public readonly ?string $customerEmail = null,
         public readonly string $customerPhone = '',
         public readonly string $paymentMethodType = 'card', // 'card', 'wallet', 'cash'
         public readonly ?string $redirectUrl = null,

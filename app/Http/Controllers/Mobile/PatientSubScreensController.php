@@ -5,11 +5,17 @@ namespace App\Http\Controllers\Mobile;
 use App\Http\Controllers\Controller;
 use App\Services\Mobile\PatientSubScreensService;
 use Illuminate\View\View;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
+use Modules\Patient\Services\LabReportService;
+use Modules\Patient\Services\PrescriptionService;
 
 class PatientSubScreensController extends Controller
 {
     public function __construct(
-        protected PatientSubScreensService $subScreensService
+        protected PatientSubScreensService $subScreensService,
+        protected PrescriptionService $prescriptionService,
+        protected LabReportService $labReportService
     ) {}
 
     /**
@@ -18,6 +24,7 @@ class PatientSubScreensController extends Controller
     public function editProfile(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getEditProfileData($request);
+
         return view('mobile.profile.edit', compact('data'));
     }
 
@@ -27,6 +34,7 @@ class PatientSubScreensController extends Controller
     public function medicalHistory(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getMedicalHistoryData($request);
+
         return view('mobile.profile.medical-history', compact('data'));
     }
 
@@ -36,6 +44,7 @@ class PatientSubScreensController extends Controller
     public function prescriptions(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getPrescriptionsData($request);
+
         return view('mobile.profile.prescriptions', compact('data'));
     }
 
@@ -45,6 +54,7 @@ class PatientSubScreensController extends Controller
     public function labReports(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getLabReportsData($request);
+
         return view('mobile.profile.lab-reports', compact('data'));
     }
 
@@ -54,6 +64,7 @@ class PatientSubScreensController extends Controller
     public function dietInstructions(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getDietInstructionsData($request);
+
         return view('mobile.profile.diet-instructions', compact('data'));
     }
 
@@ -97,7 +108,7 @@ class PatientSubScreensController extends Controller
             'medical_notes' => $validated['medical_notes'] ?? null,
         ]);
 
-        $msg = 'تمت إضافة ملف ' . $name . ' بنجاح وربطه بالأسرة.';
+        $msg = 'تمت إضافة ملف '.$name.' بنجاح وربطه بالأسرة.';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -135,7 +146,7 @@ class PatientSubScreensController extends Controller
         $memberName = $member->name;
         $member->delete();
 
-        $msg = 'تم إلغاء ربط ملف ' . $memberName . ' بنجاح.';
+        $msg = 'تم إلغاء ربط ملف '.$memberName.' بنجاح.';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -161,6 +172,7 @@ class PatientSubScreensController extends Controller
     public function paymentMethods(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getPaymentMethodsData($request);
+
         return view('mobile.profile.payment-methods', compact('data'));
     }
 
@@ -170,6 +182,7 @@ class PatientSubScreensController extends Controller
     public function bloodPressure(\Illuminate\Http\Request $request): View
     {
         $data = $this->subScreensService->getBloodPressureData($request);
+
         return view('mobile.profile.blood-pressure', compact('data'));
     }
 
@@ -244,19 +257,19 @@ class PatientSubScreensController extends Controller
         );
 
         $report = \Modules\Patient\Models\LabReport::create([
-            'clinic_id'   => $clinicId,
-            'patient_id'  => $patient->id,
-            'doctor_id'   => null,
-            'source'      => 'patient_upload',
-            'title'       => $validated['title'],
-            'lab_name'    => $validated['lab_name'],
+            'clinic_id' => $clinicId,
+            'patient_id' => $patient->id,
+            'doctor_id' => null,
+            'source' => 'patient_upload',
+            'title' => $validated['title'],
+            'lab_name' => $validated['lab_name'],
             'report_date' => $validated['report_date'],
-            'status'      => 'بانتظار مراجعة الطبيب',
-            'notes'       => $validated['notes'] ?? null,
-            'file_path'   => $uploaded['file_path'],
-            'file_name'   => $uploaded['file_name'],
-            'file_type'   => $uploaded['file_type'],
-            'file_size'   => $uploaded['file_size'],
+            'status' => 'بانتظار مراجعة الطبيب',
+            'notes' => $validated['notes'] ?? null,
+            'file_path' => $uploaded['file_path'],
+            'file_name' => $uploaded['file_name'],
+            'file_type' => $uploaded['file_type'],
+            'file_size' => $uploaded['file_size'],
         ]);
         app(\App\Services\Patient\MedicalDocumentAuditService::class)
             ->record('lab_report', $report, 'created');
@@ -268,7 +281,7 @@ class PatientSubScreensController extends Controller
                 'success' => true,
                 'message' => $msg,
                 'data' => [
-                    'id' => 'LAB-' . $report->id,
+                    'id' => 'LAB-'.$report->id,
                     'title' => $report->title,
                     'lab_name' => $report->lab_name,
                     'file_url' => $report->file_url,
@@ -312,18 +325,18 @@ class PatientSubScreensController extends Controller
         );
 
         $prescription = \Modules\Patient\Models\Prescription::create([
-            'clinic_id'         => $clinicId,
-            'patient_id'        => $patient->id,
-            'doctor_id'         => null,
-            'source'            => 'patient_upload',
-            'title'             => $validated['title'],
+            'clinic_id' => $clinicId,
+            'patient_id' => $patient->id,
+            'doctor_id' => null,
+            'source' => 'patient_upload',
+            'title' => $validated['title'],
             'prescription_date' => $validated['prescription_date'] ?? now()->toDateString(),
-            'notes'             => $validated['notes'] ?? null,
-            'file_path'         => $uploaded['file_path'],
-            'file_name'         => $uploaded['file_name'],
-            'file_type'         => $uploaded['file_type'],
-            'file_size'         => $uploaded['file_size'],
-            'is_refillable'     => false,
+            'notes' => $validated['notes'] ?? null,
+            'file_path' => $uploaded['file_path'],
+            'file_name' => $uploaded['file_name'],
+            'file_type' => $uploaded['file_type'],
+            'file_size' => $uploaded['file_size'],
+            'is_refillable' => false,
         ]);
         app(\App\Services\Patient\MedicalDocumentAuditService::class)
             ->record('prescription', $prescription, 'created');
@@ -335,7 +348,7 @@ class PatientSubScreensController extends Controller
                 'success' => true,
                 'message' => $msg,
                 'data' => [
-                    'id' => 'RX-' . $prescription->id,
+                    'id' => 'RX-'.$prescription->id,
                     'title' => $prescription->title,
                     'file_url' => $prescription->file_url,
                     'prescription_date' => $prescription->prescription_date?->toDateString(),
@@ -351,24 +364,13 @@ class PatientSubScreensController extends Controller
      */
     public function downloadPrescription(\Illuminate\Http\Request $request, int $id): \Symfony\Component\HttpFoundation\Response
     {
-        $patient = auth('patient')->user() ?? ($request->user() instanceof \App\Models\Patient ? $request->user() : null);
-        $staff = auth('staff')->user() ?? ($request->user() instanceof \App\Models\ClinicStaff ? $request->user() : null);
+        [$patient, $staff] = $this->resolveMedicalFilePrincipal($request);
 
-        abort_unless($patient || $staff, 401, 'يجب تسجيل الدخول لتحميل الملف.');
-
-        $prescription = \Modules\Patient\Models\Prescription::withoutGlobalScopes()->findOrFail($id);
-
-        if ($patient) {
-            abort_if((int) $prescription->patient_id !== (int) $patient->id || (int) $prescription->clinic_id !== (int) $patient->clinic_id, 403, 'غير مصرح لك بتحميل هذه الروشتة.');
-        } elseif ($staff) {
-            abort_if((int) $prescription->clinic_id !== (int) $staff->clinic_id, 403, 'غير مصرح لك بالوصول لروشتات عيادة أخرى.');
-        }
-
-        abort_unless($prescription->file_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($prescription->file_path), 404, 'الملف المطلوب غير موجود.');
-
-        return \Illuminate\Support\Facades\Storage::disk('local')->download(
-            $prescription->file_path,
-            $prescription->file_name ?? ('prescription_' . $prescription->id . '.pdf')
+        return $this->prescriptionService->downloadPrescription(
+            $id,
+            $patient ? (int) $patient->id : null,
+            (int) ($patient?->clinic_id ?? $staff?->clinic_id),
+            $staff?->staff_type === 'doctor' ? (int) $staff->id : null
         );
     }
 
@@ -377,25 +379,53 @@ class PatientSubScreensController extends Controller
      */
     public function downloadLabReport(\Illuminate\Http\Request $request, int $id): \Symfony\Component\HttpFoundation\Response
     {
-        $patient = auth('patient')->user() ?? ($request->user() instanceof \App\Models\Patient ? $request->user() : null);
-        $staff = auth('staff')->user() ?? ($request->user() instanceof \App\Models\ClinicStaff ? $request->user() : null);
+        [$patient, $staff] = $this->resolveMedicalFilePrincipal($request);
 
-        abort_unless($patient || $staff, 401, 'يجب تسجيل الدخول لتحميل الملف.');
+        return $this->labReportService->downloadLabReport(
+            $id,
+            $patient ? (int) $patient->id : null,
+            (int) ($patient?->clinic_id ?? $staff?->clinic_id),
+            $staff?->staff_type === 'doctor' ? (int) $staff->id : null
+        );
+    }
 
-        $report = \Modules\Patient\Models\LabReport::withoutGlobalScopes()->findOrFail($id);
-
-        if ($patient) {
-            abort_if((int) $report->patient_id !== (int) $patient->id || (int) $report->clinic_id !== (int) $patient->clinic_id, 403, 'غير مصرح لك بتحميل هذا التقرير.');
-        } elseif ($staff) {
-            abort_if((int) $report->clinic_id !== (int) $staff->clinic_id, 403, 'غير مصرح لك بالوصول لتقارير عيادة أخرى.');
+    /** Resolve the authenticated patient or a permissioned clinic staff member for private-file delivery. */
+    private function resolveMedicalFilePrincipal(\Illuminate\Http\Request $request): array
+    {
+        $patient = auth('patient')->user();
+        if (! $patient instanceof Patient) {
+            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        }
+        if (! $patient instanceof Patient && $request->user() instanceof Patient) {
+            $patient = $request->user();
         }
 
-        abort_unless($report->file_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($report->file_path), 404, 'الملف المطلوب غير موجود.');
+        if ($patient instanceof Patient) {
+            abort_unless($patient->clinic_id, 403, 'حساب المريض غير مرتبط بعيادة.');
+            if (\Illuminate\Support\Facades\Schema::hasTable('blocked_phones')) {
+                abort_if(\App\Models\BlockedPhone::isBlocked((string) $patient->phone), 403, 'تعذر استخدام التطبيق بهذا الرقم.');
+            }
 
-        return \Illuminate\Support\Facades\Storage::disk('local')->download(
-            $report->file_path,
-            $report->file_name ?? ('lab_report_' . $report->id . '.pdf')
-        );
+            return [$patient, null];
+        }
+
+        $staff = auth('staff')->user();
+        if (! $staff instanceof ClinicStaff) {
+            $staff = app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff($request);
+        }
+        if (! $staff instanceof ClinicStaff && $request->user() instanceof ClinicStaff) {
+            $staff = $request->user();
+        }
+
+        abort_unless($staff instanceof ClinicStaff && $staff->is_active && $staff->clinic_id, 401, 'يجب تسجيل الدخول لتحميل الملف.');
+
+        $canReadClinicFiles = $staff->staff_type === 'doctor'
+            || $staff->hasPermission('view_patients')
+            || $staff->hasPermission('manage_patients')
+            || $staff->hasPermission('manage_prescriptions');
+        abort_unless($canReadClinicFiles, 403, 'ليس لديك صلاحية تحميل السجلات الطبية.');
+
+        return [null, $staff];
     }
 
     /**
@@ -448,6 +478,7 @@ class PatientSubScreensController extends Controller
         });
 
         $message = 'تم إرسال طلبك إلى العيادة لمراجعته. لم يتم صرف الدواء تلقائياً.';
+
         return $request->wantsJson() || $request->ajax()
             ? response()->json(['success' => true, 'message' => $message])
             : redirect()->route('mobile.profile.prescriptions')->with('success', $message);
@@ -478,6 +509,7 @@ class PatientSubScreensController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['success' => true, 'message' => 'تم حفظ السجل الطبي.']);
         }
+
         return back()->with('success', 'تم حفظ السجل الطبي.');
     }
 
@@ -502,6 +534,7 @@ class PatientSubScreensController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['success' => true, 'message' => 'تم حفظ القياس في ملفك.']);
         }
+
         return back()->with('success', 'تم حفظ القياس في ملفك.');
     }
 
@@ -529,7 +562,7 @@ class PatientSubScreensController extends Controller
         $ref = is_array($notes['referral'] ?? null) ? $notes['referral'] : [];
         $points = (int) ($ref['total_points'] ?? ($notes['referral_points'] ?? 0));
         $successCount = (int) ($ref['successful_referrals'] ?? 0);
-        $code = $ref['referral_code'] ?? ('REF' . str_pad((string) ($patient?->id ?? 1), 5, '0', STR_PAD_LEFT));
+        $code = $ref['referral_code'] ?? ('REF'.str_pad((string) ($patient?->id ?? 1), 5, '0', STR_PAD_LEFT));
         $cashValue = $points * (float) ($settings['point_cash_value'] ?? 0.5);
 
         $data = [
@@ -539,10 +572,10 @@ class PatientSubScreensController extends Controller
             'referral_code' => $code,
             'points' => $points,
             'cash_value' => $cashValue,
-            'cash_value_formatted' => number_format($cashValue, 1) . ' ج.م',
+            'cash_value_formatted' => number_format($cashValue, 1).' ج.م',
             'successful_referrals' => $successCount,
             'settings' => $settings,
-            'share_link' => url('/?ref=' . $code),
+            'share_link' => url('/?ref='.$code),
             'history' => is_array($ref['history'] ?? null) ? $ref['history'] : [],
         ];
 

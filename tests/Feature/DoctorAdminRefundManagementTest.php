@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\ClinicPaymentGateway;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\PatientDispute;
@@ -14,7 +15,7 @@ use App\Models\Role;
 use App\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DoctorAdminRefundManagementTest extends TestCase
@@ -22,14 +23,23 @@ class DoctorAdminRefundManagementTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected ClinicStaff $doctorA;
+
     protected ClinicStaff $doctorB;
+
     protected ClinicStaff $billingStaffA;
+
     protected ClinicStaff $viewOnlyStaffA;
+
     protected Branch $branchA;
+
     protected Branch $branchB;
+
     protected Patient $patientA;
+
     protected Service $serviceA;
 
     protected function setUp(): void
@@ -119,6 +129,35 @@ class DoctorAdminRefundManagementTest extends TestCase
             'is_active' => true,
         ]);
 
+        foreach ([
+            [$this->clinicA, $this->doctorA, 'refund_sandbox_key_a', 'refund_sandbox_hmac_a', '810001'],
+            [$this->clinicB, $this->doctorB, 'refund_sandbox_key_b', 'refund_sandbox_hmac_b', '810002'],
+        ] as $index => [$clinic, $doctor, $apiKey, $hmac, $integrationId]) {
+            $gateway = ClinicPaymentGateway::create([
+                'clinic_id' => $clinic->id,
+                'clinic_staff_id' => $doctor->id,
+                'gateway_name' => 'paymob',
+                'is_active' => true,
+                'currency' => 'EGP',
+                'extra_settings' => [
+                    'mode' => 'sandbox_test',
+                    'sandbox_api_key' => $apiKey,
+                    'sandbox_integration_id_card' => $integrationId,
+                    'sandbox_iframe_id' => '810099',
+                    'sandbox_hmac_secret' => $hmac,
+                ],
+            ]);
+            $this->markSandboxGatewayVerified($gateway, 810001 + $index);
+        }
+
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'sandbox_refund_auth'], 200),
+            'https://accept.paymob.com/api/acceptance/void_refund/refund' => Http::response([
+                'id' => 'sandbox_refund_transaction',
+                'success' => true,
+            ], 200),
+        ]);
+
         // Permissions setup
         $manageBillingPerm = Permission::firstOrCreate(
             ['key' => 'manage_billing'],
@@ -168,6 +207,52 @@ class DoctorAdminRefundManagementTest extends TestCase
         ]);
     }
 
+    private function markSandboxGatewayVerified(ClinicPaymentGateway $gateway, int $merchantProfileId): void
+    {
+        $gateway->refresh();
+        $settings = $gateway->extra_settings ?? [];
+        $suffix = substr(hash('sha256', (string) $gateway->clinic_staff_id), 0, 24);
+        $settings['sandbox_secret_key'] ??= 'egy_sk_test_'.$suffix;
+        $settings['sandbox_public_key'] ??= 'egy_pk_test_'.$suffix;
+        $settings['verified_methods'] = array_keys(array_filter([
+            'card' => $settings['sandbox_integration_id_card'] ?? null,
+            'wallet' => $settings['sandbox_integration_id_wallet'] ?? null,
+            'cash' => $settings['sandbox_integration_id_cash'] ?? null,
+        ], static fn ($id): bool => is_string($id) && $id !== ''));
+        $gateway->forceFill(['extra_settings' => $settings])->save();
+        $gateway->refresh();
+        $settings = $gateway->extra_settings ?? [];
+        $credentialFingerprint = $gateway->currentCredentialFingerprint();
+        $this->assertNotNull($credentialFingerprint);
+
+        $gateway->forceFill([
+            'extra_settings' => $settings,
+            'test_verified_at' => now(),
+            'verified_credential_fingerprint' => $credentialFingerprint,
+            'verified_merchant_fingerprint' => hash_hmac(
+                'sha256',
+                'paymob-merchant-profile:'.$merchantProfileId,
+                (string) config('app.key')
+            ),
+        ])->save();
+    }
+
+    private function bindPaymentToDoctorGateway(Payment $payment, ClinicStaff $doctor, string $channel = 'card'): void
+    {
+        $gateway = ClinicPaymentGateway::where('clinic_id', $doctor->clinic_id)
+            ->where('clinic_staff_id', $doctor->id)
+            ->where('gateway_name', 'paymob')
+            ->firstOrFail();
+        $settings = $gateway->extra_settings ?? [];
+
+        $payment->forceFill([
+            'payment_method' => $channel,
+            'doctor_gateway_id' => $gateway->id,
+            'credential_generation' => $gateway->currentCredentialFingerprint(),
+            'attempt_integration_id' => $settings['sandbox_integration_id_'.$channel] ?? null,
+        ])->save();
+    }
+
     public function test_doctor_sees_executive_refund_button_on_paid_payments(): void
     {
         $appointment = Appointment::create([
@@ -199,9 +284,9 @@ class DoctorAdminRefundManagementTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->get(route('mobile.doctor-admin.payments'));
+            ->get(route('mobile.doctor-admin.payments'));
 
-        $response->assertOk();
+        $this->assertSame(200, $response->getStatusCode(), $response->getContent());
         $response->assertSee('إرجاع المبلغ لحساب المريض (Paymob)');
         $response->assertSee('محرك استرداد الأموال');
         $response->assertSee('صلاحية استرداد الأموال مفعلة');
@@ -233,13 +318,14 @@ class DoctorAdminRefundManagementTest extends TestCase
             'gateway_name' => 'paymob',
             'paid_at' => Carbon::now(),
         ]);
+        $this->bindPaymentToDoctorGateway($payment, $this->doctorA);
 
         // 1. Staff without manage_billing can see payments screen but no refund button
         $pageResponse = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
             'active_staff_id' => $this->viewOnlyStaffA->id,
         ])->actingAs($this->viewOnlyStaffA, 'staff')
-        ->get(route('mobile.doctor-admin.payments'));
+            ->get(route('mobile.doctor-admin.payments'));
 
         $pageResponse->assertOk();
         $pageResponse->assertDontSee('إرجاع المبلغ لحساب المريض (Paymob)');
@@ -249,9 +335,9 @@ class DoctorAdminRefundManagementTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_staff_id' => $this->viewOnlyStaffA->id,
         ])->actingAs($this->viewOnlyStaffA, 'staff')
-        ->postJson(route('mobile.doctor-admin.payments.refund', $payment->id), [
-            'refund_reason' => 'محاولة غير مصرحة للاسترداد',
-        ]);
+            ->postJson(route('mobile.doctor-admin.payments.refund', $payment->id), [
+                'refund_reason' => 'محاولة غير مصرحة للاسترداد',
+            ]);
 
         $refundResponse->assertStatus(403);
         $refundResponse->assertJson([
@@ -287,6 +373,7 @@ class DoctorAdminRefundManagementTest extends TestCase
             'gateway_name' => 'paymob',
             'paid_at' => Carbon::now(),
         ]);
+        $this->bindPaymentToDoctorGateway($payment, $this->doctorA);
 
         $dispute = PatientDispute::create([
             'patient_id' => $this->patientA->id,
@@ -303,12 +390,12 @@ class DoctorAdminRefundManagementTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.payments.refund', $payment->id), [
-            'refund_reason' => 'قبول شكوى المريض وتسوية المعاملة وإرجاع المبلغ لحسابه عبر Paymob',
-            'refund_amount' => 500.00,
-        ]);
+            ->postJson(route('mobile.doctor-admin.payments.refund', $payment->id), [
+                'refund_reason' => 'قبول شكوى المريض وتسوية المعاملة وإرجاع المبلغ لحسابه عبر Paymob',
+                'refund_amount' => 500.00,
+            ]);
 
-        $response->assertOk();
+        $this->assertSame(200, $response->getStatusCode(), $response->getContent());
         $response->assertJson([
             'success' => true,
             'data' => [
@@ -367,17 +454,18 @@ class DoctorAdminRefundManagementTest extends TestCase
             'gateway_name' => 'paymob',
             'paid_at' => Carbon::now(),
         ]);
+        $this->bindPaymentToDoctorGateway($payment, $this->doctorA);
 
         $response = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
             'active_staff_id' => $this->billingStaffA->id,
         ])->actingAs($this->billingStaffA, 'staff')
-        ->postJson(route('mobile.doctor-admin.payments.refund', $payment->id), [
-            'refund_reason' => 'استرداد جزئي بناءً على تسوية مادية',
-            'refund_amount' => 200.00,
-        ]);
+            ->postJson(route('mobile.doctor-admin.payments.refund', $payment->id), [
+                'refund_reason' => 'استرداد جزئي بناءً على تسوية مادية',
+                'refund_amount' => 200.00,
+            ]);
 
-        $response->assertOk();
+        $this->assertSame(200, $response->getStatusCode(), $response->getContent());
         $response->assertJson([
             'success' => true,
             'data' => [
@@ -436,9 +524,9 @@ class DoctorAdminRefundManagementTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.payments.refund', $paymentB->id), [
-            'refund_reason' => 'محاولة اختراق عزل العيادات',
-        ]);
+            ->postJson(route('mobile.doctor-admin.payments.refund', $paymentB->id), [
+                'refund_reason' => 'محاولة اختراق عزل العيادات',
+            ]);
 
         $response->assertStatus(404);
         $this->assertEquals('paid', $paymentB->fresh()->status);
@@ -473,6 +561,7 @@ class DoctorAdminRefundManagementTest extends TestCase
             'gateway_name' => 'paymob',
             'paid_at' => Carbon::now(),
         ]);
+        $this->bindPaymentToDoctorGateway($payment, $this->doctorA);
 
         $dispute = PatientDispute::create([
             'patient_id' => $this->patientA->id,
@@ -489,9 +578,9 @@ class DoctorAdminRefundManagementTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.appointments.reject', $appointment->id), [
-            'reason' => 'نعتذر لعدم تمكن الطبيب من استقبال الحالات لظرف طارئ وتم إرجاع المبلغ للبطاقة.',
-        ]);
+            ->postJson(route('mobile.doctor-admin.appointments.reject', $appointment->id), [
+                'reason' => 'نعتذر لعدم تمكن الطبيب من استقبال الحالات لظرف طارئ وتم إرجاع المبلغ للبطاقة.',
+            ]);
 
         $response->assertOk();
         $response->assertJson([

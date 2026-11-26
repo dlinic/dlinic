@@ -199,6 +199,17 @@ class StaffPatientManagementTest extends TestCase
             'phone_verified_at' => now(),
         ]);
 
+        Appointment::create([
+            'clinic_id' => $this->clinic1->id,
+            'branch_id' => $this->branch1->id,
+            'patient_id' => $this->patient2->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->toDateString(),
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'confirmed',
+        ]);
+
         // Patient in Clinic 2 (Multi-tenancy check)
         $this->otherClinicPatient = Patient::create([
             'clinic_id' => $this->clinic2->id,

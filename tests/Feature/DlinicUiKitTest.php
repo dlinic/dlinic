@@ -8,48 +8,19 @@ use Tests\TestCase;
 
 class DlinicUiKitTest extends TestCase
 {
-    public function test_dlinic_ui_kit_screen_renders_successfully(): void
+    public function test_legacy_dlinic_ui_kit_redirects_to_mobile_onboarding(): void
     {
         $response = $this->get('/dlinic/ui-kit');
 
-        $response->assertStatus(200);
-        $response->assertSee('مكتبة المكونات الموحدة');
-        $response->assertSee('Dlinic Design System v1.0');
-
-        // 1. Tokens
-        $response->assertSee('رموز التصميم وباليتة الألوان');
-        $response->assertSee('أزرق ديلينيك الأساسي');
-        $response->assertSee('الأخضر المزرق الثانوي');
-
-        // 2. Buttons
-        $response->assertSee('أزرار الإجراءات (Buttons)');
-        $response->assertSee('حجز موعد جديد');
-        $response->assertSee('استشارة فيديو فورية');
-
-        // 3. Badges
-        $response->assertSee('الشارات وحبوب الحالات (Badges)');
-        $response->assertSee('ملف طبي نشط');
-        $response->assertSee('طبيب معتمد');
-
-        // 4. Inputs
-        $response->assertSee('حقول البحث والإدخال (Inputs)');
-        $response->assertSee('شريط البحث الطبي');
-
-        // 5. Cards
-        $response->assertSee('الكروت والأسطح (Cards)');
-        $response->assertSee('كرت قياسي');
-        $response->assertSee('كرت التدرج اللوني');
-
-        // 6. Clinical Components
-        $response->assertSee('المكونات السريرية الجاهزة (Clinical Components)');
+        $response->assertRedirect(route('mobile.onboarding'));
+        $response->assertDontSee('مكتبة المكونات الموحدة');
     }
 
-    public function test_desktop_sidebar_includes_ui_kit_link(): void
+    public function test_legacy_dlinic_home_does_not_expose_ui_kit_preview(): void
     {
         $response = $this->get('/dlinic/home');
 
-        $response->assertStatus(200);
-        $response->assertSee('/dlinic/ui-kit');
-        $response->assertSee('03. مكتبة المكونات (UI Kit)');
+        $response->assertRedirect(route('mobile.onboarding'));
+        $response->assertDontSee('/dlinic/ui-kit');
     }
 }

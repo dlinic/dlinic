@@ -325,7 +325,7 @@
 
     <!-- 🔹 Client Side Script -->
     <script>
-        const CLINIC_ID = {{ $data['clinic_id'] ?? 1 }};
+        const CLINIC_ID = {{ $data['clinic_id'] ?? 0 }};
         const API_TOKEN = '{{ $data['api_token'] ?? '' }}';
         let detectedDuration = 15;
         let storyToDeleteId = null;

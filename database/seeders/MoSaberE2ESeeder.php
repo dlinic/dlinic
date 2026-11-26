@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\ClinicFeature;
+use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
 use App\Models\Schedule;
@@ -112,7 +114,16 @@ class MoSaberE2ESeeder extends Seeder
 
         // 6. Branches, Services, and Schedules for each clinic
         $clinics = [$clinic1, $clinic2, $clinic3];
+        $onlineBooking = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'الحجز الإلكتروني', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
         foreach ($clinics as $clinic) {
+            ClinicFeature::updateOrCreate(
+                ['clinic_id' => $clinic->id, 'feature_id' => $onlineBooking->id],
+                ['is_enabled' => true, 'is_active' => true, 'price' => 0, 'enabled_at' => now()]
+            );
+
             $branch = Branch::firstOrCreate(
                 ['clinic_id' => $clinic->id, 'name' => 'الفرع الرئيسي'],
                 [

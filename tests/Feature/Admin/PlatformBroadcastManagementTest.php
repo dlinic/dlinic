@@ -17,6 +17,7 @@ class PlatformBroadcastManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Clinic $clinic;
 
     protected function setUp(): void
@@ -24,13 +25,13 @@ class PlatformBroadcastManagementTest extends TestCase
         parent::setUp();
 
         config([
-            'broadcasting.default'          => 'null',
-            'services.fcm.project_id'       => null,
+            'broadcasting.default' => 'null',
+            'services.fcm.project_id' => null,
             'services.fcm.credentials_file' => null,
             'services.fcm.credentials_json' => null,
-            'services.fcm.client_email'     => null,
-            'services.fcm.private_key'      => null,
-            'services.fcm.server_key'       => null,
+            'services.fcm.client_email' => null,
+            'services.fcm.private_key' => null,
+            'services.fcm.server_key' => null,
         ]);
 
         Http::fake();
@@ -40,7 +41,7 @@ class PlatformBroadcastManagementTest extends TestCase
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال',
@@ -101,10 +102,10 @@ class PlatformBroadcastManagementTest extends TestCase
         ]);
 
         $payload = [
-            'title'           => 'تنبيه صيانة دورية',
-            'message'         => 'سيتم إيقاف الخدمة لمدة 15 دقيقة الليلة لإجراء ترقية حيوية.',
+            'title' => 'تنبيه صيانة دورية',
+            'message' => 'سيتم إيقاف الخدمة لمدة 15 دقيقة الليلة لإجراء ترقية حيوية.',
             'target_audience' => 'all',
-            'platform'        => 'all',
+            'platform' => 'all',
         ];
 
         $response = $this->actingAs($this->admin, 'web')
@@ -113,9 +114,9 @@ class PlatformBroadcastManagementTest extends TestCase
         $response->assertRedirect('/admin/platform-broadcasts');
 
         $this->assertDatabaseHas('platform_broadcasts', [
-            'title'           => 'تنبيه صيانة دورية',
+            'title' => 'تنبيه صيانة دورية',
             'target_audience' => 'all',
-            'status'          => 'completed',
+            'status' => 'completed',
         ]);
     }
 
@@ -135,11 +136,11 @@ class PlatformBroadcastManagementTest extends TestCase
         ]);
 
         $payload = [
-            'title'           => 'عرض خاص بمرضى عيادة الأمل',
-            'message'         => 'خصم 20% على كشوفات طب الأطفال طوال الأسبوع.',
+            'title' => 'عرض خاص بمرضى عيادة الأمل',
+            'message' => 'خصم 20% على كشوفات طب الأطفال طوال الأسبوع.',
             'target_audience' => 'clinic',
-            'clinic_id'       => $this->clinic->id,
-            'platform'        => 'android',
+            'clinic_id' => $this->clinic->id,
+            'platform' => 'android',
         ];
 
         $response = $this->actingAs($this->admin, 'web')
@@ -148,7 +149,7 @@ class PlatformBroadcastManagementTest extends TestCase
         $response->assertRedirect('/admin/platform-broadcasts');
 
         $this->assertDatabaseHas('platform_broadcasts', [
-            'title'     => 'عرض خاص بمرضى عيادة الأمل',
+            'title' => 'عرض خاص بمرضى عيادة الأمل',
             'clinic_id' => $this->clinic->id,
         ]);
     }
@@ -158,7 +159,7 @@ class PlatformBroadcastManagementTest extends TestCase
         $response = $this->actingAs($this->admin, 'web')
             ->post('/admin/platform-broadcasts', [
                 'target_audience' => 'all',
-                'platform'        => 'all',
+                'platform' => 'all',
             ]);
 
         $response->assertSessionHasErrors(['title', 'message']);
@@ -167,13 +168,13 @@ class PlatformBroadcastManagementTest extends TestCase
     public function test_admin_can_view_broadcast_details(): void
     {
         $broadcast = PlatformBroadcast::create([
-            'user_id'         => $this->admin->id,
-            'title'           => 'إشعار ترحيبي',
-            'message'         => 'مرحباً بكم في منصة MyClinic',
+            'user_id' => $this->admin->id,
+            'title' => 'إشعار ترحيبي',
+            'message' => 'مرحباً بكم في منصة MyClinic',
             'target_audience' => 'all',
-            'platform'        => 'all',
-            'tokens_count'    => 5,
-            'status'          => 'completed',
+            'platform' => 'all',
+            'tokens_count' => 5,
+            'status' => 'completed',
         ]);
 
         $response = $this->actingAs($this->admin, 'web')

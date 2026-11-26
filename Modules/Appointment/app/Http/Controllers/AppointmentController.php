@@ -4,29 +4,27 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Http\Controllers;
 
-use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
-
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
 use App\Http\Controllers\Controller;
-use Modules\Appointment\Http\Requests\CancelAppointmentRequest;
-use Modules\Appointment\Http\Requests\RescheduleAppointmentRequest;
-use Modules\Appointment\Http\Requests\StoreAppointmentRequest;
-use Modules\Patient\Models\Patient;
-use Modules\Appointment\Services\AppointmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Appointment\Http\Requests\CancelAppointmentRequest;
 use Modules\Appointment\Http\Requests\CancelDayAppointmentRequest;
 use Modules\Appointment\Http\Requests\RejectAppointmentRequest;
+use Modules\Appointment\Http\Requests\RescheduleAppointmentRequest;
+use Modules\Appointment\Http\Requests\StoreAppointmentRequest;
 use Modules\Appointment\Http\Resources\AppointmentPayloadResource;
+use Modules\Appointment\Services\AppointmentService;
+use Modules\Patient\Models\Patient;
 
 /**
  * Thin controller — all business logic lives in AppointmentService.
  */
 class AppointmentController extends Controller
 {
-    use SerializesModuleApiPayload;
-
     use ResolvesActingClinicContext;
+    use SerializesModuleApiPayload;
 
     public function __construct(
         protected AppointmentService $appointmentService
@@ -272,7 +270,7 @@ class AppointmentController extends Controller
         }
 
         $channel = (string) $request->input('channel', 'card');
-        if (! in_array($channel, ['card', 'wallet', 'moyasar_mada', 'moyasar_applepay', 'moyasar_creditcard', 'moyasar_stcpay', 'moyasar_sadad'], true)) {
+        if (! in_array($channel, ['card', 'wallet'], true)) {
             return $this->respond($request, [
                 'success' => false,
                 'status_code' => 422,
@@ -310,13 +308,13 @@ class AppointmentController extends Controller
             $user = $this->resolveActingPatient($request, $user);
         }
 
-        $appointment = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()->with(['service', 'patient', 'clinic'])->find($id);
+        $appointment = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()->find($id);
         if (! $appointment) {
             return $this->respond($request, ['message' => 'الموعد غير موجود'], 404);
         }
 
         $allowed = match (true) {
-            $user instanceof \Modules\Clinic\Models\ClinicStaff => (int) $appointment->clinic_id === (int) $user->clinic_id,
+            $user instanceof \Modules\Clinic\Models\ClinicStaff => $this->appointmentService->canViewStaffPaymentStatus($appointment, $user),
             $user instanceof Patient => $this->appointmentService->canViewAppointment($appointment, $user),
             default => false,
         };
@@ -327,7 +325,8 @@ class AppointmentController extends Controller
 
         $payment = \Modules\Payment\Models\Payment::withoutGlobalScopes()
             ->where('clinic_id', $appointment->clinic_id)
-            ->where('appointment_id', $id)
+            ->where('appointment_id', $appointment->id)
+            ->where('patient_id', $appointment->patient_id)
             ->latest()
             ->first();
 

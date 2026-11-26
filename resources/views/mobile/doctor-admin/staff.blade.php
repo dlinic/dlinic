@@ -31,7 +31,7 @@
             <div class="space-y-3" id="staff-cards-container">
                 @foreach ($data['staff'] as $member)
                     <div class="staff-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
-                         data-id="{{ $member['id'] ?? 1 }}"
+                         data-id="{{ $member['id'] ?? 0 }}"
                          data-role="{{ $member['category'] ?? 'all' }}">
                         <!-- رأس كارت الموظف -->
                         <div class="flex items-start justify-between gap-3">
@@ -84,12 +84,12 @@
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
-                            <button type="button" onclick="openEditPermissionsModal('{{ $member['id'] ?? 1 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="تعديل الصلاحيات">
+                            <button type="button" onclick="openEditPermissionsModal('{{ $member['id'] ?? 0 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="تعديل الصلاحيات">
                                 <span class="material-symbols-outlined text-[14px]">shield_person</span>
                                 <span>الصلاحيات</span>
                             </button>
 
-                            <button type="button" onclick="openEditStaffModal('{{ $member['id'] ?? 1 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل بيانات الموظف">
+                            <button type="button" onclick="openEditStaffModal('{{ $member['id'] ?? 0 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل بيانات الموظف">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
                                 <span>تعديل</span>
                             </button>
@@ -483,7 +483,7 @@
     <script>
         (function () {
             // بيانات الاعتماد والـ API
-            const clinicId = '{{ $data["clinic_id"] ?? session("active_clinic_id") ?? 1 }}';
+            const clinicId = '{{ $data["clinic_id"] ?? session("active_clinic_id") ?? 0 }}';
             const serverToken = '{{ $data["api_token"] ?? session("doctor_admin_api_token") ?? session("auth_token") ?? session("token") ?? "" }}';
             const csrfToken = '{{ csrf_token() }}';
             const storedToken = localStorage.getItem('staff_token') || localStorage.getItem('myclinic_auth_token') || localStorage.getItem('doctor_token') || localStorage.getItem('sanctum_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');

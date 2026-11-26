@@ -1,6 +1,12 @@
 <x-mobile.layout :hideBottomNav="true">
     <x-slot:title>{{ __('mobile.active_doctor.page_title') }}</x-slot:title>
 
+    @php
+        $availabilityToday = is_array($clinic ?? null)
+            ? ($clinic['is_available_today'] ?? null)
+            : ($clinic?->is_available_today);
+    @endphp
+
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->
@@ -16,7 +22,7 @@
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-6 text-start">
 
             <!-- Loading Skeleton State (Only displayed if server has not pre-rendered the active doctor) -->
-            <div id="active-doctor-skeleton" class="{{ !empty($clinic) ? 'hidden' : '' }} space-y-4">
+            <div id="active-doctor-skeleton" class="{{ !empty($clinic) || !empty($workspaceLoadFailed) ? 'hidden' : '' }} space-y-4">
                 <div class="animate-pulse bg-clinic-card rounded-2xl p-4 border border-clinic-border space-y-2">
                     <div class="h-3.5 bg-slate-200 dark:bg-slate-700 rounded w-1/3"></div>
                     <div class="h-2.5 bg-slate-200 dark:bg-slate-700 rounded w-2/3"></div>
@@ -53,7 +59,7 @@
             </div>
 
             <!-- Error State -->
-            <div id="active-doctor-error" class="hidden bg-clinic-card rounded-2xl p-4 border border-red-200 dark:border-red-900/50 text-center space-y-3">
+            <div id="active-doctor-error" class="{{ !empty($workspaceLoadFailed) ? '' : 'hidden' }} bg-clinic-card rounded-2xl p-4 border border-red-200 dark:border-red-900/50 text-center space-y-3">
                 <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[20px]">error_outline</span>
                 </div>
@@ -149,7 +155,7 @@
                                 {{ is_array($clinic) ? ($clinic['doctor_name'] ?? $clinic['name'] ?? '--') : ($clinic->doctor_name ?? $clinic->name ?? '--') }}
                             </h2>
                             <p id="active-doctor-specialty" class="text-xs font-bold text-clinic-primary leading-normal truncate">
-                                {{ is_array($clinic) ? ($clinic['specialty'] ?? '') : ($clinic->specialty?->name ?? '') }}
+                                {{ is_array($clinic) ? ($clinic['specialty'] ?? __('mobile.active_doctor.specialty_unavailable')) : ($clinic->specialty?->name ?? __('mobile.active_doctor.specialty_unavailable')) }}
                             </p>
                         </div>
                     </div>
@@ -157,14 +163,14 @@
                     <!-- Clinic Status Box (حالة العيادة والبادج فقط بناءً على الفروع) -->
                     <div class="bg-clinic-bg-subtle/80 rounded-2xl p-3 border border-clinic-border/60 flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <div id="clinic-status-icon-box" class="w-8 h-8 rounded-xl bg-clinic-success/15 text-clinic-success flex items-center justify-center shrink-0">
-                                <span id="clinic-status-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                            <div id="clinic-status-icon-box" class="w-8 h-8 rounded-xl {{ $availabilityToday === true ? 'bg-clinic-success/15 text-clinic-success' : ($availabilityToday === false ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-clinic-bg-subtle text-clinic-muted') }} flex items-center justify-center shrink-0">
+                                <span id="clinic-status-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $availabilityToday === true ? 'check_circle' : ($availabilityToday === false ? 'schedule' : 'help') }}</span>
                             </div>
                             <span class="text-xs font-bold text-clinic-text">حالة العيادة</span>
                         </div>
-                        <span id="clinic-availability-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clinic-success/10 text-clinic-success border border-clinic-success/20 text-[11px] font-black shrink-0">
-                            <span id="clinic-availability-dot" class="w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse"></span>
-                            <span id="clinic-availability-text">متاح اليوم</span>
+                        <span id="clinic-availability-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full {{ $availabilityToday === true ? 'bg-clinic-success/10 text-clinic-success border border-clinic-success/20' : ($availabilityToday === false ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'bg-clinic-bg-subtle text-clinic-muted border border-clinic-border') }} text-[11px] font-black shrink-0">
+                            <span id="clinic-availability-dot" class="{{ $availabilityToday === true ? 'w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse' : ($availabilityToday === false ? 'w-1.5 h-1.5 rounded-full bg-amber-500' : 'hidden') }}"></span>
+                            <span id="clinic-availability-text">{{ $availabilityToday === true ? __('mobile.active_doctor.available_today') : ($availabilityToday === false ? __('mobile.active_doctor.unavailable_today') : __('mobile.active_doctor.availability_unknown')) }}</span>
                         </span>
                     </div>
 

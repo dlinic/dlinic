@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Clinic;
+use App\Models\ClinicFeature;
+use App\Models\Feature;
 use App\Models\Patient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,6 +21,14 @@ class AudioConsultationScreenTest extends TestCase
     public function test_audio_consultation_screen_renders_successfully(): void
     {
         $clinic = Clinic::factory()->create();
+        $feature = Feature::firstOrCreate(
+            ['key' => 'video-consultations'],
+            ['name' => 'الاستشارات المرئية', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $clinic->id, 'feature_id' => $feature->id],
+            ['is_enabled' => true, 'price' => 0]
+        );
         $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
 
         $response = $this->actingAs($patient, 'patient')

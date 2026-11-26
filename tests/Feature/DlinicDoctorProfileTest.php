@@ -6,50 +6,21 @@ use Tests\TestCase;
 
 class DlinicDoctorProfileTest extends TestCase
 {
-    /**
-     * Test that the Dlinic Doctor Profile screen loads successfully with 200 OK.
-     */
-    public function test_dlinic_doctor_profile_screen_loads_successfully(): void
+    /** Legacy prototype URLs must enter the real mobile app instead of exposing seeded profile data. */
+    public function test_dlinic_doctor_profile_redirects_to_mobile_onboarding(): void
     {
         $response = $this->get(route('dlinic.doctor-profile'));
 
-        $response->assertStatus(200);
-        $response->assertSee('د. سارة أحمد حسن');
-        $response->assertSee('استشاري أول طب الأطفال');
-        $response->assertSee('#8472');
+        $response->assertRedirect(route('mobile.onboarding'));
     }
 
-    /**
-     * Test that all doctor profile sections and clinical tabs are present.
-     */
-    public function test_dlinic_doctor_profile_contains_all_tabs_and_services(): void
+    /** Legacy prototype URLs must not return fabricated doctor, service, or branch details. */
+    public function test_dlinic_doctor_profile_does_not_expose_mock_clinical_data(): void
     {
         $response = $this->get(route('dlinic.doctor-profile'));
 
-        $response->assertStatus(200);
-        // Clinical Tabs
-        $response->assertSee('نبذة وتخصصات');
-        $response->assertSee('الخدمات والأسعار');
-        $response->assertSee('الفروع والمواعيد');
-
-        // Verify that doctor ratings and reviews are NOT present (single doctor private clinic)
-        $response->assertDontSee('التقييمات');
-        $response->assertDontSee('(320 تقييم)');
-
-        // Services & Pricing
-        $response->assertSee('كشف عيادة وفحص سريري شامل');
-        $response->assertSee('500');
-        $response->assertSee('رسم قلب كهربائي رقمي');
-        $response->assertSee('250');
-        $response->assertSee('إيكو وتخطيط صدى صمامات القلب');
-        $response->assertSee('800');
-
-        // Branches
-        $response->assertSee('فرع المعادي');
-        $response->assertSee('فرع التجمع الخامس');
-
-        // Sticky CTA button
-        $response->assertSee('حجز موعد كشف أو استشارة');
-        $response->assertSee('/dlinic/booking');
+        $response->assertRedirect(route('mobile.onboarding'));
+        $response->assertDontSee('د. سارة أحمد حسن');
+        $response->assertDontSee('فرع المعادي');
     }
 }

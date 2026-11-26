@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
-use App\Models\DoctorPayoutRequest;
 use App\Models\Patient;
 use App\Models\Role;
 use App\Models\Schedule;
@@ -32,9 +31,13 @@ class ComprehensiveSevenLayerTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient;
+
     protected Service $service;
 
     protected function setUp(): void
@@ -221,9 +224,10 @@ class ComprehensiveSevenLayerTest extends TestCase
             $this->assertTrue($prescriptionResult['success']);
             $prescription = $prescriptionResult['prescription'];
 
-            // Step 5: Prescription physical file exists on disk and is downloadable
+            // Step 5: Prescription file stays on the private disk and is not publicly exposed
             $this->assertNotNull($prescription->file_path);
-            $this->assertTrue(Storage::disk('public')->exists($prescription->file_path));
+            $this->assertTrue(Storage::disk('local')->exists($prescription->file_path));
+            $this->assertFalse(Storage::disk('public')->exists($prescription->file_path));
         } finally {
             Carbon::setTestNow();
         }

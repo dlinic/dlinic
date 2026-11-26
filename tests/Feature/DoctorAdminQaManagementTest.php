@@ -9,7 +9,6 @@ use App\Models\ClinicStaff;
 use App\Models\Patient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Patient\Database\Seeders\QaCategoriesSeeder;
-use Modules\Patient\Models\QaCategory;
 use Modules\Patient\Models\QaQuestion;
 use Tests\TestCase;
 
@@ -18,6 +17,7 @@ class DoctorAdminQaManagementTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected ClinicStaff $doctor;
 
     protected function setUp(): void
@@ -52,6 +52,7 @@ class DoctorAdminQaManagementTest extends TestCase
         // Ensure there is at least one pending question for this clinic
         QaQuestion::create([
             'clinic_id' => $this->clinic->id,
+            'doctor_id' => $this->doctor->id,
             'question' => 'سؤال معلق للاختبار بانتظار رد الطبيب؟',
             'details' => 'تفاصيل الاستفسار الطبي',
             'status' => 'pending',

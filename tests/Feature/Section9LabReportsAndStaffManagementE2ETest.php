@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
@@ -12,11 +13,9 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Schedule;
 use App\Models\Specialty;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Modules\Notification\Models\MobilePatientNotification;
 use Modules\Patient\Models\LabReport;
 use Tests\TestCase;
 
@@ -25,18 +24,31 @@ class Section9LabReportsAndStaffManagementE2ETest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected ClinicStaff $doctorStaffA;
+
     protected ClinicStaff $doctorStaffB;
+
     protected ClinicStaff $secretaryStaffA;
+
     protected Patient $patientA;
+
     protected Patient $patientB;
+
     protected Branch $branchA;
+
     protected Role $doctorRoleA;
+
     protected Role $secretaryRoleA;
+
     protected Permission $permManageStaff;
+
     protected Permission $permManageAppointments;
+
     protected Permission $permViewPatients;
+
     protected Permission $permManagePatients;
 
     protected function setUp(): void
@@ -46,6 +58,7 @@ class Section9LabReportsAndStaffManagementE2ETest extends TestCase
         $this->artisan('migrate', ['--path' => 'database/migrations/tenant']);
         $this->artisan('migrate', ['--path' => 'Modules/Patient/database/migrations/tenant']);
         $this->artisan('migrate', ['--path' => 'Modules/Clinic/database/migrations/tenant']);
+        $this->artisan('migrate', ['--path' => 'Modules/Appointment/database/migrations/tenant']);
 
         Storage::fake('public');
 
@@ -175,6 +188,17 @@ class Section9LabReportsAndStaffManagementE2ETest extends TestCase
             'gender' => 'male',
             'is_active' => true,
         ]);
+
+        Appointment::create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patientA->id,
+            'clinic_staff_id' => $this->doctorStaffA->id,
+            'appointment_date' => now()->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'status' => 'confirmed',
+        ]);
     }
 
     /**
@@ -190,6 +214,7 @@ class Section9LabReportsAndStaffManagementE2ETest extends TestCase
             'file' => $fakePdf,
             'title' => 'تحليل صورة دم كاملة CBC',
             'lab_name' => 'معامل المختبر',
+            'report_date' => now()->toDateString(),
             'type' => 'blood_test',
             'notes' => 'تحليل مطلوب قبل استشارة المتابعة',
         ]);

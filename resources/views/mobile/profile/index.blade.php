@@ -9,7 +9,7 @@
                 :showBack="true"
                 backUrl="/mobile/home"
                 title="حسابي والملف الطبي"
-                :subtitle="'الملف الموحد • رقم ' . ($profile['file_number'] ?? '#8472')"
+                :subtitle="'الملف الموحد • رقم ' . ($profile['file_number'] ?? 'غير متاح')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />

@@ -13,15 +13,18 @@ class WorkspaceQrManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Clinic $workspaceClinic;
+
     protected Clinic $suspendedWorkspaceClinic;
+
     protected Clinic $whiteLabelClinic;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال',

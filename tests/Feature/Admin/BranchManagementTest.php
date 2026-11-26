@@ -14,6 +14,7 @@ class BranchManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Clinic $clinic;
 
     protected function setUp(): void
@@ -21,7 +22,7 @@ class BranchManagementTest extends TestCase
         parent::setUp();
 
         // Create an admin user
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         // Create a specialty and clinic
         $specialty = Specialty::create([

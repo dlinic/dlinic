@@ -22,20 +22,35 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected Branch $branchA;
+
     protected Branch $branchB;
+
     protected Service $serviceA;
+
     protected Service $serviceB;
+
     protected ClinicStaff $doctorA;
+
     protected ClinicStaff $receptionistA;
+
     protected ClinicStaff $doctorB;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected string $doctorAToken;
+
     protected string $receptionistAToken;
+
     protected string $doctorBToken;
+
     protected string $patient1Token;
+
     protected string $patient2Token;
 
     protected function setUp(): void
@@ -49,136 +64,139 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Clinic A
         $this->clinicA = Clinic::create([
-            'specialty_id'  => $specialty->id,
-            'name'          => 'عيادة النور',
-            'doctor_name'   => 'د. أحمد علي',
-            'doctor_phone'  => '01011112222',
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة النور',
+            'doctor_name' => 'د. أحمد علي',
+            'doctor_phone' => '01011112222',
             'primary_color' => '#0d9488',
-            'slug'          => 'al-nour',
-            'status'        => 'active',
+            'slug' => 'al-nour',
+            'status' => 'active',
         ]);
 
         $this->branchA = Branch::create([
             'clinic_id' => $this->clinicA->id,
-            'name'      => 'فرع الدقي',
-            'phone'     => '022334455',
-            'address'   => 'شارع التحرير، الدقي',
-            'status'    => 'active',
+            'name' => 'فرع الدقي',
+            'phone' => '022334455',
+            'address' => 'شارع التحرير، الدقي',
+            'status' => 'active',
         ]);
 
         $this->serviceA = Service::create([
             'clinic_id' => $this->clinicA->id,
-            'title'     => 'كشف استشاري',
-            'price'     => 300.00,
+            'title' => 'كشف استشاري',
+            'price' => 300.00,
             'is_active' => true,
         ]);
 
         // Clinic B (for multi-tenant isolation tests)
         $this->clinicB = Clinic::create([
-            'specialty_id'  => $specialty->id,
-            'name'          => 'عيادة الأمل',
-            'doctor_name'   => 'د. سامي كمال',
-            'doctor_phone'  => '01033334444',
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة الأمل',
+            'doctor_name' => 'د. سامي كمال',
+            'doctor_phone' => '01033334444',
             'primary_color' => '#2563eb',
-            'slug'          => 'al-amal',
-            'status'        => 'active',
+            'slug' => 'al-amal',
+            'status' => 'active',
         ]);
 
         $this->branchB = Branch::create([
             'clinic_id' => $this->clinicB->id,
-            'name'      => 'فرع المعادي',
-            'phone'     => '023344556',
-            'address'   => 'شارع النصر، المعادي',
-            'status'    => 'active',
+            'name' => 'فرع المعادي',
+            'phone' => '023344556',
+            'address' => 'شارع النصر، المعادي',
+            'status' => 'active',
         ]);
 
         $this->serviceB = Service::create([
             'clinic_id' => $this->clinicB->id,
-            'title'     => 'كشف عام',
-            'price'     => 200.00,
+            'title' => 'كشف عام',
+            'price' => 200.00,
             'is_active' => true,
         ]);
 
         // Permissions & Roles
         $manageApptPerm = Permission::firstOrCreate(['key' => 'manage_appointments'], ['name' => 'إدارة المواعيد', 'is_active' => true]);
-        $checkInPerm    = Permission::firstOrCreate(['key' => 'check_in_patient'], ['name' => 'تسجيل الحضور', 'is_active' => true]);
+        $checkInPerm = Permission::firstOrCreate(['key' => 'check_in_patient'], ['name' => 'تسجيل الحضور', 'is_active' => true]);
         $manageStaffPerm = Permission::firstOrCreate(['key' => 'manage_staff'], ['name' => 'إدارة الطاقم', 'is_active' => true]);
         $viewPaymentsPerm = Permission::firstOrCreate(['key' => 'view_payments'], ['name' => 'عرض المدفوعات', 'is_active' => true]);
 
         $doctorRoleA = Role::create([
-            'clinic_id'  => $this->clinicA->id,
-            'name'       => 'طبيب مالك',
+            'clinic_id' => $this->clinicA->id,
+            'name' => 'طبيب مالك',
             'is_default' => true,
         ]);
         $doctorRoleA->permissions()->sync([$manageApptPerm->id, $manageStaffPerm->id, $viewPaymentsPerm->id]);
 
         $receptionRoleA = Role::create([
-            'clinic_id'  => $this->clinicA->id,
-            'name'       => 'موظف استقبال',
+            'clinic_id' => $this->clinicA->id,
+            'name' => 'موظف استقبال',
             'is_default' => false,
         ]);
         $receptionRoleA->permissions()->sync([$manageApptPerm->id, $checkInPerm->id]);
 
         $this->doctorA = ClinicStaff::create([
-            'clinic_id'  => $this->clinicA->id,
-            'role_id'    => $doctorRoleA->id,
+            'clinic_id' => $this->clinicA->id,
+            'role_id' => $doctorRoleA->id,
             'staff_type' => 'doctor',
-            'name'       => 'د. أحمد علي',
-            'phone'      => '01011112222',
-            'password'   => bcrypt('Secret123!'),
-            'is_active'  => true,
+            'name' => 'د. أحمد علي',
+            'phone' => '01011112222',
+            'password' => bcrypt('Secret123!'),
+            'is_active' => true,
         ]);
+        $this->doctorA->branches()->sync([$this->branchA->id]);
 
         $this->receptionistA = ClinicStaff::create([
-            'clinic_id'  => $this->clinicA->id,
-            'role_id'    => $receptionRoleA->id,
+            'clinic_id' => $this->clinicA->id,
+            'role_id' => $receptionRoleA->id,
             'staff_type' => 'secretary',
-            'name'       => 'سارة موظفة الاستقبال',
-            'phone'      => '01055556666',
-            'password'   => bcrypt('Secret123!'),
-            'is_active'  => true,
+            'name' => 'سارة موظفة الاستقبال',
+            'phone' => '01055556666',
+            'password' => bcrypt('Secret123!'),
+            'is_active' => true,
         ]);
+        $this->receptionistA->branches()->sync([$this->branchA->id]);
 
         $doctorRoleB = Role::create([
-            'clinic_id'  => $this->clinicB->id,
-            'name'       => 'طبيب مالك',
+            'clinic_id' => $this->clinicB->id,
+            'name' => 'طبيب مالك',
             'is_default' => true,
         ]);
         $doctorRoleB->permissions()->sync([$manageApptPerm->id]);
 
         $this->doctorB = ClinicStaff::create([
-            'clinic_id'  => $this->clinicB->id,
-            'role_id'    => $doctorRoleB->id,
+            'clinic_id' => $this->clinicB->id,
+            'role_id' => $doctorRoleB->id,
             'staff_type' => 'doctor',
-            'name'       => 'د. سامي كمال',
-            'phone'      => '01033334444',
-            'password'   => bcrypt('Secret123!'),
-            'is_active'  => true,
+            'name' => 'د. سامي كمال',
+            'phone' => '01033334444',
+            'password' => bcrypt('Secret123!'),
+            'is_active' => true,
         ]);
+        $this->doctorB->branches()->sync([$this->branchB->id]);
 
         // Patients
         $this->patient1 = Patient::create([
-            'clinic_id'         => $this->clinicA->id,
-            'name'              => 'المريض كريم محمود',
-            'phone'             => '01122334455',
-            'password'          => bcrypt('Secret123!'),
+            'clinic_id' => $this->clinicA->id,
+            'name' => 'المريض كريم محمود',
+            'phone' => '01122334455',
+            'password' => bcrypt('Secret123!'),
             'phone_verified_at' => now(),
         ]);
 
         $this->patient2 = Patient::create([
-            'clinic_id'         => $this->clinicA->id,
-            'name'              => 'المريضة نادية أحمد',
-            'phone'             => '01299887766',
-            'password'          => bcrypt('Secret123!'),
+            'clinic_id' => $this->clinicA->id,
+            'name' => 'المريضة نادية أحمد',
+            'phone' => '01299887766',
+            'password' => bcrypt('Secret123!'),
             'phone_verified_at' => now(),
         ]);
 
         // Tokens
-        $this->doctorAToken       = $this->doctorA->createToken('test', ['*'])->plainTextToken;
+        $this->doctorAToken = $this->doctorA->createToken('test', ['*'])->plainTextToken;
         $this->receptionistAToken = $this->receptionistA->createToken('test', ['*'])->plainTextToken;
-        $this->doctorBToken       = $this->doctorB->createToken('test', ['*'])->plainTextToken;
-        $this->patient1Token      = $this->patient1->createToken('test', ['clinic:' . $this->clinicA->id])->plainTextToken;
-        $this->patient2Token      = $this->patient2->createToken('test', ['clinic:' . $this->clinicA->id])->plainTextToken;
+        $this->doctorBToken = $this->doctorB->createToken('test', ['*'])->plainTextToken;
+        $this->patient1Token = $this->patient1->createToken('test', ['clinic:'.$this->clinicA->id])->plainTextToken;
+        $this->patient2Token = $this->patient2->createToken('test', ['clinic:'.$this->clinicA->id])->plainTextToken;
     }
 
     /**
@@ -191,7 +209,7 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
         session([
             'active_clinic_id' => $staff->clinic_id,
             'active_doctor_id' => $staff->staff_type === 'doctor' ? $staff->id : null,
-            'active_staff_id'  => $staff->id,
+            'active_staff_id' => $staff->id,
         ]);
     }
 
@@ -214,35 +232,37 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_staff_can_register_walk_in_patient_atomically_via_api(): void
     {
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->receptionistAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->receptionistAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson('/api/v1/staff/queue/walk-in', [
-            'patient_name'    => 'طارق عبد الله',
-            'patient_phone'   => '01077778888',
-            'branch_id'       => $this->branchA->id,
+            'patient_name' => 'طارق عبد الله',
+            'patient_phone' => '01077778888',
+            'branch_id' => $this->branchA->id,
             'clinic_staff_id' => $this->doctorA->id,
-            'notes'           => 'حالة طارئة حضور فوري',
+            'service_id' => $this->serviceA->id,
+            'notes' => 'حالة طارئة حضور فوري',
         ]);
 
-        $response->assertStatus(201)
-            ->assertJson([
-                'success' => true,
-                'data' => [
-                    'queue_number' => 1,
-                    'queue_status' => 'checked_in',
-                    'patient_name' => 'طارق عبد الله',
-                ],
-            ]);
+        $this->assertSame(201, $response->status(), json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+        $response->assertJson([
+            'success' => true,
+            'data' => [
+                'queue_number' => 1,
+                'queue_status' => 'checked_in',
+                'patient_name' => 'طارق عبد الله',
+            ],
+        ]);
 
         // Register a second walk-in: queue number must be 2
         $response2 = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->receptionistAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->receptionistAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson('/api/v1/staff/queue/walk-in', [
-            'patient_name'    => 'عمر مصطفى',
-            'patient_phone'   => '01088889999',
-            'branch_id'       => $this->branchA->id,
+            'patient_name' => 'عمر مصطفى',
+            'patient_phone' => '01088889999',
+            'branch_id' => $this->branchA->id,
             'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
         ]);
 
         $response2->assertStatus(201)
@@ -259,10 +279,10 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_walk_in_registration_requires_patient_name_and_phone(): void
     {
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->receptionistAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->receptionistAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson('/api/v1/staff/queue/walk-in', [
-            'patient_name'  => '',
+            'patient_name' => '',
             'patient_phone' => '',
         ]);
 
@@ -275,9 +295,11 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
         $this->authenticateAsStaff($this->doctorA);
 
         $response = $this->postJson('/mobile/doctor-admin/queue/walk-in', [
-            'patient_name'  => 'حسام حسن',
+            'patient_name' => 'حسام حسن',
             'patient_phone' => '01099990000',
-            'branch_id'     => $this->branchA->id,
+            'branch_id' => $this->branchA->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
         ]);
 
         $response->assertStatus(201)
@@ -298,39 +320,39 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_cannot_check_in_cancelled_or_rejected_appointment(): void
     {
         $cancelledApt = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '10:00:00',
-            'end_time'         => '10:15:00',
-            'status'           => 'cancelled',
-            'queue_number'     => 1,
-            'queue_status'     => 'waiting',
-            'booking_code'     => 'CNC-001',
+            'start_time' => '10:00:00',
+            'end_time' => '10:15:00',
+            'status' => 'cancelled',
+            'queue_number' => 1,
+            'queue_status' => 'waiting',
+            'booking_code' => 'CNC-001',
         ]);
 
         $rejectedApt = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient2->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient2->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '10:30:00',
-            'end_time'         => '10:45:00',
-            'status'           => 'rejected',
-            'queue_number'     => 2,
-            'queue_status'     => 'waiting',
-            'booking_code'     => 'REJ-001',
+            'start_time' => '10:30:00',
+            'end_time' => '10:45:00',
+            'status' => 'rejected',
+            'queue_number' => 2,
+            'queue_status' => 'waiting',
+            'booking_code' => 'REJ-001',
         ]);
 
         // Attempt to check in cancelled appointment
         $resCancelled = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->receptionistAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->receptionistAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson("/api/v1/staff/queue/{$cancelledApt->id}/check-in");
 
         $resCancelled->assertStatus(422)
@@ -341,8 +363,8 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Attempt to check in rejected appointment
         $resRejected = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->receptionistAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->receptionistAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson("/api/v1/staff/queue/{$rejectedApt->id}/check-in");
 
         $resRejected->assertStatus(422)
@@ -355,24 +377,24 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_cannot_hold_or_recall_cancelled_or_completed_appointment(): void
     {
         $completedApt = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '11:00:00',
-            'end_time'         => '11:15:00',
-            'status'           => 'completed',
-            'queue_number'     => 1,
-            'queue_status'     => 'completed',
-            'booking_code'     => 'CMP-001',
+            'start_time' => '11:00:00',
+            'end_time' => '11:15:00',
+            'status' => 'completed',
+            'queue_number' => 1,
+            'queue_status' => 'completed',
+            'booking_code' => 'CMP-001',
         ]);
 
         // Attempt to hold completed appointment
         $holdRes = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->receptionistAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->receptionistAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson("/api/v1/staff/queue/{$completedApt->id}/hold");
 
         $holdRes->assertStatus(422)
@@ -383,8 +405,8 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Attempt to recall completed appointment
         $recallRes = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->receptionistAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->receptionistAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson("/api/v1/staff/queue/{$completedApt->id}/recall");
 
         $recallRes->assertStatus(422)
@@ -397,18 +419,18 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_cannot_finish_cancelled_appointment(): void
     {
         $cancelledApt = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '11:30:00',
-            'end_time'         => '11:45:00',
-            'status'           => 'cancelled',
-            'queue_number'     => 1,
-            'queue_status'     => 'waiting',
-            'booking_code'     => 'CNC-002',
+            'start_time' => '11:30:00',
+            'end_time' => '11:45:00',
+            'status' => 'cancelled',
+            'queue_number' => 1,
+            'queue_status' => 'waiting',
+            'booking_code' => 'CNC-002',
         ]);
 
         $this->authenticateAsStaff($this->doctorA);
@@ -428,46 +450,46 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_call_next_patient_progresses_queue_atomically(): void
     {
         $apt1 = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '10:00:00',
-            'end_time'         => '10:15:00',
-            'status'           => 'confirmed',
-            'queue_number'     => 1,
-            'queue_status'     => 'checked_in',
-            'booking_code'     => 'APT-001',
+            'start_time' => '10:00:00',
+            'end_time' => '10:15:00',
+            'status' => 'confirmed',
+            'queue_number' => 1,
+            'queue_status' => 'checked_in',
+            'booking_code' => 'APT-001',
         ]);
 
         $apt2 = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient2->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient2->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '10:15:00',
-            'end_time'         => '10:30:00',
-            'status'           => 'confirmed',
-            'queue_number'     => 2,
-            'queue_status'     => 'checked_in',
-            'booking_code'     => 'APT-002',
+            'start_time' => '10:15:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
+            'queue_number' => 2,
+            'queue_status' => 'checked_in',
+            'booking_code' => 'APT-002',
         ]);
 
         // Call Next 1: Patient 1 is called
         $res1 = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->doctorAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->doctorAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson('/api/v1/staff/queue/next');
 
         $res1->assertStatus(200)
             ->assertJson([
                 'success' => true,
                 'current_patient' => [
-                    'id'           => $apt1->id,
+                    'id' => $apt1->id,
                     'queue_number' => 1,
                 ],
                 'completed_patient' => null,
@@ -478,19 +500,19 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Call Next 2: Patient 1 completed, Patient 2 called
         $res2 = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->doctorAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->doctorAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson('/api/v1/staff/queue/next');
 
         $res2->assertStatus(200)
             ->assertJson([
                 'success' => true,
                 'current_patient' => [
-                    'id'           => $apt2->id,
+                    'id' => $apt2->id,
                     'queue_number' => 2,
                 ],
                 'completed_patient' => [
-                    'id'           => $apt1->id,
+                    'id' => $apt1->id,
                     'queue_number' => 1,
                 ],
             ]);
@@ -502,16 +524,16 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Call Next 3: All finished
         $res3 = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->doctorAToken,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->doctorAToken,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->postJson('/api/v1/staff/queue/next');
 
         $res3->assertStatus(200)
             ->assertJson([
-                'success'           => true,
-                'current_patient'   => null,
+                'success' => true,
+                'current_patient' => null,
                 'completed_patient' => [
-                    'id'           => $apt2->id,
+                    'id' => $apt2->id,
                     'queue_number' => 2,
                 ],
             ]);
@@ -525,48 +547,48 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     {
         // Apt 1: Serving
         Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '09:00:00',
-            'end_time'         => '09:15:00',
-            'status'           => 'confirmed',
-            'queue_number'     => 1,
-            'queue_status'     => 'in_consultation',
-            'booking_code'     => 'APT-P1',
+            'start_time' => '09:00:00',
+            'end_time' => '09:15:00',
+            'status' => 'confirmed',
+            'queue_number' => 1,
+            'queue_status' => 'in_consultation',
+            'booking_code' => 'APT-P1',
         ]);
 
         // Apt 2: Patient 2 waiting
         $apt2 = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient2->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient2->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '09:15:00',
-            'end_time'         => '09:30:00',
-            'status'           => 'confirmed',
-            'queue_number'     => 2,
-            'queue_status'     => 'checked_in',
-            'booking_code'     => 'APT-P2',
+            'start_time' => '09:15:00',
+            'end_time' => '09:30:00',
+            'status' => 'confirmed',
+            'queue_number' => 2,
+            'queue_status' => 'checked_in',
+            'booking_code' => 'APT-P2',
         ]);
 
         $res = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->patient2Token,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->patient2Token,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->getJson('/api/v1/patient/queue-tracker');
 
         $res->assertStatus(200)
             ->assertJson([
                 'success' => true,
                 'data' => [
-                    'appointment_id'     => $apt2->id,
-                    'current_turn'       => 1,
-                    'my_turn'            => 2,
+                    'appointment_id' => $apt2->id,
+                    'current_turn' => 1,
+                    'my_turn' => 2,
                     'remaining_patients' => 1,
                 ],
             ]);
@@ -575,24 +597,24 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_patient_cannot_query_other_patients_appointment_idor_protection(): void
     {
         $apt2 = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient2->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient2->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '10:00:00',
-            'end_time'         => '10:15:00',
-            'status'           => 'confirmed',
-            'queue_number'     => 5,
-            'queue_status'     => 'waiting',
-            'booking_code'     => 'CODE-P2-SECRET',
+            'start_time' => '10:00:00',
+            'end_time' => '10:15:00',
+            'status' => 'confirmed',
+            'queue_number' => 5,
+            'queue_status' => 'waiting',
+            'booking_code' => 'CODE-P2-SECRET',
         ]);
 
         // Patient 1 tries to probe Patient 2's appointment_id
         $resById = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->patient1Token,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->patient1Token,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->getJson("/api/v1/patient/queue-tracker?appointment_id={$apt2->id}");
 
         $resById->assertStatus(404)
@@ -603,8 +625,8 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Patient 1 tries to probe Patient 2's booking_code
         $resByCode = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->patient1Token,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->patient1Token,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->getJson('/api/v1/patient/queue-tracker?booking_code=CODE-P2-SECRET');
 
         $resByCode->assertStatus(404)
@@ -617,31 +639,31 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     public function test_patient_with_global_profile_resolves_acting_clinic_appointment(): void
     {
         $globalProfile = PatientGlobalProfile::create([
-            'phone'    => '01122334455',
-            'name'     => 'كريم العالمي',
+            'phone' => '01122334455',
+            'name' => 'كريم العالمي',
             'password' => bcrypt('Secret123!'),
         ]);
 
         $this->patient1->update(['global_profile_id' => $globalProfile->id]);
 
         $apt = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '12:00:00',
-            'end_time'         => '12:15:00',
-            'status'           => 'confirmed',
-            'queue_number'     => 1,
-            'queue_status'     => 'checked_in',
-            'booking_code'     => 'GLB-APT-01',
+            'start_time' => '12:00:00',
+            'end_time' => '12:15:00',
+            'status' => 'confirmed',
+            'queue_number' => 1,
+            'queue_status' => 'checked_in',
+            'booking_code' => 'GLB-APT-01',
         ]);
 
         $res = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->patient1Token,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->patient1Token,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->getJson('/api/v1/patient/queue-tracker');
 
         $res->assertStatus(200)
@@ -649,7 +671,7 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
                 'success' => true,
                 'data' => [
                     'appointment_id' => $apt->id,
-                    'my_turn'        => 1,
+                    'my_turn' => 1,
                 ],
             ]);
     }
@@ -682,8 +704,8 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Patient Bearer token calling staff endpoint: 403
         $resApi = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->patient1Token,
-            'X-Clinic-ID'   => (string) $this->clinicA->id,
+            'Authorization' => 'Bearer '.$this->patient1Token,
+            'X-Clinic-ID' => (string) $this->clinicA->id,
         ])->getJson('/api/v1/staff/queue');
 
         $resApi->assertStatus(403);
@@ -709,24 +731,24 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
     {
         // Create appointment in Clinic A
         $aptA = Appointment::create([
-            'clinic_id'        => $this->clinicA->id,
-            'branch_id'        => $this->branchA->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctorA->id,
-            'service_id'       => $this->serviceA->id,
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
             'appointment_date' => Carbon::today()->toDateString(),
-            'start_time'       => '14:00:00',
-            'end_time'         => '14:15:00',
-            'status'           => 'confirmed',
-            'queue_number'     => 1,
-            'queue_status'     => 'waiting',
-            'booking_code'     => 'CLINIC-A-APT',
+            'start_time' => '14:00:00',
+            'end_time' => '14:15:00',
+            'status' => 'confirmed',
+            'queue_number' => 1,
+            'queue_status' => 'waiting',
+            'booking_code' => 'CLINIC-A-APT',
         ]);
 
         // Doctor B tries to check in Clinic A's appointment
         $resCheckIn = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->doctorBToken,
-            'X-Clinic-ID'   => (string) $this->clinicB->id,
+            'Authorization' => 'Bearer '.$this->doctorBToken,
+            'X-Clinic-ID' => (string) $this->clinicB->id,
         ])->postJson("/api/v1/staff/queue/{$aptA->id}/check-in");
 
         // Appointment does not belong to Doctor B's clinic -> 404
@@ -738,8 +760,8 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
 
         // Doctor B loads queue -> Clinic A appointment is completely hidden
         $resQueue = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->doctorBToken,
-            'X-Clinic-ID'   => (string) $this->clinicB->id,
+            'Authorization' => 'Bearer '.$this->doctorBToken,
+            'X-Clinic-ID' => (string) $this->clinicB->id,
         ])->getJson('/api/v1/staff/queue');
 
         $resQueue->assertStatus(200);

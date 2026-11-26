@@ -13,11 +13,7 @@ use App\Models\Prescription;
 use App\Models\Role;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\Mobile\DoctorAdminHubService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Modules\Notification\Models\MobilePatientNotification;
 use Tests\TestCase;
 
 class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
@@ -25,14 +21,23 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected User $doctorUserA;
+
     protected User $doctorUserB;
+
     protected ClinicStaff $doctorStaffA;
+
     protected ClinicStaff $doctorStaffB;
+
     protected Patient $patientA;
+
     protected Patient $patientB;
+
     protected Branch $branchA;
+
     protected Service $serviceA;
 
     protected function setUp(): void
@@ -208,36 +213,35 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
     }
 
     /**
-     * Test 3: Doctor can update direct Paymob credentials.
+     * Doctors cannot provision, activate, or overwrite their Paymob credentials.
      */
-    public function test_doctor_can_update_direct_gateway_credentials(): void
+    public function test_doctor_cannot_update_doctor_scoped_gateway_credentials(): void
     {
         $this->actingAs($this->doctorStaffA, 'staff');
         session(['active_clinic_id' => $this->clinicA->id]);
 
         $response = $this->post(route('mobile.doctor-admin.payment-methods.save'), [
             'card_enabled' => 1,
-            'vodafone_cash_enabled' => 1,
-            'instapay_enabled' => 1,
             'cash_on_arrival_enabled' => 1,
             'gateway_active' => 1,
-            'gateway_api_key' => 'live_sec_key_sample_12345',
+            'gateway_api_key' => 'untrusted-secret',
             'gateway_integration_card' => '4289101',
-            'gateway_integration_wallet' => '4289105',
-            'gateway_iframe_id' => '89201',
         ]);
 
-        $response->assertRedirect();
-
-        $this->assertDatabaseHas('clinic_payment_gateways', [
+        $response->assertSessionHasErrors([
+            'gateway_active',
+            'gateway_api_key',
+            'gateway_integration_card',
+        ]);
+        $this->assertDatabaseMissing('clinic_payment_gateways', [
             'clinic_id' => $this->clinicA->id,
-            'gateway_name' => 'paymob',
-            'is_active' => 1,
-            'api_key' => 'live_sec_key_sample_12345',
-            'integration_id_card' => '4289101',
-            'integration_id_wallet' => '4289105',
-            'iframe_id' => '89201',
+            'clinic_staff_id' => $this->doctorStaffA->id,
         ]);
+
+        $page = $this->get(route('mobile.doctor-admin.payment-methods'));
+        $page->assertOk()
+            ->assertDontSee('name="gateway_api_key"', false)
+            ->assertDontSee('untrusted-secret', false);
     }
 
     /**
@@ -247,6 +251,18 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
     {
         $this->actingAs($this->doctorStaffA, 'staff');
         session(['active_clinic_id' => $this->clinicA->id]);
+
+        Appointment::create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'service_id' => $this->serviceA->id,
+            'patient_id' => $this->patientA->id,
+            'clinic_staff_id' => $this->doctorStaffA->id,
+            'appointment_date' => now()->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'status' => 'confirmed',
+        ]);
 
         $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
         $result = $hubService->storePrescription([
@@ -365,7 +381,7 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
 
         $this->actingAs($this->patientA, 'patient');
 
-        $response = $this->post(route('mobile.profile.refill-request.store'), [
+        $response = $this->postJson(route('mobile.profile.refill-request.store'), [
             'medications' => [$rx->id],
             'delivery_method' => 'pickup',
         ]);
@@ -395,7 +411,7 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
 
         $this->actingAs($this->patientA, 'patient');
 
-        $response = $this->post(route('mobile.profile.refill-request.store'), [
+        $response = $this->postJson(route('mobile.profile.refill-request.store'), [
             'medications' => [$rx->id],
             'delivery_method' => 'pickup',
         ]);
@@ -531,7 +547,7 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
         session(['active_clinic_id' => $this->clinicA->id]);
 
         $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
-        
+
         // Attempting to approve again
         $resultApprove = $hubService->approveRefillRequest($refill->id);
         $this->assertFalse($resultApprove['success']);
@@ -574,7 +590,7 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
 
         // 1. Patient A cannot request refill for Patient B's prescription
         $this->actingAs($this->patientA, 'patient');
-        $response = $this->post(route('mobile.profile.refill-request.store'), [
+        $response = $this->postJson(route('mobile.profile.refill-request.store'), [
             'medications' => [$rxB->id],
             'delivery_method' => 'pickup',
         ]);

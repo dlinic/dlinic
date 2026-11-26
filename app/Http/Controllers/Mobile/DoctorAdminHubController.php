@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Modules\Clinic\Models\ClinicStaff;
 
 class DoctorAdminHubController extends Controller
 {
@@ -44,8 +45,7 @@ class DoctorAdminHubController extends Controller
 
     public function queueCallNext(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
     {
-        $doctor = $this->adminHubService->getActiveDoctor();
-        $staff = auth('staff')->user() ?? $doctor;
+        $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
             return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
@@ -58,79 +58,57 @@ class DoctorAdminHubController extends Controller
 
     public function queueCallPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
-        $doctor = $this->adminHubService->getActiveDoctor();
-        $staff = auth('staff')->user() ?? $doctor;
+        $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
             return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
-        $targetId = $id;
-        $appointment = \App\Models\Appointment::withoutGlobalScopes()->find($id);
-        if (! $appointment && $staff->clinic_id) {
-            $appointment = \App\Models\Appointment::withoutGlobalScopes()
-                ->where('clinic_id', $staff->clinic_id)
-                ->where('queue_number', $id)
-                ->whereDate('appointment_date', \Carbon\Carbon::today()->toDateString())
-                ->first();
-            if ($appointment) {
-                $targetId = $appointment->id;
-            }
-        }
-
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
-        $res = $queueService->callSpecificPatient($staff, $targetId);
+        $res = $queueService->callSpecificPatient($staff, $id);
 
         return response()->json($res, $res['status_code'] ?? 200);
     }
 
     public function queueFinishPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
-        $doctor = $this->adminHubService->getActiveDoctor();
-        $staff = auth('staff')->user() ?? $doctor;
+        $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
             return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
-        $targetId = $id;
-        $appointment = \App\Models\Appointment::withoutGlobalScopes()->find($id);
-        if (! $appointment && $staff->clinic_id) {
-            $appointment = \App\Models\Appointment::withoutGlobalScopes()
-                ->where('clinic_id', $staff->clinic_id)
-                ->where('queue_number', $id)
-                ->whereDate('appointment_date', \Carbon\Carbon::today()->toDateString())
-                ->first();
-            if ($appointment) {
-                $targetId = $appointment->id;
-            }
-        }
-
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
-        $res = $queueService->finishConsultation($staff, $targetId);
+        $res = $queueService->finishConsultation($staff, $id);
 
         return response()->json($res, $res['status_code'] ?? 200);
     }
 
     public function queueRegisterWalkIn(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
     {
-        $doctor = $this->adminHubService->getActiveDoctor();
-        $staff = auth('staff')->user() ?? $doctor;
+        $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
             return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
         $validated = $request->validate([
-            'patient_name'    => 'required|string|max:100',
-            'patient_phone'   => 'required|string|max:20',
-            'branch_id'       => 'nullable|integer',
+            'patient_name' => 'required|string|max:100',
+            'patient_phone' => 'required|string|max:20',
+            'branch_id' => 'nullable|integer',
             'clinic_staff_id' => 'nullable|integer',
-            'service_id'      => 'nullable|integer',
-            'notes'           => 'nullable|string|max:500',
+            'service_id' => 'nullable|integer',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
         $res = $queueService->registerWalkIn($staff, $validated);
 
         return response()->json($res, $res['status_code'] ?? 200);
+    }
+
+    private function authenticatedQueueStaff(Request $request): ?ClinicStaff
+    {
+        $staff = $request->user('staff') ?? auth('staff')->user();
+
+        return $staff instanceof ClinicStaff ? $staff : null;
     }
 
     public function settings(): View
@@ -318,18 +296,18 @@ class DoctorAdminHubController extends Controller
         );
 
         $validated = $request->validate([
-            'role_id'          => 'required|exists:roles,id',
-            'staff_type'       => 'required|in:secretary,nurse,assistant_doctor,accountant,other',
-            'name'             => 'required|string|max:100',
-            'phone'            => 'required|string|max:20',
-            'email'            => 'nullable|email|max:100',
-            'password'         => 'required|string|min:6',
-            'branch_ids'       => 'nullable|array',
-            'branch_ids.*'     => 'integer|exists:branches,id',
+            'role_id' => 'required|exists:roles,id',
+            'staff_type' => 'required|in:secretary,nurse,assistant_doctor,accountant,other',
+            'name' => 'required|string|max:100',
+            'phone' => 'required|string|max:20',
+            'email' => 'nullable|email|max:100',
+            'password' => 'required|string|min:6',
+            'branch_ids' => 'nullable|array',
+            'branch_ids.*' => 'integer|exists:branches,id',
             'shift_start_time' => 'nullable|date_format:H:i',
-            'shift_end_time'   => 'nullable|date_format:H:i',
-            'shift_days'       => 'nullable|array',
-            'shift_days.*'     => 'string|in:saturday,sunday,monday,tuesday,wednesday,thursday,friday',
+            'shift_end_time' => 'nullable|date_format:H:i',
+            'shift_days' => 'nullable|array',
+            'shift_days.*' => 'string|in:saturday,sunday,monday,tuesday,wednesday,thursday,friday',
         ]);
 
         $service = app(\App\Services\Doctor\StaffManagementService::class);
@@ -405,10 +383,10 @@ class DoctorAdminHubController extends Controller
         );
 
         $validated = $request->validate([
-            'name'             => 'required|string|max:100',
-            'permissions'      => 'nullable|array',
-            'permissions.*'    => 'string',
-            'permission_ids'   => 'nullable|array',
+            'name' => 'required|string|max:100',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'string',
+            'permission_ids' => 'nullable|array',
             'permission_ids.*' => 'integer|exists:permissions,id',
         ]);
 
@@ -456,10 +434,10 @@ class DoctorAdminHubController extends Controller
         );
 
         $validated = $request->validate([
-            'name'             => 'sometimes|string|max:100',
-            'permissions'      => 'nullable|array',
-            'permissions.*'    => 'string',
-            'permission_ids'   => 'nullable|array',
+            'name' => 'sometimes|string|max:100',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'string',
+            'permission_ids' => 'nullable|array',
             'permission_ids.*' => 'integer|exists:permissions,id',
         ]);
 
@@ -519,17 +497,17 @@ class DoctorAdminHubController extends Controller
             'google_maps_url' => 'nullable|url|max:500',
             'primary_color' => 'required|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
             'secondary_color' => 'nullable|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
-            'logo'            => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
-            'doctor_photo'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'avatar'          => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
+            'doctor_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
-            'name.required'         => 'اسم العيادة مطلوب.',
-            'primary_color.required'=> 'اللون الأساسي مطلوب.',
-            'primary_color.regex'   => 'صيغة اللون الأساسي غير صحيحة.',
-            'logo.image'            => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
-            'logo.max'              => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
-            'doctor_photo.image'    => 'صورة الطبيب يجب أن تكون صورة صالحة.',
-            'doctor_photo.max'      => 'حجم صورة الطبيب يجب ألا يتجاوز 2 ميجابايت.',
+            'name.required' => 'اسم العيادة مطلوب.',
+            'primary_color.required' => 'اللون الأساسي مطلوب.',
+            'primary_color.regex' => 'صيغة اللون الأساسي غير صحيحة.',
+            'logo.image' => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
+            'logo.max' => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+            'doctor_photo.image' => 'صورة الطبيب يجب أن تكون صورة صالحة.',
+            'doctor_photo.max' => 'حجم صورة الطبيب يجب ألا يتجاوز 2 ميجابايت.',
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
@@ -850,13 +828,14 @@ class DoctorAdminHubController extends Controller
             }
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $filters = [
             'branch_id' => $request->query('branch_id') ?? $request->input('branch_id'),
-            'status'    => $request->query('status') ?? $request->input('status'),
-            'search'    => $request->query('search') ?? $request->input('search'),
+            'status' => $request->query('status') ?? $request->input('status'),
+            'search' => $request->query('search') ?? $request->input('search'),
         ];
 
         $data = $this->adminHubService->getPaymentsData($filters);
@@ -882,15 +861,21 @@ class DoctorAdminHubController extends Controller
             }
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $clinic = $this->adminHubService->getActiveClinic();
         abort_unless($clinic, 422, 'تعذر تحديد العيادة النشطة.');
 
-        $doctor = $this->adminHubService->getActiveDoctor();
-        $authUser = auth('staff')->user() ?? $doctor;
-        abort_unless($authUser instanceof \App\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.');
+        $authUser = auth('staff')->user();
+        abort_unless(
+            $authUser instanceof \App\Models\ClinicStaff
+                && $authUser->is_active
+                && (int) $authUser->clinic_id === (int) $clinic->id,
+            401,
+            'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.'
+        );
 
         $canRefund = ($authUser->staff_type === 'doctor')
             || $authUser->hasPermission('manage_billing')
@@ -912,9 +897,9 @@ class DoctorAdminHubController extends Controller
             'refund_amount' => ['nullable', 'numeric', 'min:0.01'],
         ], [
             'refund_reason.required' => 'يرجى كتابة سبب استرداد المبلغ.',
-            'refund_reason.max'      => 'سبب الاسترداد يجب ألا يتجاوز 500 حرف.',
-            'refund_amount.numeric'  => 'مبلغ الاسترداد يجب أن يكون رقماً صحيحاً أو عشرياً.',
-            'refund_amount.min'      => 'أقل مبلغ للاسترداد هو 0.01.',
+            'refund_reason.max' => 'سبب الاسترداد يجب ألا يتجاوز 500 حرف.',
+            'refund_amount.numeric' => 'مبلغ الاسترداد يجب أن يكون رقماً صحيحاً أو عشرياً.',
+            'refund_amount.min' => 'أقل مبلغ للاسترداد هو 0.01.',
         ]);
 
         $res = $this->adminHubService->refundPayment(
@@ -943,14 +928,15 @@ class DoctorAdminHubController extends Controller
             }
             try {
                 app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $filters = [
-            'branch_id'  => $request->query('branch_id') ?? $request->input('branch_id'),
-            'period'     => $request->query('period') ?? $request->input('period'),
+            'branch_id' => $request->query('branch_id') ?? $request->input('branch_id'),
+            'period' => $request->query('period') ?? $request->input('period'),
             'start_date' => $request->query('start_date') ?? $request->input('start_date'),
-            'end_date'   => $request->query('end_date') ?? $request->input('end_date'),
+            'end_date' => $request->query('end_date') ?? $request->input('end_date'),
         ];
 
         $data = $this->adminHubService->getRevenueReportData($filters);
@@ -995,10 +981,10 @@ class DoctorAdminHubController extends Controller
         }
 
         $filters = [
-            'branch_id'  => $request->query('branch_id') ?? $request->input('branch_id'),
-            'period'     => $request->query('period') ?? $request->input('period'),
+            'branch_id' => $request->query('branch_id') ?? $request->input('branch_id'),
+            'period' => $request->query('period') ?? $request->input('period'),
             'start_date' => $request->query('start_date') ?? $request->input('start_date'),
-            'end_date'   => $request->query('end_date') ?? $request->input('end_date'),
+            'end_date' => $request->query('end_date') ?? $request->input('end_date'),
         ];
 
         $analyticsService = app(\App\Services\Doctor\ClinicAnalyticsService::class);
@@ -1007,7 +993,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'data'    => $data,
+                'data' => $data,
             ]);
         }
 
@@ -1016,15 +1002,6 @@ class DoctorAdminHubController extends Controller
 
     public function broadcast(\Illuminate\Http\Request $request): View|\Illuminate\Http\JsonResponse
     {
-        if ($headerClinicId = $request->header('X-Clinic-ID')) {
-            if (app()->has('session')) {
-                session(['active_clinic_id' => (int) $headerClinicId]);
-            }
-            try {
-                app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
-            } catch (\Throwable $e) {
-            }
-        }
         $data = $this->adminHubService->getBroadcastData();
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -1071,28 +1048,25 @@ class DoctorAdminHubController extends Controller
         return view('mobile.doctor-admin.qa-management', compact('data'));
     }
 
-
     public function sendBroadcast(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        if ($headerClinicId = $request->header('X-Clinic-ID')) {
-            if (app()->has('session')) {
-                session(['active_clinic_id' => (int) $headerClinicId]);
-            }
-            try {
-                app(\App\Services\Tenancy\TenantManager::class)->setTenantById((int) $headerClinicId);
-            } catch (\Throwable $e) {
-            }
-        }
-
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'message' => 'nullable|string|max:1000',
             'body' => 'nullable|string|max:1000',
-            'target_audience' => 'nullable|string',
+            'target_audience' => 'nullable|in:all,patients,infants,nurse,secretary',
         ]);
 
-        $description = $validated['description'] ?? $validated['message'] ?? $validated['body'] ?? '';
+        $description = trim((string) ($validated['description'] ?? $validated['message'] ?? $validated['body'] ?? ''));
+        if ($description === '') {
+            $message = 'اكتب محتوى الإشعار قبل إرساله.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $message], 422);
+            }
+
+            return redirect()->back()->withErrors(['description' => $message])->withInput();
+        }
 
         $res = $this->adminHubService->sendBroadcast(
             $validated['title'],
@@ -1456,7 +1430,9 @@ class DoctorAdminHubController extends Controller
 
         $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
         $res = $videoService->storeVideo($clinicId, $request->validated(), $request->file('video'));
-        if (! empty($res['success'])) { $this->notifyClinicPatientsOfContent($clinicId, 'فيديو جديد من العيادة', 'تم نشر فيديو جديد، شاهده الآن.', 'clinic_video', 'play_circle'); }
+        if (! empty($res['success'])) {
+            $this->notifyClinicPatientsOfContent($clinicId, 'فيديو جديد من العيادة', 'تم نشر فيديو جديد، شاهده الآن.', 'clinic_video', 'play_circle');
+        }
 
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
@@ -1473,7 +1449,9 @@ class DoctorAdminHubController extends Controller
 
     private function notifyClinicPatientsOfContent(int $clinicId, string $title, string $message, string $referenceType, string $icon): void
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) return;
+        if (! \Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            return;
+        }
         \App\Models\Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon) {
             \Modules\Notification\Models\MobilePatientNotification::create([
                 'clinic_id' => $clinicId, 'patient_id' => $patientId, 'type' => 'clinic_content',
@@ -1483,6 +1461,7 @@ class DoctorAdminHubController extends Controller
             ]);
         });
     }
+
     public function deleteVideo(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
@@ -1515,7 +1494,9 @@ class DoctorAdminHubController extends Controller
             $payload['duration_seconds'] = $payload['duration'];
         }
         $res = $storyService->storeStory($clinicId, $payload, $request->file('video'));
-        if (! empty($res['success'])) { $this->notifyClinicPatientsOfContent($clinicId, 'حالة جديدة من العيادة', 'نشر الطبيب حالة جديدة، شاهدها الآن.', 'story', 'amp_stories'); }
+        if (! empty($res['success'])) {
+            $this->notifyClinicPatientsOfContent($clinicId, 'حالة جديدة من العيادة', 'نشر الطبيب حالة جديدة، شاهدها الآن.', 'story', 'amp_stories');
+        }
 
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
@@ -1576,6 +1557,7 @@ class DoctorAdminHubController extends Controller
     public function pendingApprovals(Request $request): View
     {
         $data = $this->adminHubService->getPendingApprovalsData($request);
+
         return view('mobile.doctor-admin.pending-approvals', compact('data'));
     }
 
@@ -1693,6 +1675,7 @@ class DoctorAdminHubController extends Controller
     public function calendar(Request $request): View
     {
         $data = $this->adminHubService->getCalendarData($request);
+
         return view('mobile.doctor-admin.calendar', compact('data'));
     }
 
@@ -1702,6 +1685,7 @@ class DoctorAdminHubController extends Controller
     public function calendarEvents(Request $request): JsonResponse
     {
         $res = $this->adminHubService->getCalendarDayEvents($request);
+
         return response()->json($res);
     }
 
@@ -1722,11 +1706,21 @@ class DoctorAdminHubController extends Controller
     public function incomingLabReports(): View
     {
         $clinicId = $this->adminHubService->getActiveClinic()?->id;
+        $staff = auth('staff')->user() ?? $this->adminHubService->getActiveDoctor();
+        $doctor = $staff?->staff_type === 'doctor' ? $staff : null;
+        $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
         $reports = collect();
         if ($clinicId && \Illuminate\Support\Facades\Schema::hasTable('lab_reports')) {
-            $reports = \Modules\Patient\Models\LabReport::query()
-                ->with('patient:id,name,phone')->where('clinic_id', $clinicId)
-                ->latest()->paginate(20);
+            $query = \Modules\Patient\Models\LabReport::query()
+                ->with('patient:id,name,phone')
+                ->where('clinic_id', $clinicId);
+            if ($doctor) {
+                $access->scopeLabReportsForDoctor($query, $doctor, (int) $clinicId);
+                $query->whereHas('patient', fn ($patients) => $access->scopePatientsForDoctor($patients, $doctor, (int) $clinicId));
+            } elseif (! $staff || ! $staff->hasPermission('view_patients') && ! $staff->hasPermission('manage_patients')) {
+                $query->whereRaw('1 = 0');
+            }
+            $reports = $query->latest()->paginate(20);
         }
 
         return view('mobile.doctor-admin.lab-reports', compact('reports'));
@@ -1758,6 +1752,16 @@ class DoctorAdminHubController extends Controller
             abort(404, 'التقرير الطبي المطلوب غير موجود في هذه العيادة.');
         }
 
+        if ($staff->staff_type === 'doctor') {
+            $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
+            if (($report->doctor_id !== null && (int) $report->doctor_id !== (int) $staff->id)
+                || ! $access->canAccessPatient($staff, $clinicId, (int) $report->patient_id)) {
+                abort(404, 'التقرير الطبي المطلوب غير متاح.');
+            }
+        } elseif (! $staff->hasPermission('manage_patients')) {
+            abort(403, 'غير مصرح بمراجعة هذا التقرير الطبي.');
+        }
+
         $validated = $request->validate([
             'doctor_notes' => ['required', 'string', 'max:1000'],
             'status' => ['nullable', 'string', 'max:50'],
@@ -1767,8 +1771,8 @@ class DoctorAdminHubController extends Controller
         $newStatus = $validated['status'] ?? 'تمت المراجعة والتقييم';
 
         $updatedNotes = $report->notes
-            ? ($report->notes . "\n[تقييم الطبيب]: " . $doctorNotes)
-            : "[تقييم الطبيب]: " . $doctorNotes;
+            ? ($report->notes."\n[تقييم الطبيب]: ".$doctorNotes)
+            : '[تقييم الطبيب]: '.$doctorNotes;
 
         $report->update([
             'doctor_id' => $staff->id,
@@ -1786,14 +1790,15 @@ class DoctorAdminHubController extends Controller
                     'reference_type' => 'lab_report',
                     'reference_id' => $report->id,
                     'title' => 'تمت مراجعة نتائج التحاليل والأشعة 📋',
-                    'message' => 'قام الطبيب بمراجعة تقرير (' . $report->title . ') وأضاف التقييم الطبي: ' . $doctorNotes,
+                    'message' => 'قام الطبيب بمراجعة تقرير ('.$report->title.') وأضاف التقييم الطبي: '.$doctorNotes,
                     'action_url' => route('mobile.profile.lab-reports'),
                     'action_label' => 'عرض التقرير',
                     'icon' => 'assignment_turned_in',
                     'color' => 'emerald',
                 ]);
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         $msg = 'تم تسجيل التقييم الطبي وإشعار المريض بنجاح.';
 
@@ -1815,10 +1820,18 @@ class DoctorAdminHubController extends Controller
     public function vitalsMonitor(): View
     {
         $clinicId = $this->adminHubService->getActiveClinic()?->id;
+        $staff = auth('staff')->user() ?? $this->adminHubService->getActiveDoctor();
+        $doctor = $staff?->staff_type === 'doctor' ? $staff : null;
         $readings = collect();
         if ($clinicId) {
-            $readings = \Modules\Patient\Models\Patient::query()
-                ->where('clinic_id', $clinicId)->get(['id', 'name', 'phone', 'notes'])
+            $patientsQuery = \Modules\Patient\Models\Patient::query()->where('clinic_id', $clinicId);
+            if ($doctor) {
+                app(\Modules\Patient\Services\DoctorPatientAccessService::class)
+                    ->scopePatientsForDoctor($patientsQuery, $doctor, (int) $clinicId);
+            } elseif (! $staff || ! $staff->hasPermission('view_patients') && ! $staff->hasPermission('manage_patients')) {
+                $patientsQuery->whereRaw('1 = 0');
+            }
+            $readings = $patientsQuery->get(['id', 'name', 'phone', 'notes'])
                 ->flatMap(function ($patient) {
                     return collect($patient->notes['blood_pressure_readings'] ?? [])
                         ->filter(fn ($reading) => is_array($reading) && isset($reading['systolic'], $reading['diastolic']))
@@ -1827,6 +1840,7 @@ class DoctorAdminHubController extends Controller
                             $reading['patient_name'] = $patient->name;
                             $reading['patient_phone'] = $patient->phone;
                             $reading['is_critical'] = (int) $reading['systolic'] >= 180 || (int) $reading['diastolic'] >= 120;
+
                             return $reading;
                         });
                 })->sortByDesc('created_at')->values();
@@ -1878,6 +1892,7 @@ class DoctorAdminHubController extends Controller
         $notification = $staff->notifications()->where('id', $id)->first();
         if ($notification) {
             $notification->markAsRead();
+
             return response()->json(['success' => true]);
         }
 
@@ -1914,6 +1929,7 @@ class DoctorAdminHubController extends Controller
         $notification = $staff->notifications()->where('id', $id)->first();
         if ($notification) {
             $notification->delete();
+
             return response()->json(['success' => true]);
         }
 
@@ -1926,6 +1942,7 @@ class DoctorAdminHubController extends Controller
     public function prescriptions(Request $request): View
     {
         $data = $this->adminHubService->getPrescriptionsListData($request);
+
         return view('mobile.doctor-admin.prescriptions.index', compact('data'));
     }
 
@@ -1936,6 +1953,7 @@ class DoctorAdminHubController extends Controller
     {
         $patientId = $request->query('patient_id') ? (int) $request->query('patient_id') : null;
         $data = $this->adminHubService->getCreatePrescriptionData($patientId);
+
         return view('mobile.doctor-admin.prescriptions.create', compact('data'));
     }
 
@@ -1991,6 +2009,7 @@ class DoctorAdminHubController extends Controller
     public function patientEmrQuick(Request $request, int $id): JsonResponse
     {
         $data = $this->adminHubService->getPatientEmrData($id);
+
         return response()->json($data, $data['status_code'] ?? 200);
     }
 
@@ -2000,6 +2019,7 @@ class DoctorAdminHubController extends Controller
     public function refills(Request $request): View
     {
         $data = $this->adminHubService->getRefillRequestsData($request);
+
         return view('mobile.doctor-admin.refills', compact('data'));
     }
 
@@ -2040,12 +2060,14 @@ class DoctorAdminHubController extends Controller
 
         return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
     }
+
     /**
      * Display clinic payment methods and payout settings.
      */
     public function paymentMethods(Request $request): View
     {
         $data = $this->adminHubService->getClinicPaymentMethodsData();
+
         return view('mobile.doctor-admin.payment-methods', compact('data'));
     }
 
@@ -2064,11 +2086,11 @@ class DoctorAdminHubController extends Controller
             'payout_iban' => 'nullable|string|max:100',
             'payout_wallet_phone' => 'nullable|string|max:50',
             'payout_instapay_ipa' => 'nullable|string|max:100',
-            'gateway_active' => 'nullable|boolean',
-            'gateway_api_key' => 'nullable|string|max:255',
-            'gateway_integration_card' => 'nullable|string|max:100',
-            'gateway_integration_wallet' => 'nullable|string|max:100',
-            'gateway_iframe_id' => 'nullable|string|max:100',
+            'gateway_active' => 'prohibited',
+            'gateway_api_key' => 'prohibited',
+            'gateway_integration_card' => 'prohibited',
+            'gateway_integration_wallet' => 'prohibited',
+            'gateway_iframe_id' => 'prohibited',
         ]);
 
         $result = $this->adminHubService->saveClinicPaymentMethods($validated);
@@ -2170,6 +2192,7 @@ class DoctorAdminHubController extends Controller
     public function doctorCertificates(Request $request): View
     {
         $data = $this->adminHubService->getDoctorCertificatesManagerData();
+
         return view('mobile.doctor-admin.doctor-certificates', compact('data'));
     }
 
@@ -2208,7 +2231,7 @@ class DoctorAdminHubController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'institution' => 'required|string|max:255',
-            'year' => 'required|integer|min:1950|max:' . ((int) date('Y') + 5),
+            'year' => 'required|integer|min:1950|max:'.((int) date('Y') + 5),
         ]);
 
         $result = $this->adminHubService->storeDoctorCertificate($validated);
@@ -2250,7 +2273,7 @@ class DoctorAdminHubController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'organization' => 'required|string|max:255',
-            'year' => 'required|integer|min:1950|max:' . ((int) date('Y') + 5),
+            'year' => 'required|integer|min:1950|max:'.((int) date('Y') + 5),
         ]);
 
         $result = $this->adminHubService->storeDoctorAward($validated);

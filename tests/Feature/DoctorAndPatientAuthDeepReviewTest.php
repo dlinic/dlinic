@@ -8,7 +8,6 @@ use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\DeviceToken;
 use App\Models\Patient;
-use App\Models\PatientOtp;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Specialty;
@@ -548,6 +547,8 @@ class DoctorAndPatientAuthDeepReviewTest extends TestCase
     {
         // 1. Establish doctor session first
         $doctorToken = $this->doctor->createToken('doctor_tok', ['guard:staff', 'role:doctor'])->plainTextToken;
+        $doctorTokenRecord = $this->doctor->tokens()->latest('id')->firstOrFail();
+        $oldSessionId = session()->getId();
         $docRes = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
             ->postJson('/mobile/auth/session', [
                 'clinic_id' => $this->activeClinic->id,
@@ -555,6 +556,8 @@ class DoctorAndPatientAuthDeepReviewTest extends TestCase
             ]);
         $docRes->assertStatus(200);
 
+        $doctorSessionId = session()->getId();
+        $this->assertNotSame($oldSessionId, $doctorSessionId, 'Establishing an authenticated browser session must rotate its identifier.');
         $this->assertEquals($this->doctor->id, session('active_doctor_id'));
         $this->assertEquals('staff', session(MobileBrowserSession::GUARD_KEY));
 
@@ -577,9 +580,67 @@ class DoctorAndPatientAuthDeepReviewTest extends TestCase
         $patRes->assertStatus(200);
 
         // 3. Assert active_doctor_id is cleared and guard is patient
+        $this->assertNotSame($doctorSessionId, session()->getId(), 'Switching actors must invalidate the previous browser session identifier.');
+        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $doctorTokenRecord->id]);
         $this->assertNull(session('active_doctor_id'));
         $this->assertNull(session('active_staff_id'));
         $this->assertEquals('patient', session(MobileBrowserSession::GUARD_KEY));
+    }
+
+    /** @test */
+    public function expired_mobile_browser_session_is_cleared_and_can_be_reestablished(): void
+    {
+        $expiredToken = $this->doctor->createToken('expired_mobile_session', ['guard:staff', 'role:doctor']);
+        $expiredTokenId = $expiredToken->accessToken->getKey();
+
+        $this->withHeader('Authorization', 'Bearer '.$expiredToken->plainTextToken)
+            ->postJson('/mobile/auth/session', [
+                'clinic_id' => $this->activeClinic->id,
+                'user_type' => 'staff',
+            ])
+            ->assertOk();
+
+        \App\Models\PersonalAccessToken::query()->whereKey($expiredTokenId)->update([
+            'expires_at' => now()->subMinute(),
+        ]);
+        Auth::forgetGuards();
+
+        $this->assertNull(app(MobileBrowserSession::class)->resolveStaff(request()));
+        $this->assertNull(session(MobileBrowserSession::GUARD_KEY));
+        $this->assertNull(session(MobileBrowserSession::TOKEN_ID_KEY));
+
+        $replacementToken = $this->doctor->createToken('replacement_mobile_session', ['guard:staff', 'role:doctor']);
+        Auth::forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$replacementToken->plainTextToken)
+            ->postJson('/mobile/auth/session', [
+                'clinic_id' => $this->activeClinic->id,
+                'user_type' => 'staff',
+            ])
+            ->assertOk();
+
+        $this->assertEquals('staff', session(MobileBrowserSession::GUARD_KEY));
+        $this->assertEquals($this->doctor->id, session('active_doctor_id'));
+        $this->get('/mobile/doctor-admin/dashboard?clinic_id='.$this->activeClinic->id)->assertOk();
+    }
+
+    /** @test */
+    public function mobile_logout_revokes_the_browser_bound_token_and_invalidates_the_session(): void
+    {
+        $token = $this->doctor->createToken('mobile_logout_session', ['guard:staff', 'role:doctor']);
+        $tokenId = $token->accessToken->getKey();
+
+        $this->withHeader('Authorization', 'Bearer '.$token->plainTextToken)
+            ->postJson('/mobile/auth/session', [
+                'clinic_id' => $this->activeClinic->id,
+                'user_type' => 'staff',
+            ])
+            ->assertOk();
+
+        $this->post('/mobile/logout')->assertRedirect(route('mobile.login'));
+
+        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $tokenId]);
+        $this->assertNull(session(MobileBrowserSession::GUARD_KEY));
+        $this->assertNull(session(MobileBrowserSession::TOKEN_ID_KEY));
     }
 
     /** @test */

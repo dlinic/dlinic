@@ -20,7 +20,6 @@ use App\Services\Verification\VerificationEvidenceService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
 class ClinicFlowBaselineSeeder extends Seeder
@@ -29,6 +28,7 @@ class ClinicFlowBaselineSeeder extends Seeder
     {
         if (app()->environment('production')) {
             $this->command?->warn('Clinic flow baseline is disabled in production.');
+
             return;
         }
 
@@ -49,21 +49,23 @@ class ClinicFlowBaselineSeeder extends Seeder
                     $existing = Clinic::where('doctor_phone', $config['phone'])->first();
                 }
                 $attributes = [
-                        'slug' => $config['slug'],
-                        'name' => $config['name'], 'doctor_name' => ['د. سارة أحمد حسن', 'د. كريم محمود', 'د. ليلى عادل'][$index],
-                        'doctor_phone' => $config['phone'], 'doctor_email' => "doctor{$index}@clinicflows.test",
-                        'specialty_id' => $specialty->id, 'primary_color' => $config['color'], 'secondary_color' => '#F8FAFC',
-                        'description' => 'بيانات ثابتة للاختبار المحلي لتدفقات المريض والطبيب.', 'status' => 'active',
-                        'app_type' => $index === 0 ? 'workspace' : 'white_label', 'is_central_tenant' => $index === 0,
-                        'database_name' => config('tenancy.default_tenant_database', 'dlinic_app'),
-                        'workspace_short_code' => $config['short'], 'workspace_qr_token' => hash('sha256', $config['slug'].'-clinic-flow'),
-                        'starts_at' => Carbon::today()->subMonth(), 'ends_at' => Carbon::today()->addYear(),
-                    ];
+                    'slug' => $config['slug'],
+                    'name' => $config['name'], 'doctor_name' => ['د. سارة أحمد حسن', 'د. كريم محمود', 'د. ليلى عادل'][$index],
+                    'doctor_phone' => $config['phone'], 'doctor_email' => "doctor{$index}@clinicflows.test",
+                    'specialty_id' => $specialty->id, 'primary_color' => $config['color'], 'secondary_color' => '#F8FAFC',
+                    'description' => 'بيانات ثابتة للاختبار المحلي لتدفقات المريض والطبيب.', 'status' => 'active',
+                    'app_type' => $index === 0 ? 'workspace' : 'white_label', 'is_central_tenant' => $index === 0,
+                    'database_name' => config('tenancy.default_tenant_database', 'dlinic_app'),
+                    'workspace_short_code' => $config['short'], 'workspace_qr_token' => hash('sha256', $config['slug'].'-clinic-flow'),
+                    'starts_at' => Carbon::today()->subMonth(), 'ends_at' => Carbon::today()->addYear(),
+                ];
                 if ($existing) {
                     $existing->fill($attributes);
                     $existing->save();
+
                     return $existing->fresh();
                 }
+
                 return Clinic::create($attributes);
             });
             $clinics[] = $clinic;
@@ -99,6 +101,7 @@ class ClinicFlowBaselineSeeder extends Seeder
         foreach (['manage_appointments', 'confirm_appointments', 'manage_branch_schedule'] as $key) {
             $permissions[$key] = Permission::updateOrCreate(['key' => $key], ['name' => $key, 'description' => 'Clinic flow permission', 'is_active' => true]);
         }
+
         return $permissions;
     }
 
@@ -168,13 +171,13 @@ class ClinicFlowBaselineSeeder extends Seeder
         foreach ($patients as $i => $data) {
             Patient::withoutGlobalScopes()->updateOrCreate(
                 ['clinic_id' => $primary->id, 'phone' => $data['phone']],
-                ['name' => $data['name'], 'email' => "patient{$i}@clinicflows.test", 'gender' => $data['gender'], 'global_profile_id' => $data['global_profile_id'] ?? null, 'password' => $data['password'], 'phone_verified_at' => now(), 'locale' => 'ar']
+                ['name' => $data['name'], 'email' => "patient{$i}@clinicflows.test", 'gender' => $data['gender'], 'global_profile_id' => $data['global_profile_id'] ?? null, 'password' => $data['password'], 'phone_verified_at' => now()]
             );
         }
         foreach ([$clinics[1], $clinics[2]] as $clinic) {
             Patient::withoutGlobalScopes()->updateOrCreate(
                 ['clinic_id' => $clinic->id, 'phone' => '01099248764'],
-                ['name' => 'محمد سامح', 'email' => 'patient@clinicflows.test', 'gender' => 'male', 'global_profile_id' => $global->id, 'password' => 'mosaber305', 'phone_verified_at' => now(), 'locale' => 'ar']
+                ['name' => 'محمد سامح', 'email' => 'patient@clinicflows.test', 'gender' => 'male', 'global_profile_id' => $global->id, 'password' => 'mosaber305', 'phone_verified_at' => now()]
             );
         }
     }
@@ -182,7 +185,9 @@ class ClinicFlowBaselineSeeder extends Seeder
     private function seedAppointments(Clinic $clinic, Branch $branch, ClinicStaff $doctor, Service $service): void
     {
         $patient = Patient::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('phone', '01099248764')->first();
-        if (! $patient) return;
+        if (! $patient) {
+            return;
+        }
         $upcoming = Carbon::today()->addDays(2)->toDateString();
         $past = Carbon::today()->subDays(2)->toDateString();
         $rows = [

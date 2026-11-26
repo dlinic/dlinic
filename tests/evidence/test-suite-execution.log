@@ -1,139 +1,358 @@
+MyClinic Android release verification — 2026-11-22
 
-   PASS  Tests\Feature\EnsureMobilePatientAccessTest
-  ✓ unauthenticated request to home in production redirects to login     1.50s  
-  ✓ unauthenticated request to home in non production renders guest wit… 0.63s  
-  ✓ unauthenticated request to emr routes strictly returns 403           0.47s  
-  ✓ patient cross clinic idor strictly returns 403                       0.40s  
+Release state: BLOCKED. Local Android flows passed, but production sign-off is not complete: per-doctor Paymob credentials and provider settlement are missing, and measured NativePHP startup is too slow to accept without optimization.
 
-   PASS  Tests\Feature\Section1WebFlowAuditTest
-  ✓ s1 1 preferences and onboarding persistence and direction            0.45s  
-  ✓ s1 2 doctor staff login without clinic id and proper dashboard rout… 0.76s  
-  ✓ s1 3 patient login and workspace context                             0.54s  
-  ✓ s1 4 new patient registration flow and clinic binding                0.63s  
-  ✓ s1 5 forgot password anti enumeration anti replay and password upda… 0.72s  
-  ✓ s1 6 workspace qr resolution and clean views without mocks           0.59s  
-  ✓ s1 7 adversarial security and boundary checks                        0.42s  
-  ✓ s1 8 rate limiting and anti spam                                     0.54s  
-  ✓ s1 9 sensitive data protection and session revocation                0.49s  
-  ✓ s1 10 empty states and arabic rtl                                    0.53s  
-  ✓ s1 11 performance and role matrix                                    0.48s  
+Backend verification:
+- Full Laravel suite: 1,317 passed, 3 skipped, 6,771 assertions, exit code 0, duration 445.01s.
+- Focused Paymob environment protection suite: 22 passed.
+- Updated success-page payment-method regression: 1 passed.
+- Pint on changed PHP files, Blade view cache, Node syntax check, and git diff --check: passed.
 
-   PASS  Tests\Feature\Section2BookingAndPaymentAuditTest
-  ✓ s2 1 services and branches reflect db changes dynamically            1.05s  
-  ✓ s2 2 full booking flow for patient and doctor confirmation           0.56s  
-  ✓ s2 3 guards reject past slots and foreign clinic services            0.48s  
-  ✓ s2 4 slot concurrency and duplicate booking prevention               0.94s  
-  ✓ s2 5 and s2 7 no static discount and server side calculation         0.54s  
-  ✓ s2 6 and s2 8 payment confirm and financial records integrity        0.48s  
-  ✓ s2 9 home visit and waitlist excluded from patient ui                0.62s  
-  ✓ s2 10 booking confirmation and details display                       0.54s  
-  ✓ s2 11 doctor stories simplified only views and likes                 0.49s  
-  ✓ s2 12 cross clinic tenant isolation for bookings                     0.76s  
+Android emulator run:
+- Run ID: audit_run_1795372127310.
+- Device: emulator-5554, Android 11 / API 30.
+- App: com.mosaber.frostforestkeencom.mosaber.myclinic, versionName 1.0.17, versionCode 7.
+- Installed APK SHA-256: a058a66cd124bc9feee342a7a0cb9a3e170d0c1b9870928055a4edac18947254.
+- Data source: the app's active SQLite database at app_storage/persisted_data/database/database.sqlite.
+- UI checks passed for all six sections and all eight test actors. All six patients passed EMR/labs checks; chat and store cart changes persisted after reload; cash booking was confirmed in SQLite.
+- Cross-tenant IDOR passed for an authenticated doctor and patient: both cross-clinic requests returned HTTP 403 with no other-clinic data leakage.
+- Fatal WebView console errors: 0. JavaScript heap delta: -0.44 MB. Native memory stability: PASS. Total navigation duration: 3,220 ms.
 
-   PASS  Tests\Feature\Section3MedicalRecordsAuditTest
-  ✓ s3 1 two different doctors and clinics multi user setup              0.46s  
-  ✓ s3 2 patient views prescriptions grouped by treating doctor          0.54s  
-  ✓ s3 3 patient can upload and download prescription securely           0.50s  
-  ✓ s3 4 patient can upload and download lab report with required field… 0.51s  
-  ✓ s3 5 idor protection patient cannot access other patient documents   0.57s  
-  ✓ s3 6 cross tenant doctor isolation                                   0.54s  
-  ✓ s3 7 malicious and oversized files rejected with arabic validation   0.40s  
-  ✓ s3 8 empty states for new patients                                   0.89s  
-  ✓ s3 9 vitals blood pressure emergency and diet instructions from db   0.65s  
-  ✓ s3 10 strict elimination of family members and refill requests       0.51s  
+Startup performance observation (separate from the post-start navigation metrics above):
+- After emulator restart, NativePHP/Laravel persistent runtime boot took 190.74s before WebView was ready.
+- On a subsequent force-stop/relaunch with version 1.0.17 already extracted and Artisan preparation skipped, persistent runtime boot took 53.67s.
+- Startup optimization and a product-approved cold/warm startup budget remain open in tasks.md.
 
-   PASS  Tests\Feature\Section4TelehealthAndChatAuditTest
-  ✓ s4 1 multi doctor and multi patient setup                            0.54s  
-  ✓ s4 2 patient and doctor live consultation chat flow                  0.56s  
-  ✓ s4 3 strict chat and attachment tenant isolation anti idor           0.56s  
-  ✓ s4 4 video call room creation and strict access control              0.72s  
-  ✓ s4 5 video call session lifecycle and expiration                     0.64s  
-  ✓ s4 6 medical qa submission doctor reply and clinic isolation         0.51s  
-  ✓ s4 7 chat adversarial validation empty and executable files          0.47s  
-  ✓ s4 8 chat empty state for new patient                                0.81s  
-  ✓ s4 9 pre call check and audio consultation routes                    0.48s  
+Payment gate:
+- Cash booking for P-A2 / appointment 502 passed. The screen exposed only cash (availableMethods=[cash], hasElectronic=false).
+- Dr. Yassin / clinic 4 and Dr. Farida / clinic 5 each have zero doctor-scoped Paymob rows. Their booking screens expose cash only; no payment session or payment record was created.
+- During the audit, one active legacy clinic-wide Paymob row existed for each clinic; the Android flow did not use either row to enable doctor payment. After the run, both emulator-only rows were set inactive while their stored credential fields were left untouched; no production database was changed.
+- No Paymob Sandbox request or provider-signed webhook settlement was made. Moyasar is outside the requested scope.
+- The .env scan found PAYMOB_BASE_URL only; no merchant credentials are present there. Doctor credentials are managed in the database through the admin's per-doctor Paymob settings.
 
-   PASS  Tests\Feature\Section5ClinicStoreAuditTest
-  ✓ s5 1 multi clinic catalog real prices and hidden exclusion           0.69s  
-  ✓ s5 2 cart management and quantity limits                             0.57s  
-  ✓ s5 3 anti price tampering calculates total strictly from db          0.50s  
-  ✓ s5 4 concurrency stock guard atomic deduction and out of stock       0.58s  
-  ✓ s5 5 order lifecycle tracking and pending cancellation with stock r… 1.26s  
-  ✓ s5 6 doctor pipeline and terminal states protection                  0.60s  
-  ✓ s5 7 verified reviews gate enforces delivered order                  0.49s  
-  ✓ s5 8 multi tenant cart partitioning and cross clinic prevention      0.48s  
-  ✓ s5 9 anti idor order tracking and history isolation                  0.58s  
+Final verdict: local Android functional/security checks PASS; release sign-off BLOCKED pending per-doctor provider-issued Sandbox credentials, successful credential tests, Android card checkout, provider-signed Sandbox settlement, and startup optimization.
 
-   PASS  Tests\Feature\Section6DoctorAdminAuditTest
-  ✓ s6 1 dashboard kpis and dynamic database aggregations                0.67s  
-  ✓ s6 2 strict patient isolation and emr cross tenant prevention        0.90s  
-  ✓ s6 3 smart queue lifecycle transitions and atomic call next          0.55s  
-  ✓ s6 4 state machine protection completed appointment immutable        0.49s  
-  ✓ s6 5 issuing prescriptions bound to patient appointment and clinic   0.54s  
-  ✓ s6 6 lab reports review and cross clinic protection                  0.64s  
-  ✓ s6 7 financial reports and revenue exact database calculations       0.75s  
-  ✓ s6 8 cross tenant doctor and unauthorized patient deep link blockin… 0.52s  
+Repository hygiene:
+- Branch: saber; audited base HEAD: 3a1ea8c6aab592c2c52d1303c519c29f53f07ba9.
+- The working tree remains uncommitted. No commit, push, stash, or reset was performed.
+- The final audit runner uses only the active app SQLite database, checks actual visible payment-method cards, captures authenticated IDOR response status, and bounds WebView requests with a timeout.
 
-   PASS  Tests\Feature\Section3ClinicalRecordsAndFamilySecurityTest
-  ✓ authenticated patient sees empty state when zero dependents          0.58s  
-  ✓ authenticated patient can add dependent successfully                 0.25s  
-  ✓ patient a cannot delete patient b dependent idor protection          0.24s  
-  ✓ patient can delete own dependent                                     0.23s  
-  ✓ blood pressure rejects fatal or impossible vital signs               0.27s  
-  ✓ blood pressure saves valid reading and reflects in doctor emr        0.24s  
-  ✓ doctor can assign diet instruction and patient sees it               0.24s  
-  ✓ cross clinic doctor cannot view or modify patient diet instructions… 0.22s  
-  ✓ doctor emr displays allergy warning when present                     0.25s  
-  ✓ unauthorized staff without view patients permission is blocked from… 0.24s  
+Latest Android release audit — 2026-11-23
 
-   PASS  Tests\Feature\DoctorAdminPatientReflectionVerificationTest
-  ✓ doctor profile update accepts avatar and updates staff               0.24s  
-  ✓ broadcast creates in app notifications for infants and patients      0.21s  
-  ✓ doctor qa reply creates notification for asking patient              0.22s  
-  ✓ queue service calls patient and sends notification                   0.20s  
-  ✓ queue tracker ajax returns json                                      0.19s  
+Release state: BLOCKED. Android 1.0.22 passed all local app checks, but neither doctor has a doctor-scoped Paymob Sandbox account and no provider-signed settlement was performed. No live payment credentials or card charge were used.
 
-   PASS  Tests\Feature\DoctorAdminScreensEnhancementsTest
-  ✓ doctor can view certificates manager screen                          0.29s  
-  ✓ doctor can update credentials and memberships                        0.24s  
-  ✓ doctor can add and delete certificates and awards                    0.36s  
-  ✓ vacation mode blocks booking engine and slots                        0.36s  
-  ✓ doctor can write diet and care instructions for patient              0.35s  
-  ✓ doctor can view wallet and manage payout requests                    0.30s  
+Android emulator run:
+- Run ID: audit_run_1795390929261.
+- Device: emulator-5554, Android 11 / API 30, headless AVD.
+- App: com.mosaber.frostforestkeencom.mosaber.myclinic, versionName 1.0.22, versionCode 7.
+- Installed APK SHA-256: 6a377656c4fe07b606aaafd0b452d6dc20c0f187802b4a511d488c06f3809413.
+- Audited base HEAD: 3a1ea8c6aab592c2c52d1303c519c29f53f07ba9; working tree was not clean.
+- Source provenance: audit metadata has `isWorkingTreeClean=false`; APK hash is recorded, but the exact installed artifact is not tied to a clean revision.
+- Local app result: PASS for Sections 1, 3, 4, 5, 6, cross-tenant IDOR, memory stability, and zero fatal console errors. Section 2's cash booking passed; both doctor-specific electronic payment flows correctly failed closed because their DB credential rows are absent.
+- Patient cohort: all six patients passed prescription and lab checks through Android UI. Two doctors passed dashboard, queue, and patient-list checks.
+- Cash booking: P-A2 / appointment 502 completed through Android UI and `payment_method=cash` was verified in emulator SQLite.
+- Chat and store: exact chat message persisted after reload; cart incremented 0→1 and stayed 1 after reload.
+- Security: authenticated doctor and patient cross-tenant requests were blocked with no data leakage.
+- Performance during audit: JS heap delta +0.36 MB; native heap delta +6.30 MB; total PSS delta +39.72 MB; memory gate PASS. Fatal console errors: 0. Route navigation duration: 2,060 ms.
+- External Paymob: NOT_RUN. No per-doctor credential rows were found for either doctor; provider-signed Sandbox settlement therefore remains unverified.
+- Release artifact: the audited 1.0.22 package is the emulator verification build; no release-signed APK/AAB was produced or verified in this audit.
 
-   PASS  Tests\Feature\DoctorAdminConsultationPrescriptionTest
-  ✓ doctor can view video calls screen with prescribe button             0.25s  
-  ✓ doctor can issue electronic prescription and recommendation post ca… 0.21s  
-  ✓ doctor can issue prescription with uploaded file                     0.22s  
-  ✓ authorized clinic staff with permission can issue prescription       0.23s  
-  ✓ unauthorized staff without permission cannot issue prescription      0.23s  
-  ✓ cross clinic access is forbidden                                     0.27s  
-  ✓ validation fails when title is missing                               0.23s  
-  ✓ patient can see issued consultation prescription in their archive    0.29s  
+Startup performance observation for Android 1.0.22:
+- After emulator restart, persistent Laravel runtime boot took 159.57s.
+- After a later force-stop/relaunch with the bundle already extracted, persistent runtime boot took 44.981s.
+- First-install extraction/preparation adds further delay. Startup optimization and an agreed startup budget remain open in `.specify/tasks.md`.
 
-   PASS  Tests\Feature\MultiTenantPaymentStrategyTest
-  ✓ default payment methods returns only cash when feature disabled      0.25s  
-  ✓ returns cash and online methods when clinic has active gateway       0.32s  
-  ✓ patient can book appointment with default cash payment               0.32s  
-  ✓ booking with online payment fails if clinic lacks feature            0.31s  
-  ✓ booking with online payment succeeds and creates pending payment     0.31s  
-  ✓ paymob webhook confirms appointment and marks payment paid           0.26s  
-  ✓ staff can mark appointment as paid cash                              0.24s  
-  ✓ admin can save and update clinic paymob credentials                  0.23s  
-  ✓ requires approval setting holds cash appointment pending until staf… 0.60s  
-  ✓ requires approval with online payment workflow                       0.35s  
-  ✓ appointment setting supports payment timeout hours                   0.23s  
-  ✓ expired payment appointment is automatically cancelled and slot fre… 0.34s  
-  ✓ followup free appointment confirmed without payment                  0.23s  
-  ✓ deposit online payment workflow                                      0.63s  
-  ✓ cash appointment cancellation keeps refund pending until cash is re… 0.24s  
-  ✓ online cancellation refunds directly to card via gateway             0.26s  
-  ✓ staff can refund appointment via gateway                             0.26s  
-  ✓ rescheduling paid appointment preserves payment and handles differe… 0.25s  
-  ✓ rescheduling to different branch with branch service pricing         0.28s  
-  ✓ payment deadline reminder command                                    0.29s  
-  ✓ repeated unpaid cancellations flags patient for approval             0.30s  
+Focused regression tests run after the Android audit:
+- Command: `php artisan test --compact --filter='PaymobEnvironmentProtectionTest|PaymentResilienceAndEdgeCasesTest|MultiTenantPaymentStrategyTest|PrepareNativeAndroidEnvironmentTest|SyncNativeAndroidConfigTest'`.
+- Result: 82 passed, 550 assertions, 0 failures, 25.11s. PHPUnit emitted existing deprecation warnings for test metadata in doc-comments.
 
-  Tests:    111 passed (749 assertions)
-  Duration: 51.68s
+Final verdict: local Android verification PASS; release remains BLOCKED pending startup optimization and an agreed target, separate provider-issued Paymob Sandbox credentials for each doctor in the database, a provider-signed Sandbox settlement, a release-signed APK/AAB verification, and clean source provenance. No commit, push, stash, or reset was performed.
 
+## Full Laravel regression rerun — 2026-11-24
+
+- Corrected legacy test fixtures to mark each doctor-owned Paymob Sandbox account as verified and to bind webhook attempts to the exact doctor checkout fingerprint and integration.
+- Full command: `php artisan test --compact`.
+- Result: **1,329 passed, 3 skipped, 0 failed (6,908 assertions)**; duration 265.67s; exit code 0.
+- Focused post-format rerun: `DoctorAdminRefundManagementTest`, `PatientPaymentMethodsApiTest`, and `PaymentAndFinancialCycleDeepReviewTest`: **19 passed (144 assertions)**; `git diff --check` passed.
+- Pint formatting check passed for the three touched test files.
+- This is backend regression evidence for the current local source. It is not evidence of a signed Android candidate or a trusted-server/Paymob run.
+- Release remains **BLOCKED**: the current `.env` inventory exposes one generic Paymob credential profile and no `NATIVEPHP_ANDROID_TRUSTED_ORIGIN`; the designated emulator is not connected; no current release-signed APK, second doctor merchant attestation, or genuine provider-signed Sandbox settlements are available.
+
+## Android runtime-boundary regression rerun — 2026-11-24
+
+- Removed the obsolete `Native\\Laravel` window/interface references from `NativeAppServiceProvider`; the installed `nativephp/mobile` package exposes the `Native\\Mobile` namespace and does not provide those legacy symbols.
+- Added `NativeAndroidReleaseBoundaryTest` to check the provider skips schema/migration/seed work outside explicit local preview and release cleanup removes Paymob secrets, the local-preview switch, seeders, and the bundled SQLite database.
+- Focused boundary tests: **2 passed (6 assertions)**. Full command: `php artisan test --compact`.
+- Full result after the boundary change: **1,331 passed, 3 skipped, 0 failed (6,914 assertions)**; duration 251.27s; exit code 0.
+- This does not replace T054 package inspection; the packaged APK boundary is still unverified.
+- Current web-client verification on the post-fix source: `npm run test:vitest` **47 passed across 5 files**; `npm run build` **passed, 335 modules transformed**. Existing non-failing warnings: stale Browserslist data and Vite public/output directory overlap.
+- `php artisan native:sync-android-config --check`: **passed** before the provider-only correction; the correction does not change generated Android sources.
+- Rechecked `php artisan native:sync-android-config --check` against the final local source: **passed**. `git diff --check` also passed.
+- Fresh release-gate evaluation: `/tmp/myclinic-android-release/round-032-20261124-final-check-02/release-decision.md`, source fingerprint `257a328a23249dcaa2fbe43d9412ace74a629e776b76435f64630ad6df955d05`. Decision: **BLOCKED**; build and install are both unauthorized.
+- The evaluation records the missing acceptance inventory, trusted HTTPS backend, verified two-clinic cohort, per-doctor credential attestations, release-equivalent MySQL overlap, trusted Playwright run, signed APK, connected emulator evidence, genuine Sandbox settlements for both doctors, and candidate performance evidence.
+- Worktree remains local and uncommitted; no commit, push, stash, or reset was performed.
+
+## Spec 032 route and Android boundary verification — 2026-11-24
+
+- Accepted `specs/032-android-release-readiness/spec.md` for implementation; production release remains blocked by its external evidence gates.
+- Reconciled all 162 acceptance scenarios to registered Laravel routes. The route audit resolved **360 endpoint/method bindings against 695 registered routes**, with zero missing paths or HTTP methods; the role/cohort/section/phase matrix remains complete and internally consistent.
+- Focused command: `php artisan test --compact --filter='SyncNativeAndroidConfigTest|NativeAndroidReleaseBoundaryTest'` — **12 passed (109 assertions)**; `php artisan native:sync-android-config --check` — **passed**.
+- Current evidence run: `/tmp/myclinic-android-release/round-032-20261124-final-check-03/`; source fingerprint `9b2baab1e2f76524eeaefdc2f7a91b31a1ac0030893ba7182acaad48389da270`.
+- The release evaluator accepts the source manifest and six-section matrix, but the overall decision remains **BLOCKED**. The reports copied from the prior run are retained with their original source fingerprint and therefore do not count as current execution evidence.
+
+## Spec 032 source-bound verification — 2026-11-24
+
+- Run directory: `/tmp/myclinic-android-release/round-032-20261124-final-check-05/`.
+- Current source SHA-256: `9597c82a180bea26ddc3ce80be1d979be01a50be5d6e22378321c01c3f636fcd`.
+- Full Laravel command: `php artisan test --compact` — **1,336 passed, 3 skipped, 0 failed (6,986 assertions)**; exit code 0; duration 406.17s.
+- JavaScript command: `npm run test:vitest` — **47 passed across 5 files**; exit code 0.
+- Asset command: `npm run build` — **passed, 335 modules transformed**. Non-fatal warnings remain for stale Browserslist data and Vite public/outDir overlap.
+- Android source check: `php artisan native:sync-android-config --check` — **passed**. API origin policy: `tests/js/mobile/apiServiceOriginPolicy.test.js` — **5 passed**.
+- Fresh route audit: **162 scenarios, 360 endpoint/method bindings, 695 registered Laravel routes, zero unresolved bindings**. Doctor-scoped Paymob webhook is registered; no Moyasar webhook route is registered.
+- `git diff --check` passed. No source edits were made after the snapshot; run outputs are outside the repository except this appended evidence log.
+- Release remains **BLOCKED**: no trusted HTTPS origin or backend deployment ID, no doctor-specific encrypted Sandbox credential attestations, no authorized persisted cohort, no release-equivalent MySQL concurrency run, no connected Android emulator, no approved signing profile or release APK, and no genuine Paymob result for either doctor. A physical Android device is connected, but it was left untouched because Spec 032 requires the designated emulator. The current evaluator does not authorize build or install.
+- PHPUnit emitted existing deprecation warnings for test metadata in doc-comments; these did not fail the suite.
+
+## Spec 032 continuation — validation secret redaction and fresh source gate — 2026-11-24
+
+- Reproduced a security issue: an invalid admin Paymob form submission flashed `api_key` into Laravel's `_old_input` session data.
+- Added a regression covering generic and Sandbox API/HMAC fields, plus global `dontFlash` protection for API keys, HMAC secrets, access tokens, refresh tokens, and related credential fields.
+- Focused regression: **1 passed**; `MultiTenantPaymentStrategyTest`: **26 passed**; full Laravel suite: **1,337 passed, 3 skipped, 0 failed (6,994 assertions)**; exit code 0; duration 278.93s.
+- `npm run test:vitest`: **47 passed across 5 files**. `npm run build`: **passed, 335 modules transformed**. `php artisan native:sync-android-config --check`: **passed**. The API origin policy test: **5 passed under the repository Vitest runner**. Pint and `git diff --check` passed.
+- Fresh route audit: **162 scenarios, 360 endpoint/method bindings, 695 registered routes, zero unresolved**; Paymob doctor-scoped webhook is registered, and no Moyasar webhook route is registered.
+- Fresh source-bound run: `/tmp/myclinic-android-release/round-032-20261124-final-check-06/`; source SHA-256 `744af6b6e8e7f72657820314e0ee7157cd7422d563621abad3f8b9ba2317a16d`.
+- Release decision: **BLOCKED**; build and install are unauthorized. The source/acceptance inventory passes, but there is no trusted HTTPS backend/deployment ID, authorized two-clinic cohort, two distinct doctor-owned encrypted Sandbox accounts, release-equivalent MySQL overlap, trusted Playwright run, approved signer, release APK, connected emulator, genuine provider result, or candidate performance evidence. A non-emulator Android device is connected and was left untouched. The environment scan recorded only a generic Paymob profile; no secret values were recorded or used.
+- Existing Browserslist age and Vite public/output overlap warnings remain non-fatal. PHPUnit emitted existing doc-comment metadata deprecations.
+- No commit, push, stash, or reset was performed.
+
+## Integration-scoped Paymob callbacks — 2026-11-25
+
+- Added direct feature coverage for Processed callbacks at the per-integration route: a signed callback with a mismatched path integration is rejected without state changes, and the matching verified doctor-owned integration settles only its bound payment.
+- Added signed Response callback coverage confirming the customer redirect is read-only and leaves the attempt and appointment pending until a verified Processed callback arrives.
+- `php artisan test tests/Feature/PaymentResilienceAndEdgeCasesTest.php --compact`: **32 passed (183 assertions)**. Pint for both touched payment test files and `git diff --check` pass.
+- Real provider callback delivery remains unverified until the integration-specific URLs are registered to a public HTTPS backend and executed against the real Sandbox cohort accounts.
+
+## Spec 032 MySQL settlement overlap and current-source verification — 2026-11-24
+
+- Prepared the dedicated MySQL test schema `dlinic_booking_race_test_20261116_01` on the local loopback DB host after confirming it did not exist; it was empty before the test migrations. No other database was written.
+- Existing MySQL booking race: `ConcurrentAppointmentBookingMysqlTest` — **1 passed (13 assertions)**.
+- New `ConcurrentPaymobSettlementMysqlTest`: two independent local workers delivered the same signed fake Processed callback concurrently; responses were HTTP 200 success/duplicate, with one payment settlement and one appointment financial update — **1 passed (20 assertions)**. No Paymob network request or real credential was used.
+- Checkout-initiation overlap and callback-versus-reconciliation overlap remain untested, so Spec 032 T021 and the release database-overlap gate remain open.
+- Current full Laravel suite: `php artisan test --compact` — **1,337 passed, 4 skipped, 0 failed (6,994 assertions)**; exit code 0; duration 426.25s.
+- `npm run test:vitest`: **47 passed across 5 files**. `npm run build`: **passed, 335 modules transformed**. `php artisan native:sync-android-config --check`, Pint and `git diff --check` passed.
+- Fresh route audit: **162 scenarios, 360 endpoint/method bindings, 695 registered routes, zero unresolved**; doctor-scoped Paymob webhook is present; no Moyasar webhook route is present.
+- Fresh source-bound run: `/tmp/myclinic-android-release/round-032-20261124-final-check-07/`; source SHA-256 `63f2bd29e7883457e8ecb72c859ea508817f80a9159fa5de7af6f9db9b9daaac`.
+- Release decision: **BLOCKED**; build/install are not authorized. Source/acceptance inventory passes; missing gates are trusted HTTPS backend/deployment, persisted two-clinic cohort, doctor-owned encrypted Sandbox accounts and merchant attestations, full overlap tests, trusted Playwright run, approved signed release artifact, designated emulator evidence, genuine Sandbox journeys, and candidate performance evidence. A physical Android device is attached; it was not used. `.env` contains one generic Paymob profile and its secret values were not read or recorded.
+- No commit, push, stash, or reset was performed.
+
+## Local verification update — 2026-11-24 (Spec 032)
+
+- `php artisan test --compact`: 1,338 passed, 7 skipped, 0 failed (6,996 assertions); exit 0; 361.91 seconds.
+- `vendor/bin/phpunit --configuration tests/Support/phpunit.mysql-concurrency.xml tests/Feature/ConcurrentPaymobSettlementMysqlTest.php`: 4 passed (70 assertions). Covers duplicate Processed callbacks, concurrent checkout initiation with one provider order, callback/reconciliation overlap with one financial effect, and review-only handling of a verified late capture on a superseded attempt. This is local MySQL evidence; release-equivalent tenant topology remains unverified.
+- `php artisan test --compact --filter=AppointmentCancellationReasonsAndRemindersTest`: 7 passed (32 assertions), including a late-evening Cairo reminder window crossing midnight.
+- `npm run test:vitest`: 47 passed across 5 files. `npm run build`: passed, 335 modules transformed; the existing stale Browserslist database and overlapping public/output directory warnings remain.
+- `php artisan native:sync-android-config --check`, Pint on changed PHP files, and `git diff --check` passed.
+- These checks are local only and do not attest a trusted deployment, source-current Android release decision, signed APK, designated-emulator acceptance or production readiness. No commit, push, stash or reset was performed.
+
+## Mobile workspace isolation fix — 2026-11-24
+
+- Added `BRANCH_ID` cleanup to clinic/auth invalidation and clear stale branch state when the selected clinic changes, while preserving the clinic choice where the login flow intentionally keeps it.
+- On foreground navigation across actor/role/clinic/branch identities, clear private page containers before loading the new context. Existing cache-key scoping and pending-request aborts prevent old HTML from being cached or applied. Back/restore URLs are fetched using the current identity.
+- Regression suite: `npm run test:vitest` — **52 passed across 5 files**, including branch clearing, branch-key cache isolation, restored-route revalidation and stale in-flight response suppression.
+- `npm run build` passed (335 modules transformed). Non-fatal warnings remain for stale Browserslist data and `publicDir` overlapping Vite's output directory.
+- These are local UI checks; they do not replace trusted backend or Android candidate acceptance. No commit or push was performed.
+
+## Authenticated session expiry handling — 2026-11-24
+
+- Authenticated API 401/419 responses now clear the token only if the request still belongs to the current login, clear the stale branch, and dispatch a session-invalidation event without exposing token or user data.
+- The mobile shell responds by clearing page cache/private DOM, aborting pending navigation, leaving Echo channels and disconnecting realtime transport, then returning to same-origin login with the clinic, role and safe return path.
+- Added regressions for expired-session invalidation, a late 401 from an older request not clearing a newer account, failed cached-page revalidation, and aborting pending work on session invalidation.
+- `npm run test:vitest`: **56 passed across 5 files**. `npm run build`: passed; non-fatal Browserslist age and public/output overlap warnings remain.
+- At that point, server-side session lifecycle verification and Android candidate acceptance remained open; the server-side lifecycle was subsequently closed in the section below. Candidate-bound browser and Android evidence remain open. No commit or push was performed.
+
+## Server-side mobile session lifecycle — 2026-11-24
+
+- Session establishment now destroys the prior session ID (`regenerate(true)`) and revokes a different token bound to the prior actor, while re-establishing the same token remains safe.
+- Added server regressions for doctor-to-patient switching (session ID changes, doctor token revoked and doctor-only session fields cleared), expired-token session invalidation followed by successful doctor reauthentication, and mobile logout revoking the bound token and invalidating the browser session.
+- `php artisan test --compact tests/Feature/DoctorAndPatientAuthDeepReviewTest.php`: **19 passed (107 assertions)**.
+- `git diff --check` passed. This is local backend evidence; authenticated-browser, trusted-backend and signed Android candidate evidence remains open. No commit, push, stash or reset was performed.
+
+## Authenticated workspace display isolation — 2026-11-24
+
+- Fixed `/mobile/active-doctor` fallback behavior: when an authenticated patient's persisted workspace lookup rejects a requested clinic, the request returns to the workspace selector instead of rendering clinic details from the URL. A transient lookup failure now exposes the localized recoverable error state rather than an indefinite skeleton or another clinic card.
+- Added route regressions for a global patient denied an unjoined clinic, rendering the patient's persisted clinic identity, and distinguishing missing data tables from valid empty results. `php artisan test --compact tests/Feature/DlinicHomeTest.php`: **6 passed (20 assertions)**.
+- `php artisan test --compact --filter='Section1WebFlowAuditTest|WorkspacePatientClinicsTest|DlinicHomeTest|DoctorAndPatientAuthDeepReviewTest'`: **45 passed (263 assertions)**.
+- Full eight-account, branch/navigation, authenticated-browser and release-candidate evidence remains open. No commit, push, stash or reset was performed.
+
+## Section 1 home data and workspace context follow-up — 2026-11-24
+
+- Active-doctor rendering now treats missing schedule data as unknown and missing specialty as unlisted; the local patient path no longer falsely shows “Available Today”. Added server-rendered regression coverage for both fields.
+- Fixed `getClinicId()` recursion when a valid clinic query parameter is present: `setClinicId()` now compares against stored clinic context directly rather than re-entering the URL resolver.
+- Verification: focused PHP section suite — **46 passed (268 assertions)**; `node --test tests/js/workspaceContract.test.js` — **63 passed**; `npm run test:vitest` — **56 passed across 5 files**; Pint and `git diff --check` passed.
+- `npm run build` passed. Existing warnings remain for stale Browserslist data and `publicDir` overlapping the Vite output directory.
+- This is local source verification only. Full eight-account/browser workflows and candidate-bound Android evidence remain open; no commit, push, stash or reset was performed.
+- Follow-up: removed the initial fabricated `0` clinic count from both workspace selectors until an authenticated backend response supplies the count, localized the onboarding platform subtitle, and gave guest clinics the translated unknown-specialty state. `php artisan test --compact --filter='DlinicHomeTest|Section1WebFlowAuditTest|WorkspacePatientClinicsTest|DoctorAndPatientAuthDeepReviewTest'` now passes **48 tests (272 assertions)**, including the English onboarding view check; Pint on changed PHP and `git diff --check` pass.
+- Added Playwright `--release-us1` for eight real UI logins, Arabic onboarding, server identity/scope readback, same-client session rotation, patient home and expired-session cleanup. `node --check tests/playwright_audit.cjs` passes. A fail-closed preflight with required settings intentionally unset returned exit 2 without logging credentials or contacting a backend. T016 remains open until this runner executes against the trusted HTTPS deployment with the protected account file.
+
+## Full Laravel regression rerun — 2026-11-24 (current local source)
+
+- Command: `php artisan test --compact`.
+- Result: **1,346 passed, 7 skipped, 0 failed (7,037 assertions)**; exit code 0; duration 266.44 seconds.
+- This verifies the current local backend/test tree only; seven skips remain reported as skips. It does not satisfy trusted-server, doctor-owned Paymob Sandbox, authenticated browser, release-equivalent database topology, signed APK, designated Android emulator, genuine provider or candidate performance gates.
+- `npm run test:vitest`: **56 passed across 5 files**. `npm run build`: **passed, 335 modules transformed**; existing stale Browserslist and Vite `publicDir`/`outDir` overlap warnings remain. `php artisan native:sync-android-config --check`: **passed**. `node --check tests/playwright_audit.cjs` and `git diff --check`: **passed**.
+- `node tests/playwright_audit.cjs --release-us1`: **BLOCKED, exit 2** at fail-closed preflight; no credentials were logged and no backend request was made. The trusted HTTPS origin, deployment ID and protected eight-account file are absent. `npm run test:playwright` without a mode also exits 1 by design and requests `--release-us1` or `--diagnostic`.
+- Android tools are installed and `GoogleApiAVD` is configured, but no designated emulator candidate is running or installed; the connected physical device remains unused.
+- MySQL concurrency checks: `ConcurrentPaymobSettlementMysqlTest` **4 passed (70 assertions, 108.67s)** and `ConcurrentAppointmentBookingMysqlTest` **1 passed (13 assertions, 25.84s)** using the dedicated local test configuration. This is not evidence from the release-equivalent tenant topology required by T021.
+- Current-source route/acceptance refresh in `/tmp/myclinic-android-release/final-handoff-20261124-02/`: **162 scenarios, 360 route/method bindings, 695 registered routes, zero unresolved**; scoped Paymob webhook POST present; no Moyasar webhook route.
+- `scripts/verify_android_final_signoff.mjs --evaluate`, `--authorize-build`, and `--authorize-install` all returned **BLOCKED** (exit 1) and wrote `release-decision.md`, `build-authorization.json`, and `install-authorization.json` in the run directory. The source inventory gate passes; trusted-backend, cohort, doctor-owned credential/storage, release-equivalent DB, browser, signing, APK, emulator, provider, and performance gates remain blocked.
+- Current source fingerprint: `6d0b08f06606e76bf133ef1d5d602a5872af4c47e50835ab50aa0d6afae57821`; Git HEAD: `3a1ea8c6aab592c2c52d1303c519c29f53f07ba9`; branch: `saber`.
+- No commit, push, stash or reset was performed.
+
+## Pinned Playwright release origin — 2026-11-24
+
+- Fixed the US1 release runner to require the exact `NATIVEPHP_ANDROID_TRUSTED_ORIGIN`/`CLINICFLOWS_BASE_URL` match, reject malformed source fingerprints, block service workers and abort non-pinned-origin requests. The session-expiry journey now resolves against the pinned HTTPS origin instead of the diagnostic localhost default.
+- Added `scripts/trusted-origin-policy.cjs` and `tests/js/mobile/trustedOriginPolicy.test.js` for HTTPS origin validation, exact-origin request enforcement and same-origin route resolution: **9 tests passed**.
+- Added real UI logout between account transitions; the runner asserts that the previous actor's bearer token and protected view are gone before logging into the next cohort account. It now measures session rotation after logout and preserves the pinned origin for expiry navigation.
+- `tests/js/mobile/trustedOriginPolicy.test.js`: **12 passed**; `npm run test:vitest`: **68 passed across 6 files**. `node --check tests/playwright_audit.cjs`, helper syntax and `git diff --check` passed. The authenticated runner still stops at preflight because trusted origin/deployment/account inputs are absent; no backend was contacted.
+
+## Doctor Paymob account isolation regression — 2026-11-24
+
+- Added coverage for two doctors in one clinic with separate verified Sandbox merchant fingerprints and separate encrypted API/HMAC credentials.
+- Authenticated `GET /api/v1/doctor/payment-gateways` returns exactly the signed-in doctor's gateway and omits both doctors' credentials and internal settings. Doctor self-provision denial remains covered separately.
+- `php artisan test tests/Feature/MultiTenantPaymentStrategyTest.php`: **27 passed (243 assertions)**; exit code 0.
+- No real Paymob request or `.env` credential was used. This local test does not count as genuine provider evidence or complete T019.
+
+## Android local preview release boundary — 2026-11-24
+
+- Confirmed NativePHP release cleanup removes database seeders and the local SQLite database, and `NativeAppServiceProvider` only runs preview setup in local mode with explicit opt-in.
+- Added a regression proving the production environment does not run preview setup even if that opt-in is true.
+- `php artisan test tests/Feature/NativeAndroidReleaseBoundaryTest.php`: **3 passed (8 assertions)**; Pint passed for the file.
+- The exact APK/package inspection remains blocked until the signed candidate is authorized and built.
+
+## Home appointment integrity and privacy — 2026-11-25
+
+- The patient home card now uses the persisted service title, links to the selected appointment's ticket and clinic-scoped appointment history, and reads preparation text from clinic settings instead of rendering free-form appointment notes.
+- Configured map links accept HTTPS Google Maps hosts only; unsafe hosts fall back to a generated location search from the branch coordinates or address.
+- `php artisan test tests/Feature/AdversarialSection3And4AuditTest.php tests/Feature/DlinicHomeTest.php`: **19 passed, 1 skipped (68 assertions)**; the skipped insurance route test is pre-existing/consolidated.
+- `vendor/bin/pint --test app/Services/Mobile/HomeService.php tests/Feature/AdversarialSection3And4AuditTest.php` and `git diff --check` pass. No commit, push, stash or reset was performed.
+
+## Fresh full verification — 2026-11-25
+
+- First full-suite pass exposed three stale/flaky assertions; fixed the past-slot test to use a deterministic noon clock within working hours, removed the patient-home expectation for the internal UI Kit link, and updated the empty-state assertion to the current localized booking label and clinic-scoped route.
+- Fresh `php artisan test --compact`: **1,350 passed, 7 skipped, 0 failed (7,086 assertions)**; exit 0; 483.84 seconds.
+- `npm run test:vitest`: **68 passed across 6 files**. `npm run build` passes; the `publicDir`/`outDir` overlap warning is removed by leaving public assets to Laravel. Browserslist data is 17 months old; Vite leaves absolute `/fonts/*.woff2` URLs for runtime resolution, and all three files exist under `public/fonts/`.
+- Pint on changed PHP files and `git diff --check` pass. Android config sync and Playwright runner syntax are checked in the current-source handoff run.
+- The connected emulator contains an older 1.0.22 / versionCode 7 package, not the current source candidate. Build/install remain blocked; no APK was built or installed and no real Paymob request was made.
+
+## Callback-free Paymob Sandbox channel check — 2026-11-25
+
+- Separated clinic cash-on-arrival (`cash`) from Paymob's online Cash integration (`paymob_cash`). Card, Wallet, and Paymob Cash now route through the selected doctor's own integration ID and remain independently selectable.
+- Created six real, unpaid Paymob Sandbox checkout sessions from the local private doctor-account file: two doctor accounts × Card/Wallet/Cash. All six responses matched the intended integration and Sandbox mode. The processed/response callback URLs were blank; checkout-session creation succeeded without sending callback URL fields.
+- No payment was completed or settled. Provider webhook delivery and signed-settlement verification remain deferred until a public HTTPS callback is configured (for example through ngrok or Cloudflare Tunnel).
+- `PaymobEnvironmentProtectionTest.php`, `MultiTenantPaymentStrategyTest.php`, `PaymentResilienceAndEdgeCasesTest.php`, and `Section2BookingAndPaymentAuditTest.php`: **100 passed (705 assertions)**; exit 0. This includes the mobile confirmation/initiation path for Paymob Cash and callback-free fake HTTP assertions.
+- PHP syntax checks passed for the changed payment/service/controller/test files; `git diff --check` passed. The local account file was not copied to `.env`, a committed seeder, or the app database in this run; database provisioning and Android emulator verification remain open.
+- No commit, push, stash, or reset was performed.
+
+## Final source review — 2026-11-25
+
+- Corrected appointment, doctor-admin, and admin reconciliation refunds to use the exact doctor-owned Paymob account and credential generation captured on the payment. A disabled checkout account remains eligible for refunds of its own verified transactions; key rotation, mismatched integration/channel, missing provenance, and Paymob Cash/Kiosk are rejected before any provider request.
+- Focused refund/payment/tenant suites: **43 passed (420 assertions)**. The rotated-credential case confirms no HTTP request; the inactive-account case confirms the original account is used.
+- Final `php artisan test --compact`: **1,358 passed, 7 skipped, 0 failed (7,173 assertions)**; exit 0; 358.23 seconds. PHPUnit emitted the existing doc-comment metadata deprecation warnings.
+- `npm run test:vitest`: **71 passed across 7 files**. `npm run build` and `php artisan native:sync-android-config --check` passed; Browserslist reports stale `caniuse-lite` data. The release Playwright runner exits 2 at preflight because trusted deployment and protected cohort configuration are absent; no browser login ran.
+- `vendor/bin/pint --test` passes six touched PHP files. The large `DoctorAdminHubService.php` reports one formatter issue outside the refund change; the formatter was not run over the full file. `git diff --check` passes.
+- No signed candidate was built or installed. Only a physical phone is currently connected; the configured Android emulator is not running. No Paymob charge, settlement, or callback was made in this final rerun; earlier Sandbox connection probes created only unpaid checkout sessions. No public tunnel was opened because the active local servers belong to other projects.
+- Release decision remains **BLOCKED** by the trusted-server, protected cohort, provider callback/settlement, release signing, emulator candidate, and candidate-performance gates. No commit, push, stash, or reset was performed.
+
+## Paymob callback URL administration — 2026-11-25
+
+- Admin clinic settings now generate separate integration-scoped Processed (POST) and Response (GET) callback URLs for each configured Card, Wallet, and Cash/Kiosk integration ID.
+- `php artisan test tests/Feature/MultiTenantPaymentStrategyTest.php --compact`: **30 passed (270 assertions)**. Added coverage verifies all six callback URLs and confirms the page does not expose the Sandbox API key or HMAC secret.
+- `php artisan view:cache` and `git diff --check` pass. The callback endpoints still need a public HTTPS base URL and provider-dashboard registration before signed callback/settlement acceptance can pass.
+- No commit, push, stash, or reset was performed.
+
+## US3 medical-document actor scope — 2026-11-25
+
+- Same-clinic doctor ownership is now applied to API lists, details, downloads, and prescription deletion, as well as Android mobile file downloads. Authorized peers can reach their own issued records; patient-uploaded/unassigned records remain available to clinic doctors. A denied deletion leaves the prescription row and both private files intact.
+- API prescription and lab-report resources no longer expose internal storage paths; the client uses the protected download URL. Mobile patient downloads validate clinic association without checking a nonexistent `patients.is_active` column.
+- `php artisan test tests/Feature/PatientLabReportApiTest.php tests/Feature/EmrPrescriptionsAndRefillsSecurityTest.php tests/Feature/Section3MedicalRecordsAuditTest.php`: **33 passed (180 assertions)**; exit 0.
+- Pint passes on the 10 affected PHP files; `git diff --check` passes. Branch/encounter scope, the full two-cohort Android matrix, and candidate readback remain open under T034/T036/T038.
+- No commit, push, stash, or reset was performed.
+
+## Final local verification rerun — 2026-11-25
+
+- `php artisan test --compact`: **1,376 passed, 7 skipped, 0 failed (7,301 assertions)**; exit 0; 333.26 seconds. The seven skips include the dedicated-configuration concurrency tests, legacy absent-schema checks, and a retired route.
+- Dedicated MySQL overlap command: `vendor/bin/phpunit -c tests/Support/phpunit.mysql-concurrency.xml tests/Feature/ConcurrentAppointmentBookingMysqlTest.php tests/Feature/ConcurrentPaymobSettlementMysqlTest.php` — **5 passed (83 assertions)**; exit 0; 260.52 seconds. The Paymob fixture now records the fake card method as verified; production eligibility remains fail-closed.
+- `npm run test:vitest`: **71 passed across 7 files**. `npm run build`, NativePHP Android config check, Blade view cache/clear, Pint across changed PHP files, Playwright runner syntax, and `git diff --check` passed.
+- Build output reports stale Browserslist data; the Material Symbols font is approximately 3.96 MB. Candidate-bound performance evidence is still required.
+- Android release decision remains blocked by missing trusted HTTPS/deployment and protected account inputs, separately provisioned verified doctor Sandbox accounts in trusted encrypted storage, approved signing profile and signed candidate, running designated emulator, genuine provider callback/recovery results for both doctors, and candidate-bound workflow/performance evidence. No APK was built or installed in this rerun.
+- Current Laravel route listing reports 700 registered routes and no Moyasar route. Because route files changed after the prior 162-scenario inventory, its 360 endpoint/method binding audit was not represented as current in this release run.
+- No `.env` values or credential values were copied into this log. No commit, push, stash, or reset was performed.
+
+## NativePHP Android hardening and current local verification — 2026-11-25
+
+- Updated `nativephp/mobile` from 3.2.2 to **3.3.12** after verifying the older version fell within NativePHP's Android path-traversal advisory range. Replaced `simplesoftwareio/simple-qrcode` / Bacon QR 2 with Endroid QR v6 and added SVG/data-URI regressions.
+- `composer audit --locked --no-interaction`: **no vulnerability advisories**. Composer exits 1 because it also reports the pre-existing abandoned `yoeunes/toastr` package; this remains a dependency-maintenance item.
+- Fresh `php artisan test --compact`: **1,378 passed, 7 skipped, 0 failed (7,317 assertions)**; exit 0; 822.07 seconds. Existing PHPUnit doc-comment metadata deprecations remain.
+- Dedicated MySQL overlap command `vendor/bin/phpunit -c tests/Support/phpunit.mysql-concurrency.xml tests/Feature/ConcurrentAppointmentBookingMysqlTest.php tests/Feature/ConcurrentPaymobSettlementMysqlTest.php`: **5 passed (83 assertions)**; exit 0; 364.55 seconds, against the local disposable schema.
+- `npm run test:vitest`: **71 passed across 7 files**. `npm run build`: passed, 335 modules transformed; Browserslist data is stale and the Material Symbols asset is approximately 3.96 MB.
+- Backed up the generated NativePHP Android files before synchronizing the tracked overrides; `php artisan native:sync-android-config --check` passes afterward. `./gradlew :app:compileDebugKotlin --no-daemon`: **BUILD SUCCESSFUL** in 3m54s; Kotlin compilation only, no APK packaging.
+- `adb devices -l` returned no connected emulator. There is no current signed candidate, trusted HTTPS deployment, protected eight-account cohort file, two verified doctor-owned encrypted Paymob accounts on the trusted server, registered public callbacks, or genuine per-doctor provider settlement evidence. Production release and APK build/install remain blocked.
+- No Paymob credentials were read or printed from `.env`; no provider request, commit, push, stash, or reset was performed in this verification pass.
+
+## Source-bound handoff decision — 2026-11-25
+
+- Run directory: `/tmp/myclinic-android-release/final-handoff-20261125-21/`.
+- Source SHA-256 `2133f333976a2b16a525d79a0f8db20bc7da3a0a6da75973be0a80bf98887bf1` matches the source manifest, acceptance matrix, and route-action audit.
+- Refreshed inventory: **162 scenarios, 360 route bindings, 700 registered routes, zero unresolved**; Paymob webhook POST is registered and no legacy Moyasar webhook exists.
+- `release-decision.md`: source/inventory **PASS**; overall **BLOCKED**. `--authorize-build` and `--authorize-install` both return **BLOCKED**. The device list is empty; trusted backend/cohort access, separate encrypted doctor credentials, genuine callback/provider results, signing profile, candidate, emulator and candidate performance evidence remain absent.
+- `node tests/playwright_audit.cjs --release-us1`: exit 2 before login; no credentials were logged and no browser scenario ran.
+- Current branch `saber`, HEAD `3a1ea8c`; `git status --porcelain` reports 229 paths in the existing dirty worktree. No commit, push, stash or reset was performed.
+
+## Final acceptance verification continuation — 2026-11-26
+
+- Full Laravel suite rerun from the current worktree with `vendor/bin/phpunit --no-coverage --log-junit /tmp/myclinic-final-phpunit-rerun.xml`: **1,386 tests, 7,334 assertions, 0 failures, 7 skipped**; PHPUnit exit code 0; 4m35.791s. PHPUnit reports 204 metadata deprecations.
+- `npm run test:vitest`: **71 passed across 7 files**, exit 0.
+- `npm run build`: **passed**, 335 modules transformed. Existing build notices: stale Browserslist dataset and Material Symbols font asset approximately 3.96 MB.
+- Local payment database inventory was queried using presence booleans/key names only (no credential values printed). Doctor-scoped row `clinic_id=4, clinic_staff_id=4` is inactive and has no verification timestamp; it contains sandbox setting keys. Clinic 5 has no doctor-scoped Paymob row. Existing clinic-wide rows for clinics 4 and 5 are inactive. No live provider transaction or settlement was performed during these test/build commands.
+- Set `database/database.sqlite` and `/tmp/myclinic-database.sqlite.backup-20261125` to owner-only (`0600`) permissions; database contents were not changed by this permission update.
+- The designated `GoogleApiAVD` exists. A fresh local Android debug candidate is pending emulator boot and build/install verification; it is not a release-signed artifact. Provider acceptance remains blocked by rejected Card/Wallet Integration IDs, missing independent second-doctor configuration and Paymob Cash Integration ID, and no trusted HTTPS callback settlement evidence.
+- The source tree remains dirty. No commit, push, stash, or reset was performed.
+
+## Android candidate and user-phone test transition — 2026-11-26
+
+- Canceled a pre-build attempt when the local app version (`1.0.14`) was found lower than the installed emulator app (`1.0.22`). Updated only local `.env` version fields to `NATIVEPHP_APP_VERSION=1.0.23` and `NATIVEPHP_APP_VERSION_CODE=8`; the installed app data was retained.
+- `php artisan native:run android emulator-5554 --build=debug --no-tty`: **BUILD SUCCESSFUL**, APK installed and launched. Metadata confirms version `1.0.23`, versionCode `8`, package `com.mosaber.frostforestkeencom.mosaber.myclinic`; APK SHA-256 `767b054659de18e6b17db8cc8d97ace24bdbf67180b7317928cb2332b6d4a0ec`.
+- Initial UI screenshot found the two synthetic clinics typed as `white_label` while the Dlinic shared-patient fixture uses Workspace APIs. Updated the idempotent emulator seed to set only fixture clinics 4 and 5 to `workspace`, applied that exact change to the emulator database, and confirmed the active-doctor page showed the doctor with no clinic error after reload.
+- The six-section runner was retried with screenshot capture disabled. It verified Dr. Farida's dashboard, queue, and patient list; it reached P-A1 login but the emulator then disconnected from ADB before the report was written. No final six-section verdict is claimed; no provider session/settlement was run.
+- The user redirected the remaining device check to their physical phone. `adb devices -l` was empty; the previously documented Wi-Fi ADB endpoint did not connect. User said they will connect the phone by USB. Physical-device testing is pending ADB discovery.
+- The only new screenshot is the initial pre-fixture-correction capture and is explicitly marked non-final in `release-acceptance-2026-11-26.md`. No signed release artifact exists; no commit, push, stash, or reset was performed.
+
+## Physical Android phone smoke — 2026-11-26
+
+- User connected their Vivo V2237 over USB (`10JD8N00TZ000JY`), Android 15 / API 35. Installed candidate `1.0.23` (`versionCode=8`) over the existing package; the signing certificate matched, so app data was retained.
+- WebView smoke: `/mobile/active-doctor?clinic_id=1` rendered; doctor and patient login forms were checked for bound controls, RTL, and absence of `????`. No credentials were entered and no booking/payment mutation was performed.
+- Android logcat showed no `FATAL EXCEPTION` or `Fatal signal`; app process remained alive. Package reports version `1.0.23`, code `8`.
+- Read-only aggregate inventory of the phone database: 3 clinics, 3 patients, 2 appointments, and 0 `clinic_payment_gateways` rows. The six-patient/two-doctor audit fixtures and Paymob settings are absent, so six-section and payment acceptance are not claimed.
+- No phone screenshot was captured in this smoke pass. The only audit screenshot remains the emulator's pre-fixture-correction image, marked non-final in `release-acceptance-2026-11-26.md`.
+- Release remains blocked: no signed release artifact, no full physical-device cohort run, no provider-accepted per-doctor integration configuration, and no provider-signed HTTPS webhook settlement. No commit, push, stash, or reset was performed.
+
+## Post-hardening full suite and current-source Android candidate — 2026-11-26
+
+- Updated `ComprehensiveSeedersAuditTest` to enforce the new credential-free seeder contract instead of requiring removed dummy gateway writes.
+- Full PHPUnit rerun: **1,388 tests, 7,354 assertions, 0 failures, 7 skipped**, exit code 0, duration 5m24.686s. PHPUnit reported 204 metadata deprecations.
+- Built and installed `1.0.24` (`versionCode=9`) directly to the user's Vivo V2237 / Android API 35 with `php artisan native:run android 10JD8N00TZ000JY --build=debug --no-tty`; build exited 0 and launched. `firstInstallTime` stayed unchanged, confirming update-in-place.
+- Current APK SHA-256: `f4d696e3ac5505fd2176939648b8f5e687c3a9aa6d9a5c081b4210d3d4d76692`. APK v2 signature verifies; debug certificate SHA-256 remains `10973a3a8b41752e65bd50becab443d85f78b16219ecb2438043c1a122848ec3`.
+- Inspected the APK and nested `laravel_bundle.zip` file listings without reading values; neither `.env` nor `.env.*` is packaged.
+- WebView target title is `العيادة والطبيب الحالي` at `/mobile/active-doctor`; Android process remained alive and recent logcat had no fatal exception. This is a launch smoke only; no login, booking, or payment was submitted.
+- The phone database still requires the isolated two-doctor/six-patient cohort and doctor-scoped Paymob configuration before full UI and payment acceptance. No release keystore/signing profile or provider-signed HTTPS settlement evidence is available.
+- No commit, push, stash, or reset was performed.
+
+## Payment seeder credential safety — 2026-11-26
+
+- Removed hard-coded Paymob API/integration/HMAC values and active shared clinic gateway creation from `FullDemoSystemSeeder` and `ClinicSeeder`; both now disable and scrub only legacy clinic-wide rows for the clinic being seeded, leaving doctor-scoped rows outside the cleanup predicate.
+- Changed `PlatformSettingSeeder` to `firstOrCreate` an inactive, empty platform Paymob placeholder on a fresh database. Existing owner-managed platform settings are not overwritten.
+- Added `PaymentSeederSafetyTest` for scrubbing a stale shared clinic row, not creating one for another seeded clinic, and creating a credential-free platform placeholder.
+- `php artisan test --compact --filter='PaymobEnvironmentProtectionTest|PaymentSeederSafetyTest|Section2BookingAndPaymentAuditTest|MultiTenantPaymentStrategyTest'`: **78 passed, 0 failed**, 25.95s. PHP lint passed for all three changed seeders and the new regression test.
+- Confirmed the removed dummy Paymob values no longer occur in `database/seeders`. No provider request was made and no phone database or credentials were modified.
+- Earlier full-suite results (1,386 passed / 7 skipped) are superseded by the post-hardening rerun above.
+- No commit, push, stash, or reset was performed.

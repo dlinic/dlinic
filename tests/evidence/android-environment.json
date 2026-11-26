@@ -1,40 +1,50 @@
 {
-  "requested_abi": "x86_64",
-  "release_abis": [
-    "arm64-v8a"
-  ],
   "emulator": {
     "avd": "GoogleApiAVD",
+    "device": "emulator-5554",
+    "android_release": "11",
     "api_level": 30,
-    "abi": "x86_64",
-    "device": "emulator-5554"
+    "abi": "x86_64"
   },
   "cdp_port": 9223,
+  "runtime_bundle": {
+    "versionName": "1.0.14",
+    "versionCode": 7,
+    "extraction_trigger": "Version bump forced NativePHP to extract the updated Laravel bundle while preserving persisted_data.",
+    "chat_template_sha256": "bb3c3c6c9a9651396bfdd5130ce7d72d1017da68957ccbc11c8f4b654a307eca",
+    "chat_template_installed_sha256": "bb3c3c6c9a9651396bfdd5130ce7d72d1017da68957ccbc11c8f4b654a307eca",
+    "store_template_sha256": "72cee9ef22254f97d3dc384ffcb0569711ef689b51508d8e631127152e025eb9",
+    "store_template_installed_sha256": "72cee9ef22254f97d3dc384ffcb0569711ef689b51508d8e631127152e025eb9"
+  },
   "build": {
-    "command": "./nativephp/android/gradlew -p nativephp/android clean assembleDebug",
+    "command": "php artisan native:run android emulator-5554 --no-tty --build=debug --no-interaction",
     "status": "passed",
-    "artifact": "nativephp/android/app/build/outputs/apk/debug/app-debug.apk"
-  },
-  "install": {
-    "command": "adb -s emulator-5554 install --streaming app-debug.apk",
-    "status": "passed"
-  },
-  "launch": {
-    "command": "php artisan native:run android --build=debug --no-tty",
-    "status": "passed",
-    "detail": "App launched and WebView CDP target was reachable after adb port forwarding."
+    "artifact": "nativephp/android/app/build/outputs/apk/debug/app-debug.apk",
+    "apk_sha256": "d37ce300249b6509f8bd4f3b0be09e9894f34990daa0b5459f93795f20483e52"
   },
   "runner": {
-    "command": "CLINICFLOWS_ANDROID_NAVIGATION_TIMEOUT=45 python3 tests/native_android_e2e_runner.py",
-    "status": "partial_timeout",
-    "detail": "Classic NativePHP WebView rendered routes, but the AVD required roughly 7–23 seconds per PHP request. The bounded run timed out before all screens completed; no credentials or tokens were persisted in evidence.",
-    "observed": [
-      "Auth/login navigation attempted",
-      "Home route rendered in a prior run",
-      "WebView CDP target reachable",
-      "remaining screens exceeded bounded runner window"
-    ]
+    "command": "node scripts/verify_android_final_signoff.mjs",
+    "run_id": "audit_run_1795286529037",
+    "status": "local_checks_passed_external_provider_checks_not_run",
+    "report": "tests/evidence/audit-run-report.json",
+    "local_app_checks_passed": true,
+    "sections_1_to_6_passed": true,
+    "cross_tenant_idor_passed": true,
+    "memory_stable": true,
+    "fatal_console_errors": 0,
+    "chat_exact_message_visible_after_send": true,
+    "chat_persisted_after_reload": true,
+    "chat_sqlite_rows": [0, 1, 1],
+    "store_cart_counts": [0, 1, 1],
+    "cash_booking_passed": true,
+    "paymob_mode": "sandbox_simulation",
+    "paymob_external_provider_verification": "NOT_RUN",
+    "moyasar_external_provider_verification": "NOT_RUN",
+    "release_decision": "BLOCKED"
   },
-  "redacted_failure": "Environment-specific NativePHP classic startup/render latency exceeded the bounded Android E2E window; rerun with a longer navigation timeout or a faster AVD.",
-  "status": "environment_limited"
+  "release_blockers": [
+    "Dedicated Paymob sandbox credentials are not configured on the emulator.",
+    "Moyasar is not configured in this Android emulator environment."
+  ],
+  "status": "blocked_pending_external_sandbox_verification"
 }

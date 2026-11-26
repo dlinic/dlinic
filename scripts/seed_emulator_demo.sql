@@ -2,7 +2,7 @@
 -- 🏥 Deterministic Idempotent Seeder for Android Emulator Sign-Off
 -- Scope: Clinics 4 (Pediatrics) & 5 (Internal/Derma)
 -- Zero destructive global DELETE statements; deterministic IDs (101-607).
--- Explicit non-real sandbox mock credentials for demonstration testing.
+-- Paymob credentials are doctor-scoped in the database; no local payment simulation is used.
 -- ==============================================================================
 
 -- 1. Ensure Features in Platform Catalog & Specialty Integrity
@@ -10,6 +10,10 @@ INSERT OR IGNORE INTO specialties (id, name, slug, description, is_active, creat
 VALUES (6, 'الجلدية والتجميل', 'dermatology', 'الأمراض الجلدية وجراحة التجميل والعناية بالبشرة', 1, datetime('now'), datetime('now'));
 
 UPDATE clinics SET specialty_id = 6 WHERE id = 5;
+
+-- The Android Dlinic demo cohort uses shared global patient profiles, so both
+-- fixture clinics must be Workspace clinics (white-label apps use a different API).
+UPDATE clinics SET app_type = 'workspace' WHERE id IN (4, 5);
 
 INSERT OR REPLACE INTO features (id, name, key, description, price, price_type, is_active, created_at, updated_at)
 VALUES
@@ -37,12 +41,21 @@ VALUES
 (5, 6, 1, 0.00, datetime('now'), datetime('now'), datetime('now')),
 (5, 7, 1, 0.00, datetime('now'), datetime('now'), datetime('now'));
 
--- 3. Payment Gateways: Distinct Merchant & Dummy Mock Sandbox Configs per Clinic
--- Note: Credentials are non-real sandbox mock tokens dedicated strictly to automated verification.
-INSERT OR REPLACE INTO clinic_payment_gateways (id, clinic_id, clinic_staff_id, gateway_name, is_active, api_key, integration_id_card, integration_id_wallet, iframe_id, hmac_secret, currency, created_at, updated_at)
-VALUES
-(401, 4, null, 'paymob', 1, 'cl4_sbx_mock_sec_key_pediatrics_9911', '4289101', '4289102', '89201', 'cl4_hmac_mock_secret_ped_9911', 'EGP', datetime('now'), datetime('now')),
-(501, 5, null, 'paymob', 1, 'cl5_sbx_mock_sec_key_derma_9922', '4289201', '4289202', '89202', 'cl5_hmac_mock_secret_derma_9922', 'EGP', datetime('now'), datetime('now'));
+-- 3. Never seed shared clinic accounts, simulated gateways, or merchant credentials.
+-- Legacy clinic-wide Paymob rows are disabled and scrubbed; each doctor must configure
+-- their own Paymob account in the trusted database before online payment appears.
+UPDATE clinic_payment_gateways
+SET is_active = 0,
+    api_key = NULL,
+    integration_id_card = NULL,
+    integration_id_wallet = NULL,
+    iframe_id = NULL,
+    hmac_secret = NULL,
+    extra_settings = '{}',
+    updated_at = datetime('now')
+WHERE clinic_id IN (3, 4, 5)
+  AND clinic_staff_id IS NULL
+  AND gateway_name = 'paymob';
 
 -- 4. Ensure Branches
 INSERT OR REPLACE INTO branches (id, clinic_id, name, phone, address, status, created_at, updated_at)
@@ -156,6 +169,9 @@ VALUES
 INSERT OR REPLACE INTO chat_conversations (id, clinic_id, patient_id, clinic_staff_id, last_message_at, created_at, updated_at)
 VALUES
 (1, 4, 101, 4, datetime('now'), datetime('now'), datetime('now'));
+
+-- Remove prior-run audit messages from the dedicated demo conversation to keep this seed repeatable.
+DELETE FROM chat_messages WHERE chat_conversation_id = 1 AND id NOT IN (1, 2, 3);
 
 INSERT OR REPLACE INTO chat_messages (id, chat_conversation_id, sender_type, sender_id, type, message, is_read, read_at, created_at, updated_at)
 VALUES

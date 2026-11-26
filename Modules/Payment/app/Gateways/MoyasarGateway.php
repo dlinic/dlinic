@@ -27,6 +27,136 @@ class MoyasarGateway implements PaymentGatewayInterface
         return 'moyasar';
     }
 
+    public function resolveMode(): ?string
+    {
+        $extra = $this->credentials['extra_settings'] ?? [];
+        $raw = $this->credentials['mode']
+            ?? $extra['mode']
+            ?? $extra['environment']
+            ?? config('services.moyasar.mode');
+
+        if (! empty($raw) && is_string($raw)) {
+            $normalized = strtolower(trim($raw));
+
+            return match ($normalized) {
+                'mock', 'simulation', 'sandbox_simulation' => 'sandbox_simulation',
+                'sandbox', 'test', 'sandbox_test' => 'sandbox_test',
+                'production', 'live', 'production_live' => 'production_live',
+                default => null,
+            };
+        }
+
+        if ($raw !== null && $raw !== '') {
+            return null;
+        }
+
+        $sandboxKey = $this->credentials['sandbox_api_key']
+            ?? $extra['sandbox_api_key']
+            ?? config('services.moyasar.sandbox_api_key');
+        $productionKey = $this->credentials['production_api_key']
+            ?? $extra['production_api_key']
+            ?? config('services.moyasar.production_api_key');
+
+        if (! empty($sandboxKey) && empty($productionKey)) {
+            return 'sandbox_test';
+        }
+        if (! empty($productionKey) && empty($sandboxKey)) {
+            return 'production_live';
+        }
+
+        // For legacy generic keys, infer only when the provider prefix is unambiguous.
+        $apiKey = (string) ($this->credentials['api_key'] ?? config('services.moyasar.api_key', ''));
+        if (str_starts_with($apiKey, 'sk_test_')) {
+            return 'sandbox_test';
+        }
+        if (str_starts_with($apiKey, 'sk_live_')) {
+            return 'production_live';
+        }
+
+        return null;
+    }
+
+    /** Resolve credentials strictly for the selected mode. */
+    public function resolveActiveCredentials(): array
+    {
+        $mode = $this->resolveMode();
+        $invalid = static fn (?string $resolvedMode, string $message): array => [
+            'mode' => $resolvedMode,
+            'valid' => false,
+            'error' => $message,
+            'api_key' => null,
+            'hmac_secret' => null,
+        ];
+
+        if ($mode === null) {
+            return $invalid(null, 'وضع بوابة Moyasar غير محدد أو غير صالح.');
+        }
+
+        if ($mode === 'sandbox_simulation') {
+            return [
+                'mode' => $mode,
+                'valid' => true,
+                'error' => null,
+                'api_key' => null,
+                'hmac_secret' => null,
+            ];
+        }
+
+        if ($mode === 'production_live' && ! app()->isProduction()) {
+            return $invalid($mode, 'غير مسموح باستخدام وضع الدفع الحي لبوابة Moyasar في هذه البيئة التجريبية.');
+        }
+
+        $extra = $this->credentials['extra_settings'] ?? [];
+        if ($mode === 'sandbox_test') {
+            $apiKey = $this->credentials['sandbox_api_key']
+                ?? $extra['sandbox_api_key']
+                ?? config('services.moyasar.sandbox_api_key');
+            $hmacSecret = $this->credentials['sandbox_hmac_secret']
+                ?? $extra['sandbox_hmac_secret']
+                ?? config('services.moyasar.sandbox_hmac_secret');
+        } else {
+            $apiKey = $this->credentials['production_api_key']
+                ?? $extra['production_api_key']
+                ?? config('services.moyasar.production_api_key')
+                ?? $this->credentials['api_key']
+                ?? config('services.moyasar.api_key');
+            $hmacSecret = $this->credentials['production_hmac_secret']
+                ?? $extra['production_hmac_secret']
+                ?? config('services.moyasar.production_hmac_secret')
+                ?? $this->credentials['hmac_secret']
+                ?? config('services.moyasar.hmac_secret');
+        }
+
+        $keyMode = match (true) {
+            is_string($apiKey) && str_starts_with($apiKey, 'sk_test_') => 'sandbox_test',
+            is_string($apiKey) && str_starts_with($apiKey, 'sk_live_') => 'production_live',
+            default => null,
+        };
+
+        if ($keyMode !== null && $keyMode !== $mode) {
+            return $invalid($mode, 'مفتاح Moyasar لا يطابق وضع البوابة المحدد.');
+        }
+
+        if (empty($apiKey)) {
+            return $invalid($mode, $mode === 'sandbox_test'
+                ? 'مفتاح Sandbox المخصص لبوابة Moyasar غير متوفر.'
+                : 'مفتاح Production المخصص لبوابة Moyasar غير متوفر.');
+        }
+
+        return [
+            'mode' => $mode,
+            'valid' => true,
+            'error' => null,
+            'api_key' => $apiKey,
+            'hmac_secret' => $hmacSecret ?: null,
+        ];
+    }
+
+    public function isSandbox(): bool
+    {
+        return in_array($this->resolveMode(), ['sandbox_test', 'sandbox_simulation'], true);
+    }
+
     public function setCredentials(array $credentials): self
     {
         $this->credentials = $credentials;
@@ -44,13 +174,39 @@ class MoyasarGateway implements PaymentGatewayInterface
      */
     public function initiatePayment(PaymentPayload $payload): PaymentResponse
     {
-        $apiKey = $this->credentials['api_key'] ?? config('services.moyasar.api_key', '');
-        if (empty($apiKey)) {
-            return PaymentResponse::failed('بيانات الربط مع بوابة Moyasar (Secret Key) غير متوفرة لهذا الطبيب/العيادة.');
+        $credentials = $this->resolveActiveCredentials();
+        if (! $credentials['valid']) {
+            return PaymentResponse::failed($credentials['error']);
         }
+
+        $mode = $credentials['mode'];
 
         $currency = $payload->currency ?: ($this->credentials['currency'] ?? 'SAR');
         $amountHalalas = (int) round($payload->amount * 100);
+
+        if ($mode === 'sandbox_simulation') {
+            $mockInvoiceId = 'inv_mock_'.bin2hex(random_bytes(8));
+            $mockUrl = "https://api.moyasar.com/v1/invoices/{$mockInvoiceId}";
+
+            return PaymentResponse::success(
+                redirectUrl: $mockUrl,
+                paymentToken: $mockInvoiceId,
+                gatewayOrderId: $mockInvoiceId,
+                message: 'تم إنشاء فاتورة السداد لدى Moyasar بنجاح (محاكاة محلية)',
+                rawData: [
+                    'id' => $mockInvoiceId,
+                    'status' => 'initiated',
+                    'amount' => $amountHalalas,
+                    'currency' => $currency,
+                    'mode' => 'sandbox_simulation',
+                    'is_live' => false,
+                    'is_sandbox' => true,
+                    'sandbox_mock' => true,
+                ]
+            );
+        }
+
+        $apiKey = $credentials['api_key'];
 
         try {
             // Moyasar Invoices API creates a ready-to-pay checkout page with Apple Pay & Mada support
@@ -77,12 +233,19 @@ class MoyasarGateway implements PaymentGatewayInterface
                 $invoiceUrl = $data['url'] ?? null;
                 $invoiceId = (string) ($data['id'] ?? '');
 
+                $isLive = ($mode === 'production_live');
+
                 return PaymentResponse::success(
                     redirectUrl: $invoiceUrl,
                     paymentToken: $invoiceId,
                     gatewayOrderId: $invoiceId,
                     message: 'تم إنشاء فاتورة السداد لدى Moyasar بنجاح',
-                    rawData: $data
+                    rawData: array_merge($data, [
+                        'mode' => $mode,
+                        'is_live' => $isLive,
+                        'is_sandbox' => ! $isLive,
+                        'sandbox_mock' => false,
+                    ])
                 );
             }
 
@@ -105,7 +268,12 @@ class MoyasarGateway implements PaymentGatewayInterface
      */
     public function verifyWebhook(array $payload, ?string $signature): bool
     {
-        $secret = $this->credentials['hmac_secret'] ?? null;
+        $credentials = $this->resolveActiveCredentials();
+        if (! $credentials['valid'] || $credentials['mode'] === 'sandbox_simulation') {
+            return false;
+        }
+
+        $secret = $credentials['hmac_secret'] ?? null;
         if (empty($secret) || empty($signature)) {
             return false;
         }
@@ -158,10 +326,16 @@ class MoyasarGateway implements PaymentGatewayInterface
      */
     public function testConnection(): array
     {
-        $apiKey = $this->credentials['api_key'] ?? '';
-        if (empty($apiKey)) {
-            return ['success' => false, 'message' => 'يرجى إدخال Moyasar Secret Key أولاً.'];
+        $credentials = $this->resolveActiveCredentials();
+        if (! $credentials['valid']) {
+            return ['success' => false, 'message' => $credentials['error']];
         }
+
+        if ($credentials['mode'] === 'sandbox_simulation') {
+            return ['success' => true, 'message' => 'إعداد محاكاة Moyasar يعمل محلياً.'];
+        }
+
+        $apiKey = $credentials['api_key'];
 
         try {
             $response = Http::withBasicAuth($apiKey, '')
@@ -192,10 +366,20 @@ class MoyasarGateway implements PaymentGatewayInterface
      */
     public function refundPayment(string $transactionId, float $amount, ?string $reason = null): array
     {
-        $apiKey = $this->credentials['api_key'] ?? '';
-        if (empty($apiKey)) {
-            return ['success' => false, 'message' => 'بيانات Moyasar Secret Key غير متوفرة.'];
+        $credentials = $this->resolveActiveCredentials();
+        if (! $credentials['valid']) {
+            return ['success' => false, 'message' => $credentials['error']];
         }
+
+        if ($credentials['mode'] === 'sandbox_simulation') {
+            return [
+                'success' => true,
+                'transaction_id' => 'mock_rf_'.bin2hex(random_bytes(6)),
+                'message' => 'تم تنفيذ الاسترداد في محاكاة Moyasar المحلية.',
+            ];
+        }
+
+        $apiKey = $credentials['api_key'];
 
         try {
             $amountHalalas = (int) round($amount * 100);
@@ -233,10 +417,12 @@ class MoyasarGateway implements PaymentGatewayInterface
      */
     public function inquireTransaction(string $transactionId): ?array
     {
-        $apiKey = $this->credentials['api_key'] ?? '';
-        if (empty($apiKey)) {
+        $credentials = $this->resolveActiveCredentials();
+        if (! $credentials['valid'] || $credentials['mode'] === 'sandbox_simulation') {
             return null;
         }
+
+        $apiKey = $credentials['api_key'];
 
         try {
             $response = Http::withBasicAuth($apiKey, '')

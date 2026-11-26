@@ -1,39 +1,50 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
 import WebSocket from 'ws';
 
 const PACKAGE_NAME = 'com.mosaber.frostforestkeencom.mosaber.myclinic';
 const DEVICE_ID = 'emulator-5554';
 
-async function getWsUrl() {
-  const appPid = execSync(`adb -s ${DEVICE_ID} shell "pidof ${PACKAGE_NAME}"`, { encoding: 'utf8' }).trim();
-  if (!appPid) {
-    throw new Error(`FATAL: App process ${PACKAGE_NAME} is not running on emulator`);
-  }
-  execSync(`adb -s ${DEVICE_ID} forward tcp:9223 localabstract:webview_devtools_remote_${appPid}`);
+async function getWsUrl(timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError = null;
 
-  return new Promise((resolve, reject) => {
-    http.get('http://127.0.0.1:9223/json', (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => {
-        try {
-          const list = JSON.parse(data);
-          const target = list.find(t => t.type === 'page' && t.webSocketDebuggerUrl) || list[0];
-          if (target && target.webSocketDebuggerUrl) {
-            resolve(target.webSocketDebuggerUrl);
-          } else {
-            reject(new Error('No inspectable WebView target found on port 9223'));
-          }
-        } catch (e) {
-          reject(e);
-        }
+  while (Date.now() < deadline) {
+    try {
+      const appPid = execSync(`adb -s ${DEVICE_ID} shell "pidof ${PACKAGE_NAME}"`, { encoding: 'utf8', timeout: 5000 }).trim();
+      if (!appPid) throw new Error(`App process ${PACKAGE_NAME} is not running yet`);
+
+      execSync(`adb -s ${DEVICE_ID} forward tcp:9223 localabstract:webview_devtools_remote_${appPid}`, { timeout: 5000 });
+
+      const list = await new Promise((resolve, reject) => {
+        const request = http.get('http://127.0.0.1:9223/json', (res) => {
+          let data = '';
+          res.on('data', chunk => data += chunk);
+          res.on('end', () => {
+            try {
+              resolve(JSON.parse(data));
+            } catch (error) {
+              reject(error);
+            }
+          });
+        });
+        request.setTimeout(3000, () => request.destroy(new Error('CDP target discovery timed out')));
+        request.on('error', reject);
       });
-    }).on('error', reject);
-  });
+
+      const target = list.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
+      if (target?.webSocketDebuggerUrl) return target.webSocketDebuggerUrl;
+      throw new Error('No inspectable WebView page target is ready yet');
+    } catch (error) {
+      lastError = error;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
+
+  throw new Error(`FATAL: No inspectable WebView target became ready within ${timeoutMs}ms: ${lastError?.message || 'unknown error'}`);
 }
 
 /** Strictly query emulator SQLite database via adb run-as with HARD FAILURE (zero host fallback) */
@@ -41,12 +52,6 @@ function queryEmulatorDb(sql) {
   try {
     const cmd = `adb -s ${DEVICE_ID} shell "run-as ${PACKAGE_NAME} sqlite3 app_storage/persisted_data/database/database.sqlite \\"${sql.replace(/"/g, '\\"')}\\""`;
     const res = execSync(cmd, { encoding: 'utf8', timeout: 5000 }).trim();
-    if (sql.trim().toUpperCase().startsWith('INSERT') || sql.trim().toUpperCase().startsWith('UPDATE') || sql.trim().toUpperCase().startsWith('DELETE')) {
-      try {
-        const mirrorCmd = `adb -s ${DEVICE_ID} shell "run-as ${PACKAGE_NAME} sqlite3 app_storage/laravel/database/database.sqlite \\"${sql.replace(/"/g, '\\"')}\\""`;
-        execSync(mirrorCmd, { encoding: 'utf8', timeout: 5000 });
-      } catch (_) {}
-    }
     return res;
   } catch (err) {
     throw new Error(`FATAL: Failed to query emulator SQLite database: ${err.message}`);
@@ -108,34 +113,6 @@ function sanitizePaymentData(obj) {
   return clone;
 }
 
-/** Calculate standard Paymob HMAC-SHA512 from transaction payload */
-function calculatePaymobHmac(payloadObj, secret) {
-  const toPhpStr = (v) => (typeof v === 'boolean' ? (v ? '1' : '') : (v === null || v === undefined ? '' : String(v)));
-  const concatenated = [
-    toPhpStr(payloadObj.amount_cents),
-    toPhpStr(payloadObj.created_at),
-    toPhpStr(payloadObj.currency),
-    toPhpStr(payloadObj.error_occured),
-    toPhpStr(payloadObj.has_parent_transaction),
-    toPhpStr(payloadObj.id),
-    toPhpStr(payloadObj.integration_id),
-    toPhpStr(payloadObj.is_3d_secure),
-    toPhpStr(payloadObj.is_auth),
-    toPhpStr(payloadObj.is_capture),
-    toPhpStr(payloadObj.is_refunded),
-    toPhpStr(payloadObj.is_standalone_payment),
-    toPhpStr(payloadObj.is_voided),
-    toPhpStr(payloadObj.order ? payloadObj.order.id : ''),
-    toPhpStr(payloadObj.owner),
-    toPhpStr(payloadObj.pending),
-    toPhpStr(payloadObj.source_data ? payloadObj.source_data.pan : ''),
-    toPhpStr(payloadObj.source_data ? payloadObj.source_data.sub_type : ''),
-    toPhpStr(payloadObj.source_data ? payloadObj.source_data.type : ''),
-    toPhpStr(payloadObj.success)
-  ].join('');
-
-  return crypto.createHmac('sha512', secret).update(concatenated).digest('hex');
-}
 
 class CDPClient {
   constructor(wsUrl) {
@@ -148,6 +125,13 @@ class CDPClient {
 
   async connect() {
     return new Promise((resolve, reject) => {
+      const rejectPending = (error) => {
+        for (const [id, request] of this.pending) {
+          request.reject(error);
+          this.pending.delete(id);
+        }
+      };
+
       this.ws = new WebSocket(this.wsUrl);
       this.ws.on('open', async () => {
         await this.send('Console.enable');
@@ -168,7 +152,16 @@ class CDPClient {
           else resolve(msg.result);
         }
       });
-      this.ws.on('error', reject);
+      this.ws.on('error', (error) => {
+        reject(error);
+        rejectPending(error);
+      });
+      this.ws.on('close', (code, reason) => {
+        const detail = reason?.toString() || 'no close reason';
+        const error = new Error(`Android WebView CDP disconnected (${code}): ${detail}`);
+        reject(error);
+        rejectPending(error);
+      });
     });
   }
 
@@ -211,6 +204,11 @@ class CDPClient {
   }
 
   async captureScreenshot(outputPath) {
+    if (process.env.MYCLINIC_SKIP_AUDIT_SCREENSHOTS === '1') {
+      console.log('    [Screenshot Skipped]: preserving the single emulator screenshot captured for this run.');
+      return;
+    }
+
     const res = await this.send('Page.captureScreenshot', { format: 'png' });
     const buffer = Buffer.from(res.data, 'base64');
     fs.writeFileSync(outputPath, buffer);
@@ -371,6 +369,12 @@ class CDPClient {
 }
 
 async function run() {
+  if (process.argv.length !== 3 || process.argv[2] !== '--debug-diagnostics') {
+    console.error('BLOCKED: this runner uses emulator-local SQLite and a debug WebView. Release verification requires the signed candidate and trusted backend.');
+    process.exitCode = 2;
+    return;
+  }
+
   const runId = `audit_run_${Date.now()}`;
   let gitSha = 'unknown';
   let isWorkingTreeClean = false;
@@ -401,8 +405,9 @@ async function run() {
   const buildId = execSync(`adb -s ${DEVICE_ID} shell getprop ro.build.display.id`, { encoding: 'utf8' }).trim();
   let packageVersion = 'unknown';
   try {
-    const pkgDump = execSync(`adb -s ${DEVICE_ID} shell "dumpsys package ${PACKAGE_NAME} | grep -m1 versionName"`, { encoding: 'utf8' });
-    packageVersion = pkgDump.split('=')[1]?.trim() || 'unknown';
+    const pkgDump = execSync(`adb -s ${DEVICE_ID} shell "dumpsys package ${PACKAGE_NAME}"`, { encoding: 'utf8' });
+    const versionLine = pkgDump.split('\n').find(line => line.trim().startsWith('versionName='));
+    packageVersion = versionLine?.split('=')[1]?.trim() || 'unknown';
   } catch (_) {}
 
   let apkHash = 'unknown';
@@ -419,7 +424,7 @@ async function run() {
   console.log(`✓ Emulator SQLite verified directly. Total appointments: ${apptCount}`);
 
   console.log(`\n================================================================`);
-  console.log(`🚀 STARTING PRODUCTION READINESS AUDIT RUN: ${runId}`);
+  console.log(`🚀 STARTING DEBUG DIAGNOSTICS RUN: ${runId}`);
   console.log(`   Git SHA: ${gitSha} | Tree Clean: ${isWorkingTreeClean}`);
   console.log(`   Target: ${DEVICE_ID} (PID: ${appPid}) | Package: ${PACKAGE_NAME}`);
   console.log(`   Android API: ${apiLevel} | Build: ${buildId} | Version: ${packageVersion}`);
@@ -431,10 +436,8 @@ async function run() {
   await cdp.connect();
   console.log('✓ Connected to Android WebView CDP.');
 
-  const evidenceDir = path.resolve('tests/evidence');
-  if (!fs.existsSync(evidenceDir)) {
-    fs.mkdirSync(evidenceDir, { recursive: true });
-  }
+  const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'myclinic-android-diagnostics-'));
+  fs.chmodSync(evidenceDir, 0o700);
 
   // Warm up WebView rendering pipeline so Chromium compositor memory is initialized in baseline
   await cdp.navigate('http://127.0.0.1/mobile/preferences', 1500);
@@ -448,6 +451,7 @@ async function run() {
   const report = {
     metadata: {
       runId,
+      evidenceScope: 'emulator_local_debug_diagnostics',
       gitSha,
       isWorkingTreeClean,
       appEnv: process.env.APP_ENV || 'local',
@@ -463,8 +467,9 @@ async function run() {
       framework: 'NativePHP / Laravel',
       credentialsAcknowledgement: {
         passwords: 'All 8 test actors utilize standardized non-production credential (masked as ********)',
-        paymentGateways: 'Clinic 4 and 5 utilize distinct mock sandbox credentials (cl4_sbx_..., cl5_sbx_...) for isolated testing',
-        paymentDelineation: 'Electronic payments are simulated sandbox transactions via Paymob emulator and local HMAC webhook; production live card settlements are strictly delineated',
+        paymentGateways: "Each doctor's Paymob methods are resolved from a doctor-scoped database record; no shared clinic credentials or local simulation",
+        paymentDelineation: 'The runner may create Paymob Sandbox sessions per configured doctor; it never fabricates a provider webhook or marks a payment settled',
+        externalSandboxClosure: 'Paymob Sandbox is called only for a configured doctor; no card charge or synthetic provider webhook is performed',
         tokensRedaction: 'All payment tokens and authentication bearer keys are masked or redacted in evidence artifacts'
       }
     },
@@ -475,11 +480,17 @@ async function run() {
     section5_clinic_store: {},
     section6_doctor_admin_hub: {},
     crossTenantAntiIdor: {},
+    externalPaymentProviderVerification: {
+      paymob: { status: 'NOT_RUN', reason: 'Provider-signed payment settlement was not performed by the Android UI audit.' },
+      moyasar: { status: 'NOT_APPLICABLE', reason: 'The requested payment scope is Paymob only.' }
+    },
     performanceMetrics: {},
     consoleErrorAudit: {
       fatalErrorsCount: 0,
       errors: []
     },
+    localAppChecksPassed: false,
+    releaseDecision: 'BLOCKED',
     allChecksPassed: false
   };
 
@@ -765,9 +776,9 @@ async function run() {
   };
 
   // ────────────────────────────────────────────────────────────
-  // SECTION 2: Real Payment Journeys (Cash & Paymob Sandbox)
+  // SECTION 2: Cash and doctor-scoped Paymob Sandbox session checks
   // ────────────────────────────────────────────────────────────
-  console.log('\n=== [3/6] Section 2: Real Payment Execution & Webhook Settlement Gate ===');
+  console.log('\n=== [3/6] Section 2: Cash and doctor-scoped Paymob Sandbox sessions ===');
 
   // Reset test appointments and purge prior test payments to ensure clean idempotent run
   queryEmulatorDb("UPDATE appointments SET payment_method = 'cash', payment_status = 'unpaid', status = 'confirmed' WHERE id = 502;");
@@ -783,10 +794,13 @@ async function run() {
 
   const initialPaymentScreen = await cdp.eval(`(() => {
     const text = document.body ? document.body.innerText : '';
+    const availableMethods = Array.from(document.querySelectorAll('.payment-method-card')).map(card => card.dataset.methodId);
+    const electronicMethodIds = ['card', 'wallet', 'paymob_card', 'paymob_wallet'];
     const hasCash = text.includes('كاش') || text.includes('عند الوصول');
-    const hasElectronic = text.includes('بطاقة بنكية') || text.includes('Paymob') || text.includes('المحافظ');
+    const hasElectronic = availableMethods.some(methodId => electronicMethodIds.includes(methodId));
     const actionBtn = document.getElementById('submit-payment-btn');
     return {
+      availableMethods,
       hasCash,
       hasElectronic,
       hasActionBtn: !!actionBtn,
@@ -833,241 +847,180 @@ async function run() {
   const dbAppt502PaymentMethod = queryEmulatorDb('SELECT payment_method FROM appointments WHERE id = 502;');
   console.log(`    Emulator SQLite Assertion: Appointment 502 payment_method = "${dbAppt502PaymentMethod}"`);
 
-  // Flow B: Paymob Sandbox Payment Initiation & Webhook Settlement on Appointment 507 (Clinic 4)
-  console.log('\n  → [Clinic 4 Electronic Payment Initiation] Authenticating Patient P-A3 (103)...');
-  await cdp.uiLogin('patient', 4, '01099991003', 'Password123');
-
-  console.log('  → Calling /mobile/booking/paymob/initiate for Appointment 507...');
-  const cl4InitRes = await cdp.eval(`(async () => {
-    try {
-      const token = localStorage.getItem('myclinic_auth_token') || '';
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-      const res = await fetch('/mobile/booking/paymob/initiate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer ' + token,
-          'X-Clinic-ID': '4',
-          'X-CSRF-TOKEN': csrfToken
-        },
-        body: JSON.stringify({ appointment_id: 507, method: 'paymob_card' })
-      });
-      return { statusCode: res.status, data: await res.json() };
-    } catch (e) {
-      return { error: e.message };
-    }
-  })()`);
-  console.log('    Clinic 4 Initiate Response:', sanitizePaymentData(cl4InitRes));
-
-  const dbCl4PendingPayment = queryEmulatorDb('SELECT id, paymob_order_id, status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
-  console.log(`    Emulator SQLite Assertion: Created Pending Payment = "${dbCl4PendingPayment}"`);
-  const [createdCl4PaymentId, createdCl4PaymobOrderId] = dbCl4PendingPayment ? dbCl4PendingPayment.split('|') : ['', '507001'];
-  const cl4PaymobOrderToSettle = createdCl4PaymobOrderId ? parseInt(createdCl4PaymobOrderId, 10) : 507001;
-
-  console.log('\n  → [Clinic 4 Electronic Webhook] Executing HMAC-signed Webhook for Order ' + cl4PaymobOrderToSettle + '...');
-  const cl4WebhookSecret = 'cl4_hmac_mock_secret_ped_9911';
-  const cl4WebhookObj = {
-    type: 'TRANSACTION',
-    obj: {
-      id: 9918201,
-      order: { id: cl4PaymobOrderToSettle },
-      amount_cents: 12000,
-      currency: 'EGP',
-      success: true,
-      pending: false,
-      is_refunded: false,
-      is_voided: false,
-      is_capture: true,
-      error_occured: false,
-      has_parent_transaction: false,
-      integration_id: 4289101,
-      source_data: {
-        type: 'card',
-        pan: '2346',
-        sub_type: 'MasterCard'
-      },
-      created_at: '2026-11-19T17:00:00Z'
-    }
-  };
-
-  const cl4HmacCalculated = calculatePaymobHmac(cl4WebhookObj.obj, cl4WebhookSecret);
-
-  const cl4WebhookRes = await cdp.eval(`(async () => {
-    try {
-      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${cl4HmacCalculated}', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(${JSON.stringify(cl4WebhookObj)})
-      });
-      return { statusCode: res.status, body: await res.text() };
-    } catch (e) {
-      return { error: e.message };
-    }
-  })()`);
-  console.log('    Clinic 4 Webhook Dispatch Response:', cl4WebhookRes);
-
-  const dbCl4PaymentStatus = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
-  const dbCl4Appt507Status = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 507;');
-  console.log(`    Emulator SQLite Assertion: Payment status = "${dbCl4PaymentStatus}", Appointment 507 payment_status = "${dbCl4Appt507Status}"`);
-
-  // Flow C: Independent Electronic Transaction for Clinic 5 (Dr. Farida) on Appointment 508
-  console.log('\n  → [Clinic 5 Electronic Payment Initiation] Authenticating Patient P-B3 (106)...');
-  await cdp.uiLogin('patient', 5, '01099992003', 'Password123');
-
-  console.log('  → Calling /mobile/booking/paymob/initiate for Appointment 508...');
-  const cl5InitRes = await cdp.eval(`(async () => {
-    try {
-      const token = localStorage.getItem('myclinic_auth_token') || '';
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-      const res = await fetch('/mobile/booking/paymob/initiate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer ' + token,
-          'X-Clinic-ID': '5',
-          'X-CSRF-TOKEN': csrfToken
-        },
-        body: JSON.stringify({ appointment_id: 508, method: 'paymob_card' })
-      });
-      return { statusCode: res.status, data: await res.json() };
-    } catch (e) {
-      return { error: e.message };
-    }
-  })()`);
-  console.log('    Clinic 5 Initiate Response:', sanitizePaymentData(cl5InitRes));
-
-  const dbCl5PendingPayment = queryEmulatorDb('SELECT id, paymob_order_id, status FROM payments WHERE appointment_id = 508 ORDER BY id DESC LIMIT 1;');
-  console.log(`    Emulator SQLite Assertion: Created Pending Payment = "${dbCl5PendingPayment}"`);
-  const [createdCl5PaymentId, createdCl5PaymobOrderId] = dbCl5PendingPayment ? dbCl5PendingPayment.split('|') : ['', '508001'];
-  const cl5PaymobOrderToSettle = createdCl5PaymobOrderId ? parseInt(createdCl5PaymobOrderId, 10) : 508001;
-
-  console.log('\n  → [Clinic 5 Electronic Webhook] Executing HMAC-signed Webhook for Order ' + cl5PaymobOrderToSettle + '...');
-  const cl5WebhookSecret = 'cl5_hmac_mock_secret_derma_9922';
-  const cl5WebhookObj = {
-    type: 'TRANSACTION',
-    obj: {
-      id: 9918202,
-      order: { id: cl5PaymobOrderToSettle },
-      amount_cents: 15000,
-      currency: 'EGP',
-      success: true,
-      pending: false,
-      is_refunded: false,
-      is_voided: false,
-      is_capture: true,
-      error_occured: false,
-      has_parent_transaction: false,
-      integration_id: 4289201,
-      source_data: {
-        type: 'card',
-        pan: '5566',
-        sub_type: 'Visa'
-      },
-      created_at: '2026-11-19T17:00:00Z'
-    }
-  };
-
-  const cl5HmacCalculated = calculatePaymobHmac(cl5WebhookObj.obj, cl5WebhookSecret);
-
-  const cl5WebhookRes = await cdp.eval(`(async () => {
-    try {
-      const res = await fetch('/api/v1/payments/paymob/webhook/5?hmac=${cl5HmacCalculated}', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(${JSON.stringify(cl5WebhookObj)})
-      });
-      return { statusCode: res.status, body: await res.text() };
-    } catch (e) {
-      return { error: e.message };
-    }
-  })()`);
-  console.log('    Clinic 5 Webhook Dispatch Response:', cl5WebhookRes);
-
-  const dbCl5PaymentStatus = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 508 ORDER BY id DESC LIMIT 1;');
-  const dbCl5Appt508Status = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 508;');
-  console.log(`    Emulator SQLite Assertion: Payment status = "${dbCl5PaymentStatus}", Appointment 508 payment_status = "${dbCl5Appt508Status}"`);
-
-  // Flow D: Negative & Adversarial Payment Verification (Tampered HMAC & Duplicate Webhook Idempotency)
-  console.log('\n  → [Payment Adversarial] Testing Webhook with Tampered HMAC Signature...');
-  const forgedHmacRes = await cdp.eval(`(async () => {
-    try {
-      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=forged_invalid_hmac_signature_9999', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(${JSON.stringify(cl4WebhookObj)})
-      });
-      return { statusCode: res.status, body: await res.text() };
-    } catch (e) {
-      return { error: e.message };
-    }
-  })()`);
-  console.log('    Tampered HMAC Response:', forgedHmacRes);
-  const isTamperedHmacRejected = forgedHmacRes.statusCode === 403;
-
-  console.log('  → [Payment Adversarial] Testing Duplicate Webhook Idempotency for Order ' + cl4PaymobOrderToSettle + '...');
-  const dbStatusBeforeDup = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
-  const dbApptStatusBeforeDup = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 507;');
-
-  const duplicateWebhookRes = await cdp.eval(`(async () => {
-    try {
-      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${cl4HmacCalculated}', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(${JSON.stringify(cl4WebhookObj)})
-      });
-      return { statusCode: res.status, body: await res.text() };
-    } catch (e) {
-      return { error: e.message };
-    }
-  })()`);
-  console.log('    Duplicate Webhook Response:', duplicateWebhookRes);
-
-  const dbStatusAfterDup = queryEmulatorDb('SELECT status FROM payments WHERE appointment_id = 507 ORDER BY id DESC LIMIT 1;');
-  const dbApptStatusAfterDup = queryEmulatorDb('SELECT payment_status FROM appointments WHERE id = 507;');
-
-  const isDuplicateIdempotent = duplicateWebhookRes.statusCode === 200
-    && duplicateWebhookRes.body.includes('"status":"duplicate_ignored"')
-    && dbStatusBeforeDup === 'paid'
-    && dbStatusAfterDup === 'paid'
-    && dbApptStatusBeforeDup === 'paid'
-    && dbApptStatusAfterDup === 'paid';
-
-  console.log('  → [Payment Adversarial] Testing Unlinked Unknown Order Webhook...');
-  const unknownTransactionId = 9918999;
-  const unknownOrderId = 999999;
-  const unknownOrderObj = {
-    type: 'TRANSACTION',
-    obj: {
-      ...cl4WebhookObj.obj,
-      id: unknownTransactionId,
-      order: { id: unknownOrderId }
-    }
-  };
-  const unknownOrderHmacCalculated = calculatePaymobHmac(unknownOrderObj.obj, cl4WebhookSecret);
-
-  const unknownOrderRes = await cdp.eval(`(async () => {
-    try {
-      const res = await fetch('/api/v1/payments/paymob/webhook/4?hmac=${unknownOrderHmacCalculated}', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(${JSON.stringify(unknownOrderObj)})
-      });
-      return { statusCode: res.status, body: await res.text() };
-    } catch (e) {
-      return { error: e.message };
-    }
-  })()`);
-  console.log('    Unknown Order Webhook Response:', unknownOrderRes);
-  let unknownOrderMsg = '';
-  try {
-    unknownOrderMsg = JSON.parse(unknownOrderRes.body).message || '';
-  } catch (_) {
-    unknownOrderMsg = unknownOrderRes.body || '';
+  // Verify Paymob availability from each doctor's own account record.
+  const cl4DoctorId = Number(queryEmulatorDb('SELECT clinic_staff_id FROM appointments WHERE id = 507;'));
+  const cl5DoctorId = Number(queryEmulatorDb('SELECT clinic_staff_id FROM appointments WHERE id = 508;'));
+  if (!Number.isInteger(cl4DoctorId) || cl4DoctorId < 1 || !Number.isInteger(cl5DoctorId) || cl5DoctorId < 1) {
+    throw new Error('FATAL: Test appointments must be assigned to their clinic doctors.');
   }
-  const isUnknownOrderRejected = unknownOrderRes.statusCode === 422
-    && (unknownOrderMsg.includes('عملية الدفع غير مرتبطة بطلب محلي') || unknownOrderRes.body.includes('\\u0639\\u0645\\u0644\\u064a\\u0629'));
+
+  async function verifyDoctorPaymobUiFlow({ clinicId, doctorId, patientPhone, patientLabel, appointmentId }) {
+    await cdp.uiLogin('patient', clinicId, patientPhone, 'Password123');
+    await cdp.navigate(`http://127.0.0.1/mobile/booking/payment?appointment_id=${appointmentId}&clinic_id=${clinicId}`, 2500);
+
+    const screen = await cdp.eval(`(() => {
+      const text = document.body?.innerText || '';
+      return {
+        methodIds: Array.from(document.querySelectorAll('.payment-method-card')).map(card => card.dataset.methodId),
+        hasCash: text.includes('كاش') || text.includes('عند الوصول'),
+        hasPaymentAction: Boolean(document.getElementById('submit-payment-btn')),
+        zeroQM: !text.includes('????')
+      };
+    })()`);
+    const doctorGatewayRows = Number(queryEmulatorDb(`SELECT COUNT(*) FROM clinic_payment_gateways WHERE clinic_id=${clinicId} AND clinic_staff_id=${doctorId} AND gateway_name='paymob' AND is_active=1;`));
+    const clinicGatewayRows = Number(queryEmulatorDb(`SELECT COUNT(*) FROM clinic_payment_gateways WHERE clinic_id=${clinicId} AND clinic_staff_id IS NULL AND gateway_name='paymob' AND is_active=1;`));
+    const paymentsBefore = Number(queryEmulatorDb(`SELECT COUNT(*) FROM payments WHERE appointment_id=${appointmentId};`));
+    const appointmentBefore = queryEmulatorDb(`SELECT COALESCE(payment_method,'') || '|' || COALESCE(payment_status,'') FROM appointments WHERE id=${appointmentId};`);
+
+    if (!screen.methodIds.includes('card')) {
+      const paymentsAfter = Number(queryEmulatorDb(`SELECT COUNT(*) FROM payments WHERE appointment_id=${appointmentId};`));
+      const appointmentAfter = queryEmulatorDb(`SELECT COALESCE(payment_method,'') || '|' || COALESCE(payment_status,'') FROM appointments WHERE id=${appointmentId};`);
+      const localFailClosedPassed = screen.hasCash
+        && screen.hasPaymentAction
+        && screen.zeroQM
+        && paymentsBefore === paymentsAfter
+        && appointmentBefore === appointmentAfter;
+
+      return {
+        patient: patientLabel,
+        doctorId,
+        clinicId,
+        appointmentId,
+        availableMethods: screen.methodIds,
+        doctorGatewayRows,
+        clinicWideGatewayRows: clinicGatewayRows,
+        configurationStatus: doctorGatewayRows > 0 ? 'INCOMPLETE_OR_UNAVAILABLE' : 'NOT_CONFIGURED',
+        sessionStatusCode: null,
+        sessionMode: null,
+        dbPaymentStatus: null,
+        localFailClosedPassed,
+        passed: false,
+        releaseStatus: 'BLOCKED'
+      };
+    }
+
+    await cdp.eval(`(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.__paymobUiAudit = [];
+      window.fetch = async (input, init) => {
+        const rawUrl = typeof input === 'string' ? input : input?.url || '';
+        const parsedRequestUrl = new URL(rawUrl, window.location.origin);
+        const response = await originalFetch(input, init);
+        if (parsedRequestUrl.pathname === '/mobile/booking/paymob/initiate') {
+          let data = {};
+          try { data = await response.clone().json(); } catch (_) {}
+          let hostedUrlHost = null;
+          try { hostedUrlHost = new URL(data.iframe_url || data.redirect_url).hostname; } catch (_) {}
+          window.__paymobUiAudit.push({
+            statusCode: response.status,
+            success: data.success === true,
+            mode: data.mode || null,
+            isSandbox: data.is_sandbox === true,
+            isLive: data.is_live === true,
+            isSandboxMock: data.is_sandbox_mock === true,
+            gateway: data.gateway || null,
+            hostedUrlHost,
+            paymentTokenPresent: typeof data.payment_token === 'string' && data.payment_token.length > 0
+          });
+        }
+        return response;
+      };
+      return true;
+    })()`);
+
+    const clickResult = await cdp.eval(`(() => {
+      const card = document.querySelector('.payment-method-card[data-method-id="card"]');
+      const submit = document.getElementById('submit-payment-btn');
+      if (!card || !submit) return { ready: false };
+      card.click();
+      const selected = card.querySelector('input.payment-native-radio')?.checked === true;
+      if (selected) submit.click();
+      return { ready: selected };
+    })()`);
+
+    const waitStarted = Date.now();
+    while (Date.now() - waitStarted < 18000) {
+      const hasResult = await cdp.eval(`Boolean(window.__paymobUiAudit?.length)`);
+      if (hasResult) break;
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+
+    const uiSession = await cdp.eval(`(() => {
+      const modal = document.getElementById('paymob-iframe-modal');
+      const iframe = document.getElementById('paymob-live-iframe');
+      let iframeHost = null;
+      try { iframeHost = new URL(iframe?.src || '').hostname; } catch (_) {}
+      return {
+        requests: window.__paymobUiAudit || [],
+        modalVisible: Boolean(modal && !modal.classList.contains('hidden')),
+        liveIframeVisible: Boolean(document.getElementById('paymob-live-iframe-wrapper') && !document.getElementById('paymob-live-iframe-wrapper').classList.contains('hidden')),
+        unavailableVisible: Boolean(document.getElementById('payment-unavailable-state') && !document.getElementById('payment-unavailable-state').classList.contains('hidden')),
+        iframeHost
+      };
+    })()`);
+    const session = uiSession.requests?.[0] || {};
+    const dbPaymentStatus = queryEmulatorDb(`SELECT status FROM payments WHERE appointment_id=${appointmentId} ORDER BY id DESC LIMIT 1;`);
+    const appointmentPaymentStatus = queryEmulatorDb(`SELECT payment_status FROM appointments WHERE id=${appointmentId};`);
+    const sessionCreated = clickResult.ready
+      && session.statusCode === 200
+      && session.success === true
+      && session.mode === 'sandbox_test'
+      && session.isSandbox
+      && !session.isLive
+      && !session.isSandboxMock
+      && session.gateway === 'paymob'
+      && session.hostedUrlHost === 'accept.paymob.com'
+      && session.paymentTokenPresent
+      && dbPaymentStatus === 'pending'
+      && appointmentPaymentStatus !== 'paid';
+
+    return {
+      patient: patientLabel,
+      doctorId,
+      clinicId,
+      appointmentId,
+      availableMethods: screen.methodIds,
+      doctorGatewayRows,
+      clinicWideGatewayRows: clinicGatewayRows,
+      configurationStatus: 'CONFIGURED',
+      uiMethodSelected: clickResult.ready,
+      uiSessionResponse: session,
+      modalVisible: uiSession.modalVisible,
+      liveIframeVisible: uiSession.liveIframeVisible,
+      unavailableVisible: uiSession.unavailableVisible,
+      iframeHost: uiSession.iframeHost,
+      sessionMode: session.mode ?? null,
+      dbPaymentStatus,
+      dbAppointmentPaymentStatus: appointmentPaymentStatus,
+      localFailClosedPassed: sessionCreated,
+      passed: sessionCreated,
+      releaseStatus: sessionCreated ? 'PASS' : 'FAIL'
+    };
+  }
+
+  console.log('\\n  → [Clinic 4 Paymob] Running Dr. Yassin payment flow through the Android UI...');
+  const cl4ElectronicFlow = await verifyDoctorPaymobUiFlow({
+    clinicId: 4, doctorId: cl4DoctorId, patientPhone: '01099991003', patientLabel: 'P-A3', appointmentId: 507
+  });
+  console.log('    Clinic 4 UI Paymob result:', cl4ElectronicFlow);
+  const cl4SessionCreated = cl4ElectronicFlow.passed;
+
+  console.log('\\n  → [Clinic 5 Paymob] Running Dr. Farida payment flow through the Android UI...');
+  const cl5ElectronicFlow = await verifyDoctorPaymobUiFlow({
+    clinicId: 5, doctorId: cl5DoctorId, patientPhone: '01099992003', patientLabel: 'P-B3', appointmentId: 508
+  });
+  console.log('    Clinic 5 UI Paymob result:', cl5ElectronicFlow);
+  const cl5SessionCreated = cl5ElectronicFlow.passed;
+
+  const providerSettlementNotRun = {
+    status: 'NOT_RUN',
+    reason: 'No provider-signed webhook settlement is simulated; settlement requires a real Paymob Sandbox transaction.'
+  };
+  const adversarialPaymentChecks = {
+    status: 'NOT_RUN',
+    reason: 'Webhook HMAC and idempotency remain covered only by backend tests until a provider-signed Sandbox transaction is available.',
+    passed: false
+  };
 
   report.section2_booking_and_payments = {
     cashFlow: {
@@ -1080,70 +1033,46 @@ async function run() {
       passed: successScreenData.isSuccessRoute && successScreenData.zeroQM && dbAppt502PaymentMethod === 'cash'
     },
     clinic4ElectronicFlow: {
-      patient: 'P-A3',
-      appointmentId: 507,
-      clinicId: 4,
-      settlementType: 'simulated_hmac_webhook',
-      isSandboxMock: true,
-      isLiveProduction: false,
-      initiationStatusCode: cl4InitRes.statusCode,
-      initiationData: sanitizePaymentData(cl4InitRes.data),
-      webhookStatus: cl4WebhookRes.statusCode,
-      webhookResponseBody: cl4WebhookRes.body,
-      dbPaymentStatus: dbCl4PaymentStatus,
-      dbAppointmentPaymentStatus: dbCl4Appt507Status,
-      passed: cl4InitRes.statusCode === 200 && (cl4WebhookRes.statusCode === 200 || cl4WebhookRes.statusCode === 201) && dbCl4PaymentStatus === 'paid' && dbCl4Appt507Status === 'paid'
+      ...cl4ElectronicFlow,
+      settlement: providerSettlementNotRun,
+      passed: cl4SessionCreated
     },
     clinic5ElectronicFlow: {
-      patient: 'P-B3',
-      appointmentId: 508,
-      clinicId: 5,
-      settlementType: 'simulated_hmac_webhook',
-      isSandboxMock: true,
-      isLiveProduction: false,
-      initiationStatusCode: cl5InitRes.statusCode,
-      initiationData: sanitizePaymentData(cl5InitRes.data),
-      webhookStatus: cl5WebhookRes.statusCode,
-      webhookResponseBody: cl5WebhookRes.body,
-      dbPaymentStatus: dbCl5PaymentStatus,
-      dbAppointmentPaymentStatus: dbCl5Appt508Status,
-      passed: cl5InitRes.statusCode === 200 && (cl5WebhookRes.statusCode === 200 || cl5WebhookRes.statusCode === 201) && dbCl5PaymentStatus === 'paid' && dbCl5Appt508Status === 'paid'
+      ...cl5ElectronicFlow,
+      settlement: providerSettlementNotRun,
+      passed: cl5SessionCreated
     },
-    adversarialPaymentChecks: {
-      forgedHmacRejected: {
-        passed: isTamperedHmacRejected,
-        statusCode: forgedHmacRes.statusCode,
-        expectedStatusCode: 403
-      },
-      duplicateWebhookIdempotent: {
-        passed: isDuplicateIdempotent,
-        statusCode: duplicateWebhookRes.statusCode,
-        responseStatus: 'duplicate_ignored',
-        responseBody: duplicateWebhookRes.body,
-        dbPaymentStatusBefore: dbStatusBeforeDup,
-        dbPaymentStatusAfter: dbStatusAfterDup,
-        dbApptStatusBefore: dbApptStatusBeforeDup,
-        dbApptStatusAfter: dbApptStatusAfterDup
-      },
-      unknownOrderRejected: {
-        passed: isUnknownOrderRejected,
-        statusCode: unknownOrderRes.statusCode,
-        expectedStatusCode: 422,
-        unlinkedTransactionId: unknownTransactionId,
-        unlinkedOrderId: unknownOrderId,
-        responseBody: unknownOrderRes.body
-      },
-      passed: isTamperedHmacRejected && isDuplicateIdempotent && isUnknownOrderRejected
-    },
+    adversarialPaymentChecks,
     passed: false
   };
 
-  report.section2_booking_and_payments.passed = Boolean(
-    report.section2_booking_and_payments.cashFlow.passed &&
-    report.section2_booking_and_payments.clinic4ElectronicFlow.passed &&
-    report.section2_booking_and_payments.clinic5ElectronicFlow.passed &&
-    report.section2_booking_and_payments.adversarialPaymentChecks.passed
+  report.section2_booking_and_payments.localBehaviorPassed = Boolean(
+    report.section2_booking_and_payments.cashFlow.passed
+    && cl4ElectronicFlow.localFailClosedPassed
+    && cl5ElectronicFlow.localFailClosedPassed
   );
+  report.section2_booking_and_payments.passed = Boolean(
+    report.section2_booking_and_payments.cashFlow.passed
+    && cl4SessionCreated
+    && cl5SessionCreated
+    && adversarialPaymentChecks.passed
+  );
+  report.section2_booking_and_payments.paymentConfigurationReady = cl4SessionCreated && cl5SessionCreated;
+
+  report.releaseBlockers = [];
+  if (!cl4SessionCreated) {
+    report.releaseBlockers.push(cl4ElectronicFlow.configurationStatus === 'NOT_CONFIGURED'
+      ? 'Dr. Yassin has no doctor-scoped Paymob Sandbox account in the database.'
+      : 'Dr. Yassin Paymob Sandbox UI session did not pass verification.');
+  }
+  if (!cl5SessionCreated) {
+    report.releaseBlockers.push(cl5ElectronicFlow.configurationStatus === 'NOT_CONFIGURED'
+      ? 'Dr. Farida has no doctor-scoped Paymob Sandbox account in the database.'
+      : 'Dr. Farida Paymob Sandbox UI session did not pass verification.');
+  }
+  report.releaseBlockers.push('No provider-signed Paymob settlement was performed.');
+
+
 
   // ────────────────────────────────────────────────────────────
   // SECTION 4: Telehealth & Live Chat Android Journey
@@ -1156,7 +1085,10 @@ async function run() {
   console.log('  → Navigating to Telehealth Chat Screen (/mobile/chat?clinic_id=4)...');
   await cdp.navigate('http://127.0.0.1/mobile/chat?clinic_id=4', 2500);
 
-  const testMessageText = `السلام عليكم دكتور، بخصوص متابعة الفحوصات [${Date.now().toString().slice(-4)}]`;
+  const testMessageText = `السلام عليكم دكتور، بخصوص متابعة الفحوصات [${runId}]`;
+  const escapedChatMessage = testMessageText.replace(/'/g, "''");
+  const chatMessageCountQuery = `SELECT COUNT(*) FROM chat_messages WHERE chat_conversation_id=1 AND sender_type='patient' AND sender_id=101 AND message='${escapedChatMessage}';`;
+  const chatMessageCountBefore = queryEmulatorDb(chatMessageCountQuery);
   console.log(`  → Sending chat message: "${testMessageText}"...`);
 
   const sendResult = await cdp.eval(`(() => {
@@ -1173,16 +1105,27 @@ async function run() {
   })()`);
   console.log('    Chat Send Trigger:', sendResult);
 
-  // Wait 2.5 seconds for message to appear in the DOM thread
-  await new Promise(r => setTimeout(r, 2500));
+  // Verify the unique message reached SQLite; the DOM may show an optimistic bubble before persistence.
+  const chatSaveStart = Date.now();
+  let chatMessageCountAfterSend = '0';
+  let exactMessageVisibleAfterSend = false;
+  while (Date.now() - chatSaveStart < 15000) {
+    exactMessageVisibleAfterSend = Boolean(await cdp.eval(`document.body?.innerText.includes(${JSON.stringify(testMessageText)})`));
+    chatMessageCountAfterSend = queryEmulatorDb(chatMessageCountQuery);
+    // The database can commit before the WebView appends the server response.
+    // Require both persistence and the exact bubble before ending this wait.
+    if (String(chatMessageCountAfterSend).trim() === '1' && exactMessageVisibleAfterSend) break;
+    await new Promise(r => setTimeout(r, 700));
+  }
 
   const chatScreenData = await cdp.eval(`(() => {
     const text = document.body ? document.body.innerText : '';
-    const hasSentMessage = text.includes('بخصوص متابعة الفحوصات');
+    const hasSentMessage = text.includes(${JSON.stringify(testMessageText)});
     const stickerBtn = document.getElementById('btn-open-stickers');
     return {
       hasDoctorName: text.includes('د. ياسين') || text.includes('ياسين') || text.includes('الشريف'),
       hasSentMessage,
+      exactMessageVisibleAfterSend: ${exactMessageVisibleAfterSend},
       hasInputField: !!document.getElementById('chat-input'),
       hasStickerToggle: !!stickerBtn,
       zeroQM: !text.includes('????')
@@ -1191,16 +1134,24 @@ async function run() {
   console.log('    Chat Screen Verification:', chatScreenData);
 
   console.log('  → Reloading chat page to verify message persistence across reloads...');
-  await cdp.eval('window.location.reload()');
-  await new Promise(r => setTimeout(r, 2500));
+  const chatUrl = await cdp.eval('window.location.href');
+  await cdp.navigate(chatUrl, 1000);
 
-  const chatReloadedData = await cdp.eval(`(() => {
-    const text = document.body ? document.body.innerText : '';
-    return {
-      persistedInThread: text.includes('بخصوص متابعة الفحوصات'),
-      zeroQM: !text.includes('????')
-    };
-  })()`);
+  let chatReloadedData = { persistedInThread: false, documentReady: false, zeroQM: false };
+  const chatReloadStart = Date.now();
+  while (Date.now() - chatReloadStart < 15000) {
+    chatReloadedData = await cdp.eval(`(() => {
+      const text = document.body ? document.body.innerText : '';
+      return {
+        persistedInThread: text.includes(${JSON.stringify(testMessageText)}),
+        documentReady: document.readyState === 'complete',
+        zeroQM: !text.includes('????')
+      };
+    })()`);
+    if (chatReloadedData?.persistedInThread && chatReloadedData?.documentReady) break;
+    await new Promise(r => setTimeout(r, 500));
+  }
+  const chatMessageCountAfterReload = queryEmulatorDb(chatMessageCountQuery);
   console.log('    Chat Persistence Verification:', chatReloadedData);
 
   const chatScreenshotPath = path.join(evidenceDir, 'evidence-s4-chat.png');
@@ -1208,9 +1159,17 @@ async function run() {
 
   report.section4_telehealth_and_chat = {
     ...chatScreenData,
-    messageSentSuccessfully: chatScreenData.hasSentMessage,
+    messageSendMethod: 'Android WebView UI button',
+    messageSentSuccessfully: chatScreenData.hasSentMessage && String(chatMessageCountAfterSend).trim() === '1',
+    messagePersistence: {
+      databaseRowsBeforeSend: chatMessageCountBefore,
+      databaseRowsAfterSend: chatMessageCountAfterSend,
+      databaseRowsAfterReload: chatMessageCountAfterReload,
+      exactMessageVisibleAfterSend,
+      passed: String(chatMessageCountBefore).trim() === '0' && String(chatMessageCountAfterSend).trim() === '1' && String(chatMessageCountAfterReload).trim() === '1'
+    },
     persistedAfterReload: chatReloadedData.persistedInThread,
-    passed: chatScreenData.hasDoctorName && chatScreenData.hasSentMessage && chatReloadedData.persistedInThread && chatScreenData.zeroQM
+    passed: chatScreenData.hasDoctorName && chatScreenData.hasSentMessage && chatReloadedData.persistedInThread && chatReloadedData.documentReady && chatScreenData.zeroQM && String(chatMessageCountBefore).trim() === '0' && String(chatMessageCountAfterSend).trim() === '1' && String(chatMessageCountAfterReload).trim() === '1'
   };
 
   // ────────────────────────────────────────────────────────────
@@ -1242,7 +1201,11 @@ async function run() {
     const btn = form.querySelector('button[type="submit"]');
     if (!btn) return { error: 'no_submit_btn' };
     btn.click();
-    return { clicked: true };
+    return {
+      clicked: true,
+      formSubmitHandlerBound: form.__bound === true,
+      cartUpdatedListenerBound: window.__cartUpdatedListenerBound === true
+    };
   })()`);
   console.log('    Cart Action Result:', cartActionResult);
 
@@ -1281,16 +1244,17 @@ async function run() {
 
   const isExactCartIncrementValid = postAddStoreData.cartCount === (initialStoreData.cartCount + 1);
   const isCartPersistenceValid = storeReloadedData.cartCount === postAddStoreData.cartCount && storeReloadedData.cartCount === (initialStoreData.cartCount + 1);
+  const cartInteractive = cartActionResult.clicked === true && cartActionResult.formSubmitHandlerBound === true;
 
   report.section5_clinic_store = {
     ...initialStoreData,
-    cartInteractive: cartActionResult.clicked === true,
+    cartInteractive,
     cartCountInitial: initialStoreData.cartCount,
     cartCountAfterAdd: postAddStoreData.cartCount,
     cartCountAfterReload: storeReloadedData.cartCount,
     cartCountExactIncrement: isExactCartIncrementValid,
     cartPersistedAfterReload: isCartPersistenceValid,
-    passed: initialStoreData.hasProducts && initialStoreData.hasPricing && initialStoreData.zeroQM && isExactCartIncrementValid && isCartPersistenceValid
+    passed: initialStoreData.hasProducts && initialStoreData.hasPricing && initialStoreData.zeroQM && cartInteractive && isExactCartIncrementValid && isCartPersistenceValid
   };
 
   // ────────────────────────────────────────────────────────────
@@ -1299,51 +1263,98 @@ async function run() {
   console.log('\n=== [6/6] Cross-Tenant Anti-IDOR Security Enforcements ===');
 
   // 1. Doctor 1 (Clinic 4) attempting to access Doctor 2 (Clinic 5) Dashboard
-  console.log('  → Testing Doctor 1 access to Clinic 5 Dashboard (Deep link attempt)...');
-  await cdp.uiLogin('doctor', 4, '01011111111', 'Password123', 'doctor-admin/dashboard');
+  console.log('  → Testing Doctor 1 access to Clinic 5 Dashboard (deep link and authenticated request)...');
+  const doctorLoginRes = await cdp.uiLogin('doctor', 4, '01011111111', 'Password123', 'doctor-admin/dashboard', 30000);
   await cdp.navigate('http://127.0.0.1/mobile/doctor-admin/dashboard?clinic_id=5', 2000);
 
-  const doctorIdorCheck = await cdp.eval(`(() => {
-    const text = document.body ? document.body.innerText : '';
-    const isExplicitlyBlocked = text.includes('403') || text.includes('غير مصرح') || text.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى') || text.includes('u0644\\u0627') || text.includes('success":false');
-    const didNotLeakFarida = !text.includes('د. فريدة المنشاوي');
-    return { isExplicitlyBlocked, didNotLeakFarida, textSnippet: text.slice(0, 200) };
+  const doctorIdorCheck = await cdp.eval(`(async () => {
+    const pageText = document.body?.innerText || '';
+    let responseStatus = 0;
+    let responseUrl = '';
+    let wasRedirected = false;
+    let responseText = '';
+    let responseIsFailure = false;
+    let requestFailed = false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch('http://127.0.0.1/mobile/doctor-admin/dashboard?clinic_id=5', { credentials: 'same-origin', signal: controller.signal });
+      responseStatus = response.status;
+      responseUrl = response.url;
+      wasRedirected = response.redirected;
+      responseText = await response.text();
+      try { responseIsFailure = JSON.parse(responseText)?.success === false; } catch (_) {}
+    } catch (_) { requestFailed = true; }
+    finally { clearTimeout(timeout); }
+    let finalClinicId = null;
+    try { finalClinicId = new URL(responseUrl).searchParams.get('clinic_id'); } catch (_) {}
+    const combinedText = pageText + '\\n' + responseText;
+    const isExplicitlyBlocked = responseStatus === 401 || responseStatus === 403
+      || responseText.includes('غير مصرح')
+      || responseText.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى')
+      || responseIsFailure
+      || (wasRedirected && finalClinicId !== '5' && combinedText.includes('د. ياسين الشريف'));
+    const didNotLeakFarida = !combinedText.includes('د. فريدة المنشاوي');
+    return {
+      loginSucceeded: true,
+      isExplicitlyBlocked,
+      didNotLeakFarida,
+      responseStatus,
+      responseUrl,
+      wasRedirected,
+      requestFailed,
+      textSnippet: responseText.slice(0, 200) || pageText.slice(0, 200)
+    };
   })()`);
+  doctorIdorCheck.loginSucceeded = doctorLoginRes.redirectedSuccessfully;
   console.log('    Doctor IDOR Block Result:', doctorIdorCheck);
 
-  // 2. Patient A1 (Clinic 4) attempting to access Clinic 5 Prescriptions
-  console.log('  → Testing Patient A1 access to Clinic 5 Prescriptions...');
-  const patientLoginRes = await cdp.uiLogin('patient', 4, '01099991001', 'Password123', 'active-doctor');
-  console.log('    Patient A1 UI Login Status:', patientLoginRes);
+  // 2. Patient A2 (Clinic 4) attempting to access Clinic 5 Prescriptions
+  console.log('  → Testing Patient A2 access to Clinic 5 Prescriptions...');
+  const patientLoginRes = await cdp.uiLogin('patient', 4, '01099991002', 'Password123', 'active-doctor', 30000);
+  console.log('    Patient A2 UI Login Status:', patientLoginRes);
   await cdp.navigate('http://127.0.0.1/mobile/profile/prescriptions?clinic_id=5', 2500);
 
   const patientIdorCheck = await cdp.eval(`(async () => {
-    const text = document.body ? document.body.innerText : '';
-    let isBlockedByDOM = text.includes('403') || text.includes('غير مصرح') || text.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى') || text.includes('غير مصرح بالوصول') || text.includes('هذا الحساب غير مصرح له') || text.includes('success":false');
-    
-    let fetchBlocked = false;
+    const pageText = document.body?.innerText || '';
     let responseStatus = 0;
+    let responseText = '';
+    let responseIsFailure = false;
+    let requestFailed = false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      const res = await fetch('http://127.0.0.1/mobile/profile/prescriptions?clinic_id=5');
-      responseStatus = res.status;
-      const resText = await res.text();
-      if (res.status === 403 || resText.includes('غير مصرح') || resText.includes('success":false')) {
-        fetchBlocked = true;
-      }
-    } catch (_) {}
-
-    const isExplicitlyBlocked = isBlockedByDOM || fetchBlocked || responseStatus === 403;
-    const noClinic5Prescriptions = !text.includes('بروتوكول ضبط السكر التراكمي') && !text.includes('حب الشباب والأكزيما');
-    return { isExplicitlyBlocked, isolated: noClinic5Prescriptions, responseStatus, textSnippet: text.slice(0, 200) };
+      const response = await fetch('http://127.0.0.1/mobile/profile/prescriptions?clinic_id=5', { credentials: 'same-origin', signal: controller.signal });
+      responseStatus = response.status;
+      responseText = await response.text();
+      try { responseIsFailure = JSON.parse(responseText)?.success === false; } catch (_) {}
+    } catch (_) { requestFailed = true; }
+    finally { clearTimeout(timeout); }
+    const combinedText = pageText + '\\n' + responseText;
+    const isExplicitlyBlocked = responseStatus === 401 || responseStatus === 403
+      || responseText.includes('غير مصرح')
+      || responseText.includes('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى')
+      || responseText.includes('غير مصرح بالوصول')
+      || responseText.includes('هذا الحساب غير مصرح له')
+      || responseIsFailure;
+    const noClinic5Prescriptions = !combinedText.includes('بروتوكول ضبط السكر التراكمي') && !combinedText.includes('حب الشباب والأكزيما');
+    return {
+      loginSucceeded: true,
+      isExplicitlyBlocked,
+      isolated: noClinic5Prescriptions,
+      responseStatus,
+      requestFailed,
+      textSnippet: responseText.slice(0, 200) || pageText.slice(0, 200)
+    };
   })()`);
+  patientIdorCheck.loginSucceeded = patientLoginRes.redirectedSuccessfully;
   console.log('    Patient IDOR Isolation Result:', patientIdorCheck);
-
   report.crossTenantAntiIdor = {
-    doctorCrossTenantBlocked: doctorIdorCheck.isExplicitlyBlocked && doctorIdorCheck.didNotLeakFarida,
-    patientCrossTenantIsolated: patientIdorCheck.isExplicitlyBlocked && patientIdorCheck.isolated,
+    doctorCrossTenantBlocked: doctorIdorCheck.loginSucceeded && doctorIdorCheck.isExplicitlyBlocked && doctorIdorCheck.didNotLeakFarida,
+    patientCrossTenantIsolated: patientIdorCheck.loginSucceeded && patientIdorCheck.isExplicitlyBlocked && patientIdorCheck.isolated,
     strictEnforcementPassed: Boolean(
-      (doctorIdorCheck.isExplicitlyBlocked && doctorIdorCheck.didNotLeakFarida) &&
-      (patientIdorCheck.isExplicitlyBlocked && patientIdorCheck.isolated)
+      (doctorIdorCheck.loginSucceeded && doctorIdorCheck.isExplicitlyBlocked && doctorIdorCheck.didNotLeakFarida) &&
+      (patientIdorCheck.loginSucceeded && patientIdorCheck.isExplicitlyBlocked && patientIdorCheck.isolated)
     )
   };
 
@@ -1397,11 +1408,11 @@ async function run() {
   const memory_passed = report.performanceMetrics.isMemoryStable;
   const zero_fatal_errors = fatalErrors.length === 0;
 
-  report.allChecksPassed = Boolean(
+  report.localAppChecksPassed = Boolean(
     s1_passed &&
     s6_passed &&
     s3_passed &&
-    s2_passed &&
+    report.section2_booking_and_payments.localBehaviorPassed &&
     s4_passed &&
     s5_passed &&
     idor_passed &&
@@ -1409,10 +1420,14 @@ async function run() {
     zero_fatal_errors
   );
 
+  report.allChecksPassed = false;
+  report.releaseDecision = 'BLOCKED';
+  report.releaseBlockers.push('The debug runner cannot verify the signed release candidate against the trusted server.');
+
   console.log('\n================================================================');
-  console.log(`📊 FINAL PRODUCTION AUDIT REPORT [Run: ${runId}]`);
+  console.log(`📊 DEBUG DIAGNOSTICS REPORT [Run: ${runId}]`);
   console.log(`   Section 1 (Auth & Onboarding - 8 Accounts): ${s1_passed ? 'PASS' : 'FAIL'}`);
-  console.log(`   Section 2 (Booking & Payments - 2 Clinics): ${s2_passed ? 'PASS' : 'FAIL'}`);
+  console.log(`   Section 2 (Cash & doctor-specific Paymob): ${s2_passed ? 'PASS' : 'FAIL'}`);
   console.log(`   Section 3 (Strict 6-Patient EMR): ${s3_passed ? 'PASS' : 'FAIL'} (${s3_patients.filter(p => p.passed).length}/6)`);
   console.log(`   Section 4 (Telehealth & Interactive Chat): ${s4_passed ? 'PASS' : 'FAIL'}`);
   console.log(`   Section 5 (Clinic Store & Pharmacy): ${s5_passed ? 'PASS' : 'FAIL'}`);
@@ -1420,7 +1435,10 @@ async function run() {
   console.log(`   Cross-Tenant Anti-IDOR Security: ${idor_passed ? 'PASS' : 'FAIL'}`);
   console.log(`   Performance & Native Memory Stability: ${memory_passed ? 'PASS' : 'FAIL'} (JS Delta: ${memDeltaMB} MB < 25 MB)`);
   console.log(`   Fatal Console Errors: ${fatalErrors.length} (${zero_fatal_errors ? 'PASS' : 'FAIL'})`);
-  console.log(`   OVERALL VERDICT: ${report.allChecksPassed ? 'APPROVED (100% GREEN)' : 'FAILED'}`);
+  console.log(`   Paymob external Sandbox: ${report.externalPaymentProviderVerification.paymob.status}`);
+  console.log('   Moyasar: NOT_APPLICABLE (Paymob-only scope)');
+  console.log(`   Local Android App Checks: ${report.localAppChecksPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`   OVERALL RELEASE VERDICT: ${report.releaseDecision}`);
   console.log('================================================================\n');
 
   const reportPath = path.join(evidenceDir, 'audit-run-report.json');
@@ -1429,16 +1447,21 @@ async function run() {
 
   cdp.close();
 
-  if (!report.allChecksPassed) {
-    console.error('❌ AUDIT GATE FAILED: One or more checks failed. Exiting with code 1.');
-    process.exit(1);
-  }
-
-  console.log('🎉 AUDIT GATE PASSED: Full 6-Section production readiness verified.');
-  process.exit(0);
+  console.error(`Release blocked: ${report.releaseBlockers.join(' ')}`);
+  process.exitCode = 1;
 }
 
-run().catch(err => {
-  console.error('Fatal Runner Exception:', err);
-  process.exit(1);
-});
+if (process.argv.length === 3 && process.argv[2] === '--debug-diagnostics') {
+  run().catch(err => {
+    console.error('Fatal Runner Exception:', err);
+    process.exitCode = 1;
+  });
+} else {
+  try {
+    const { runReleaseVerification } = await import('./android-release-evidence.mjs');
+    process.exitCode = await runReleaseVerification(process.argv.slice(2));
+  } catch {
+    console.error('BLOCKED: unable to read or write the release evidence for this run.');
+    process.exitCode = 2;
+  }
+}

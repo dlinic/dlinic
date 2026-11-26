@@ -1,10 +1,10 @@
 <?php
 
+use App\Http\Resources\Api\ApiResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
-use App\Http\Resources\Api\ApiResponse;
 
 if (! function_exists('module_path')) {
     function module_path(string $name, string $path = ''): string
@@ -40,6 +40,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         }
     )
+    ->withCommands([
+        __DIR__.'/../app/Console/Commands',
+        \App\Console\Commands\ReconcilePendingPaymentsCommand::class,
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         // Register IdentifyTenant to run on every request (global)
         $middleware->append(\App\Http\Middleware\IdentifyTenant::class);
@@ -70,6 +74,20 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash([
+            'api_key',
+            'hmac_secret',
+            'sandbox_api_key',
+            'sandbox_hmac_secret',
+            'production_api_key',
+            'production_hmac_secret',
+            'secret_key',
+            'client_secret',
+            'access_token',
+            'refresh_token',
+            'webhook_secret',
+        ]);
+
         $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
             // 1. API or JSON requests: return clean, structured JSON without dumping stack traces
             if ($request->is('api/*') || $request->expectsJson()) {

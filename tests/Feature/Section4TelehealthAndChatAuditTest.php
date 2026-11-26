@@ -40,12 +40,19 @@ class Section4TelehealthAndChatAuditTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Patient $patientA1;
+
     protected Patient $patientA2;
+
     protected Patient $patientB1;
+
     protected Patient $patientB2;
 
     protected function setUp(): void
@@ -123,6 +130,18 @@ class Section4TelehealthAndChatAuditTest extends TestCase
     public function test_s4_2_patient_and_doctor_live_consultation_chat_flow(): void
     {
         Storage::fake('local');
+
+        $branch = Branch::where('clinic_id', $this->clinic1->id)->firstOrFail();
+        Appointment::create([
+            'clinic_id' => $this->clinic1->id,
+            'branch_id' => $branch->id,
+            'patient_id' => $this->patientA1->id,
+            'clinic_staff_id' => $this->doctor1->id,
+            'appointment_date' => today()->toDateString(),
+            'start_time' => now()->format('H:i:s'),
+            'end_time' => now()->addMinutes(30)->format('H:i:s'),
+            'status' => 'confirmed',
+        ]);
 
         // 1. Patient A1 sends message with image attachment
         \Illuminate\Support\Facades\Bus::fake([\Modules\Notification\Jobs\SendChatMessagePushNotification::class]);

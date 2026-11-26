@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
-use App\Models\ClinicService;
+use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
 use App\Models\Feature;
 use App\Models\Patient;
@@ -21,12 +21,19 @@ class MultiDoctorRealDataIntegrationTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Branch $branch1;
+
     protected Branch $branch2;
 
     protected function setUp(): void
@@ -62,6 +69,17 @@ class MultiDoctorRealDataIntegrationTest extends TestCase
             'status' => 'active',
             'primary_color' => '#0d9488',
         ]);
+
+        foreach (['telehealth', 'smart_queue'] as $featureKey) {
+            $feature = Feature::where('key', $featureKey)->firstOrFail();
+            ClinicFeature::create([
+                'clinic_id' => $this->clinic1->id,
+                'feature_id' => $feature->id,
+                'is_enabled' => true,
+                'is_active' => true,
+                'price' => 0,
+            ]);
+        }
 
         $this->branch1 = Branch::create([
             'clinic_id' => $this->clinic1->id,

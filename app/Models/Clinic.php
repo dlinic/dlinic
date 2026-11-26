@@ -3,15 +3,15 @@
 namespace App\Models;
 
 use App\Traits\BelongsToCentral;
-use Modules\Clinic\Models\ClinicFeature;
-use Modules\Clinic\Models\Feature;
-use Modules\Payment\Models\ClinicBilling;
-use Modules\Clinic\Models\Package;
-use Modules\Clinic\Models\Specialty;
-use Modules\Appointment\Models\ClinicCoupon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Modules\Appointment\Models\ClinicCoupon;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Feature;
+use Modules\Clinic\Models\Package;
+use Modules\Clinic\Models\Specialty;
+use Modules\Payment\Models\ClinicBilling;
 
 class Clinic extends Model
 {
@@ -203,22 +203,13 @@ class Clinic extends Model
     }
 
     /**
-     * Check if online payments feature is enabled AND gateway credentials are configured and active.
+     * Check whether the clinic has enabled online payments as a feature.
+     * Actual payment availability is resolved per doctor from that doctor's own gateway record.
      */
     public function hasOnlinePaymentsEnabled(): bool
     {
         try {
-            if (! $this->hasFeature('online-payments')) {
-                return false;
-            }
-
-            if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
-                return false;
-            }
-
-            $gateway = $this->paymentGateway;
-
-            return $gateway !== null && $gateway->is_active && $gateway->isConfigured();
+            return $this->hasFeature('online-payments');
         } catch (\Throwable) {
             return false;
         }

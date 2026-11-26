@@ -17,6 +17,7 @@ class AdminNotificationTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected AdminNotificationService $notificationService;
 
     protected function setUp(): void
@@ -30,6 +31,7 @@ class AdminNotificationTest extends TestCase
 
         $this->admin = User::factory()->create([
             'email' => 'superadmin@example.com',
+            'is_super_admin' => true,
         ]);
 
         $this->notificationService = app(AdminNotificationService::class);
@@ -40,20 +42,20 @@ class AdminNotificationTest extends TestCase
     {
         $specialty = Specialty::create(['name' => 'أسنان', 'is_active' => true]);
         $clinic = Clinic::create([
-            'specialty_id'  => $specialty->id,
-            'name'          => 'عيادة النور',
-            'doctor_name'   => 'د. أحمد',
-            'doctor_phone'  => '01011223344',
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة النور',
+            'doctor_name' => 'د. أحمد',
+            'doctor_phone' => '01011223344',
             'primary_color' => '#1e3a8a',
-            'slug'          => 'al-noor',
-            'status'        => 'active',
+            'slug' => 'al-noor',
+            'status' => 'active',
         ]);
 
         $this->notificationService->notifyClinicCreated($clinic);
 
         $this->assertDatabaseHas('notifications', [
             'notifiable_type' => User::class,
-            'notifiable_id'   => $this->admin->id,
+            'notifiable_id' => $this->admin->id,
         ]);
 
         $notification = $this->admin->notifications()->first();
@@ -68,20 +70,20 @@ class AdminNotificationTest extends TestCase
     {
         $specialty = Specialty::create(['name' => 'جلدية', 'is_active' => true]);
         $clinic = Clinic::create([
-            'specialty_id'  => $specialty->id,
-            'name'          => 'عيادة الشفاء',
-            'doctor_name'   => 'د. سمير',
-            'doctor_phone'  => '01055667788',
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة الشفاء',
+            'doctor_name' => 'د. سمير',
+            'doctor_phone' => '01055667788',
             'primary_color' => '#1e3a8a',
-            'slug'          => 'al-shifaa',
-            'status'        => 'active',
+            'slug' => 'al-shifaa',
+            'status' => 'active',
         ]);
 
         $app = ClinicApp::create([
-            'clinic_id'     => $clinic->id,
-            'app_name'      => 'تطبيق الشفاء',
+            'clinic_id' => $clinic->id,
+            'app_name' => 'تطبيق الشفاء',
             'primary_color' => '#1e3a8a',
-            'status'        => 'ready',
+            'status' => 'ready',
         ]);
 
         $this->notificationService->notifyAppStatusChanged($app, 'ready');
@@ -98,13 +100,13 @@ class AdminNotificationTest extends TestCase
     {
         $specialty = Specialty::create(['name' => 'باطنة', 'is_active' => true]);
         $clinic = Clinic::create([
-            'specialty_id'  => $specialty->id,
-            'name'          => 'عيادة الحكمة',
-            'doctor_name'   => 'د. طارق',
-            'doctor_phone'  => '01099881122',
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة الحكمة',
+            'doctor_name' => 'د. طارق',
+            'doctor_phone' => '01099881122',
             'primary_color' => '#1e3a8a',
-            'slug'          => 'al-hikma',
-            'status'        => 'active',
+            'slug' => 'al-hikma',
+            'status' => 'active',
         ]);
 
         $this->notificationService->notifySubscriptionExpiring($clinic, 3);
@@ -195,7 +197,7 @@ class AdminNotificationTest extends TestCase
     /** @test */
     public function reading_notification_by_one_admin_does_not_affect_other_admins()
     {
-        $admin2 = User::factory()->create(['email' => 'admin2@example.com']);
+        $admin2 = User::factory()->create(['email' => 'admin2@example.com', 'is_super_admin' => true]);
 
         $this->notificationService->sendToAdmins('إشعار مشترك للأدمنز', 'نص');
 
@@ -217,7 +219,7 @@ class AdminNotificationTest extends TestCase
     {
         $response = $this->actingAs($this->admin, 'web')
             ->post('/broadcasting/auth', [
-                'channel_name' => 'private-App.Models.User.' . $this->admin->id,
+                'channel_name' => 'private-App.Models.User.'.$this->admin->id,
                 'socket_id' => '1234.5678',
             ]);
 
@@ -227,20 +229,20 @@ class AdminNotificationTest extends TestCase
     /** @test */
     public function notify_clinic_created_excludes_acting_admin_who_created_it()
     {
-        $admin2 = User::factory()->create(['email' => 'otheradmin@example.com']);
+        $admin2 = User::factory()->create(['email' => 'otheradmin@example.com', 'is_super_admin' => true]);
 
         // Acting as admin 1
         $this->actingAs($this->admin, 'web');
 
         $specialty = Specialty::create(['name' => 'عيون', 'is_active' => true]);
         $clinic = Clinic::create([
-            'specialty_id'  => $specialty->id,
-            'name'          => 'عيادة الأمل',
-            'doctor_name'   => 'د. سامي',
-            'doctor_phone'  => '01012345678',
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة الأمل',
+            'doctor_name' => 'د. سامي',
+            'doctor_phone' => '01012345678',
             'primary_color' => '#1e3a8a',
-            'slug'          => 'al-amal',
-            'status'        => 'active',
+            'slug' => 'al-amal',
+            'status' => 'active',
         ]);
 
         $this->notificationService->notifyClinicCreated($clinic);

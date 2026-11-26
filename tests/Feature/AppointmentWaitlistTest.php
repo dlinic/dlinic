@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\AppointmentWaitlist;
-use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Feature;
@@ -21,8 +20,11 @@ class AppointmentWaitlistTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Patient $patient;
+
     protected ClinicStaff $doctor;
+
     protected Service $service;
 
     protected function setUp(): void
@@ -92,13 +94,16 @@ class AppointmentWaitlistTest extends TestCase
         ]);
     }
 
-    public function test_waitlist_screen_redirects_to_realtime_queue_tracker(): void
+    public function test_waitlist_screen_renders_real_join_form(): void
     {
         $this->actingAs($this->patient, 'patient');
 
-        $response = $this->get('/mobile/booking/waitlist?clinic_id=' . $this->clinic->id);
+        $response = $this->get('/mobile/booking/waitlist?clinic_id='.$this->clinic->id);
 
-        $response->assertRedirect(route('mobile.booking.queue-tracker', ['clinic_id' => $this->clinic->id]));
+        $response->assertOk()
+            ->assertSee('قائمة الانتظار الذكية')
+            ->assertSee('انضم لقائمة الانتظار الآن')
+            ->assertDontSee('ترتيبك في قائمة الانتظار');
     }
 
     public function test_patient_can_join_waitlist(): void
@@ -141,9 +146,12 @@ class AppointmentWaitlistTest extends TestCase
 
         $this->actingAs($this->patient, 'patient');
 
-        $response = $this->get('/mobile/booking/waitlist?clinic_id=' . $this->clinic->id);
+        $response = $this->get('/mobile/booking/waitlist?clinic_id='.$this->clinic->id);
 
-        $response->assertRedirect(route('mobile.booking.queue-tracker', ['clinic_id' => $this->clinic->id]));
+        $response->assertOk()
+            ->assertSee('أنت مسجل في قائمة الانتظار الذكية')
+            ->assertSee('#1')
+            ->assertDontSee('#2');
     }
 
     public function test_patient_can_cancel_waitlist_registration(): void

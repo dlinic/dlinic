@@ -145,6 +145,38 @@ function setupGlobalMobileBehaviors() {
     // 6. Zero-Flash In-Frame SPA Navigator
     initInFrameNavigator();
 
+    // Expired authenticated API sessions must stop private work and real-time
+    // subscriptions before the user is sent back through sign-in.
+    if (!window.__sessionInvalidationListenerAttached) {
+        window.__sessionInvalidationListenerAttached = true;
+        window.addEventListener('mobile:session-invalidated', (event) => {
+            const echo = window.Echo;
+            if (echo) {
+                try { echo.leaveAllChannels?.(); } catch (_) {}
+                try { echo.disconnect?.(); } catch (_) {}
+                window.Echo = null;
+                window.__echoReady = false;
+            }
+
+            const loginUrl = new URL('/mobile/login', window.location.origin);
+            const clinicId = getClinicId();
+            const role = event?.detail?.role;
+            if (clinicId) loginUrl.searchParams.set('clinic_id', clinicId);
+            if (role === 'doctor' || role === 'patient') loginUrl.searchParams.set('role', role);
+
+            const currentPath = `${window.location.pathname}${window.location.search}`;
+            if (!/^\/mobile\/login(?:\/|$)/.test(window.location.pathname)) {
+                loginUrl.searchParams.set('return_to', currentPath);
+            }
+
+            if (typeof window.location.replace === 'function') {
+                window.location.replace(loginUrl.toString());
+            } else {
+                window.location.href = loginUrl.toString();
+            }
+        });
+    }
+
     // 7. Initialize Desktop Sidebar Accordion & Filter
     initDesktopSidebar();
 

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class PlatformPaymentGateway extends Model
 {
-    use HasFactory, BelongsToCentral;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'platform_payment_gateways';
 
@@ -28,7 +28,7 @@ class PlatformPaymentGateway extends Model
     ];
 
     protected $casts = [
-        'is_active'      => 'boolean',
+        'is_active' => 'boolean',
         'extra_settings' => 'array',
     ];
 
@@ -37,6 +37,10 @@ class PlatformPaymentGateway extends Model
      */
     public function isConfigured(): bool
     {
-        return !empty($this->api_key) && !empty($this->integration_id_card);
+        if ($this->gateway_name !== 'paymob') {
+            return false;
+        }
+
+        return ! empty($this->api_key) && ! empty($this->integration_id_card);
     }
 }

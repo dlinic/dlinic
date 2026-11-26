@@ -338,63 +338,26 @@
                     </div>
                 </div>
 
-                {{-- إعدادات بوابة الدفع الإلكتروني (Paymob Gateway) --}}
+                {{-- بيانات Paymob تُدار مركزياً لكل طبيب ولا تُعرض مفاتيحها في حساب الطبيب --}}
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5">
-                    <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
-                        <div class="flex items-center gap-2">
-                            <span class="material-symbols-outlined text-[20px] text-clinic-primary">key</span>
-                            <div>
-                                <h4 class="text-xs font-black text-clinic-text">بوابة الدفع الإلكتروني (Paymob)</h4>
-                                <span class="text-[10px] text-clinic-muted font-medium">مفاتيح الربط ومعرفات التكامل المباشر</span>
-                            </div>
+                    <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2.5">
+                        <span class="material-symbols-outlined text-[20px] text-clinic-primary">verified_user</span>
+                        <div>
+                            <h4 class="text-xs font-black text-clinic-text">حساب Paymob الخاص بالطبيب</h4>
+                            <span class="text-[10px] text-clinic-muted font-medium">تُربط بيانات Sandbox وتُختبر وتُفعّل من مسؤول النظام لهذا الطبيب فقط.</span>
                         </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" name="gateway_active" value="1" {{ !empty($data['gateway']['is_active']) ? 'checked' : '' }} class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                        </label>
                     </div>
-
-                    <div class="space-y-2.5">
-                        <div class="space-y-1">
-                            <label for="gateway_api_key" class="text-[11px] font-bold text-clinic-text block">مفتاح الـ API للعيادة (API Key):</label>
-                            <input type="password" 
-                                   name="gateway_api_key" 
-                                   id="gateway_api_key"
-                                   placeholder="{{ $data['gateway']['api_key'] ?: 'ZXlKaGJHY2lPaUpJVXpVeE1pSXNJ...' }}" 
-                                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-left" dir="ltr" />
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div class="space-y-1">
-                                <label for="gateway_integration_card" class="text-[11px] font-bold text-clinic-text block">معرف تكامل البطاقات:</label>
-                                <input type="text" 
-                                       name="gateway_integration_card" 
-                                       id="gateway_integration_card"
-                                       value="{{ $data['gateway']['integration_id_card'] ?? '' }}" 
-                                       placeholder="Integration ID (Card)"
-                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-left" dir="ltr" />
-                            </div>
-
-                            <div class="space-y-1">
-                                <label for="gateway_integration_wallet" class="text-[11px] font-bold text-clinic-text block">معرف تكامل المحافظ:</label>
-                                <input type="text" 
-                                       name="gateway_integration_wallet" 
-                                       id="gateway_integration_wallet"
-                                       value="{{ $data['gateway']['integration_id_wallet'] ?? '' }}" 
-                                       placeholder="Integration ID (Wallet)"
-                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-left" dir="ltr" />
-                            </div>
-                        </div>
-
-                        <div class="space-y-1">
-                            <label for="gateway_iframe_id" class="text-[11px] font-bold text-clinic-text block">معرف الـ Iframe:</label>
-                            <input type="text" 
-                                   name="gateway_iframe_id" 
-                                   id="gateway_iframe_id"
-                                   value="{{ $data['gateway']['iframe_id'] ?? '' }}" 
-                                   placeholder="Iframe ID"
-                                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-left" dir="ltr" />
-                        </div>
+                    <div class="flex items-center justify-between rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60 p-3">
+                        <span class="text-xs font-bold text-clinic-text">حالة الربط</span>
+                        <span class="text-[10px] font-black {{ !empty($data['gateway']['is_active']) ? 'text-emerald-600' : (!empty($data['gateway']['is_configured']) ? 'text-amber-600' : 'text-clinic-muted') }}">
+                            @if (!empty($data['gateway']['is_active']))
+                                مفعّل
+                            @elseif (!empty($data['gateway']['is_configured']))
+                                تم الربط وينتظر التفعيل
+                            @else
+                                غير مربوط
+                            @endif
+                        </span>
                     </div>
                 </div>
 

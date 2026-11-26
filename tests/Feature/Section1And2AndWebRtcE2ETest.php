@@ -105,6 +105,17 @@ class Section1And2AndWebRtcE2ETest extends TestCase
             'price' => 0.00,
         ]);
 
+        $onlineBooking = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'نظام الحجز المباشر', 'price' => 0.00, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::create([
+            'clinic_id' => $this->clinic->id,
+            'feature_id' => $onlineBooking->id,
+            'is_enabled' => true,
+            'price' => 0.00,
+        ]);
+
         ClinicVideoSetting::create([
             'clinic_id' => $this->clinic->id,
             'booking_mode' => 'require_approval',

@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
-use App\Models\Feature;
 use App\Models\ClinicStaff;
+use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -470,7 +470,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
         ]);
 
         $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
-            ->get('/mobile/appointments?patient_id='.$this->patient1->id);
+            ->get('/mobile/appointments?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
         $response->assertSee($appointment->booking_code);

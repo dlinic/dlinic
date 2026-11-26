@@ -1,6 +1,8 @@
 @props([
     'doctorName' => 'العيادة',
     'branches' => [],
+    'branchesUnavailable' => false,
+    'branchSchedulesUnavailable' => false,
 ])
 
 {{--
@@ -18,9 +20,21 @@
         <a href="/mobile/doctor-profile" class="text-clinic-primary text-[11px] font-bold hover:underline">عرض الفروع</a>
     </div>
 
-    <!-- Branches List -->
-    <div class="space-y-2">
-        @forelse ($branches as $branch)
+    @if($branchesUnavailable)
+        <div class="bg-clinic-card border border-red-200 dark:border-red-900/50 rounded-2xl p-4 text-center text-xs text-clinic-muted" role="alert" aria-live="polite">
+            <p>{{ __('mobile.home.branches_unavailable') }}</p>
+            <a href="{{ request()->fullUrl() }}" class="inline-flex mt-2 text-clinic-primary font-bold">{{ __('mobile.common.retry') }}</a>
+        </div>
+    @else
+        @if($branchSchedulesUnavailable && !empty($branches))
+            <div class="bg-clinic-card border border-amber-200 dark:border-amber-900/50 rounded-2xl p-3 text-center text-xs text-clinic-muted" role="status">
+                {{ __('mobile.home.schedules_unavailable') }}
+            </div>
+        @endif
+
+        <!-- Branches List -->
+        <div class="space-y-2">
+            @forelse ($branches as $branch)
             <div class="bg-clinic-card border border-clinic-primary/15 hover:border-clinic-primary/30 rounded-2xl p-3 flex items-center justify-between shadow-2xs hover:shadow-xs transition-all group">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/15 group-hover:scale-105 transition-transform shadow-2xs">
@@ -40,10 +54,11 @@
                     حجز بالفرع
                 </a>
             </div>
-        @empty
-            <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 text-center text-xs text-clinic-muted">
-                لا توجد فروع مسجلة حالياً
-            </div>
-        @endforelse
-    </div>
+            @empty
+                <div class="bg-clinic-card border border-clinic-border rounded-2xl p-4 text-center text-xs text-clinic-muted">
+                    لا توجد فروع مسجلة حالياً
+                </div>
+            @endforelse
+        </div>
+    @endif
 </section>

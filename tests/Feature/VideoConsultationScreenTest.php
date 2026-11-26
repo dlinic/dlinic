@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Clinic;
+use App\Models\ClinicFeature;
+use App\Models\ClinicStaff;
+use App\Models\Feature;
 use App\Models\Patient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,6 +22,14 @@ class VideoConsultationScreenTest extends TestCase
     public function test_video_consultation_screen_renders_successfully(): void
     {
         $clinic = Clinic::factory()->create();
+        $feature = Feature::firstOrCreate(
+            ['key' => 'video-consultations'],
+            ['name' => 'الاستشارات المرئية', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $clinic->id, 'feature_id' => $feature->id],
+            ['is_enabled' => true, 'price' => 0]
+        );
         $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
 
         $response = $this->actingAs($patient, 'patient')
@@ -56,12 +67,26 @@ class VideoConsultationScreenTest extends TestCase
 
     public function test_doctor_video_calls_screen_renders_successfully(): void
     {
-        $response = $this->get('/mobile/doctor-admin/video-calls');
+        $clinic = Clinic::factory()->create();
+        $doctor = ClinicStaff::factory()->create([
+            'clinic_id' => $clinic->id,
+            'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $clinic->id,
+                'active_doctor_id' => $doctor->id,
+            ])
+            ->get('/mobile/doctor-admin/video-calls');
 
         $response->assertOk();
-        $response->assertSee('مكالمات الفيديو');
-        $response->assertSee('مواعيد اليوم');
-        $response->assertSee('دخول الكشف');
+        $response->assertSee('مكالمات الفيديو الطبية');
+        $response->assertSee('مكالمات اليوم المؤكدة');
+        $response->assertSee('لا توجد مكالمات فيديو مجدولة لليوم');
+        $response->assertDontSee('دخول الكشف وبدء الاتصال المرئي');
         $response->assertSee('/api/v1/video-calls');
     }
 }

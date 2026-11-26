@@ -19,7 +19,9 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary animate-pulse"></span>
                         خطة رعاية معتمدة
                     </span>
-                    <span class="text-[9px] text-clinic-muted font-medium shrink-0">محدثة: {{ $doctor['last_updated'] ?? 'سبتمبر 2026' }}</span>
+                        @if (!empty($doctor['last_updated']))
+                            <span class="text-[9px] text-clinic-muted font-medium shrink-0">محدثة: {{ $doctor['last_updated'] }}</span>
+                        @endif
                 </div>
             </div>
         </div>

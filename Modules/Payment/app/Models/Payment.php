@@ -5,7 +5,6 @@ namespace Modules\Payment\Models;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Clinic;
 use Modules\Appointment\Models\Appointment;
 use Modules\Patient\Models\Patient;
 
@@ -16,7 +15,7 @@ class Payment extends Model
         return \Modules\Payment\Database\Factories\PaymentFactory::new();
     }
 
-    use HasFactory, BelongsToTenant;
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'payments';
 
@@ -44,11 +43,23 @@ class Payment extends Model
     ];
 
     protected $casts = [
-        'amount'           => 'decimal:2',
-        'refunded_amount'  => 'decimal:2',
-        'paid_at'          => 'datetime',
-        'refunded_at'      => 'datetime',
+        'amount' => 'decimal:2',
+        'refunded_amount' => 'decimal:2',
+        'paid_at' => 'datetime',
+        'refunded_at' => 'datetime',
         'gateway_response' => 'array',
+        'attempt_expires_at' => 'datetime',
+    ];
+
+    protected $hidden = [
+        'checkout_url',
+        'payment_token',
+        'attempt_reference',
+        'doctor_gateway_id',
+        'credential_generation',
+        'attempt_integration_id',
+        'attempt_amount_minor_units',
+        'attempt_expires_at',
     ];
 
     public function isPaid(): bool

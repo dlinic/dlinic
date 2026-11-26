@@ -22,12 +22,36 @@ import { t, getLocale } from './i18n.js';
 // Base URL prefix for all internal Laravel API routes
 const API_BASE_URL = '/api';
 
+/** Resolve internal API endpoints and reject cross-origin destinations before auth headers are attached. */
+export function resolveSameOriginApiUrl(endpoint, currentOrigin = globalThis.location?.origin) {
+    if (!currentOrigin) {
+        throw new Error('The trusted application origin is unavailable.');
+    }
+
+    const input = String(endpoint ?? '');
+    if (input.startsWith('//')) {
+        throw new Error('Cross-origin API requests are not allowed.');
+    }
+    const candidate = /^https?:\/\//i.test(input)
+        ? input
+        : `${API_BASE_URL}${input.startsWith('/') ? input : `/${input}`}`;
+    const base = new URL(currentOrigin);
+    const resolved = new URL(candidate, base);
+
+    if (resolved.origin !== base.origin) {
+        throw new Error('Cross-origin API requests are not allowed.');
+    }
+
+    return resolved.href;
+}
+
 // Storage keys
 export const STORAGE_KEYS = {
     AUTH_TOKEN: 'myclinic_auth_token',
     AUTH_USER: 'myclinic_auth_user',
     AUTH_GUARD: 'myclinic_auth_guard',
     CLINIC_ID: 'myclinic_clinic_id',
+    BRANCH_ID: 'myclinic_branch_id',
     ACTIVE_DOCTOR: 'active_doctor_id',
     SELECTED_DOCTOR: 'myclinic_selected_doctor_id',
     SAVED_PHONE: 'myclinic_temp_phone',
@@ -121,6 +145,19 @@ export function setAuthToken(token) {
     }
 }
 
+function getStoredClinicId() {
+    if (typeof localStorage === 'undefined') return null;
+
+    const storedClinicId = localStorage.getItem(STORAGE_KEYS.CLINIC_ID)
+        || localStorage.getItem(STORAGE_KEYS.ACTIVE_DOCTOR)
+        || localStorage.getItem(STORAGE_KEYS.SELECTED_DOCTOR)
+        || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEYS.CLINIC_ID) : null);
+
+    return storedClinicId && isPositiveInteger(storedClinicId)
+        ? String(storedClinicId).trim()
+        : null;
+}
+
 /**
  * Retrieves the active clinic / workspace ID from URL, DOM, or storage.
  * AUDITED: Does NOT silently default to clinic 1 when there is no explicit context,
@@ -148,15 +185,9 @@ export function getClinicId() {
     }
 
     // 3. Check LocalStorage / SessionStorage keys
-    if (typeof localStorage !== 'undefined') {
-        const storedClinicId = localStorage.getItem(STORAGE_KEYS.CLINIC_ID)
-            || localStorage.getItem(STORAGE_KEYS.ACTIVE_DOCTOR)
-            || localStorage.getItem(STORAGE_KEYS.SELECTED_DOCTOR)
-            || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(STORAGE_KEYS.CLINIC_ID) : null);
-
-        if (storedClinicId && isPositiveInteger(storedClinicId)) {
-            return String(storedClinicId).trim();
-        }
+    const storedClinicId = getStoredClinicId();
+    if (storedClinicId) {
+        return storedClinicId;
     }
 
     // 4. No explicit clinic context available
@@ -201,6 +232,12 @@ export function requireClinicId({ redirect = false } = {}) {
 export function setClinicId(clinicId) {
     if (clinicId && isPositiveInteger(clinicId)) {
         const idStr = String(clinicId).trim();
+        // Read storage directly: getClinicId() may be the caller and would
+        // recurse forever when the active clinic comes from the current URL.
+        const currentClinicId = getStoredClinicId();
+        if (currentClinicId && currentClinicId !== idStr) {
+            clearBranchContext();
+        }
         localStorage.setItem(STORAGE_KEYS.CLINIC_ID, idStr);
         localStorage.setItem(STORAGE_KEYS.ACTIVE_DOCTOR, idStr);
         localStorage.setItem(STORAGE_KEYS.SELECTED_DOCTOR, idStr);
@@ -211,6 +248,10 @@ export function setClinicId(clinicId) {
         localStorage.removeItem(STORAGE_KEYS.CLINIC_ID);
         localStorage.removeItem(STORAGE_KEYS.ACTIVE_DOCTOR);
         localStorage.removeItem(STORAGE_KEYS.SELECTED_DOCTOR);
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem(STORAGE_KEYS.CLINIC_ID);
+        }
+        clearBranchContext();
         if (typeof document !== 'undefined') {
             document.cookie = 'active_clinic_id=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
         }
@@ -288,6 +329,15 @@ export function storeAuthData({ token, user, clinic_id, guard = 'patient' } = {}
 /**
  * Clears active clinic / workspace ID context across all storage and cookies.
  */
+function clearBranchContext() {
+    if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(STORAGE_KEYS.BRANCH_ID);
+    }
+    if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(STORAGE_KEYS.BRANCH_ID);
+    }
+}
+
 export function clearClinicContext() {
     if (typeof localStorage !== 'undefined') {
         localStorage.removeItem(STORAGE_KEYS.CLINIC_ID);
@@ -297,6 +347,7 @@ export function clearClinicContext() {
     if (typeof sessionStorage !== 'undefined') {
         sessionStorage.removeItem(STORAGE_KEYS.CLINIC_ID);
     }
+    clearBranchContext();
     if (typeof document !== 'undefined') {
         document.cookie = 'active_clinic_id=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
     }
@@ -317,6 +368,9 @@ export function clearAuthData({ keepClinic = true } = {}) {
     if (typeof sessionStorage !== 'undefined') {
         sessionStorage.removeItem(STORAGE_KEYS.SAVED_PHONE);
     }
+    // A clinic can be retained for the next login, but branch selection belongs
+    // to the prior actor/workspace and must never survive an auth transition.
+    clearBranchContext();
     if (!keepClinic) {
         clearClinicContext();
     }
@@ -341,7 +395,7 @@ export function isAuthenticated() {
  */
 async function request(endpoint, options = {}) {
     // 1. Resolve full URL
-    const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+    const url = resolveSameOriginApiUrl(endpoint);
 
     // 2. Prepare default HTTP headers
     const currentLocale = (typeof getLocale === 'function' ? getLocale() : null) || 'ar';
@@ -379,12 +433,28 @@ async function request(endpoint, options = {}) {
     try {
         const response = await fetch(url, {
             ...options,
+            credentials: 'same-origin',
+            redirect: 'error',
             headers,
         });
 
         const data = await response.json().catch(() => null);
 
         if (!response.ok) {
+            if ((response.status === 401 || response.status === 419) && token && getAuthToken() === token) {
+                const role = getAuthGuard() === 'staff' ? 'doctor' : 'patient';
+                clearAuthData();
+
+                if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+                    try {
+                        const event = typeof CustomEvent === 'function'
+                            ? new CustomEvent('mobile:session-invalidated', {detail: {role}})
+                            : new Event('mobile:session-invalidated');
+                        window.dispatchEvent(event);
+                    } catch (_) {}
+                }
+            }
+
             const hasArabic = (str) => typeof str === 'string' && /[\u0600-\u06FF]/.test(str);
             const isEnglishMode = currentLocale === 'en';
 

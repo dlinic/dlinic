@@ -17,7 +17,9 @@ class Section1And2EnhancementsTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected \App\Models\Branch $branch;
+
     protected Patient $patient;
 
     protected function setUp(): void
@@ -81,11 +83,11 @@ class Section1And2EnhancementsTest extends TestCase
      */
     public function test_login_screen_preserves_and_passes_return_to_to_register_link(): void
     {
-        $returnUrl = '/mobile/booking?clinic_id=' . $this->clinic->id;
-        $response = $this->get('/mobile/login?clinic_id=' . $this->clinic->id . '&return_to=' . urlencode($returnUrl));
+        $returnUrl = '/mobile/booking?clinic_id='.$this->clinic->id;
+        $response = $this->get('/mobile/login?clinic_id='.$this->clinic->id.'&return_to='.urlencode($returnUrl));
 
         $response->assertOk();
-        $response->assertSee('/mobile/register?clinic_id=' . $this->clinic->id . '&amp;return_to=' . urlencode($returnUrl), false);
+        $response->assertSee('/mobile/register?clinic_id='.$this->clinic->id.'&amp;return_to='.urlencode($returnUrl), false);
     }
 
     /**
@@ -94,10 +96,10 @@ class Section1And2EnhancementsTest extends TestCase
     public function test_register_screen_preserves_and_passes_return_to_to_login_link(): void
     {
         $returnUrl = '/mobile/telehealth/video-call';
-        $response = $this->get('/mobile/register?clinic_id=' . $this->clinic->id . '&return_to=' . urlencode($returnUrl));
+        $response = $this->get('/mobile/register?clinic_id='.$this->clinic->id.'&return_to='.urlencode($returnUrl));
 
         $response->assertOk();
-        $response->assertSee('/mobile/login?clinic_id=' . $this->clinic->id . '&amp;return_to=' . urlencode($returnUrl), false);
+        $response->assertSee('/mobile/login?clinic_id='.$this->clinic->id.'&amp;return_to='.urlencode($returnUrl), false);
     }
 
     /**
@@ -138,9 +140,9 @@ class Section1And2EnhancementsTest extends TestCase
     }
 
     /**
-     * Test 4: Verify booking success screen updates payment_method from query param if not set.
+     * Test 4: A success-page GET must not mutate the stored payment method from a query parameter.
      */
-    public function test_booking_success_screen_persists_payment_method_and_renders_cash_label(): void
+    public function test_booking_success_screen_does_not_change_payment_method_from_query_parameter(): void
     {
         $appointment = Appointment::create([
             'clinic_id' => $this->clinic->id,
@@ -158,11 +160,11 @@ class Section1And2EnhancementsTest extends TestCase
 
         $this->actingAs($this->patient, 'patient');
 
-        $response = $this->get('/mobile/booking/success?booking_code=' . $appointment->booking_code . '&appointment_id=' . $appointment->id . '&payment_method=cash');
+        $response = $this->get('/mobile/booking/success?booking_code='.$appointment->booking_code.'&appointment_id='.$appointment->id.'&payment_method=cash');
 
         $response->assertOk();
-        $response->assertSee('الدفع عند الوصول (كاش)');
-        $this->assertSame('cash', $appointment->fresh()->payment_method);
+        $response->assertDontSee('الدفع عند الوصول (كاش)');
+        $this->assertSame('paymob_wallet', $appointment->fresh()->payment_method);
     }
 
     /**
@@ -183,7 +185,7 @@ class Section1And2EnhancementsTest extends TestCase
      */
     public function test_insurance_screen_renders_safely_without_crashing(): void
     {
-        if (!\Illuminate\Support\Facades\Route::has('mobile.profile.insurance')) {
+        if (! \Illuminate\Support\Facades\Route::has('mobile.profile.insurance')) {
             $this->markTestSkipped('Route mobile.profile.insurance is consolidated or disabled.');
         }
 
@@ -202,12 +204,12 @@ class Section1And2EnhancementsTest extends TestCase
     {
         $this->actingAs($this->patient, 'patient');
 
-        $response = $this->get('/mobile/home?clinic_id=' . $this->clinic->id);
+        $response = $this->get('/mobile/home?clinic_id='.$this->clinic->id);
 
         $response->assertOk();
         $response->assertSee('الموعد القادم');
-        $response->assertSee('احجز استشارتك القادمة الآن');
-        $response->assertSee(route('mobile.booking'));
+        $response->assertSee(__('mobile.home.book_now'));
+        $response->assertSee(route('mobile.booking', ['clinic_id' => $this->clinic->id]), false);
     }
 
     /**
@@ -374,7 +376,7 @@ class Section1And2EnhancementsTest extends TestCase
     {
         $this->actingAs($this->patient, 'patient');
 
-        $response = $this->get('/mobile/booking/payment?clinic_id=' . $this->clinic->id);
+        $response = $this->get('/mobile/booking/payment?clinic_id='.$this->clinic->id);
 
         $response->assertRedirect(route('mobile.appointments'));
     }
@@ -386,8 +388,8 @@ class Section1And2EnhancementsTest extends TestCase
     {
         $this->actingAs($this->patient, 'patient');
 
-        $returnUrl = '/mobile/booking?clinic_id=' . $this->clinic->id;
-        $response = $this->get('/mobile/complete-profile?clinic_id=' . $this->clinic->id . '&return_to=' . urlencode($returnUrl));
+        $returnUrl = '/mobile/booking?clinic_id='.$this->clinic->id;
+        $response = $this->get('/mobile/complete-profile?clinic_id='.$this->clinic->id.'&return_to='.urlencode($returnUrl));
 
         $response->assertOk();
         $response->assertSee(e($returnUrl));

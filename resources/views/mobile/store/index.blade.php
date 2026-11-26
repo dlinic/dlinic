@@ -238,6 +238,15 @@
                             clinic_id: clinicIdVal ? parseInt(clinicIdVal, 10) : undefined,
                             _token: form.querySelector('[name="_token"]')?.value || '{{ csrf_token() }}'
                         };
+                        const cartBadge = document.getElementById('cartBadgeCounter');
+                        const previousCartCount = cartBadge ? (parseInt(cartBadge.textContent.trim(), 10) || 0) : null;
+                        const updateCartBadge = count => {
+                            if (cartBadge) cartBadge.textContent = String(count);
+                            window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count } }));
+                        };
+                        if (previousCartCount !== null) {
+                            updateCartBadge(Math.min(20, previousCartCount + quantity));
+                        }
 
                         try {
                             const res = await fetch(form.action, {
@@ -250,7 +259,9 @@
 
                             if (res.ok && json.success) {
                                 if (typeof json.cart_count !== 'undefined') {
-                                    window.dispatchEvent(new CustomEvent('cart:updated', { detail: { count: json.cart_count } }));
+                                    updateCartBadge(json.cart_count);
+                                } else if (previousCartCount !== null) {
+                                    updateCartBadge(Math.min(20, previousCartCount + quantity));
                                 }
                                 if (window.showToast) {
                                     window.showToast(json.message || 'تمت إضافة المنتج إلى السلة بنجاح.', 'success');
@@ -266,6 +277,7 @@
                                     }, 900);
                                 }
                             } else {
+                                if (previousCartCount !== null) updateCartBadge(previousCartCount);
                                 let errorMsg = json.message || 'تعذر إضافة المنتج إلى السلة.';
                                 if (json.errors && typeof json.errors === 'object') {
                                     const firstKey = Object.keys(json.errors)[0];
@@ -279,6 +291,7 @@
                                 if (btn) btn.disabled = false;
                             }
                         } catch (err) {
+                            if (previousCartCount !== null) updateCartBadge(previousCartCount);
                             console.error('Add to cart error:', err);
                             if (window.showToast) {
                                 window.showToast('حدث خطأ في الاتصال أثناء إضافة المنتج.', 'error');

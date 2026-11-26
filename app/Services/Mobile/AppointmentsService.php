@@ -2,10 +2,10 @@
 
 namespace App\Services\Mobile;
 
-use App\Models\Patient;
 use App\Models\User;
 use App\Services\Booking\AppointmentService;
 use Illuminate\Support\Facades\Auth;
+use Modules\Patient\Models\Patient;
 
 class AppointmentsService
 {

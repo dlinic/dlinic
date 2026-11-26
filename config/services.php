@@ -43,52 +43,26 @@ return [
     | since June 2024.
     */
     'fcm' => [
-        'project_id'       => env('FIREBASE_PROJECT_ID'),
+        'project_id' => env('FIREBASE_PROJECT_ID'),
         'credentials_file' => env('FIREBASE_CREDENTIALS', storage_path('app/firebase/service-account.json')),
         'credentials_json' => env('FIREBASE_CREDENTIALS_JSON'),
-        'client_email'     => env('FIREBASE_CLIENT_EMAIL'),
-        'private_key'      => env('FIREBASE_PRIVATE_KEY'),
+        'client_email' => env('FIREBASE_CLIENT_EMAIL'),
+        'private_key' => env('FIREBASE_PRIVATE_KEY'),
         // Legacy fallback
-        'server_key'       => env('FCM_SERVER_KEY'),
-        'sender_id'        => env('FCM_SENDER_ID'),
+        'server_key' => env('FCM_SERVER_KEY'),
+        'sender_id' => env('FCM_SENDER_ID'),
     ],
 
     /*
     |--------------------------------------------------------------------------
     | Paymob Payment Gateway
     |--------------------------------------------------------------------------
-    | Centralized Paymob gateway credentials used across appointment bookings
-    | and platform subscriptions.
+    | Paymob doctor accounts are stored per doctor in the encrypted database.
+    | This config keeps only the provider endpoint; merchant credentials are
+    | never read from the application environment.
     */
     'paymob' => [
-        'base_url'               => env('PAYMOB_BASE_URL', 'https://accept.paymob.com/api'),
-        'api_key'                => env('PAYMOB_API_KEY'),
-        'integration_id'         => env('PAYMOB_INTEGRATION_ID'),
-        'integration_id_card'    => env('PAYMOB_INTEGRATION_ID_CARD', env('PAYMOB_INTEGRATION_ID')),
-        'integration_id_wallet'  => env('PAYMOB_INTEGRATION_ID_WALLET'),
-        'integration_id_kiosk'   => env('PAYMOB_INTEGRATION_ID_KIOSK'),
-        'integration_id_valu'    => env('PAYMOB_INTEGRATION_ID_VALU'),
-        'iframe_id'              => env('PAYMOB_IFRAME_ID'),
-        'hmac_secret'            => env('PAYMOB_HMAC_SECRET'),
-
-        // Platform level (for SaaS subscriptions & clinic renewals)
-        'platform_api_key'               => env('PAYMOB_PLATFORM_API_KEY', env('PAYMOB_API_KEY')),
-        'platform_integration_id'        => env('PAYMOB_PLATFORM_INTEGRATION_ID', env('PAYMOB_INTEGRATION_ID')),
-        'platform_wallet_integration_id' => env('PAYMOB_PLATFORM_WALLET_INTEGRATION_ID', env('PAYMOB_INTEGRATION_ID_WALLET')),
-        'platform_iframe_id'             => env('PAYMOB_PLATFORM_IFRAME_ID', env('PAYMOB_IFRAME_ID')),
-        'platform_hmac_secret'           => env('PAYMOB_PLATFORM_HMAC_SECRET', env('PAYMOB_HMAC_SECRET')),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Moyasar Payment Gateway (Saudi Arabia & Gulf: Mada, Apple Pay, STC Pay)
-    |--------------------------------------------------------------------------
-    */
-    'moyasar' => [
-        'base_url'        => env('MOYASAR_BASE_URL', 'https://api.moyasar.com/v1'),
-        'api_key'         => env('MOYASAR_SECRET_KEY'),
-        'publishable_key' => env('MOYASAR_PUBLISHABLE_KEY'),
-        'currency'        => env('MOYASAR_CURRENCY', 'SAR'),
+        'base_url' => env('PAYMOB_BASE_URL', 'https://accept.paymob.com/api'),
     ],
 
     'webrtc' => [
@@ -100,4 +74,3 @@ return [
         'turn_credential' => env('WEBRTC_TURN_CREDENTIAL'),
     ],
 ];
-

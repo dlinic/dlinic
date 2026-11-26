@@ -1,7 +1,3 @@
-@php
-    $doctors = [];
-@endphp
-
 <x-mobile.layout :hideBottomNav="true">
     <x-slot:title>{{ __('mobile.workspaces.page_title') }}</x-slot:title>
 
@@ -23,7 +19,6 @@
             <!-- Welcome Guidance Banner -->
             <div id="gateway-welcome-banner-wrapper">
                 <x-mobile.gateway.welcome-banner
-                    :doctorsCount="0"
                     :description="__('mobile.workspaces.banner_desc')"
                 />
             </div>

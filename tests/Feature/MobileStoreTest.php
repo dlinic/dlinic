@@ -267,6 +267,7 @@ class MobileStoreTest extends TestCase
                 ->assertOk()
                 ->assertJsonPath('success', true);
         }
+        auth('staff')->forgetUser();
 
         // Check that tracking page reflects updated status
         $trackingResponse = $this->actingAs($this->patientDental, 'patient')

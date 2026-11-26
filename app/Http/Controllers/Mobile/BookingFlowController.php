@@ -62,14 +62,6 @@ class BookingFlowController extends Controller
             abort(404, 'لا يوجد حجز مرتبط بهذه الصفحة.');
         }
 
-        $paymentMethod = $request->validated('payment_method') ?? $request->query('payment_method');
-        if ($paymentMethod && in_array($paymentMethod, ['cash', 'paymob_kiosk', 'paymob_wallet', 'paymob_card', 'paymob_instapay', 'paymob_valu'], true)) {
-            if ($appointment->payment_status !== 'paid' && $appointment->payment_method !== $paymentMethod) {
-                $appointment->payment_method = $paymentMethod;
-                $appointment->save();
-            }
-        }
-
         $data = $this->bookingFlowService->getBookingSuccessData($code, $id);
 
         return view('mobile.booking.success', compact('data'));
@@ -83,8 +75,14 @@ class BookingFlowController extends Controller
         $code = $request->input('booking_code') ?? $request->input('code');
         $id = $request->integer('appointment_id');
         $method = (string) $request->input('payment_method', 'cash');
+        $method = match ($method) {
+            'card' => 'paymob_card',
+            'wallet' => 'paymob_wallet',
+            'paymob_cash', 'cash_paymob' => 'paymob_cash',
+            default => $method,
+        };
 
-        if (! in_array($method, ['cash', 'paymob_kiosk', 'paymob_wallet', 'paymob_card', 'paymob_instapay', 'paymob_valu'], true)) {
+        if (! in_array($method, ['cash', 'paymob_wallet', 'paymob_card', 'paymob_cash'], true)) {
             return response()->json(['success' => false, 'message' => 'طريقة الدفع غير صالحة.'], 422);
         }
 
@@ -93,13 +91,26 @@ class BookingFlowController extends Controller
             return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
         }
 
-        // Live verification: Ensure electronic payments are active and configured for this clinic
+        // Electronic payment methods must be configured on this exact doctor's Paymob account.
         $clinic = $appointment->clinic;
-        if ($method !== 'cash' && (! $clinic || ! $clinic->hasOnlinePaymentsEnabled())) {
-            return response()->json([
-                'success' => false,
-                'message' => 'الدفع الإلكتروني غير متاح حالياً لهذه العيادة أو لم يتم ربط الحساب البنكي بعد. يرجى اختيار الدفع عند الوصول (كاش).',
-            ], 422);
+        if ($method !== 'cash') {
+            $doctor = $appointment->doctor;
+            $availableMethods = ($clinic && $doctor)
+                ? app(\Modules\Payment\Services\PaymentManager::class)->getAvailablePaymentMethods($clinic, $doctor)
+                : [];
+            $requiredMethodId = match ($method) {
+                'paymob_wallet' => 'wallet',
+                'paymob_cash' => 'paymob_cash',
+                default => 'card',
+            };
+            $isMethodAvailable = collect($availableMethods)->contains(fn (array $available) => ($available['id'] ?? null) === $requiredMethodId);
+
+            if (! $isMethodAvailable) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'الدفع الإلكتروني غير متاح لهذا الطبيب حالياً. يرجى اختيار الدفع عند الوصول (كاش).',
+                ], 422);
+            }
         }
 
         if ($appointment->payment_status !== 'paid') {
@@ -145,9 +156,12 @@ class BookingFlowController extends Controller
             'coupon_code' => ['required', 'string', 'max:50'],
         ]);
         $appointment = $this->bookingFlowService->resolveAppointment($validated['booking_code'] ?? null, isset($validated['appointment_id']) ? (int) $validated['appointment_id'] : null);
-        if (! $appointment) return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+        if (! $appointment) {
+            return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+        }
         try {
             $quote = app(\App\Services\Coupons\AppointmentCouponService::class)->quote($appointment, $validated['coupon_code']);
+
             return response()->json(['success' => true, 'data' => $quote]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
@@ -179,26 +193,45 @@ class BookingFlowController extends Controller
         return view('mobile.booking.queue-tracker', compact('data'));
     }
 
-    public function waitlist(Request $request): \Illuminate\Http\RedirectResponse
+    public function waitlist(Request $request): View
     {
-        return redirect()->route('mobile.booking.queue-tracker', $request->query());
+        $patient = auth('patient')->user();
+        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+
+        $data = $this->bookingFlowService->getWaitlistData((int) $patient->clinic_id);
+
+        return view('mobile.booking.waitlist', compact('data'));
     }
 
     public function joinWaitlist(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $validated = $request->validate([
-            'preferred_date' => ['required', 'date', 'after_or_equal:today'],
-            'doctor_id' => ['nullable', 'integer', 'exists:clinic_staff,id'],
-            'service_id' => ['nullable', 'integer', 'exists:services,id'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
-
         $patient = auth('patient')->user();
-        if (! $patient) {
+        if (! $patient instanceof \App\Models\Patient) {
             return redirect()->route('mobile.login')->with('warning', 'يرجى تسجيل الدخول أولاً للانضمام لقائمة الانتظار.');
         }
 
-        $clinicId = session('active_clinic_id') ?? $patient->clinic_id ?? 1;
+        $clinicId = (int) $patient->clinic_id;
+        abort_if($clinicId < 1, 422, 'لا توجد عيادة مرتبطة بحسابك.');
+
+        $validated = $request->validate([
+            'preferred_date' => ['required', 'date', 'after_or_equal:today'],
+            'doctor_id' => [
+                'nullable',
+                'integer',
+                \Illuminate\Validation\Rule::exists('clinic_staff', 'id')
+                    ->where('clinic_id', $clinicId)
+                    ->where('staff_type', 'doctor')
+                    ->where('is_active', true),
+            ],
+            'service_id' => [
+                'nullable',
+                'integer',
+                \Illuminate\Validation\Rule::exists('services', 'id')
+                    ->where('clinic_id', $clinicId)
+                    ->where('is_active', true),
+            ],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
 
         \App\Models\AppointmentWaitlist::withoutGlobalScopes()->updateOrCreate(
             [
@@ -220,12 +253,15 @@ class BookingFlowController extends Controller
     public function cancelWaitlist(Request $request): \Illuminate\Http\RedirectResponse
     {
         $patient = auth('patient')->user();
-        if ($patient) {
-            \App\Models\AppointmentWaitlist::withoutGlobalScopes()
-                ->where('patient_id', $patient->id)
-                ->whereIn('status', ['pending', 'notified'])
-                ->update(['status' => 'cancelled']);
+        if (! $patient instanceof \App\Models\Patient) {
+            return redirect()->route('mobile.login')->with('warning', 'يرجى تسجيل الدخول أولاً.');
         }
+
+        \App\Models\AppointmentWaitlist::withoutGlobalScopes()
+            ->where('clinic_id', $patient->clinic_id)
+            ->where('patient_id', $patient->id)
+            ->whereIn('status', ['pending', 'notified'])
+            ->update(['status' => 'cancelled']);
 
         return redirect()->route('mobile.booking.waitlist')->with('info', 'تم إلغاء تسجيلك في قائمة الانتظار.');
     }
@@ -259,11 +295,15 @@ class BookingFlowController extends Controller
         }
 
         $method = (string) $request->input('method', 'paymob_card');
-        if (! in_array($method, ['paymob_card', 'paymob_wallet'], true)) {
+        if (! in_array($method, ['paymob_card', 'paymob_wallet', 'paymob_cash'], true)) {
             return response()->json(['success' => false, 'message' => 'طريقة الدفع غير مدعومة في هذا المسار.'], 422);
         }
 
-        $channel = $method === 'paymob_wallet' ? 'wallet' : 'card';
+        $channel = match ($method) {
+            'paymob_wallet' => 'wallet',
+            'paymob_cash' => 'paymob_cash',
+            default => 'card',
+        };
         $result = app(\App\Services\Booking\AppointmentService::class)
             ->initiatePatientPayment($appointmentId, $user, $channel);
 
@@ -272,14 +312,31 @@ class BookingFlowController extends Controller
         }
 
         $payment = $result['data'] ?? [];
-        $isSandboxMock = (bool) ($payment['is_sandbox_mock'] ?? false);
-        $isSandbox = (bool) ($payment['is_sandbox'] ?? $isSandboxMock);
-        $mode = (string) ($payment['gateway_mode'] ?? ($isSandboxMock ? 'sandbox_simulation' : ($isSandbox ? 'sandbox_test' : 'production_live')));
+        $mode = (string) ($payment['gateway_mode'] ?? '');
+        if (! in_array($mode, ['sandbox_test', 'production_live'], true)) {
+            return response()->json([
+                'status' => 'error',
+                'success' => false,
+                'message' => 'أعادت بوابة الدفع وضع تشغيل غير صالح.',
+            ], 502);
+        }
+
+        if ($mode === 'production_live' && ! app()->isProduction()) {
+            return response()->json([
+                'status' => 'error',
+                'success' => false,
+                'message' => 'لا يمكن إنشاء جلسة دفع إنتاجية في بيئة غير إنتاجية.',
+            ], 502);
+        }
+
+        $isLive = $mode === 'production_live';
+        $isSandbox = $mode === 'sandbox_test';
+        $isSandboxMock = false;
 
         return response()->json([
             'status' => 'success',
             'success' => true,
-            'is_live' => $mode === 'production_live' && ! empty($payment['redirect_url']),
+            'is_live' => $isLive && ! empty($payment['redirect_url']),
             'is_sandbox' => $isSandbox,
             'is_sandbox_mock' => $isSandboxMock,
             'mode' => $mode,

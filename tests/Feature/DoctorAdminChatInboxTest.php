@@ -108,6 +108,31 @@ class DoctorAdminChatInboxTest extends TestCase
             'phone' => '01034445555',
         ]);
 
+        $branch = \App\Models\Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'الفرع الرئيسي',
+            'phone' => '01019998887',
+            'address' => 'القاهرة',
+            'is_active' => true,
+        ]);
+        $this->doctor->branches()->sync([$branch->id]);
+        $service = \App\Models\Service::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $branch->id,
+            'title' => 'كشف أطفال',
+            'price' => 250,
+            'is_active' => true,
+        ]);
+        \App\Models\Appointment::factory()->create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $service->id,
+            'appointment_date' => today()->toDateString(),
+            'status' => 'confirmed',
+        ]);
+
         $this->conversation = ChatConversation::create([
             'clinic_id' => $this->clinic->id,
             'patient_id' => $this->patient->id,
@@ -135,6 +160,21 @@ class DoctorAdminChatInboxTest extends TestCase
         $response->assertSee('multiple');
         $response->assertDontSee('chat-patient-call-link');
         $response->assertDontSee('openVideoCallAction');
+    }
+
+    public function test_session_selected_doctor_does_not_authorize_chat_inbox_data(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->withSession([
+            'active_clinic_id' => $this->clinic->id,
+            'active_doctor_id' => $this->doctor->id,
+        ]);
+
+        $data = app(\App\Services\Mobile\DoctorAdminHubService::class)->getChatInboxData();
+
+        $this->assertSame([], $data['conversations']);
+        $this->assertNull($data['selected_chat']);
+        $this->assertSame(0, $data['unread_total']);
     }
 
     public function test_staff_browser_session_returns_the_rotated_csrf_token(): void
@@ -310,6 +350,53 @@ class DoctorAdminChatInboxTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('filename', 'native-report.pdf');
         $this->assertStringStartsWith('data:application/pdf;base64,', $preview->json('data_url'));
+    }
+
+    public function test_doctor_can_send_base64_attachments_array_from_nativephp_webview(): void
+    {
+        $contents = '%PDF-1.4 ARRAY TEST';
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->postJson('/mobile/doctor-admin/chat/send', [
+                'chat_id' => $this->conversation->id,
+                'attachments' => [[
+                    'data' => 'data:application/pdf;base64,'.base64_encode($contents),
+                    'name' => 'array-report.pdf',
+                    'size' => (string) strlen($contents),
+                ]],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.filename', 'array-report.pdf');
+
+        $message = \Modules\Chat\Models\ChatMessage::query()
+            ->where('chat_conversation_id', $this->conversation->id)
+            ->latest('id')
+            ->firstOrFail();
+        Storage::disk('local')->assertExists($message->attachment_path);
+    }
+
+    public function test_invalid_base64_attachment_is_rejected_without_persisting_a_message(): void
+    {
+        $response = $this->actingAs($this->doctor, 'staff')
+            ->withSession([
+                'active_clinic_id' => $this->clinic->id,
+                'active_doctor_id' => $this->doctor->id,
+            ])
+            ->postJson('/mobile/doctor-admin/chat/send', [
+                'chat_id' => $this->conversation->id,
+                'attachment_data' => 'data:image/png;base64,'.base64_encode('%PDF-1.4 NOT PNG'),
+                'attachment_name' => 'wrong-content.png',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertDatabaseCount('chat_messages', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('chat/attachments'));
     }
 
     public function test_doctor_can_send_a_sticker_message(): void

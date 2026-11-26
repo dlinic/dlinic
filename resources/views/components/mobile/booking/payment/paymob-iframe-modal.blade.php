@@ -68,9 +68,13 @@
                     </span>
                     <button type="button" id="paymob-manual-success-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black px-3 py-1.5 rounded-xl shadow-xs active:scale-95 transition-all flex items-center gap-1 shrink-0 cursor-pointer">
                         <span class="material-symbols-outlined text-[14px]">check_circle</span>
-                        <span>أتممت الدفع • تأكيد</span>
+                        <span>التحقق من حالة السداد</span>
                     </button>
                 </div>
+                <a id="paymob-external-checkout" rel="noreferrer" data-no-spa
+                   class="hidden rounded-xl bg-clinic-primary p-3 text-center text-sm font-bold text-white">
+                    فتح بوابة Paymob في المتصفح
+                </a>
                 <iframe id="paymob-live-iframe"
                         src="about:blank"
                         class="w-full h-[460px] border-0 rounded-2xl bg-white shadow-inner"
@@ -345,6 +349,8 @@
     const loadingState = document.getElementById('paymob-loading-state');
     const liveWrapper = document.getElementById('paymob-live-iframe-wrapper');
     const liveIframe = document.getElementById('paymob-live-iframe');
+    const externalCheckout = document.getElementById('paymob-external-checkout');
+    const androidShell = navigator.userAgent.includes('NativePHP/Android DlinicApp');
     const simContent = document.getElementById('paymob-simulator-content');
     const unavailableState = document.getElementById('payment-unavailable-state');
     const modeBadge = document.getElementById('paymob-mode-badge');
@@ -354,6 +360,7 @@
     let activeMethod = 'paymob_card';
     let activeTotal = {{ (int) $total }};
     let currentLiveUrl = null;
+    let checkoutRequest = null;
 
     if (copyKioskBtn) {
         copyKioskBtn.addEventListener('click', function() {
@@ -370,7 +377,7 @@
 
     function openModal(detail) {
         if (!modal || !sheet) return;
-        activeMethod = detail.method || activeMethod;
+        activeMethod = ({ card: 'paymob_card', wallet: 'paymob_wallet' }[detail.method] || detail.method || activeMethod);
         activeTotal = detail.total || activeTotal;
 
         if (amountLabel) amountLabel.textContent = `${activeTotal} ج.م`;
@@ -390,8 +397,10 @@
         if (unavailableState) unavailableState.classList.add('hidden');
         if (loadingState) loadingState.classList.add('hidden');
 
-        // Dynamic setup per method
-        if (activeMethod === 'paymob_wallet') {
+        // The Android shell opens approved checkout in the system browser.
+        if (androidShell) {
+            initiatePaymentSession();
+        } else if (activeMethod === 'paymob_wallet') {
             if (views.wallet) views.wallet.classList.remove('hidden');
             const walletInput = document.getElementById('wallet-phone-number');
             const display = document.getElementById('sim-wallet-phone-display');
@@ -478,6 +487,16 @@
             if (confirmBtn) confirmBtn.classList.add('hidden');
         };
 
+        checkoutRequest?.abort();
+        checkoutRequest = null;
+        externalCheckout?.removeAttribute('href');
+        externalCheckout?.classList.add('hidden');
+
+        if (androidShell && !['paymob_card', 'paymob_wallet', 'paymob_cash'].includes(activeMethod)) {
+            showUnavailable();
+            return;
+        }
+
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const authToken = localStorage.getItem('myclinic_auth_token') || '';
         const clinicId = localStorage.getItem('myclinic_clinic_id') || '';
@@ -493,7 +512,7 @@
             return;
         }
 
-        if (activeMethod === 'paymob_card') {
+        if (androidShell || activeMethod === 'paymob_card') {
             if (loadingState) {
                 loadingState.classList.remove('hidden');
                 loadingState.classList.add('flex');
@@ -501,8 +520,12 @@
             if (simContent) simContent.classList.add('hidden');
         }
 
+        const request = new AbortController();
+        checkoutRequest = request;
         fetch('/mobile/booking/paymob/initiate', {
             method: 'POST',
+            credentials: 'same-origin',
+            signal: request.signal,
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
@@ -517,30 +540,60 @@
         })
         .then(res => res.json())
         .then(data => {
+            if (checkoutRequest !== request || !modal.isConnected) return;
             if (loadingState) {
                 loadingState.classList.add('hidden');
                 loadingState.classList.remove('flex');
             }
 
-            if (data.is_live && (data.iframe_url || data.redirect_url)) {
-                const liveUrl = data.iframe_url || data.redirect_url;
-                currentLiveUrl = liveUrl;
-                if (liveIframe) liveIframe.src = liveUrl;
+            const hostedUrl = data.iframe_url || data.redirect_url;
+            let safeHostedUrl = null;
+            try {
+                const parsedUrl = new URL(hostedUrl, window.location.origin);
+                if (['https://eg.checkout.paymob.com', 'https://accept.paymob.com'].includes(parsedUrl.origin)
+                    && !parsedUrl.username && !parsedUrl.password) {
+                    safeHostedUrl = parsedUrl.href;
+                }
+            } catch (_) {}
+
+            const isValidLiveSession = data.mode === 'production_live'
+                && data.is_live === true
+                && data.is_sandbox !== true
+                && data.is_sandbox_mock !== true;
+            const isValidSandboxSession = data.mode === 'sandbox_test'
+                && data.is_sandbox === true
+                && data.is_live === false
+                && data.is_sandbox_mock === false;
+
+            if (data.success === true && (isValidSandboxSession || (!androidShell && isValidLiveSession)) && safeHostedUrl) {
+                currentLiveUrl = safeHostedUrl;
+                if (androidShell && externalCheckout) {
+                    liveIframe?.classList.add('hidden');
+                    externalCheckout.href = safeHostedUrl;
+                    externalCheckout.classList.remove('hidden');
+                } else if (liveIframe) {
+                    liveIframe.src = safeHostedUrl;
+                }
                 if (liveWrapper) liveWrapper.classList.remove('hidden');
                 if (simContent) simContent.classList.add('hidden');
                 if (unavailableState) unavailableState.classList.add('hidden');
                 if (confirmBtn) confirmBtn.classList.add('hidden');
+                if (modeBadge && isValidSandboxSession) modeBadge.textContent = 'بيئة اختبار Paymob (Sandbox)';
             } else {
                 showUnavailable();
             }
         })
-        .catch(err => {
-            showUnavailable();
+        .catch(() => {
+            if (checkoutRequest === request && !request.signal.aborted && modal.isConnected) showUnavailable();
         });
     }
 
     function closeModal() {
         if (!modal || !sheet) return;
+        checkoutRequest?.abort();
+        checkoutRequest = null;
+        currentLiveUrl = null;
+        externalCheckout?.removeAttribute('href');
         sheet.classList.add('translate-y-full');
         modal.classList.add('opacity-0', 'pointer-events-none');
         setTimeout(() => {
@@ -551,7 +604,7 @@
     }
 
     window.addEventListener('paymob:open-iframe', function(e) {
-        openModal(e.detail || {});
+        if (modal?.isConnected) openModal(e.detail || {});
     });
 
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
@@ -667,12 +720,17 @@
         manualSuccessBtn.addEventListener('click', function() {
             manualSuccessBtn.disabled = true;
             manualSuccessBtn.classList.add('opacity-70', 'pointer-events-none');
-            verifyPaymentStatus();
+            verifyPaymentStatus().finally(() => {
+                manualSuccessBtn.disabled = false;
+                manualSuccessBtn.classList.remove('opacity-70', 'pointer-events-none');
+            });
         });
     }
 
     // Intercept Paymob callback or completion events
     window.addEventListener('message', function(e) {
+        if (androidShell || !modal?.isConnected || !currentLiveUrl || e.source !== liveIframe?.contentWindow
+            || e.origin !== new URL(currentLiveUrl).origin) return;
         try {
             const dataStr = typeof e.data === 'string' ? e.data : JSON.stringify(e.data);
             if (dataStr.includes('APPROVED') || dataStr.includes('success=true') || dataStr.includes('transawy') || dataStr.includes('txn_response')) {

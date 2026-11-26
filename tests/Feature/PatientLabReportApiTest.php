@@ -22,8 +22,11 @@ class PatientLabReportApiTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient;
+
     protected Patient $otherPatient;
 
     protected function setUp(): void
@@ -31,48 +34,48 @@ class PatientLabReportApiTest extends TestCase
         parent::setUp();
 
         $specialty = Specialty::create([
-            'name'      => 'المختبرات والتحاليل الطبية',
+            'name' => 'المختبرات والتحاليل الطبية',
             'is_active' => true,
         ]);
 
         $this->clinic = Clinic::create([
-            'specialty_id'  => $specialty->id,
-            'name'          => 'مركز النخبة للتحاليل والفحوصات',
-            'doctor_name'   => 'د. سامي الجوهري',
-            'doctor_phone'  => '01099887766',
+            'specialty_id' => $specialty->id,
+            'name' => 'مركز النخبة للتحاليل والفحوصات',
+            'doctor_name' => 'د. سامي الجوهري',
+            'doctor_phone' => '01099887766',
             'primary_color' => '#10B981',
-            'status'        => 'active',
-            'app_type'      => 'workspace',
+            'status' => 'active',
+            'app_type' => 'workspace',
         ]);
 
         $role = Role::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'طبيب استشاري',
+            'name' => 'طبيب استشاري',
         ]);
 
         $this->doctor = ClinicStaff::create([
-            'clinic_id'  => $this->clinic->id,
-            'role_id'    => $role->id,
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
             'staff_type' => 'doctor',
-            'name'       => 'د. سامي الجوهري',
-            'phone'      => '01099887766',
-            'email'      => 'dr.sami@clinic.com',
-            'password'   => bcrypt('password'),
-            'is_active'  => true,
+            'name' => 'د. سامي الجوهري',
+            'phone' => '01099887766',
+            'email' => 'dr.sami@clinic.com',
+            'password' => bcrypt('password'),
+            'is_active' => true,
         ]);
 
         $this->patient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'محمود إبراهيم',
-            'phone'     => '01011112222',
-            'password'  => bcrypt('password'),
+            'name' => 'محمود إبراهيم',
+            'phone' => '01011112222',
+            'password' => bcrypt('password'),
         ]);
 
         $this->otherPatient = Patient::create([
             'clinic_id' => $this->clinic->id,
-            'name'      => 'أحمد حسن',
-            'phone'     => '01033334444',
-            'password'  => bcrypt('password'),
+            'name' => 'أحمد حسن',
+            'phone' => '01033334444',
+            'password' => bcrypt('password'),
         ]);
     }
 
@@ -84,18 +87,18 @@ class PatientLabReportApiTest extends TestCase
         Storage::fake('local');
         Storage::fake('public');
 
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $file = UploadedFile::fake()->create('complete_blood_count.pdf', 1024, 'application/pdf');
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->post('/api/v1/patient/lab-reports', [
-                'file'        => $file,
-                'title'       => 'تحليل صورة دم كاملة (CBC)',
-                'lab_name'    => 'معامل البرج',
+                'file' => $file,
+                'title' => 'تحليل صورة دم كاملة (CBC)',
+                'lab_name' => 'معامل البرج',
                 'report_date' => '2026-10-01',
-                'doctor_id'   => $this->doctor->id,
-                'notes'       => 'النتائج طبيعية باستثناء نسبة الهيموجلوبين',
+                'doctor_id' => $this->doctor->id,
+                'notes' => 'النتائج طبيعية باستثناء نسبة الهيموجلوبين',
             ]);
 
         $response->assertStatus(201)
@@ -107,16 +110,17 @@ class PatientLabReportApiTest extends TestCase
             ->assertJsonPath('data.patient_id', $this->patient->id)
             ->assertJsonPath('data.doctor_id', null)
             ->assertJsonPath('data.source', 'patient_upload')
-            ->assertJsonPath('data.file_url', fn ($url) => is_string($url) && $url !== '');
+            ->assertJsonPath('data.file_url', fn ($url) => is_string($url) && $url !== '')
+            ->assertJsonMissingPath('data.file_path');
 
         $reportId = $response->json('data.id');
-        $storedPath = $response->json('data.file_path');
+        $storedPath = LabReport::whereKey($reportId)->value('file_path');
 
         $this->assertDatabaseHas('lab_reports', [
-            'id'         => $reportId,
-            'clinic_id'  => $this->clinic->id,
+            'id' => $reportId,
+            'clinic_id' => $this->clinic->id,
             'patient_id' => $this->patient->id,
-            'title'      => 'تحليل صورة دم كاملة (CBC)',
+            'title' => 'تحليل صورة دم كاملة (CBC)',
         ]);
 
         Storage::disk('local')->assertExists($storedPath);
@@ -128,7 +132,7 @@ class PatientLabReportApiTest extends TestCase
      */
     public function test_upload_validation_fails_when_required_fields_missing(): void
     {
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson('/api/v1/patient/lab-reports', []);
@@ -147,36 +151,36 @@ class PatientLabReportApiTest extends TestCase
     public function test_patient_can_list_their_lab_reports(): void
     {
         LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->patient->id,
-            'doctor_id'   => $this->doctor->id,
-            'title'       => 'تحليل سكر تراكمي HbA1c',
-            'file_path'   => 'lab_reports/hba1c.pdf',
-            'file_name'   => 'hba1c.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'doctor_id' => $this->doctor->id,
+            'title' => 'تحليل سكر تراكمي HbA1c',
+            'file_path' => 'lab_reports/hba1c.pdf',
+            'file_name' => 'hba1c.pdf',
             'report_date' => '2026-09-15',
         ]);
 
         LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->patient->id,
-            'doctor_id'   => $this->doctor->id,
-            'title'       => 'أشعة رنين مغناطيسي MRI',
-            'file_path'   => 'lab_reports/mri.pdf',
-            'file_name'   => 'mri.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'doctor_id' => $this->doctor->id,
+            'title' => 'أشعة رنين مغناطيسي MRI',
+            'file_path' => 'lab_reports/mri.pdf',
+            'file_name' => 'mri.pdf',
             'report_date' => '2026-09-20',
         ]);
 
         // تقرير خاص بمريض آخر لا يجب أن يظهر
         LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->otherPatient->id,
-            'title'       => 'تقرير لمريض آخر',
-            'file_path'   => 'lab_reports/other.pdf',
-            'file_name'   => 'other.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->otherPatient->id,
+            'title' => 'تقرير لمريض آخر',
+            'file_path' => 'lab_reports/other.pdf',
+            'file_name' => 'other.pdf',
             'report_date' => '2026-09-25',
         ]);
 
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->getJson('/api/v1/patient/lab-reports');
@@ -184,7 +188,7 @@ class PatientLabReportApiTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'count'   => 2,
+                'count' => 2,
             ]);
 
         $data = $response->json('data');
@@ -198,28 +202,28 @@ class PatientLabReportApiTest extends TestCase
     public function test_patient_can_search_lab_reports(): void
     {
         LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->patient->id,
-            'title'       => 'تحليل وظائف كلى',
-            'lab_name'    => 'معامل البرج',
-            'file_path'   => 'lab_reports/kidney.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'title' => 'تحليل وظائف كلى',
+            'lab_name' => 'معامل البرج',
+            'file_path' => 'lab_reports/kidney.pdf',
             'report_date' => '2026-09-10',
         ]);
 
         LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->patient->id,
-            'title'       => 'موجات صوتية للبطن',
-            'lab_name'    => 'كايرو سكان',
-            'file_path'   => 'lab_reports/ultra.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'title' => 'موجات صوتية للبطن',
+            'lab_name' => 'كايرو سكان',
+            'file_path' => 'lab_reports/ultra.pdf',
             'report_date' => '2026-09-12',
         ]);
 
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         // بحث بالعنوان
         $responseTitle = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
-            ->getJson('/api/v1/patient/lab-reports?search=' . urlencode('وظائف'));
+            ->getJson('/api/v1/patient/lab-reports?search='.urlencode('وظائف'));
 
         $responseTitle->assertStatus(200)
             ->assertJson(['count' => 1])
@@ -227,7 +231,7 @@ class PatientLabReportApiTest extends TestCase
 
         // بحث بالمعمل
         $responseLab = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
-            ->getJson('/api/v1/patient/lab-reports?search=' . urlencode('كايرو سكان'));
+            ->getJson('/api/v1/patient/lab-reports?search='.urlencode('كايرو سكان'));
 
         $responseLab->assertStatus(200)
             ->assertJson(['count' => 1])
@@ -240,17 +244,17 @@ class PatientLabReportApiTest extends TestCase
     public function test_patient_can_view_specific_lab_report(): void
     {
         $report = LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->patient->id,
-            'doctor_id'   => $this->doctor->id,
-            'title'       => 'فحص الغدة الدرقية TSH',
-            'file_path'   => 'lab_reports/tsh.pdf',
-            'file_name'   => 'tsh.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'doctor_id' => $this->doctor->id,
+            'title' => 'فحص الغدة الدرقية TSH',
+            'file_path' => 'lab_reports/tsh.pdf',
+            'file_name' => 'tsh.pdf',
             'report_date' => '2026-10-02',
-            'status'      => 'طبيعي',
+            'status' => 'طبيعي',
         ]);
 
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->getJson("/api/v1/patient/lab-reports/{$report->id}");
@@ -258,11 +262,12 @@ class PatientLabReportApiTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'data'    => [
-                    'id'    => $report->id,
+                'data' => [
+                    'id' => $report->id,
                     'title' => 'فحص الغدة الدرقية TSH',
                 ],
-            ]);
+            ])
+            ->assertJsonMissingPath('data.file_path');
     }
 
     /**
@@ -271,15 +276,15 @@ class PatientLabReportApiTest extends TestCase
     public function test_patient_cannot_view_another_patient_lab_report(): void
     {
         $report = LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->otherPatient->id,
-            'title'       => 'تقرير سري لمريض آخر',
-            'file_path'   => 'lab_reports/secret.pdf',
-            'file_name'   => 'secret.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->otherPatient->id,
+            'title' => 'تقرير سري لمريض آخر',
+            'file_path' => 'lab_reports/secret.pdf',
+            'file_name' => 'secret.pdf',
             'report_date' => '2026-10-02',
         ]);
 
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->getJson("/api/v1/patient/lab-reports/{$report->id}");
@@ -299,15 +304,15 @@ class PatientLabReportApiTest extends TestCase
         Storage::disk('public')->put($filePath, 'PDF CONTENT DUMMY');
 
         $report = LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->patient->id,
-            'title'       => 'تقرير الأشعة المقطعية',
-            'file_path'   => $filePath,
-            'file_name'   => 'test_download.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient->id,
+            'title' => 'تقرير الأشعة المقطعية',
+            'file_path' => $filePath,
+            'file_name' => 'test_download.pdf',
             'report_date' => '2026-10-02',
         ]);
 
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->get("/api/v1/patient/lab-reports/{$report->id}/download");
@@ -327,14 +332,14 @@ class PatientLabReportApiTest extends TestCase
         Storage::disk('public')->put($filePath, 'OTHER CONTENT');
 
         $report = LabReport::create([
-            'clinic_id'   => $this->clinic->id,
-            'patient_id'  => $this->otherPatient->id,
-            'title'       => 'تقرير مريض آخر',
-            'file_path'   => $filePath,
-            'file_name'   => 'other_secret.pdf',
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->otherPatient->id,
+            'title' => 'تقرير مريض آخر',
+            'file_path' => $filePath,
+            'file_name' => 'other_secret.pdf',
         ]);
 
-        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
 
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->get("/api/v1/patient/lab-reports/{$report->id}/download");

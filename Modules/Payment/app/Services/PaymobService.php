@@ -19,12 +19,21 @@ class PaymobService
 
     protected string $baseUrl;
 
-    public function __construct()
+    protected array $integrationIds = [];
+
+    public function __construct(array $credentials = [])
     {
-        $this->apiKey = (string) (config('services.paymob.api_key') ?: env('PAYMOB_API_KEY') ?: '');
-        $this->integrationId = (string) (config('services.paymob.integration_id') ?: env('PAYMOB_INTEGRATION_ID') ?: '');
-        $this->iframeId = (string) (config('services.paymob.iframe_id') ?: env('PAYMOB_IFRAME_ID') ?: '');
-        $this->hmacSecret = (string) (config('services.paymob.hmac_secret') ?: env('PAYMOB_HMAC_SECRET') ?: '');
+        // Legacy service: credentials must be explicitly injected by a database-backed caller.
+        $this->apiKey = (string) ($credentials['api_key'] ?? '');
+        $this->integrationId = (string) ($credentials['integration_id'] ?? $credentials['integration_id_card'] ?? '');
+        $this->iframeId = (string) ($credentials['iframe_id'] ?? '');
+        $this->hmacSecret = (string) ($credentials['hmac_secret'] ?? '');
+        $this->integrationIds = [
+            'card' => (string) ($credentials['integration_id_card'] ?? $this->integrationId),
+            'wallet' => (string) ($credentials['integration_id_wallet'] ?? ''),
+            'kiosk' => (string) ($credentials['integration_id_kiosk'] ?? ''),
+            'valu' => (string) ($credentials['integration_id_valu'] ?? ''),
+        ];
         $this->baseUrl = (string) (config('services.paymob.base_url') ?: 'https://accept.paymob.com/api');
     }
 
@@ -87,17 +96,17 @@ class PaymobService
     public function getIntegrationIdForMethod(string $method): string
     {
         return match ($method) {
-            'paymob_card', 'card' => (string) (config('services.paymob.integration_id_card') ?: config('services.paymob.integration_id') ?: ''),
-            'paymob_wallet', 'wallet' => (string) (config('services.paymob.integration_id_wallet') ?: config('services.paymob.integration_id') ?: ''),
-            'paymob_kiosk', 'kiosk' => (string) (config('services.paymob.integration_id_kiosk') ?: config('services.paymob.integration_id') ?: ''),
-            'paymob_valu', 'valu' => (string) (config('services.paymob.integration_id_valu') ?: config('services.paymob.integration_id') ?: ''),
-            default => (string) (config('services.paymob.integration_id') ?: ''),
+            'paymob_card', 'card' => $this->integrationIds['card'],
+            'paymob_wallet', 'wallet' => $this->integrationIds['wallet'],
+            'paymob_kiosk', 'kiosk' => $this->integrationIds['kiosk'],
+            'paymob_valu', 'valu' => $this->integrationIds['valu'],
+            default => $this->integrationId,
         };
     }
 
     public function getIframeId(): string
     {
-        return (string) (config('services.paymob.iframe_id') ?: env('PAYMOB_IFRAME_ID') ?: '776304');
+        return $this->iframeId;
     }
 
     /**

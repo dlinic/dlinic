@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Admin\ClinicFeatureService;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class MobileI18nTest extends TestCase
@@ -112,7 +113,7 @@ class MobileI18nTest extends TestCase
             'direction' => 'rtl',
         ]);
         $response->assertSessionHas('locale', 'ar');
-        $response->assertCookie('mobile_locale', 'ar');
+        $this->assertLocaleCookie($response, 'ar');
     }
 
     /**
@@ -125,7 +126,7 @@ class MobileI18nTest extends TestCase
 
         $response->assertRedirect(route('mobile.onboarding', ['lang' => 'ar']));
         $response->assertSessionHas('locale', 'ar');
-        $response->assertCookie('mobile_locale', 'ar');
+        $this->assertLocaleCookie($response, 'ar');
     }
 
     /**
@@ -158,7 +159,7 @@ class MobileI18nTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson(['success' => true, 'locale' => 'en']);
         $response->assertSessionHas('locale', 'en');
-        $response->assertCookie('mobile_locale', 'en');
+        $this->assertLocaleCookie($response, 'en');
 
         // Test switching back to Arabic
         $responseAr = $this->post('/mobile/locale', [
@@ -167,7 +168,7 @@ class MobileI18nTest extends TestCase
         $responseAr->assertStatus(200);
         $responseAr->assertJson(['success' => true, 'locale' => 'ar']);
         $responseAr->assertSessionHas('locale', 'ar');
-        $responseAr->assertCookie('mobile_locale', 'ar');
+        $this->assertLocaleCookie($responseAr, 'ar');
     }
 
     /**
@@ -182,7 +183,7 @@ class MobileI18nTest extends TestCase
 
         $response->assertRedirect('/mobile/login?lang=en');
         $response->assertSessionHas('locale', 'en');
-        $response->assertCookie('mobile_locale', 'en');
+        $this->assertLocaleCookie($response, 'en');
 
         $followed = $this->get('/mobile/login?lang=en');
         $followed->assertStatus(200);
@@ -203,7 +204,7 @@ class MobileI18nTest extends TestCase
 
         $response->assertRedirect('/mobile/login?lang=ar');
         $response->assertSessionHas('locale', 'ar');
-        $response->assertCookie('mobile_locale', 'ar');
+        $this->assertLocaleCookie($response, 'ar');
 
         $followed = $this->get('/mobile/login?lang=ar');
         $followed->assertStatus(200);
@@ -224,7 +225,7 @@ class MobileI18nTest extends TestCase
         $response->assertRedirect(route('mobile.onboarding', ['lang' => 'en']));
         $this->assertStringNotContainsString('evil.com', (string) $response->headers->get('Location'));
         $response->assertSessionHas('locale', 'en');
-        $response->assertCookie('mobile_locale', 'en');
+        $this->assertLocaleCookie($response, 'en');
     }
 
     /**
@@ -301,6 +302,7 @@ class MobileI18nTest extends TestCase
                     $res[$key] = $v;
                 }
             }
+
             return $res;
         };
 
@@ -315,7 +317,7 @@ class MobileI18nTest extends TestCase
                 $content = file_get_contents($file->getPathname());
                 if (preg_match_all('/(?<![a-zA-Z0-9_\$])t\s*\(\s*([\'"])(.*?)\1/', $content, $matches)) {
                     foreach ($matches[2] as $rawKey) {
-                        if (!str_starts_with($rawKey, '#') && !str_starts_with($rawKey, '.') && !str_starts_with($rawKey, '[') && !str_starts_with($rawKey, '/') && strlen($rawKey) > 1) {
+                        if (! str_starts_with($rawKey, '#') && ! str_starts_with($rawKey, '.') && ! str_starts_with($rawKey, '[') && ! str_starts_with($rawKey, '/') && strlen($rawKey) > 1) {
                             $cleanKey = str_starts_with($rawKey, 'mobile.') ? substr($rawKey, 7) : $rawKey;
                             $usedKeys[$cleanKey] = true;
                         }
@@ -331,16 +333,16 @@ class MobileI18nTest extends TestCase
         $missingInEn = [];
 
         foreach ($usedKeys as $k) {
-            if (!isset($flatAr[$k])) {
+            if (! isset($flatAr[$k])) {
                 $missingInAr[] = $k;
             }
-            if (!isset($flatEn[$k])) {
+            if (! isset($flatEn[$k])) {
                 $missingInEn[] = $k;
             }
         }
 
-        $this->assertEmpty($missingInAr, 'Keys missing in lang/ar/mobile.php: ' . implode(', ', $missingInAr));
-        $this->assertEmpty($missingInEn, 'Keys missing in lang/en/mobile.php: ' . implode(', ', $missingInEn));
+        $this->assertEmpty($missingInAr, 'Keys missing in lang/ar/mobile.php: '.implode(', ', $missingInAr));
+        $this->assertEmpty($missingInEn, 'Keys missing in lang/en/mobile.php: '.implode(', ', $missingInEn));
     }
 
     /**
@@ -355,11 +357,12 @@ class MobileI18nTest extends TestCase
             $parts = explode('.', $key);
             $current = $array;
             foreach ($parts as $part) {
-                if (!is_array($current) || !array_key_exists($part, $current)) {
+                if (! is_array($current) || ! array_key_exists($part, $current)) {
                     return null;
                 }
                 $current = $current[$part];
             }
+
             return $current;
         };
 
@@ -368,11 +371,11 @@ class MobileI18nTest extends TestCase
 
         $bladeKeys = [];
         foreach ($it as $file) {
-            if (!$file->isFile() || $file->getExtension() !== 'php') {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
                 continue;
             }
             $content = file_get_contents($file->getPathname());
-            $relPath = str_replace($viewsDir . '/', '', $file->getPathname());
+            $relPath = str_replace($viewsDir.'/', '', $file->getPathname());
 
             if (preg_match_all("/__\(\s*['\"]mobile\.([^'\"]+)['\"]/u", $content, $m)) {
                 foreach ($m[1] as $k) {
@@ -407,15 +410,15 @@ class MobileI18nTest extends TestCase
             $valEn = $getNestedKey($en, $key);
 
             if ($valAr === null || is_array($valAr) || $valAr === '') {
-                $missingInAr[] = "{$key} (in " . implode(', ', array_unique($locations)) . ")";
+                $missingInAr[] = "{$key} (in ".implode(', ', array_unique($locations)).')';
             }
             if ($valEn === null || is_array($valEn) || $valEn === '') {
-                $missingInEn[] = "{$key} (in " . implode(', ', array_unique($locations)) . ")";
+                $missingInEn[] = "{$key} (in ".implode(', ', array_unique($locations)).')';
             }
         }
 
-        $this->assertEmpty($missingInAr, 'Blade keys missing in lang/ar/mobile.php: ' . implode('; ', $missingInAr));
-        $this->assertEmpty($missingInEn, 'Blade keys missing in lang/en/mobile.php: ' . implode('; ', $missingInEn));
+        $this->assertEmpty($missingInAr, 'Blade keys missing in lang/ar/mobile.php: '.implode('; ', $missingInAr));
+        $this->assertEmpty($missingInEn, 'Blade keys missing in lang/en/mobile.php: '.implode('; ', $missingInEn));
     }
 
     /**
@@ -429,14 +432,16 @@ class MobileI18nTest extends TestCase
 
         $filesToCheck = [];
         foreach ($rootFiles as $f) {
-            $path = $baseDir . $f;
+            $path = $baseDir.$f;
             if (file_exists($path)) {
                 $filesToCheck[$f] = $path;
             }
         }
         foreach ($dirs as $dir) {
-            $dirPath = $baseDir . $dir;
-            if (!is_dir($dirPath)) continue;
+            $dirPath = $baseDir.$dir;
+            if (! is_dir($dirPath)) {
+                continue;
+            }
             $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dirPath));
             foreach ($iterator as $file) {
                 if ($file->isFile() && $file->getExtension() === 'php') {
@@ -461,8 +466,17 @@ class MobileI18nTest extends TestCase
 
         $this->assertEmpty(
             $leakedProps,
-            'Hardcoded Arabic found in @props defaults of Section 1 components: ' . json_encode($leakedProps, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            'Hardcoded Arabic found in @props defaults of Section 1 components: '.json_encode($leakedProps, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
         );
+    }
+
+    private function assertLocaleCookie(TestResponse $response, string $expected): void
+    {
+        $cookie = collect($response->baseResponse->headers->getCookies())
+            ->first(fn ($cookie) => $cookie->getName() === 'mobile_locale');
+
+        $this->assertNotNull($cookie, 'Expected mobile_locale cookie to be set.');
+        $this->assertSame($expected, $cookie->getValue());
     }
 
     /**

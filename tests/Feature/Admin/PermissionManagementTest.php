@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Clinic;
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\Clinic;
 use App\Models\Specialty;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,13 +15,14 @@ class PermissionManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Clinic $clinic;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_super_admin' => true]);
 
         $specialty = Specialty::create([
             'name' => 'طب الأطفال',
@@ -93,7 +94,7 @@ class PermissionManagementTest extends TestCase
                 \Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class,
                 \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
             ])
-            ->get('/admin/permissions/' . $permission->key);
+            ->get('/admin/permissions/'.$permission->key);
 
         $response->assertOk();
         $response->assertViewHas('permission');

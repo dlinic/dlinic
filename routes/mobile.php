@@ -165,7 +165,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
             ->latest()->get() : collect();
         $services = $bookingService->getAvailableServices($clinic?->id);
         $services = array_values(array_filter($services, function ($service) {
-            return !isset($service['is_active']) || (bool) $service['is_active'] === true;
+            return ! isset($service['is_active']) || (bool) $service['is_active'] === true;
         }));
 
         foreach ($services as &$service) {
@@ -205,7 +205,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
 
         // التأكد التام من استبعاد أي خدمة غير مفعلة من العرض للمريض
         $services = array_values(array_filter($services, function ($service) {
-            return !isset($service['is_active']) || (bool) $service['is_active'] === true;
+            return ! isset($service['is_active']) || (bool) $service['is_active'] === true;
         }));
 
         foreach ($services as &$service) {
@@ -243,7 +243,11 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':online-booking'])->group(function () {
         Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
             ->get('/booking', [BookingController::class, 'index'])->name('booking');
-        Route::middleware(['auth:sanctum', 'throttle:booking-create'])->post('/booking', [BookingController::class, 'store'])->name('booking.store');
+        Route::middleware([
+            'auth:sanctum',
+            \App\Http\Middleware\EnsureMobilePatientAccess::class,
+            'throttle:booking-create',
+        ])->post('/booking', [BookingController::class, 'store'])->name('booking.store');
         Route::get('/booking/slots', [BookingController::class, 'getSlots'])->name('booking.slots');
         Route::get('/booking/calendar-days', [BookingController::class, 'getCalendarDays'])->name('booking.calendar-days');
         Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/booking/payment', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'payment'])->name('booking.payment');
@@ -254,29 +258,29 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
 
     // 01_PatientProfileMedicalHistory (Patient Profile & Records)
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
-    Route::get('/profile', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'index'])->name('profile');
+        Route::get('/profile', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'index'])->name('profile');
 
-    // Profile Sub-Screens & Flow Routes
-    Route::get('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'editProfile'])->name('profile.edit');
-    Route::post('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'updateProfile'])->name('profile.update');
-    Route::get('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'medicalHistory'])->name('profile.medical-history');
-    Route::get('/profile/prescriptions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'prescriptions'])->name('profile.prescriptions');
-    Route::post('/profile/prescriptions/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadPrescription'])->name('profile.prescriptions.upload');
-    Route::get('/profile/lab-reports', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'labReports'])->name('profile.lab-reports');
-    Route::post('/profile/lab-reports/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadLabReport'])->name('profile.lab-reports.upload');
-    Route::get('/profile/diet-instructions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'dietInstructions'])->name('profile.diet-instructions');
-    Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'familyMembers'])->name('profile.family-members');
-    Route::post('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addFamilyMember'])->name('profile.family-members.store');
-    Route::delete('/profile/family-members/{id}', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'removeFamilyMember'])->whereNumber('id')->name('profile.family-members.destroy');
-    Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
-    Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
-    Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
-    Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
-    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->group(function () {
-        Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
-        Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
-    });
-    Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
+        // Profile Sub-Screens & Flow Routes
+        Route::get('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'editProfile'])->name('profile.edit');
+        Route::post('/profile/edit', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'updateProfile'])->name('profile.update');
+        Route::get('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'medicalHistory'])->name('profile.medical-history');
+        Route::get('/profile/prescriptions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'prescriptions'])->name('profile.prescriptions');
+        Route::post('/profile/prescriptions/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadPrescription'])->name('profile.prescriptions.upload');
+        Route::get('/profile/lab-reports', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'labReports'])->name('profile.lab-reports');
+        Route::post('/profile/lab-reports/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadLabReport'])->name('profile.lab-reports.upload');
+        Route::get('/profile/diet-instructions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'dietInstructions'])->name('profile.diet-instructions');
+        Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'familyMembers'])->name('profile.family-members');
+        Route::post('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addFamilyMember'])->name('profile.family-members.store');
+        Route::delete('/profile/family-members/{id}', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'removeFamilyMember'])->whereNumber('id')->name('profile.family-members.destroy');
+        Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
+        Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
+        Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
+        Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
+        Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->group(function () {
+            Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
+            Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
+        });
+        Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
     });
 
     // Medical Records Secure Downloads (Protected by Patient & Staff Ownership / Tenant Isolation)

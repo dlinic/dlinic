@@ -39,17 +39,29 @@ class Section6DoctorAdminAuditTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Branch $branch1;
+
     protected Branch $branch2;
+
     protected Service $service1;
+
     protected Service $service2;
+
     protected Patient $patientA1;
+
     protected Patient $patientA2;
+
     protected Patient $patientA3;
+
     protected Patient $patientB1;
+
     protected Patient $patientB2;
 
     protected function setUp(): void
@@ -120,7 +132,7 @@ class Section6DoctorAdminAuditTest extends TestCase
         $permissions = Permission::whereIn('key', [
             'view_payments', 'manage_billing', 'manage_appointments', 'confirm_appointments',
             'view_patients', 'manage_patients', 'manage_prescriptions', 'prescribe_medications',
-            'manage_clinic_settings'
+            'manage_clinic_settings',
         ])->get();
 
         if ($this->doctor1->role) {
@@ -191,6 +203,21 @@ class Section6DoctorAdminAuditTest extends TestCase
      */
     public function test_s6_2_strict_patient_isolation_and_emr_cross_tenant_prevention(): void
     {
+        foreach ([$this->patientA1, $this->patientA2] as $index => $patient) {
+            Appointment::create([
+                'clinic_id' => $this->clinic1->id,
+                'clinic_staff_id' => $this->doctor1->id,
+                'branch_id' => $this->branch1->id,
+                'service_id' => $this->service1->id,
+                'patient_id' => $patient->id,
+                'appointment_date' => Carbon::tomorrow()->toDateString(),
+                'start_time' => $index === 0 ? '13:00:00' : '13:30:00',
+                'end_time' => $index === 0 ? '13:30:00' : '14:00:00',
+                'status' => 'confirmed',
+                'queue_status' => 'waiting',
+            ]);
+        }
+
         // 1. Dr. Yassin views patient directory
         $dirRes = $this->actingAs($this->doctor1, 'staff')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
@@ -239,6 +266,11 @@ class Section6DoctorAdminAuditTest extends TestCase
     public function test_s6_3_smart_queue_lifecycle_transitions_and_atomic_call_next(): void
     {
         $today = Carbon::today()->toDateString();
+        Appointment::withoutGlobalScopes()
+            ->where('clinic_id', $this->clinic1->id)
+            ->where('clinic_staff_id', $this->doctor1->id)
+            ->whereDate('appointment_date', $today)
+            ->delete();
 
         // 1. Setup 2 checked-in appointments for Dr. Yassin
         $appt1 = Appointment::create([
@@ -364,6 +396,19 @@ class Section6DoctorAdminAuditTest extends TestCase
      */
     public function test_s6_5_issuing_prescriptions_bound_to_patient_appointment_and_clinic(): void
     {
+        Appointment::create([
+            'clinic_id' => $this->clinic1->id,
+            'clinic_staff_id' => $this->doctor1->id,
+            'branch_id' => $this->branch1->id,
+            'service_id' => $this->service1->id,
+            'patient_id' => $this->patientA1->id,
+            'appointment_date' => Carbon::tomorrow()->toDateString(),
+            'start_time' => '13:00:00',
+            'end_time' => '13:30:00',
+            'status' => 'confirmed',
+            'queue_status' => 'waiting',
+        ]);
+
         // 1. Doctor Yassin issues digital prescription for Patient A1
         $resPrescription = $this->actingAs($this->doctor1, 'staff')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
@@ -448,6 +493,19 @@ class Section6DoctorAdminAuditTest extends TestCase
      */
     public function test_s6_6_lab_reports_review_and_cross_clinic_protection(): void
     {
+        Appointment::create([
+            'clinic_id' => $this->clinic1->id,
+            'clinic_staff_id' => $this->doctor1->id,
+            'branch_id' => $this->branch1->id,
+            'service_id' => $this->service1->id,
+            'patient_id' => $this->patientA1->id,
+            'appointment_date' => Carbon::tomorrow()->toDateString(),
+            'start_time' => '13:00:00',
+            'end_time' => '13:30:00',
+            'status' => 'confirmed',
+            'queue_status' => 'waiting',
+        ]);
+
         // 1. Patient A1 has a lab report in Clinic 1
         $labReport = LabReport::create([
             'clinic_id' => $this->clinic1->id,
@@ -459,6 +517,8 @@ class Section6DoctorAdminAuditTest extends TestCase
             'status' => 'بانتظار المراجعة',
             'file_path' => 'lab_reports/test_cbc.pdf',
         ]);
+        $this->assertTrue(app(\Modules\Patient\Services\DoctorPatientAccessService::class)
+            ->canAccessPatient($this->doctor1, $this->clinic1->id, $this->patientA1->id));
 
         // 2. Doctor Yassin reviews the lab report
         $reviewRes = $this->actingAs($this->doctor1, 'staff')

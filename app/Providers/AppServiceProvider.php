@@ -8,17 +8,6 @@ use App\Models\ClinicBilling as LegacyClinicBilling;
 use App\Models\ClinicFeature as LegacyClinicFeature;
 use App\Models\Package as LegacyPackage;
 use App\Models\Specialty as LegacySpecialty;
-use Modules\Clinic\Observers\ClinicAppObserver;
-use Modules\Payment\Observers\ClinicBillingObserver;
-use Modules\Clinic\Observers\ClinicFeatureObserver;
-use Modules\Clinic\Observers\ClinicObserver;
-use Modules\Clinic\Observers\PackageObserver;
-use Modules\Clinic\Observers\SpecialtyObserver;
-use Modules\Clinic\Models\ClinicApp as ModularClinicApp;
-use Modules\Payment\Models\ClinicBilling as ModularClinicBilling;
-use Modules\Clinic\Models\ClinicFeature as ModularClinicFeature;
-use Modules\Clinic\Models\Package as ModularPackage;
-use Modules\Clinic\Models\Specialty as ModularSpecialty;
 use App\Support\PhoneNormalizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
@@ -30,6 +19,17 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Clinic\Models\ClinicApp as ModularClinicApp;
+use Modules\Clinic\Models\ClinicFeature as ModularClinicFeature;
+use Modules\Clinic\Models\Package as ModularPackage;
+use Modules\Clinic\Models\Specialty as ModularSpecialty;
+use Modules\Clinic\Observers\ClinicAppObserver;
+use Modules\Clinic\Observers\ClinicFeatureObserver;
+use Modules\Clinic\Observers\ClinicObserver;
+use Modules\Clinic\Observers\PackageObserver;
+use Modules\Clinic\Observers\SpecialtyObserver;
+use Modules\Payment\Models\ClinicBilling as ModularClinicBilling;
+use Modules\Payment\Observers\ClinicBillingObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -67,8 +67,12 @@ class AppServiceProvider extends ServiceProvider
         LegacyPackage::observe(PackageObserver::class);
         LegacySpecialty::observe(SpecialtyObserver::class);
 
-        // Auto-seed for mobile SQLite app if database has patients table but no patients
-        if (! app()->runningUnitTests() && config('database.default') === 'sqlite') {
+        // Local preview data is opt-in and development-only. Never seed an
+        // authoritative mobile or release database during application boot.
+        if (! app()->runningUnitTests()
+            && app()->environment('local')
+            && config('nativephp.android.allow_local_preview', false)
+            && config('database.default') === 'sqlite') {
             try {
                 if (\Illuminate\Support\Facades\Schema::hasTable('patients') && \App\Models\Patient::withoutGlobalScopes()->count() === 0) {
                     \Illuminate\Support\Facades\Artisan::call('db:seed', [

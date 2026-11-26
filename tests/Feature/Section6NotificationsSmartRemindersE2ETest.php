@@ -16,10 +16,8 @@ use App\Models\Specialty;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Modules\Clinic\Models\StoreOrder;
 use Modules\Clinic\Models\StoreProduct;
-use Modules\Notification\Models\DeviceToken;
 use Modules\Notification\Models\MobilePatientNotification;
 use Modules\Notification\Services\PushNotificationService;
 use Tests\TestCase;
@@ -29,16 +27,27 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected ClinicStaff $receptionist;
+
     protected Role $doctorRole;
+
     protected Role $receptionRole;
+
     protected Patient $patient;
+
     protected Patient $otherPatient;
+
     protected Clinic $otherClinic;
+
     protected string $patientToken;
+
     protected string $doctorToken;
+
     protected string $receptionistToken;
 
     protected function setUp(): void
@@ -46,13 +55,13 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
         parent::setUp();
 
         config([
-            'broadcasting.default'          => 'null',
-            'services.fcm.project_id'       => null,
+            'broadcasting.default' => 'null',
+            'services.fcm.project_id' => null,
             'services.fcm.credentials_file' => null,
             'services.fcm.credentials_json' => null,
-            'services.fcm.client_email'     => null,
-            'services.fcm.private_key'      => null,
-            'services.fcm.server_key'       => null,
+            'services.fcm.client_email' => null,
+            'services.fcm.private_key' => null,
+            'services.fcm.server_key' => null,
         ]);
 
         $this->artisan('migrate', [
@@ -168,17 +177,17 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
 
         $this->patientToken = $this->patient->createToken('patient-token', [
             'guard:patient',
-            'clinic:' . $this->clinic->id,
+            'clinic:'.$this->clinic->id,
         ])->plainTextToken;
 
         $this->doctorToken = $this->doctor->createToken('doctor-token', [
             'guard:staff',
-            'clinic:' . $this->clinic->id,
+            'clinic:'.$this->clinic->id,
         ])->plainTextToken;
 
         $this->receptionistToken = $this->receptionist->createToken('staff-token', [
             'guard:staff',
-            'clinic:' . $this->clinic->id,
+            'clinic:'.$this->clinic->id,
         ])->plainTextToken;
     }
 
@@ -187,7 +196,7 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
         $token = 'fcm_patient_device_token_xyz_12345';
 
         // 1. Register Token
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patientToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patientToken)
             ->postJson('/api/v1/notifications/device-token', [
                 'device_token' => $token,
                 'platform' => 'android',
@@ -207,7 +216,7 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
         ]);
 
         // 2. Remove Token
-        $deleteResponse = $this->withHeader('Authorization', 'Bearer ' . $this->patientToken)
+        $deleteResponse = $this->withHeader('Authorization', 'Bearer '.$this->patientToken)
             ->deleteJson('/api/v1/notifications/device-token', [
                 'device_token' => $token,
             ]);
@@ -227,7 +236,7 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
     {
         $token = 'fcm_staff_token_abc_98765';
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
             ->postJson('/api/v1/notifications/device-token', [
                 'device_token' => $token,
                 'platform' => 'ios',
@@ -243,7 +252,7 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
             'platform' => 'ios',
         ]);
 
-        $delResponse = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+        $delResponse = $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
             ->deleteJson('/api/v1/notifications/device-token', [
                 'device_token' => $token,
             ]);
@@ -398,7 +407,7 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
             'data' => json_encode([
                 'title' => 'انضمام مريض جديد',
                 'body' => 'المريض كريم مجدي قام بمسح QR والانضمام للعيادة.',
-                'action_url' => '/mobile/doctor-admin/patient-file?patient_id=' . $this->patient->id,
+                'action_url' => '/mobile/doctor-admin/patient-file?patient_id='.$this->patient->id,
             ]),
             'read_at' => null,
             'created_at' => now(),
@@ -539,8 +548,8 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
         ]);
 
         // 2. Doctor updates order status to 'confirmed'
-        session(['active_clinic_id' => $this->clinic->id]);
         $doctorAdminHubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
+        $doctorAdminHubService->setActiveDoctorContext($this->clinic, $this->doctor);
         $updateResult = $doctorAdminHubService->updateOrderStatus('ORD-TEST-9988', 'confirmed');
 
         $this->assertTrue($updateResult['success']);
@@ -583,7 +592,7 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
     public function test_broadcast_overview_and_dispatch_creates_in_app_and_push_alerts(): void
     {
         // 1. Overview
-        $overviewResponse = $this->withHeader('Authorization', 'Bearer ' . $this->receptionistToken)
+        $overviewResponse = $this->withHeader('Authorization', 'Bearer '.$this->receptionistToken)
             ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->getJson('/api/v1/notifications/broadcast');
 
@@ -598,7 +607,7 @@ class Section6NotificationsSmartRemindersE2ETest extends TestCase
             ]);
 
         // 2. Broadcast to all patients
-        $broadcastResponse = $this->withHeader('Authorization', 'Bearer ' . $this->receptionistToken)
+        $broadcastResponse = $this->withHeader('Authorization', 'Bearer '.$this->receptionistToken)
             ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson('/api/v1/notifications/broadcast', [
                 'title' => 'تطعيمات الشتاء متوفرة الآن',

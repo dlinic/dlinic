@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Http\Controllers;
 
-use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
-
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use Modules\Clinic\Models\ClinicStaff;
-use Modules\Patient\Models\Patient;
-use Modules\Patient\Services\PrescriptionService;
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Clinic\Models\ClinicStaff;
 use Modules\Patient\Http\Requests\UploadPrescriptionRequest;
 use Modules\Patient\Http\Resources\PrescriptionResource;
+use Modules\Patient\Models\Patient;
+use Modules\Patient\Services\PrescriptionService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -24,9 +23,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PatientPrescriptionController extends Controller
 {
-    use SerializesModuleApiPayload;
-
     use ResolvesActingClinicContext;
+    use SerializesModuleApiPayload;
 
     public function __construct(
         protected PrescriptionService $prescriptionService
@@ -44,18 +42,21 @@ class PatientPrescriptionController extends Controller
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
+        $user = $request->user();
+        $doctorId = $user instanceof ClinicStaff && $user->staff_type === 'doctor' ? (int) $user->id : null;
 
         $prescriptions = $this->prescriptionService->getPatientPrescriptions(
             clinicId: $clinicId,
             patientId: $patientId,
-            search: $request->input('search')
+            search: $request->input('search'),
+            doctorId: $doctorId
         );
 
         return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم استرجاع الروشتات الطبية بنجاح.',
-            'count'   => $prescriptions->count(),
-            'data'    => PrescriptionResource::collection($prescriptions),
+            'count' => $prescriptions->count(),
+            'data' => PrescriptionResource::collection($prescriptions),
         ]);
     }
 
@@ -71,12 +72,13 @@ class PatientPrescriptionController extends Controller
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
+        $doctorId = $user instanceof ClinicStaff && $user->staff_type === 'doctor' ? (int) $user->id : null;
 
-        $prescription = $this->prescriptionService->getPrescriptionDetails($id, $patient?->id, $clinicId);
+        $prescription = $this->prescriptionService->getPrescriptionDetails($id, $patient?->id, $clinicId, $doctorId);
 
         return $this->moduleApiResponse([
             'success' => true,
-            'data'    => new PrescriptionResource($prescription),
+            'data' => new PrescriptionResource($prescription),
         ]);
     }
 
@@ -90,8 +92,9 @@ class PatientPrescriptionController extends Controller
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
+        $doctorId = $user instanceof ClinicStaff && $user->staff_type === 'doctor' ? (int) $user->id : null;
 
-        return $this->prescriptionService->downloadPrescription($id, $patient?->id, $clinicId);
+        return $this->prescriptionService->downloadPrescription($id, $patient?->id, $clinicId, $doctorId);
     }
 
     /**
@@ -105,7 +108,7 @@ class PatientPrescriptionController extends Controller
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
 
-        if (!$patientId) {
+        if (! $patientId) {
             return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يجب تحديد معرف المريض.',
@@ -144,7 +147,7 @@ class PatientPrescriptionController extends Controller
         return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم رفع وحفظ الروشتة الطبية بنجاح.',
-            'data'    => new PrescriptionResource($prescription),
+            'data' => new PrescriptionResource($prescription),
         ], 201);
     }
 
@@ -179,7 +182,8 @@ class PatientPrescriptionController extends Controller
 
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
 
-        $this->prescriptionService->deletePrescription($id, $patient?->id, $clinicId);
+        $doctorId = $user instanceof ClinicStaff && $user->staff_type === 'doctor' ? (int) $user->id : null;
+        $this->prescriptionService->deletePrescription($id, $patient?->id, $clinicId, $doctorId);
 
         return $this->moduleApiResponse([
             'success' => true,
@@ -211,6 +215,7 @@ class PatientPrescriptionController extends Controller
     protected function resolveActingUserPatient(Request $request): ?Patient
     {
         $user = $request->user();
+
         return $user instanceof Patient ? $this->resolveActingPatient($request, $user) : null;
     }
 }

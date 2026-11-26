@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Appointment;
-use App\Models\Branch;
 use App\Models\Clinic;
-use App\Models\DeviceToken;
 use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\Specialty;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\Payment\Models\ClinicPaymentGateway;
 use Modules\Payment\Services\PaymentManager;
 use Tests\TestCase;
 
@@ -22,7 +18,9 @@ class DashboardMobileIntegrationTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected Clinic $clinic;
+
     protected Patient $patient;
 
     protected function setUp(): void
@@ -102,7 +100,7 @@ class DashboardMobileIntegrationTest extends TestCase
         $response = $this->actingAs($this->patient, 'patient')
             ->postJson('/mobile/device-token', [
                 'device_token' => 'fcm_sample_test_token_123456',
-                'platform'     => 'android',
+                'platform' => 'android',
             ]);
 
         $response->assertStatus(200)
@@ -126,7 +124,7 @@ class DashboardMobileIntegrationTest extends TestCase
 
         // Authenticated patient belonging to suspended clinic attempting to view home
         $response = $this->actingAs($this->patient, 'patient')
-            ->get('/mobile/services?clinic_id=' . $this->clinic->id);
+            ->get('/mobile/services?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(403);
         $response->assertViewIs('mobile.clinic-suspended');
@@ -158,7 +156,7 @@ class DashboardMobileIntegrationTest extends TestCase
 
         $response->assertStatus(200)
             ->assertViewIs('admin.clinic_gateways.index')
-            ->assertSee('بوابات دفع العيادات')
+            ->assertSee('إعدادات Paymob للأطباء')
             ->assertSee($this->clinic->name);
     }
 

@@ -15,10 +15,10 @@
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
         "mcamara/laravel-localization": "^2.4",
-        "nativephp/mobile": "^3.2",
+        "nativephp/mobile": "~3.3.12",
         "nwidart/laravel-modules": "^13.0",
         "pusher/pusher-php-server": "*",
-        "simplesoftwareio/simple-qrcode": "^4.2",
+        "endroid/qr-code": "^6.0.9",
         "tymon/jwt-auth": "^2.2",
         "yoeunes/toastr": "^3.1"
     },
@@ -62,7 +62,8 @@
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",
-            "@php artisan native:sync-android-config"
+            "@php artisan native:sync-android-config",
+            "@php -r \"if (is_file('scripts/patch_nativephp_android_cookie_logs.php')) { require 'scripts/patch_nativephp_android_cookie_logs.php'; }\""
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"

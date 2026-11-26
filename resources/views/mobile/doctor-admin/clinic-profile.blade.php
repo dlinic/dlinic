@@ -46,24 +46,24 @@
 
                         <div class="space-y-1.5 min-w-0 flex-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h2 class="text-sm font-black text-clinic-text leading-snug">{{ $data['name'] }}</h2>
-                                <span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full {{ ($data['status'] ?? 'active') === 'active' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 border border-rose-500/20' }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ ($data['status'] ?? 'active') === 'active' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
-                                    <span>{{ ($data['status'] ?? 'active') === 'active' ? 'نشطة ومفعلة' : 'معلقة' }}</span>
+                                <h2 class="text-sm font-black text-clinic-text leading-snug">{{ $data['name'] ?? 'بيانات العيادة غير متاحة' }}</h2>
+                                <span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full {{ ($data['status'] ?? 'unavailable') === 'active' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 border border-rose-500/20' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ ($data['status'] ?? 'unavailable') === 'active' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
+                                    <span>{{ ($data['status'] ?? 'unavailable') === 'active' ? 'نشطة ومفعلة' : 'البيانات غير متاحة' }}</span>
                                 </span>
                             </div>
 
                             <p class="text-xs font-bold text-clinic-muted flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">stethoscope</span>
-                                <span>{{ $data['doctor_name'] }}</span>
+                                <span>{{ $data['doctor_name'] ?? 'الطبيب المسؤول غير مسجل' }}</span>
                             </p>
 
                             <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
                                 <span class="text-[9px] font-bold bg-clinic-primary-soft text-clinic-primary px-2 py-0.5 rounded-lg border border-clinic-primary/20">
-                                    {{ $data['specialty_name'] }}
+                                    {{ $data['specialty_name'] ?? 'التخصص غير مسجل' }}
                                 </span>
                                 <span class="text-[9px] font-mono font-bold bg-clinic-bg-subtle text-clinic-muted px-2 py-0.5 rounded-lg border border-clinic-border">
-                                    كود: {{ $data['workspace_short_code'] ?? 'CLINIC' }}
+                                    كود: {{ $data['workspace_short_code'] ?? 'غير متاح' }}
                                 </span>
                             </div>
                         </div>
@@ -77,7 +77,7 @@
                         <span>معاينة صفحة المرضى</span>
                     </a>
 
-                    <button type="button" onclick="copyClinicShortLink('{{ $data['workspace_short_code'] ?? 'CLINIC' }}')" class="min-h-[36px] bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+                        <button type="button" onclick="copyClinicShortLink('{{ $data['workspace_short_code'] ?? '' }}')" @disabled(empty($data['workspace_short_code'])) class="min-h-[36px] bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                         <span class="material-symbols-outlined text-[15px]">share</span>
                         <span>مشاركة الكود</span>
                     </button>
@@ -358,7 +358,7 @@
                             <div class="flex items-start justify-between">
                                 <div>
                                     <span class="text-[9px] text-clinic-muted block font-bold">الباقة المشترك بها</span>
-                                    <h4 class="text-xs font-black text-clinic-text">{{ $data['subscription']['package_name'] }}</h4>
+                                    <h4 class="text-xs font-black text-clinic-text">{{ $data['subscription']['package_name'] ?? 'غير مسجل' }}</h4>
                                 </div>
                                 <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full {{ $data['subscription']['status'] === 'active' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600' }}">
                                     {{ $data['subscription']['status_label'] }}
@@ -368,33 +368,38 @@
                             <div class="grid grid-cols-2 gap-2 text-[10px] pt-1 border-t border-clinic-border/40">
                                 <div>
                                     <span class="text-clinic-muted block font-medium">الدورية والمبلغ:</span>
-                                    <span class="font-bold text-clinic-text font-mono">{{ $data['subscription']['billing_cycle'] }} — {{ number_format($data['subscription']['amount']) }} ج.م</span>
+                                    <span class="font-bold text-clinic-text font-mono">{{ $data['subscription']['billing_cycle'] ?? 'غير مسجل' }} — {{ isset($data['subscription']['amount']) ? number_format($data['subscription']['amount']) . ' ج.م' : 'غير مسجل' }}</span>
                                 </div>
                                 <div>
                                     <span class="text-clinic-muted block font-medium">المدة المتبقية:</span>
-                                    <span class="font-bold text-clinic-text font-mono text-clinic-primary">{{ $data['subscription']['days_remaining'] }} يوم</span>
+                                    <span class="font-bold text-clinic-text font-mono text-clinic-primary">{{ isset($data['subscription']['days_remaining']) ? $data['subscription']['days_remaining'] . ' يوم' : 'غير معروف' }}</span>
                                 </div>
                             </div>
 
                             <!-- مؤشر شريط التقدم الزمني للاشتراك -->
-                            @php
-                                $daysRemaining = $data['subscription']['days_remaining'] ?? 100;
-                                $progressPercent = min(100, max(5, ($daysRemaining / 365) * 100));
-                            @endphp
-                            <div class="space-y-1 pt-1">
-                                <div class="w-full h-1.5 rounded-full bg-clinic-card overflow-hidden border border-clinic-border/60">
-                                    <div class="h-full bg-clinic-primary rounded-full transition-all" style="width: {{ $progressPercent }}%;"></div>
+                            @if (!empty($data['subscription']['starts_at']) && !empty($data['subscription']['ends_at']))
+                                @php
+                                    $subscriptionStart = \Carbon\Carbon::parse($data['subscription']['starts_at']);
+                                    $subscriptionEnd = \Carbon\Carbon::parse($data['subscription']['ends_at']);
+                                    $subscriptionDuration = max(1, $subscriptionStart->diffInDays($subscriptionEnd));
+                                    $subscriptionElapsed = min($subscriptionDuration, max(0, $subscriptionStart->diffInDays(now())));
+                                    $progressPercent = min(100, max(0, ($subscriptionElapsed / $subscriptionDuration) * 100));
+                                @endphp
+                                <div class="space-y-1 pt-1" aria-label="استهلاك مدة الاشتراك">
+                                    <div class="w-full h-1.5 rounded-full bg-clinic-card overflow-hidden border border-clinic-border/60">
+                                        <div class="h-full bg-clinic-primary rounded-full transition-all" style="width: {{ $progressPercent }}%;"></div>
+                                    </div>
                                 </div>
-                            </div>
+                            @endif
 
                             <div class="grid grid-cols-2 gap-2 text-[10px]">
                                 <div>
                                     <span class="text-clinic-muted block font-medium">تاريخ البداية:</span>
-                                    <span class="font-mono text-clinic-text font-bold" dir="ltr">{{ $data['subscription']['starts_at'] }}</span>
+                                    <span class="font-mono text-clinic-text font-bold" dir="ltr">{{ $data['subscription']['starts_at'] ?? 'غير مسجل' }}</span>
                                 </div>
                                 <div>
                                     <span class="text-clinic-muted block font-medium">تاريخ الانتهاء:</span>
-                                    <span class="font-mono text-clinic-text font-bold" dir="ltr">{{ $data['subscription']['ends_at'] }}</span>
+                                    <span class="font-mono text-clinic-text font-bold" dir="ltr">{{ $data['subscription']['ends_at'] ?? 'غير مسجل' }}</span>
                                 </div>
                             </div>
                         </div>

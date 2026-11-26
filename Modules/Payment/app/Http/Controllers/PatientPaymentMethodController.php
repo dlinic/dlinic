@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\Payment\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use Modules\Appointment\Models\Appointment;
-use Modules\Clinic\Models\Branch;
+use App\Http\Controllers\Controller;
 use App\Models\Clinic;
-use Modules\Appointment\Models\ClinicAppointmentSetting;
-use Modules\Clinic\Models\ClinicStaff;
-use Modules\Patient\Models\Patient;
-use Modules\Appointment\Models\Service;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Modules\Appointment\Models\Appointment;
+use Modules\Appointment\Models\ClinicAppointmentSetting;
+use Modules\Appointment\Models\Service;
+use Modules\Clinic\Models\Branch;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 use Modules\Payment\Services\PaymentManager;
 
 class PatientPaymentMethodController extends Controller
@@ -39,7 +39,7 @@ class PatientPaymentMethodController extends Controller
     {
         $clinic = $this->resolveTargetClinic($request, $clinicIdentifier);
 
-        if (!$clinic) {
+        if (! $clinic) {
             return response()->json([
                 'success' => false,
                 'message' => 'العيادة غير موجودة أو لم يتم تحديدها.',
@@ -75,15 +75,11 @@ class PatientPaymentMethodController extends Controller
         $enrichedMethods = array_map(function (array $method) {
             return array_merge($method, [
                 'description' => match ($method['id']) {
-                    'cash'               => 'الدفع نقداً عند الحضور لشباك الاستقبال في مقر العيادة.',
-                    'card'               => 'سداد فوري وآمن بالفيزا، الماستركارد، أو بطاقة ميزة.',
-                    'wallet'             => 'سداد فوري عبر أي محفظة إلكترونية في مصر (فودافون كاش، أورنج، اتصالات، وي، إنستاباي).',
-                    'moyasar_mada'       => 'سداد فوري ومباشر عبر بطاقات مدى البنكية السعودية (Mada).',
-                    'moyasar_applepay'   => 'سداد بلمسة واحدة آمنة وسريعة عبر Apple Pay.',
-                    'moyasar_creditcard' => 'سداد بالبطاقات الائتمانية الدولية مع حماية مصرفية مشفرة (3D Secure).',
-                    'moyasar_stcpay'     => 'خصم فوري مباشر من محفظة STC Pay برقم الجوال.',
-                    'moyasar_sadad'      => 'سداد مباشر عبر نظام سداد للمدفوعات الوطنية.',
-                    default              => '',
+                    'cash' => 'الدفع نقداً عند الحضور لشباك الاستقبال في مقر العيادة.',
+                    'card' => 'سداد فوري وآمن بالفيزا، الماستركارد، أو بطاقة ميزة.',
+                    'wallet' => 'سداد فوري عبر أي محفظة إلكترونية في مصر (فودافون كاش، أورنج، اتصالات، وي، إنستاباي).',
+                    'paymob_cash' => 'إنشاء مرجع دفع نقدي من Paymob والسداد لدى منفذ الخدمة المعتمد.',
+                    default => '',
                 },
             ]);
         }, $methods);
@@ -92,29 +88,29 @@ class PatientPaymentMethodController extends Controller
         /** @var ClinicAppointmentSetting|null $setting */
         $setting = ClinicAppointmentSetting::where('clinic_id', $clinic->id)->first();
 
-        $depositType     = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
-        $depositVal      = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
+        $depositType = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
+        $depositVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
         $requiresDeposit = ($depositType !== 'none' && $depositVal > 0);
 
         $depositPolicy = [
-            'required'    => $requiresDeposit,
-            'type'        => $depositType,
-            'amount'      => $depositVal,
+            'required' => $requiresDeposit,
+            'type' => $depositType,
+            'amount' => $depositVal,
             'description' => match ($depositType) {
-                'fixed'      => "يتطلب الحجز سداد عربون مسبق بقيمة {$depositVal} ج.م لتأكيد الموعد.",
+                'fixed' => "يتطلب الحجز سداد عربون مسبق بقيمة {$depositVal} ج.م لتأكيد الموعد.",
                 'percentage' => "يتطلب الحجز سداد عربون مسبق بنسبة {$depositVal}% من قيمة الكشف لتأكيد الموعد.",
-                default      => 'لا يتطلب الحجز سداد أي عربون مسبق.',
+                default => 'لا يتطلب الحجز سداد أي عربون مسبق.',
             },
         ];
 
         $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
-        $followupFee    = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
+        $followupFee = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
         $isFollowupFree = ($followupFee <= 0.00);
 
         $followupPolicy = [
             'window_days' => $followupWindow,
-            'fee'         => $followupFee,
-            'is_free'     => $isFollowupFree,
+            'fee' => $followupFee,
+            'is_free' => $isFollowupFree,
             'description' => $isFollowupFree
                 ? "الاستشارة / إعادة الكشف مجانية خلال {$followupWindow} يوماً من تاريخ آخر كشف مكتمل."
                 : "رسوم الاستشارة خلال {$followupWindow} يوماً هي {$followupFee} ج.م.",
@@ -124,18 +120,18 @@ class PatientPaymentMethodController extends Controller
         $estimation = $this->calculateEstimation($request, $clinic, $setting);
 
         return response()->json([
-            'success'          => true,
-            'clinic'           => [
-                'id'                      => $clinic->id,
-                'name'                    => $clinic->name,
-                'slug'                    => $clinic->slug,
+            'success' => true,
+            'clinic' => [
+                'id' => $clinic->id,
+                'name' => $clinic->name,
+                'slug' => $clinic->slug,
                 'online_payments_enabled' => $clinic->hasOnlinePaymentsEnabled(),
             ],
             'requires_approval' => (bool) ($setting?->requires_approval ?? false),
-            'deposit_policy'    => $depositPolicy,
-            'followup_policy'   => $followupPolicy,
-            'data'              => $enrichedMethods,
-            'estimation'        => $estimation,
+            'deposit_policy' => $depositPolicy,
+            'followup_policy' => $followupPolicy,
+            'data' => $enrichedMethods,
+            'estimation' => $estimation,
         ]);
     }
 
@@ -217,7 +213,7 @@ class PatientPaymentMethodController extends Controller
     protected function calculateEstimation(Request $request, Clinic $clinic, ?ClinicAppointmentSetting $setting): ?array
     {
         $serviceId = $request->input('service_id');
-        if (!$serviceId) {
+        if (! $serviceId) {
             return null;
         }
 
@@ -227,7 +223,11 @@ class PatientPaymentMethodController extends Controller
             })
             ->first();
 
-        if (!$service) {
+        if (! $service) {
+            return null;
+        }
+
+        if ($service->price === null || ! is_numeric($service->price) || (float) $service->price < 0) {
             return null;
         }
 
@@ -237,14 +237,14 @@ class PatientPaymentMethodController extends Controller
         $appointmentDate = $request->input('appointment_date') ?: Carbon::today()->format('Y-m-d');
 
         $followupWindow = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
-        $followupFee    = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
+        $followupFee = $setting ? (float) ($setting->followup_fee ?? 0.00) : 0.00;
 
         $isFollowup = false;
         if ($patient && $followupWindow > 0) {
             $isFollowup = Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
                 ->where('patient_id', $patient->id)
-                ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->where('status', 'completed')
                 ->where('appointment_date', '>=', Carbon::parse($appointmentDate)->subDays($followupWindow)->format('Y-m-d'))
                 ->exists();
@@ -252,43 +252,40 @@ class PatientPaymentMethodController extends Controller
 
         $originalPrice = (float) ($service->price ?? 0.0);
         $totalPrice = $isFollowup ? $followupFee : $originalPrice;
-        if (!$isFollowup && $totalPrice <= 0.0) {
-            $totalPrice = 100.0;
-        }
 
         $isFreeFollowup = ($isFollowup && $totalPrice <= 0.0);
 
         // Deposit calculations
         $depositType = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
-        $depositVal  = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
+        $depositVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
-        $depositAmount   = 0.0;
+        $depositAmount = 0.0;
         $remainingAmount = $totalPrice;
 
-        if (!$isFreeFollowup && $totalPrice > 0) {
+        if (! $isFreeFollowup && $totalPrice > 0) {
             if ($depositType === 'fixed' && $depositVal > 0) {
-                $depositAmount   = min($depositVal, $totalPrice);
+                $depositAmount = min($depositVal, $totalPrice);
                 $remainingAmount = $totalPrice - $depositAmount;
             } elseif ($depositType === 'percentage' && $depositVal > 0) {
-                $depositAmount   = round(($depositVal / 100) * $totalPrice, 2);
+                $depositAmount = round(($depositVal / 100) * $totalPrice, 2);
                 $remainingAmount = $totalPrice - $depositAmount;
             } else {
-                $depositAmount   = 0.0;
+                $depositAmount = 0.0;
                 $remainingAmount = $totalPrice;
             }
         }
 
         return [
-            'service_id'           => $service->id,
-            'service_name'         => $service->title,
-            'original_price'       => $originalPrice,
-            'is_followup'          => $isFollowup,
-            'is_free_followup'     => $isFreeFollowup,
-            'final_price'          => $totalPrice,
-            'deposit_required'     => $depositAmount,
-            'remaining_amount'     => $remainingAmount,
-            'requires_payment_now' => !$isFreeFollowup && $depositAmount > 0,
-            'summary'              => $isFreeFollowup
+            'service_id' => $service->id,
+            'service_name' => $service->title,
+            'original_price' => $originalPrice,
+            'is_followup' => $isFollowup,
+            'is_free_followup' => $isFreeFollowup,
+            'final_price' => $totalPrice,
+            'deposit_required' => $depositAmount,
+            'remaining_amount' => $remainingAmount,
+            'requires_payment_now' => ! $isFreeFollowup && $depositAmount > 0,
+            'summary' => $isFreeFollowup
                 ? 'أنت مؤهل لاستشارة مجانية بناءً على كشفك السابق، ولن يطلب منك أي دفع إلكتروني.'
                 : ($isFollowup
                     ? "ينطبق عليك سعر الاستشارة بقيمة {$totalPrice} ج.م."

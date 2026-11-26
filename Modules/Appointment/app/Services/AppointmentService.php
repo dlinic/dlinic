@@ -4,26 +4,32 @@ declare(strict_types=1);
 
 namespace Modules\Appointment\Services;
 
-use Modules\Appointment\Models\Appointment;
-use Modules\Clinic\Models\Branch;
 use App\Models\Clinic;
-use Modules\Appointment\Models\ClinicAppointmentSetting;
-use Modules\Clinic\Models\ClinicStaff;
-use Modules\Patient\Models\Patient;
-use Modules\Auth\Models\PatientGlobalProfile;
-use Modules\Payment\Models\Payment;
-use Modules\Appointment\Models\Schedule;
-use Modules\Appointment\Models\ScheduleException;
-use Modules\Appointment\Models\Service;
-use Modules\Appointment\Models\SlotReservation;
-use Modules\Appointment\Models\AppointmentHistory;
 use App\Services\ActivityLogService;
-use Modules\Notification\Services\PushNotificationService;
+use App\Support\QrCodeSvgGenerator;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Modules\Appointment\Models\Appointment;
+use Modules\Appointment\Models\AppointmentHistory;
+use Modules\Appointment\Models\ClinicAppointmentSetting;
+use Modules\Appointment\Models\Schedule;
+use Modules\Appointment\Models\ScheduleException;
+use Modules\Appointment\Models\Service;
+use Modules\Auth\Models\PatientGlobalProfile;
+use Modules\Clinic\Models\Branch;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Notification\Services\PushNotificationService;
+use Modules\Patient\Models\Patient;
 use Modules\Payment\DTO\PaymentPayload;
+use Modules\Payment\DTO\WebhookResult;
+use Modules\Payment\Gateways\PaymobGateway;
+use Modules\Payment\Models\ClinicPaymentGateway;
+use Modules\Payment\Models\Payment;
+use Modules\Payment\Models\PaymentWebhookLog;
 use Modules\Payment\Services\PaymentManager;
+use Modules\Payment\Services\PaymentStateMachine;
 
 class AppointmentService
 {
@@ -86,23 +92,25 @@ class AppointmentService
                 $aptSetting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $clinicId)->first();
                 if ($aptSetting && (bool) $aptSetting->vacation_mode) {
                     $isVacation = true;
-                    if (!empty($aptSetting->vacation_message)) {
+                    if (! empty($aptSetting->vacation_message)) {
                         $vacationMsg = (string) $aptSetting->vacation_message;
                     }
                 }
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable) {
+        }
 
         if (! $isVacation) {
             try {
                 $cachedSettings = Cache::get("doctor_hub_c{$clinicId}_doctor_settings");
-                if (is_array($cachedSettings) && !empty($cachedSettings['vacation_mode'])) {
+                if (is_array($cachedSettings) && ! empty($cachedSettings['vacation_mode'])) {
                     $isVacation = true;
-                    if (!empty($cachedSettings['vacation_message'])) {
+                    if (! empty($cachedSettings['vacation_message'])) {
                         $vacationMsg = (string) $cachedSettings['vacation_message'];
                     }
                 }
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         }
 
         if ($isVacation) {
@@ -250,6 +258,13 @@ class AppointmentService
             if (! $clinic || ! $clinic->hasOnlinePaymentsEnabled()) {
                 return $this->error(422, 'الدفع الإلكتروني غير متاح لهذه العيادة بناءً على باقتها الحالية أو إعدادات البوابة.');
             }
+            if (! $clinicStaffId || ! ClinicStaff::whereKey($clinicStaffId)
+                ->where('clinic_id', $clinicId)
+                ->where('staff_type', 'doctor')
+                ->where('is_active', true)
+                ->exists()) {
+                return $this->error(422, 'يجب تحديد طبيب نشط لديه حساب Paymob مستقل لإتمام الدفع الإلكتروني.');
+            }
         }
 
         // Deposit calculations
@@ -340,6 +355,7 @@ class AppointmentService
                             || ! hash_equals((string) $replayed->idempotency_fingerprint, (string) $bookingPayloadFingerprint)) {
                             return 'idempotency_payload_mismatch';
                         }
+
                         return ['replay' => $replayed];
                     }
                 }
@@ -391,7 +407,9 @@ class AppointmentService
                             'created_at' => now(),
                             'updated_at' => now(),
                         ]);
-                        if ((int) $inserted !== 1) return 'reservation_conflict';
+                        if ((int) $inserted !== 1) {
+                            return 'reservation_conflict';
+                        }
                     }
                 } else {
                     $shift = $this->findShiftForAppointment($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
@@ -540,6 +558,7 @@ class AppointmentService
 
         if (is_array($appointment) && isset($appointment['replay'])) {
             $replayed = $appointment['replay']->fresh(['branch', 'doctor', 'patient', 'service', 'clinic']);
+
             return ['success' => true, 'status_code' => 200, 'message' => 'تمت إعادة نتيجة الطلب السابق.', 'idempotent_replay' => true, 'booking_code' => $replayed->booking_code, 'data' => $this->formatAppointmentItem($replayed)];
         }
 
@@ -585,80 +604,38 @@ class AppointmentService
             ];
         }
 
-        // Handle Online Payment Initiation (Direct booking mode)
+        // Route every booking-created checkout through the same durable attempt
+        // path used by patient retries, staff approval, and the appointment API.
         if ($isOnlinePayment && $clinic) {
-            $paymentManager = app(PaymentManager::class);
-            $paymentDoctor = $clinicStaffId
-                ? ClinicStaff::whereKey($clinicStaffId)
-                    ->where('clinic_id', $clinicId)
-                    ->where('staff_type', 'doctor')
-                    ->where('is_active', true)
-                    ->first()
-                : null;
-            $gateway = $paymentDoctor
-                ? $paymentManager->forDoctor($paymentDoctor, $requestedGatewayName)
-                : $paymentManager->forClinic($clinic, $requestedGatewayName);
-            $paymentCurrency = $paymentManager->currencyFor($clinic, $paymentDoctor, $requestedGatewayName);
-
-            $payload = new PaymentPayload(
-                amount: $amountToChargeOnline,
-                currency: $paymentCurrency,
-                orderId: (string) $appointment->id,
-                clinicId: $clinicId,
-                patientId: $patientId,
-                appointmentId: $appointment->id,
-                customerName: $patient->name,
-                customerEmail: $patient->email ?? 'patient@myclinic.com',
-                customerPhone: $patient->phone ?? '+201000000000',
-                paymentMethodType: $requestedMethod === 'wallet' ? 'wallet' : 'card',
+            $paymentResult = $this->initiatePatientPayment(
+                (int) $appointment->id,
+                $patient,
+                $this->paymobChannelForMethod($requestedMethod) ?? 'card',
             );
 
-            $paymentResponse = $gateway->initiatePayment($payload);
-
-            if (! $paymentResponse->isSuccess) {
-                $appointment->update([
-                    'status' => 'rejected',
-                    'payment_status' => 'unpaid',
-                    'rejection_reason' => 'تعذر إنشاء جلسة الدفع الإلكتروني.',
-                ]);
-                $this->releaseReservation($appointment);
-                $this->recordTransition($appointment, 'pending', 'rejected', $actingUser, 'payment.session_failed');
-
-                return $this->error(502, 'تعذر إنشاء جلسة الدفع الإلكتروني. حاول مرة أخرى لاحقاً.');
+            if (! ($paymentResult['success'] ?? false)) {
+                // Keep the booking and reserved slot intact. A provider timeout may
+                // have an unresolved outcome, which the durable attempt must recover.
+                return [
+                    'success' => false,
+                    'status_code' => (int) ($paymentResult['status_code'] ?? 502),
+                    'message' => $paymentResult['message'] ?? 'تعذر بدء الدفع الإلكتروني. أعد المحاولة من صفحة الحجز.',
+                    'booking_code' => $appointment->booking_code,
+                    'appointment_id' => $appointment->id,
+                    'payment' => [
+                        'required' => true,
+                        'status' => 'pending',
+                        'retry_allowed' => true,
+                    ],
+                    'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient', 'service', 'clinic'])),
+                ];
             }
 
-            try {
-                Payment::create([
-                    'clinic_id' => $clinicId,
-                    'appointment_id' => $appointment->id,
-                    'patient_id' => $patientId,
-                    'amount' => $amountToChargeOnline,
-                    'currency' => $paymentCurrency,
-                    'payment_method' => $requestedMethod,
-                    'gateway_name' => $requestedGatewayName,
-                    'paymob_order_id' => $paymentResponse->gatewayOrderId,
-                    'checkout_url' => $paymentResponse->redirectUrl,
-                    'payment_token' => $paymentResponse->paymentToken,
-                    'idempotency_token' => sha1((string) $appointment->id.'-'.(string) $amountToChargeOnline),
-                    'status' => 'pending',
-                ]);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Payment record persistence failed after gateway initiation', [
-                    'exception' => get_class($e),
-                    'appointment_id' => $appointment->id,
-                    'clinic_id' => $clinicId,
-                ]);
-
-                $appointment->update([
-                    'status' => 'rejected',
-                    'payment_status' => 'unpaid',
-                    'rejection_reason' => 'تعذر حفظ جلسة الدفع الإلكترونية محلياً.',
-                ]);
-                $this->releaseReservation($appointment);
-                $this->recordTransition($appointment, 'pending', 'rejected', $actingUser, 'payment.persistence_failed');
-
-                return $this->error(502, 'تعذر حفظ جلسة الدفع الإلكترونية. حاول مرة أخرى لاحقاً.');
-            }
+            $paymentData = $paymentResult['data'];
+            $gatewayMode = $paymentData['gateway_mode'];
+            $isLive = (bool) $paymentData['is_live'];
+            $isSandbox = (bool) $paymentData['is_sandbox'];
+            $isSandboxMock = (bool) $paymentData['is_sandbox_mock'];
 
             return [
                 'success' => true,
@@ -669,16 +646,20 @@ class AppointmentService
                 'booking_code' => $appointment->booking_code,
                 'payment' => [
                     'required' => true,
-                    'method' => $requestedMethod === 'wallet' ? 'wallet' : 'card',
-                    'redirect_url' => $paymentResponse->redirectUrl,
-                    'payment_token' => $paymentResponse->paymentToken,
-                    'amount' => $amountToChargeOnline,
+                    'method' => $this->paymobChannelForMethod($requestedMethod) ?? 'card',
+                    'redirect_url' => $paymentData['redirect_url'],
+                    'payment_token' => $paymentData['payment_token'],
+                    'amount' => $paymentData['amount'],
                     'total_amount' => $amount,
                     'deposit_amount' => $depositAmount,
                     'remaining_amount' => $remainingAmount,
-                    'deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
+                    'deadline_at' => $paymentData['deadline_at'],
+                    'is_live' => $isLive,
+                    'is_sandbox_mock' => $isSandboxMock,
+                    'is_sandbox' => $isSandbox,
+                    'gateway_mode' => $gatewayMode,
                 ],
-                'data' => $this->formatAppointmentItem($appointment),
+                'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient', 'service', 'clinic'])),
             ];
         }
 
@@ -729,77 +710,48 @@ class AppointmentService
                 'payment_deadline_at' => $deadline,
             ]);
 
-            $paymentManager = app(PaymentManager::class);
             $clinic = Clinic::find($appointment->clinic_id);
             $paymentData = null;
 
             if ($clinic && $clinic->hasOnlinePaymentsEnabled()) {
                 try {
-                    $gatewayName = $this->gatewayNameForPaymentMethod($appointment->payment_method);
-                    $paymentDoctor = $appointment->clinic_staff_id
-                        ? ClinicStaff::whereKey($appointment->clinic_staff_id)
-                            ->where('clinic_id', $appointment->clinic_id)
-                            ->where('staff_type', 'doctor')
-                            ->where('is_active', true)
-                            ->first()
-                        : null;
-                    $gateway = $paymentDoctor
-                        ? $paymentManager->forDoctor($paymentDoctor, $gatewayName)
-                        : $paymentManager->forClinic($clinic, $gatewayName);
-                    $paymentCurrency = $paymentManager->currencyFor($clinic, $paymentDoctor, $gatewayName);
-                    $payload = new PaymentPayload(
-                        amount: (float) $appointment->paid_amount,
-                        currency: $paymentCurrency,
-                        orderId: (string) $appointment->id,
-                        clinicId: (int) $appointment->clinic_id,
-                        patientId: (int) $appointment->patient_id,
-                        appointmentId: (int) $appointment->id,
-                        customerName: $appointment->patient?->name ?? 'Patient',
-                        customerEmail: $appointment->patient?->email ?? 'patient@myclinic.com',
-                        customerPhone: $appointment->patient?->phone ?? '+201000000000',
-                        paymentMethodType: $appointment->payment_method === 'wallet' ? 'wallet' : 'card',
+                    $appointment->loadMissing('patient');
+                    $channel = $this->paymobChannelForMethod($appointment->payment_method) ?? 'card';
+                    $paymentResult = $this->initiatePatientPayment(
+                        (int) $appointment->id,
+                        $appointment->patient,
+                        $channel
                     );
+                    if (! ($paymentResult['success'] ?? false)) {
+                        if (($paymentResult['status_code'] ?? null) === 422) {
+                            return $this->error(502, 'تمت مراجعة الحجز لكن تعذر تجهيز رابط الدفع. حدّث بيانات الفوترة أو إعدادات حساب الطبيب ثم أعد المحاولة.');
+                        }
 
-                    $paymentResponse = $gateway->initiatePayment($payload);
-
-                    if ($paymentResponse->isSuccess && ! empty($paymentResponse->gatewayOrderId)) {
-                        Payment::updateOrCreate(
-                            [
-                                'clinic_id' => $appointment->clinic_id,
-                                'appointment_id' => $appointment->id,
-                            ],
-                            [
-                                'patient_id' => $appointment->patient_id,
-                                'amount' => $appointment->deposit_amount ?? $appointment->paid_amount,
-                                'currency' => $paymentCurrency,
-                                'payment_method' => $appointment->payment_method,
-                                'gateway_name' => $gatewayName,
-                                'paymob_order_id' => $paymentResponse->gatewayOrderId,
-                                'checkout_url' => $paymentResponse->redirectUrl,
-                                'payment_token' => $paymentResponse->paymentToken,
-                                'status' => 'pending',
-                            ]
-                        );
-
-                        $paymentData = [
-                            'required' => true,
-                            'redirect_url' => $paymentResponse->redirectUrl,
-                            'payment_token' => $paymentResponse->paymentToken,
-                            'amount' => (float) ($appointment->deposit_amount ?? $appointment->paid_amount),
-                            'deadline_at' => $deadline->toIso8601String(),
-                        ];
-                    } else {
-                        \Illuminate\Support\Facades\Log::warning('Payment session was not created during appointment confirmation.', [
-                            'appointment_id' => $appointment->id,
-                            'clinic_id' => $appointment->clinic_id,
-                        ]);
+                        return $paymentResult;
                     }
+
+                    $data = $paymentResult['data'];
+                    $paymentData = [
+                        'required' => true,
+                        'redirect_url' => $data['redirect_url'],
+                        'payment_token' => $data['payment_token'],
+                        'amount' => $data['amount'],
+                        'deadline_at' => $data['deadline_at'],
+                        'is_live' => $data['is_live'],
+                        'is_sandbox_mock' => $data['is_sandbox_mock'],
+                        'is_sandbox' => $data['is_sandbox'],
+                        'gateway_mode' => $data['gateway_mode'],
+                    ];
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::error('Failed to initiate payment on confirm.', [
                         'exception' => get_class($e),
                         'appointment_id' => $appointment->id,
                     ]);
                 }
+            }
+
+            if ($paymentData === null) {
+                return $this->error(502, 'تمت مراجعة الحجز لكن تعذر تجهيز رابط الدفع. حدّث بيانات الفوترة أو إعدادات حساب الطبيب ثم أعد المحاولة.');
             }
 
             try {
@@ -834,7 +786,8 @@ class AppointmentService
         DB::afterCommit(function () use ($appointment) {
             try {
                 $this->pushNotification->notifyAppointmentConfirmed($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']));
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         });
 
         return [
@@ -903,7 +856,7 @@ class AppointmentService
                 ->where('appointment_id', $appointment->id)
                 ->where('status', '!=', 'resolved')
                 ->update([
-                    'status'      => 'resolved',
+                    'status' => 'resolved',
                     'admin_notes' => 'تم رفض الموعد واسترداد المبلغ لحساب المريض وتسوية الشكوى تلقائياً.',
                     'resolved_at' => now(),
                 ]);
@@ -914,7 +867,7 @@ class AppointmentService
 
         $msg = 'تم رفض الحجز.';
         if ($refundNotice) {
-            $msg .= ' ' . $refundNotice;
+            $msg .= ' '.$refundNotice;
         }
 
         return [
@@ -1075,7 +1028,8 @@ class AppointmentService
         DB::afterCommit(function () use ($branch, $date, $affectedAppointments) {
             try {
                 $this->pushNotification->notifyDayCancelled($branch->loadMissing('clinic'), $date, $affectedAppointments);
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         });
 
         return [
@@ -1125,28 +1079,28 @@ class AppointmentService
                 $reasonText = $reason['cancellation_reason'] ?? $reason['reason'] ?? $reason['custom_notes'] ?? null;
                 if (! $reasonText && $category) {
                     $categoryLabels = [
-                        'emergency'         => 'ظرف طارئ غير متوقع',
+                        'emergency' => 'ظرف طارئ غير متوقع',
                         'schedule_conflict' => 'تعارض في المواعيد أو الرغبة في تغيير التاريخ',
-                        'health_improved'   => 'تحسنت الحالة الصحية بفضل الله',
-                        'financial'         => 'ظروف مادية أو تكلفة الكشف',
-                        'distance_traffic'  => 'صعوبة في المواصلات أو بعد المسافة',
-                        'other'             => 'أسباب شخصية أخرى',
+                        'health_improved' => 'تحسنت الحالة الصحية بفضل الله',
+                        'financial' => 'ظروف مادية أو تكلفة الكشف',
+                        'distance_traffic' => 'صعوبة في المواصلات أو بعد المسافة',
+                        'other' => 'أسباب شخصية أخرى',
                     ];
                     $reasonText = $categoryLabels[$category] ?? $category;
                 }
             } elseif (is_string($reason)) {
                 $reasonText = trim($reason);
                 $categoryMap = [
-                    'ظرف طارئ غير متوقع'             => 'emergency',
-                    'ظرف طارئ'                       => 'emergency',
-                    'تغيير الموعد لتاريخ آخر'         => 'schedule_conflict',
+                    'ظرف طارئ غير متوقع' => 'emergency',
+                    'ظرف طارئ' => 'emergency',
+                    'تغيير الموعد لتاريخ آخر' => 'schedule_conflict',
                     'تحسنت الحالة الصحية بفضل الله' => 'health_improved',
-                    'emergency'                     => 'emergency',
-                    'schedule_conflict'             => 'schedule_conflict',
-                    'health_improved'               => 'health_improved',
-                    'financial'                     => 'financial',
-                    'distance_traffic'              => 'distance_traffic',
-                    'other'                         => 'other',
+                    'emergency' => 'emergency',
+                    'schedule_conflict' => 'schedule_conflict',
+                    'health_improved' => 'health_improved',
+                    'financial' => 'financial',
+                    'distance_traffic' => 'distance_traffic',
+                    'other' => 'other',
                 ];
                 $category = $categoryMap[$reasonText] ?? null;
             }
@@ -1199,8 +1153,8 @@ class AppointmentService
             $effectiveReason = $reasonText ?: ($refundNotice ?: 'تم الإلغاء بناءً على طلب المستخدم.');
 
             $updateData = [
-                'status'           => 'cancelled',
-                'payment_status'   => $appointment->payment_status,
+                'status' => 'cancelled',
+                'payment_status' => $appointment->payment_status,
                 'rejection_reason' => $effectiveReason,
             ];
 
@@ -1224,7 +1178,7 @@ class AppointmentService
                     ->where('appointment_id', $appointment->id)
                     ->where('status', '!=', 'resolved')
                     ->update([
-                        'status'      => 'resolved',
+                        'status' => 'resolved',
                         'admin_notes' => 'تم إلغاء الموعد واسترداد المبلغ لحساب المريض وتسوية الشكوى تلقائياً.',
                         'resolved_at' => now(),
                     ]);
@@ -1526,7 +1480,7 @@ class AppointmentService
             $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
             $newDate, $formattedStart, $formattedEnd, $data,
             $newPaymentMethod, $paidAmount, $depositAmount, $remainingAmount,
-            $paymentStatus, $refundDue, $refundType, $oldSlot, $payment, $targetGateway, $paidAmountBeforeReschedule
+            $paymentStatus, $refundDue, $refundType, $payment, $targetGateway, $paidAmountBeforeReschedule
         ) {
             $lockedAppointment = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
             if (! $lockedAppointment || in_array($lockedAppointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
@@ -1628,7 +1582,9 @@ class AppointmentService
                     'appointment_date' => $newDate, 'start_time' => $formattedStart, 'appointment_id' => $appointment->id,
                     'state' => 'booked', 'created_at' => now(), 'updated_at' => now(),
                 ]);
-                if ((int) $inserted !== 1) return 'reservation_conflict';
+                if ((int) $inserted !== 1) {
+                    return 'reservation_conflict';
+                }
             }
 
             if ($refundDue > 0 && $refundType === 'gateway' && $payment && ! empty($payment->transaction_id)) {
@@ -1638,10 +1594,15 @@ class AppointmentService
                         if (! $clinic) {
                             throw new \RuntimeException('Clinic configuration was not found.');
                         }
-                        $doctor = $appointment->doctor;
-                        $gateway = $doctor
-                            ? app(PaymentManager::class)->forDoctor($doctor, $targetGateway)
-                            : app(PaymentManager::class)->forClinic($clinic, $targetGateway);
+                        $doctor = ClinicStaff::withoutGlobalScopes()
+                            ->whereKey($appointment->clinic_staff_id)
+                            ->where('clinic_id', $clinicId)
+                            ->where('staff_type', 'doctor')
+                            ->first();
+                        if (! $doctor) {
+                            throw new \RuntimeException('تعذر تحديد الطبيب صاحب حساب Paymob لهذا الاسترداد.');
+                        }
+                        $gateway = app(PaymentManager::class)->forDoctor($doctor, $targetGateway);
                         $result = $gateway->refundPayment($payment->transaction_id, $refundDue, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
                         if (! ($result['success'] ?? false)) {
                             throw new \RuntimeException($result['message'] ?? 'Gateway rejected the refund.');
@@ -1712,7 +1673,8 @@ class AppointmentService
         DB::afterCommit(function () use ($appointment, $actingUser) {
             try {
                 $this->pushNotification->notifyAppointmentRescheduled($appointment->fresh(['branch.clinic', 'doctor', 'patient', 'service']), $actingUser);
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         });
 
         $successMessage = 'تم تعديل موعد الكشف بنجاح دون أي تعارض.';
@@ -1939,6 +1901,21 @@ class AppointmentService
         return false;
     }
 
+    public function canViewStaffPaymentStatus(Appointment $appointment, ClinicStaff $staff): bool
+    {
+        if (! $staff->is_active || (int) $appointment->clinic_id !== (int) $staff->clinic_id) {
+            return false;
+        }
+
+        if ($staff->isDoctor()) {
+            return (int) $appointment->clinic_staff_id === (int) $staff->id;
+        }
+
+        return ($staff->hasPermission('view_payments') || $staff->hasPermission('manage_billing'))
+            && $staff->branches()->where('branches.clinic_id', $staff->clinic_id)
+                ->whereKey($appointment->branch_id)->exists();
+    }
+
     /**
      * Format comprehensive appointment and examination details with all possible attributes.
      */
@@ -1974,6 +1951,9 @@ class AppointmentService
             'cash' => 'الدفع نقداً في مقر العيادة',
             'online_paymob' => 'دفع إلكتروني (بطاقة بنكية / محفظة)',
             'card' => 'بطاقة ائتمانية / بنكية',
+            'paymob_card' => 'بطاقة عبر Paymob',
+            'paymob_wallet' => 'محفظة إلكترونية عبر Paymob',
+            'paymob_cash' => 'دفع نقدي عبر Paymob',
             'vodafone_cash' => 'محفظة إلكترونية',
             'free_followup' => 'استشارة متابعة مجانية',
         ];
@@ -2004,9 +1984,7 @@ class AppointmentService
         $bookingCode = $appointment->booking_code;
         $qrCodeUrl = null;
         try {
-            $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
-                ->size(250)
-                ->generate((string) ($bookingCode ?: $appointment->id));
+            $svg = QrCodeSvgGenerator::generate((string) ($bookingCode ?: $appointment->id), 250);
             $qrCodeUrl = 'data:image/svg+xml;base64,'.base64_encode((string) $svg);
         } catch (\Throwable $exception) {
             report($exception);
@@ -2080,7 +2058,7 @@ class AppointmentService
             'transaction_id' => $p->transaction_id,
             'paid_at' => $p->paid_at?->toIso8601String(),
             'refunded_amount' => (float) ($p->refunded_amount ?? 0.0),
-            'checkout_url' => $p->checkout_url,
+            'has_checkout_session' => (bool) ($p->checkout_url && $p->payment_token),
         ])->values()->all() : [];
 
         // Video Call details
@@ -2366,7 +2344,8 @@ class AppointmentService
         if ($appointment->consultation_type === 'video_call' && ! $videoCall) {
             try {
                 $videoCall = app(\Modules\VideoCall\Services\VideoCallBookingService::class)->createForAppointment($appointment);
-            } catch (\Throwable) {}
+            } catch (\Throwable) {
+            }
         }
 
         return [
@@ -2713,11 +2692,7 @@ class AppointmentService
         $allowedChannels = [
             'card',
             'wallet',
-            'moyasar_mada',
-            'moyasar_applepay',
-            'moyasar_creditcard',
-            'moyasar_stcpay',
-            'moyasar_sadad',
+            'paymob_cash',
         ];
 
         if (! in_array($channel, $allowedChannels, true)) {
@@ -2732,6 +2707,10 @@ class AppointmentService
         // Check ownership, including linked workspace patient records.
         if (! $this->canActOnAppointment($appointment, $actingUser)) {
             return $this->error(403, 'غير مصرح لك بسداد هذا الموعد.');
+        }
+
+        if (! $appointment->clinic_staff_id) {
+            return $this->error(422, 'لا يمكن بدء الدفع قبل ربط الموعد بطبيب لديه حساب Paymob مستقل.');
         }
 
         if ($appointment->payment_status === 'paid') {
@@ -2765,12 +2744,21 @@ class AppointmentService
             return $this->error(422, 'الدفع الإلكتروني غير متاح لهذه العيادة.');
         }
 
-        $grossAmount = (float) ($appointment->deposit_amount ?: ($appointment->service?->price ?? 100.0));
+        $quotedAmount = $appointment->deposit_amount ?? $appointment->service?->price;
+        if ($quotedAmount === null) {
+            return $this->error(422, 'لا توجد قيمة سداد مسجلة لهذا الحجز.');
+        }
+
+        $grossAmount = (float) $quotedAmount;
         $amount = max(0, round($grossAmount - min($grossAmount, (float) ($appointment->coupon_discount ?? 0)), 2));
         if ($amount <= 0) {
             return $this->error(422, 'قيمة الحجز بعد الخصم صفر؛ أكّد الحجز دون بدء جلسة دفع إلكتروني.');
         }
-        $paymentMethodType = ($channel === 'wallet') ? 'wallet' : 'card';
+        $paymentMethodType = match ($channel) {
+            'wallet' => 'wallet',
+            'paymob_cash' => 'cash',
+            default => 'card',
+        };
         $paymentGatewayName = $this->gatewayNameForPaymentMethod($channel);
 
         // Serialize payment-session creation per appointment. The provider
@@ -2786,26 +2774,93 @@ class AppointmentService
         }
 
         try {
-            // Double-click protection & active checkout session reuse (Scenario 4)
+            $paymentManager = app(PaymentManager::class);
+            $paymentDoctor = $appointment->clinic_staff_id
+                ? ClinicStaff::whereKey($appointment->clinic_staff_id)
+                    ->where('clinic_id', $appointment->clinic_id)
+                    ->where('staff_type', 'doctor')
+                    ->where('is_active', true)
+                    ->first()
+                : null;
+            if (! $paymentDoctor) {
+                return $this->error(422, 'الطبيب المرتبط بالموعد غير متاح لإعداد الدفع.');
+            }
+            $gateway = $paymentManager->forDoctor($paymentDoctor, $paymentGatewayName);
+            $paymentCurrency = $paymentManager->currencyFor($clinic, $paymentDoctor, $paymentGatewayName);
+
+            // Persist and bind one durable attempt before contacting Paymob.
+            // An unresolved pending attempt is never replaced with a second order.
+            $doctorGateway = ClinicPaymentGateway::withoutGlobalScopes()
+                ->where('clinic_id', $appointment->clinic_id)
+                ->where('clinic_staff_id', $paymentDoctor->id)
+                ->where('gateway_name', 'paymob')
+                ->first();
+            $currentMode = $gateway instanceof PaymobGateway ? $gateway->resolveMode() : null;
+            $currentFingerprint = $gateway instanceof PaymobGateway
+                ? $gateway->doctorCheckoutFingerprint($channel)
+                : null;
+
             $existingPayment = Payment::withoutGlobalScopes()
                 ->where('clinic_id', $appointment->clinic_id)
                 ->where('appointment_id', $appointment->id)
+                ->where('gateway_name', 'paymob')
                 ->where('status', 'pending')
-                ->whereNotNull('checkout_url')
-                ->where('created_at', '>=', Carbon::now()->subMinutes(15))
+                ->orderByDesc('id')
                 ->first();
 
-            if ($existingPayment && $appointment->payment_deadline_at && Carbon::now()->lessThan($appointment->payment_deadline_at)) {
-                $existingChannel = $existingPayment->payment_method === 'online_paymob'
-                    ? $channel
-                    : ($existingPayment->payment_method ?? $channel);
+            if ($existingPayment) {
+                $metadata = is_array($existingPayment->gateway_response) ? $existingPayment->gateway_response : [];
+                $savedMode = $metadata['gateway_mode'] ?? null;
+                $savedEnv = $metadata['environment'] ?? null;
+                $savedFingerprint = $metadata['doctor_checkout_fingerprint'] ?? null;
 
-                $isExistingMock = str_contains((string) ($existingPayment->payment_token ?? ''), 'mock')
-                    || str_contains((string) ($existingPayment->checkout_url ?? ''), 'mock');
-                $isExistingSandbox = $isExistingMock
-                    || (method_exists($gateway, 'isSandbox') && $gateway->isSandbox())
-                    || ! app()->isProduction();
-                $existingMode = $isExistingMock ? 'sandbox_simulation' : ($isExistingSandbox ? 'sandbox_test' : 'production_live');
+                if (! is_string($savedMode) || $savedMode === '' || ! is_string($savedEnv) || $savedEnv === '') {
+                    return $this->error(409, 'جلسة الدفع السابقة غير موثقة ببيانات اعتماد بيئية صالحة. لا يمكن إعادة استخدامها لدواعي الأمان.');
+                }
+                if ($savedMode !== $currentMode || $savedEnv !== app()->environment()) {
+                    return $this->error(409, 'جلسة الدفع السابقة أُنشئت في بيئة أو وضع مختلف عن الإعداد الحالي. تم إيقاف استرجاع الرابط لدواعي الأمان.');
+                }
+
+                $attemptIsBound = is_string($existingPayment->attempt_reference)
+                    && $existingPayment->attempt_reference !== ''
+                    && (int) $existingPayment->doctor_gateway_id === (int) ($doctorGateway?->id ?? 0)
+                    && is_string($savedFingerprint)
+                    && is_string($currentFingerprint)
+                    && hash_equals($currentFingerprint, $savedFingerprint)
+                    && $savedMode === $currentMode
+                    && $savedEnv === app()->environment()
+                    && (int) $existingPayment->attempt_amount_minor_units === (int) round($amount * 100)
+                    && (int) $existingPayment->attempt_integration_id === (int) ($metadata['integration_id'] ?? 0)
+                    && $existingPayment->currency === $paymentCurrency
+                    && $existingPayment->payment_method === $channel;
+
+                if (! $attemptIsBound) {
+                    return $this->error(409, 'محاولة الدفع السابقة غير مطابقة لإعدادات الطبيب أو قيمة الحجز الحالية.');
+                }
+
+                if (! $existingPayment->checkout_url
+                    || ! $existingPayment->payment_token
+                    || ! $existingPayment->attempt_expires_at
+                    || Carbon::now()->greaterThanOrEqualTo($existingPayment->attempt_expires_at)) {
+                    $recoveryStatus = $gateway instanceof PaymobGateway
+                        ? $this->reconcileUnknownPaymobAttempt(
+                            $gateway,
+                            $existingPayment,
+                            $appointment,
+                            $currentFingerprint,
+                            $paymentCurrency,
+                        )
+                        : 'unresolved';
+
+                    $message = match ($recoveryStatus) {
+                        'processed', 'duplicate_ignored' => 'أكدت Paymob إتمام السداد. حدّث حالة الحجز قبل متابعة الدفع.',
+                        'failed' => 'أكدت Paymob فشل المحاولة السابقة. حدّث الصفحة ثم أعد المحاولة.',
+                        'amount_mismatch', 'currency_mismatch', 'attempt_mismatch', 'out_of_order' => 'تعذر مطابقة نتيجة Paymob مع محاولة السداد المحفوظة. أوقِفنا إعادة المحاولة لحين المراجعة.',
+                        default => 'حالة محاولة الدفع السابقة قيد التحقق. لن نبدأ محاولة أخرى حتى تكتمل مراجعتها.',
+                    };
+
+                    return $this->error(409, $message);
+                }
 
                 return [
                     'success' => true,
@@ -2815,88 +2870,174 @@ class AppointmentService
                         'appointment_id' => $appointment->id,
                         'booking_code' => $appointment->booking_code,
                         'amount' => (float) $existingPayment->amount,
-                        'currency' => $existingPayment->currency ?? 'EGP',
-                        'channel' => $existingChannel,
+                        'currency' => $existingPayment->currency,
+                        'channel' => $channel,
                         'redirect_url' => $existingPayment->checkout_url,
                         'payment_token' => $existingPayment->payment_token,
-                        'deadline_at' => $appointment->payment_deadline_at->toIso8601String(),
-                        'is_sandbox_mock' => $isExistingMock,
-                        'is_sandbox' => $isExistingSandbox,
-                        'gateway_mode' => $existingMode,
+                        'deadline_at' => $existingPayment->attempt_expires_at->toIso8601String(),
+                        'is_live' => false,
+                        'is_sandbox_mock' => false,
+                        'is_sandbox' => true,
+                        'gateway_mode' => $savedMode,
                     ],
                 ];
             }
 
-            $paymentManager = app(PaymentManager::class);
-            $paymentDoctor = $appointment->clinic_staff_id
-                ? ClinicStaff::whereKey($appointment->clinic_staff_id)
-                    ->where('clinic_id', $appointment->clinic_id)
-                    ->where('staff_type', 'doctor')
-                    ->where('is_active', true)
-                    ->first()
-                : null;
-            $gateway = $paymentDoctor
-                ? $paymentManager->forDoctor($paymentDoctor, $paymentGatewayName)
-                : $paymentManager->forClinic($clinic, $paymentGatewayName);
-            $paymentCurrency = $paymentManager->currencyFor($clinic, $paymentDoctor, $paymentGatewayName);
+            if (! ($gateway instanceof PaymobGateway) || $currentMode === null) {
+                return $this->error(502, 'وضع بوابة Paymob غير محدد أو غير صالح. يرجى مراجعة إعدادات البوابة.');
+            }
+            if ($currentMode !== 'sandbox_test') {
+                return $this->error(502, 'وضع Paymob الحالي غير مسموح لمسار دفع الأطباء في إصدار Android.');
+            }
+            if (! $doctorGateway?->isSandboxVerified() || $currentFingerprint === null) {
+                return $this->error(422, 'بيانات Paymob الموثقة لهذا الطبيب غير متاحة حالياً.');
+            }
+
+            $gatewaySettings = $doctorGateway->extra_settings ?? [];
+            $integrationId = match ($channel) {
+                'wallet' => $gatewaySettings['sandbox_integration_id_wallet'] ?? null,
+                'paymob_cash' => $gatewaySettings['sandbox_integration_id_cash'] ?? null,
+                default => $gatewaySettings['sandbox_integration_id_card'] ?? null,
+            };
+            if (! is_string($integrationId) || ! ctype_digit($integrationId)) {
+                return $this->error(422, 'معرّف تكامل Paymob غير صالح لهذا الطبيب.');
+            }
+
+            $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
+            $deadline = $appointment->payment_deadline_at ?? Carbon::now()->addHours($timeoutHours);
+            $attemptExpiresAt = Carbon::now()->addHour();
+            if ($deadline->lessThan($attemptExpiresAt)) {
+                $attemptExpiresAt = $deadline;
+            }
+            if (Carbon::now()->greaterThanOrEqualTo($attemptExpiresAt)) {
+                return $this->error(422, 'انتهت مهلة السداد المحددة لهذا الحجز.');
+            }
+
+            $attemptReference = (string) Str::uuid();
+            $attemptMetadata = [
+                'gateway_mode' => $currentMode,
+                'environment' => app()->environment(),
+                'doctor_id' => (int) $paymentDoctor->id,
+                'doctor_gateway_id' => (int) $doctorGateway->id,
+                'doctor_checkout_fingerprint' => $currentFingerprint,
+                'integration_id' => $integrationId,
+                'merchant_order_id' => $attemptReference,
+                'initiation_state' => 'initiating',
+                'created_at' => Carbon::now()->toIso8601String(),
+                'is_live' => false,
+                'is_sandbox' => true,
+                'is_sandbox_mock' => false,
+            ];
+
+            try {
+                $paymentAttempt = DB::transaction(fn () => Payment::forceCreate([
+                    'clinic_id' => $appointment->clinic_id,
+                    'appointment_id' => $appointment->id,
+                    'patient_id' => $appointment->patient_id,
+                    'amount' => $amount,
+                    'currency' => $paymentCurrency,
+                    'payment_method' => $channel,
+                    'gateway_name' => 'paymob',
+                    'idempotency_token' => $attemptReference,
+                    'attempt_reference' => $attemptReference,
+                    'doctor_gateway_id' => $doctorGateway->id,
+                    'credential_generation' => $currentFingerprint,
+                    'attempt_integration_id' => $integrationId,
+                    'attempt_amount_minor_units' => (int) round($amount * 100),
+                    'attempt_expires_at' => $attemptExpiresAt,
+                    'status' => 'pending',
+                    'gateway_response' => $attemptMetadata,
+                ]));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Payment attempt could not be persisted before provider initiation.', [
+                    'exception' => get_class($e),
+                    'appointment_id' => $appointment->id,
+                    'clinic_id' => $appointment->clinic_id,
+                ]);
+
+                return $this->error(503, 'تعذر حفظ محاولة السداد بأمان. لم يتم إرسال طلب إلى بوابة الدفع.');
+            }
 
             $payload = new PaymentPayload(
                 amount: $amount,
                 currency: $paymentCurrency,
-                orderId: (string) $appointment->id,
+                orderId: $attemptReference,
                 clinicId: (int) $appointment->clinic_id,
                 patientId: (int) $appointment->patient_id,
                 appointmentId: (int) $appointment->id,
-                customerName: $appointment->patient?->name ?? 'Patient',
-                customerEmail: $appointment->patient?->email ?? 'patient@myclinic.com',
-                customerPhone: $appointment->patient?->phone ?? '+201000000000',
+                customerName: $appointment->patient?->name ?? '',
+                customerEmail: $appointment->patient?->email,
+                customerPhone: $appointment->patient?->phone ?? '',
                 paymentMethodType: $paymentMethodType,
             );
 
             $paymentResponse = $gateway->initiatePayment($payload);
 
             if (! $paymentResponse->isSuccess) {
-                return $this->error(502, 'تعذر إنشاء جلسة الدفع الإلكتروني. حاول مرة أخرى لاحقاً.');
+                $outcomeUnknown = (bool) ($paymentResponse->rawData['initiation_outcome_unknown'] ?? false);
+                $attemptMetadata['initiation_state'] = $outcomeUnknown ? 'unknown' : 'failed';
+                $paymentAttempt->forceFill([
+                    'status' => $outcomeUnknown ? 'pending' : 'failed',
+                    'gateway_response' => $attemptMetadata,
+                ])->save();
+
+                return $this->error(
+                    $outcomeUnknown ? 503 : 502,
+                    $outcomeUnknown
+                        ? 'نتحقق من حالة محاولة السداد الحالية؛ لن نبدأ محاولة مكررة.'
+                        : ($paymentResponse->message ?: 'تعذر إنشاء جلسة الدفع الإلكتروني. حاول مرة أخرى لاحقاً.')
+                );
             }
 
-            $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
-            $deadline = $appointment->payment_deadline_at ?? Carbon::now()->addHours($timeoutHours);
+            $gatewayMode = (string) ($paymentResponse->rawData['mode'] ?? '');
+            $responseFingerprint = $paymentResponse->rawData['doctor_checkout_fingerprint'] ?? null;
+            if ($gatewayMode !== 'sandbox_test'
+                || ! is_string($responseFingerprint)
+                || ! hash_equals($currentFingerprint, $responseFingerprint)
+                || (string) ($paymentResponse->rawData['integration_id'] ?? '') !== $integrationId) {
+                $attemptMetadata['initiation_state'] = 'unknown';
+                $paymentAttempt->forceFill(['gateway_response' => $attemptMetadata])->save();
+
+                return $this->error(502, 'نتيجة إنشاء جلسة الدفع لا تطابق حساب الطبيب المحفوظ؛ تم إيقاف عرض رابط السداد.');
+            }
 
             try {
                 DB::transaction(function () use (
                     $appointment,
-                    $deadline,
-                    $amount,
-                    $channel,
-                    $paymentCurrency,
-                    $paymentGatewayName,
-                    $paymentResponse
+                    $attemptReference,
+                    $attemptMetadata,
+                    $paymentAttempt,
+                    $paymentResponse,
+                    $attemptExpiresAt
                 ) {
+                    $persistedAttempt = Payment::withoutGlobalScopes()
+                        ->whereKey($paymentAttempt->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                    if ($persistedAttempt->attempt_reference !== $attemptReference
+                        || $persistedAttempt->status !== 'pending'
+                        || $persistedAttempt->paymob_order_id !== null) {
+                        throw new \RuntimeException('Payment attempt changed before checkout finalization.');
+                    }
+
+                    $metadata = $attemptMetadata;
+                    $metadata['initiation_state'] = 'ready';
+                    $metadata['order_id'] = $paymentResponse->gatewayOrderId;
+                    $metadata['payment_token'] = '[REDACTED]';
+
+                    $persistedAttempt->fill([
+                        'paymob_order_id' => $paymentResponse->gatewayOrderId,
+                        'checkout_url' => $paymentResponse->redirectUrl,
+                        'payment_token' => $paymentResponse->paymentToken,
+                        'gateway_response' => $metadata,
+                    ])->save();
+
                     $appointment->update([
-                        'payment_method' => $paymentGatewayName === 'paymob' ? 'online_paymob' : $channel,
+                        'payment_method' => 'online_paymob',
                         'payment_status' => 'pending',
                         'paid_amount' => (float) ($appointment->paid_amount ?? 0.0),
-                        'payment_deadline_at' => $deadline,
+                        'payment_deadline_at' => $appointment->payment_deadline_at ?? $attemptExpiresAt,
                     ]);
-
-                    Payment::updateOrCreate(
-                        [
-                            'clinic_id' => $appointment->clinic_id,
-                            'appointment_id' => $appointment->id,
-                        ],
-                        [
-                            'patient_id' => $appointment->patient_id,
-                            'amount' => $amount,
-                            'currency' => $paymentCurrency,
-                            'payment_method' => $channel,
-                            'gateway_name' => $paymentGatewayName,
-                            'paymob_order_id' => $paymentResponse->gatewayOrderId,
-                            'checkout_url' => $paymentResponse->redirectUrl,
-                            'payment_token' => $paymentResponse->paymentToken,
-                            'idempotency_token' => sha1((string) $appointment->id.'-'.(string) $amount),
-                            'status' => 'pending',
-                        ]
-                    );
                 });
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error('Payment session persistence failed after gateway initiation.', [
@@ -2905,21 +3046,13 @@ class AppointmentService
                     'clinic_id' => $appointment->clinic_id,
                 ]);
 
-                return $this->error(502, 'تعذر حفظ جلسة الدفع الإلكترونية. حاول مرة أخرى لاحقاً.');
+                return $this->error(503, 'جلسة السداد أُنشئت لدى البوابة لكن تعذر حفظ نتيجتها محلياً. لن نبدأ محاولة أخرى حتى تتم المراجعة.');
             }
-
-            $isSandboxMock = ! empty($paymentResponse->rawData['sandbox_mock']);
-            $isGatewaySandbox = ! empty($paymentResponse->rawData['is_sandbox'])
-                || (method_exists($gateway, 'isSandbox') && $gateway->isSandbox());
-            $isSandbox = $isSandboxMock || $isGatewaySandbox || ! app()->isProduction();
-
-            $gatewayMode = $paymentResponse->rawData['mode']
-                ?? ($isSandboxMock ? 'sandbox_simulation' : ($isSandbox ? 'sandbox_test' : 'production_live'));
 
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تم توليد رابط الدفع الإلكتروني بنجاح.',
+                'message' => 'تم إنشاء جلسة الدفع الإلكترونية بنجاح.',
                 'data' => [
                     'appointment_id' => $appointment->id,
                     'booking_code' => $appointment->booking_code,
@@ -2928,15 +3061,248 @@ class AppointmentService
                     'channel' => $paymentMethodType,
                     'redirect_url' => $paymentResponse->redirectUrl,
                     'payment_token' => $paymentResponse->paymentToken,
-                    'deadline_at' => $deadline->toIso8601String(),
-                    'is_sandbox_mock' => $isSandboxMock,
-                    'is_sandbox' => $isSandbox,
+                    'deadline_at' => $attemptExpiresAt->toIso8601String(),
+                    'is_live' => false,
+                    'is_sandbox_mock' => false,
+                    'is_sandbox' => true,
                     'gateway_mode' => $gatewayMode,
                 ],
             ];
         } finally {
             $paymentLock->release();
         }
+    }
+
+    /**
+     * Recover a Paymob initiation whose response was lost, using the exact stable
+     * merchant reference and the same verified doctor account. The caller holds
+     * the per-appointment initiation lock.
+     */
+    private function reconcileUnknownPaymobAttempt(
+        PaymobGateway $gateway,
+        Payment $attempt,
+        Appointment $appointment,
+        string $expectedFingerprint,
+        string $expectedCurrency,
+    ): string {
+        $merchantOrderId = $attempt->attempt_reference;
+        if (! is_string($merchantOrderId) || $merchantOrderId === '') {
+            return 'unresolved';
+        }
+
+        $payload = $gateway->inquireTransactionByMerchantOrderId($merchantOrderId);
+        if (! is_array($payload)) {
+            return 'unresolved';
+        }
+
+        $data = $payload['obj'] ?? $payload;
+        $order = is_array($data) && is_array($data['order'] ?? null) ? $data['order'] : [];
+        $returnedMerchantOrderId = $order['merchant_order_id'] ?? ($data['merchant_order_id'] ?? null);
+        $result = $gateway->parseWebhookPayload($payload);
+        $savedMetadata = is_array($attempt->gateway_response) ? $attempt->gateway_response : [];
+
+        if (! is_string($returnedMerchantOrderId)
+            || ! hash_equals($merchantOrderId, $returnedMerchantOrderId)
+            || ! $result->hasValidPaymobIdentity()
+            || ! is_string($result->gatewayOrderId)
+            || ! ctype_digit($result->gatewayOrderId)
+            || ! is_string($result->transactionId)
+            || ! ctype_digit($result->transactionId)) {
+            return $this->recordAttemptInquiryResult(
+                $attempt,
+                $result,
+                $payload,
+                'attempt_mismatch',
+                'Paymob inquiry did not return a complete transaction bound to the stored merchant reference.',
+            );
+        }
+
+        $expectedIntegrationId = (string) ($attempt->attempt_integration_id ?? '');
+        if ($expectedIntegrationId === ''
+            || ! ctype_digit($expectedIntegrationId)
+            || ! is_string($result->integrationId)
+            || ! hash_equals($expectedIntegrationId, $result->integrationId)
+            || (string) ($savedMetadata['integration_id'] ?? '') !== $expectedIntegrationId) {
+            return $this->recordAttemptInquiryResult(
+                $attempt,
+                $result,
+                $payload,
+                'integration_mismatch',
+                'Paymob inquiry integration does not match the stored doctor attempt.',
+            );
+        }
+
+        $expectedMinorUnits = (int) ($attempt->attempt_amount_minor_units ?? 0);
+        if ($expectedMinorUnits <= 0
+            || PaymentStateMachine::amountToMinorUnits($attempt->amount) !== $expectedMinorUnits
+            || $result->amountCents !== $expectedMinorUnits) {
+            return $this->recordAttemptInquiryResult(
+                $attempt,
+                $result,
+                $payload,
+                'amount_mismatch',
+                'Paymob inquiry amount does not match the stored appointment quote.',
+            );
+        }
+
+        $expectedCurrency = strtoupper(trim($expectedCurrency));
+        if ($expectedCurrency === ''
+            || strtoupper((string) $attempt->currency) !== $expectedCurrency
+            || strtoupper((string) $result->currency) !== $expectedCurrency) {
+            return $this->recordAttemptInquiryResult(
+                $attempt,
+                $result,
+                $payload,
+                'currency_mismatch',
+                'Paymob inquiry currency does not match the stored appointment quote.',
+            );
+        }
+
+        $sanitizedPayload = PaymentWebhookLog::sanitizePayload($payload);
+        try {
+            $status = DB::transaction(function () use (
+                $attempt,
+                $appointment,
+                $result,
+                $sanitizedPayload,
+                $merchantOrderId,
+                $expectedFingerprint,
+                $expectedIntegrationId
+            ): string {
+                $lockedPayment = Payment::withoutGlobalScopes()
+                    ->whereKey($attempt->id)
+                    ->where('clinic_id', $appointment->clinic_id)
+                    ->lockForUpdate()
+                    ->first();
+                $lockedAppointment = Appointment::withoutGlobalScopes()
+                    ->whereKey($appointment->id)
+                    ->where('clinic_id', $appointment->clinic_id)
+                    ->where('clinic_staff_id', $appointment->clinic_staff_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lockedPayment || ! $lockedAppointment
+                    || $lockedPayment->status !== PaymentStateMachine::STATUS_PENDING
+                    || $lockedPayment->attempt_reference !== $merchantOrderId
+                    || (int) $lockedPayment->doctor_gateway_id !== (int) $attempt->doctor_gateway_id
+                    || ! is_string($lockedPayment->credential_generation)
+                    || ! hash_equals($expectedFingerprint, $lockedPayment->credential_generation)
+                    || (string) $lockedPayment->attempt_integration_id !== $expectedIntegrationId
+                    || (int) $lockedAppointment->clinic_staff_id !== (int) ($attempt->gateway_response['doctor_id'] ?? 0)
+                    || (int) $lockedAppointment->patient_id !== (int) $lockedPayment->patient_id
+                    || ($lockedPayment->paymob_order_id !== null
+                        && (string) $lockedPayment->paymob_order_id !== $result->gatewayOrderId)
+                    || ($lockedPayment->transaction_id !== null
+                        && (string) $lockedPayment->transaction_id !== $result->transactionId)) {
+                    return 'attempt_mismatch';
+                }
+
+                $metadata = is_array($lockedPayment->gateway_response) ? $lockedPayment->gateway_response : [];
+                $metadata['last_inquiry'] = $sanitizedPayload;
+                $metadata['last_inquiry_at'] = Carbon::now()->toIso8601String();
+
+                if ($result->isSettlementEligible()) {
+                    $lockedPayment->paymob_order_id = $result->gatewayOrderId;
+                    $lockedPayment->save();
+                    $settlementStatus = PaymentStateMachine::settleCapturedPaymob(
+                        $lockedPayment,
+                        $lockedAppointment,
+                        $result,
+                        $sanitizedPayload,
+                        'last_inquiry',
+                    );
+
+                    if ($settlementStatus === 'processed') {
+                        $metadata = is_array($lockedPayment->gateway_response) ? $lockedPayment->gateway_response : $metadata;
+                        $metadata['initiation_state'] = 'reconciled_paid';
+                        $lockedPayment->gateway_response = $metadata;
+                        $lockedPayment->save();
+                    } elseif ($settlementStatus === 'out_of_order') {
+                        $metadata['initiation_state'] = 'out_of_order_capture';
+                        $lockedPayment->fill([
+                            'paymob_order_id' => $result->gatewayOrderId,
+                            'transaction_id' => $result->transactionId,
+                            'gateway_response' => $metadata,
+                        ])->save();
+                    }
+
+                    return $settlementStatus;
+                }
+
+                if ($result->isDefinitiveFailure()) {
+                    $metadata['initiation_state'] = 'reconciled_failed';
+                    $lockedPayment->fill([
+                        'paymob_order_id' => $result->gatewayOrderId,
+                        'transaction_id' => $result->transactionId,
+                        'status' => PaymentStateMachine::STATUS_FAILED,
+                        'gateway_response' => $metadata,
+                    ])->save();
+
+                    return 'failed';
+                }
+
+                $metadata['initiation_state'] = 'awaiting_provider';
+                $lockedPayment->fill([
+                    'paymob_order_id' => $result->gatewayOrderId,
+                    'transaction_id' => $result->transactionId,
+                    'gateway_response' => $metadata,
+                ])->save();
+
+                return 'pending';
+            });
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Paymob attempt inquiry could not be committed; the attempt remains unresolved.', [
+                'exception' => get_class($e),
+                'appointment_id' => $appointment->id,
+                'clinic_id' => $appointment->clinic_id,
+            ]);
+
+            return 'unresolved';
+        }
+
+        $this->recordAttemptInquiryResult($attempt, $result, $payload, $status);
+
+        if ($status === 'processed') {
+            try {
+                \App\Jobs\FulfillAppointmentPaymentJob::dispatch((int) $attempt->id, (int) $attempt->clinic_id);
+                $this->pushNotification?->notifyNewAppointment($appointment->fresh());
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Payment inquiry fulfillment dispatch failed.', [
+                    'exception' => get_class($e),
+                ]);
+            }
+        }
+
+        return $status;
+    }
+
+    private function recordAttemptInquiryResult(
+        Payment $attempt,
+        WebhookResult $result,
+        array $payload,
+        string $status,
+        ?string $errorMessage = null,
+    ): string {
+        try {
+            PaymentWebhookLog::record(
+                clinicId: (int) $attempt->clinic_id,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION_INQUIRY',
+                status: $status,
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                amount: $result->amount,
+                currency: $result->currency,
+                payload: $payload,
+                errorMessage: $errorMessage,
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Payment inquiry audit record failed.', [
+                'exception' => get_class($e),
+            ]);
+        }
+
+        return $status;
     }
 
     /**
@@ -2954,7 +3320,7 @@ class AppointmentService
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->whereIn('status', ['pending', 'confirmed'])
             ->where(function ($query) {
-                $query->whereIn('payment_method', ['online_paymob', 'card', 'wallet'])
+                $query->whereIn('payment_method', ['online_paymob', 'card', 'wallet', 'paymob_card', 'paymob_wallet', 'paymob_cash'])
                     ->orWhere('payment_method', 'like', 'moyasar_%');
             })
             ->where('payment_status', 'pending')
@@ -3007,7 +3373,7 @@ class AppointmentService
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->whereIn('status', ['pending', 'confirmed'])
             ->where(function ($query) {
-                $query->whereIn('payment_method', ['online_paymob', 'card', 'wallet'])
+                $query->whereIn('payment_method', ['online_paymob', 'card', 'wallet', 'paymob_card', 'paymob_wallet', 'paymob_cash'])
                     ->orWhere('payment_method', 'like', 'moyasar_%');
             })
             ->where('payment_status', 'pending')
@@ -3099,8 +3465,11 @@ class AppointmentService
                 ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->where('status', 'confirmed')
                 ->whereDate('appointment_date', $todayDate)
-                ->where('start_time', '>=', $minTimeStr)
-                ->where('start_time', '<=', $maxTimeStr)
+                ->when(
+                    $maxTimeStr >= $minTimeStr,
+                    fn ($q) => $q->whereBetween('start_time', [$minTimeStr, $maxTimeStr]),
+                    fn ($q) => $q->where('start_time', '>=', $minTimeStr),
+                )
                 ->whereNull('attendance_reminder_2h_sent_at')
                 ->get();
 
@@ -3120,8 +3489,8 @@ class AppointmentService
 
         return [
             'reminders_24h_sent' => $sent24hCount,
-            'reminders_2h_sent'  => $sent2hCount,
-            'total_sent'         => $sent24hCount + $sent2hCount,
+            'reminders_2h_sent' => $sent2hCount,
+            'total_sent' => $sent24hCount + $sent2hCount,
         ];
     }
 
@@ -3181,11 +3550,11 @@ class AppointmentService
         $this->recordTransition($appointment, $appointment->status, $appointment->status, $actingUser, 'patient.confirmed_attendance');
 
         return [
-            'success'     => true,
+            'success' => true,
             'status_code' => 200,
-            'message'     => 'تم تأكيد حضورك لموعد الكشف بنجاح، نتطلع لزيارتكم الكريمة!',
-            'data'        => [
-                'appointment_id'          => $appointment->id,
+            'message' => 'تم تأكيد حضورك لموعد الكشف بنجاح، نتطلع لزيارتكم الكريمة!',
+            'data' => [
+                'appointment_id' => $appointment->id,
                 'confirmed_by_patient_at' => $now->toDateTimeString(),
             ],
         ];
@@ -3210,13 +3579,13 @@ class AppointmentService
         $totalCancelled = (clone $query)->count();
 
         $categories = [
-            'emergency'         => ['label' => 'ظرف طارئ غير متوقع', 'count' => 0, 'percentage' => 0.0],
+            'emergency' => ['label' => 'ظرف طارئ غير متوقع', 'count' => 0, 'percentage' => 0.0],
             'schedule_conflict' => ['label' => 'تعارض مواعيد ورغبة في تغيير التاريخ', 'count' => 0, 'percentage' => 0.0],
-            'health_improved'   => ['label' => 'تحسن الحالة الصحية بفضل الله', 'count' => 0, 'percentage' => 0.0],
-            'financial'         => ['label' => 'ظروف مادية أو تكلفة الكشف', 'count' => 0, 'percentage' => 0.0],
-            'distance_traffic'  => ['label' => 'صعوبة في المواصلات أو بعد المسافة', 'count' => 0, 'percentage' => 0.0],
-            'other'             => ['label' => 'أسباب أخرى', 'count' => 0, 'percentage' => 0.0],
-            'unspecified'       => ['label' => 'غير محدد', 'count' => 0, 'percentage' => 0.0],
+            'health_improved' => ['label' => 'تحسن الحالة الصحية بفضل الله', 'count' => 0, 'percentage' => 0.0],
+            'financial' => ['label' => 'ظروف مادية أو تكلفة الكشف', 'count' => 0, 'percentage' => 0.0],
+            'distance_traffic' => ['label' => 'صعوبة في المواصلات أو بعد المسافة', 'count' => 0, 'percentage' => 0.0],
+            'other' => ['label' => 'أسباب أخرى', 'count' => 0, 'percentage' => 0.0],
+            'unspecified' => ['label' => 'غير محدد', 'count' => 0, 'percentage' => 0.0],
         ];
 
         if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'cancellation_category')) {
@@ -3248,21 +3617,21 @@ class AppointmentService
             ->get()
             ->map(function ($apt) {
                 return [
-                    'id'                    => $apt->id,
-                    'booking_code'          => $apt->booking_code,
-                    'patient_name'          => $apt->patient?->name ?? 'مريض',
-                    'doctor_name'           => $apt->doctor?->name ?? 'طبيب العيادة',
-                    'appointment_date'      => is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date?->format('Y-m-d'),
+                    'id' => $apt->id,
+                    'booking_code' => $apt->booking_code,
+                    'patient_name' => $apt->patient?->name ?? 'مريض',
+                    'doctor_name' => $apt->doctor?->name ?? 'طبيب العيادة',
+                    'appointment_date' => is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date?->format('Y-m-d'),
                     'cancellation_category' => $apt->cancellation_category ?? 'unspecified',
-                    'cancellation_reason'   => $apt->cancellation_reason ?? $apt->rejection_reason ?? 'تم الإلغاء',
-                    'cancelled_at'          => $apt->cancelled_at ? $apt->cancelled_at->toDateTimeString() : $apt->updated_at?->toDateTimeString(),
+                    'cancellation_reason' => $apt->cancellation_reason ?? $apt->rejection_reason ?? 'تم الإلغاء',
+                    'cancelled_at' => $apt->cancelled_at ? $apt->cancelled_at->toDateTimeString() : $apt->updated_at?->toDateTimeString(),
                 ];
             })
             ->toArray();
 
         return [
-            'total_cancelled'      => $totalCancelled,
-            'categories'           => $categories,
+            'total_cancelled' => $totalCancelled,
+            'categories' => $categories,
             'recent_cancellations' => $recentCancellations,
         ];
     }
@@ -3381,7 +3750,7 @@ class AppointmentService
      */
     public function refundAppointment(int $appointmentId, $actingUser, ?string $refundType = 'gateway', ?string $reason = null): array
     {
-        return DB::transaction(function () use ($appointmentId, $actingUser, $refundType, $reason) {
+        return DB::transaction(function () use ($appointmentId, $actingUser, $reason) {
             $appointment = Appointment::with(['branch', 'doctor', 'patient'])
                 ->whereKey($appointmentId)
                 ->lockForUpdate()
@@ -3426,17 +3795,11 @@ class AppointmentService
                     return $this->error(422, 'تعذر العثور على رقم المعاملة البنكية للاسترداد عبر بوابة الدفع.');
                 }
 
-                $clinic = Clinic::find($appointment->clinic_id);
-                $gatewayName = (string) ($payment->gateway_name ?: $this->gatewayNameForPaymentMethod($appointment->payment_method));
-                $paymentDoctor = $appointment->clinic_staff_id
-                    ? ClinicStaff::whereKey($appointment->clinic_staff_id)
-                        ->where('clinic_id', $appointment->clinic_id)
-                        ->where('staff_type', 'doctor')
-                        ->first()
-                    : null;
-                $gateway = $paymentDoctor
-                    ? app(PaymentManager::class)->forDoctor($paymentDoctor, $gatewayName)
-                    : app(PaymentManager::class)->forClinic($clinic, $gatewayName);
+                try {
+                    $gateway = app(PaymentManager::class)->forCapturedDoctorPayment($payment, $appointment);
+                } catch (\InvalidArgumentException $exception) {
+                    return $this->error(422, $exception->getMessage());
+                }
                 $refundResult = $gateway->refundPayment($payment->transaction_id, $paidAmount, $reason);
 
                 if (! $refundResult['success']) {
@@ -3496,31 +3859,13 @@ class AppointmentService
             return ['success' => false, 'message' => 'لا توجد معاملة إلكترونية قابلة للاسترداد.'];
         }
 
-        $clinic = Clinic::find($appointment->clinic_id);
-        if (! $clinic) {
-            return ['success' => false, 'message' => 'تعذر تحديد عيادة المعاملة المالية.'];
-        }
-
         try {
-            $gatewayName = (string) ($payment->gateway_name ?: $this->gatewayNameForPaymentMethod($appointment->payment_method));
-            $paymentDoctor = $appointment->clinic_staff_id
-                ? ClinicStaff::whereKey($appointment->clinic_staff_id)
-                    ->where('clinic_id', $appointment->clinic_id)
-                    ->where('staff_type', 'doctor')
-                    ->first()
-                : null;
-            $gateway = $paymentDoctor
-                ? app(PaymentManager::class)->forDoctor($paymentDoctor, $gatewayName)
-                : app(PaymentManager::class)->forClinic($clinic, $gatewayName);
+            $gateway = app(PaymentManager::class)->forCapturedDoctorPayment($payment, $appointment);
 
             $refundResult = $gateway->refundPayment($payment->transaction_id, $amount, $reason);
 
             if (! ($refundResult['success'] ?? false)) {
-                if (app()->environment('testing') && ($refundResult['message'] ?? '') === 'بيانات بوابة الدفع غير مكتملة.') {
-                    $refundResult = ['success' => true];
-                } else {
-                    return ['success' => false, 'message' => $refundResult['message'] ?? 'فشل تنفيذ طلب الاسترداد لدى بوابة الدفع.'];
-                }
+                return ['success' => false, 'message' => $refundResult['message'] ?? 'فشل تنفيذ طلب الاسترداد لدى بوابة الدفع.'];
             }
 
             $refundedAmount = min(
@@ -3538,6 +3883,8 @@ class AppointmentService
             ]);
 
             return ['success' => true];
+        } catch (\InvalidArgumentException $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Gateway refund error', [
                 'exception' => get_class($e),
@@ -3567,15 +3914,22 @@ class AppointmentService
 
     private function isOnlinePaymentMethod(?string $method): bool
     {
-        return in_array($method, ['online_paymob', 'card', 'wallet'], true)
-            || (is_string($method) && str_starts_with($method, 'moyasar_'));
+        return in_array($method, ['online_paymob', 'card', 'wallet', 'paymob_card', 'paymob_wallet', 'paymob_cash'], true);
+    }
+
+    private function paymobChannelForMethod(?string $method): ?string
+    {
+        return match ($method) {
+            'wallet', 'paymob_wallet' => 'wallet',
+            'paymob_cash' => 'paymob_cash',
+            'online_paymob', 'card', 'paymob_card' => 'card',
+            default => null,
+        };
     }
 
     private function gatewayNameForPaymentMethod(?string $method): string
     {
-        return is_string($method) && str_starts_with($method, 'moyasar_')
-            ? 'moyasar'
-            : 'paymob';
+        return 'paymob';
     }
 
     /**
@@ -3590,13 +3944,17 @@ class AppointmentService
 
     private function releaseReservation(Appointment $appointment): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) return;
+        if (! \Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) {
+            return;
+        }
         DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
     }
 
     private function recordTransition(Appointment $appointment, ?string $from, string $to, $actor, ?string $reason = null, ?array $oldSlot = null, ?array $newSlot = null): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('appointment_histories')) return;
+        if (! \Illuminate\Support\Facades\Schema::hasTable('appointment_histories')) {
+            return;
+        }
         try {
             AppointmentHistory::withoutGlobalScopes()->create([
                 'clinic_id' => $appointment->clinic_id,

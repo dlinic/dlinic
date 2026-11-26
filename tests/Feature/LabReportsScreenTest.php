@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Clinic;
+use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Specialty;
 use App\Models\User;
@@ -10,7 +11,8 @@ use App\Services\Mobile\DoctorAdminHubService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Modules\Patient\Models\LabReport;
+use Modules\Appointment\Models\Appointment;
+use Modules\Clinic\Models\Branch;
 use Tests\TestCase;
 
 class LabReportsScreenTest extends TestCase
@@ -18,8 +20,12 @@ class LabReportsScreenTest extends TestCase
     use RefreshDatabase;
 
     protected User $user;
+
     protected Clinic $clinic;
+
     protected Patient $patient;
+
+    protected ClinicStaff $doctor;
 
     protected function setUp(): void
     {
@@ -51,6 +57,22 @@ class LabReportsScreenTest extends TestCase
             'phone' => '01012345678',
             'password' => bcrypt('password'),
         ]);
+
+        $this->doctor = ClinicStaff::factory()->create([
+            'clinic_id' => $this->clinic->id,
+            'staff_type' => 'doctor',
+            'is_active' => true,
+            'kyc_status' => 'approved',
+        ]);
+        $branch = Branch::factory()->create(['clinic_id' => $this->clinic->id]);
+        $this->doctor->branches()->attach($branch->id);
+        Appointment::factory()->create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'status' => 'confirmed',
+        ]);
     }
 
     /**
@@ -58,7 +80,8 @@ class LabReportsScreenTest extends TestCase
      */
     public function test_lab_reports_screen_renders_successfully(): void
     {
-        $response = $this->get('/mobile/profile/lab-reports');
+        $response = $this->actingAs($this->patient, 'patient')
+            ->get('/mobile/profile/lab-reports?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
 
@@ -76,14 +99,10 @@ class LabReportsScreenTest extends TestCase
         $response->assertDontSee('معامل البرج - فرع التجمع', false);
         $response->assertDontSee('doctor-lab-requests-modal', false);
 
-        // Reports assertions
-        $response->assertSee('تحليل دهون الدم الشامل (Lipid Profile)');
-        $response->assertSee('معمل التحاليل الطبية المعتمد');
-        $response->assertSee('موجات صوتية على القلب (Echocardiogram - إيكو)');
-        $response->assertSee('مركز الأشعة المعتمد');
-
-        // Actions assertions
-        $response->assertSee('تحميل التقرير (Download)');
+        // Empty state must be derived from the patient's actual database records.
+        $response->assertSee('لا توجد تقارير مختبر أو أشعة مسجلة حالياً');
+        $response->assertDontSee('تحليل دهون الدم الشامل (Lipid Profile)');
+        $response->assertDontSee('معمل التحاليل الطبية المعتمد');
 
         // Modals assertions
         $response->assertSee('lab-upload-modal');
@@ -95,7 +114,8 @@ class LabReportsScreenTest extends TestCase
      */
     public function test_lab_reports_upload_modal_contains_required_fields(): void
     {
-        $response = $this->get('/mobile/profile/lab-reports');
+        $response = $this->actingAs($this->patient, 'patient')
+            ->get('/mobile/profile/lab-reports?clinic_id='.$this->clinic->id);
 
         $response->assertStatus(200);
         $response->assertSee('اسم المعمل أو المركز الطبي');
@@ -169,7 +189,7 @@ class LabReportsScreenTest extends TestCase
 
         $response->assertSessionHasNoErrors();
 
-        session(['active_clinic_id' => $this->clinic->id]);
+        app(DoctorAdminHubService::class)->setActiveDoctorContext($this->clinic, $this->doctor);
         $emrData = app(DoctorAdminHubService::class)->getPatientEmrData($this->patient->id);
 
         $this->assertTrue($emrData['success']);
@@ -221,4 +241,3 @@ class LabReportsScreenTest extends TestCase
         $this->assertDatabaseMissing('lab_reports', ['title' => 'فحص بدون مصادقة']);
     }
 }
-

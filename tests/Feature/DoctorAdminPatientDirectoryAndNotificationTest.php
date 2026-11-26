@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Appointment;
+use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
 use App\Models\Permission;
+use App\Models\Prescription;
 use App\Models\Role;
 use App\Notifications\Staff\NewPatientJoinedNotification;
 use App\Services\Auth\UnifiedAuthService;
@@ -24,9 +26,14 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected ClinicStaff $doctor;
+
     protected ClinicStaff $secretary;
+
     protected Role $secretaryRole;
+
+    protected Branch $branch;
 
     protected function setUp(): void
     {
@@ -45,7 +52,14 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
             'name' => 'د. أحمد محمود',
             'staff_type' => 'doctor',
             'is_active' => true,
+            'kyc_status' => 'approved',
         ]);
+
+        $this->branch = Branch::factory()->create([
+            'clinic_id' => $this->clinic->id,
+            'status' => 'active',
+        ]);
+        $this->doctor->branches()->sync([$this->branch->id]);
 
         $viewPermission = Permission::firstOrCreate(
             ['key' => 'view_patients'],
@@ -181,7 +195,7 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
     /**
      * Test #4: Doctor can access Patient Directory screen without waiting for appointments.
      */
-    public function test_doctor_can_access_patient_directory_and_see_all_registered_patients(): void
+    public function test_doctor_can_access_only_patients_assigned_to_their_care(): void
     {
         // Patient 1: registered via QR, has zero appointments
         $patient1 = Patient::create([
@@ -201,6 +215,7 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
 
         Appointment::factory()->create([
             'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
             'patient_id' => $patient2->id,
             'clinic_staff_id' => $this->doctor->id,
             'status' => 'completed',
@@ -216,10 +231,9 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('سجل مرضى العيادة');
-        // Must see both patients, especially the one without appointments
-        $response->assertSee('هبة حسن');
-        $response->assertSee('01011122233');
-        $response->assertSee('لم يحجز بعد');
+        // The unassigned same-clinic patient is private to their own care team.
+        $response->assertDontSee('هبة حسن');
+        $response->assertDontSee('01011122233');
         $response->assertSee('طارق حامد');
         $response->assertSee('1 موعد');
     }
@@ -263,17 +277,27 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
      */
     public function test_patient_directory_search_filters_results(): void
     {
-        Patient::create([
+        $searchPatient = Patient::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'محمد صلاح الدين',
             'phone' => '01099998888',
         ]);
 
-        Patient::create([
+        $phonePatient = Patient::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'خالد يوسف',
             'phone' => '01277776666',
         ]);
+        foreach ([$searchPatient, $phonePatient] as $patient) {
+            Prescription::create([
+                'clinic_id' => $this->clinic->id,
+                'patient_id' => $patient->id,
+                'doctor_id' => $this->doctor->id,
+                'title' => 'متابعة علاجية',
+                'prescription_date' => now()->toDateString(),
+                'file_path' => 'prescriptions/follow-up.pdf',
+            ]);
+        }
 
         // Search for 'محمد'
         $response = $this->actingAs($this->doctor, 'staff')
@@ -310,9 +334,18 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
             'name' => 'أحمد حلمي',
             'phone' => '01033332222',
         ]);
+        Prescription::create([
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $noApptPatient->id,
+            'doctor_id' => $this->doctor->id,
+            'title' => 'متابعة علاجية',
+            'prescription_date' => now()->toDateString(),
+            'file_path' => 'prescriptions/follow-up.pdf',
+        ]);
 
         Appointment::factory()->create([
             'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
             'patient_id' => $withApptPatient->id,
             'clinic_staff_id' => $this->doctor->id,
             'status' => 'confirmed',
@@ -341,6 +374,7 @@ class DoctorAdminPatientDirectoryAndNotificationTest extends TestCase
 
         Appointment::factory()->create([
             'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
             'patient_id' => $patient->id,
             'clinic_staff_id' => $this->doctor->id,
             'status' => 'completed',

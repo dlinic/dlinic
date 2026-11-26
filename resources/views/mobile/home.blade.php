@@ -56,20 +56,22 @@
             :bpStatus="$readingStatus"
             :hr="$heartRate"
             :hrStatus="$readingStatus"
-            :rx="$prescriptionCount . ' وصفة'"
-            :rxStatus="$prescriptionCount ? 'مسجلة' : 'لا يوجد'"
+            :rx="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : $prescriptionCount . ' وصفة'"
+            :rxStatus="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : ($prescriptionCount ? 'مسجلة' : 'لا يوجد')"
             :followUpStatus="$followUpStatus"
         />
 
         <!-- 🔹 4. Direct Clinical Services Grid -->
         <x-mobile.home.quick-actions
             :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? 'العيادة')"
-            :prescriptionCount="$prescriptionCount"
-            :labReportCount="$labReportCount"
+            :prescriptionCount="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : $prescriptionCount"
+            :labReportCount="$labReportCountUnavailable ? __('mobile.home.data_unavailable') : $labReportCount"
+            :prescriptionCountUnavailable="$prescriptionCountUnavailable"
+            :labReportCountUnavailable="$labReportCountUnavailable"
+            :clinicId="$clinic?->id"
             :hasVideoEnabled="$clinic ? ($clinic->hasVideoConsultationsEnabled() || $clinic->hasFeature('video-consultations')) : false"
             :hasStoreEnabled="$clinic ? $clinic->hasFeature('clinic-store') : false"
         />
-        <a href="/mobile/ui-kit" class="hidden" aria-hidden="true">مكتبة المكونات الموحدة (UI Kit)</a>
 
         <!-- 🔹 5. Upcoming Appointment Spotlight or Interactive Empty State -->
         @if ($upcomingAppointment)
@@ -83,7 +85,18 @@
                 :upcomingBranch="$upcomingAppointment['branch']"
                 :status="$upcomingAppointment['status']"
                 :upcomingPrep="$upcomingAppointment['prep']"
+                :manageHref="route('mobile.booking.appointment-details', ['appointment_id' => $upcomingAppointment['id'], 'booking_code' => $upcomingAppointment['bookingCode'], 'clinic_id' => $clinic?->id])"
+                :appointmentsHref="route('mobile.appointments', ['clinic_id' => $clinic?->id])"
+                :mapHref="$upcomingAppointment['mapHref']"
+                :chatHref="$clinic && ($clinic->hasVideoConsultationsEnabled() || $clinic->hasFeature('video-consultations')) ? route('mobile.chat', ['clinic_id' => $clinic->id]) : null"
             />
+        @elseif($upcomingAppointmentUnavailable)
+            <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3" role="alert" aria-live="polite">
+                <p class="text-xs text-clinic-muted">{{ __('mobile.home.appointment_unavailable') }}</p>
+                <a href="{{ request()->fullUrl() }}" class="inline-flex px-3 py-2 rounded-xl bg-clinic-primary text-white text-xs font-bold">
+                    {{ __('mobile.common.retry') }}
+                </a>
+            </section>
         @else
             <!-- كارت تشجيعي عند عدم وجود موعد قادم -->
             <section class="bg-clinic-card rounded-3xl p-4.5 border border-clinic-border/80 shadow-2xs space-y-3 transition-all hover:border-clinic-primary/30">
@@ -93,8 +106,8 @@
                             <span class="material-symbols-outlined text-[20px]">calendar_today</span>
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">الموعد القادم</h3>
-                            <p class="text-[10px] text-clinic-muted font-medium mt-0.5">لا يوجد موعد قادم مسجل</p>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.home.next_appointment') }}</h3>
+                            <p class="text-[10px] text-clinic-muted font-medium mt-0.5">{{ __('mobile.home.no_upcoming_appointment') }}</p>
                         </div>
                     </div>
                     <span class="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border">
@@ -104,13 +117,13 @@
 
                 <div class="bg-clinic-bg-subtle/70 rounded-2xl p-3 border border-clinic-border/60 flex items-center justify-between gap-3">
                     <div class="min-w-0 flex-1">
-                        <span class="text-xs font-black text-clinic-text block truncate">احجز استشارتك القادمة الآن</span>
-                        <span class="text-[10px] text-clinic-muted block mt-0.5">اختر التوقيت والفرع الأنسب لك بسهولة</span>
+                            <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.home.book_next_appointment') }}</span>
+                            <span class="text-[10px] text-clinic-muted block mt-0.5">{{ __('mobile.home.choose_branch_and_time') }}</span>
                     </div>
-                    <a href="{{ route('mobile.booking') }}"
+                    <a href="{{ route('mobile.booking', ['clinic_id' => $clinic?->id]) }}"
                        class="shrink-0 px-3.5 py-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-xs flex items-center gap-1.5 transition-all">
                         <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-                        <span>احجز الآن</span>
+                        <span>{{ __('mobile.home.book_now') }}</span>
                     </a>
                 </div>
             </section>
@@ -128,6 +141,8 @@
         <x-mobile.home.clinic-branches 
             :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? 'العيادة')" 
             :branches="$branches"
+            :branchesUnavailable="$branchesUnavailable"
+            :branchSchedulesUnavailable="$branchSchedulesUnavailable"
         />
     </div>
 

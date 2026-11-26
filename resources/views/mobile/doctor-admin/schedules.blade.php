@@ -463,7 +463,7 @@
     <script>
         (function () {
             // إعدادات وبيانات المصادقة لربط الـ APIs
-            const clinicId = '{{ $data["clinic_id"] ?? 1 }}';
+            const clinicId = '{{ $data["clinic_id"] ?? 0 }}';
             const serverToken = '{{ $data["api_token"] ?? session("auth_token") ?? session("token") ?? "" }}';
             const csrfToken = '{{ csrf_token() }}';
             const storedToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');

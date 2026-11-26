@@ -98,6 +98,35 @@ class TelehealthController extends Controller
         );
 
         try {
+            $assignedDoctorId = null;
+            if (\Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+                $assignedDoctorId = \App\Models\Appointment::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->where('patient_id', $patient->id)
+                    ->whereNotNull('clinic_staff_id')
+                    ->whereNotIn('status', ['cancelled', 'canceled', 'rejected', 'no_show', 'expired'])
+                    ->orderByDesc('appointment_date')
+                    ->orderByDesc('start_time')
+                    ->value('clinic_staff_id');
+            }
+
+            $eligibleDoctors = $clinic->staff()
+                ->where('staff_type', 'doctor')
+                ->where('is_active', true)
+                ->where('kyc_status', 'approved');
+            if ($assignedDoctorId) {
+                $doctorId = (int) $eligibleDoctors->whereKey($assignedDoctorId)->value('id');
+            } else {
+                $doctorIds = $eligibleDoctors->orderBy('id')->limit(2)->pluck('id');
+                $doctorId = $doctorIds->count() === 1 ? (int) $doctorIds->first() : null;
+            }
+            if (! $doctorId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'يجب أن يكون السؤال مرتبطاً بموعد مع طبيب نشط ومعتمد قبل إرساله.',
+                ], 422);
+            }
+
             $categoryId = null;
             if (! empty($validated['category_id'])) {
                 $catVal = $validated['category_id'];
@@ -110,7 +139,7 @@ class TelehealthController extends Controller
             }
             $qaQuestion = \Modules\Patient\Models\QaQuestion::create([
                 'clinic_id' => $clinic->id,
-                'doctor_id' => $clinic->staff()->where('staff_type', 'doctor')->value('id'),
+                'doctor_id' => $doctorId,
                 'patient_id' => $patient->id,
                 'category_id' => $categoryId,
                 'question' => $validated['question'],

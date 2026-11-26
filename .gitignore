@@ -50,4 +50,13 @@ coverage/
 playwright-report/
 test-results/
 __pycache__/
-specs
+specs/*
+!specs/032-android-release-readiness/
+specs/032-android-release-readiness/*
+!specs/032-android-release-readiness/*.md
+!specs/032-android-release-readiness/checklists/
+specs/032-android-release-readiness/checklists/*
+!specs/032-android-release-readiness/checklists/*.md
+!specs/032-android-release-readiness/contracts/
+specs/032-android-release-readiness/contracts/*
+!specs/032-android-release-readiness/contracts/*.md

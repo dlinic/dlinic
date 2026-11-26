@@ -9,13 +9,14 @@ use App\Models\AppointmentHistory;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Models\ClinicAppointmentSetting;
+use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
+use App\Models\Feature;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Schedule;
-use App\Models\ScheduleException;
 use App\Models\Service;
 use App\Models\Specialty;
 use App\Services\Schedule\SlotGenerationService;
@@ -29,19 +30,31 @@ class AppointmentsBookingCycleDeepReviewTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected Branch $branchA;
+
     protected Branch $branchB;
+
     protected ClinicStaff $doctorA;
+
     protected ClinicStaff $doctorB;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected PatientGlobalProfile $globalProfile1;
+
     protected Service $serviceA;
 
     protected string $patient1Token;
+
     protected string $patient2Token;
+
     protected string $doctorAToken;
+
     protected string $doctorBToken;
 
     protected function setUp(): void
@@ -82,6 +95,17 @@ class AppointmentsBookingCycleDeepReviewTest extends TestCase
             'slug' => 'al-amal',
             'status' => 'active',
         ]);
+
+        $onlineBooking = Feature::firstOrCreate(
+            ['key' => 'online-booking'],
+            ['name' => 'نظام الحجز المباشر', 'is_active' => true, 'price' => 0, 'price_type' => 'monthly']
+        );
+        foreach ([$this->clinicA, $this->clinicB] as $clinic) {
+            ClinicFeature::updateOrCreate(
+                ['clinic_id' => $clinic->id, 'feature_id' => $onlineBooking->id],
+                ['is_enabled' => true, 'is_active' => true, 'price' => 0]
+            );
+        }
 
         $this->branchB = Branch::create([
             'clinic_id' => $this->clinicB->id,
@@ -174,8 +198,8 @@ class AppointmentsBookingCycleDeepReviewTest extends TestCase
         // Tokens
         $this->patient1Token = $this->patient1->createToken('patient-1', ['guard:patient', 'clinic:'.$this->clinicA->id])->plainTextToken;
         $this->patient2Token = $this->patient2->createToken('patient-2', ['guard:patient', 'clinic:'.$this->clinicA->id])->plainTextToken;
-        $this->doctorAToken  = $this->doctorA->createToken('doctor-a', ['guard:staff', 'clinic:'.$this->clinicA->id])->plainTextToken;
-        $this->doctorBToken  = $this->doctorB->createToken('doctor-b', ['guard:staff', 'clinic:'.$this->clinicB->id])->plainTextToken;
+        $this->doctorAToken = $this->doctorA->createToken('doctor-a', ['guard:staff', 'clinic:'.$this->clinicA->id])->plainTextToken;
+        $this->doctorBToken = $this->doctorB->createToken('doctor-b', ['guard:staff', 'clinic:'.$this->clinicB->id])->plainTextToken;
 
         // Service
         $this->serviceA = Service::create([
@@ -229,7 +253,7 @@ class AppointmentsBookingCycleDeepReviewTest extends TestCase
                 'payment_method' => 'cash',
             ]);
 
-        $res1->assertStatus(201);
+        $this->assertSame(201, $res1->getStatusCode(), $res1->getContent());
         $this->assertTrue($res1->json('success'));
 
         // Second patient attempts booking the exact same slot
@@ -314,24 +338,31 @@ class AppointmentsBookingCycleDeepReviewTest extends TestCase
      */
     public function test_booking_past_slot_on_today_is_rejected(): void
     {
-        $today = Carbon::today()->format('Y-m-d');
+        Carbon::setTestNow();
+        Carbon::setTestNow(Carbon::now()->setTime(12, 0, 0));
 
-        // Attempting to book a time that has already passed earlier today
-        $pastStartTime = Carbon::now()->subHours(2)->format('H:i');
+        try {
+            $today = Carbon::today()->format('Y-m-d');
 
-        $res = $this->authenticateAs($this->patient1Token)
-            ->postJson('/api/v1/appointments', [
-                'branch_id' => $this->branchA->id,
-                'clinic_staff_id' => $this->doctorA->id,
-                'appointment_date' => $today,
-                'start_time' => $pastStartTime,
-                'end_time' => Carbon::parse($pastStartTime)->addMinutes(30)->format('H:i'),
-                'service_id' => $this->serviceA->id,
-                'payment_method' => 'cash',
-            ]);
+            // Keep the expired slot inside the clinic's 08:00–22:00 schedule.
+            $pastStartTime = Carbon::now()->subHours(2)->format('H:i');
 
-        $res->assertStatus(422);
-        $this->assertStringContainsString('انقضى', $res->json('message'));
+            $res = $this->authenticateAs($this->patient1Token)
+                ->postJson('/api/v1/appointments', [
+                    'branch_id' => $this->branchA->id,
+                    'clinic_staff_id' => $this->doctorA->id,
+                    'appointment_date' => $today,
+                    'start_time' => $pastStartTime,
+                    'end_time' => Carbon::parse($pastStartTime)->addMinutes(30)->format('H:i'),
+                    'service_id' => $this->serviceA->id,
+                    'payment_method' => 'cash',
+                ]);
+
+            $res->assertStatus(422);
+            $this->assertStringContainsString('انقضى', $res->json('message'));
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     /**

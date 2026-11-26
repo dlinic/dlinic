@@ -21,10 +21,15 @@ class DoctorAdminOperationsTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected ClinicStaff $doctorA;
+
     protected ClinicStaff $doctorB;
+
     protected Patient $patientA;
+
     protected Branch $branchA;
 
     protected function setUp(): void
@@ -82,7 +87,6 @@ class DoctorAdminOperationsTest extends TestCase
 
         $this->doctorA = ClinicStaff::create([
             'clinic_id' => $this->clinicA->id,
-            'branch_id' => $this->branchA->id,
             'role_id' => $roleA->id,
             'name' => 'د. سارة أحمد حسن',
             'email' => 'sara@example.com',
@@ -91,6 +95,7 @@ class DoctorAdminOperationsTest extends TestCase
             'staff_type' => 'doctor',
             'status' => 'active',
         ]);
+        $this->doctorA->branches()->sync([$this->branchA->id]);
 
         $this->doctorB = ClinicStaff::create([
             'clinic_id' => $this->clinicB->id,
@@ -117,15 +122,31 @@ class DoctorAdminOperationsTest extends TestCase
             'clinic_id' => $this->clinicA->id,
             'patient_id' => $this->patientA->id,
         ]);
+        $service = Service::create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'title' => 'كشف متابعة',
+            'price' => 300,
+            'is_active' => true,
+        ]);
+        \App\Models\Appointment::factory()->create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patientA->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $service->id,
+            'appointment_date' => today()->toDateString(),
+            'status' => 'confirmed',
+        ]);
 
         $response = $this->withSession([
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.chat.send'), [
-            'chat_id' => $conversation->id,
-            'message' => 'مرحباً، نتيجة الفحص مطمئنة والجرعة مناسبة تماماً.',
-        ]);
+            ->postJson(route('mobile.doctor-admin.chat.send'), [
+                'chat_id' => $conversation->id,
+                'message' => 'مرحباً، نتيجة الفحص مطمئنة والجرعة مناسبة تماماً.',
+            ]);
 
         $response->assertOk()
             ->assertJson([
@@ -144,9 +165,9 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-NON-EXISTING-999'), [
-            'status' => 'delivered',
-        ]);
+            ->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-NON-EXISTING-999'), [
+                'status' => 'delivered',
+            ]);
 
         $response->assertStatus(404)
             ->assertJson([
@@ -161,9 +182,9 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.qa.reply', 'QA-NON-EXISTING-999'), [
-            'answer' => 'الرد الطبي التخصصي',
-        ]);
+            ->postJson(route('mobile.doctor-admin.qa.reply', 'QA-NON-EXISTING-999'), [
+                'answer' => 'الرد الطبي التخصصي',
+            ]);
 
         $response->assertStatus(404)
             ->assertJson([
@@ -180,12 +201,12 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->post(route('mobile.doctor-admin.settings.update'), [
-            'slot_duration' => 20,
-            'instant_booking' => '1',
-            'live_status' => 'busy',
-            'unauthorized_backdoor_field' => 'should_be_stripped',
-        ]);
+            ->post(route('mobile.doctor-admin.settings.update'), [
+                'slot_duration' => 20,
+                'instant_booking' => '1',
+                'live_status' => 'busy',
+                'unauthorized_backdoor_field' => 'should_be_stripped',
+            ]);
 
         $response->assertRedirect();
 
@@ -211,10 +232,10 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->put(route('mobile.doctor-admin.services.update', $serviceB->id), [
-            'title' => 'محاولة تعديل غير مصرح بها',
-            'price' => 10,
-        ]);
+            ->put(route('mobile.doctor-admin.services.update', $serviceB->id), [
+                'title' => 'محاولة تعديل غير مصرح بها',
+                'price' => 10,
+            ]);
 
         $updateResponse->assertNotFound();
 
@@ -223,7 +244,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->delete(route('mobile.doctor-admin.services.delete', $serviceB->id));
+            ->delete(route('mobile.doctor-admin.services.delete', $serviceB->id));
 
         $deleteResponse->assertNotFound();
 
@@ -232,7 +253,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->patch(route('mobile.doctor-admin.services.toggle-status', $serviceB->id));
+            ->patch(route('mobile.doctor-admin.services.toggle-status', $serviceB->id));
 
         $toggleResponse->assertNotFound();
 
@@ -258,10 +279,10 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->put(route('mobile.doctor-admin.services.update', $serviceA->id), [
-            'title' => 'كشف أطفال استشاري',
-            'price' => 450,
-        ]);
+            ->put(route('mobile.doctor-admin.services.update', $serviceA->id), [
+                'title' => 'كشف أطفال استشاري',
+                'price' => 450,
+            ]);
 
         $updateResponse->assertRedirect(route('mobile.doctor-admin.services-pricing'));
 
@@ -279,11 +300,11 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.broadcast.send'), [
-            'title' => 'حملة التطعيمات الموسمية',
-            'message' => 'تتوفر الآن تطعيمات الإنفلونزا بمقر العيادة.',
-            'target_audience' => 'infants',
-        ]);
+            ->postJson(route('mobile.doctor-admin.broadcast.send'), [
+                'title' => 'حملة التطعيمات الموسمية',
+                'message' => 'تتوفر الآن تطعيمات الإنفلونزا بمقر العيادة.',
+                'target_audience' => 'infants',
+            ]);
 
         $broadcastResponse->assertOk()
             ->assertJsonStructure([
@@ -303,12 +324,12 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-products.store'), [
-            'name' => 'جهاز قياس ضغط الدم للأطفال',
-            'category' => 'أجهزة قياس الحرارة',
-            'price' => '850',
-            'stock' => 15,
-        ]);
+            ->postJson(route('mobile.doctor-admin.store-products.store'), [
+                'name' => 'جهاز قياس ضغط الدم للأطفال',
+                'category' => 'أجهزة قياس الحرارة',
+                'price' => '850',
+                'stock' => 15,
+            ]);
 
         $createResponse->assertOk()
             ->assertJson([
@@ -319,9 +340,9 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-products.toggle'), [
-            'id' => 1,
-        ]);
+            ->postJson(route('mobile.doctor-admin.store-products.toggle'), [
+                'id' => 1,
+            ]);
 
         $toggleResponse->assertOk()
             ->assertJsonStructure([
@@ -351,9 +372,9 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-9480'), [
-            'status' => 'shipping',
-        ]);
+            ->postJson(route('mobile.doctor-admin.store-orders.status', 'ORD-9480'), [
+                'status' => 'shipping',
+            ]);
 
         $statusResponse->assertOk()
             ->assertJson([
@@ -367,12 +388,12 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.stories-upload.store'), [
-            'title' => 'نصائح التغذية السليمة للرضع',
-            'caption' => 'فيديو توعوي مدته 45 ثانية يشرح مواعيد إدخال الطعام الصلب.',
-            'type' => 'video',
-            // Missing required 'video' file
-        ]);
+            ->postJson(route('mobile.doctor-admin.stories-upload.store'), [
+                'title' => 'نصائح التغذية السليمة للرضع',
+                'caption' => 'فيديو توعوي مدته 45 ثانية يشرح مواعيد إدخال الطعام الصلب.',
+                'type' => 'video',
+                // Missing required 'video' file
+            ]);
 
         $storyResponse->assertStatus(422)
             ->assertJsonValidationErrors(['video']);
@@ -424,11 +445,11 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.broadcast.send'), [
-            'title' => 'تنبيه تطعيمات الرضع',
-            'message' => 'نذكركم بتوافر جرعات التطعيم للأطفال دون سن 5 سنوات.',
-            'target_audience' => 'infants',
-        ]);
+            ->postJson(route('mobile.doctor-admin.broadcast.send'), [
+                'title' => 'تنبيه تطعيمات الرضع',
+                'message' => 'نذكركم بتوافر جرعات التطعيم للأطفال دون سن 5 سنوات.',
+                'target_audience' => 'infants',
+            ]);
 
         $infantsResponse->assertOk();
         // Exactly the 2 young children (ages 2 and 4) must be targeted, strictly excluding age 5, age 11, and patientA (null age)
@@ -440,11 +461,11 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.broadcast.send'), [
-            'title' => 'تنبيه عام للجميع',
-            'message' => 'مواعيد العمل خلال العطلة الرسمية.',
-            'target_audience' => 'all',
-        ]);
+            ->postJson(route('mobile.doctor-admin.broadcast.send'), [
+                'title' => 'تنبيه عام للجميع',
+                'message' => 'مواعيد العمل خلال العطلة الرسمية.',
+                'target_audience' => 'all',
+            ]);
 
         $allResponse->assertOk();
         // All 5 patients of clinicA (patientA + the 4 above) must be targeted
@@ -467,10 +488,10 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-products.update', $product->id), [
-            'price' => '1,890',
-            'stock' => 25,
-        ]);
+            ->postJson(route('mobile.doctor-admin.store-products.update', $product->id), [
+                'price' => '1,890',
+                'stock' => 25,
+            ]);
 
         $updateResponse->assertOk()
             ->assertJson([
@@ -486,10 +507,10 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-products.update', 99999), [
-            'price' => '500',
-            'stock' => 5,
-        ]);
+            ->postJson(route('mobile.doctor-admin.store-products.update', 99999), [
+                'price' => '500',
+                'stock' => 5,
+            ]);
 
         $notFoundResponse->assertStatus(404)
             ->assertJson([
@@ -504,10 +525,10 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->postJson(route('mobile.doctor-admin.store-products.update', 1), [
-            'price' => '-250',
-            'stock' => 5,
-        ]);
+            ->postJson(route('mobile.doctor-admin.store-products.update', 1), [
+                'price' => '-250',
+                'stock' => 5,
+            ]);
 
         $invalidResponse->assertStatus(422)
             ->assertJsonValidationErrors(['price']);
@@ -523,13 +544,13 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->post(route('mobile.doctor-admin.stories-upload.store'), [
-            'title' => 'فيديو شرح استخدام قطارة الفيتامين',
-            'caption' => 'إرشادات الجرعة السليمة للأطفال',
-            'video' => $fakeVideo,
-            'branch_id' => $this->branchA->id,
-            'duration' => 35,
-        ], ['Accept' => 'application/json']);
+            ->post(route('mobile.doctor-admin.stories-upload.store'), [
+                'title' => 'فيديو شرح استخدام قطارة الفيتامين',
+                'caption' => 'إرشادات الجرعة السليمة للأطفال',
+                'video' => $fakeVideo,
+                'branch_id' => $this->branchA->id,
+                'duration' => 35,
+            ], ['Accept' => 'application/json']);
 
         $response->assertOk()
             ->assertJson([
@@ -564,11 +585,11 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->post(route('mobile.doctor-admin.stories-upload.store'), [
-            'title' => 'فيديو فرع خاطئ',
-            'video' => $foreignBranchVideo,
-            'branch_id' => $branchB->id,
-        ], ['Accept' => 'application/json']);
+            ->post(route('mobile.doctor-admin.stories-upload.store'), [
+                'title' => 'فيديو فرع خاطئ',
+                'video' => $foreignBranchVideo,
+                'branch_id' => $branchB->id,
+            ], ['Accept' => 'application/json']);
 
         $foreignBranchResponse->assertStatus(422)
             ->assertJson([
@@ -588,13 +609,13 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->post(route('mobile.doctor-admin.stories-upload.store'), [
-            'title' => 'قصة توعوية دورية للتطعيمات',
-            'caption' => 'شرح مواعيد الجرعات',
-            'video' => $video,
-            'branch_id' => $this->branchA->id,
-            'duration' => 45,
-        ], ['Accept' => 'application/json']);
+            ->post(route('mobile.doctor-admin.stories-upload.store'), [
+                'title' => 'قصة توعوية دورية للتطعيمات',
+                'caption' => 'شرح مواعيد الجرعات',
+                'video' => $video,
+                'branch_id' => $this->branchA->id,
+                'duration' => 45,
+            ], ['Accept' => 'application/json']);
 
         $uploadResponse->assertOk()->assertJson(['success' => true]);
 
@@ -610,7 +631,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->get(route('mobile.doctor-admin.stories-upload'));
+            ->get(route('mobile.doctor-admin.stories-upload'));
 
         $pageResponse->assertOk()
             ->assertSee('قصة توعوية دورية للتطعيمات');
@@ -620,7 +641,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->delete(route('mobile.doctor-admin.stories.delete', $story->id), [], ['Accept' => 'application/json']);
+            ->delete(route('mobile.doctor-admin.stories.delete', $story->id), [], ['Accept' => 'application/json']);
 
         $deleteResponse->assertOk()
             ->assertJson([
@@ -636,7 +657,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->get(route('mobile.doctor-admin.stories-upload'));
+            ->get(route('mobile.doctor-admin.stories-upload'));
 
         $afterPageResponse->assertOk()
             ->assertDontSee('قصة توعوية دورية للتطعيمات');
@@ -652,12 +673,12 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->post(route('mobile.doctor-admin.stories-upload.store'), [
-            'title' => 'فيديو عيادة أ الحصري',
-            'video' => $video,
-            'branch_id' => $this->branchA->id,
-            'duration' => 20,
-        ], ['Accept' => 'application/json']);
+            ->post(route('mobile.doctor-admin.stories-upload.store'), [
+                'title' => 'فيديو عيادة أ الحصري',
+                'video' => $video,
+                'branch_id' => $this->branchA->id,
+                'duration' => 20,
+            ], ['Accept' => 'application/json']);
 
         $storyA = \App\Models\Story::where('title', 'فيديو عيادة أ الحصري')->firstOrFail();
         $this->assertTrue(Storage::disk('public')->exists($storyA->video_path));
@@ -667,7 +688,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicB->id,
             'active_doctor_id' => $this->doctorB->id,
         ])->actingAs($this->doctorB, 'staff')
-        ->delete(route('mobile.doctor-admin.stories.delete', $storyA->id), [], ['Accept' => 'application/json']);
+            ->delete(route('mobile.doctor-admin.stories.delete', $storyA->id), [], ['Accept' => 'application/json']);
 
         $crossDeleteResponse->assertStatus(404)
             ->assertJson([
@@ -687,7 +708,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $this->clinicA->id,
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
-        ->get(route('mobile.doctor-admin.dashboard'));
+            ->get(route('mobile.doctor-admin.dashboard'));
 
         $pediaResponse->assertOk()
             ->assertSee('طب الأطفال')
@@ -731,7 +752,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $dentalClinic->id,
             'active_doctor_id' => $dentalDoctor->id,
         ])->actingAs($dentalDoctor, 'staff')
-        ->get(route('mobile.doctor-admin.dashboard'));
+            ->get(route('mobile.doctor-admin.dashboard'));
 
         $dentalResponse->assertOk()
             ->assertSee('طب الأسنان')
@@ -776,12 +797,12 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $psychClinic->id,
             'active_doctor_id' => $psychDoctor->id,
         ])->actingAs($psychDoctor, 'staff')
-        ->get(route('mobile.doctor-admin.dashboard'));
+            ->get(route('mobile.doctor-admin.dashboard'));
 
         $psychResponse->assertOk()
             ->assertSee('الطب النفسي')
             ->assertSee('استشارات الفيديو كول')
-            ->assertSee('جلسة استشارة وتقييم نفسي شامل');
+            ->assertDontSee('جلسة استشارة وتقييم نفسي شامل');
     }
 
     public function test_specialty_switching_gynecology_and_internal_medicine(): void
@@ -827,13 +848,13 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $gynClinic->id,
             'active_doctor_id' => $gynDoctor->id,
         ])->actingAs($gynDoctor, 'staff')
-        ->get(route('mobile.doctor-admin.dashboard'));
+            ->get(route('mobile.doctor-admin.dashboard'));
 
         $gynResponse->assertOk()
             ->assertSee('النساء والتوليد')
-            ->assertSee('أمل محمود الشربيني')
-            ->assertSee('متابعة حمل وسونار')
             ->assertSee('مريضات')
+            ->assertDontSee('أمل محمود الشربيني')
+            ->assertDontSee('متابعة حمل وسونار')
             ->assertDontSee('مخزون وجدول التطعيمات');
 
         // 2. Internal Medicine (أمراض الباطنة)
@@ -877,14 +898,14 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $intClinic->id,
             'active_doctor_id' => $intDoctor->id,
         ])->actingAs($intDoctor, 'staff')
-        ->get(route('mobile.doctor-admin.dashboard'));
+            ->get(route('mobile.doctor-admin.dashboard'));
 
         $intResponse->assertOk()
             ->assertSee('الأمراض الباطنة')
-            ->assertSee('محمد سالم الديب')
-            ->assertSee('متابعة السكري والضغط')
             ->assertSee('المرضى')
             ->assertSee('استشارات الفيديو كول')
+            ->assertDontSee('محمد سالم الديب')
+            ->assertDontSee('متابعة السكري والضغط')
             ->assertDontSee('مخزون وجدول التطعيمات');
     }
 
@@ -927,7 +948,7 @@ class DoctorAdminOperationsTest extends TestCase
             'active_clinic_id' => $dermaClinic->id,
             'active_doctor_id' => $dermaDoctor->id,
         ])->actingAs($dermaDoctor, 'staff')
-        ->get(route('mobile.doctor-admin.dashboard'));
+            ->get(route('mobile.doctor-admin.dashboard'));
 
         $response->assertOk()
             ->assertSee('د. فريدة الشاذلي')
@@ -1019,12 +1040,12 @@ class DoctorAdminOperationsTest extends TestCase
             'qa-management',
             'staff', 'schedules', 'services-pricing', 'service-categories',
             'features-toggle', 'branding', 'stories-upload', 'finance', 'broadcast',
-            'coupons', 'store-products'
+            'coupons', 'store-products',
         ];
 
         foreach ($screens as $screen) {
             $resp = $this->withSession($authSession)->actingAs($dentalDoctor, 'staff')
-                ->get(route('mobile.doctor-admin.' . $screen));
+                ->get(route('mobile.doctor-admin.'.$screen));
             $resp->assertOk()
                 ->assertDontSee('د. سارة أحمد')
                 ->assertDontSee('09_DoctorVaccinesColdChainTracker')
@@ -1110,10 +1131,7 @@ class DoctorAdminOperationsTest extends TestCase
         $hub = app(DoctorAdminHubService::class);
 
         // 1. Doctor A in Clinic A sees real appointment
-        session([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $this->doctorA->id,
-        ]);
+        $hub->setActiveDoctorContext($this->clinicA, $this->doctorA);
         $queueA = $hub->getSpecialtyQueueData();
         $this->assertEquals('7', $queueA['current_ticket']);
         $this->assertStringContainsString('خالد مصطفى العبد', $queueA['current_patient']);
@@ -1132,20 +1150,14 @@ class DoctorAdminOperationsTest extends TestCase
             'status' => 'active',
         ]);
 
-        session([
-            'active_clinic_id' => $this->clinicA->id,
-            'active_doctor_id' => $doctor2A->id,
-        ]);
+        $hub->setActiveDoctorContext($this->clinicA, $doctor2A);
         $queueDoctor2 = $hub->getSpecialtyQueueData();
         $this->assertEquals('-', $queueDoctor2['current_ticket']);
         $this->assertStringNotContainsString('خالد مصطفى العبد', $queueDoctor2['current_patient']);
         $this->assertEquals(0, $queueDoctor2['waiting_count']);
 
         // 3. Queue in Clinic B does NOT see Clinic A's appointment
-        session([
-            'active_clinic_id' => $this->clinicB->id,
-            'active_doctor_id' => $this->doctorB->id,
-        ]);
+        $hub->setActiveDoctorContext($this->clinicB, $this->doctorB);
         $queueB = $hub->getSpecialtyQueueData();
         $this->assertNotEquals('7', $queueB['current_ticket']);
         $this->assertStringNotContainsString('خالد مصطفى العبد', $queueB['current_patient']);
@@ -1166,6 +1178,24 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertDontSee('id="live-queue-drawer"', false);
 
         // 2. Queue Manager renders full screen with Walk-in modal and controls
+        $service = Service::create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'title' => 'كشف انتظار',
+            'price' => 300,
+            'is_active' => true,
+        ]);
+        \App\Models\Appointment::factory()->create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patientA->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $service->id,
+            'appointment_date' => today()->toDateString(),
+            'status' => 'confirmed',
+            'queue_status' => 'waiting',
+            'queue_number' => 1,
+        ]);
         $queueScreen = $this->withSession($authSession)->actingAs($this->doctorA, 'staff')
             ->get(route('mobile.doctor-admin.queue-manager'));
         $queueScreen->assertOk()

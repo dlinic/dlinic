@@ -20,12 +20,19 @@ class StoreAdversarialSecurityTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected ClinicStaff $doctorStaffA;
+
     protected ClinicStaff $doctorStaffB;
+
     protected Patient $patientA;
+
     protected Patient $patientB;
+
     protected StoreProduct $productA;
+
     protected StoreProduct $productB;
 
     protected function setUp(): void
@@ -143,6 +150,16 @@ class StoreAdversarialSecurityTest extends TestCase
         ]);
     }
 
+    public function test_store_rejects_conflicting_workspace_selection(): void
+    {
+        $this->actingAs($this->patientA, 'patient')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get('/mobile/store/cart?clinic_id='.$this->clinicB->id)
+            ->assertForbidden();
+
+        $this->assertEquals($this->clinicA->id, session('active_clinic_id'));
+    }
+
     /**
      * 1. فحص منع IDOR: المريض ب لا يمكنه تتبع أو قراءة طلب المريض أ
      */
@@ -175,8 +192,7 @@ class StoreAdversarialSecurityTest extends TestCase
         $responseByOrderNumber = $this->actingAs($this->patientB, 'patient')
             ->get('/mobile/store/order-tracking?order_id='.$orderA->order_number.'&clinic_id='.$this->clinicA->id);
 
-        $responseByOrderNumber->assertOk();
-        $responseByOrderNumber->assertSee('لا يوجد طلب للتتبع');
+        $responseByOrderNumber->assertForbidden();
         $responseByOrderNumber->assertDontSee('ORD-SEC-PATIENT-A');
         $responseByOrderNumber->assertDontSee('عنوان سري');
         $responseByOrderNumber->assertDontSee('أحمد مصطفى كمال');
@@ -185,8 +201,7 @@ class StoreAdversarialSecurityTest extends TestCase
         $responseById = $this->actingAs($this->patientB, 'patient')
             ->get('/mobile/store/order-tracking?order_id='.$orderA->id.'&clinic_id='.$this->clinicA->id);
 
-        $responseById->assertOk();
-        $responseById->assertSee('لا يوجد طلب للتتبع');
+        $responseById->assertForbidden();
         $responseById->assertDontSee('ORD-SEC-PATIENT-A');
         $responseById->assertDontSee('عنوان سري');
     }

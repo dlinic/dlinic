@@ -20,14 +20,23 @@ class AppointmentDetailsApiTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Service $service;
+
     protected string $patient1Token;
+
     protected string $patient2Token;
+
     protected string $doctorToken;
+
     protected Appointment $appointment;
 
     protected function setUp(): void
@@ -118,9 +127,9 @@ class AppointmentDetailsApiTest extends TestCase
             'phone_verified_at' => now(),
         ]);
 
-        $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
-        $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:' . $this->clinic->id])->plainTextToken;
-        $this->doctorToken   = $this->doctor->createToken('token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $this->patient1Token = $this->patient1->createToken('token', ['guard:patient', 'clinic:'.$this->clinic->id])->plainTextToken;
+        $this->patient2Token = $this->patient2->createToken('token', ['guard:patient', 'clinic:'.$this->clinic->id])->plainTextToken;
+        $this->doctorToken = $this->doctor->createToken('token', ['guard:staff', 'clinic:'.$this->clinic->id])->plainTextToken;
 
         $this->appointment = Appointment::create([
             'clinic_id' => $this->clinic->id,
@@ -142,7 +151,7 @@ class AppointmentDetailsApiTest extends TestCase
 
     public function test_patient_can_view_appointment_details_with_all_fields(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->getJson("/api/v1/appointments/{$this->appointment->id}");
 
         $response->assertStatus(200)
@@ -191,6 +200,10 @@ class AppointmentDetailsApiTest extends TestCase
 
         $data = $response->json('data');
         $this->assertNotEmpty($data['qr_code_url']);
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $data['qr_code_url']);
+        $svg = base64_decode(substr($data['qr_code_url'], strlen('data:image/svg+xml;base64,')), true);
+        $this->assertIsString($svg);
+        $this->assertStringContainsString('<svg', $svg);
         $this->assertNotEmpty($data['instructions']);
         $this->assertArrayHasKey('actions', $data);
         $this->assertArrayHasKey('can_cancel', $data['actions']);
@@ -200,7 +213,7 @@ class AppointmentDetailsApiTest extends TestCase
 
     public function test_doctor_can_view_clinic_appointment_details(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
             ->getJson("/api/v1/appointments/{$this->appointment->id}");
 
         $response->assertStatus(200)
@@ -216,7 +229,7 @@ class AppointmentDetailsApiTest extends TestCase
 
     public function test_staff_can_view_via_staff_endpoint(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->doctorToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
             ->getJson("/api/v1/staff/appointments/{$this->appointment->id}");
 
         $response->assertStatus(200)
@@ -230,7 +243,7 @@ class AppointmentDetailsApiTest extends TestCase
 
     public function test_another_patient_cannot_view_others_appointment(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
             ->getJson("/api/v1/appointments/{$this->appointment->id}");
 
         $response->assertStatus(403);
@@ -238,7 +251,7 @@ class AppointmentDetailsApiTest extends TestCase
 
     public function test_non_existing_appointment_returns_404(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->getJson('/api/v1/appointments/999999');
 
         $response->assertStatus(404);

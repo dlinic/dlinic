@@ -8,9 +8,7 @@ use App\Models\Clinic;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
 use App\Models\Payment;
-use App\Models\Schedule;
 use App\Models\Service;
-use App\Models\User;
 use App\Services\Auth\UnifiedAuthService;
 use Database\Seeders\MoSaberE2ESeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,7 +112,7 @@ class E2ESimulatorCyclesTest extends TestCase
                 'notes' => 'حجز تجريبي للمريض محمد صابر',
             ]);
 
-        $bookingResponse->assertStatus(201);
+        $this->assertSame(201, $bookingResponse->status(), $bookingResponse->getContent());
         $this->assertEquals('success', $bookingResponse->json('status'));
 
         $appointmentId = $bookingResponse->json('data.appointment_id');
@@ -236,7 +234,7 @@ class E2ESimulatorCyclesTest extends TestCase
                 'notes' => 'كشف عيون للمريض الجديد أحمد مصطفى',
             ]);
 
-        $newBookingResponse->assertStatus(201);
+        $this->assertSame(201, $newBookingResponse->status(), $newBookingResponse->getContent());
         $this->assertEquals('success', $newBookingResponse->json('status'));
 
         $newAppointmentId = $newBookingResponse->json('data.appointment_id');

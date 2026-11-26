@@ -8,9 +8,7 @@ use App\Models\Admin;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Clinic;
-use App\Models\ClinicAppointmentSetting;
 use App\Models\ClinicStaff;
-use App\Models\DoctorPayoutRequest;
 use App\Models\Patient;
 use App\Models\Permission;
 use App\Models\PlatformSetting;
@@ -22,17 +20,12 @@ use App\Services\Booking\AppointmentService;
 use App\Services\Mobile\DoctorAdminHubService;
 use App\Services\Patient\LabReportService;
 use App\Services\Tenancy\TenantManager;
-use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Modules\Patient\Models\LabReport;
 use Modules\Patient\Models\Prescription;
-use Modules\Payment\Models\ClinicPaymentGateway;
 use Modules\VideoCall\Models\VideoCall;
 use Modules\VideoCall\Services\VideoCallAuthorizationService;
 use Tests\TestCase;
@@ -42,8 +35,11 @@ class TechnicalAuditRemediationTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient;
 
     protected function setUp(): void
@@ -144,9 +140,9 @@ class TechnicalAuditRemediationTest extends TestCase
      */
     public function test_02_patient_invoking_doctor_action_is_rejected_with_403(): void
     {
-        $token = $this->patient->createToken('patient-token', ['clinic:' . $this->clinic->id])->plainTextToken;
+        $token = $this->patient->createToken('patient-token', ['clinic:'.$this->clinic->id])->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->getJson('/api/v1/staff/qa/pending');
 
@@ -249,10 +245,10 @@ class TechnicalAuditRemediationTest extends TestCase
             'status' => 'active',
         ]);
 
-        $token1 = $this->patient->createToken('c1-token', ['clinic:' . $this->clinic->id])->plainTextToken;
+        $token1 = $this->patient->createToken('c1-token', ['clinic:'.$this->clinic->id])->plainTextToken;
 
         // Querying clinic 2 with clinic 1 token is rejected (strict tenant isolation returns 401 or 403)
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token1)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token1)
             ->withHeader('X-Clinic-ID', (string) $clinic2->id)
             ->getJson('/api/v1/patient/qa/overview');
 
@@ -434,6 +430,17 @@ class TechnicalAuditRemediationTest extends TestCase
         $hubService = app(DoctorAdminHubService::class);
         $hubService->setActiveDoctorContext($this->clinic, $this->doctor);
 
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => now()->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'status' => 'confirmed',
+        ]);
+
         $result = $hubService->storePrescription([
             'patient_id' => $this->patient->id,
             'title' => 'استشارة طبية وروشتة علاجية',
@@ -444,7 +451,7 @@ class TechnicalAuditRemediationTest extends TestCase
                     'dose' => '500mg',
                     'frequency' => 'كل 8 ساعات',
                     'duration' => '5 أيام',
-                ]
+                ],
             ],
         ]);
 

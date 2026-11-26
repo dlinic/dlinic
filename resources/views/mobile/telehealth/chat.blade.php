@@ -1172,6 +1172,20 @@
                         window.__chatPollInterval = null;
                     }
                     if (btnSend) btnSend.disabled = true;
+                    const optimisticTextId = text.trim() && filesToSend.length === 0
+                        ? `local-text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+                        : null;
+                    if (optimisticTextId) {
+                        appendMessage({
+                            id: optimisticTextId,
+                            sender: 'patient',
+                            text: text.trim(),
+                            type,
+                            time: 'الآن',
+                            is_optimistic: true,
+                        });
+                        scrollToBottom(true);
+                    }
 
                     try {
                         const headers = getChatHeaders();
@@ -1228,19 +1242,25 @@
                             throw new Error(errorMsg);
                         }
 
+                        if (optimisticTextId) {
+                            document.getElementById(`patient-msg-${optimisticTextId}`)?.remove();
+                        }
+
                         const apiMessages = Array.isArray(data.messages)
                             ? data.messages
                             : (data.data?.messages || (data.data ? [data.data] : []));
                         const uiMessages = apiMessages.map(msg => ({
                             id: msg.id,
-                            sender: msg.sender_type === 'patient' ? 'patient' : 'clinic',
-                            text: msg.message,
+                            sender: (msg.sender_type ?? msg.sender) === 'patient' ? 'patient' : 'clinic',
+                            text: msg.message ?? msg.text ?? '',
                             type: msg.type,
-                            filename: msg.file_name,
-                            filesize: msg.file_size,
+                            filename: msg.file_name ?? msg.filename,
+                            filesize: msg.file_size ?? msg.filesize,
                             duration: msg.duration,
                             attachment_url: msg.attachment_url,
-                            time: msg.created_at ? new Date(msg.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن',
+                            time: msg.created_at
+                                ? new Date(msg.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                                : (msg.time || 'الآن'),
                         }));
 
                         if (uiMessages.length > 0) {
@@ -1266,6 +1286,9 @@
                             chatInput.dispatchEvent(new Event('input', { bubbles: true }));
                         }
                     } catch (error) {
+                        if (optimisticTextId) {
+                            document.getElementById(`patient-msg-${optimisticTextId}`)?.remove();
+                        }
                         if (window.showToast) window.showToast(error.message || 'تعذر إرسال الرسالة.', 'error');
                         return false;
                     } finally {

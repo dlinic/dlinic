@@ -31,22 +31,27 @@ class SyncNativeAndroidConfigCommand extends Command
         $vendorDir = base_path('vendor/nativephp/mobile/resources/androidstudio/app/src/main');
         $isCheckOnly = (bool) $this->option('check');
 
+        $allSynced = true;
         if (! is_dir($androidDir)) {
             if ($isCheckOnly) {
                 $this->error("NativePHP Android directory not found: {$androidDir}");
-
-                return self::FAILURE;
+                $allSynced = false;
+            } else {
+                $this->info('NativePHP Android directory not found; synchronizing the source template for the next install.');
             }
-            $this->info('NativePHP Android directory not found, skipping sync.');
-
-            return self::SUCCESS;
+        } else {
+            $androidSourcesSynced = $this->syncTrustedBackendAndroidSources($androidDir, $isCheckOnly, 'NativePHP Android');
+            $androidSynced = $this->processDirectory($androidDir, $isCheckOnly, 'NativePHP Android');
+            $allSynced = $androidSourcesSynced && $androidSynced;
         }
 
-        $allSynced = $this->processDirectory($androidDir, $isCheckOnly, 'NativePHP Android');
-
         if (is_dir($vendorDir)) {
+            $vendorSourcesSynced = $this->syncTrustedBackendAndroidSources($vendorDir, $isCheckOnly, 'NativePHP Vendor Template');
             $vendorSynced = $this->processDirectory($vendorDir, $isCheckOnly, 'NativePHP Vendor Template');
-            $allSynced = $allSynced && $vendorSynced;
+            $allSynced = $allSynced && $vendorSourcesSynced && $vendorSynced;
+        } elseif ($isCheckOnly) {
+            $this->error("NativePHP Vendor Template directory not found: {$vendorDir}");
+            $allSynced = false;
         }
 
         if ($isCheckOnly && ! $allSynced) {
@@ -93,6 +98,85 @@ class SyncNativeAndroidConfigCommand extends Command
 
         if (! $this->syncLaravelSecurity($dir, $isCheckOnly, $label)) {
             $allSynced = false;
+        }
+
+        return $allSynced;
+    }
+
+    /**
+     * Keep project-specific trusted-origin Android changes durable across
+     * NativePHP template regeneration and enforce byte-for-byte source parity.
+     */
+    protected function syncTrustedBackendAndroidSources(string $dir, bool $isCheckOnly, string $label): bool
+    {
+        $sourceRoot = base_path('resources/nativephp/android-source/app/src/main');
+        $relativeFiles = [
+            'AndroidManifest.xml',
+            'java/com/nativephp/mobile/bridge/LaravelEnvironment.kt',
+            'java/com/nativephp/mobile/network/WebViewManager.kt',
+            'java/com/nativephp/mobile/ui/MainActivity.kt',
+        ];
+        $allSynced = true;
+
+        foreach ($relativeFiles as $relativeFile) {
+            $source = $sourceRoot.'/'.$relativeFile;
+            $target = $dir.'/'.$relativeFile;
+
+            if (! is_file($source)) {
+                $this->error("[{$label}] Missing tracked Android source override: {$relativeFile}");
+                $allSynced = false;
+
+                continue;
+            }
+
+            if (! is_file($target)) {
+                if ($isCheckOnly) {
+                    $this->error("[{$label}] Missing generated Android source: {$relativeFile}");
+                    $allSynced = false;
+
+                    continue;
+                }
+
+                if (! is_dir(dirname($target)) && ! mkdir(dirname($target), 0775, true) && ! is_dir(dirname($target))) {
+                    $this->error("[{$label}] Unable to create Android source directory: {$relativeFile}");
+                    $allSynced = false;
+
+                    continue;
+                }
+
+                if (! copy($source, $target)) {
+                    $this->error("[{$label}] Unable to install tracked Android source: {$relativeFile}");
+                    $allSynced = false;
+
+                    continue;
+                }
+
+                $this->info("[{$label}] Installed tracked Android source: {$relativeFile}");
+
+                continue;
+            }
+
+            $sourceHash = hash_file('sha256', $source);
+            $targetHash = hash_file('sha256', $target);
+            if (is_string($sourceHash) && is_string($targetHash) && hash_equals($sourceHash, $targetHash)) {
+                continue;
+            }
+
+            if ($isCheckOnly) {
+                $this->error("[{$label}] Android source differs from its tracked override: {$relativeFile}");
+                $allSynced = false;
+
+                continue;
+            }
+
+            if (! copy($source, $target)) {
+                $this->error("[{$label}] Unable to synchronize tracked Android source: {$relativeFile}");
+                $allSynced = false;
+
+                continue;
+            }
+
+            $this->info("[{$label}] Synchronized tracked Android source: {$relativeFile}");
         }
 
         return $allSynced;

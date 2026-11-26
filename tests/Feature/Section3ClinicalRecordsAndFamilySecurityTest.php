@@ -7,10 +7,10 @@ use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Role;
-use App\Models\Service;
 use App\Models\Specialty;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Appointment\Models\Appointment;
 use Modules\Patient\Models\PatientDependent;
 use Tests\TestCase;
 
@@ -19,12 +19,19 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected Branch $branch1;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected ClinicStaff $staffWithoutPerms;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
 
     protected function setUp(): void
@@ -161,6 +168,15 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
             'phone' => '01099992222',
             'password' => bcrypt('password123'),
             'notes' => [],
+        ]);
+
+        $this->doctor1->branches()->attach($this->branch1->id);
+        Appointment::factory()->create([
+            'clinic_id' => $this->clinic1->id,
+            'branch_id' => $this->branch1->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor1->id,
+            'status' => 'confirmed',
         ]);
     }
 

@@ -1,23 +1,24 @@
 {
   "metadata": {
-    "runId": "audit_run_1795194126860",
-    "gitSha": "fbe1df5328b98fe2d553082b261a58487e66f59b",
-    "isWorkingTreeClean": true,
+    "runId": "audit_run_1795390929261",
+    "gitSha": "3a1ea8c6aab592c2c52d1303c519c29f53f07ba9",
+    "isWorkingTreeClean": false,
     "appEnv": "local",
-    "timestamp": "2026-11-20T17:02:14.600Z",
+    "timestamp": "2026-11-22T23:42:23.755Z",
     "target": "emulator-5554",
     "packageName": "com.mosaber.frostforestkeencom.mosaber.myclinic",
-    "processPid": "15041",
+    "processPid": "2121",
     "apiLevel": "30",
     "buildId": "sdk_gphone_x86_64-userdebug 11 RSR1.240422.006 12134477 dev-keys",
-    "packageVersion": "1.0.13",
-    "apkHash": "8a43d4129540211bd254774d3bcafb803a6062ed29a3a0e6e1dc0261f78f5b09",
+    "packageVersion": "1.0.22",
+    "apkHash": "6a377656c4fe07b606aaafd0b452d6dc20c0f187802b4a511d488c06f3809413",
     "databaseSource": "emulator_sqlite:app_storage/persisted_data/database/database.sqlite",
     "framework": "NativePHP / Laravel",
     "credentialsAcknowledgement": {
       "passwords": "All 8 test actors utilize standardized non-production credential (masked as ********)",
-      "paymentGateways": "Clinic 4 and 5 utilize distinct mock sandbox credentials (cl4_sbx_..., cl5_sbx_...) for isolated testing",
-      "paymentDelineation": "Electronic payments are simulated sandbox transactions via Paymob emulator and local HMAC webhook; production live card settlements are strictly delineated",
+      "paymentGateways": "Each doctor's Paymob methods are resolved from a doctor-scoped database record; no shared clinic credentials or local simulation",
+      "paymentDelineation": "The runner may create Paymob Sandbox sessions per configured doctor; it never fabricates a provider webhook or marks a payment settled",
+      "externalSandboxClosure": "Paymob Sandbox is called only for a configured doctor; no card charge or synthetic provider webhook is performed",
       "tokensRedaction": "All payment tokens and authentication bearer keys are masked or redacted in evidence artifacts"
     }
   },
@@ -146,8 +147,11 @@
       "appointmentId": 502,
       "clinicId": 4,
       "initialScreen": {
+        "availableMethods": [
+          "cash"
+        ],
         "hasCash": true,
-        "hasElectronic": true,
+        "hasElectronic": false,
         "hasActionBtn": true,
         "btnDisabled": false,
         "zeroQM": true
@@ -164,89 +168,56 @@
     },
     "clinic4ElectronicFlow": {
       "patient": "P-A3",
-      "appointmentId": 507,
+      "doctorId": 4,
       "clinicId": 4,
-      "settlementType": "simulated_hmac_webhook",
-      "isSandboxMock": true,
-      "isLiveProduction": false,
-      "initiationStatusCode": 200,
-      "initiationData": {
-        "status": "success",
-        "success": true,
-        "is_live": false,
-        "is_sandbox": true,
-        "is_sandbox_mock": true,
-        "mode": "sandbox_simulation",
-        "gateway": "paymob",
-        "order_id": 507,
-        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=[REDACTED]",
-        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89201?payment_token=[REDACTED]",
-        "payment_token": "[REDACTED]",
-        "method": "paymob_card",
-        "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
-      },
-      "webhookStatus": 200,
-      "webhookResponseBody": "{\"status\":\"success\",\"transaction_id\":\"9918201\"}",
-      "dbPaymentStatus": "paid",
-      "dbAppointmentPaymentStatus": "paid",
-      "passed": true
+      "appointmentId": 507,
+      "availableMethods": [
+        "cash"
+      ],
+      "doctorGatewayRows": 0,
+      "clinicWideGatewayRows": 0,
+      "configurationStatus": "NOT_CONFIGURED",
+      "sessionStatusCode": null,
+      "sessionMode": null,
+      "dbPaymentStatus": null,
+      "localFailClosedPassed": true,
+      "passed": false,
+      "releaseStatus": "BLOCKED",
+      "settlement": {
+        "status": "NOT_RUN",
+        "reason": "No provider-signed webhook settlement is simulated; settlement requires a real Paymob Sandbox transaction."
+      }
     },
     "clinic5ElectronicFlow": {
       "patient": "P-B3",
-      "appointmentId": 508,
+      "doctorId": 5,
       "clinicId": 5,
-      "settlementType": "simulated_hmac_webhook",
-      "isSandboxMock": true,
-      "isLiveProduction": false,
-      "initiationStatusCode": 200,
-      "initiationData": {
-        "status": "success",
-        "success": true,
-        "is_live": false,
-        "is_sandbox": true,
-        "is_sandbox_mock": true,
-        "mode": "sandbox_simulation",
-        "gateway": "paymob",
-        "order_id": 508,
-        "iframe_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=[REDACTED]",
-        "redirect_url": "https://accept.paymob.com/api/acceptance/iframes/89202?payment_token=[REDACTED]",
-        "payment_token": "[REDACTED]",
-        "method": "paymob_card",
-        "message": "تم توليد رابط الدفع الإلكتروني بنجاح."
-      },
-      "webhookStatus": 200,
-      "webhookResponseBody": "{\"status\":\"success\",\"transaction_id\":\"9918202\"}",
-      "dbPaymentStatus": "paid",
-      "dbAppointmentPaymentStatus": "paid",
-      "passed": true
+      "appointmentId": 508,
+      "availableMethods": [
+        "cash"
+      ],
+      "doctorGatewayRows": 0,
+      "clinicWideGatewayRows": 0,
+      "configurationStatus": "NOT_CONFIGURED",
+      "sessionStatusCode": null,
+      "sessionMode": null,
+      "dbPaymentStatus": null,
+      "localFailClosedPassed": true,
+      "passed": false,
+      "releaseStatus": "BLOCKED",
+      "settlement": {
+        "status": "NOT_RUN",
+        "reason": "No provider-signed webhook settlement is simulated; settlement requires a real Paymob Sandbox transaction."
+      }
     },
     "adversarialPaymentChecks": {
-      "forgedHmacRejected": {
-        "passed": true,
-        "statusCode": 403,
-        "expectedStatusCode": 403
-      },
-      "duplicateWebhookIdempotent": {
-        "passed": true,
-        "statusCode": 200,
-        "responseStatus": "duplicate_ignored",
-        "responseBody": "{\"status\":\"duplicate_ignored\",\"transaction_id\":\"9918201\",\"message\":\"\\u062a\\u0645\\u062a \\u0645\\u0639\\u0627\\u0644\\u062c\\u0629 \\u0647\\u0630\\u0647 \\u0627\\u0644\\u0639\\u0645\\u0644\\u064a\\u0629 \\u0645\\u0633\\u0628\\u0642\\u0627\\u064b \\u0628\\u0646\\u062c\\u0627\\u062d.\"}",
-        "dbPaymentStatusBefore": "paid",
-        "dbPaymentStatusAfter": "paid",
-        "dbApptStatusBefore": "paid",
-        "dbApptStatusAfter": "paid"
-      },
-      "unknownOrderRejected": {
-        "passed": true,
-        "statusCode": 422,
-        "expectedStatusCode": 422,
-        "unlinkedTransactionId": 9918999,
-        "unlinkedOrderId": 999999,
-        "responseBody": "{\"message\":\"\\u0639\\u0645\\u0644\\u064a\\u0629 \\u0627\\u0644\\u062f\\u0641\\u0639 \\u063a\\u064a\\u0631 \\u0645\\u0631\\u062a\\u0628\\u0637\\u0629 \\u0628\\u0637\\u0644\\u0628 \\u0645\\u062d\\u0644\\u064a.\"}"
-      },
-      "passed": true
+      "status": "NOT_RUN",
+      "reason": "Webhook HMAC and idempotency remain covered only by backend tests until a provider-signed Sandbox transaction is available.",
+      "passed": false
     },
-    "passed": true
+    "passed": false,
+    "localBehaviorPassed": true,
+    "paymentConfigurationReady": false
   },
   "section3_emr_prescriptions_labs": {
     "P-A1": {
@@ -427,10 +398,19 @@
   "section4_telehealth_and_chat": {
     "hasDoctorName": true,
     "hasSentMessage": true,
+    "exactMessageVisibleAfterSend": true,
     "hasInputField": true,
     "hasStickerToggle": true,
     "zeroQM": true,
+    "messageSendMethod": "Android WebView UI button",
     "messageSentSuccessfully": true,
+    "messagePersistence": {
+      "databaseRowsBeforeSend": "0",
+      "databaseRowsAfterSend": "1",
+      "databaseRowsAfterReload": "1",
+      "exactMessageVisibleAfterSend": true,
+      "passed": true
+    },
     "persistedAfterReload": true,
     "passed": true
   },
@@ -517,38 +497,55 @@
     "patientCrossTenantIsolated": true,
     "strictEnforcementPassed": true
   },
+  "externalPaymentProviderVerification": {
+    "paymob": {
+      "status": "NOT_RUN",
+      "reason": "Provider-signed payment settlement was not performed by the Android UI audit."
+    },
+    "moyasar": {
+      "status": "NOT_APPLICABLE",
+      "reason": "The requested payment scope is Paymob only."
+    }
+  },
   "performanceMetrics": {
     "initialJsHeapMB": "2.08",
-    "finalJsHeapMB": "2.07",
-    "memoryDeltaMB": "-0.01",
+    "finalJsHeapMB": "2.44",
+    "memoryDeltaMB": "0.36",
     "isJsMemoryStable": true,
-    "nativeHeapDeltaMB": "6.98",
-    "dalvikHeapDeltaMB": "-0.27",
-    "totalPssDeltaMB": "37.31",
+    "nativeHeapDeltaMB": "6.30",
+    "dalvikHeapDeltaMB": "-1.69",
+    "totalPssDeltaMB": "39.72",
     "isNativeMemoryStable": true,
     "isMemoryStable": true,
     "initialNativeProcess": {
-      "rawSummary": "Native Heap    44632    44604        0       66    45440    57160    51389     1826 | Dalvik Heap     5924     5888        0      146     6632     7443     3722     3721 | Native Heap:    44604                          45440 | TOTAL PSS:   304341            TOTAL RSS:   398056       TOTAL SWAP PSS:      386",
-      "nativeHeapPssKb": 44632,
-      "dalvikHeapPssKb": 5924,
-      "totalPssKb": 304341
+      "rawSummary": "Native Heap    45663    45592        0        2    48020    58592    51216     3083 | Dalvik Heap     5425     5288        0        0     9540     7448     3740     3708 | Native Heap:    45592                          48020 | TOTAL PSS:   263961            TOTAL RSS:   367560       TOTAL SWAP PSS:       25",
+      "nativeHeapPssKb": 45663,
+      "dalvikHeapPssKb": 5425,
+      "totalPssKb": 263961
     },
     "finalNativeProcess": {
-      "rawSummary": "Native Heap    51780    51752        0       65    52588    64724    56818     4335 | Dalvik Heap     5649     3760     1804       63     6408     7580     3806     3774 | Native Heap:    51752                          52588 | TOTAL PSS:   342544            TOTAL RSS:   441004       TOTAL SWAP PSS:      258",
-      "nativeHeapPssKb": 51780,
-      "dalvikHeapPssKb": 5649,
-      "totalPssKb": 342544
+      "rawSummary": "Native Heap    52115    52044        0        2    54468    64440    56750     4400 | Dalvik Heap     3690     3548        0        0     7800     7491     3762     3729 | Native Heap:    52044                          54468 | TOTAL PSS:   304639            TOTAL RSS:   406604       TOTAL SWAP PSS:       75",
+      "nativeHeapPssKb": 52115,
+      "dalvikHeapPssKb": 3690,
+      "totalPssKb": 304639
     },
     "navigationTimings": {
-      "timeToDomInteractiveMs": 2299,
-      "domContentLoadedDurationMs": 8,
+      "timeToDomInteractiveMs": 1557,
+      "domContentLoadedDurationMs": 0,
       "loadEventDurationMs": 0,
-      "totalNavigationDurationMs": 2472
+      "totalNavigationDurationMs": 2060
     }
   },
   "consoleErrorAudit": {
     "fatalErrorsCount": 0,
     "errors": []
   },
-  "allChecksPassed": true
+  "localAppChecksPassed": true,
+  "releaseDecision": "BLOCKED",
+  "allChecksPassed": false,
+  "releaseBlockers": [
+    "Dr. Yassin has no doctor-scoped Paymob Sandbox account in the database.",
+    "Dr. Farida has no doctor-scoped Paymob Sandbox account in the database.",
+    "No provider-signed Paymob settlement was performed."
+  ]
 }

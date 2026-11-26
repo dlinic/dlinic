@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Payment\Gateways\PaymobGateway;
 use Modules\Payment\Services\PaymentManager;
 use Modules\Payment\Services\PaymentStateMachine;
 
@@ -60,10 +61,9 @@ class ReconcilePendingPaymentsCommand extends Command
         $clinics = $clinicsQuery->get();
         $totalChecked = 0;
         $totalReconciled = 0;
-        $totalExpired = 0;
 
         foreach ($clinics as $clinic) {
-            if (!$clinic->hasOnlinePaymentsEnabled()) {
+            if (! $clinic->hasOnlinePaymentsEnabled()) {
                 continue;
             }
 
@@ -75,9 +75,15 @@ class ReconcilePendingPaymentsCommand extends Command
 
             $pendingPayments = Payment::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
-                ->where('status', PaymentStateMachine::STATUS_PENDING)
+                ->whereIn('status', [
+                    PaymentStateMachine::STATUS_PENDING,
+                    PaymentStateMachine::STATUS_FAILED,
+                    PaymentStateMachine::STATUS_CANCELLED,
+                    PaymentStateMachine::STATUS_EXPIRED,
+                ])
+                ->whereNotNull('transaction_id')
                 ->where('created_at', '>=', Carbon::now()->subHours($hours))
-                ->when($buffer > 0, fn($q) => $q->where('created_at', '<=', Carbon::now()->subMinutes($buffer)))
+                ->when($buffer > 0, fn ($q) => $q->where('created_at', '<=', Carbon::now()->subMinutes($buffer)))
                 ->with(['appointment'])
                 ->get();
 
@@ -87,78 +93,110 @@ class ReconcilePendingPaymentsCommand extends Command
 
             $this->line("فحص [{$pendingPayments->count()}] معاملة معلقة للعيادة: {$clinic->name} (ID: {$clinic->id})");
 
-            $gateway = $paymentManager->forClinic($clinic, 'paymob');
-
             foreach ($pendingPayments as $payment) {
                 $totalChecked++;
                 $transactionId = $payment->transaction_id;
 
-                if (!empty($transactionId)) {
-                    $inquiry = $gateway->inquireTransaction($transactionId);
+                if (strtolower((string) $payment->gateway_name) !== 'paymob') {
+                    $this->warn("تجاوز معاملة غير تابعة لـ Paymob: {$payment->id}");
 
-                    if ($inquiry && isset($inquiry['success']) && $inquiry['success'] === true) {
-                        $amountCents = (int) ($inquiry['amount_cents'] ?? 0);
-                        $inquiredAmount = round($amountCents / 100, 2);
-                        $inquiredCurrency = (string) ($inquiry['currency'] ?? 'EGP');
-
-                        // Verify amount and currency
-                        if (abs((float) $payment->amount - $inquiredAmount) <= 0.01 &&
-                            strtoupper($payment->currency) === strtoupper($inquiredCurrency)) {
-
-                            DB::transaction(function () use ($payment, $inquiry) {
-                                $payment->update([
-                                    'status'           => PaymentStateMachine::STATUS_PAID,
-                                    'paid_at'          => now(),
-                                    'gateway_response' => $inquiry,
-                                ]);
-
-                                if ($payment->appointment) {
-                                    $remaining = (float) ($payment->appointment->remaining_amount ?? 0.0);
-                                    $pStatus = ($remaining > 0) ? 'partial_paid' : 'paid';
-
-                                    $payment->appointment->update([
-                                        'status'         => 'confirmed',
-                                        'payment_status' => $pStatus,
-                                        'paid_amount'    => $payment->amount,
-                                    ]);
-                                }
-                            });
-
-                            PaymentWebhookLog::record(
-                                clinicId: (int) $clinic->id,
-                                gatewayName: $payment->gateway_name ?? 'paymob',
-                                eventType: 'RECONCILIATION',
-                                status: 'reconciled_paid',
-                                transactionId: $transactionId,
-                                orderId: $payment->paymob_order_id,
-                                amount: (float) $payment->amount,
-                                currency: $payment->currency,
-                                payload: $inquiry,
-                                errorMessage: 'Payment successfully settled via automated reconciliation command.'
-                            );
-
-                            if ($payment->appointment) {
-                                try {
-                                    $pushNotification->notifyNewAppointment($payment->appointment->fresh());
-                                } catch (\Throwable $e) {
-                                    Log::warning('Reconciliation notification error: ' . $e->getMessage());
-                                }
-                            }
-
-                            $totalReconciled++;
-                            $this->info("  [تسوية ناجحة] تم تأكيد الموعد رقم #{$payment->appointment_id} للمريض رقم #{$payment->patient_id}.");
-                            continue;
-                        }
-                    }
+                    continue;
                 }
 
-                // If deadline expired, mark as expired
-                $appointment = $payment->appointment;
-                if ($appointment && $appointment->payment_deadline_at && Carbon::now()->greaterThan($appointment->payment_deadline_at)) {
-                    $payment->update([
-                        'status' => PaymentStateMachine::STATUS_EXPIRED,
-                    ]);
-                    $totalExpired++;
+                $doctor = $payment->appointment?->doctor;
+                if (! $doctor
+                    || (int) $doctor->clinic_id !== (int) $clinic->id
+                    || strtolower((string) $doctor->staff_type) !== 'doctor') {
+                    $this->warn("تجاوز معاملة بلا طبيب صالح: {$payment->id}");
+
+                    continue;
+                }
+
+                $gateway = $paymentManager->forDoctor($doctor, 'paymob');
+
+                $savedFingerprint = $payment->gateway_response['doctor_checkout_fingerprint'] ?? null;
+                $fingerprint = $gateway instanceof PaymobGateway
+                    ? $gateway->doctorCheckoutFingerprint((string) $payment->payment_method, requireEnabled: false)
+                    : null;
+
+                if (! $transactionId || ! $fingerprint || ! is_string($savedFingerprint)
+                    || ! hash_equals($fingerprint, $savedFingerprint)) {
+                    $this->warn('تجاوز معاملة Paymob لغياب رقم المعاملة أو عدم مطابقة حساب الطبيب المرتبط بالمحاولة.');
+
+                    continue;
+                }
+
+                $inquiry = $gateway->inquireTransaction($transactionId);
+                if (! $inquiry) {
+                    $mode = $gateway instanceof PaymobGateway ? $gateway->resolveMode() : null;
+                    $credentialsValid = $gateway instanceof PaymobGateway
+                        ? $gateway->resolveActiveCredentials()['valid']
+                        : false;
+                    $this->warn('تعذر استعلام Paymob عن محاولة مرتبطة؛ ستبقى حالتها دون تغيير. Mode: '.($mode ?? 'unknown').'; credentials valid: '.($credentialsValid ? 'yes' : 'no').'.');
+
+                    continue;
+                }
+
+                $result = $gateway->parseWebhookPayload($inquiry);
+                if (! $result->isSettlementEligible() || $result->transactionId !== $transactionId) {
+                    $this->warn('تجاهل نتيجة استعلام Paymob لأنها غير نهائية أو لا تطابق رقم المعاملة المحفوظ.');
+
+                    continue;
+                }
+
+                $status = DB::transaction(function () use ($payment, $clinic, $doctor, $result, $inquiry, $fingerprint) {
+                    $lockedPayment = Payment::withoutGlobalScopes()->whereKey($payment->id)
+                        ->where('clinic_id', $clinic->id)->lockForUpdate()->first();
+                    $lockedAppointment = Appointment::withoutGlobalScopes()->whereKey($payment->appointment_id)
+                        ->where('clinic_id', $clinic->id)->where('clinic_staff_id', $doctor->id)
+                        ->lockForUpdate()->first();
+
+                    if (! $lockedPayment || ! $lockedAppointment
+                        || $lockedPayment->transaction_id !== $result->transactionId
+                        || ($lockedPayment->gateway_response['doctor_checkout_fingerprint'] ?? null) !== $fingerprint) {
+                        return 'attempt_mismatch';
+                    }
+
+                    if (! $lockedPayment->isPending()) {
+                        return PaymentStateMachine::recordLateCaptureForReview(
+                            $lockedPayment,
+                            $lockedAppointment,
+                            $result,
+                            PaymentWebhookLog::sanitizePayload($inquiry),
+                            'last_inquiry',
+                        );
+                    }
+
+                    return PaymentStateMachine::settleCapturedPaymob(
+                        $lockedPayment,
+                        $lockedAppointment,
+                        $result,
+                        PaymentWebhookLog::sanitizePayload($inquiry),
+                        'last_inquiry',
+                    );
+                });
+
+                PaymentWebhookLog::record(
+                    clinicId: (int) $clinic->id,
+                    gatewayName: 'paymob',
+                    eventType: 'RECONCILIATION',
+                    status: $status === 'processed' ? 'reconciled_paid' : $status,
+                    transactionId: $transactionId,
+                    orderId: $payment->paymob_order_id,
+                    amount: $result->amount,
+                    currency: $result->currency,
+                    payload: $inquiry,
+                );
+
+                if ($status === 'processed') {
+                    try {
+                        \App\Jobs\FulfillAppointmentPaymentJob::dispatch((int) $payment->id, (int) $clinic->id);
+                        $pushNotification->notifyNewAppointment($payment->appointment->fresh());
+                    } catch (\Throwable $e) {
+                        Log::warning('Reconciliation notification or fulfillment failed.', ['exception' => get_class($e)]);
+                    }
+
+                    $totalReconciled++;
                 }
             }
 
@@ -166,7 +204,7 @@ class ReconcilePendingPaymentsCommand extends Command
             $appointmentService->cancelExpiredPaymentAppointments($clinic->id);
         }
 
-        $this->info("اكتملت التسوية: تم فحص [{$totalChecked}] معاملة، تسوية [{$totalReconciled}] دفعة ناجحة، وإغلاق [{$totalExpired}] معاملة منتهية الصلاحية.");
+        $this->info("اكتملت التسوية: تم فحص [{$totalChecked}] معاملة، تسوية [{$totalReconciled}] دفعة ناجحة.");
 
         return Command::SUCCESS;
     }

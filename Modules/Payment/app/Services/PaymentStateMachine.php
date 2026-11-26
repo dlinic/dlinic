@@ -4,18 +4,31 @@ declare(strict_types=1);
 
 namespace Modules\Payment\Services;
 
+use Modules\Appointment\Models\Appointment;
+use Modules\Payment\DTO\WebhookResult;
+use Modules\Payment\Models\Payment;
+
 class PaymentStateMachine
 {
-    public const STATUS_PENDING            = 'pending';
-    public const STATUS_PAID               = 'paid';
-    public const STATUS_FAILED             = 'failed';
-    public const STATUS_CANCELLED          = 'cancelled';
-    public const STATUS_EXPIRED            = 'expired';
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_PAID = 'paid';
+
+    public const STATUS_FAILED = 'failed';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUS_EXPIRED = 'expired';
+
     public const STATUS_PARTIALLY_REFUNDED = 'partially_refunded';
-    public const STATUS_REFUNDED           = 'refunded';
-    public const STATUS_DISPUTED           = 'disputed';
-    public const STATUS_AMOUNT_MISMATCH    = 'amount_mismatch';
-    public const STATUS_CURRENCY_MISMATCH  = 'currency_mismatch';
+
+    public const STATUS_REFUNDED = 'refunded';
+
+    public const STATUS_DISPUTED = 'disputed';
+
+    public const STATUS_AMOUNT_MISMATCH = 'amount_mismatch';
+
+    public const STATUS_CURRENCY_MISMATCH = 'currency_mismatch';
 
     /**
      * Define valid state transitions.
@@ -32,14 +45,17 @@ class PaymentStateMachine
         self::STATUS_FAILED => [
             self::STATUS_PENDING,
             self::STATUS_FAILED,
+            self::STATUS_DISPUTED,
         ],
         self::STATUS_CANCELLED => [
             self::STATUS_PENDING,
             self::STATUS_CANCELLED,
+            self::STATUS_DISPUTED,
         ],
         self::STATUS_EXPIRED => [
             self::STATUS_PENDING,
             self::STATUS_EXPIRED,
+            self::STATUS_DISPUTED,
         ],
         self::STATUS_PAID => [
             self::STATUS_PARTIALLY_REFUNDED,
@@ -97,5 +113,147 @@ class PaymentStateMachine
             self::STATUS_PARTIALLY_REFUNDED,
             self::STATUS_REFUNDED,
         ], true);
+    }
+
+    /** Record a verified capture from a superseded attempt without fulfilling its booking. */
+    public static function recordLateCaptureForReview(
+        Payment $payment,
+        Appointment $appointment,
+        WebhookResult $result,
+        array $sanitizedPayload,
+        string $metadataKey,
+    ): string {
+        if (! in_array($payment->status, [
+            self::STATUS_FAILED,
+            self::STATUS_CANCELLED,
+            self::STATUS_EXPIRED,
+            self::STATUS_DISPUTED,
+        ], true)) {
+            return 'out_of_order';
+        }
+
+        if (! $result->isSettlementEligible() || $payment->gateway_name !== 'paymob'
+            || (int) $payment->appointment_id !== (int) $appointment->id
+            || (int) $payment->clinic_id !== (int) $appointment->clinic_id
+            || (int) $payment->patient_id !== (int) $appointment->patient_id
+            || (string) $payment->paymob_order_id !== $result->gatewayOrderId
+            || (string) ($payment->gateway_response['integration_id'] ?? '') !== $result->integrationId
+            || ($payment->transaction_id && (string) $payment->transaction_id !== $result->transactionId)) {
+            return 'attempt_mismatch';
+        }
+
+        if (strtoupper((string) $payment->currency) !== $result->currency) {
+            return 'currency_mismatch';
+        }
+
+        if (self::amountToMinorUnits($payment->amount) !== $result->amountCents) {
+            return 'amount_mismatch';
+        }
+
+        if ($payment->status === self::STATUS_DISPUTED
+            && (string) $payment->transaction_id === $result->transactionId
+            && ! empty($payment->gateway_response['late_capture_review'])) {
+            return 'duplicate_ignored';
+        }
+
+        if (! in_array($payment->status, [self::STATUS_FAILED, self::STATUS_CANCELLED, self::STATUS_EXPIRED], true)
+            || ! self::canTransition($payment->status, self::STATUS_DISPUTED)) {
+            return 'out_of_order';
+        }
+
+        $metadata = $payment->gateway_response ?? [];
+        $metadata[$metadataKey] = $sanitizedPayload;
+        $metadata['late_capture_review'] = [
+            'transaction_id' => $result->transactionId,
+            'recorded_at' => now()->toIso8601String(),
+            'recovery_required' => true,
+            'booking_fulfilled' => false,
+        ];
+
+        $payment->update([
+            'transaction_id' => $result->transactionId,
+            'status' => self::STATUS_DISPUTED,
+            'gateway_response' => $metadata,
+        ]);
+
+        return 'late_capture_review';
+    }
+
+    /** Settle a provider-confirmed capture while the caller holds both row locks. */
+    public static function settleCapturedPaymob(
+        Payment $payment,
+        Appointment $appointment,
+        WebhookResult $result,
+        array $sanitizedPayload,
+        string $metadataKey,
+    ): string {
+        if (! $result->isSettlementEligible() || $payment->gateway_name !== 'paymob'
+            || (int) $payment->appointment_id !== (int) $appointment->id
+            || (int) $payment->clinic_id !== (int) $appointment->clinic_id
+            || (int) $payment->patient_id !== (int) $appointment->patient_id
+            || (string) $payment->paymob_order_id !== $result->gatewayOrderId
+            || (string) ($payment->gateway_response['integration_id'] ?? '') !== $result->integrationId
+            || ($payment->transaction_id && (string) $payment->transaction_id !== $result->transactionId)) {
+            return 'attempt_mismatch';
+        }
+
+        if (strtoupper((string) $payment->currency) !== $result->currency) {
+            return 'currency_mismatch';
+        }
+
+        if (self::amountToMinorUnits($payment->amount) !== $result->amountCents) {
+            return 'amount_mismatch';
+        }
+
+        if ($payment->status === self::STATUS_PAID) {
+            return 'duplicate_ignored';
+        }
+
+        if (! self::canTransition($payment->status, self::STATUS_PAID)
+            || in_array($appointment->status, ['rejected', 'cancelled', 'completed', 'no_show'], true)
+            || in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
+            return 'out_of_order';
+        }
+
+        $payment->update([
+            'transaction_id' => $result->transactionId,
+            'status' => self::STATUS_PAID,
+            'paid_at' => now(),
+            // The local attempt is bound to the exact Paymob integration. Preserve
+            // that selected channel (especially Paymob Cash/Kiosk), because the
+            // provider callback's source_data type is not a reliable channel label.
+            'payment_method' => match ($payment->payment_method) {
+                'paymob_cash' => 'paymob_cash',
+                'wallet', 'paymob_wallet' => 'wallet',
+                'card', 'paymob_card' => 'card',
+                default => $result->paymentMethod,
+            },
+            'gateway_response' => array_merge($payment->gateway_response ?? [], [$metadataKey => $sanitizedPayload]),
+        ]);
+
+        $remaining = max(0.0, round((float) ($appointment->remaining_amount ?? 0), 2));
+        $appointment->update([
+            'status' => 'confirmed',
+            'payment_status' => $remaining > 0 ? 'partial_paid' : 'paid',
+            'paid_amount' => round((float) ($appointment->paid_amount ?? 0) + $result->amount, 2),
+            'remaining_amount' => $remaining,
+            'payment_method' => 'online_paymob',
+        ]);
+        $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
+
+        return 'processed';
+    }
+
+    public static function amountToMinorUnits(mixed $amount): ?int
+    {
+        $value = trim((string) $amount);
+        if (! preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,2})?$/', $value)) {
+            return null;
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
+        $minor = str_pad($fraction, 2, '0');
+
+        return ((int) $whole * 100) + (int) substr($minor, 0, 2);
     }
 }

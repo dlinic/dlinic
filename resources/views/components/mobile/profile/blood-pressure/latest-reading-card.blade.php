@@ -33,7 +33,7 @@
         <div class="bg-clinic-bg-subtle p-3.5 rounded-2xl border border-clinic-border/60 space-y-1">
             <span class="text-[10px] text-clinic-muted font-bold block">ضغط الدم (انقباضي / انبساطي)</span>
             <div class="py-0.5">
-                <span class="text-3xl font-black text-clinic-primary font-mono tracking-tight" dir="ltr">{{ $hasReading ? $sys.'/'.$dia : '—' }}</span>
+                <span data-testid="blood-pressure-value" class="text-3xl font-black text-clinic-primary font-mono tracking-tight" dir="ltr">{{ $hasReading ? $sys.'/'.$dia : '—' }}</span>
             </div>
             <span class="text-[10px] text-clinic-muted font-mono block">mmHg</span>
         </div>
@@ -42,7 +42,7 @@
         <div class="bg-clinic-bg-subtle p-3.5 rounded-2xl border border-clinic-border/60 space-y-1">
             <span class="text-[10px] text-clinic-muted font-bold block">معدل نبضات القلب</span>
             <div class="py-0.5 flex items-center justify-center gap-1.5">
-                <span class="text-3xl font-black text-rose-500 font-mono tracking-tight">{{ $pulse ?? '—' }}</span>
+                <span data-testid="heart-rate-value" class="text-3xl font-black text-rose-500 font-mono tracking-tight">{{ $pulse ?? '—' }}</span>
                 <span class="material-symbols-outlined text-[18px] text-rose-500 animate-pulse">favorite</span>
             </div>
             <span class="text-[10px] text-clinic-muted font-medium block">نبضة / دقيقة</span>

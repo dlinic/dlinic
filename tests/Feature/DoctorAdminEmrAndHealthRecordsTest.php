@@ -11,6 +11,8 @@ use App\Models\Patient;
 use App\Models\Prescription;
 use App\Services\Mobile\DoctorAdminHubService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Appointment\Models\Appointment;
+use Modules\Clinic\Models\Branch;
 use Tests\TestCase;
 
 class DoctorAdminEmrAndHealthRecordsTest extends TestCase
@@ -18,7 +20,9 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient;
 
     protected function setUp(): void
@@ -53,6 +57,16 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
                 'blood_group' => 'O+',
                 'referral_points' => 120,
             ],
+        ]);
+
+        $branch = Branch::factory()->create(['clinic_id' => $this->clinic->id]);
+        $this->doctor->branches()->attach($branch->id);
+        Appointment::factory()->create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'status' => 'confirmed',
         ]);
 
         session([

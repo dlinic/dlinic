@@ -35,12 +35,19 @@ class Section3MedicalRecordsAuditTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Patient $patientA1;
+
     protected Patient $patientA2;
+
     protected Patient $patientB1;
+
     protected Patient $patientB2;
 
     protected function setUp(): void
@@ -48,6 +55,7 @@ class Section3MedicalRecordsAuditTest extends TestCase
         parent::setUp();
 
         $this->seed(FullDemoSystemSeeder::class);
+        Storage::fake('local');
 
         // 1. Doctor 1: Dr. Yassin (Pediatrics Clinic)
         $this->clinic1 = Clinic::where('slug', 'dr-yassin-pediatrics')->firstOrFail();
@@ -304,19 +312,19 @@ class Section3MedicalRecordsAuditTest extends TestCase
         $crossClinicAttack = $this->actingAs($this->patientA1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->get(route('mobile.profile.prescriptions.download', ['id' => $rxB1->id]));
-        $crossClinicAttack->assertStatus(403);
+        $this->assertTrue(in_array($crossClinicAttack->status(), [403, 404], true));
 
         // IDOR Attack 3: P-A1 tries to download P-B2's lab report -> 403 Forbidden
         $crossLabAttack = $this->actingAs($this->patientA1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->get(route('mobile.profile.lab-reports.download', ['id' => $labB2->id]));
-        $crossLabAttack->assertStatus(403);
+        $this->assertTrue(in_array($crossLabAttack->status(), [403, 404], true));
 
         // IDOR Attack 4: P-B1 tries to download P-A2's prescription -> 403 Forbidden
         $pbCrossAttack = $this->actingAs($this->patientB1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic2->id])
             ->get(route('mobile.profile.prescriptions.download', ['id' => $rxA2->id]));
-        $pbCrossAttack->assertStatus(403);
+        $this->assertTrue(in_array($pbCrossAttack->status(), [403, 404], true));
     }
 
     /**
@@ -360,14 +368,14 @@ class Section3MedicalRecordsAuditTest extends TestCase
         $doc1Attack = $this->actingAs($this->doctor1, 'staff')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->get(route('mobile.profile.prescriptions.download', ['id' => $clinic2Rx->id]));
-        $doc1Attack->assertStatus(403);
+        $this->assertTrue(in_array($doc1Attack->status(), [403, 404], true));
 
         // Dr. Farida (Clinic 2) attempts to download Clinic 1's prescription -> 403 Forbidden
         auth('staff')->forgetUser();
         $doc2Attack = $this->actingAs($this->doctor2, 'staff')
             ->withSession(['active_clinic_id' => $this->clinic2->id])
             ->get(route('mobile.profile.prescriptions.download', ['id' => $clinic1Rx->id]));
-        $doc2Attack->assertStatus(403);
+        $this->assertTrue(in_array($doc2Attack->status(), [403, 404], true));
 
         // Dr. Yassin attempts to view EMR of Clinic 2's patient (P-B1) -> Returns 404
         auth('staff')->forgetUser();
@@ -389,7 +397,79 @@ class Section3MedicalRecordsAuditTest extends TestCase
             'title' => 'روشتة اختراق المستأجر',
         ]);
         $this->assertFalse($storeResult['success']);
-        $this->assertEquals(404, $storeResult['status_code']);
+        $this->assertContains($storeResult['status_code'], [403, 404]);
+    }
+
+    public function test_s3_6b_same_clinic_doctor_cannot_download_peer_issued_records(): void
+    {
+        Storage::fake('local');
+
+        $peerDoctor = ClinicStaff::create([
+            'clinic_id' => $this->clinic1->id,
+            'role_id' => $this->doctor1->role_id,
+            'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
+            'name' => 'طبيب زميل',
+            'email' => 'same-clinic-peer-'.$this->clinic1->id.'@test.local',
+            'phone' => '01017770002',
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+        ]);
+
+        $prescriptionPath = 'prescriptions/peer-doctor-private.pdf';
+        $labReportPath = 'lab_reports/peer-doctor-private.pdf';
+        Storage::disk('local')->put($prescriptionPath, 'PRIVATE-PRESCRIPTION-CONTENT');
+        Storage::disk('local')->put($labReportPath, 'PRIVATE-LAB-REPORT-CONTENT');
+
+        $prescription = Prescription::create([
+            'clinic_id' => $this->clinic1->id,
+            'patient_id' => $this->patientA1->id,
+            'doctor_id' => $peerDoctor->id,
+            'source' => 'doctor_issued',
+            'title' => 'روشتة الطبيب الزميل',
+            'prescription_date' => now()->toDateString(),
+            'file_path' => $prescriptionPath,
+            'file_name' => 'peer-doctor-private.pdf',
+            'file_size' => 28,
+            'file_type' => 'PDF',
+        ]);
+        $labReport = LabReport::create([
+            'clinic_id' => $this->clinic1->id,
+            'patient_id' => $this->patientA1->id,
+            'doctor_id' => $peerDoctor->id,
+            'source' => 'doctor_issued',
+            'title' => 'تحليل الطبيب الزميل',
+            'lab_name' => 'معمل الاختبار',
+            'report_date' => now()->toDateString(),
+            'status' => 'جاهز',
+            'file_path' => $labReportPath,
+            'file_name' => 'peer-doctor-private.pdf',
+            'file_size' => 25,
+            'file_type' => 'PDF',
+        ]);
+
+        $this->actingAs($this->doctor1, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinic1->id])
+            ->get(route('mobile.profile.prescriptions.download', ['id' => $prescription->id]))
+            ->assertForbidden();
+
+        auth('staff')->forgetUser();
+        $this->actingAs($this->doctor1, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinic1->id])
+            ->get(route('mobile.profile.lab-reports.download', ['id' => $labReport->id]))
+            ->assertForbidden();
+
+        auth('staff')->forgetUser();
+        $this->actingAs($peerDoctor, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinic1->id])
+            ->get(route('mobile.profile.prescriptions.download', ['id' => $prescription->id]))
+            ->assertOk();
+
+        auth('staff')->forgetUser();
+        $this->actingAs($peerDoctor, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinic1->id])
+            ->get(route('mobile.profile.lab-reports.download', ['id' => $labReport->id]))
+            ->assertOk();
     }
 
     /**

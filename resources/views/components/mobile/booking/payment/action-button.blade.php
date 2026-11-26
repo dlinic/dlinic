@@ -41,7 +41,12 @@
     let currentTotal = {{ (int) $total }};
     let currentDiscount = 0;
     let currentCouponCode = '';
-    let currentMethod = '{{ request("method", "cash") }}';
+    const normalizePaymentMethod = method => ({
+        card: 'paymob_card',
+        wallet: 'paymob_wallet',
+        paymob_cash: 'paymob_cash',
+    }[method] || method);
+    let currentMethod = normalizePaymentMethod('{{ request("method", "cash") }}');
     const btn = document.getElementById('{{ $buttonId }}');
     const btnText = document.getElementById('payment-btn-text');
 
@@ -61,6 +66,8 @@
             btnText.textContent = `متابعة السداد عبر سداد (${currentTotal} ر.س)`;
         } else if (currentMethod === 'paymob_wallet' || currentMethod === 'wallet') {
             btnText.textContent = `سداد بالمحفظة الإلكترونية (${currentTotal} ج.م)`;
+        } else if (currentMethod === 'paymob_cash') {
+            btnText.textContent = `متابعة السداد النقدي عبر Paymob (${currentTotal} ج.م)`;
         } else if (currentMethod === 'paymob_instapay' || currentMethod === 'instapay') {
             btnText.textContent = `متابعة السداد عبر InstaPay (${currentTotal} ج.م)`;
         } else if (currentMethod === 'paymob_kiosk' || currentMethod === 'kiosk') {
@@ -94,7 +101,7 @@
     });
 
     window.addEventListener('payment:method-changed', function(e) {
-        currentMethod = e.detail?.methodId || currentMethod;
+        currentMethod = normalizePaymentMethod(e.detail?.methodId || currentMethod);
         updateLabel();
     });
 
@@ -102,7 +109,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         const selectedRadio = document.querySelector('input.payment-native-radio:checked');
         if (selectedRadio && selectedRadio.value) {
-            currentMethod = selectedRadio.value;
+            currentMethod = normalizePaymentMethod(selectedRadio.value);
             updateLabel();
         }
     });
@@ -166,6 +173,8 @@
         if (window.showToast) {
             if (currentMethod === 'cash') {
                 window.showToast('تم تأكيد الحجز واختيار الدفع عند الوصول بنجاح!', 'success');
+            } else if (currentMethod === 'paymob_cash') {
+                window.showToast('جاري تجهيز جلسة الدفع النقدي عبر Paymob...', 'info');
             } else if (currentMethod === 'paymob_kiosk') {
                 window.showToast('تم إصدار كود الدفع عبر منافذ فوري بنجاح!', 'success');
             } else if (currentMethod === 'paymob_wallet') {

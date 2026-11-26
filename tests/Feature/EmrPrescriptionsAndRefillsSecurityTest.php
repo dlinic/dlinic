@@ -23,17 +23,29 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected ClinicStaff $doctorA;
+
     protected ClinicStaff $doctorB;
+
     protected ClinicStaff $staffWithPatientsA;
+
     protected ClinicStaff $staffWithoutPatientsA;
+
     protected Patient $patientA1;
+
     protected Patient $patientA2;
+
     protected Patient $patientB1;
+
     protected Prescription $prescriptionA1;
+
     protected Prescription $prescriptionA2;
+
     protected LabReport $labReportA1;
+
     protected LabReport $labReportA2;
 
     protected function setUp(): void
@@ -312,6 +324,124 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
             ->get("/api/v1/patient/lab-reports/{$this->labReportA2->id}/download");
 
         $response->assertStatus(403);
+    }
+
+    public function test_same_clinic_doctor_is_limited_to_own_issued_records(): void
+    {
+        $peerDoctor = ClinicStaff::create([
+            'clinic_id' => $this->clinicA->id,
+            'role_id' => $this->doctorA->role_id,
+            'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
+            'name' => 'د. زميل العيادة',
+            'email' => 'same-clinic-peer-doctor@test.local',
+            'phone' => '01017770001',
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+        ]);
+
+        $peerPrescription = Prescription::create([
+            'clinic_id' => $this->clinicA->id,
+            'patient_id' => $this->patientA1->id,
+            'doctor_id' => $peerDoctor->id,
+            'source' => 'doctor_issued',
+            'title' => 'روشتة خاصة بالطبيب الزميل',
+            'prescription_date' => now()->toDateString(),
+            'file_path' => 'prescriptions/peer-doctor.pdf',
+            'file_name' => 'peer-doctor.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 20,
+        ]);
+        $peerLabReport = LabReport::create([
+            'clinic_id' => $this->clinicA->id,
+            'patient_id' => $this->patientA1->id,
+            'doctor_id' => $peerDoctor->id,
+            'source' => 'doctor_issued',
+            'title' => 'تحليل خاص بالطبيب الزميل',
+            'lab_name' => 'معمل الاختبار',
+            'report_date' => now()->toDateString(),
+            'status' => 'جاهز',
+            'file_path' => 'lab_reports/peer-doctor.pdf',
+            'file_name' => 'peer-doctor.pdf',
+            'file_type' => 'pdf',
+            'file_size' => 20,
+        ]);
+
+        Storage::fake('local');
+        Storage::disk('local')->put($peerPrescription->file_path, 'PRIVATE-PRESCRIPTION');
+        Storage::disk('local')->put($peerLabReport->file_path, 'PRIVATE-LAB-REPORT');
+
+        $token = $this->doctorA->createToken('doctor-token', ['clinic_id:'.$this->clinicA->id])->plainTextToken;
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->getJson("/api/v1/patient/prescriptions/{$peerPrescription->id}")
+            ->assertForbidden();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get("/api/v1/patient/prescriptions/{$peerPrescription->id}/download")
+            ->assertForbidden();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->deleteJson("/api/v1/patient/prescriptions/{$peerPrescription->id}")
+            ->assertForbidden();
+        $this->assertDatabaseHas('prescriptions', ['id' => $peerPrescription->id]);
+        Storage::disk('local')->assertExists($peerPrescription->file_path);
+        Storage::disk('local')->assertExists($peerLabReport->file_path);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->getJson("/api/v1/patient/lab-reports/{$peerLabReport->id}")
+            ->assertForbidden();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get("/api/v1/patient/lab-reports/{$peerLabReport->id}/download")
+            ->assertForbidden();
+
+        $prescriptions = $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->getJson('/api/v1/patient/prescriptions?patient_id='.$this->patientA1->id)
+            ->assertOk()
+            ->json();
+        $prescriptionIds = collect(data_get($prescriptions, 'data', []))->pluck('id')->all();
+        $this->assertNotContains($peerPrescription->id, $prescriptionIds);
+
+        $labReports = $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->getJson('/api/v1/patient/lab-reports?patient_id='.$this->patientA1->id)
+            ->assertOk()
+            ->json();
+        $labReportIds = collect(data_get($labReports, 'data', []))->pluck('id')->all();
+        $this->assertNotContains($peerLabReport->id, $labReportIds);
+
+        $issuerToken = $peerDoctor->createToken('doctor-token', ['clinic_id:'.$this->clinicA->id])->plainTextToken;
+        auth()->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$issuerToken}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get("/api/v1/patient/prescriptions/{$peerPrescription->id}/download")
+            ->assertOk();
+
+        auth()->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$issuerToken}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->getJson("/api/v1/patient/prescriptions/{$peerPrescription->id}")
+            ->assertOk()
+            ->assertJsonMissingPath('data.file_path');
+
+        auth()->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$issuerToken}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->getJson("/api/v1/patient/lab-reports/{$peerLabReport->id}")
+            ->assertOk()
+            ->assertJsonMissingPath('data.file_path');
+
+        auth()->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$issuerToken}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->get("/api/v1/patient/lab-reports/{$peerLabReport->id}/download")
+            ->assertOk();
     }
 
     /**

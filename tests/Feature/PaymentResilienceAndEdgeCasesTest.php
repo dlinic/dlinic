@@ -59,16 +59,6 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        ClinicPaymentGateway::updateOrCreate(
-            ['clinic_id' => $this->clinic->id, 'gateway_name' => 'paymob'],
-            [
-                'is_active' => true,
-                'api_key' => 'test_api_key_resilience',
-                'integration_id_card' => '1001',
-                'hmac_secret' => $this->hmacSecret,
-            ]
-        );
-
         $this->branch = Branch::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'فرع المرونة والتأمين',
@@ -92,10 +82,37 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'is_active' => true,
         ]);
 
+        $doctorGateway = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'test_api_key_resilience',
+                'sandbox_secret_key' => 'egy_sk_test_resiliencefixture123',
+                'sandbox_public_key' => 'egy_pk_test_resiliencefixture123',
+                'sandbox_integration_id_card' => '1001',
+                'verified_methods' => ['card'],
+                'sandbox_iframe_id' => '9001',
+                'sandbox_hmac_secret' => $this->hmacSecret,
+            ],
+        ]);
+        $doctorGateway->refresh()->forceFill([
+            'test_verified_at' => now(),
+            'verified_credential_fingerprint' => $doctorGateway->currentCredentialFingerprint(),
+            'verified_merchant_fingerprint' => hash_hmac(
+                'sha256',
+                'paymob-merchant-profile:6001',
+                (string) config('app.key')
+            ),
+        ])->save();
+
         $this->patient = Patient::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'كريم محمود',
             'phone' => '01234567890',
+            'email' => 'patient@example.test',
             'is_active' => true,
         ]);
 
@@ -179,6 +196,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'payment_method' => 'card',
             'gateway_name' => 'paymob',
             'paymob_order_id' => 'PMB-DUP-100',
+            'gateway_response' => $this->doctorWebhookAttemptMetadata(),
             'status' => 'pending',
         ]);
 
@@ -208,10 +226,9 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $hmac = $this->computePaymobHmac($payload);
 
         // 1. First webhook delivery
-        $firstResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
+        $firstResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
             'obj' => $payload,
         ]);
-
         $firstResponse->assertOk()
             ->assertJsonPath('status', 'success')
             ->assertJsonPath('transaction_id', '1234567');
@@ -220,7 +237,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertEquals('confirmed', $appointment->fresh()->status);
 
         // 2. Second webhook delivery (exact same transaction duplicate)
-        $secondResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
+        $secondResponse = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
             'obj' => $payload,
         ]);
 
@@ -266,6 +283,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'gateway_name' => 'paymob',
             'paymob_order_id' => 'PMB-ORDER-ALREADY-PAID',
             'transaction_id' => 'TX-ALREADY-PAID-999',
+            'gateway_response' => $this->doctorWebhookAttemptMetadata(),
             'status' => 'paid',
             'paid_at' => now(),
         ]);
@@ -296,12 +314,12 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
 
         $hmac = $this->computePaymobHmac($payload);
 
-        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
+        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
             'obj' => $payload,
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('status', 'handled_failure');
+            ->assertJsonPath('status', 'out_of_order');
 
         // Status MUST stay paid! Not overturned to failed
         $this->assertEquals('paid', $payment->fresh()->status);
@@ -337,6 +355,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'payment_method' => 'card',
             'gateway_name' => 'paymob',
             'paymob_order_id' => 'PMB-ORD-TAMPER',
+            'gateway_response' => $this->doctorWebhookAttemptMetadata(),
             'status' => 'pending',
         ]);
 
@@ -366,14 +385,17 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
 
         $hmac = $this->computePaymobHmac($payload);
 
-        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
+        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
             'obj' => $payload,
         ]);
 
         $response->assertStatus(422);
 
-        $this->assertEquals(PaymentStateMachine::STATUS_AMOUNT_MISMATCH, $payment->fresh()->status);
+        $this->assertSame(PaymentStateMachine::STATUS_PENDING, $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame($this->doctorWebhookAttemptMetadata(), $payment->fresh()->gateway_response);
         $this->assertEquals('pending', $appointment->fresh()->status);
+        $this->assertEquals('pending', $appointment->fresh()->payment_status);
     }
 
     /**
@@ -405,6 +427,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'payment_method' => 'card',
             'gateway_name' => 'paymob',
             'paymob_order_id' => 'PMB-ORD-CURRENCY',
+            'gateway_response' => $this->doctorWebhookAttemptMetadata(),
             'status' => 'pending',
         ]);
 
@@ -434,14 +457,17 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
 
         $hmac = $this->computePaymobHmac($payload);
 
-        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}", [
+        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
             'obj' => $payload,
         ]);
 
         $response->assertStatus(422);
 
-        $this->assertEquals(PaymentStateMachine::STATUS_CURRENCY_MISMATCH, $payment->fresh()->status);
+        $this->assertSame(PaymentStateMachine::STATUS_PENDING, $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame($this->doctorWebhookAttemptMetadata(), $payment->fresh()->gateway_response);
         $this->assertEquals('pending', $appointment->fresh()->status);
+        $this->assertEquals('pending', $appointment->fresh()->payment_status);
     }
 
     /**
@@ -456,7 +482,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'order' => ['id' => 'FORGED-ORD'],
         ];
 
-        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac=INVALID_FORGED_SIGNATURE", [
+        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac=INVALID_FORGED_SIGNATURE", [
             'obj' => $payload,
         ]);
 
@@ -466,16 +492,367 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertNotNull($log);
     }
 
+    public function test_webhook_rejects_array_hmac_without_throwing_or_changing_payment_state(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'status' => 'pending',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'pending',
+            'paid_amount' => 250.00,
+        ]);
+        $payment = Payment::create([
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 250.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'paymob_order_id' => 'MALFORMED-HMAC-ORDER',
+            'gateway_response' => ['integration_id' => 1001, 'gateway_mode' => 'sandbox_test'],
+            'status' => 'pending',
+        ]);
+
+        $response = $this->postJson(
+            "/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}",
+            [
+                'hmac' => ['malformed-signature'],
+                'obj' => [
+                    'amount_cents' => 25000,
+                    'currency' => 'EGP',
+                    'id' => 12345,
+                    'order' => ['id' => 'MALFORMED-HMAC-ORDER'],
+                    'success' => 'true',
+                ],
+            ]
+        );
+
+        $response->assertStatus(403);
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+        $this->assertDatabaseHas('payment_webhook_logs', [
+            'clinic_id' => $this->clinic->id,
+            'gateway_name' => 'paymob',
+            'status' => 'invalid_signature',
+        ]);
+    }
+
+    private function doctorWebhookAttemptMetadata(): array
+    {
+        return [
+            'integration_id' => 1001,
+            'gateway_mode' => 'sandbox_test',
+            'doctor_checkout_fingerprint' => app(\Modules\Payment\Services\PaymentManager::class)
+                ->forDoctor($this->doctor, 'paymob')->doctorCheckoutFingerprint('card'),
+        ];
+    }
+
+    private function createWebhookPayment(string $orderId): array
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'pending',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'pending',
+            'paid_amount' => 250.00,
+        ]);
+
+        $payment = Payment::create([
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 250.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'paymob_order_id' => $orderId,
+            'gateway_response' => $this->doctorWebhookAttemptMetadata(),
+            'status' => 'pending',
+        ]);
+
+        return [$appointment, $payment];
+    }
+
+    private function validPaymobWebhookPayload(string $orderId, array $overrides = []): array
+    {
+        return array_replace([
+            'amount_cents' => 25000,
+            'created_at' => '2026-11-22T14:00:00.000000',
+            'currency' => 'EGP',
+            'error_occured' => 'false',
+            'has_parent_transaction' => 'false',
+            'id' => 'TX-'.str_replace('-', '', $orderId),
+            'integration_id' => 1001,
+            'is_3d_secure' => 'true',
+            'is_auth' => 'false',
+            'is_capture' => 'false',
+            'is_refunded' => 'false',
+            'is_standalone_payment' => 'true',
+            'is_voided' => 'false',
+            'order' => ['id' => $orderId],
+            'owner' => 1,
+            'pending' => 'false',
+            'source_data_pan' => '1234',
+            'source_data_sub_type' => 'Visa',
+            'source_data_type' => 'card',
+            'success' => 'true',
+        ], $overrides);
+    }
+
+    private function sendSignedPaymobWebhook(array $payload)
+    {
+        $hmac = $this->computePaymobHmac($payload);
+
+        return $this->postJson(
+            "/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}",
+            ['obj' => $payload]
+        );
+    }
+
+    private function sendSignedPaymobIntegrationWebhook(array $payload, int $routeIntegrationId)
+    {
+        $hmac = $this->computePaymobHmac($payload);
+
+        return $this->postJson(
+            "/api/v1/payments/paymob/webhook/{$this->clinic->id}/integration/{$routeIntegrationId}?hmac={$hmac}",
+            ['obj' => $payload]
+        );
+    }
+
+    public function test_non_settlement_paymob_events_never_mutate_payment_or_appointment(): void
+    {
+        $events = [
+            'pending' => ['pending' => 'true'],
+            'authorization_only' => ['is_auth' => 'true', 'is_standalone_payment' => 'false', 'is_capture' => 'false'],
+            'voided' => ['is_voided' => 'true'],
+            'refunded' => ['is_refunded' => 'true'],
+            'not_captured' => ['is_standalone_payment' => 'false', 'is_capture' => 'false'],
+        ];
+
+        foreach ($events as $name => $overrides) {
+            $orderId = 'NONSETTLE-'.$name;
+            [$appointment, $payment] = $this->createWebhookPayment($orderId);
+            $response = $this->sendSignedPaymobWebhook($this->validPaymobWebhookPayload($orderId, $overrides));
+
+            $response->assertStatus(202)->assertJsonPath('status', 'ignored_non_settlement');
+            $this->assertSame('pending', $payment->fresh()->status, "Payment changed for {$name} callback.");
+            $this->assertNull($payment->fresh()->transaction_id, "Transaction was recorded for {$name} callback.");
+            $this->assertSame('pending', $appointment->fresh()->payment_status, "Appointment changed for {$name} callback.");
+        }
+    }
+
+    public function test_webhook_must_match_the_integration_used_to_create_the_payment(): void
+    {
+        [$appointment, $payment] = $this->createWebhookPayment('INTEGRATION-MISMATCH');
+        $response = $this->sendSignedPaymobWebhook(
+            $this->validPaymobWebhookPayload('INTEGRATION-MISMATCH', ['integration_id' => 2002])
+        );
+
+        $response->assertStatus(403);
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+    }
+
+    public function test_integration_scoped_processed_callback_requires_the_signed_integration_to_match_the_route(): void
+    {
+        $orderId = 'INTEGRATION-ROUTE-MISMATCH';
+        [$appointment, $payment] = $this->createWebhookPayment($orderId);
+
+        $this->sendSignedPaymobIntegrationWebhook(
+            $this->validPaymobWebhookPayload($orderId),
+            2002
+        )->assertForbidden();
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+        $this->assertSame(0, PaymentWebhookLog::where('clinic_id', $this->clinic->id)
+            ->where('status', 'handled_success')
+            ->count());
+    }
+
+    public function test_matching_integration_scoped_processed_callback_uses_the_bound_doctor_account(): void
+    {
+        $orderId = 'INTEGRATION-ROUTE-MATCH';
+        [$appointment, $payment] = $this->createWebhookPayment($orderId);
+
+        $this->sendSignedPaymobIntegrationWebhook(
+            $this->validPaymobWebhookPayload($orderId),
+            1001
+        )->assertOk();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('paid', $appointment->fresh()->payment_status);
+        $this->assertNotNull($payment->fresh()->transaction_id);
+    }
+
+    public function test_integration_scoped_response_callback_is_signed_and_read_only(): void
+    {
+        $orderId = '867530901';
+        [$appointment, $payment] = $this->createWebhookPayment($orderId);
+        $query = $this->validPaymobWebhookPayload($orderId);
+        $query['order'] = $orderId;
+        $query['hmac'] = $this->computePaymobHmac($query);
+
+        $response = $this->get('/api/v1/payments/paymob/response/'.$this->clinic->id.'/integration/1001?'.http_build_query($query));
+
+        $response->assertRedirect();
+        $this->assertStringContainsString($appointment->booking_code, (string) $response->headers->get('Location'));
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+    }
+
+    public function test_webhook_rejects_a_different_credential_generation_even_with_a_valid_signature(): void
+    {
+        $orderId = 'CREDENTIAL-GENERATION-MISMATCH';
+        [$appointment, $payment] = $this->createWebhookPayment($orderId);
+        $payment->update([
+            'gateway_response' => array_merge($payment->gateway_response, [
+                'doctor_checkout_fingerprint' => str_repeat('a', 64),
+            ]),
+        ]);
+
+        $this->sendSignedPaymobWebhook($this->validPaymobWebhookPayload($orderId))->assertForbidden();
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+        $this->assertDatabaseHas('payment_webhook_logs', [
+            'clinic_id' => $this->clinic->id,
+            'status' => 'credential_mismatch',
+        ]);
+    }
+
+    public function test_webhook_rejects_legacy_attempt_without_bound_credential_generation(): void
+    {
+        $orderId = 'UNBOUND-CREDENTIAL-GENERATION';
+        [$appointment, $payment] = $this->createWebhookPayment($orderId);
+        $metadata = $payment->gateway_response;
+        unset($metadata['doctor_checkout_fingerprint']);
+        $payment->update(['gateway_response' => $metadata]);
+
+        $this->sendSignedPaymobWebhook($this->validPaymobWebhookPayload($orderId))->assertForbidden();
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertNull($payment->fresh()->transaction_id);
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+        $this->assertDatabaseHas('payment_webhook_logs', [
+            'clinic_id' => $this->clinic->id,
+            'status' => 'credential_mismatch',
+        ]);
+    }
+
+    public function test_webhook_requires_transaction_id_and_integration_id(): void
+    {
+        foreach (['missing_transaction' => ['id'], 'missing_integration' => ['integration_id']] as $name => $keys) {
+            $orderId = 'MISSING-'.$name;
+            [$appointment, $payment] = $this->createWebhookPayment($orderId);
+            $payload = $this->validPaymobWebhookPayload($orderId);
+            foreach ($keys as $key) {
+                unset($payload[$key]);
+            }
+
+            $this->sendSignedPaymobWebhook($payload)->assertStatus(422);
+            $this->assertSame('pending', $payment->fresh()->status);
+            $this->assertNull($payment->fresh()->transaction_id);
+            $this->assertSame('pending', $appointment->fresh()->payment_status);
+        }
+    }
+
+    public function test_incomplete_failure_callback_is_acknowledged_without_mutating_payment(): void
+    {
+        [$appointment, $payment] = $this->createWebhookPayment('INCOMPLETE-FAILURE');
+        $payload = $this->validPaymobWebhookPayload('INCOMPLETE-FAILURE', [
+            'success' => 'false',
+            'error_occured' => 'false',
+        ]);
+
+        $this->sendSignedPaymobWebhook($payload)
+            ->assertStatus(202)
+            ->assertJsonPath('status', 'ignored_non_settlement');
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+    }
+
+    public function test_definitive_failure_callback_with_wrong_amount_or_currency_cannot_mutate_payment(): void
+    {
+        foreach ([
+            'amount' => ['amount_cents' => 1],
+            'currency' => ['currency' => 'USD'],
+        ] as $case => $overrides) {
+            $orderId = 'FAILURE-MISMATCH-'.$case;
+            [$appointment, $payment] = $this->createWebhookPayment($orderId);
+            $originalGatewayResponse = $payment->gateway_response;
+            $payload = $this->validPaymobWebhookPayload($orderId, array_merge($overrides, [
+                'success' => 'false',
+                'error_occured' => 'true',
+            ]));
+
+            $this->sendSignedPaymobWebhook($payload)
+                ->assertStatus(422)
+                ->assertJsonPath('status', $case.'_mismatch');
+
+            $this->assertSame('pending', $payment->fresh()->status, "{$case} mismatch changed payment state.");
+            $this->assertNull($payment->fresh()->transaction_id, "{$case} mismatch recorded a transaction.");
+            $this->assertSame($originalGatewayResponse, $payment->fresh()->gateway_response);
+            $this->assertSame('pending', $appointment->fresh()->status);
+            $this->assertSame('pending', $appointment->fresh()->payment_status);
+        }
+    }
+
+    public function test_webhook_audit_payload_fully_redacts_signatures_and_personal_data(): void
+    {
+        $sanitized = PaymentWebhookLog::sanitizePayload([
+            'hmac' => 'sensitive-hmac-value',
+            'obj' => [
+                'source_data' => ['pan' => '4111111111111111'],
+                'payment_token' => 'sensitive-payment-token',
+                'billing_data' => ['email' => 'patient@example.test', 'phone_number' => '+201000000000'],
+            ],
+        ]);
+
+        $this->assertSame('[REDACTED]', $sanitized['hmac']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['source_data']['pan']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['payment_token']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['billing_data']['email']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['billing_data']['phone_number']);
+    }
+
     /**
      * 6. Scenario 4 & 16: Double-Click protection & reusing active checkout session.
      */
     public function test_double_click_or_repeated_pay_reuses_active_session(): void
     {
-        Http::fake([
-            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'mock_token'], 200),
-            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 999888], 200),
-            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'mock_payment_key_xyz'], 200),
-        ]);
+        Http::fake(fn ($request) => str_ends_with($request->url(), '/v1/intention/')
+            ? Http::response([
+                'client_secret' => 'egy_csk_test_resiliencecheckout',
+                'intention_order_id' => 999888,
+                'id' => 'pi_test_resiliencecheckout',
+                'payment_methods' => [[
+                    'integration_id' => (int) $request['payment_methods'][0],
+                    'live' => false,
+                ]],
+            ], 201)
+            : Http::response([], 404));
 
         $appointment = Appointment::create([
             'clinic_id' => $this->clinic->id,
@@ -501,7 +878,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             ->postJson("/api/v1/appointments/{$appointment->id}/pay", ['channel' => 'card']);
 
         $firstCall->assertOk()
-            ->assertJsonPath('data.payment_token', 'mock_payment_key_xyz');
+            ->assertJsonPath('data.payment_token', 'egy_csk_test_resiliencecheckout');
 
         // Second click within seconds (e.g. impatient user or network lag)
         $secondCall = $this->withHeader('Authorization', "Bearer {$token}")
@@ -509,7 +886,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             ->postJson("/api/v1/appointments/{$appointment->id}/pay", ['channel' => 'card']);
 
         $secondCall->assertOk()
-            ->assertJsonPath('data.payment_token', 'mock_payment_key_xyz')
+            ->assertJsonPath('data.payment_token', 'egy_csk_test_resiliencecheckout')
             ->assertJsonPath('message', 'تم استرجاع رابط السداد الحالي بنجاح.');
 
         // Verify only 1 payment was created in database
@@ -586,7 +963,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'status' => 'pending',
             'payment_method' => 'online_paymob',
             'payment_status' => 'pending',
-            'paid_amount' => 250.00,
+            'paid_amount' => 0.00,
             'payment_deadline_at' => now()->addMinutes(15),
         ]);
 
@@ -601,26 +978,50 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'transaction_id' => 'TX-RECONCILE-555',
             'paymob_order_id' => 'ORD-RECONCILE-555',
             'status' => 'pending',
+            'gateway_response' => [
+                'integration_id' => 1001,
+                'gateway_mode' => 'sandbox_test',
+                'doctor_checkout_fingerprint' => app(\Modules\Payment\Services\PaymentManager::class)
+                    ->forDoctor($this->doctor, 'paymob')->doctorCheckoutFingerprint('card'),
+            ],
             'created_at' => Carbon::now()->subMinutes(10), // Created 10 mins ago
         ]);
 
-        // Mock Paymob inquiry API returning success
+        $inquiry = [
+            'id' => 'TX-RECONCILE-555',
+            'order' => ['id' => 'ORD-RECONCILE-555'],
+            'integration_id' => 1001,
+            'success' => true,
+            'pending' => false,
+            'is_auth' => false,
+            'is_standalone_payment' => true,
+            'is_voided' => false,
+            'is_refunded' => false,
+            'error_occured' => false,
+            'amount_cents' => 25000,
+            'currency' => 'EGP',
+        ];
         Http::fake([
             'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'mock_token'], 200),
-            'https://accept.paymob.com/api/acceptance/transactions/TX-RECONCILE-555*' => Http::response([
-                'id' => 'TX-RECONCILE-555',
-                'success' => true,
-                'amount_cents' => 25000,
-                'currency' => 'EGP',
-            ], 200),
+            'https://accept.paymob.com/api/acceptance/transactions/TX-RECONCILE-555*' => Http::sequence()
+                ->push(array_replace($inquiry, ['amount_cents' => 24999]))
+                ->push(array_diff_key($inquiry, ['currency' => true]))
+                ->push($inquiry),
         ]);
 
-        $exitCode = Artisan::call('payments:reconcile', [
+        for ($invalidAttempt = 0; $invalidAttempt < 2; $invalidAttempt++) {
+            $this->assertEquals(0, Artisan::call('payments:reconcile', [
+                '--clinic' => $this->clinic->id,
+                '--buffer' => 0,
+            ]));
+            $this->assertSame('pending', $payment->fresh()->status);
+            $this->assertSame('pending', $appointment->fresh()->status);
+        }
+
+        $this->assertEquals(0, Artisan::call('payments:reconcile', [
             '--clinic' => $this->clinic->id,
             '--buffer' => 0,
-        ]);
-
-        $this->assertEquals(0, $exitCode);
+        ]));
 
         // Payment must be reconciled to paid and appointment confirmed!
         $this->assertEquals('paid', $payment->fresh()->status);
@@ -693,7 +1094,7 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $hmac = $this->computePaymobHmac($payload);
 
         $response = $this->postJson(
-            "/api/v1/payments/paymob/webhook/{$this->clinic->id}?hmac={$hmac}",
+            "/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}",
             ['obj' => $payload]
         );
 
@@ -729,15 +1130,39 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             ->assertStatus(403);
     }
 
+    public function test_payment_status_is_scoped_to_the_assigned_doctor(): void
+    {
+        [$appointment, $payment] = $this->createWebhookPayment('paymob-order-audit');
+        $otherDoctor = ClinicStaff::factory()->create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $this->doctor->role_id,
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+        $abilities = ['clinic_id:'.$this->clinic->id];
+        $path = "/api/v1/appointments/{$appointment->id}/payment-status";
+
+        \Laravel\Sanctum\Sanctum::actingAs($otherDoctor, $abilities);
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson($path)
+            ->assertForbidden()
+            ->assertJsonMissingPath('payment');
+
+        \Laravel\Sanctum\Sanctum::actingAs($this->doctor, $abilities);
+        $this->getJson($path)
+            ->assertOk()
+            ->assertJsonPath('payment.id', $payment->id);
+        $this->assertSame('pending', $payment->fresh()->status);
+    }
+
     public function test_payment_gateways_fail_closed_without_webhook_secret(): void
     {
         $paymob = app(\Modules\Payment\Gateways\PaymobGateway::class)
             ->setCredentials(['hmac_secret' => 'mock_hmac_secret']);
-        $moyasar = app(\Modules\Payment\Gateways\MoyasarGateway::class)
-            ->setCredentials(['hmac_secret' => null]);
 
         $this->assertFalse($paymob->verifyWebhook([], 'anything'));
-        $this->assertFalse($moyasar->verifyWebhook(['id' => 'invoice', 'status' => 'paid'], 'anything'));
+        $this->expectException(\InvalidArgumentException::class);
+        app(\Modules\Payment\Services\PaymentManager::class)->gateway('moyasar');
     }
 
     public function test_mobile_appointment_pages_do_not_resolve_foreign_or_guest_appointments(): void
@@ -877,60 +1302,10 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertSame('paid', $payment->fresh()->status);
     }
 
-    public function test_moyasar_webhook_cannot_resurrect_a_refunded_payment(): void
+    public function test_moyasar_webhook_route_is_disabled(): void
     {
-        ClinicPaymentGateway::updateOrCreate(
-            ['clinic_id' => $this->clinic->id, 'gateway_name' => 'moyasar'],
-            [
-                'is_active' => true,
-                'api_key' => 'moyasar_test_key',
-                'currency' => 'EGP',
-                'hmac_secret' => 'moyasar_test_secret',
-            ]
-        );
-
-        $appointment = Appointment::create([
-            'clinic_id' => $this->clinic->id,
-            'branch_id' => $this->branch->id,
-            'patient_id' => $this->patient->id,
-            'clinic_staff_id' => $this->doctor->id,
-            'service_id' => $this->service->id,
-            'appointment_date' => now()->addDay()->format('Y-m-d'),
-            'start_time' => '15:00:00',
-            'end_time' => '15:30:00',
-            'status' => 'cancelled',
-            'payment_method' => 'moyasar_creditcard',
-            'payment_status' => 'refunded',
-            'paid_amount' => 250.00,
-        ]);
-
-        $payment = Payment::create([
-            'clinic_id' => $this->clinic->id,
-            'appointment_id' => $appointment->id,
-            'patient_id' => $this->patient->id,
-            'amount' => 250.00,
-            'currency' => 'EGP',
-            'payment_method' => 'creditcard',
-            'gateway_name' => 'moyasar',
-            'paymob_order_id' => 'MOY-REFUNDED-1',
-            'transaction_id' => 'MOY-REFUNDED-TXN',
-            'status' => 'refunded',
-        ]);
-
-        $response = $this->withHeader('X-Moyasar-Signature', 'moyasar_test_secret')
-            ->postJson("/api/v1/payments/moyasar/webhook/{$this->clinic->id}", [
-                'id' => 'MOY-LATE-TXN',
-                'status' => 'paid',
-                'amount' => 25000,
-                'currency' => 'EGP',
-                'metadata' => ['order_id' => 'MOY-REFUNDED-1'],
-                'source' => ['type' => 'creditcard'],
-            ]);
-
-        $response->assertOk()->assertJsonPath('status', 'out_of_order_ignored');
-        $this->assertSame('refunded', $payment->fresh()->status);
-        $this->assertSame('cancelled', $appointment->fresh()->status);
-        $this->assertSame('refunded', $appointment->fresh()->payment_status);
+        $this->postJson("/api/v1/payments/moyasar/webhook/{$this->clinic->id}", [])
+            ->assertNotFound();
     }
 
     public function test_concurrent_payment_initialization_is_rejected_while_another_request_holds_the_lock(): void

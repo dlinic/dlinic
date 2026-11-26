@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
 use App\Models\Feature;
-use App\Models\ClinicFeature;
 use App\Models\Patient;
 use App\Models\PatientOtp;
 use App\Models\Role;
-use App\Models\Specialty;
-use Carbon\Carbon;
 use Database\Seeders\FullDemoSystemSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -28,10 +25,15 @@ class Section1WebFlowAuditTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Patient $patientA1;
+
     protected Patient $patientB1;
 
     protected function setUp(): void
@@ -163,8 +165,16 @@ class Section1WebFlowAuditTest extends TestCase
 
         // Authenticated patient accessing /mobile/home sees home screen
         $this->actingAs($this->patientA1, 'patient');
-        $homeRes = $this->get('/mobile/home?clinic_id=' . $this->clinic1->id);
+        $homeRes = $this->get('/mobile/home?clinic_id='.$this->clinic1->id);
         $homeRes->assertOk();
+        $this->assertSame($this->clinic1->id, (int) $homeRes->viewData('clinic')->id);
+        $this->assertSame($this->patientA1->id, (int) $homeRes->viewData('patient')->id);
+        $this->assertTrue(collect($homeRes->viewData('branches'))->every(
+            fn (array $branch) => \App\Models\Branch::whereKey($branch['id'])->where('clinic_id', $this->clinic1->id)->exists()
+        ));
+
+        // A valid patient session cannot use a different clinic ID to render another workspace.
+        $this->get('/mobile/home?clinic_id='.$this->clinic2->id)->assertForbidden();
     }
 
     /**
@@ -209,8 +219,8 @@ class Section1WebFlowAuditTest extends TestCase
 
         // Complete profile preserves return_to query parameter
         $this->actingAs($createdPatient, 'patient');
-        $returnUrl = '/mobile/booking?clinic_id=' . $this->clinic1->id;
-        $profileRes = $this->get('/mobile/complete-profile?clinic_id=' . $this->clinic1->id . '&return_to=' . urlencode($returnUrl));
+        $returnUrl = '/mobile/booking?clinic_id='.$this->clinic1->id;
+        $profileRes = $this->get('/mobile/complete-profile?clinic_id='.$this->clinic1->id.'&return_to='.urlencode($returnUrl));
         $profileRes->assertOk();
         $profileRes->assertSee(e($returnUrl));
     }
@@ -443,13 +453,13 @@ class Section1WebFlowAuditTest extends TestCase
         $this->actingAs($freshPatient, 'patient');
 
         // Prescriptions empty state includes CTA
-        $rxRes = $this->get('/mobile/profile/prescriptions?clinic_id=' . $this->clinic1->id);
+        $rxRes = $this->get('/mobile/profile/prescriptions?clinic_id='.$this->clinic1->id);
         $rxRes->assertOk();
         $rxRes->assertSee('dir="rtl"', false);
         $rxRes->assertSee('احجز موعد كشفك الأول');
 
         // Lab reports empty state includes RTL
-        $labRes = $this->get('/mobile/profile/lab-reports?clinic_id=' . $this->clinic1->id);
+        $labRes = $this->get('/mobile/profile/lab-reports?clinic_id='.$this->clinic1->id);
         $labRes->assertOk();
         $labRes->assertSee('dir="rtl"', false);
     }
@@ -471,7 +481,7 @@ class Section1WebFlowAuditTest extends TestCase
         $this->assertLessThan(1.0, $loginDuration, 'Login response time exceeds 1.0s budget');
 
         // Doctor Staff vs Patient role boundary verification
-        $staffToken = $this->doctor1->createToken('staff-token', ['clinic:' . $this->clinic1->id])->plainTextToken;
+        $staffToken = $this->doctor1->createToken('staff-token', ['clinic:'.$this->clinic1->id])->plainTextToken;
         $workspacesRes = $this->withHeader('Authorization', "Bearer {$staffToken}")
             ->getJson('/api/v1/workspace/my-clinics');
         $workspacesRes->assertOk()->assertJsonPath('success', true);

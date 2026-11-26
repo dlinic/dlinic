@@ -22,17 +22,17 @@
                 <div class="grid grid-cols-3 gap-2 text-center">
                     <div class="bg-clinic-bg-subtle/80 rounded-2xl p-2.5 border border-clinic-border/50 space-y-0.5">
                         <span class="text-[10px] text-clinic-muted font-bold block">إجمالي اليوم</span>
-                        <span class="text-sm font-black text-clinic-text font-mono block">{{ $data['live_queue']['total_today'] ?? 18 }}</span>
-                        <span class="text-[9px] text-emerald-600 font-bold block">{{ $data['live_queue']['completed_count'] ?? 15 }} مكتمل</span>
+                        <span class="text-sm font-black text-clinic-text font-mono block">{{ $data['live_queue']['total_today'] ?? 0 }}</span>
+                        <span class="text-[9px] text-emerald-600 font-bold block">{{ $data['live_queue']['completed_count'] ?? 0 }} مكتمل</span>
                     </div>
                     <div class="bg-clinic-primary/5 rounded-2xl p-2.5 border border-clinic-primary/20 space-y-0.5">
                         <span class="text-[10px] text-clinic-primary font-bold block">بالانتظار الآن</span>
-                        <span class="text-sm font-black text-clinic-primary font-mono block" id="summary-waiting-count">{{ $data['live_queue']['waiting_count'] ?? 3 }}</span>
-                        <span class="text-[9px] text-clinic-muted font-bold block">التالي: #{{ $data['live_queue']['next_ticket'] ?? 13 }}</span>
+                        <span class="text-sm font-black text-clinic-primary font-mono block" id="summary-waiting-count">{{ $data['live_queue']['waiting_count'] ?? 0 }}</span>
+                        <span class="text-[9px] text-clinic-muted font-bold block">التالي: #{{ $data['live_queue']['next_ticket'] ?? '—' }}</span>
                     </div>
                     <div class="bg-emerald-500/5 rounded-2xl p-2.5 border border-emerald-500/20 space-y-0.5">
                         <span class="text-[10px] text-emerald-600 font-bold block">داخل الغرفة</span>
-                        <span class="text-sm font-black text-emerald-600 font-mono block">#{{ $data['live_queue']['current_ticket'] ?? 12 }}</span>
+                        <span class="text-sm font-black text-emerald-600 font-mono block">#{{ $data['live_queue']['current_ticket'] ?? '—' }}</span>
                         <span class="text-[9px] text-emerald-500 font-bold block flex items-center justify-center gap-1">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span>نشط الآن</span>
@@ -61,7 +61,7 @@
 
             <!-- 🌟 2.3 قائمة بطاقات المرضى بالطابور -->
             <div id="live-queue-patient-list" class="space-y-3">
-                @foreach ($data['live_queue']['queue_patients'] as $index => $qp)
+                @forelse (($data['live_queue']['queue_patients'] ?? []) as $index => $qp)
                     @php
                         $isInside = ($qp['status'] === 'inside');
                         $isNext = str_contains($qp['status_label'] ?? '', 'التالي');
@@ -111,15 +111,17 @@
 
                             <div class="action-buttons-container flex items-center gap-1.5 flex-wrap">
                                 @if ($isInside)
-                                    <button type="button" onclick="openEmrModal('{{ $qp['patient_id'] ?? ($qp['id'] ?? 1) }}', '{{ $qp['name'] }}')" class="h-8 px-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95 cursor-pointer" title="الملف السريري EMR">
-                                        <span class="material-symbols-outlined text-[15px]">clinical_notes</span>
-                                        <span>EMR</span>
-                                    </button>
+                                    @if (!empty($qp['patient_id']))
+                                        <button type="button" onclick="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="h-8 px-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95 cursor-pointer" title="الملف السريري EMR">
+                                            <span class="material-symbols-outlined text-[15px]">clinical_notes</span>
+                                            <span>EMR</span>
+                                        </button>
 
-                                    <a href="{{ route('mobile.doctor-admin.prescriptions.create', ['patient_id' => $qp['patient_id'] ?? ($qp['id'] ?? 1)]) }}" class="h-8 px-2 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="كتابة روشتة إلكترونية">
-                                        <span class="material-symbols-outlined text-[15px]">prescriptions</span>
-                                        <span>روشتة</span>
-                                    </a>
+                                        <a href="{{ route('mobile.doctor-admin.prescriptions.create', ['patient_id' => $qp['patient_id']]) }}" class="h-8 px-2 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="كتابة روشتة إلكترونية">
+                                            <span class="material-symbols-outlined text-[15px]">prescriptions</span>
+                                            <span>روشتة</span>
+                                        </a>
+                                    @endif
 
                                     <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="h-8 px-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="محادثة المريض">
                                         <span class="material-symbols-outlined text-[15px]">chat</span>
@@ -130,9 +132,11 @@
                                         <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                                     </button>
                                 @else
-                                    <button type="button" onclick="openEmrModal('{{ $qp['patient_id'] ?? ($qp['id'] ?? 1) }}', '{{ $qp['name'] }}')" class="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="الملف السريري EMR">
-                                        <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
-                                    </button>
+                                    @if (!empty($qp['patient_id']))
+                                        <button type="button" onclick="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="الملف السريري EMR">
+                                            <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
+                                        </button>
+                                    @endif
 
                                     <!-- زر إدخال المريض (أيقونة فقط) -->
                                     <button type="button" onclick="admitPatientToRoom('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="دخول غرفة الكشف">
@@ -164,7 +168,11 @@
                             </div>
                         </div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="bg-clinic-card rounded-2xl border border-clinic-border p-5 text-center text-sm text-clinic-muted" role="status">
+                        لا يوجد مرضى مسجلون في طابور هذا اليوم.
+                    </div>
+                @endforelse
             </div>
         </div>
     </div>
@@ -174,7 +182,7 @@
         <div class="p-3 sm:p-4 bg-clinic-card border-t border-clinic-border/60">
             <button type="button" onclick="callNextPatient()" class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3.5 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[19px]">campaign</span>
-                <span id="call-next-btn-text">نداء الدور للمريض التالي (تذكرة #{{ $data['live_queue']['next_ticket'] ?? 13 }})</span>
+                <span id="call-next-btn-text">نداء الدور للمريض التالي (تذكرة #{{ $data['live_queue']['next_ticket'] ?? '—' }})</span>
             </button>
         </div>
     </x-slot:footer>
@@ -221,11 +229,30 @@
                     </div>
 
                     <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-clinic-text block">نوع الكشف / الخدمة المطلوبة</label>
-                        <select id="walkin-service" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
-                            <option value="كشف عيادة مستعجل">كشف عيادة مستعجل</option>
-                            <option value="استشارة وفحص متابعة">استشارة وفحص متابعة</option>
-                            <option value="طوارئ عاجلة">طوارئ عاجلة</option>
+                        <label class="text-[11px] font-bold text-clinic-text block">الفرع <span class="text-rose-500">*</span></label>
+                        <select id="walkin-branch" required onchange="filterWalkInServices()" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
+                            <option value="">اختر الفرع</option>
+                            @foreach (($data['walk_in']['branches'] ?? collect()) as $branch)
+                                <option value="{{ $branch['id'] }}">{{ $branch['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-text block">الطبيب المسؤول <span class="text-rose-500">*</span></label>
+                        <select id="walkin-doctor" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
+                            <option value="">اختر الطبيب</option>
+                            @foreach (($data['walk_in']['doctors'] ?? collect()) as $doctor)
+                                <option value="{{ $doctor['id'] }}">{{ $doctor['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[11px] font-bold text-clinic-text block">الخدمة الطبية <span class="text-rose-500">*</span></label>
+                        <select id="walkin-service" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
+                            <option value="">اختر الخدمة</option>
+                            @foreach (($data['walk_in']['services'] ?? collect()) as $service)
+                                <option value="{{ $service['id'] }}" data-branch-id="{{ $service['branch_id'] ?? '' }}">{{ $service['title'] }} - {{ number_format((float) $service['price'], 0) }} ج.م</option>
+                            @endforeach
                         </select>
                     </div>
                 </div>
@@ -311,6 +338,19 @@
                 modal.classList.remove('opacity-100', 'pointer-events-auto');
                 modal.classList.add('opacity-0', 'pointer-events-none');
             }, 300);
+        }
+
+        function filterWalkInServices() {
+            const branchId = document.getElementById('walkin-branch')?.value || '';
+            const serviceSelect = document.getElementById('walkin-service');
+            if (!serviceSelect) return;
+
+            serviceSelect.value = '';
+            for (const option of serviceSelect.options) {
+                if (!option.value) continue;
+                const serviceBranchId = option.dataset.branchId || '';
+                option.hidden = serviceBranchId !== '' && serviceBranchId !== branchId;
+            }
         }
 
         async function openEmrModal(patientId, patientName) {
@@ -419,10 +459,13 @@
             const name = document.getElementById('walkin-name')?.value?.trim();
             const phone = document.getElementById('walkin-phone')?.value?.trim();
             const age = document.getElementById('walkin-age')?.value?.trim() || '';
-            const service = document.getElementById('walkin-service')?.value || 'كشف عيادة مستعجل';
+            const branchId = document.getElementById('walkin-branch')?.value;
+            const doctorId = document.getElementById('walkin-doctor')?.value;
+            const serviceId = document.getElementById('walkin-service')?.value;
+            const service = document.getElementById('walkin-service')?.selectedOptions?.[0]?.textContent?.trim() || '';
 
-            if (!name || !phone) {
-                if (window.showToast) window.showToast('يرجى كتابة اسم ورقم هاتف المريض لتسجيل الحجز المباشر ⚠️', 'warning');
+            if (!name || !phone || !branchId || !doctorId || !serviceId) {
+                if (window.showToast) window.showToast('أكمل بيانات المريض والفرع والطبيب والخدمة قبل التسجيل.', 'warning');
                 return;
             }
 
@@ -445,6 +488,9 @@
                     body: JSON.stringify({
                         patient_name: name,
                         patient_phone: phone,
+                        branch_id: Number(branchId),
+                        clinic_staff_id: Number(doctorId),
+                        service_id: Number(serviceId),
                         notes: `حجز مباشر بالاستقبال (Walk-in) - الخدمة: ${service} | السن: ${age}`
                     })
                 });

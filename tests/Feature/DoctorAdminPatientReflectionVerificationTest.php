@@ -23,7 +23,9 @@ class DoctorAdminPatientReflectionVerificationTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected ClinicStaff $doctor;
+
     protected Branch $branch;
 
     protected function setUp(): void
@@ -52,7 +54,8 @@ class DoctorAdminPatientReflectionVerificationTest extends TestCase
 
         try {
             app(\App\Services\Tenancy\TenantManager::class)->setTenant($this->clinic);
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
     }
 
     /**
@@ -118,12 +121,14 @@ class DoctorAdminPatientReflectionVerificationTest extends TestCase
         $question = QaQuestion::create([
             'clinic_id' => $this->clinic->id,
             'patient_id' => $patient->id,
+            'doctor_id' => $this->doctor->id,
             'question' => 'هل هذا العرض يستدعي القلق؟',
             'status' => 'pending',
             'is_published' => false,
         ]);
 
         $service = app(DoctorAdminHubService::class);
+        $service->setActiveDoctorContext($this->clinic, $this->doctor);
         $result = $service->replyQA($question->id, 'لا داعي للقلق، فقط استمر على العلاج.', false);
 
         $this->assertTrue($result['success']);

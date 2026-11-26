@@ -74,6 +74,16 @@ describe('NativePHP mobile navigation performance', () => {
     expect(fetch).toHaveBeenCalledWith(url, expect.objectContaining({ cache: 'no-store' }));
   });
 
+  it('retains no protected HTML for the trusted Android shell', async () => {
+    const { fetch } = setupNativeContext();
+    window.location = { protocol: 'https:', origin: 'https://clinic.example', href: 'https://clinic.example/mobile/home' };
+    vi.stubGlobal('navigator', { userAgent: 'Android WebView NativePHP/Android DlinicApp' });
+
+    await prefetchUrl('https://clinic.example/mobile/home');
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('expires warm pages after ten seconds', async () => {
     const { fetch } = setupNativeContext();
     const url = 'http://localhost/mobile/home';
@@ -134,6 +144,101 @@ describe('NativePHP mobile navigation performance', () => {
     await prefetchUrl(url);
 
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not share a warm page across branches', async () => {
+    const { fetch, localStorage } = setupNativeContext({ user: 'doctor-branch', guard: 'staff', clinic: '41' });
+    const url = 'http://localhost/mobile/doctor-admin/dashboard';
+
+    await prefetchUrl(url);
+    localStorage.setItem('myclinic_branch_id', '412');
+    await prefetchUrl(url);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears cached private HTML when session revalidation fails', async () => {
+    const { fetch } = setupNativeContext({ user: 'expired-patient', clinic: '41', token: 'expired-token' });
+    const url = 'http://localhost/mobile/home';
+    fetch.mockResolvedValueOnce(makeResponse(url, '<main>private cached html</main>'));
+    await prefetchUrl(url);
+
+    const viewport = { innerHTML: 'previous private page', scrollTop: 0, style: {}, setAttribute() {}, removeAttribute() {} };
+    vi.stubGlobal('document', {
+      title: 'Home',
+      body: { appendChild() {} },
+      querySelectorAll: () => [],
+      addEventListener() {},
+      dispatchEvent() {},
+      getElementById(id) { return id === 'mobile-main-viewport' ? viewport : null; },
+    });
+    vi.stubGlobal('window', {
+      location: { origin: 'http://localhost', href: url },
+      history: { pushState: (_state, _title, nextUrl) => { window.location.href = nextUrl; } },
+      addEventListener() {},
+    });
+    vi.stubGlobal('DOMParser', class {
+      parseFromString(html) {
+        return {
+          title: 'Home',
+          getElementById(id) { return id === 'mobile-main-viewport' ? { innerHTML: html } : null; },
+          querySelectorAll: () => [],
+        };
+      }
+    });
+    navigator.initInFrameNavigator();
+    fetch.mockResolvedValueOnce(makeResponse(url, '', { ok: false, status: 401 }));
+
+    await navigator.navigateToUrl(url);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(viewport.innerHTML).toBe('');
+    expect(window.location.href).toBe(url);
+  });
+
+  it('revalidates a restored URL under the current actor instead of replaying another actor cache', async () => {
+    const { fetch, localStorage } = setupNativeContext({ user: 'patient-old', clinic: '41', token: 'token-old' });
+    const url = 'http://localhost/mobile/home';
+    fetch.mockResolvedValueOnce(makeResponse(url, '<main>old patient private data</main>'));
+    await prefetchUrl(url);
+
+    const viewport = { innerHTML: 'old patient private data', scrollTop: 0, style: {}, setAttribute() {}, removeAttribute() {} };
+    vi.stubGlobal('document', {
+      title: 'Home',
+      body: { appendChild() {} },
+      querySelectorAll: () => [],
+      addEventListener() {},
+      dispatchEvent() {},
+      getElementById(id) { return id === 'mobile-main-viewport' ? viewport : null; },
+    });
+    vi.stubGlobal('window', {
+      location: { origin: 'http://localhost', href: url },
+      history: { pushState: (_state, _title, nextUrl) => { window.location.href = nextUrl; } },
+      addEventListener() {},
+    });
+    vi.stubGlobal('DOMParser', class {
+      parseFromString(html) {
+        return {
+          title: 'Home',
+          getElementById(id) { return id === 'mobile-main-viewport' ? { innerHTML: html } : null; },
+          querySelectorAll: () => [],
+        };
+      }
+    });
+    navigator.initInFrameNavigator();
+
+    localStorage.setItem('myclinic_auth_token', 'token-new');
+    localStorage.setItem('myclinic_auth_user', JSON.stringify({ id: 'patient-new' }));
+    localStorage.setItem('myclinic_auth_guard', 'patient');
+    localStorage.setItem('myclinic_clinic_id', '44');
+    fetch.mockResolvedValueOnce(makeResponse(url, '<main>new patient data</main>'));
+    const restoredNavigation = navigator.navigateToUrl(url, false);
+
+    expect(viewport.innerHTML).toBe('');
+    await restoredNavigation;
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(viewport.innerHTML).toBe('<main>new patient data</main>');
   });
 
   it('limits the cache to five recent pages', async () => {
@@ -295,5 +400,94 @@ describe('NativePHP mobile navigation performance', () => {
 
     expect(viewport.innerHTML).toBe('<main>fresh and applied</main>');
     expect(viewport.scrollTop).toBe(29);
+  });
+
+  it('clears prior private DOM and ignores an in-flight page after account or workspace change', async () => {
+    let finishFirstResponse;
+    let finishSecondResponse;
+    const { fetch, localStorage } = setupNativeContext({ user: 'patient-old', clinic: '41', token: 'token-old' });
+    const url = 'http://localhost/mobile/home';
+    fetch
+      .mockImplementationOnce(() => new Promise(resolve => { finishFirstResponse = resolve; }))
+      .mockImplementationOnce(() => new Promise(resolve => { finishSecondResponse = resolve; }));
+
+    const viewport = { innerHTML: 'old patient private data', scrollTop: 0, style: {}, setAttribute() {}, removeAttribute() {} };
+    vi.stubGlobal('document', {
+      title: 'Home',
+      body: { appendChild() {} },
+      querySelectorAll: () => [],
+      addEventListener() {},
+      dispatchEvent() {},
+      getElementById(id) { return id === 'mobile-main-viewport' ? viewport : null; },
+    });
+    vi.stubGlobal('window', {
+      location: { origin: 'http://localhost', href: url },
+      history: { pushState: (_state, _title, nextUrl) => { window.location.href = nextUrl; } },
+      addEventListener() {},
+    });
+    vi.stubGlobal('DOMParser', class {
+      parseFromString(html) {
+        return {
+          title: 'Home',
+          getElementById(id) { return id === 'mobile-main-viewport' ? { innerHTML: html } : null; },
+          querySelectorAll: () => [],
+        };
+      }
+    });
+    navigator.initInFrameNavigator();
+
+    const oldNavigation = navigator.navigateToUrl(url);
+    await Promise.resolve();
+    localStorage.setItem('myclinic_auth_token', 'token-new');
+    localStorage.setItem('myclinic_auth_user', JSON.stringify({ id: 'patient-new' }));
+    localStorage.setItem('myclinic_auth_guard', 'patient');
+    localStorage.setItem('myclinic_clinic_id', '44');
+    localStorage.setItem('myclinic_branch_id', '441');
+    const newNavigation = navigator.navigateToUrl(url);
+
+    await Promise.resolve();
+    expect(viewport.innerHTML).toBe('');
+
+    finishFirstResponse(makeResponse(url, '<main>old patient private data</main>'));
+    await oldNavigation;
+    expect(viewport.innerHTML).toBe('');
+
+    finishSecondResponse(makeResponse(url, '<main>new patient data</main>'));
+    await newNavigation;
+    expect(viewport.innerHTML).toBe('<main>new patient data</main>');
+  });
+
+  it('clears private DOM and pending work when the authenticated session is invalidated', async () => {
+    const { fetch, localStorage } = setupNativeContext({ user: 'expired-patient', clinic: '41', token: 'expired-token' });
+    const url = 'http://localhost/mobile/home';
+    let finishFetch;
+    let requestSignal;
+    fetch.mockImplementationOnce((_requestUrl, options) => {
+      requestSignal = options.signal;
+      return new Promise(resolve => { finishFetch = resolve; });
+    });
+    const pendingRequest = prefetchUrl(url);
+    await Promise.resolve();
+
+    const listeners = new Map();
+    const viewport = { innerHTML: 'private patient data', scrollTop: 0, style: {}, setAttribute() {} };
+    vi.stubGlobal('document', {
+      getElementById(id) { return id === 'mobile-main-viewport' ? viewport : null; },
+      addEventListener() {},
+    });
+    vi.stubGlobal('window', {
+      location: { protocol: 'https:', origin: 'https://clinic.example', href: 'https://clinic.example/mobile/home' },
+      addEventListener(type, callback) { listeners.set(type, callback); },
+    });
+
+    navigator.initInFrameNavigator();
+    localStorage.removeItem('myclinic_auth_token');
+    listeners.get('mobile:session-invalidated')();
+    expect(requestSignal.aborted).toBe(true);
+
+    finishFetch(makeResponse(url, '<main>old private response</main>'));
+    await pendingRequest;
+
+    expect(viewport.innerHTML).toBe('');
   });
 });

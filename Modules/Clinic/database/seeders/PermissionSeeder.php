@@ -2,8 +2,8 @@
 
 namespace Modules\Clinic\Database\Seeders;
 
-use Modules\Clinic\Models\Permission;
 use Illuminate\Database\Seeder;
+use Modules\Clinic\Models\Permission;
 
 class PermissionSeeder extends Seeder
 {
@@ -120,6 +120,12 @@ class PermissionSeeder extends Seeder
                 'key' => 'manage_coupons',
                 'name' => 'إدارة كوبونات الخصم',
                 'description' => 'إنشاء وتعديل وإيقاف وحذف كوبونات الخصم الخاصة بالعيادة.',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'manage_store',
+                'name' => 'إدارة منتجات وطلبات المتجر',
+                'description' => 'إدارة كتالوج المتجر وطلبات الشراء والمخزون وحالات التسليم.',
                 'is_active' => true,
             ],
             [

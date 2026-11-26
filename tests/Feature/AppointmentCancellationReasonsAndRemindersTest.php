@@ -20,13 +20,21 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Service $service;
+
     protected string $patient1Token;
+
     protected string $patient2Token;
+
     protected AppointmentService $appointmentService;
 
     protected function setUp(): void
@@ -94,12 +102,18 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
         $this->service = Service::create([
             'clinic_id' => $this->clinic->id,
             'branch_id' => $this->branch->id,
-            'title'     => 'كشف أطفال استشاري',
-            'price'     => 350.00,
+            'title' => 'كشف أطفال استشاري',
+            'price' => 350.00,
             'is_active' => true,
         ]);
 
         $this->appointmentService = app(AppointmentService::class);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     public function test_patient_can_cancel_appointment_with_category_and_detailed_reason(): void
@@ -118,13 +132,13 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
             'payment_status' => 'unpaid',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
                 'cancellation_category' => 'schedule_conflict',
-                'cancellation_reason'   => 'تعارض مع موعد عمل طارئ خارج المدينة',
-                'custom_notes'          => 'نأمل إعادة الحجز الأسبوع القادم',
-                'reason'                => 'تعارض مع موعد عمل طارئ خارج المدينة',
+                'cancellation_reason' => 'تعارض مع موعد عمل طارئ خارج المدينة',
+                'custom_notes' => 'نأمل إعادة الحجز الأسبوع القادم',
+                'reason' => 'تعارض مع موعد عمل طارئ خارج المدينة',
             ]);
 
         $response->assertOk()
@@ -140,7 +154,7 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
         // Assert record in appointment_histories
         $this->assertDatabaseHas('appointment_histories', [
             'appointment_id' => $appointment->id,
-            'to_status'      => 'cancelled',
+            'to_status' => 'cancelled',
         ]);
     }
 
@@ -160,11 +174,11 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
             'payment_status' => 'unpaid',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
             ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/appointments/{$appointment->id}/cancel", [
                 'cancellation_category' => 'emergency',
-                'reason'                => 'محاولة غير مصرح بها',
+                'reason' => 'محاولة غير مصرح بها',
             ]);
 
         $response->assertStatus(403);
@@ -177,39 +191,39 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
     {
         // Create 3 cancelled appointments with distinct categories
         Appointment::create([
-            'clinic_id'             => $this->clinic->id,
-            'branch_id'             => $this->branch->id,
-            'patient_id'            => $this->patient1->id,
-            'appointment_date'      => Carbon::today()->format('Y-m-d'),
-            'start_time'            => '10:00:00',
-            'end_time'              => '10:30:00',
-            'status'                => 'cancelled',
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_date' => Carbon::today()->format('Y-m-d'),
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'cancelled',
             'cancellation_category' => 'emergency',
-            'cancellation_reason'   => 'ظرف طارئ',
+            'cancellation_reason' => 'ظرف طارئ',
         ]);
 
         Appointment::create([
-            'clinic_id'             => $this->clinic->id,
-            'branch_id'             => $this->branch->id,
-            'patient_id'            => $this->patient1->id,
-            'appointment_date'      => Carbon::today()->format('Y-m-d'),
-            'start_time'            => '11:00:00',
-            'end_time'              => '11:30:00',
-            'status'                => 'cancelled',
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_date' => Carbon::today()->format('Y-m-d'),
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'cancelled',
             'cancellation_category' => 'emergency',
-            'cancellation_reason'   => 'ظرف عائلي',
+            'cancellation_reason' => 'ظرف عائلي',
         ]);
 
         Appointment::create([
-            'clinic_id'             => $this->clinic->id,
-            'branch_id'             => $this->branch->id,
-            'patient_id'            => $this->patient2->id,
-            'appointment_date'      => Carbon::today()->format('Y-m-d'),
-            'start_time'            => '12:00:00',
-            'end_time'              => '12:30:00',
-            'status'                => 'cancelled',
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient2->id,
+            'appointment_date' => Carbon::today()->format('Y-m-d'),
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'cancelled',
             'cancellation_category' => 'health_improved',
-            'cancellation_reason'   => 'تحسنت حالة الطفل',
+            'cancellation_reason' => 'تحسنت حالة الطفل',
         ]);
 
         $analytics = $this->appointmentService->getCancellationAnalytics($this->clinic->id);
@@ -225,20 +239,20 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
     public function test_patient_can_confirm_attendance_for_upcoming_appointment(): void
     {
         $appointment = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient1->id,
-            'clinic_staff_id'  => $this->doctor->id,
-            'service_id'       => $this->service->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
             'appointment_date' => Carbon::today()->format('Y-m-d'),
-            'start_time'       => '16:00:00',
-            'end_time'         => '16:30:00',
-            'status'           => 'confirmed',
-            'payment_method'   => 'cash',
-            'payment_status'   => 'unpaid',
+            'start_time' => '16:00:00',
+            'end_time' => '16:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'unpaid',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/appointments/{$appointment->id}/confirm-attendance");
 
@@ -251,35 +265,36 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
         // Assert record in appointment_histories
         $this->assertDatabaseHas('appointment_histories', [
             'appointment_id' => $appointment->id,
-            'reason'         => 'patient.confirmed_attendance',
+            'reason' => 'patient.confirmed_attendance',
         ]);
     }
 
     public function test_upcoming_appointment_reminders_dispatches_and_updates_timestamps_idempotently(): void
     {
+        Carbon::setTestNow(Carbon::today()->setTime(12, 0));
         $tomorrow = Carbon::today()->addDay()->format('Y-m-d');
         $today = Carbon::today()->format('Y-m-d');
 
         // Appointment 1: Tomorrow (Eligible for 24h reminder)
         $aptTomorrow = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient1->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
             'appointment_date' => $tomorrow,
-            'start_time'       => '10:00:00',
-            'end_time'         => '10:30:00',
-            'status'           => 'confirmed',
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'status' => 'confirmed',
         ]);
 
         // Appointment 2: Today in 90 minutes (Eligible for 2h reminder)
         $aptTodayIn2Hours = Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient2->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient2->id,
             'appointment_date' => $today,
-            'start_time'       => Carbon::now()->addMinutes(90)->format('H:i:s'),
-            'end_time'         => Carbon::now()->addMinutes(120)->format('H:i:s'),
-            'status'           => 'confirmed',
+            'start_time' => Carbon::now()->addMinutes(90)->format('H:i:s'),
+            'end_time' => Carbon::now()->addMinutes(120)->format('H:i:s'),
+            'status' => 'confirmed',
         ]);
 
         // First execution: should send both reminders
@@ -301,18 +316,37 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
         $this->assertSame(0, $result2['total_sent']);
     }
 
+    public function test_two_hour_reminder_window_handles_late_evening_without_wrapping_today_to_past_times(): void
+    {
+        Carbon::setTestNow(Carbon::today()->setTime(21, 30));
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_date' => Carbon::today()->format('Y-m-d'),
+            'start_time' => '23:00:00',
+            'end_time' => '23:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $result = $this->appointmentService->sendUpcomingAppointmentReminders($this->clinic->id);
+
+        $this->assertSame(1, $result['reminders_2h_sent']);
+        $this->assertNotNull($appointment->fresh()->attendance_reminder_2h_sent_at);
+    }
+
     public function test_send_attendance_reminders_artisan_command(): void
     {
         $tomorrow = Carbon::today()->addDay()->format('Y-m-d');
 
         Appointment::create([
-            'clinic_id'        => $this->clinic->id,
-            'branch_id'        => $this->branch->id,
-            'patient_id'       => $this->patient1->id,
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
             'appointment_date' => $tomorrow,
-            'start_time'       => '11:00:00',
-            'end_time'         => '11:30:00',
-            'status'           => 'confirmed',
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'confirmed',
         ]);
 
         $this->artisan('appointments:send-attendance-reminders', ['--clinic' => $this->clinic->id])

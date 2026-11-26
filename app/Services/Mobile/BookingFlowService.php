@@ -5,6 +5,7 @@ namespace App\Services\Mobile;
 use App\Models\Appointment;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
+use App\Support\QrCodeSvgGenerator;
 use Carbon\Carbon;
 
 class BookingFlowService
@@ -55,7 +56,7 @@ class BookingFlowService
             : [];
 
         $memberships = [];
-        if ($doctor && !empty($doctor->memberships)) {
+        if ($doctor && ! empty($doctor->memberships)) {
             $memberships = array_values(array_filter(array_map('trim', preg_split('/[\r\n,،]+/u', (string) $doctor->memberships))));
         }
 
@@ -597,7 +598,8 @@ class BookingFlowService
     public function getWaitlistData(?int $clinicId = null): array
     {
         $patient = auth('patient')->user();
-        $targetClinicId = $clinicId ?? session('active_clinic_id');
+        // A patient's clinical workspace comes from their account, never the query/session selector.
+        $targetClinicId = $patient?->clinic_id ?? $clinicId ?? session('active_clinic_id');
 
         if ($patient) {
             $waitlistEntry = \App\Models\AppointmentWaitlist::withoutGlobalScopes()
@@ -791,9 +793,7 @@ class BookingFlowService
         }
 
         try {
-            $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
-                ->size(250)
-                ->generate($bookingCode);
+            $svg = QrCodeSvgGenerator::generate($bookingCode, 250);
 
             return 'data:image/svg+xml;base64,'.base64_encode($svg);
         } catch (\Throwable) {

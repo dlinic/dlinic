@@ -1,5 +1,4 @@
 @php
-    $doctors = [];
     $hasActiveSession = auth('patient')->check() || auth('staff')->check() || auth()->check();
     $backUrl = $hasActiveSession ? '/mobile/active-doctor' : '/mobile/auth-welcome';
 @endphp
@@ -25,7 +24,6 @@
             <!-- Welcome Guidance Banner -->
             <div id="gateway-welcome-banner-wrapper">
                 <x-mobile.gateway.welcome-banner
-                    :doctorsCount="0"
                     :description="__('mobile.choose_doctor.banner_desc')"
                 />
             </div>

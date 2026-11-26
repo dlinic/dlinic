@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Clinic;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\ClinicVideo\Models\Story;
 use Tests\TestCase;
 
 class DoctorStoriesScreenTest extends TestCase
@@ -13,15 +15,31 @@ class DoctorStoriesScreenTest extends TestCase
 
     public function test_doctor_stories_screen_renders_successfully(): void
     {
-        $response = $this->get('/mobile/booking/doctor-stories');
+        $clinic = Clinic::factory()->create(['status' => 'active']);
+        $session = ['active_clinic_id' => $clinic->id];
 
-        $response->assertOk();
-        $response->assertSee('فيديوهات واستوري الطبيب');
-        $response->assertSee('استوري الطبيب اليومي');
-        $response->assertSee('أهم 5 علامات لسلامة نمو الطفل ومتابعة منحنيات الوزن والطول');
-        $response->assertSee('نصائح طبية');
-        $response->assertSee('إرشادات طوارئ');
-        $response->assertSee('احجز كشفاً الآن');
-        $response->assertSee('story-player-modal');
+        $empty = $this->withSession($session)->get('/mobile/booking/doctor-stories');
+        $empty->assertOk()
+            ->assertSee('فيديوهات واستوري الطبيب')
+            ->assertSee('لا توجد فيديوهات منشورة حالياً')
+            ->assertDontSee('أهم 5 علامات لسلامة نمو الطفل ومتابعة منحنيات الوزن والطول');
+
+        Story::create([
+            'clinic_id' => $clinic->id,
+            'title' => 'نصيحة موثقة من سجل العيادة',
+            'video_path' => 'stories/clinic-tip.mp4',
+            'duration_seconds' => 25,
+            'uploaded_at' => now(),
+            'expires_at' => now()->addDay(),
+            'moderation_status' => 'approved',
+        ]);
+
+        $response = $this->withSession($session)->get('/mobile/booking/doctor-stories');
+
+        $response->assertOk()
+            ->assertSee('نصيحة موثقة من سجل العيادة')
+            ->assertSee($clinic->name)
+            ->assertDontSee('أهم 5 علامات لسلامة نمو الطفل ومتابعة منحنيات الوزن والطول')
+            ->assertSee('story-player-modal');
     }
 }

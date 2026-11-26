@@ -6,7 +6,6 @@ namespace Database\Seeders;
 
 use App\Models\Branch;
 use App\Models\Clinic;
-use App\Models\ClinicAppointmentSetting;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\Role;
@@ -24,6 +23,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Appointment\Models\Appointment;
 use Modules\Patient\Models\LabReport;
 use Modules\Patient\Models\Prescription;
+use Modules\Payment\Models\ClinicPaymentGateway;
 
 class FullDemoSystemSeeder extends Seeder
 {
@@ -166,8 +166,8 @@ class FullDemoSystemSeeder extends Seeder
 
                 Artisan::call('migrate', [
                     '--database' => 'tenant',
-                    '--path'     => $tenantManager->getTenantMigrationPaths(),
-                    '--force'    => true,
+                    '--path' => $tenantManager->getTenantMigrationPaths(),
+                    '--force' => true,
                 ]);
             } else {
                 $tenantManager->switchDatabase($dbName);
@@ -307,8 +307,8 @@ class FullDemoSystemSeeder extends Seeder
                 ['name' => 'Vitamin C 1000mg', 'dose' => 'قرص فوار صباحاً', 'frequency' => 'مرة واحدة يومياً', 'duration' => '10 أيام'],
             ];
 
-            \Illuminate\Support\Facades\Storage::disk('local')->put('prescriptions/rx_' . $clinic->id . '_demo.html', '<h1>Prescription</h1>');
-            \Illuminate\Support\Facades\Storage::disk('local')->put('lab_reports/cbc_' . $clinic->id . '.pdf', '%PDF-1.4 demo');
+            \Illuminate\Support\Facades\Storage::disk('local')->put('prescriptions/rx_'.$clinic->id.'_demo.html', '<h1>Prescription</h1>');
+            \Illuminate\Support\Facades\Storage::disk('local')->put('lab_reports/cbc_'.$clinic->id.'.pdf', '%PDF-1.4 demo');
 
             Prescription::updateOrCreate(
                 ['clinic_id' => $clinic->id, 'appointment_id' => $apptCompleted->id],
@@ -318,8 +318,8 @@ class FullDemoSystemSeeder extends Seeder
                     'title' => 'روشتة علاجية - كشف عيادة',
                     'prescription_date' => $yesterday,
                     'notes' => json_encode(['medications' => $meds, 'general_notes' => 'الراحة التامة وتناول السوائل الدافئة'], JSON_UNESCAPED_UNICODE),
-                    'file_path' => 'prescriptions/rx_' . $clinic->id . '_demo.html',
-                    'file_name' => 'Prescription_Clinic_' . $clinic->id . '.pdf',
+                    'file_path' => 'prescriptions/rx_'.$clinic->id.'_demo.html',
+                    'file_name' => 'Prescription_Clinic_'.$clinic->id.'.pdf',
                 ]
             );
 
@@ -330,7 +330,7 @@ class FullDemoSystemSeeder extends Seeder
                     'doctor_id' => $doctorStaff->id,
                     'report_date' => $yesterday,
                     'lab_name' => 'معمل العيادة التخصصي',
-                    'file_path' => 'lab_reports/cbc_' . $clinic->id . '.pdf',
+                    'file_path' => 'lab_reports/cbc_'.$clinic->id.'.pdf',
                     'file_name' => 'CBC_Report.pdf',
                     'notes' => 'نسبة الهيموجلوبين 13.8 - كافة المؤشرات طبيعية',
                 ]
@@ -429,23 +429,19 @@ class FullDemoSystemSeeder extends Seeder
                 }
             }
 
-            // Clinic Payment Gateway (Paymob Demo Test)
+            // Appointment checkout credentials belong to an individual doctor.
+            // Demo fixtures must never activate or invent a shared clinic gateway.
             if (Schema::hasTable('clinic_payment_gateways')) {
-                \App\Models\ClinicPaymentGateway::updateOrCreate(
-                    ['clinic_id' => $clinic->id, 'clinic_staff_id' => null],
+                ClinicPaymentGateway::firstOrCreate(
                     [
+                        'clinic_id' => $clinic->id,
+                        'clinic_staff_id' => null,
                         'gateway_name' => 'paymob',
-                        'is_active' => true,
-                        'api_key' => 'ZXlKaGJHY2lPaUpTVXpVeE5pSXNJblI1Y0NJNklrcFhWQ0o5LmV5SjBlWEFpT2lKbGJtNWxkQ0lzSW1saGRDSTZNVGN5TmpFMU9UYzJOU3dpYVhOeklqb2laWGh3YVhKbGN5SXNJbTVoYldVaU9pSmthV3hwYm1salgyTnZZbXh2Ym1Wa0lpd2lhWE4wSWpvaU1EUXdOelE1TURVaWZRLkFEZXhSZGFL',
-                        'integration_id_card' => '4289104',
-                        'integration_id_wallet' => '4289105',
-                        'iframe_id' => '841209',
-                        'hmac_secret' => 'B4839210984ABFC82910FE' . $clinic->id,
+                    ],
+                    [
+                        'is_active' => false,
                         'currency' => 'EGP',
-                        'extra_settings' => [
-                            'cash_collection_enabled' => true,
-                            'instapay_enabled' => true,
-                        ],
+                        'extra_settings' => ['mode' => 'unconfigured'],
                     ]
                 );
             }

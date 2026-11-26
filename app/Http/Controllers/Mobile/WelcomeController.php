@@ -9,6 +9,7 @@ use App\Models\Clinic;
 use App\Services\Admin\ClinicFeatureService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class WelcomeController extends Controller
@@ -136,6 +137,7 @@ class WelcomeController extends Controller
 
         $patient = auth('patient')->user();
         $workspaceData = null;
+        $workspaceLoadFailed = false;
 
         if ($patient) {
             try {
@@ -148,12 +150,20 @@ class WelcomeController extends Controller
 
                 $workspaceService = app(\App\Services\Admin\WorkspaceService::class);
                 $workspaceData = $workspaceService->getCurrentPatientWorkspace($patient, $requestedClinicId);
+            } catch (ValidationException $e) {
+                // A patient cannot use a URL parameter to select a clinic they
+                // have not joined. Return them to the authorized workspace list.
+                return redirect()->route('mobile.workspaces');
             } catch (\Throwable $e) {
-                // If patient isn't in multi-tenant workspace yet, proceed to fallback
+                // Never turn a failed authenticated lookup into another clinic's
+                // public fallback card; show a recoverable state instead.
+                $workspaceLoadFailed = true;
             }
         }
 
-        if (! $workspaceData) {
+        // Public clinic preview is only for unauthenticated visitors. Authenticated
+        // patients must always get a workspace resolved from their persisted link.
+        if (! $patient && ! $workspaceData) {
             $clinicId = $request->query('clinic_id')
                 ?? session('active_clinic_id')
                 ?? request()->cookie('active_clinic_id')
@@ -170,10 +180,9 @@ class WelcomeController extends Controller
                         'id' => $clinic->id,
                         'name' => $clinic->name,
                         'doctor_name' => $clinic->doctor_name ?? $clinic->name,
-                        'specialty' => $clinic->specialty?->name ?? 'طبيب العيادة',
+                        'specialty' => $clinic->specialty?->name ?? __('mobile.active_doctor.specialty_unavailable'),
                         'logo_url' => $clinic->logo_url ?? asset('images/default-doctor.svg'),
                         'branches' => [],
-                        'is_available_today' => true,
                     ],
                     'patient' => [
                         'name' => $patient?->name,
@@ -187,6 +196,7 @@ class WelcomeController extends Controller
             'workspaceData' => $workspaceData,
             'clinic' => $workspaceData['clinic'] ?? null,
             'patient' => $workspaceData['patient'] ?? null,
+            'workspaceLoadFailed' => $workspaceLoadFailed,
         ]);
     }
 

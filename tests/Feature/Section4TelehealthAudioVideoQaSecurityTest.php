@@ -13,7 +13,6 @@ use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Patient\Database\Seeders\QaCategoriesSeeder;
-use Modules\Patient\Models\QaCategory;
 use Modules\Patient\Models\QaQuestion;
 use Tests\TestCase;
 
@@ -22,9 +21,13 @@ class Section4TelehealthAudioVideoQaSecurityTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinicA;
+
     protected Clinic $clinicB;
+
     protected ClinicStaff $doctorA;
+
     protected ClinicStaff $staffA;
+
     protected Patient $patientA;
 
     protected function setUp(): void
@@ -331,6 +334,35 @@ class Section4TelehealthAudioVideoQaSecurityTest extends TestCase
                 $this->assertEquals('مريض', $q['patient_name']);
             }
         }
+    }
+
+    public function test_patient_question_is_rejected_when_multiple_doctors_have_no_patient_assignment(): void
+    {
+        ClinicStaff::create([
+            'clinic_id' => $this->clinicA->id,
+            'role_id' => $this->doctorA->role_id,
+            'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
+            'is_active' => true,
+            'name' => 'د. طبيب آخر',
+            'phone' => '01077770000',
+            'password' => bcrypt('password123'),
+        ]);
+
+        $response = $this->actingAs($this->patientA, 'patient')
+            ->withHeader('X-Clinic-ID', (string) $this->clinicA->id)
+            ->postJson('/mobile/telehealth/qa', [
+                'question' => 'هل يمكنني إرسال سؤال إلى طبيب غير مرتبط بموعد؟',
+                'is_anonymous' => true,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertDatabaseMissing('qa_questions', [
+            'clinic_id' => $this->clinicA->id,
+            'patient_id' => $this->patientA->id,
+            'question' => 'هل يمكنني إرسال سؤال إلى طبيب غير مرتبط بموعد؟',
+        ]);
     }
 
     public function test_pre_call_check_propagates_room_id_and_generates_correct_video_and_audio_urls(): void

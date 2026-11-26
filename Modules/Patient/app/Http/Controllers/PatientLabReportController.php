@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\Patient\Http\Controllers;
 
-use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
-
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
-use Modules\Patient\Models\Patient;
-use Modules\Clinic\Models\ClinicStaff;
-use Modules\Patient\Services\LabReportService;
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Clinic\Models\ClinicStaff;
 use Modules\Patient\Http\Requests\UploadLabReportRequest;
 use Modules\Patient\Http\Resources\LabReportResource;
+use Modules\Patient\Models\Patient;
+use Modules\Patient\Services\LabReportService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -24,9 +23,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PatientLabReportController extends Controller
 {
-    use SerializesModuleApiPayload;
-
     use ResolvesActingClinicContext;
+    use SerializesModuleApiPayload;
 
     public function __construct(
         protected LabReportService $labReportService
@@ -44,18 +42,21 @@ class PatientLabReportController extends Controller
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
+        $user = $request->user();
+        $doctorId = $user instanceof ClinicStaff && $user->staff_type === 'doctor' ? (int) $user->id : null;
 
         $reports = $this->labReportService->getPatientLabReports(
             clinicId: $clinicId,
             patientId: $patientId,
-            search: $request->input('search')
+            search: $request->input('search'),
+            doctorId: $doctorId
         );
 
         return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم استرجاع التقارير والتحاليل بنجاح.',
-            'count'   => $reports->count(),
-            'data'    => LabReportResource::collection($reports),
+            'count' => $reports->count(),
+            'data' => LabReportResource::collection($reports),
         ]);
     }
 
@@ -71,12 +72,13 @@ class PatientLabReportController extends Controller
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
+        $doctorId = $user instanceof ClinicStaff && $user->staff_type === 'doctor' ? (int) $user->id : null;
 
-        $report = $this->labReportService->getLabReportDetails($id, $patient?->id, $clinicId);
+        $report = $this->labReportService->getLabReportDetails($id, $patient?->id, $clinicId, $doctorId);
 
         return $this->moduleApiResponse([
             'success' => true,
-            'data'    => new LabReportResource($report),
+            'data' => new LabReportResource($report),
         ]);
     }
 
@@ -90,8 +92,9 @@ class PatientLabReportController extends Controller
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
+        $doctorId = $user instanceof ClinicStaff && $user->staff_type === 'doctor' ? (int) $user->id : null;
 
-        return $this->labReportService->downloadLabReport($id, $patient?->id, $clinicId);
+        return $this->labReportService->downloadLabReport($id, $patient?->id, $clinicId, $doctorId);
     }
 
     private function canReadMedicalFiles(Request $request): bool
@@ -133,7 +136,7 @@ class PatientLabReportController extends Controller
         $clinicId = $this->resolveActingClinicId($request, $request->user());
         $patientId = $patient ? $patient->id : (int) $request->input('patient_id');
 
-        if (!$patientId) {
+        if (! $patientId) {
             return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'يجب تحديد معرف المريض.',
@@ -161,7 +164,7 @@ class PatientLabReportController extends Controller
         return $this->moduleApiResponse([
             'success' => true,
             'message' => 'تم رفع وحفظ التقرير الطبي بنجاح.',
-            'data'    => new LabReportResource($report),
+            'data' => new LabReportResource($report),
         ], 201);
     }
 
@@ -171,6 +174,7 @@ class PatientLabReportController extends Controller
     protected function resolveActingUserPatient(Request $request): ?Patient
     {
         $user = $request->user();
+
         return $user instanceof Patient ? $this->resolveActingPatient($request, $user) : null;
     }
 }

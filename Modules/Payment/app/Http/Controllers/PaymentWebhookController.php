@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace Modules\Payment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Modules\Appointment\Models\Appointment;
 use App\Models\Clinic;
-use Modules\Payment\Models\ClinicBilling;
-use Modules\Payment\Models\Payment;
-use Modules\Payment\Models\PaymentWebhookLog;
-use Modules\Notification\Services\PushNotificationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Appointment\Models\Appointment;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Notification\Services\PushNotificationService;
+use Modules\Payment\Gateways\PaymobGateway;
+use Modules\Payment\Models\ClinicBilling;
+use Modules\Payment\Models\ClinicPaymentGateway;
+use Modules\Payment\Models\Payment;
+use Modules\Payment\Models\PaymentWebhookLog;
+use Modules\Payment\Models\PlatformPaymentGateway;
 use Modules\Payment\Services\PaymentManager;
 use Modules\Payment\Services\PaymentStateMachine;
 
@@ -25,11 +30,187 @@ class PaymentWebhookController extends Controller
         protected PushNotificationService $pushNotification
     ) {}
 
+    /** Resolve the doctor's account from Paymob's signed integration ID in its POST payload. */
+    public function handlePaymobClinicWebhookByClinic(Request $request, int $clinicId): JsonResponse
+    {
+        $integrationId = data_get($request->all(), 'obj.integration_id')
+            ?? $request->input('integration_id');
+
+        if (! (is_string($integrationId) || is_int($integrationId)) || ! ctype_digit((string) $integrationId)) {
+            return response()->json(['message' => 'معرّف تكامل Paymob غير موجود أو غير صالح.'], 422);
+        }
+
+        $doctor = $this->doctorForPaymobIntegration($clinicId, (int) $integrationId);
+        if (! $doctor) {
+            return response()->json(['message' => 'تكامل Paymob غير مربوط بحساب طبيب نشط.'], 404);
+        }
+
+        return $this->handlePaymobClinicWebhook($request, $clinicId, (int) $doctor->getKey());
+    }
+
+    /** Resolve the doctor's account from Paymob's response query, then run the read-only return handler. */
+    public function handlePaymobClinicResponseByClinic(Request $request, int $clinicId): RedirectResponse
+    {
+        $integrationId = $request->query('integration_id');
+        abort_unless(
+            (is_string($integrationId) || is_int($integrationId)) && ctype_digit((string) $integrationId),
+            422
+        );
+
+        $doctor = $this->doctorForPaymobIntegration($clinicId, (int) $integrationId);
+        abort_unless($doctor, 404);
+
+        return $this->handlePaymobClinicResponse($request, $clinicId, (int) $doctor->getKey());
+    }
+
+    /**
+     * Resolve Paymob's integration-specific server callback to the doctor account
+     * that owns the integration, then run the regular HMAC and payment checks.
+     */
+    public function handlePaymobClinicWebhookByIntegration(Request $request, int $clinicId, int $integrationId): JsonResponse
+    {
+        $payloadIntegrationId = data_get($request->all(), 'obj.integration_id')
+            ?? $request->input('integration_id');
+
+        if (! (is_string($payloadIntegrationId) || is_int($payloadIntegrationId))
+            || ! ctype_digit((string) $payloadIntegrationId)
+            || ! hash_equals((string) $integrationId, (string) $payloadIntegrationId)) {
+            return response()->json(['message' => 'تكامل Paymob لا يطابق عنوان الإشعار.'], 403);
+        }
+
+        $doctor = $this->doctorForPaymobIntegration($clinicId, $integrationId);
+        if (! $doctor) {
+            return response()->json(['message' => 'تكامل Paymob غير مربوط بحساب طبيب نشط.'], 404);
+        }
+
+        return $this->handlePaymobClinicWebhook($request, $clinicId, (int) $doctor->getKey());
+    }
+
+    /** Resolve Paymob's browser return to the owning doctor; the target handler is read-only. */
+    public function handlePaymobClinicResponseByIntegration(Request $request, int $clinicId, int $integrationId): RedirectResponse
+    {
+        $queryIntegrationId = $request->query('integration_id');
+        abort_unless(
+            (is_string($queryIntegrationId) || is_int($queryIntegrationId))
+            && ctype_digit((string) $queryIntegrationId)
+            && hash_equals((string) $integrationId, (string) $queryIntegrationId),
+            403
+        );
+
+        $doctor = $this->doctorForPaymobIntegration($clinicId, $integrationId);
+        abort_unless($doctor, 404);
+
+        return $this->handlePaymobClinicResponse($request, $clinicId, (int) $doctor->getKey());
+    }
+
+    /**
+     * Only explicitly configured, verified sandbox Paymob integrations resolve here.
+     * Clinic cash remains the separate offline payment method.
+     */
+    private function doctorForPaymobIntegration(int $clinicId, int $integrationId): ?ClinicStaff
+    {
+        $matchingDoctorIds = [];
+        $gateways = ClinicPaymentGateway::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->where('gateway_name', 'paymob')
+            ->where('is_active', true)
+            ->whereNotNull('clinic_staff_id')
+            ->get();
+
+        foreach ($gateways as $gateway) {
+            if (! $gateway->isSandboxVerified()) {
+                continue;
+            }
+
+            $settings = $gateway->extra_settings ?? [];
+            foreach (['card', 'wallet', 'cash'] as $method) {
+                $configuredId = $settings['sandbox_integration_id_'.$method] ?? null;
+                if ((is_string($configuredId) || is_int($configuredId))
+                    && ctype_digit((string) $configuredId)
+                    && hash_equals((string) $configuredId, (string) $integrationId)) {
+                    $matchingDoctorIds[(int) $gateway->clinic_staff_id] = true;
+                }
+            }
+        }
+
+        if (count($matchingDoctorIds) !== 1) {
+            return null;
+        }
+
+        $doctorId = (int) array_key_first($matchingDoctorIds);
+
+        return ClinicStaff::withoutGlobalScopes()
+            ->whereKey($doctorId)
+            ->where('clinic_id', $clinicId)
+            ->where('staff_type', 'doctor')
+            ->first();
+    }
+
+    /**
+     * Handle Paymob's browser redirect for one doctor without changing payment state.
+     * The processed POST callback remains the only source of truth for settlement.
+     * Route: GET /api/v1/payments/paymob/response/{clinic_id}/{doctor_id}
+     */
+    public function handlePaymobClinicResponse(Request $request, int $clinicId, int $doctorId): RedirectResponse
+    {
+        $doctor = ClinicStaff::withoutGlobalScopes()
+            ->whereKey($doctorId)
+            ->where('clinic_id', $clinicId)
+            ->where('staff_type', 'doctor')
+            ->first();
+
+        abort_unless($doctor, 404);
+
+        $gateway = $this->paymentManager->forDoctor($doctor, 'paymob');
+        $query = $request->query();
+        $rawHmac = $query['hmac'] ?? null;
+        $hmac = is_string($rawHmac) ? trim($rawHmac) : null;
+        abort_unless($gateway->verifyWebhook($query, $hmac), 403);
+
+        $orderId = $query['order'] ?? null;
+        $integrationId = $query['integration_id'] ?? null;
+        abort_unless(
+            (is_string($orderId) || is_int($orderId))
+            && ctype_digit((string) $orderId)
+            && (is_string($integrationId) || is_int($integrationId))
+            && ctype_digit((string) $integrationId),
+            422
+        );
+
+        $payment = Payment::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->where('gateway_name', 'paymob')
+            ->where('paymob_order_id', (string) $orderId)
+            ->first();
+        abort_unless($payment, 404);
+
+        $attempt = is_array($payment->gateway_response) ? $payment->gateway_response : [];
+        abort_unless(
+            isset($attempt['integration_id'])
+            && hash_equals((string) $attempt['integration_id'], (string) $integrationId),
+            403
+        );
+
+        $appointment = $payment->appointment_id
+            ? Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $clinicId)
+                ->whereKey($payment->appointment_id)
+                ->first()
+            : null;
+        abort_unless($appointment && (int) $appointment->clinic_staff_id === $doctorId, 404);
+
+        // Read-only return: success/failure query parameters never settle a payment.
+        return redirect()->route('mobile.booking.success', [
+            'booking_code' => $appointment->booking_code,
+            'appointment_id' => $appointment->id,
+        ]);
+    }
+
     /**
      * Handle Paymob webhook for a specific clinic (Patient Appointment Payment).
-     * Route: POST /api/v1/payments/paymob/webhook/{clinic_id}
+     * Route: POST /api/v1/payments/paymob/webhook/{clinic_id}/{doctor_id}
      */
-    public function handlePaymobClinicWebhook(Request $request, int $clinicId): JsonResponse
+    public function handlePaymobClinicWebhook(Request $request, int $clinicId, int $doctorId): JsonResponse
     {
         $rawPayload = $request->all();
         $sanitizedPayload = PaymentWebhookLog::sanitizePayload($rawPayload);
@@ -56,10 +237,21 @@ class PaymentWebhookController extends Controller
             return response()->json(['message' => 'العيادة غير موجودة'], 404);
         }
 
-        $gateway = $this->paymentManager->forClinic($clinic, 'paymob');
+        $doctor = ClinicStaff::withoutGlobalScopes()
+            ->whereKey($doctorId)
+            ->where('clinic_id', $clinicId)
+            ->where('staff_type', 'doctor')
+            ->first();
+
+        if (! $doctor) {
+            return response()->json(['message' => 'الطبيب غير تابع لهذه العيادة.'], 404);
+        }
+
+        $gateway = $this->paymentManager->forDoctor($doctor, 'paymob');
 
         // 1. Verify HMAC Signature (Edge-case 18: Forged Webhook)
-        $hmac = $request->input('hmac') ?? $request->query('hmac') ?? (string) $request->header('X-Paymob-HMAC');
+        $rawHmac = $request->input('hmac') ?? $request->query('hmac') ?? $request->header('X-Paymob-HMAC');
+        $hmac = is_string($rawHmac) ? trim($rawHmac) : null;
         if (! $gateway->verifyWebhook($rawPayload, $hmac)) {
             Log::warning("Paymob Webhook HMAC Verification Failed for Clinic [{$clinicId}]");
             PaymentWebhookLog::record(
@@ -77,93 +269,95 @@ class PaymentWebhookController extends Controller
 
         // 2. Parse Webhook Result
         $result = $gateway->parseWebhookPayload($rawPayload);
-
-        // 3. Webhook Idempotency Check (Edge-case 6: Webhook arrives twice)
-        if (! empty($result->transactionId)) {
-            $alreadyProcessed = Payment::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->where('transaction_id', $result->transactionId)
-                ->where('status', PaymentStateMachine::STATUS_PAID)
-                ->exists();
-
-            if ($alreadyProcessed) {
-                PaymentWebhookLog::record(
-                    clinicId: $clinicId,
-                    gatewayName: 'paymob',
-                    eventType: 'TRANSACTION',
-                    status: 'duplicate_ignored',
-                    transactionId: $result->transactionId,
-                    orderId: $result->gatewayOrderId,
-                    amount: $result->amount,
-                    currency: $result->currency,
-                    payload: $rawPayload,
-                    errorMessage: 'Duplicate webhook transaction received and safely ignored',
-                    ipAddress: $ip
-                );
-
-                return response()->json([
-                    'status' => 'duplicate_ignored',
-                    'transaction_id' => $result->transactionId,
-                    'message' => 'تمت معالجة هذه العملية مسبقاً بنجاح.',
-                ], 200);
-            }
-        }
-
-        // 4. Handle Failed / Cancelled Transaction (Edge-cases 10 & 11)
-        if (! $result->isSuccess) {
-            Log::info("Paymob Payment Transaction Failure/Cancel for Clinic [{$clinicId}]", [
-                'transaction_id' => $result->transactionId,
-                'error' => $result->errorMessage,
-            ]);
-
-            if (! empty($result->gatewayOrderId)) {
-                $payment = Payment::withoutGlobalScopes()
-                    ->where('clinic_id', $clinicId)
-                    ->where('paymob_order_id', $result->gatewayOrderId)
-                    ->first();
-
-                if ($payment) {
-                    // State machine guard: Do not overwrite settled payments
-                    if (PaymentStateMachine::canTransition($payment->status, PaymentStateMachine::STATUS_FAILED)) {
-                        $payment->update([
-                            'status' => PaymentStateMachine::STATUS_FAILED,
-                            'transaction_id' => $result->transactionId,
-                            'gateway_response' => $sanitizedPayload,
-                        ]);
-                    }
-                }
-            }
-
+        if (! $result->hasValidPaymobIdentity()) {
             PaymentWebhookLog::record(
                 clinicId: $clinicId,
                 gatewayName: 'paymob',
                 eventType: 'TRANSACTION',
-                status: 'handled_failure',
+                status: 'invalid_callback',
                 transactionId: $result->transactionId,
                 orderId: $result->gatewayOrderId,
                 amount: $result->amount,
-                currency: $result->currency,
+                currency: $result->currency ?: null,
                 payload: $rawPayload,
-                errorMessage: $result->errorMessage,
+                errorMessage: 'Paymob callback is missing valid transaction, order, integration, amount, or currency data.',
                 ipAddress: $ip
             );
 
-            return response()->json(['status' => 'handled_failure'], 200);
+            return response()->json(['message' => 'بيانات إشعار الدفع غير مكتملة أو غير صالحة.'], 422);
         }
 
-        // 5. Locate the exact local payment record. Never fall back to an
-        // arbitrary payment or appointment ID supplied by the provider.
+        // Bind doctor-scoped HMAC verification to the exact local appointment before
+        // idempotency or state handling, so one doctor's endpoint cannot acknowledge
+        // another doctor's transaction.
         if (empty($result->gatewayOrderId)) {
             return response()->json(['message' => 'تعذر ربط إشعار الدفع بطلب محلي.'], 422);
         }
 
         $payment = Payment::withoutGlobalScopes()
             ->where('clinic_id', $clinicId)
+            ->where('gateway_name', 'paymob')
             ->where('paymob_order_id', $result->gatewayOrderId)
             ->first();
 
         if (! $payment) {
             return response()->json(['message' => 'عملية الدفع غير مرتبطة بطلب محلي.'], 422);
+        }
+
+        $attemptMetadata = is_array($payment->gateway_response) ? $payment->gateway_response : [];
+        $boundFingerprint = $attemptMetadata['doctor_checkout_fingerprint'] ?? null;
+        $currentFingerprint = $gateway instanceof PaymobGateway
+            ? $gateway->doctorCheckoutFingerprint((string) $payment->payment_method, requireEnabled: false)
+            : null;
+        if (! is_string($boundFingerprint)
+            || ! preg_match('/^[a-f0-9]{64}$/', $boundFingerprint)
+            || $currentFingerprint === null
+            || ! hash_equals($currentFingerprint, $boundFingerprint)) {
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION',
+                status: 'credential_mismatch',
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                errorMessage: 'The verified callback account does not match the credential generation on the payment attempt.',
+                ipAddress: $ip
+            );
+
+            return response()->json(['message' => 'حساب Paymob لا يطابق إعدادات جلسة الدفع المسجلة.'], 403);
+        }
+
+        $expectedIntegrationId = trim((string) ($attemptMetadata['integration_id'] ?? ''));
+        if ($expectedIntegrationId === '' || ! ctype_digit($expectedIntegrationId)) {
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION',
+                status: 'unbound_integration',
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                payload: $rawPayload,
+                errorMessage: 'The local payment attempt does not record its Paymob integration ID.',
+                ipAddress: $ip
+            );
+
+            return response()->json(['message' => 'تعذر التحقق من ربط جلسة الدفع بتكامل Paymob.'], 409);
+        }
+
+        if (! hash_equals($expectedIntegrationId, (string) $result->integrationId)) {
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION',
+                status: 'integration_mismatch',
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                payload: $rawPayload,
+                errorMessage: 'The callback integration does not match the integration used for this local payment attempt.',
+                ipAddress: $ip
+            );
+
+            return response()->json(['message' => 'تكامل Paymob لا يطابق جلسة الدفع المسجلة.'], 403);
         }
 
         $appointment = $payment->appointment_id
@@ -175,6 +369,128 @@ class PaymentWebhookController extends Controller
 
         if (! $appointment) {
             return response()->json(['message' => 'الموعد المرتبط بعملية الدفع غير موجود.'], 422);
+        }
+
+        if ((int) $appointment->clinic_staff_id !== $doctorId) {
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION',
+                status: 'doctor_mismatch',
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                payload: $rawPayload,
+                errorMessage: 'The signed Paymob account does not own the appointment doctor.',
+                ipAddress: $ip
+            );
+
+            return response()->json(['message' => 'حساب Paymob لا يطابق الطبيب المرتبط بهذا الموعد.'], 403);
+        }
+
+        // 3. Webhook idempotency is scoped to this exact clinic payment attempt.
+        if ($payment->status === PaymentStateMachine::STATUS_PAID
+            && hash_equals((string) $payment->transaction_id, (string) $result->transactionId)) {
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION',
+                status: 'duplicate_ignored',
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                amount: $result->amount,
+                currency: $result->currency,
+                payload: $rawPayload,
+                errorMessage: 'Duplicate webhook transaction received and safely ignored',
+                ipAddress: $ip
+            );
+
+            return response()->json([
+                'status' => 'duplicate_ignored',
+                'transaction_id' => $result->transactionId,
+                'message' => 'تمت معالجة هذه العملية مسبقاً بنجاح.',
+            ], 200);
+        }
+
+        // Never turn an authorization, pending, void, refund, or incomplete callback
+        // into payment settlement or failure. Only final provider results can mutate state.
+        if (! $result->isSettlementEligible() && ! $result->isDefinitiveFailure()) {
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION',
+                status: 'ignored_non_settlement',
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                amount: $result->amount,
+                currency: $result->currency,
+                payload: $rawPayload,
+                errorMessage: 'Paymob callback is not a final captured or definitive failed transaction.',
+                ipAddress: $ip
+            );
+
+            return response()->json(['status' => 'ignored_non_settlement'], 202);
+        }
+
+        // 4. Handle definitive failed transaction without racing a concurrent capture.
+        if ($result->isDefinitiveFailure()) {
+            Log::info("Paymob Payment Transaction Failure/Cancel for Clinic [{$clinicId}]", [
+                'transaction_id' => $result->transactionId,
+                'error' => $result->errorMessage,
+            ]);
+
+            $failureStatus = DB::transaction(function () use ($payment, $result, $clinicId) {
+                $lockedPayment = Payment::withoutGlobalScopes()
+                    ->whereKey($payment->id)
+                    ->where('clinic_id', $clinicId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lockedPayment || ! PaymentStateMachine::canTransition($lockedPayment->status, PaymentStateMachine::STATUS_FAILED)) {
+                    return 'out_of_order';
+                }
+
+                if (strtoupper((string) $lockedPayment->currency) !== strtoupper((string) $result->currency)) {
+                    return 'currency_mismatch';
+                }
+
+                $expectedMinor = PaymentStateMachine::amountToMinorUnits($lockedPayment->amount);
+                if ($expectedMinor === null || $expectedMinor !== $result->amountCents) {
+                    return 'amount_mismatch';
+                }
+
+                $lockedPayment->update([
+                    'status' => PaymentStateMachine::STATUS_FAILED,
+                    'transaction_id' => $result->transactionId,
+                    'gateway_response' => $this->appendWebhookPayload($lockedPayment->gateway_response, $sanitizedPayload),
+                ]);
+
+                return 'handled_failure';
+            });
+
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'TRANSACTION',
+                status: $failureStatus,
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                amount: $result->amount,
+                currency: $result->currency,
+                payload: $rawPayload,
+                errorMessage: $failureStatus === 'handled_failure'
+                    ? $result->errorMessage
+                    : ($failureStatus === 'currency_mismatch'
+                        ? 'The callback currency does not match the local payment attempt.'
+                        : ($failureStatus === 'amount_mismatch'
+                            ? 'The callback amount does not match the local payment attempt.'
+                            : 'The payment attempt state rejected this callback.')),
+                ipAddress: $ip
+            );
+
+            return response()->json(
+                ['status' => $failureStatus],
+                in_array($failureStatus, ['currency_mismatch', 'amount_mismatch'], true) ? 422 : 200
+            );
         }
 
         // State, amount and currency checks are repeated under row locks below.
@@ -201,10 +517,6 @@ class PaymentWebhookController extends Controller
                         : 'out_of_order';
                 }
 
-                if (! PaymentStateMachine::canTransition($lockedPayment->status, PaymentStateMachine::STATUS_PAID)) {
-                    return 'out_of_order';
-                }
-
                 $lockedAppointment = Appointment::withoutGlobalScopes()
                     ->whereKey($appointment->id)
                     ->where('clinic_id', $clinicId)
@@ -215,45 +527,27 @@ class PaymentWebhookController extends Controller
                     return 'missing_appointment';
                 }
 
-                if (strtoupper((string) $lockedPayment->currency) !== strtoupper((string) $result->currency)) {
-                    $lockedPayment->update([
-                        'status' => PaymentStateMachine::STATUS_CURRENCY_MISMATCH,
-                        'gateway_response' => $sanitizedPayload,
-                    ]);
-
-                    return 'currency_mismatch';
+                if (! $lockedPayment->isPending()) {
+                    return PaymentStateMachine::recordLateCaptureForReview(
+                        $lockedPayment,
+                        $lockedAppointment,
+                        $result,
+                        $sanitizedPayload,
+                        'last_webhook',
+                    );
                 }
 
-                $expectedMinor = (int) round((float) $lockedPayment->amount * 100);
-                $receivedMinor = (int) round((float) $result->amount * 100);
-                if ($expectedMinor !== $receivedMinor) {
-                    $lockedPayment->update([
-                        'status' => PaymentStateMachine::STATUS_AMOUNT_MISMATCH,
-                        'gateway_response' => $sanitizedPayload,
-                    ]);
-
-                    return 'amount_mismatch';
+                if (! PaymentStateMachine::canTransition($lockedPayment->status, PaymentStateMachine::STATUS_PAID)) {
+                    return 'out_of_order';
                 }
 
-                $lockedPayment->update([
-                    'transaction_id' => $result->transactionId,
-                    'status' => PaymentStateMachine::STATUS_PAID,
-                    'paid_at' => now(),
-                    'payment_method' => $result->paymentMethod,
-                    'gateway_response' => $sanitizedPayload,
-                ]);
+                $status = PaymentStateMachine::settleCapturedPaymob(
+                    $lockedPayment, $lockedAppointment, $result, $sanitizedPayload, 'last_webhook',
+                );
+                if ($status !== 'processed') {
+                    return $status;
+                }
 
-                $remaining = max(0.0, (float) ($lockedAppointment->remaining_amount ?? 0.0));
-                $paidAmount = round((float) ($lockedAppointment->paid_amount ?? 0.0) + $result->amount, 2);
-                $paymentStatus = ($remaining > 0) ? 'partial_paid' : 'paid';
-
-                $lockedAppointment->update([
-                    'status' => 'confirmed',
-                    'payment_status' => $paymentStatus,
-                    'paid_amount' => $paidAmount,
-                    'payment_method' => 'online_paymob',
-                ]);
-                $lockedAppointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
                 $payment = $lockedPayment;
                 $appointment = $lockedAppointment;
 
@@ -294,6 +588,7 @@ class PaymentWebhookController extends Controller
                 'currency_mismatch' => 'تعارض في عملة العملية المالية.',
                 'amount_mismatch' => 'تعارض في قيمة المبلغ المسدد.',
                 'out_of_order' => 'تم تجاهل الطلب لعدم توافقه مع الحالة الحالية للمعاملة.',
+                'late_capture_review' => 'تم تسجيل التحصيل المتأخر للمراجعة المالية دون تأكيد الحجز تلقائياً.',
             ];
 
             PaymentWebhookLog::record(
@@ -361,6 +656,14 @@ class PaymentWebhookController extends Controller
         ], 200);
     }
 
+    private function appendWebhookPayload(mixed $existingGatewayResponse, array $payload): array
+    {
+        $metadata = is_array($existingGatewayResponse) ? $existingGatewayResponse : [];
+        $metadata['last_webhook'] = $payload;
+
+        return $metadata;
+    }
+
     /**
      * Handle Paymob webhook for Platform Subscription renewals (Doctor -> Platform).
      * Route: POST /api/v1/billing/paymob/webhook
@@ -377,7 +680,8 @@ class PaymentWebhookController extends Controller
 
         $gateway = $this->paymentManager->forPlatform('paymob');
 
-        $hmac = $request->input('hmac') ?? $request->query('hmac') ?? (string) $request->header('X-Paymob-HMAC');
+        $rawHmac = $request->input('hmac') ?? $request->query('hmac') ?? $request->header('X-Paymob-HMAC');
+        $hmac = is_string($rawHmac) ? trim($rawHmac) : null;
         if (! $gateway->verifyWebhook($rawPayload, $hmac)) {
             Log::warning('Paymob Platform Billing Webhook HMAC Verification Failed');
             PaymentWebhookLog::record(
@@ -396,6 +700,40 @@ class PaymentWebhookController extends Controller
         $result = $gateway->parseWebhookPayload($rawPayload);
 
         // Platform Idempotency check
+        if (! $result->isSettlementEligible()) {
+            PaymentWebhookLog::record(
+                clinicId: null, gatewayName: 'paymob', eventType: 'SUBSCRIPTION_BILLING',
+                status: 'ignored_non_settlement', transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId, amount: $result->amount,
+                currency: $result->currency, payload: $rawPayload,
+                errorMessage: 'The callback is not a final captured settlement event.', ipAddress: $ip
+            );
+
+            return response()->json(['status' => 'ignored_non_settlement'], 202);
+        }
+
+        if (! $result->hasValidPaymobIdentity() || ! $gateway instanceof PaymobGateway) {
+            return response()->json(['message' => 'بيانات إشعار الدفع غير مكتملة أو غير صالحة.'], 422);
+        }
+
+        $activeCredentials = $gateway->resolveActiveCredentials();
+        $expectedIntegrations = array_filter([
+            (string) ($activeCredentials['integration_id_card'] ?? ''),
+            (string) ($activeCredentials['integration_id_wallet'] ?? ''),
+        ]);
+        $platformConfig = PlatformPaymentGateway::where('gateway_name', 'paymob')->where('is_active', true)->first();
+        if (! $activeCredentials['valid'] || ! $platformConfig || ! in_array((string) $result->integrationId, $expectedIntegrations, true)) {
+            PaymentWebhookLog::record(
+                clinicId: null, gatewayName: 'paymob', eventType: 'SUBSCRIPTION_BILLING',
+                status: 'integration_mismatch', transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId, amount: $result->amount,
+                currency: $result->currency, payload: $rawPayload,
+                errorMessage: 'The callback integration does not match the active platform Paymob account.', ipAddress: $ip
+            );
+
+            return response()->json(['message' => 'تكامل Paymob لا يطابق حساب المنصة النشط.'], 403);
+        }
+
         if (! empty($result->transactionId)) {
             $alreadyProcessed = PaymentWebhookLog::where('gateway_name', 'paymob')
                 ->where('transaction_id', $result->transactionId)
@@ -420,245 +758,88 @@ class PaymentWebhookController extends Controller
             }
         }
 
-        if ($result->isSuccess) {
-            if (empty($result->gatewayOrderId)) {
-                return response()->json(['message' => 'تعذر ربط إشعار الفاتورة بطلب محلي.'], 422);
-            }
-            $billing = ClinicBilling::where('id', $result->gatewayOrderId)->first();
+        if (empty($result->gatewayOrderId) || ! ctype_digit($result->gatewayOrderId)) {
+            return response()->json(['message' => 'تعذر ربط إشعار الفاتورة بطلب محلي.'], 422);
+        }
+
+        $expectedCurrency = strtoupper((string) ($platformConfig->currency ?: 'EGP'));
+        $processingStatus = DB::transaction(function () use ($result, $expectedCurrency): string {
+            $billing = ClinicBilling::withoutGlobalScopes()
+                ->whereKey((int) $result->gatewayOrderId)
+                ->lockForUpdate()
+                ->first();
 
             if (! $billing) {
-                return response()->json(['message' => 'الفاتورة غير مرتبطة بطلب محلي.'], 422);
+                return 'billing_not_found';
             }
 
-            $expectedAmount = (float) ($billing->net_amount ?? $billing->gross_amount ?? $billing->amount ?? 0);
-            if ($expectedAmount > 0 && abs($expectedAmount - (float) $result->amount) > 0.01) {
-                return response()->json(['message' => 'تعارض في قيمة فاتورة الاشتراك.'], 422);
+            if ($billing->payment_status !== 'pending') {
+                return $billing->payment_status === 'paid' ? 'already_paid' : 'billing_not_payable';
             }
 
-            if ($billing) {
-                DB::transaction(function () use ($billing) {
-                    $billing->update([
-                        'payment_status' => 'paid',
-                    ]);
-
-                    $clinic = $billing->clinic;
-                    if ($clinic && $billing->ends_at) {
-                        $clinic->update([
-                            'ends_at' => $billing->ends_at,
-                            'status' => 'active',
-                        ]);
-                    }
-                });
-
-                PaymentWebhookLog::record(
-                    clinicId: (int) $billing->clinic_id,
-                    gatewayName: 'paymob',
-                    eventType: 'SUBSCRIPTION_BILLING',
-                    status: 'processed',
-                    transactionId: $result->transactionId,
-                    orderId: $result->gatewayOrderId,
-                    amount: $result->amount,
-                    currency: $result->currency,
-                    payload: $rawPayload,
-                    ipAddress: $ip
-                );
-
-                Log::info("Platform Subscription Payment Processed for Clinic [{$billing->clinic_id}]");
+            $expectedAmount = (float) $billing->net_amount;
+            if ($expectedAmount <= 0) {
+                $expectedAmount = (float) $billing->gross_amount;
             }
-        }
-
-        return response()->json(['status' => 'success'], 200);
-    }
-
-    /**
-     * Handle Moyasar webhook for a specific clinic and optional doctor (Patient Appointment Payment).
-     * Route: POST /api/v1/payments/moyasar/webhook/{clinic_id}/{doctor_id?}
-     */
-    public function handleMoyasarClinicWebhook(Request $request, int $clinicId, ?int $doctorId = null): JsonResponse
-    {
-        $rawPayload = $request->all();
-        $sanitizedPayload = PaymentWebhookLog::sanitizePayload($rawPayload);
-        $ip = $request->ip();
-
-        Log::info("Moyasar Clinic Webhook Received for Clinic [{$clinicId}], Doctor [{$doctorId}]", [
-            'payload' => PaymentWebhookLog::sanitizePayload($rawPayload),
-            'ip' => $ip,
-        ]);
-
-        $clinic = Clinic::find($clinicId);
-        if (! $clinic) {
-            return response()->json(['message' => 'العيادة غير موجودة'], 404);
-        }
-
-        $doctor = $doctorId
-            ? \Modules\Clinic\Models\ClinicStaff::where('id', $doctorId)
-                ->where('clinic_id', $clinicId)
-                ->where('is_active', true)
-                ->first()
-            : null;
-
-        if ($doctorId && ! $doctor) {
-            return response()->json(['message' => 'الطبيب لا يتبع لهذه العيادة.'], 403);
-        }
-
-        $gateway = $doctor
-            ? $this->paymentManager->forDoctor($doctor, 'moyasar')
-            : $this->paymentManager->forClinic($clinic, 'moyasar');
-
-        // 1. Verify Webhook
-        $signature = $request->header('X-Moyasar-Signature') ?? $request->header('Authorization');
-        if (! $gateway->verifyWebhook($rawPayload, $signature)) {
-            Log::warning("Moyasar Webhook Verification Failed for Clinic [{$clinicId}]");
-
-            return response()->json(['message' => 'فشل التحقق من Webhook'], 403);
-        }
-
-        // 2. Parse Webhook Result
-        $result = $gateway->parseWebhookPayload($rawPayload);
-
-        // 3. Idempotency Check
-        if (! empty($result->transactionId)) {
-            $alreadyProcessed = Payment::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->where('transaction_id', $result->transactionId)
-                ->where('status', PaymentStateMachine::STATUS_PAID)
-                ->exists();
-
-            if ($alreadyProcessed) {
-                return response()->json([
-                    'status' => 'duplicate_ignored',
-                    'transaction_id' => $result->transactionId,
-                    'message' => 'تمت معالجة هذه العملية مسبقاً بنجاح.',
-                ], 200);
+            if ($expectedAmount <= 0) {
+                $expectedAmount = (float) $billing->amount;
             }
-        }
+            $expectedAmountCents = PaymentStateMachine::amountToMinorUnits(number_format($expectedAmount, 2, '.', ''));
 
-        // 4. Handle Failed / Cancelled Transaction
-        if (! $result->isSuccess) {
+            if ($expectedAmountCents === null || $expectedAmountCents <= 0 || $expectedAmountCents !== $result->amountCents) {
+                return 'amount_mismatch';
+            }
+
+            if ($expectedCurrency !== strtoupper($result->currency)) {
+                return 'currency_mismatch';
+            }
+
+            $billing->update(['payment_status' => 'paid']);
+            $clinic = Clinic::withoutGlobalScopes()->find($billing->clinic_id);
+            if ($clinic && $billing->ends_at) {
+                $clinic->update([
+                    'ends_at' => $billing->ends_at,
+                    'status' => 'active',
+                ]);
+            }
+
+            return 'processed';
+        });
+
+        if ($processingStatus !== 'processed') {
+            $statusCode = match ($processingStatus) {
+                'amount_mismatch', 'currency_mismatch', 'billing_not_found' => 422,
+                'already_paid', 'billing_not_payable' => 409,
+                default => 500,
+            };
             PaymentWebhookLog::record(
-                clinicId: $clinicId,
-                gatewayName: 'moyasar',
-                eventType: 'TRANSACTION',
-                status: 'handled_failure',
+                clinicId: null,
+                gatewayName: 'paymob',
+                eventType: 'SUBSCRIPTION_BILLING',
+                status: $processingStatus,
                 transactionId: $result->transactionId,
                 orderId: $result->gatewayOrderId,
                 amount: $result->amount,
                 currency: $result->currency,
                 payload: $rawPayload,
-                errorMessage: $result->errorMessage,
+                errorMessage: match ($processingStatus) {
+                    'amount_mismatch' => 'The callback amount does not exactly match the platform billing amount.',
+                    'currency_mismatch' => 'The callback currency does not match the platform gateway currency.',
+                    'billing_not_found' => 'The platform callback is not linked to a local billing record.',
+                    'already_paid' => 'The billing record was settled by a different transaction.',
+                    'billing_not_payable' => 'The billing record is not in a payable state.',
+                    default => 'Unable to settle the platform billing record.',
+                },
                 ipAddress: $ip
             );
 
-            return response()->json(['status' => 'handled_failure'], 200);
-        }
-
-        // 5. Locate the exact local payment and appointment records.
-        if (empty($result->gatewayOrderId) && empty($result->transactionId)) {
-            return response()->json(['message' => 'تعذر ربط إشعار الدفع بطلب محلي.'], 422);
-        }
-
-        $payment = Payment::withoutGlobalScopes()
-            ->where('clinic_id', $clinicId)
-            ->where(function ($query) use ($result) {
-                if (! empty($result->gatewayOrderId)) {
-                    $query->where('paymob_order_id', $result->gatewayOrderId);
-                }
-                if (! empty($result->transactionId)) {
-                    $query->orWhere('transaction_id', $result->transactionId);
-                }
-            })
-            ->first();
-
-        if (! $payment) {
-            return response()->json(['message' => 'عملية الدفع غير مرتبطة بطلب محلي.'], 422);
-        }
-
-        $appointmentId = $rawPayload['metadata']['appointment_id'] ?? null;
-        $appointment = Appointment::withoutGlobalScopes()
-            ->where('clinic_id', $clinicId)
-            ->where('id', $payment->appointment_id)
-            ->first();
-
-        if ($appointmentId && (int) $appointmentId !== (int) $payment->appointment_id) {
-            return response()->json(['message' => 'بيانات الموعد لا تطابق عملية الدفع.'], 422);
-        }
-
-        if (! $appointment) {
-            return response()->json(['message' => 'الموعد المرتبط بعملية الدفع غير موجود.'], 422);
-        }
-
-        if (strtoupper((string) $payment->currency) !== strtoupper((string) $result->currency) || abs((float) $payment->amount - (float) $result->amount) > 0.01) {
-            return response()->json(['message' => 'تعارض في قيمة أو عملة عملية الدفع.'], 422);
-        }
-
-        $fulfillmentStatus = DB::transaction(function () use ($payment, $appointment, $result, $sanitizedPayload, $clinicId) {
-            $lockedPayment = Payment::withoutGlobalScopes()
-                ->whereKey($payment->id)
-                ->where('clinic_id', $clinicId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $lockedPayment) {
-                return 'missing_payment';
-            }
-
-            // A valid but delayed webhook must not resurrect a refunded,
-            // failed, or otherwise terminal payment.
-            if (! PaymentStateMachine::canTransition($lockedPayment->status, PaymentStateMachine::STATUS_PAID)) {
-                return 'out_of_order';
-            }
-
-            $lockedAppointment = Appointment::withoutGlobalScopes()
-                ->whereKey($appointment->id)
-                ->where('clinic_id', $clinicId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $lockedAppointment) {
-                return 'missing_appointment';
-            }
-
-            $lockedPayment->update([
-                'status' => PaymentStateMachine::STATUS_PAID,
-                'transaction_id' => $result->transactionId,
-                'payment_method' => $result->paymentMethod,
-                'gateway_name' => 'moyasar',
-                'gateway_response' => $sanitizedPayload,
-                'paid_at' => now(),
-            ]);
-
-            $remaining = max(0.0, (float) ($lockedAppointment->remaining_amount ?? 0.0));
-            $lockedAppointment->update([
-                'status' => 'confirmed',
-                'payment_status' => $remaining > 0 ? 'partial_paid' : 'paid',
-                'payment_method' => 'moyasar_'.$result->paymentMethod,
-                'paid_amount' => round((float) ($lockedAppointment->paid_amount ?? 0.0) + $result->amount, 2),
-            ]);
-
-            return 'processed';
-        });
-
-        if ($fulfillmentStatus !== 'processed') {
-            if ($fulfillmentStatus === 'out_of_order') {
-                Log::warning('Moyasar webhook ignored because payment state is terminal.', [
-                    'payment_id' => $payment->id,
-                    'appointment_id' => $appointment->id,
-                    'clinic_id' => $clinicId,
-                ]);
-
-                return response()->json([
-                    'status' => 'out_of_order_ignored',
-                    'message' => 'تم تجاهل الطلب لعدم توافقه مع الحالة الحالية للمعاملة.',
-                ], 200);
-            }
-
-            return response()->json(['message' => 'تعذر ربط إشعار الدفع بالسجلات المحلية.'], 422);
+            return response()->json(['status' => $processingStatus], $statusCode);
         }
 
         PaymentWebhookLog::record(
-            clinicId: $clinicId,
-            gatewayName: 'moyasar',
-            eventType: 'TRANSACTION',
+            clinicId: null,
+            gatewayName: 'paymob',
+            eventType: 'SUBSCRIPTION_BILLING',
             status: 'processed',
             transactionId: $result->transactionId,
             orderId: $result->gatewayOrderId,

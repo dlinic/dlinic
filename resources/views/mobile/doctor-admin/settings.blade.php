@@ -48,10 +48,10 @@
 
                         <!-- الشارات الطبية (الخبرة، الفروع، الدرجة) -->
                         <div class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
-                            <span id="doctor-hero-experience" class="text-clinic-primary font-black">{{ $data['experience_years'] ?? 16 }}+ سنة خبرة</span>
+                            <span id="doctor-hero-experience" class="text-clinic-primary font-black">{{ isset($data['experience_years']) ? $data['experience_years'].'+ سنة خبرة' : 'سنوات الخبرة غير متاحة' }}</span>
                             <span class="text-clinic-border">•</span>
                             @php
-                                $bCount = (int) ($data['branches_count'] ?? 2);
+                            $bCount = (int) ($data['branches_count'] ?? 0);
                                 $bText = $bCount === 1 ? 'فرع واحد نشط' : ($bCount === 2 ? 'فرعان نشطان' : "{$bCount} فروع نشطة");
                             @endphp
                             <span id="doctor-hero-branches">{{ $bText }}</span>
@@ -553,7 +553,7 @@
     @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
-            const clinicId = '{{ session('active_clinic_id') ?? ($data['clinic_id'] ?? 1) }}';
+            const clinicId = '{{ session('active_clinic_id') ?? ($data['clinic_id'] ?? 0) }}';
             const sessionToken = '{{ $data['api_token'] ?? '' }}';
             const storedToken = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('sanctum_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
             const token = sessionToken || storedToken;
