@@ -15,8 +15,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('features')) {
-            Schema::create('features', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('features')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->create('features', function (Blueprint $table) {
                 $table->id(); // المعرف الفريد
                 $table->string('name'); // اسم الميزة
                 $table->string('key')->unique(); // المفتاح التقني الفريد للميزة
@@ -34,6 +34,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('features');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('features');
     }
 };

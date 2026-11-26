@@ -11,11 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $connections = array_unique(array_filter([
-            config('database.default'),
-            config('tenancy.central_connection'),
-            config('tenancy.tenant_connection'),
-        ]));
+        $connections = [config('tenancy.central_connection', 'central')];
 
         foreach ($connections as $connection) {
             try {
@@ -46,11 +42,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        $connections = array_unique(array_filter([
-            config('database.default'),
-            config('tenancy.central_connection'),
-            config('tenancy.tenant_connection'),
-        ]));
+        $connections = [config('tenancy.central_connection', 'central')];
 
         foreach ($connections as $connection) {
             try {

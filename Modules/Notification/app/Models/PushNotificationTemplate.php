@@ -6,10 +6,11 @@ namespace Modules\Notification\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\BelongsToCentral;
 
 class PushNotificationTemplate extends Model
 {
-    use HasFactory;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'push_notification_templates';
 

@@ -15,8 +15,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('package_feature')) {
-        Schema::create('package_feature', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('package_feature')) {
+        Schema::connection(config('tenancy.central_connection', 'central'))->create('package_feature', function (Blueprint $table) {
             $table->id(); // المعرف الفريد
             $table->foreignId('package_id')->constrained()->cascadeOnDelete(); // معرف الباقة
             $table->foreignId('feature_id')->constrained()->cascadeOnDelete(); // معرف الميزة
@@ -31,6 +31,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('package_feature');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('package_feature');
     }
 };

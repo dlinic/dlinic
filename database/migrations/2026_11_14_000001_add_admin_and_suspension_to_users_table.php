@@ -13,18 +13,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (Schema::hasTable('users')) {
-            Schema::table('users', function (Blueprint $table) {
-                if (!Schema::hasColumn('users', 'is_super_admin')) {
+        if (Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('users')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->table('users', function (Blueprint $table) {
+                if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'is_super_admin')) {
                     $table->boolean('is_super_admin')->default(false)->index();
                 }
-                if (!Schema::hasColumn('users', 'is_suspended')) {
+                if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'is_suspended')) {
                     $table->boolean('is_suspended')->default(false)->index();
                 }
-                if (!Schema::hasColumn('users', 'suspended_at')) {
+                if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'suspended_at')) {
                     $table->timestamp('suspended_at')->nullable();
                 }
-                if (!Schema::hasColumn('users', 'suspended_reason')) {
+                if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'suspended_reason')) {
                     $table->string('suspended_reason')->nullable();
                 }
             });
@@ -36,18 +36,18 @@ return new class extends Migration
      */
     public function down(): void
     {
-        if (Schema::hasTable('users')) {
-            Schema::table('users', function (Blueprint $table) {
-                if (Schema::hasColumn('users', 'is_super_admin')) {
+        if (Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('users')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->table('users', function (Blueprint $table) {
+                if (Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'is_super_admin')) {
                     $table->dropColumn('is_super_admin');
                 }
-                if (Schema::hasColumn('users', 'is_suspended')) {
+                if (Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'is_suspended')) {
                     $table->dropColumn('is_suspended');
                 }
-                if (Schema::hasColumn('users', 'suspended_at')) {
+                if (Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'suspended_at')) {
                     $table->dropColumn('suspended_at');
                 }
-                if (Schema::hasColumn('users', 'suspended_reason')) {
+                if (Schema::connection(config('tenancy.central_connection', 'central'))->hasColumn('users', 'suspended_reason')) {
                     $table->dropColumn('suspended_reason');
                 }
             });

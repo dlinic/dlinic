@@ -7,10 +7,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use App\Traits\BelongsToCentral;
 
 class PlatformSetting extends Model
 {
-    use HasFactory;
+    use BelongsToCentral, HasFactory;
 
     protected $table = 'platform_settings';
 

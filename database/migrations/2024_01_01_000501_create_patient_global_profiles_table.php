@@ -22,8 +22,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('patient_global_profiles')) {
-            Schema::create('patient_global_profiles', function (Blueprint $table) {
+        if (!Schema::connection(config('tenancy.central_connection', 'central'))->hasTable('patient_global_profiles')) {
+            Schema::connection(config('tenancy.central_connection', 'central'))->create('patient_global_profiles', function (Blueprint $table) {
                 $table->id(); // المعرف الفريد
                 $table->string('phone')->unique(); // رقم الجوال — المعرف الحقيقي للهوية العامة، فريد عالميًا
                 $table->string('name'); // الاسم
@@ -47,6 +47,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('patient_global_profiles');
+        Schema::connection(config('tenancy.central_connection', 'central'))->dropIfExists('patient_global_profiles');
     }
 };

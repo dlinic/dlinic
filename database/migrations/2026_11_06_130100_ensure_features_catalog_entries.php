@@ -11,10 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $connections = array_unique(array_filter([
-            config('database.default'),
-            config('tenancy.central_connection'),
-        ]));
+        $connection = config('tenancy.central_connection', 'central');
 
         $features = [
             [
@@ -59,21 +56,19 @@ return new class extends Migration
             ],
         ];
 
-        foreach ($connections as $conn) {
-            try {
-                if (Schema::connection($conn)->hasTable('features')) {
-                    foreach ($features as $f) {
-                        $exists = DB::connection($conn)->table('features')->where('key', $f['key'])->first();
-                        if (!$exists) {
-                            DB::connection($conn)->table('features')->insert(array_merge($f, [
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ]));
-                        }
+        try {
+            if (Schema::connection($connection)->hasTable('features')) {
+                foreach ($features as $feature) {
+                    $exists = DB::connection($connection)->table('features')->where('key', $feature['key'])->first();
+                    if (!$exists) {
+                        DB::connection($connection)->table('features')->insert(array_merge($feature, [
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]));
                     }
                 }
-            } catch (\Throwable $e) {}
-        }
+            }
+        } catch (\Throwable $e) {}
     }
 
     /**
