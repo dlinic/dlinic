@@ -56,27 +56,27 @@ class MobileAuthSessionController extends Controller
             : ($user instanceof ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff);
 
         if (! $isExpectedUser || ! ($token instanceof \Laravel\Sanctum\PersonalAccessToken || $token instanceof PersonalAccessToken) || ! $token->exists) {
-            abort(401, 'جلسة الدخول غير صالحة. سجّل الدخول مرة أخرى.');
+            abort(401, __('mobile.backend.auth_session.invalid_session'));
         }
         if ($token->expires_at && $token->expires_at->isPast()) {
-            abort(401, 'انتهت صلاحية تسجيل الدخول. سجّل الدخول مرة أخرى.');
+            abort(401, __('mobile.backend.auth_session.expired_session'));
         }
 
         $clinic = Clinic::whereKey((int) $data['clinic_id'])->where('status', 'active')->first();
         if (! $clinic) {
-            throw ValidationException::withMessages(['clinic_id' => 'العيادة غير موجودة أو غير نشطة.']);
+            throw ValidationException::withMessages(['clinic_id' => __('mobile.backend.auth_session.clinic_inactive')]);
         }
         if ((int) $user->clinic_id !== (int) $clinic->id) {
-            abort(403, 'العيادة المحددة لا تطابق حساب الدخول الحالي.');
+            abort(403, __('mobile.backend.auth_session.clinic_mismatch'));
         }
         if ($data['user_type'] === 'staff' && (! $user->is_active || $user->staff_type !== 'doctor')) {
-            abort(403, 'هذا الحساب غير مصرح له بفتح لوحة الطبيب.');
+            abort(403, __('mobile.backend.auth_session.doctor_hub_unauthorized'));
         }
 
         $clinicAbilities = collect($token->abilities ?? [])
             ->filter(fn ($ability) => is_string($ability) && preg_match('/^clinic:[1-9][0-9]*$/', $ability));
         if ($clinicAbilities->isNotEmpty() && ! $clinicAbilities->contains('clinic:'.$clinic->id)) {
-            abort(403, 'توكن الدخول غير مصرح له بالعيادة المحددة.');
+            abort(403, __('mobile.backend.auth_session.token_clinic_unauthorized'));
         }
 
         $previousTokenId = $request->session()->get(MobileBrowserSession::TOKEN_ID_KEY);

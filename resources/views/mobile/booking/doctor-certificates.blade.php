@@ -1,10 +1,10 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="false">
-    <x-slot:title>المؤهلات المسجلة لدى العيادة</x-slot:title>
+    <x-slot:title>{{ __('mobile.booking.certificates_page_title') }}</x-slot:title>
 
-    <div class="h-full flex flex-col overflow-hidden bg-clinic-bg" dir="rtl">
-        <x-mobile.header :showBack="true" backUrl="/mobile/booking" title="مؤهلات الطبيب" subtitle="المعلومات المسجلة لدى العيادة" :showMenu="true" :showThemeToggle="false" />
+    <div class="h-full flex flex-col overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+        <x-mobile.header :showBack="true" backUrl="/mobile/booking" :title="__('mobile.booking.certificates_header_title')" :subtitle="__('mobile.booking.certificates_header_subtitle')" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="flex-1 overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+        <div class="flex-1 overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-start">
             <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3">
                 @if ($data['doctor_name'] ?? false)
                     <div class="flex items-center gap-3">
@@ -20,10 +20,10 @@
                         </div>
                     </div>
                     @if ($data['experience_years'])
-                        <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">سنوات الخبرة المسجلة: <strong class="text-clinic-text">{{ $data['experience_years'] }} سنة</strong></p>
+                        <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">{{ __('mobile.booking.experience_recorded') }} <strong class="text-clinic-text">{{ __('mobile.booking.years_suffix', ['years' => $data['experience_years']]) }}</strong></p>
                     @endif
                     @if (!empty($data['featured_certificate']))
-                        <p class="text-xs text-clinic-muted border-t border-clinic-border pt-2.5">الزمالة / الاعتماد البارز: <strong class="text-clinic-primary">{{ $data['featured_certificate'] }}</strong></p>
+                        <p class="text-xs text-clinic-muted border-t border-clinic-border pt-2.5">{{ __('mobile.booking.featured_fellowship') }} <strong class="text-clinic-primary">{{ $data['featured_certificate'] }}</strong></p>
                     @endif
                     @if (!empty($data['bio']))
                         <div class="border-t border-clinic-border pt-2.5">
@@ -31,25 +31,25 @@
                         </div>
                     @endif
                 @else
-                    <p class="text-xs text-clinic-muted">لا توجد بيانات طبيب مرتبطة بالعيادة الحالية.</p>
+                    <p class="text-xs text-clinic-muted">{{ __('mobile.booking.no_doctor_data') }}</p>
                 @endif
             </section>
 
             <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3">
-                <h3 class="text-xs font-black text-clinic-text">الشهادات والمؤهلات المسجلة</h3>
+                <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.registered_degrees') }}</h3>
                 @forelse ($data['degrees'] as $degree)
                     <article class="border-t border-clinic-border pt-3">
                         <h4 class="text-xs font-bold text-clinic-text">{{ $degree['title'] }}</h4>
                         <p class="text-[10px] text-clinic-muted mt-1">{{ $degree['institution'] }} @if ($degree['year']) • {{ $degree['year'] }} @endif</p>
                     </article>
                 @empty
-                    <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">لا توجد شهادات مضافة إلى ملف الطبيب.</p>
+                    <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">{{ __('mobile.booking.no_degrees') }}</p>
                 @endforelse
             </section>
 
             @if (!empty($data['memberships']))
                 <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3">
-                    <h3 class="text-xs font-black text-clinic-text">العضويات والزمالات المهنية</h3>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.memberships_title') }}</h3>
                     <div class="space-y-2 border-t border-clinic-border pt-3">
                         @foreach ($data['memberships'] as $membership)
                             <div class="flex items-center gap-2 text-xs font-bold text-clinic-text">
@@ -62,19 +62,19 @@
             @endif
 
             <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3">
-                <h3 class="text-xs font-black text-clinic-text">الجوائز المسجلة</h3>
+                <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.awards_title') }}</h3>
                 @forelse ($data['awards'] as $award)
                     <article class="border-t border-clinic-border pt-3">
                         <h4 class="text-xs font-bold text-clinic-text">{{ $award['title'] }}</h4>
                         <p class="text-[10px] text-clinic-muted mt-1">{{ $award['giver'] }} @if ($award['year']) • {{ $award['year'] }} @endif</p>
                     </article>
                 @empty
-                    <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">لا توجد جوائز مضافة إلى ملف الطبيب.</p>
+                    <p class="text-xs text-clinic-muted border-t border-clinic-border pt-3">{{ __('mobile.booking.no_awards') }}</p>
                 @endforelse
             </section>
 
             @if ($data['clinic_name'])
-                <a href="{{ route('mobile.booking', ['clinic_id' => $data['clinic_id']]) }}" class="block rounded-2xl bg-clinic-primary px-4 py-3 text-center text-xs font-black text-white">عرض مواعيد العيادة</a>
+                <a href="{{ route('mobile.booking', ['clinic_id' => $data['clinic_id']]) }}" class="block rounded-2xl bg-clinic-primary px-4 py-3 text-center text-xs font-black text-white">{{ __('mobile.booking.view_clinic_slots') }}</a>
             @endif
         </div>
     </div>

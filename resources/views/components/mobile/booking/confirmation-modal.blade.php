@@ -32,8 +32,8 @@
             <div class="w-16 h-16 rounded-3xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-500/30 mx-auto flex items-center justify-center shadow-lg transform scale-105">
                 <span class="material-symbols-outlined text-[36px] fill animate-pulse">verified</span>
             </div>
-            <h3 id="success-modal-title" class="text-base font-black text-clinic-text">تم تأكيد حجز موعدك بنجاح!</h3>
-            <p class="text-xs text-clinic-muted font-medium">سعداء باختياركم لعيادتنا، وتم إرسال كود الموعد إلى هاتفك.</p>
+            <h3 id="success-modal-title" class="text-base font-black text-clinic-text">{{ __('mobile.booking.confirmation_modal.title') }}</h3>
+            <p class="text-xs text-clinic-muted font-medium">{{ __('mobile.booking.confirmation_modal.subtitle') }}</p>
         </div>
 
         <!-- Digital Ticket Card (Boarding Pass Style) -->
@@ -45,12 +45,12 @@
                         <span class="material-symbols-outlined text-[16px]">confirmation_number</span>
                     </div>
                     <div>
-                        <span class="text-[9px] text-clinic-muted font-bold block">رقم الحجز والتأكيد</span>
+                        <span class="text-[9px] text-clinic-muted font-bold block">{{ __('mobile.booking.confirmation_modal.booking_id_label') }}</span>
                         <span id="confirmed-booking-code" class="text-xs font-black text-clinic-primary font-mono" dir="ltr">--</span>
                     </div>
                 </div>
                 <span class="text-[9px] font-black px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                    مؤكد رسمياً
+                    {{ __('mobile.booking.confirmation_modal.officially_confirmed') }}
                 </span>
             </div>
 
@@ -66,7 +66,7 @@
                 <div class="flex items-start gap-2.5">
                     <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 mt-0.5">apartment</span>
                     <div class="min-w-0">
-                        <span id="confirmed-branch-name" class="font-black text-clinic-text block">جاري تحميل بيانات الفرع...</span>
+                        <span id="confirmed-branch-name" class="font-black text-clinic-text block">{{ __('mobile.booking.confirmation_modal.loading_branch') }}</span>
                         <span id="confirmed-branch-address" class="text-[10px] text-clinic-muted block truncate">--</span>
                     </div>
                 </div>
@@ -82,7 +82,7 @@
             <!-- Date, Time & Service Grid -->
             <div class="grid grid-cols-2 gap-2 text-xs">
                 <div class="bg-clinic-card p-2.5 rounded-2xl border border-clinic-border/60">
-                    <span class="text-[9px] text-clinic-muted block font-bold">تاريخ الموعد</span>
+                    <span class="text-[9px] text-clinic-muted block font-bold">{{ __('mobile.booking.confirmation_modal.date_label') }}</span>
                     <div class="flex items-center gap-1.5 mt-1 font-black text-clinic-text text-xs">
                         <span class="material-symbols-outlined text-[14px] text-clinic-primary">calendar_month</span>
                         <span id="confirmed-date">--</span>
@@ -90,7 +90,7 @@
                 </div>
 
                 <div class="bg-clinic-card p-2.5 rounded-2xl border border-clinic-border/60">
-                    <span class="text-[9px] text-clinic-muted block font-bold">توقيت الكشف</span>
+                    <span class="text-[9px] text-clinic-muted block font-bold">{{ __('mobile.booking.confirmation_modal.time_label') }}</span>
                     <div class="flex items-center gap-1.5 mt-1 font-black text-clinic-text text-xs">
                         <span class="material-symbols-outlined text-[14px] text-clinic-primary">schedule</span>
                         <span id="confirmed-time" dir="ltr">--</span>
@@ -101,31 +101,31 @@
             <!-- Service & Price Row -->
             <div class="bg-clinic-card p-2.5 rounded-2xl border border-clinic-border/60 flex items-center justify-between">
                 <div class="min-w-0">
-                    <span class="text-[9px] text-clinic-muted block font-bold">نوع الخدمة</span>
-                    <span id="confirmed-service-title" class="font-black text-clinic-text text-xs truncate">جاري التحميل...</span>
+                    <span class="text-[9px] text-clinic-muted block font-bold">{{ __('mobile.booking.confirmation_modal.service_type_label') }}</span>
+                    <span id="confirmed-service-title" class="font-black text-clinic-text text-xs truncate">{{ __('mobile.booking.confirmation_modal.loading_text') }}</span>
                 </div>
-                <div class="text-right shrink-0">
-                    <span class="text-[9px] text-clinic-muted block font-bold">الرسوم</span>
+                <div class="text-end shrink-0">
+                    <span class="text-[9px] text-clinic-muted block font-bold">{{ __('mobile.booking.confirmation_modal.fee_label') }}</span>
                     <span id="confirmed-service-price" class="font-black text-clinic-primary text-xs">--</span>
                 </div>
             </div>
         </div>
 
-        <!-- Success Action CTAs (Polished & Refined) -->
+        <!-- Success Action CTAs -->
         <div class="space-y-2.5 pt-4">
             <!-- Primary Action: Return Home -->
             <a href="/mobile/home" 
                class="w-full py-3.5 bg-gradient-to-r from-clinic-primary to-clinic-primary-hover hover:opacity-95 text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/20 active:scale-95 transition-all cursor-pointer">
                 <span class="material-symbols-outlined text-[19px]">home</span>
-                <span>العودة للصفحة الرئيسية</span>
+                <span>{{ __('mobile.booking.confirmation_modal.back_home_btn') }}</span>
             </a>
 
-            <!-- Secondary Action: View Doctor Profile (Polished Medical Card Button) -->
+            <!-- Secondary Action: View Doctor Profile -->
             <a href="/mobile/doctor-profile" 
                class="w-full py-3 bg-clinic-card hover:bg-clinic-primary hover:text-white text-clinic-primary border-2 border-clinic-primary/25 hover:border-clinic-primary font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-2xs active:scale-95 transition-all group cursor-pointer">
                 <span class="material-symbols-outlined text-[18px] group-hover:scale-110 transition-transform">badge</span>
-                <span>عرض بروفايل الطبيب والفروع</span>
-                <span class="material-symbols-outlined text-[16px] -mr-0.5 group-hover:-translate-x-0.5 transition-transform">chevron_left</span>
+                <span>{{ __('mobile.booking.confirmation_modal.view_doctor_profile_btn') }}</span>
+                <span class="material-symbols-outlined text-[16px] -me-0.5 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform">chevron_left</span>
             </a>
         </div>
 

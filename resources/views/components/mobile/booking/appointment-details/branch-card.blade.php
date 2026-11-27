@@ -1,9 +1,13 @@
 @props([
-    'branchName' => 'فرع الدقي',
-    'branchAddress' => 'الجيزة - الدقي - شارع مصدق أمام البنك الأهلي المصري',
+    'branchName' => null,
+    'branchAddress' => null,
     'branchPhone' => '0237612345',
     'mapUrl' => 'https://maps.google.com/?q=30.0384,31.2112',
 ])
+@php
+    $branchName = $branchName ?? __('mobile.booking.appointment_details.branch_default_name');
+    $branchAddress = $branchAddress ?? __('mobile.booking.appointment_details.branch_default_address');
+@endphp
 
 {{--
     ==============================================================================
@@ -34,7 +38,7 @@
            id="open-google-maps-btn"
            class="bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95">
             <span class="material-symbols-outlined text-[14px]">near_me</span>
-            <span>فتح في خرائط Google</span>
+            <span>{{ __('mobile.booking.appointment_details.open_in_maps') }}</span>
         </a>
     </div>
 </div>

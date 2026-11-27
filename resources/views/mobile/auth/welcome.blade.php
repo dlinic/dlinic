@@ -1,20 +1,19 @@
 @php
     $clinicId = $clinic->id ?? null;
     $docName = $clinic->doctor_name ?? null;
-    $isAr = app()->getLocale() === 'ar';
-    $clinicPrefix = $isAr ? 'عيادة ' : 'Clinic ';
-    $docPrefix = $isAr ? 'عيادة د. ' : 'Dr. ';
+    $clinicPrefix = __('mobile.auth_welcome.clinic_prefix');
+    $docPrefix = __('mobile.auth_welcome.doctor_prefix');
 
     if ($docName) {
         $clinicTitle = (str_starts_with($docName, 'د.') || str_starts_with($docName, 'أ.د.') || str_starts_with($docName, 'Dr.'))
             ? $clinicPrefix . $docName
             : $docPrefix . $docName;
-        $doctorSubtitle = $clinic->specialty->name ?? ($isAr ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic');
+        $doctorSubtitle = $clinic->specialty->name ?? __('mobile.auth_welcome.accredited_specialist');
         $clinicHeroTitle = $clinicTitle;
         $clinicHeroSubtitle = __('mobile.auth_welcome.hero_subtitle');
     } elseif ($clinic && $clinic->name) {
         $clinicTitle = $clinic->name;
-        $doctorSubtitle = $clinic->specialty->name ?? ($isAr ? 'العيادة الرقمية' : 'Digital Clinic');
+        $doctorSubtitle = $clinic->specialty->name ?? __('mobile.auth_welcome.digital_clinic');
         $clinicHeroTitle = $clinicTitle;
         $clinicHeroSubtitle = __('mobile.auth_welcome.hero_subtitle');
     } else {
@@ -37,7 +36,7 @@
         <x-mobile.preauth-header
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="'Dlinic'"
-            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :subtitle="__('mobile.common.platform_subtitle')"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />
@@ -60,10 +59,10 @@
                 <div class="space-y-3">
                     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clinic-primary-soft text-clinic-primary text-[11px] font-bold">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span id="active-workspace-badge">المنظومة الطبية الموحدة</span>
+                        <span id="active-workspace-badge">{{ __('mobile.common.smart_medical_system') }}</span>
                     </div>
                     <p class="text-xs text-clinic-muted leading-relaxed px-4 font-medium max-w-[320px] mx-auto" id="auth-welcome-doctor-desc">
-                        بوابتك الشاملة للرعاية الطبية الذكية وحجز المواعيد ومتابعة ملفك الصحي
+                        {{ __('mobile.auth_welcome.welcome_portal_desc') }}
                     </p>
                 </div>
             </div>
@@ -74,12 +73,12 @@
                     <!-- Login Button (Standardized Unified Height: 52px) -->
                     <a data-testid="patient-login-link" data-role="patient" href="{{ $clinicId ? '/mobile/login?clinic_id=' . $clinicId . '&role=patient' : '/mobile/login?role=patient' }}"
                        class="w-full h-13 min-h-[52px] px-5 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-sm rounded-2xl flex items-center justify-center shadow-lg shadow-clinic-primary/25 transition-all cursor-pointer text-center">
-                        <span>دخول المريض</span>
+                        <span>{{ __('mobile.auth_welcome.patient_login_btn') }}</span>
                     </a>
 
                     <a data-testid="doctor-login-link" data-role="doctor" href="{{ $clinicId ? '/mobile/login?clinic_id=' . $clinicId . '&role=doctor' : '/mobile/login?role=doctor' }}"
                        class="w-full h-13 min-h-[52px] px-5 bg-clinic-card hover:bg-clinic-bg-subtle active:scale-[0.98] text-clinic-primary border-2 border-clinic-primary/30 font-black text-sm rounded-2xl flex items-center justify-center shadow-xs transition-all cursor-pointer text-center">
-                        <span>دخول الطبيب</span>
+                        <span>{{ __('mobile.auth_welcome.doctor_login_btn') }}</span>
                     </a>
 
                     <!-- Register Button (Standardized Unified Height: 52px) -->
@@ -90,7 +89,7 @@
 
                     <a href="/mobile/scan-qr" class="inline-flex items-center justify-center gap-1 text-[10px] font-bold text-clinic-primary hover:underline">
                         <span class="material-symbols-outlined text-[15px]">qr_code_scanner</span>
-                        مسح QR كود العيادة
+                        {{ __('mobile.auth_welcome.scan_clinic_qr_short') }}
                     </a>
                 </div>
 

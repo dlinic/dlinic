@@ -8,6 +8,7 @@
 
 import { api, getAuthUser } from './apiService.js';
 import { showToast } from './toastManager.js';
+import { t, getLocale } from './i18n.js';
 
 function parseTimeTo24H(timeStr) {
     if (!timeStr) return '10:00';
@@ -30,31 +31,27 @@ function parseTimeTo24H(timeStr) {
     return `${String(hours).padStart(2, '0')}:${minutes}`;
 }
 
-const ARABIC_MONTHS = [
-    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-];
-
-function getArabicMonthName(dateStr) {
+function getLocalizedMonthName(dateStr) {
     if (!dateStr) return '';
     try {
         const parts = String(dateStr).split('-');
         if (parts.length >= 2) {
             const monthIdx = parseInt(parts[1], 10) - 1;
             if (monthIdx >= 0 && monthIdx < 12) {
-                return ARABIC_MONTHS[monthIdx];
+                return t(`js.booking.months.${monthIdx + 1}`, new Intl.DateTimeFormat(getLocale() === 'ar' ? 'ar-EG' : 'en-US', { month: 'long' }).format(new Date(2026, monthIdx, 1)));
             }
         }
         const d = new Date(dateStr);
         if (!isNaN(d.getTime())) {
-            return ARABIC_MONTHS[d.getMonth()];
+            const monthIdx = d.getMonth();
+            return t(`js.booking.months.${monthIdx + 1}`, new Intl.DateTimeFormat(getLocale() === 'ar' ? 'ar-EG' : 'en-US', { month: 'long' }).format(d));
         }
     } catch (_) {}
     return '';
 }
 
 function formatBookingDate(dayName, dayNumber, dateStr) {
-    const month = getArabicMonthName(dateStr);
+    const month = getLocalizedMonthName(dateStr);
     const parts = [dayName, dayNumber, month].filter(Boolean);
     return parts.join(' ');
 }
@@ -135,7 +132,7 @@ export function initBookingManager() {
     // Header Back Link
     const headerBackBtn = document.getElementById('header-back-btn')
         || document.querySelector('[data-header-back]')
-        || document.querySelector('header a[title="الرجوع"]');
+        || document.querySelector('header a[title="Back"], header a[title="الرجوع"]');
 
     // --- State Initialization ---
     let currentStep = hasStep1 ? 1 : 2;
@@ -183,12 +180,16 @@ export function initBookingManager() {
     }
 
     // --- 2. Auto-Detect Single Service if service section is omitted ---
+    const currencyLabel = t('js.booking.currency_egp', 'EGP');
+    const fifoLabel = t('js.booking.fifo_label', 'First-Come, First-Served');
+    const patientFallbackLabel = t('js.booking.patient_fallback', 'Patient');
+
     const autoService = document.getElementById('selected-service-auto');
     if (autoService) {
         state.serviceId = autoService.dataset.serviceId || '1';
         state.serviceTitle = autoService.dataset.serviceTitle || '';
         state.servicePrice = parseInt(autoService.dataset.servicePrice, 10) || 0;
-        state.servicePriceFormatted = autoService.dataset.servicePriceFormatted || '0 ج.م';
+        state.servicePriceFormatted = autoService.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
     } else {
         const initialService = document.querySelector('.booking-service-card[aria-checked="true"]') ||
@@ -197,7 +198,7 @@ export function initBookingManager() {
             state.serviceId = initialService.dataset.serviceId || '';
             state.serviceTitle = initialService.dataset.serviceTitle || '';
             state.servicePrice = parseInt(initialService.dataset.servicePrice, 10) || 0;
-            state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || '0 ج.م';
+            state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
             initialService.setAttribute('aria-checked', 'true');
             if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
         } else {
@@ -217,7 +218,7 @@ export function initBookingManager() {
     // --- 4. Initial Slot / FIFO Mode ---
     const isInitialTimeSlotEnabled = timeSlotsContainer ? (timeSlotsContainer.dataset.isTimeSlotEnabled !== 'false') : true;
     if (!isInitialTimeSlotEnabled) {
-        state.time = 'أسبقية الحضور';
+        state.time = fifoLabel;
         state.slotId = 'fifo';
     } else {
         const initialSelectedSlot = document.querySelector('.booking-slot-btn[class*="from-clinic-primary"]') ||
@@ -240,7 +241,7 @@ export function initBookingManager() {
         state.patientName = patientNameInput.value.trim();
         patientNameInput.addEventListener('input', (e) => {
             state.patientName = e.target.value.trim();
-            if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || 'المريض';
+            if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || patientFallbackLabel;
         });
     }
     if (patientPhoneInput) {
@@ -355,11 +356,11 @@ export function initBookingManager() {
 
         // 4. Update Summary Bar CTA
         if (currentStep === 1) {
-            if (confirmBtnText) confirmBtnText.textContent = 'المتابعة لاختيار الموعد';
+            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step1_cta', 'Continue to Select Time');
         } else if (currentStep === 2) {
-            if (confirmBtnText) confirmBtnText.textContent = 'مراجعة وتأكيد الحجز';
+            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step2_cta', 'Review & Confirm Booking');
         } else if (currentStep === 3) {
-            if (confirmBtnText) confirmBtnText.textContent = 'تأكيد حجز الموعد الآن';
+            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step3_cta', 'Confirm Appointment Now');
             populateReviewCard();
         }
 
@@ -374,8 +375,8 @@ export function initBookingManager() {
         if (reviewBranchAddressEl) reviewBranchAddressEl.textContent = state.branchAddress;
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
         if (reviewDateEl) reviewDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
-        if (reviewTimeEl) reviewTimeEl.textContent = state.time || 'بأسبقية الحضور';
-        if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || 'المريض';
+        if (reviewTimeEl) reviewTimeEl.textContent = state.time || t('js.booking.fifo_by_arrival', 'By arrival order');
+        if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || patientFallbackLabel;
         if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || (patientPhoneInput ? patientPhoneInput.value.trim() : '') || '';
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
@@ -443,14 +444,14 @@ export function initBookingManager() {
         state.serviceId = card.dataset.serviceId || '';
         state.serviceTitle = card.dataset.serviceTitle || '';
         state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 350;
-        state.servicePriceFormatted = card.dataset.servicePriceFormatted || '350 ج.م';
+        state.servicePriceFormatted = card.dataset.servicePriceFormatted || `350 ${currencyLabel}`;
 
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
     }
 
-    // 0. Consultation Type Selector Handler (كشف عيادة أم كشف أونلاين فيديو)
+    // 0. Consultation Type Selector Handler (In-Clinic vs Online Video Consultation)
     function handleConsultationTypeSelect(card) {
         if (!card) return;
         const allTypeCards = document.querySelectorAll('.booking-type-card');
@@ -467,7 +468,7 @@ export function initBookingManager() {
             }
             const badge = c.querySelector('.type-badge');
             if (badge) {
-                badge.className = 'type-badge absolute top-2.5 left-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60';
+                badge.className = 'type-badge absolute top-2.5 end-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60';
             }
         });
 
@@ -483,7 +484,7 @@ export function initBookingManager() {
         }
         const activeBadge = card.querySelector('.type-badge');
         if (activeBadge) {
-            activeBadge.className = 'type-badge absolute top-2.5 left-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary text-white shadow-2xs';
+            activeBadge.className = 'type-badge absolute top-2.5 end-2.5 text-[9px] font-black px-2 py-0.5 rounded-lg bg-clinic-primary text-white shadow-2xs';
         }
 
         const typeId = card.dataset.typeId || 'in_clinic';
@@ -493,17 +494,17 @@ export function initBookingManager() {
         const typePrice = parseInt(card.dataset.price, 10);
         if (typeId === 'video_call' && !isNaN(typePrice) && typePrice > 0) {
             state.servicePrice = typePrice;
-            state.servicePriceFormatted = `${typePrice} ج.م`;
+            state.servicePriceFormatted = `${typePrice} ${currencyLabel}`;
             if (summaryPriceEl) summaryPriceEl.textContent = String(typePrice);
             if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
-            if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = 'استشارة فيديو أونلاين';
+            if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = t('js.booking.online_video_title', 'Online Video Consultation');
         } else if (typeId === 'in_clinic') {
             const activeService = document.querySelector('.booking-service-card[aria-checked="true"]') || document.getElementById('selected-service-auto');
             if (activeService) {
                 const sPrice = parseInt(activeService.dataset.servicePrice, 10) || 350;
                 state.servicePrice = sPrice;
-                state.servicePriceFormatted = activeService.dataset.servicePriceFormatted || `${sPrice} ج.م`;
-                state.serviceTitle = activeService.dataset.serviceTitle || 'كشف عيادة';
+                state.servicePriceFormatted = activeService.dataset.servicePriceFormatted || `${sPrice} ${currencyLabel}`;
+                state.serviceTitle = activeService.dataset.serviceTitle || t('js.booking.in_clinic_title', 'In-Clinic Consultation');
                 if (summaryPriceEl) summaryPriceEl.textContent = String(sPrice);
                 if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
                 if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
@@ -559,8 +560,8 @@ export function initBookingManager() {
     function handleDateSelect(chip) {
         if (!chip) return;
         if (chip.disabled || chip.dataset.isAvailable === 'false') {
-            const reason = chip.dataset.statusText || 'عطلة أسبوعية بالعيادة';
-            showToast(`هذا اليوم غير متاح للحجز (${reason})، يرجى اختيار موعد متاح آخر`, 'info');
+            const reason = chip.dataset.statusText || t('js.booking.weekly_off_fallback', 'Clinic weekly day off');
+            showToast(t('js.booking.date_unavailable', `This date is unavailable (${reason}). Please pick another available day`, { reason }), 'info');
             return;
         }
 
@@ -608,7 +609,7 @@ export function initBookingManager() {
     function handleSlotSelect(btn) {
         if (!btn) return;
         if (btn.disabled) {
-            showToast('هذا الموعد محجوز مسبقاً، يرجى اختيار موعد آخر متاح', 'info');
+            showToast(t('js.booking.slot_already_booked', 'This slot is already booked. Please choose another available time'), 'info');
             return;
         }
 
@@ -725,9 +726,9 @@ export function initBookingManager() {
         container.dataset.isTimeSlotEnabled = isTimeSlotEnabled ? 'true' : 'false';
 
         if (!isTimeSlotEnabled) {
-            state.time = 'أسبقية الحضور';
+            state.time = fifoLabel;
             state.slotId = 'fifo';
-            const hours = data?.working_hours || '10:00 ص - 10:00 م';
+            const hours = data?.working_hours || t('js.booking.fifo_hours_fallback', '10:00 AM - 10:00 PM');
             container.innerHTML = `
                 <div class="p-4 rounded-2xl bg-clinic-card border border-clinic-border/80 shadow-xs space-y-3 select-none">
                     <div class="flex items-center justify-between">
@@ -736,17 +737,17 @@ export function initBookingManager() {
                                 <span class="material-symbols-outlined text-[18px]">schedule</span>
                             </div>
                             <div>
-                                <h4 class="text-xs font-black text-clinic-text">مواعيد استقبال الكشف</h4>
+                                <h4 class="text-xs font-black text-clinic-text">${t('js.booking.fifo_section_title', 'Clinic Reception Hours')}</h4>
                                 <span class="text-[10px] text-clinic-muted font-bold block">${hours}</span>
                             </div>
                         </div>
                         <span class="text-[10px] font-black text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                            أسبقية الحضور
+                            ${fifoLabel}
                         </span>
                     </div>
                     <div class="p-3 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/50 text-[11px] text-clinic-muted leading-relaxed">
                         <p class="font-medium">
-                            العيادة تعمل بنظام <strong class="text-clinic-text font-bold">أسبقية الحضور والتسجيل</strong>. يتم تأكيد حجز الموعد لليوم المحدد، وسيكون دورك حسب أسبقية حضورك للعيادة خلال ساعات العمل المقررة.
+                            ${t('js.booking.fifo_desc_prefix', 'The clinic operates on a ')}<strong class="text-clinic-text font-bold">${t('js.booking.fifo_desc_strong', 'First-Come, First-Served')}</strong>${t('js.booking.fifo_desc_suffix', ' basis.')}
                         </p>
                     </div>
                 </div>
@@ -776,9 +777,9 @@ export function initBookingManager() {
                             <div class="w-7 h-7 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
                                 <span class="material-symbols-outlined text-[16px]">wb_sunny</span>
                             </div>
-                            <span class="text-xs font-black text-clinic-text">الفترة الصباحية</span>
+                            <span class="text-xs font-black text-clinic-text">${t('js.booking.morning_period', 'Morning Session')}</span>
                         </div>
-                        <span class="text-[10px] text-clinic-muted font-bold">صباحاً</span>
+                        <span class="text-[10px] text-clinic-muted font-bold">${t('js.booking.morning_short', 'AM')}</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2" id="morning-slots-grid">
                         ${renderSlotGridHtml(morningSlots, 'wb_sunny')}
@@ -795,9 +796,9 @@ export function initBookingManager() {
                             <div class="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
                                 <span class="material-symbols-outlined text-[16px]">nights_stay</span>
                             </div>
-                            <span class="text-xs font-black text-clinic-text">الفترة المسائية</span>
+                            <span class="text-xs font-black text-clinic-text">${t('js.booking.evening_period', 'Evening Session')}</span>
                         </div>
-                        <span class="text-[10px] text-clinic-muted font-bold">مساءً</span>
+                        <span class="text-[10px] text-clinic-muted font-bold">${t('js.booking.evening_short', 'PM')}</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2" id="evening-slots-grid">
                         ${renderSlotGridHtml(eveningSlots, 'nights_stay')}
@@ -810,8 +811,8 @@ export function initBookingManager() {
             html = `
                 <div class="p-4 rounded-2xl bg-clinic-card/60 border border-dashed border-clinic-border text-center space-y-1.5">
                     <span class="material-symbols-outlined text-[24px] text-clinic-muted block mx-auto">event_busy</span>
-                    <p class="text-xs font-bold text-clinic-text">لا توجد أوقات كشف متاحة في هذا اليوم</p>
-                    <p class="text-[11px] text-clinic-muted">يرجى اختيار يوم آخر من شريط المواعيد أعلاه</p>
+                    <p class="text-xs font-bold text-clinic-text">${t('js.booking.no_slots_title', 'No consultation slots available on this day')}</p>
+                    <p class="text-[11px] text-clinic-muted">${t('js.booking.no_slots_desc', 'Please select another day from the date strip above')}</p>
                 </div>
             `;
         }
@@ -870,13 +871,13 @@ export function initBookingManager() {
         if (step === 1) {
             if (!hasStep1) return true;
             if (!state.branchId) {
-                showToast('يرجى اختيار فرع العيادة المناسب لك أولاً', 'warning');
+                showToast(t('js.booking.select_branch_err', 'Please select your preferred clinic branch first'), 'warning');
                 const branchSection = document.getElementById('step-branch-container');
                 highlightError(branchSection);
                 return false;
             }
             if (!state.serviceId) {
-                showToast('يرجى تحديد نوع الكشف أو الخدمة الطبية المطلوبة', 'warning');
+                showToast(t('js.booking.select_service_err', 'Please select a consultation or medical service first'), 'warning');
                 const serviceSection = document.getElementById('step-service-container');
                 highlightError(serviceSection);
                 return false;
@@ -892,7 +893,7 @@ export function initBookingManager() {
             }
 
             if (!state.date) {
-                showToast('يرجى تحديد تاريخ ويوم الكشف أولاً للمتابعة', 'warning');
+                showToast(t('js.booking.select_date_err', 'Please select an appointment date to continue'), 'warning');
                 const dateStrip = document.getElementById('booking-date-strip') || document.querySelector('.booking-date-chip')?.parentElement;
                 highlightError(dateStrip);
                 return false;
@@ -904,14 +905,14 @@ export function initBookingManager() {
             if (isTimeSlotEnabled) {
                 const availableSlotBtns = container ? container.querySelectorAll('.booking-slot-btn:not([disabled])') : [];
                 if (availableSlotBtns.length === 0) {
-                    showToast('عذراً، لا توجد مواعيد متاحة في هذا اليوم، يرجى اختيار يوم آخر من شريط المواعيد', 'warning');
+                    showToast(t('js.booking.no_slots_day_err', 'Sorry, no slots are available on this day. Please choose another date'), 'warning');
                     const dateStrip = document.getElementById('booking-date-strip') || document.querySelector('.booking-date-chip')?.parentElement;
                     highlightError(dateStrip);
                     return false;
                 }
 
-                if (!state.time || !state.slotId || state.time === 'أسبقية الحضور' || state.slotId === 'fifo') {
-                    showToast('يرجى تحديد ميعاد الكشف المناسب من الأوقات المتاحة للمتابعة', 'warning');
+                if (!state.time || !state.slotId || state.time === fifoLabel || state.slotId === 'fifo') {
+                    showToast(t('js.booking.select_slot_err', 'Please pick a suitable time slot from the available times to continue'), 'warning');
                     const slotContainer = document.getElementById('time-slots-container') ||
                                           document.getElementById('morning-slots-grid')?.parentElement ||
                                           document.getElementById('evening-slots-grid')?.parentElement ||
@@ -920,14 +921,14 @@ export function initBookingManager() {
                     return false;
                 }
             } else {
-                state.time = 'أسبقية الحضور';
+                state.time = fifoLabel;
                 state.slotId = 'fifo';
             }
 
             const nameVal = patientNameInput ? patientNameInput.value.trim() : '';
             if (!nameVal || nameVal.length < 3) {
                 if (patientNameInput) patientNameInput.focus();
-                showToast('يرجى إدخال اسم المريض بالكامل (3 أحرف على الأقل)', 'warning');
+                showToast(t('js.booking.invalid_name_err', 'Please enter full patient name (at least 3 characters)'), 'warning');
                 highlightError(patientNameInput);
                 return false;
             }
@@ -936,7 +937,7 @@ export function initBookingManager() {
             const egPhoneRegex = /^01[0125][0-9]{8}$/;
             if (!phoneVal || !egPhoneRegex.test(phoneVal)) {
                 if (patientPhoneInput) patientPhoneInput.focus();
-                showToast('يرجى إدخال رقم هاتف مصري صحيح يتكون من 11 رقماً ويبدأ بـ 01', 'warning');
+                showToast(t('js.booking.invalid_phone_err', 'Please enter a valid 11-digit Egyptian mobile number starting with 01'), 'warning');
                 highlightError(patientPhoneInput);
                 return false;
             }
@@ -995,7 +996,7 @@ export function initBookingManager() {
 
         const spinnerHtml = `
             <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-            <span>جاري تأكيد حجز الموعد...</span>
+            <span>${t('js.booking.submitting', 'Confirming your appointment...')}</span>
         `;
         if (confirmBtn) confirmBtn.innerHTML = spinnerHtml;
         if (step3ConfirmBtn) step3ConfirmBtn.innerHTML = spinnerHtml;
@@ -1022,7 +1023,7 @@ export function initBookingManager() {
             service_id: serviceIdToSend,
             consultation_type: state.consultationType || (state.serviceId === 'telehealth' ? 'video_call' : (document.getElementById('booking-wizard-wrapper')?.dataset.visitType || 'in_clinic')),
             visit_address: document.getElementById('booking-visit-address')?.value?.trim() || null,
-            patient_name: state.patientName || (authUser?.name ?? 'مريض العيادة'),
+            patient_name: state.patientName || (authUser?.name ?? t('js.booking.patient_clinic_fallback', 'Clinic Patient')),
             patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
             notes: state.notes || null,
         };
@@ -1045,7 +1046,7 @@ export function initBookingManager() {
                         service_title: state.serviceTitle,
                         service_price: state.servicePriceFormatted,
                         date: formatBookingDate(state.dateDayName, state.dateDayNumber, state.date),
-                        time: state.time || 'بأسبقية الحضور',
+                        time: state.time || t('js.booking.fifo_by_arrival', 'By arrival order'),
                         patient_name: state.patientName,
                         patient_phone: state.patientPhone,
                         timestamp: new Date().toISOString()
@@ -1058,11 +1059,11 @@ export function initBookingManager() {
                 if (confirmedBranchNameEl) confirmedBranchNameEl.textContent = state.branchName;
                 if (confirmedBranchAddressEl) confirmedBranchAddressEl.textContent = state.branchAddress;
                 if (confirmedDateEl) confirmedDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
-                if (confirmedTimeEl) confirmedTimeEl.textContent = state.time || 'بأسبقية الحضور';
+                if (confirmedTimeEl) confirmedTimeEl.textContent = state.time || t('js.booking.fifo_by_arrival', 'By arrival order');
                 if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
                 if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;
 
-                showToast('تم تأكيد حجز الموعد بنجاح دون أي تعارض!', 'success');
+                showToast(t('js.booking.booking_confirmed', 'Appointment booked successfully with no conflicts!'), 'success');
 
                 setTimeout(() => {
                     window.location.href = rescheduleId
@@ -1085,13 +1086,13 @@ export function initBookingManager() {
                 // If validation failed on start_time or appointment_date, smoothly guide user back to step 2
                 const validationErrors = error?.errors || error?.data?.errors;
                 if (validationErrors?.start_time || validationErrors?.appointment_date) {
-                    const errorMsg = validationErrors?.start_time?.[0] || validationErrors?.appointment_date?.[0] || 'يرجى اختيار موعد متاح وصحيح للمتابعة.';
+                    const errorMsg = validationErrors?.start_time?.[0] || validationErrors?.appointment_date?.[0] || t('js.booking.pick_valid_slot', 'Please choose a valid available time slot to continue.');
                     showToast(errorMsg, 'warning');
                     updateStepUI(2);
                     return;
                 }
 
-                const message = error?.message || 'عذراً، حدث خطأ أثناء تأكيد الحجز. يرجى اختيار موعد آخر أو التحقق من البيانات.';
+                const message = error?.message || t('js.booking.submit_error', 'Sorry, an error occurred while confirming your booking. Please check details or choose another slot.');
                 showToast(message, 'error');
             });
     }

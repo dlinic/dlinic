@@ -1,21 +1,21 @@
 <x-mobile.layout :activeTab="'chat'">
-    <x-slot:title>بنك الأسئلة والاستشارات - {{ $data['clinic_name'] ?? '' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.telehealth.qa.title', ['clinic' => $data['clinic_name'] ?? '']) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="qa-screen-root" dir="rtl">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="qa-screen-root" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 1. Standard Header -->
         <div class="shrink-0 z-30">
             <x-mobile.header 
                 :showBack="true" 
                 :backUrl="request('return_url', route('mobile.telehealth.chat'))" 
-                title="بنك الأسئلة الطبية" 
-                subtitle="الإجابات التي نشرتها العيادة"
+                :title="__('mobile.telehealth.qa.header')" 
+                :subtitle="__('mobile.telehealth.qa.subtitle')"
                 :showMenu="true" 
                 :showThemeToggle="false" 
             />
         </div>
 
         <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-right" id="qa-scroll-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-32 text-start" id="qa-scroll-container">
             
             <!-- 1. شريط إحصائي علوي مع أزرار الإجراء السريع -->
             <x-mobile.telehealth.qa.header-stats 
@@ -24,25 +24,25 @@
             />
 
             <!-- كارت الانتقال المباشر للمحادثة الفورية -->
-            <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between gap-3 text-right">
+            <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between gap-3 text-start">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
                         <span class="material-symbols-outlined text-[18px]">chat</span>
                     </div>
                     <div class="min-w-0">
-                        <h4 class="text-xs font-black text-clinic-text truncate">هل لديك حالة خاصة ترغب بمناقشتها؟</h4>
-                        <p class="text-[10px] text-clinic-muted truncate">تواصل مباشرة مع الطبيب عبر المحادثة المباشرة</p>
+                        <h4 class="text-xs font-black text-clinic-text truncate">{{ __('mobile.telehealth.qa.chat_promo_title') }}</h4>
+                        <p class="text-[10px] text-clinic-muted truncate">{{ __('mobile.telehealth.qa.chat_promo_desc') }}</p>
                     </div>
                 </div>
                 <a href="{{ route('mobile.telehealth.chat') }}" class="px-3 py-1.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[10.5px] font-black shrink-0 transition-all active:scale-95 shadow-xs flex items-center gap-1 cursor-pointer">
-                    <span>فتح الشات</span>
-                    <span class="material-symbols-outlined text-[13px]">arrow_back</span>
+                    <span>{{ __('mobile.telehealth.qa.open_chat_btn') }}</span>
+                    <span class="material-symbols-outlined text-[13px] rtl:rotate-0 ltr:rotate-180">arrow_back</span>
                 </a>
             </div>
 
             <!-- 2. شريط البحث السريع التفاعلي -->
             <x-mobile.telehealth.qa.qa-search-bar 
-                placeholder="ابحث عن عرض، مرض، أو إجابة سابقة..." 
+                :placeholder="__('mobile.telehealth.qa.search_placeholder')" 
             />
 
             <!-- 3. فلاتر التبويب السريع التفاعلية -->
@@ -67,15 +67,15 @@
                 <div class="w-12 h-12 rounded-2xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[24px]">search_off</span>
                 </div>
-                <h4 class="text-xs font-black text-clinic-text">لم نعثر على إجابة مطابقة لبحثك</h4>
+                <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.telehealth.qa.empty_title') }}</h4>
                 <p class="text-[10px] text-clinic-muted font-medium max-w-[240px] mx-auto leading-relaxed">
-                    جرب البحث بكلمات أخرى أو أرسل استفسارك إلى العيادة للمراجعة.
+                    {{ __('mobile.telehealth.qa.empty_desc') }}
                 </p>
                 <button type="button" 
                         id="btn-ask-from-empty"
                         class="mt-2 px-4 py-2 rounded-xl bg-clinic-primary text-white text-xs font-black shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">contact_support</span>
-                    <span>طرح السؤال على الطبيب الآن</span>
+                    <span>{{ __('mobile.telehealth.qa.ask_now_btn') }}</span>
                 </button>
             </div>
 
@@ -93,6 +93,13 @@
     @push('scripts')
     <script data-page-script>
         (function() {
+            const QA_I18N = {
+                answerCopied: @json(__('mobile.telehealth.qa.answer_copied')),
+                answerShared: @json(__('mobile.telehealth.qa.answer_shared')),
+                sendError: @json(__('mobile.telehealth.qa.send_error')),
+                sendSuccess: @json(__('mobile.telehealth.qa.send_success')),
+            };
+
             // 🌟 1. عناصر الـ DOM
             const searchInput = document.getElementById('qa-search-input');
             const btnClearSearch = document.getElementById('btn-clear-qa-search');
@@ -254,10 +261,10 @@
                     const text = card.querySelector('p')?.innerText || '';
                     if (navigator.clipboard) {
                         navigator.clipboard.writeText(text).then(() => {
-                            showToast('تم نسخ ومشاركة الإجابة بنجاح!');
+                            showToast(QA_I18N.answerCopied);
                         });
                     } else {
-                        showToast('تمت مشاركة الإجابة');
+                        showToast(QA_I18N.answerShared);
                     }
                 });
             });
@@ -319,15 +326,15 @@
                     }).then(async res => {
                         const data = await res.json();
                         if (!res.ok || !data.success) {
-                            throw new Error(data.message || 'تعذر إرسال السؤال الآن. حاول مرة أخرى.');
+                            throw new Error(data.message || QA_I18N.sendError);
                         }
                         return data;
                     }).then(data => {
                         closeAskModal();
-                        showToast(data.message || 'تم إرسال سؤالك إلى العيادة للمراجعة.');
+                        showToast(data.message || QA_I18N.sendSuccess);
                         askForm.reset();
                     }).catch(error => {
-                        showToast(error.message || 'تعذر إرسال السؤال الآن. حاول مرة أخرى.');
+                        showToast(error.message || QA_I18N.sendError);
                     });
                 });
             }

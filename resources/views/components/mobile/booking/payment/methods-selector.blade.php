@@ -14,39 +14,37 @@
     $allMethods = collect($methods);
     $cashMethod = $allMethods->firstWhere('id', 'cash') ?? [
         'id' => 'cash',
-        'title' => 'الدفع عند الوصول في مقر العيادة (كاش)',
+        'title' => __('mobile.booking.payment_components.cash_default_title'),
         'icon' => 'payments',
-        'badge' => 'الافتراضي',
+        'badge' => __('mobile.booking.payment_components.default_badge'),
         'provider' => 'clinic',
         'is_online' => false,
-        'subtitle' => 'سداد القيمة نقداً لموظف الاستقبال عند الحضور لمقر العيادة',
+        'subtitle' => __('mobile.booking.payment_components.cash_default_subtitle'),
     ];
 
     $paymobMethods = $allMethods->filter(fn($m) => $m['id'] !== 'cash')->values();
 @endphp
 
 <div class="space-y-3" id="payment-methods-group">
-    <!-- 🔹 Unified Section Header -->
     <div class="flex items-center justify-between px-1">
         <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[17px] text-clinic-primary">account_balance_wallet</span>
-            <span>طرق الدفع وسداد الموعد</span>
+            <span>{{ __('mobile.booking.payment_components.payment_methods_title') }}</span>
         </h4>
         <span class="text-[9.5px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
             <span class="material-symbols-outlined text-[12px]">verified_user</span>
-            <span>سداد مشفر ومضمون</span>
+            <span>{{ __('mobile.booking.payment_components.encrypted_guaranteed') }}</span>
         </span>
     </div>
 
     @if($paymobMethods->isEmpty())
-        <!-- Live Alert: Online Gateway Not Configured or Disabled for this Clinic -->
-        <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-right space-y-1">
+        <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-start space-y-1">
             <div class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-black">
                 <span class="material-symbols-outlined text-[16px]">info</span>
-                <span>الدفع المتاح حالياً: نقداً في مقر العيادة (كاش)</span>
+                <span>{{ __('mobile.booking.payment_components.cash_only_title') }}</span>
             </div>
             <p class="text-[10px] text-clinic-muted leading-relaxed font-semibold">
-                بوابة الدفع الإلكتروني غير مربوطة أو غير مفعلة لهذه العيادة حالياً. يتم تأكيد الحجز مباشرة وسداد الرسوم لموظف الاستقبال عند الحضور.
+                {{ __('mobile.booking.payment_components.cash_only_desc') }}
             </p>
         </div>
     @endif
@@ -108,15 +106,14 @@
                         </div>
                     </div>
 
-                    <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0 mt-1 mr-1">chevron_left</span>
+                    <span class="material-symbols-outlined text-[18px] text-clinic-muted shrink-0 mt-1 me-1 ltr:rotate-180">chevron_left</span>
                 </label>
 
-                <!-- Interactive Sub-Input: Mobile Wallet Number -->
                 @if ($method['id'] === 'paymob_wallet')
                     <div id="wallet-input-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-3 bg-clinic-card rounded-2xl border border-clinic-primary/30 space-y-2 shadow-xs">
                         <label class="text-[11px] font-bold text-clinic-text flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-[15px] text-clinic-primary">phone_iphone</span>
-                            <span>رقم المحفظة الإلكترونية (فودافون كاش، أورنج، اتصالات، WE Pay):</span>
+                            <span>{{ __('mobile.booking.payment_components.wallet_phone_label') }}</span>
                         </label>
                         <input type="tel"
                                id="wallet-phone-number"
@@ -124,32 +121,29 @@
                                dir="ltr"
                                value="{{ auth('patient')->user()?->phone ?? '' }}"
                                class="w-full bg-clinic-bg border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold font-mono text-clinic-text focus:outline-hidden focus:border-clinic-primary transition-all text-center tracking-widest" />
-                        <p class="text-[9.5px] text-clinic-muted leading-relaxed">سيتم إرسال طلب سداد فوري لهاتفك، افتح تطبيق المحفظة أو أدخل الرقم السري للتأكيد.</p>
+                        <p class="text-[9.5px] text-clinic-muted leading-relaxed">{{ __('mobile.booking.payment_components.wallet_phone_note') }}</p>
                     </div>
                 @endif
 
-                <!-- Interactive Note: Fawry & Kiosk Code -->
                 @if ($method['id'] === 'paymob_kiosk')
                     <div id="kiosk-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-2.5 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-[10.5px] text-amber-800 dark:text-amber-300 flex items-start gap-2 leading-relaxed">
                         <span class="material-symbols-outlined text-[16px] shrink-0 text-amber-600 mt-0.5">info</span>
-                        <span>سيتم إصدار كود دفع رقمي فوري يظهر أمامك على الشاشة ويصلك برسالة نصية، صالح للسداد خلال 24 ساعة من أي كشك أو فرع يحمل علامة فوري، أمان، أو مصاري.</span>
+                        <span>{{ __('mobile.booking.payment_components.kiosk_note') }}</span>
                     </div>
                 @endif
 
-                <!-- Interactive Note: ValU Installments -->
                 @if ($method['id'] === 'paymob_valu')
                     <div id="valu-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-2.5 bg-blue-500/10 rounded-2xl border border-blue-500/20 text-[10.5px] text-blue-800 dark:text-blue-300 flex items-start gap-2 leading-relaxed">
                         <span class="material-symbols-outlined text-[16px] shrink-0 text-blue-600 mt-0.5">credit_score</span>
-                        <span>إمكانية تقسيط الكشف الطبي والعمليات حتى 12 شهراً بدون فوائد عبر حسابك في فاليو أو البطاقات الائتمانية للبنوك المتعاقدة.</span>
+                        <span>{{ __('mobile.booking.payment_components.valu_note') }}</span>
                     </div>
                 @endif
 
-                <!-- Interactive Sub-Input: Moyasar STC Pay -->
                 @if ($method['id'] === 'moyasar_stcpay')
                     <div id="stcpay-input-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-3 bg-clinic-card rounded-2xl border border-clinic-primary/30 space-y-2 shadow-xs">
                         <label class="text-[11px] font-bold text-clinic-text flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-[15px] text-clinic-primary">phone_iphone</span>
-                            <span>رقم جوال محفظة STC Pay:</span>
+                            <span>{{ __('mobile.booking.payment_components.stc_phone_label') }}</span>
                         </label>
                         <input type="tel"
                                id="stcpay-phone-number"
@@ -157,16 +151,15 @@
                                dir="ltr"
                                value="{{ auth('patient')->user()?->phone ?? '' }}"
                                class="w-full bg-clinic-bg border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold font-mono text-clinic-text focus:outline-hidden focus:border-clinic-primary transition-all text-center tracking-widest" />
-                        <p class="text-[9.5px] text-clinic-muted leading-relaxed">سيصلك رمز تأكيد (OTP) عبر رسالة نصية من STC Pay لإتمام السداد فوراً.</p>
+                        <p class="text-[9.5px] text-clinic-muted leading-relaxed">{{ __('mobile.booking.payment_components.stc_phone_note') }}</p>
                     </div>
                 @endif
 
-                <!-- Interactive Note: Moyasar Apple Pay -->
                 @if ($method['id'] === 'moyasar_applepay')
                     <div id="applepay-info-container" class="{{ $isSelected ? 'block' : 'hidden' }} px-3.5 py-2.5 bg-slate-900 text-white rounded-2xl flex items-center justify-between text-xs font-bold shadow-xs">
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-[18px] text-slate-200">phone_iphone</span>
-                            <span class="text-[11px]">جاهز للسداد المباشر عبر Apple Pay</span>
+                            <span class="text-[11px]">{{ __('mobile.booking.payment_components.apple_pay_ready') }}</span>
                         </div>
                         <span class="text-[9.5px] text-emerald-400 font-mono">Face ID / Touch ID</span>
                     </div>

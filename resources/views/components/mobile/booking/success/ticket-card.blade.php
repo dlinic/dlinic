@@ -1,19 +1,21 @@
 @props([
-    'doctorName' => 'غير محدد',
-    'service' => 'غير محدد',
-    'date' => 'غير محدد',
+    'doctorName' => null,
+    'service' => null,
+    'date' => null,
     'time' => '--',
-    'branch' => 'غير محدد',
-    'paymentMethod' => 'غير متاح',
+    'branch' => null,
+    'paymentMethod' => null,
     'qrCode' => '',
 ])
+@php
+    $doctorName = $doctorName ?? __('mobile.booking.not_specified');
+    $service = $service ?? __('mobile.booking.not_specified');
+    $date = $date ?? __('mobile.booking.not_specified');
+    $branch = $branch ?? __('mobile.booking.not_specified');
+    $paymentMethod = $paymentMethod ?: __('mobile.booking.appointment_details.not_available');
+@endphp
 
-{{--
-    ==============================================================================
-    🌟 Booking Success Ticket & QR Code Card Component (1px Border strictly)
-    ==============================================================================
---}}
-<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 text-right relative overflow-hidden select-none">
+<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 text-start relative overflow-hidden select-none">
     <!-- Doctor & Specialty Row with Official Badge -->
     <div class="flex items-center justify-between border-b border-clinic-border/50 pb-2.5 gap-2">
         <div class="min-w-0">
@@ -23,7 +25,7 @@
         <span
             class="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 shrink-0 flex items-center gap-1">
             <span class="material-symbols-outlined text-[13px]">verified</span>
-            <span>مؤكد رسمياً</span>
+            <span>{{ __('mobile.booking.success_comp.official_confirmed') }}</span>
         </span>
     </div>
 
@@ -35,9 +37,9 @@
                 <div class="w-7 h-7 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-[16px]">calendar_today</span>
                 </div>
-                <span class="font-bold">الموعد والتاريخ</span>
+                <span class="font-bold">{{ __('mobile.booking.success_comp.date_time_label') }}</span>
             </div>
-            <div class="text-left font-black text-clinic-text flex items-center gap-1.5">
+            <div class="text-end font-black text-clinic-text flex items-center gap-1.5">
                 <span>{{ $date }}</span>
                 <span class="text-clinic-muted font-normal">•</span>
                 <span class="font-mono text-clinic-primary font-black">{{ $time }}</span>
@@ -50,9 +52,9 @@
                 <div class="w-7 h-7 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-[16px]">location_on</span>
                 </div>
-                <span class="font-bold">الفرع</span>
+                <span class="font-bold">{{ __('mobile.booking.success_comp.branch_label') }}</span>
             </div>
-            <div class="text-left font-bold text-clinic-text text-[11px] leading-snug">
+            <div class="text-end font-bold text-clinic-text text-[11px] leading-snug">
                 {{ $branch }}
             </div>
         </div>
@@ -63,10 +65,10 @@
                 <div class="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-[16px]">payments</span>
                 </div>
-                <span class="font-bold">حالة الدفع</span>
+                <span class="font-bold">{{ __('mobile.booking.success_comp.payment_status_label') }}</span>
             </div>
             <span class="font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl border border-emerald-500/20 text-xs whitespace-nowrap">
-                {{ $paymentMethod ?: 'غير متاح' }}
+                {{ $paymentMethod }}
             </span>
         </div>
     </div>
@@ -77,11 +79,11 @@
             @if($qrCode)
                 <img src="{{ $qrCode }}" alt="QR Code" class="w-28 h-28 object-contain" />
             @else
-                <div class="w-28 h-28 flex items-center justify-center text-center text-[10px] text-slate-500 font-bold">كود الحجز متاح في التذكرة</div>
+                <div class="w-28 h-28 flex items-center justify-center text-center text-[10px] text-slate-500 font-bold">{{ __('mobile.booking.success_comp.ticket_code_alt') }}</div>
             @endif
         </div>
         <span class="text-[10px] text-clinic-muted font-bold block leading-relaxed max-w-[260px]">
-            أظهر هذا الرمز لموظف الاستقبال عند الوصول لتسجيل حضورك فوراً
+            {{ __('mobile.booking.success_comp.reception_scan_note') }}
         </span>
     </div>
 </div>

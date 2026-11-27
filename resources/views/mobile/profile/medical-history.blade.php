@@ -1,56 +1,41 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>السجل المرضي والتاريخ العلاجي - {{ $data['clinic_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.mh_page_title', ['clinic' => $data['clinic_name'] ?? __('mobile.profile.clinic_default')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Mobile Header -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.profile')"
-            title="السجل المرضي والتاريخ العلاجي"
-            subtitle="التاريخ الصحي وملف المريض الموحد"
+            :title="__('mobile.profile.mh_header_title')"
+            :subtitle="__('mobile.profile.mh_header_subtitle')"
             :showMenu="true"
             :showThemeToggle="false"
         />
 
-        <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
-            <!-- 1. بطاقة ملخص المريض وفصيلة الدم -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-start">
             <x-mobile.profile.medical-history.patient-summary-card :patient="$data['patient']"/>
-
-            <!-- 2. شريط تصنيفات وتبويبات السجل -->
             <x-mobile.profile.medical-history.category-tabs :categories="$data['categories'] ?? []"/>
-
-            <!-- 3. الحساسية الدوائية والغذائية (تنبيه حرج) -->
             <x-mobile.profile.medical-history.allergies-card :allergies="$data['allergies'] ?? []"/>
-
-            <!-- 4. الأمراض المزمنة المسجلة والمتابعة -->
             <x-mobile.profile.medical-history.chronic-diseases-card :diseases="$data['chronic_diseases'] ?? []"/>
-
-            <!-- 5. العمليات الجراحية والإجراءات السابقة -->
             <x-mobile.profile.medical-history.surgeries-card :surgeries="$data['surgeries'] ?? []"/>
-
-            <!-- 6. التاريخ المرضي العائلي -->
             <x-mobile.profile.medical-history.family-history-card :familyHistory="$data['family_history'] ?? []"/>
 
-            <!-- 7. زر الإضافة السريع بالأسفل -->
             <div class="pt-1 pb-4">
                 <button type="button"
                         onclick="window.openAddMedicalRecordModal && window.openAddMedicalRecordModal()"
                         class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 text-white font-black text-xs py-3.5 rounded-2xl shadow-md shadow-clinic-primary/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                    <span>إضافة تشخيص أو حساسية جديدة بالملف</span>
+                    <span>{{ __('mobile.profile.add_diagnosis_btn') }}</span>
                 </button>
             </div>
         </div>
 
-        <!-- 🔹 3. مودال إضافة سجل طبي جديد السفلي (Bottom Sheet Modal) -->
         <x-mobile.profile.medical-history.add-record-modal/>
     </div>
 
-    <!-- 🌟 JavaScript Interactions -->
     @push('scripts')
         <script>
             (function () {
+                const mhLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
                 let selectedType = 'allergy';
 
                 window.openAddMedicalRecordModal = function () {
@@ -70,7 +55,7 @@
                     const notes = notesInput ? notesInput.value.trim() : '';
 
                     if (!name) {
-                        window.showToast && window.showToast('أدخل اسم السجل الطبي أولاً.', 'warning');
+                        window.showToast && window.showToast(mhLabels.mh_enter_name_warning, 'warning');
                         return;
                     }
                     const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
@@ -80,9 +65,9 @@
                         body: JSON.stringify({type: selectedType, name, notes})
                     }).then(async response => {
                         const result = await response.json();
-                        if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ السجل.');
+                        if (!response.ok || !result.success) throw new Error(result.message || mhLabels.mh_save_failed);
                         window.location.reload();
-                    }).catch(error => window.showToast && window.showToast(error.message || 'تعذر حفظ السجل.', 'error'));
+                    }).catch(error => window.showToast && window.showToast(error.message || mhLabels.mh_save_failed, 'error'));
                 };
 
                 function initMedicalHistory() {

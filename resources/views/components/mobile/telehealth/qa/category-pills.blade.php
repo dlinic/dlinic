@@ -17,7 +17,7 @@
                 class="qa-category-pill px-3.5 py-1.5 rounded-xl border transition-all cursor-pointer whitespace-nowrap active:scale-95 {{ $isActive ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:border-clinic-primary/40' }}">
             <span>{{ $catName }}</span>
             @if ($catCount)
-                <span class="mr-1 text-[10px] {{ $isActive ? 'text-white/80' : 'text-clinic-muted' }}">({{ $catCount }})</span>
+                <span class="ms-1 text-[10px] {{ $isActive ? 'text-white/80' : 'text-clinic-muted' }}">({{ $catCount }})</span>
             @endif
         </button>
     @endforeach

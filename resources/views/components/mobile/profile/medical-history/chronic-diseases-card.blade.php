@@ -8,19 +8,19 @@
                 <span class="material-symbols-outlined text-[18px]">cardiology</span>
             </div>
             <div>
-                <h4 class="text-xs font-black text-clinic-text">الأمراض المزمنة المسجلة</h4>
-                <p class="text-[9px] text-clinic-muted font-bold">الحالات الخاضعة للمتابعة الدورية</p>
+                <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.mh_chronic_title') }}</h4>
+                <p class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.profile.components.mh_chronic_subtitle') }}</p>
             </div>
         </div>
         <span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-            {{ count($diseases) }} مسجلة
+            {{ __('mobile.profile.components.recorded_count', ['count' => count($diseases)]) }}
         </span>
     </div>
 
     <!-- قائمة الأمراض -->
     <div class="space-y-2.5">
         @foreach ($diseases as $disease)
-            <div class="p-3 rounded-2xl bg-clinic-bg-subtle/80 border border-clinic-border/70 space-y-2 text-right">
+            <div class="p-3 rounded-2xl bg-clinic-bg-subtle/80 border border-clinic-border/70 space-y-2 text-start">
                 <div class="flex items-start justify-between gap-2">
                     <div class="flex items-start gap-2.5 min-w-0">
                         <div
@@ -29,7 +29,7 @@
                         </div>
                         <div class="space-y-0.5 min-w-0">
                             <span class="text-xs font-black text-clinic-text leading-snug block">{{ $disease['name'] }}</span>
-                            <span class="text-[9px] text-clinic-muted font-bold block">منذ عام {{ $disease['since'] }}</span>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('mobile.profile.components.mh_since_year', ['year' => $disease['since']]) }}</span>
                         </div>
                     </div>
                     <span
@@ -47,7 +47,7 @@
                     <div class="pt-0.5 flex justify-end">
                         <a href="{{ $disease['tracker_url'] }}"
                            class="inline-flex items-center gap-1 text-[10px] font-black text-clinic-primary hover:underline">
-                            <span>{{ $disease['tracker_label'] ?? 'عرض السجل التفاعلي' }}</span>
+                            <span>{{ $disease['tracker_label'] ?? __('mobile.profile.components.mh_view_tracker') }}</span>
                             <span class="material-symbols-outlined text-[13px] rtl:rotate-180">arrow_forward</span>
                         </a>
                     </div>

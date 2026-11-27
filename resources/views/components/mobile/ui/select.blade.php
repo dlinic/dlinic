@@ -4,7 +4,7 @@
     'label' => null,
     'options' => [],
     'value' => null,
-    'placeholder' => 'اختر من القائمة...',
+    'placeholder' => null,
     'icon' => null,
     'required' => false,
     'disabled' => false,
@@ -14,6 +14,7 @@
 ])
 
 @php
+    $placeholder = $placeholder ?? __('mobile.common.select_placeholder');
     $selectId = $id ?? ($name ?? 'select_' . uniqid());
 
     // Normalize options into [['value' => ..., 'label' => ...]] format

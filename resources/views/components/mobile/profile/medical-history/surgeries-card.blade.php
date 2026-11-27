@@ -8,19 +8,19 @@
                 <span class="material-symbols-outlined text-[18px]">medical_services</span>
             </div>
             <div>
-                <h4 class="text-xs font-black text-clinic-text">العمليات الجراحية والإجراءات</h4>
-                <p class="text-[9px] text-clinic-muted font-bold">التدخلات الجراحية السابقة الموثقة</p>
+                <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.mh_surgeries_title') }}</h4>
+                <p class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.profile.components.mh_surgeries_subtitle') }}</p>
             </div>
         </div>
         <span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-            {{ count($surgeries) }} مسجلة
+            {{ __('mobile.profile.components.recorded_count', ['count' => count($surgeries)]) }}
         </span>
     </div>
 
     <!-- قائمة العمليات -->
     <div class="space-y-2.5">
         @foreach ($surgeries as $surgery)
-            <div class="p-3 rounded-2xl bg-clinic-bg-subtle/80 border border-clinic-border/70 flex items-center justify-between gap-3 text-right">
+            <div class="p-3 rounded-2xl bg-clinic-bg-subtle/80 border border-clinic-border/70 flex items-center justify-between gap-3 text-start">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div
                         class="w-8 h-8 rounded-xl bg-clinic-card text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-clinic-border shadow-2xs">

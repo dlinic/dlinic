@@ -59,10 +59,10 @@ class PatientProfileService
         // staff record has not been provisioned yet. This keeps authenticated
         // workspace responses tenant-correct without falling back to another
         // clinic's doctor or a hard-coded identity.
-        $doctorName = $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة';
+        $doctorName = $doctor?->name ?? $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback');
         $specialty = $doctor?->specialty
             ?? $clinic?->specialty?->name
-            ?? 'الاستشارات الطبية المتخصصة';
+            ?? __('mobile.backend.common.specialized_consultations_fallback');
 
         // Calculate dynamic appointment visits
         $patientId = $patient?->id;
@@ -96,7 +96,7 @@ class PatientProfileService
         $patientEmail = $patient?->email ?? $patient?->globalProfile?->email;
         $fileNumber = $patientId ? '#'.str_pad((string) $patientId, 4, '0', STR_PAD_LEFT) : null;
         $ageValue = $patient?->age ?? $patient?->globalProfile?->age;
-        $ageText = $ageValue ? $ageValue.' سنة' : null;
+        $ageText = $ageValue ? __('mobile.backend.common.years_count', ['years' => $ageValue]) : null;
         $gender = $patient?->gender ?? ($patient?->globalProfile?->gender ?? null);
 
         return [
@@ -122,24 +122,24 @@ class PatientProfileService
             ],
             'quick_stats' => [
                 [
-                    'label' => 'الكشوفات',
+                    'label' => __('mobile.backend.profile.stat_visits'),
                     'value' => (string) $displayVisits,
-                    'unit' => 'زيارات',
-                    'status' => $totalVisits ? 'زيارات مسجلة' : 'لا توجد زيارات مسجلة',
+                    'unit' => __('mobile.backend.profile.unit_visits'),
+                    'status' => $totalVisits ? __('mobile.backend.profile.visits_recorded') : __('mobile.backend.profile.no_visits_recorded'),
                     'color' => 'blue',
                 ],
                 [
-                    'label' => 'الروشتات',
+                    'label' => __('mobile.backend.profile.stat_rx'),
                     'value' => (string) $prescriptionCount,
-                    'unit' => 'روشتات',
-                    'status' => $prescriptionCount ? 'روشتات مسجلة' : 'لا توجد روشتات',
+                    'unit' => __('mobile.backend.profile.unit_rx'),
+                    'status' => $prescriptionCount ? __('mobile.backend.profile.rx_recorded') : __('mobile.backend.profile.no_rx_recorded'),
                     'color' => 'emerald',
                 ],
                 [
-                    'label' => 'التقارير',
+                    'label' => __('mobile.backend.profile.stat_reports'),
                     'value' => (string) $labReportCount,
-                    'unit' => 'ملفات',
-                    'status' => $labReportCount ? 'ملفات وتقارير مسجلة' : 'لا توجد تقارير',
+                    'unit' => __('mobile.backend.profile.unit_files'),
+                    'status' => $labReportCount ? __('mobile.backend.profile.reports_recorded') : __('mobile.backend.profile.no_reports_recorded'),
                     'color' => 'purple',
                 ],
             ],
@@ -150,7 +150,7 @@ class PatientProfileService
                 'loyalty_points' => (int) ($patientNotes['loyalty_points'] ?? 0),
                 'insurance_provider' => $patientNotes['insurance']['provider'] ?? null,
                 'referral_points' => (int) ($patientNotes['referral']['total_points'] ?? 0),
-                'latest_blood_pressure' => $latestReading ? $latestReading['systolic'].'/'.$latestReading['diastolic'] : 'لا توجد قراءة',
+                'latest_blood_pressure' => $latestReading ? $latestReading['systolic'].'/'.$latestReading['diastolic'] : __('mobile.backend.profile.no_reading'),
             ],
         ];
     }

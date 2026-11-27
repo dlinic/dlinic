@@ -1,27 +1,25 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>تذكرة الكشف والباركود - {{ $data['doctor_name'] }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.booking.details_title_with_doctor', ['doctor' => $data['doctor_name']]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع زر الرجوع) -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header
                 :showBack="true"
                 :backUrl="request('return_url', '/mobile/appointments')"
-                title="تذكرة الكشف والباركود"
-                subtitle="بيانات الحجز ورمز تسجيل الحضور"
+                :title="__('mobile.booking.details_header_title')"
+                :subtitle="__('mobile.booking.details_header_subtitle')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
         </div>
 
-        <!-- 🔹 2. Main Scrollable Content Body Component Tree -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-40 text-right" id="appointment-details-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-40 text-start" id="appointment-details-container">
             @if(empty($data['appointment_id']))
                 <div class="flex min-h-[55vh] flex-col items-center justify-center gap-3 px-5 text-center">
                     <span class="material-symbols-outlined text-5xl text-clinic-muted">event_busy</span>
-                    <h3 class="text-base font-black text-clinic-text">لا يوجد موعد محدد</h3>
-                    <p class="text-xs leading-6 text-clinic-muted">لا يمكن عرض تذكرة أو بيانات دفع قبل فتح موعد مرتبط بحسابك.</p>
-                    <a href="{{ route('mobile.booking') }}" class="rounded-2xl bg-clinic-primary px-5 py-3 text-xs font-black text-white">العودة إلى الحجز</a>
+                    <h3 class="text-base font-black text-clinic-text">{{ __('mobile.booking.no_appointment_selected') }}</h3>
+                    <p class="text-xs leading-6 text-clinic-muted">{{ __('mobile.booking.details_empty_desc') }}</p>
+                    <a href="{{ route('mobile.booking') }}" class="rounded-2xl bg-clinic-primary px-5 py-3 text-xs font-black text-white">{{ __('mobile.booking.back_to_booking') }}</a>
                 </div>
             @else
             <!-- 🌟 2.1 كارت التذكرة الرقمية الفاخرة والباركود QR -->
@@ -61,7 +59,7 @@
             @if ($videoCallReady)
                 <a href="{{ $videoCallUrl }}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black py-3 rounded-2xl shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2">
                     <span class="material-symbols-outlined">video_call</span>
-                    <span>ابدأ الكشف أونلاين</span>
+                    <span>{{ __('mobile.booking.start_online_consultation') }}</span>
                 </a>
             @endif
 

@@ -1,7 +1,11 @@
 @props([
     'backUrl' => route('mobile.telehealth.chat'),
-    'quality' => 'HD Voice • اتصال مشفر',
+    'quality' => null,
 ])
+
+@php
+    $quality = $quality ?? __('mobile.telehealth.audio.subtitle');
+@endphp
 
 {{-- 
     ==============================================================================
@@ -11,9 +15,9 @@
 <header class="p-4 flex items-center justify-between select-none relative z-20">
     <!-- زر الرجوع إلى المحادثة بتصميم زجاجي داكن -->
     <a href="{{ $backUrl }}" 
-       title="الرجوع إلى المحادثة"
+       title="{{ __('mobile.telehealth.audio.back_to_chat') }}"
        class="w-9 h-9 rounded-2xl bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-black/60 transition-all cursor-pointer active:scale-95 shadow-sm">
-        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+        <span class="material-symbols-outlined text-[20px] ltr:rotate-180">arrow_forward</span>
     </a>
 
     <!-- كبسولة جودة وتشفير الصوت -->

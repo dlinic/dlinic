@@ -8,12 +8,12 @@
     🌟 Waitlist Action Footer & Cancel Registration Modal Component
     ==============================================================================
 --}}
-<div class="space-y-3 pt-1 select-none text-right" x-data="{ showCancelModal: false }">
+<div class="space-y-3 pt-1 select-none text-start" x-data="{ showCancelModal: false }">
     <!-- 1. Trigger Button matching media_1790035873876.png exactly -->
     <button type="button"
             @click="showCancelModal = true"
             class="w-full bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 rounded-2xl py-3.5 px-4 text-center font-black text-xs transition-all cursor-pointer active:scale-[0.98] shadow-2xs">
-        إلغاء التسجيل في قائمة الانتظار
+        {{ __('mobile.booking.waitlist_comp.cancel_registration_btn') }}
     </button>
 
     <!-- 2. Interactive Cancel Confirmation Modal -->
@@ -27,7 +27,7 @@
              x-transition:leave-end="opacity-0"
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs select-none"
              style="display: none;"
-             dir="rtl">
+             dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
             <div @click.outside="showCancelModal = false"
                  x-show="showCancelModal"
                  x-transition:enter="transition ease-out duration-200"
@@ -45,9 +45,9 @@
 
                 <!-- Text explanation -->
                 <div class="space-y-1 text-center">
-                    <h4 class="text-xs font-black text-clinic-text">تأكيد إلغاء التسجيل؟</h4>
+                    <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.waitlist_comp.confirm_cancel_title') }}</h4>
                     <p class="text-[11px] text-clinic-muted font-medium leading-relaxed">
-                        هل أنت متأكد من رغبتك في إلغاء تسجيلك؟ ستفقد دورك الحالي في قائمة الانتظار <span class="font-bold text-clinic-primary font-mono">(#{{ $waitlistPosition }})</span>.
+                        {{ __('mobile.booking.waitlist_comp.confirm_cancel_desc_prefix') }} <span class="font-bold text-clinic-primary font-mono">(#{{ $waitlistPosition }})</span>.
                     </p>
                 </div>
 
@@ -58,13 +58,13 @@
                         <button type="submit"
                                 class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 px-4 rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 cursor-pointer">
                             <span class="material-symbols-outlined text-[16px]">check</span>
-                            <span>نعم، تأكيد الإلغاء</span>
+                            <span>{{ __('mobile.booking.waitlist_comp.yes_confirm_cancel') }}</span>
                         </button>
                     </form>
                     <button type="button"
                             @click="showCancelModal = false"
                             class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border/70 py-2 px-4 rounded-xl transition-all cursor-pointer">
-                        تراجع والاحتفاظ بدوري
+                        {{ __('mobile.booking.waitlist_comp.keep_my_turn') }}
                     </button>
                 </div>
             </div>

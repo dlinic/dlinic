@@ -1,9 +1,12 @@
 @props([
-    'title' => 'فروع العيادة ومواعيد العمل',
+    'title' => null,
     'branches' => [],
 ])
+@php
+    $title = $title ?? __('mobile.doctor_components.branches_list_title');
+@endphp
 
-<section class="space-y-3 text-right">
+<section class="space-y-3 text-start">
     <x-mobile.section-title
         :title="$title"
         icon="location_city"
@@ -20,7 +23,7 @@
                             class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/20 shadow-2xs">
                             <span class="material-symbols-outlined text-[18px]">{{ $branch['icon'] ?? 'apartment' }}</span>
                         </div>
-                        <div class="text-right">
+                        <div class="text-start">
                             <h3 class="text-xs font-black text-clinic-text tracking-tight">{{ $branch['name'] }}</h3>
                             <span class="text-[10px] text-clinic-muted font-medium">{{ $branch['tag'] }}</span>
                         </div>
@@ -28,7 +31,7 @@
                     <span
                         class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold border border-emerald-500/20 flex items-center gap-1 leading-none select-none">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span>{{ $branch['status'] ?? 'متاح للحجز' }}</span>
+                        <span>{{ $branch['status'] ?? __('mobile.doctor_components.available_for_booking') }}</span>
                     </span>
                 </div>
 
@@ -36,21 +39,21 @@
                 <button type="button"
                         data-branch-map-btn
                         data-branch-json="{{ json_encode($branch, JSON_UNESCAPED_UNICODE) }}"
-                        title="عرض موقع الفرع على الخريطة"
-                        class="w-full flex items-center justify-between gap-2.5 bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 p-2.5 rounded-xl border border-clinic-border transition-all active:scale-[0.99] group cursor-pointer text-right shadow-2xs">
+                        title="{{ __('mobile.doctor_components.view_branch_map') }}"
+                        class="w-full flex items-center justify-between gap-2.5 bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 p-2.5 rounded-xl border border-clinic-border transition-all active:scale-[0.99] group cursor-pointer text-start shadow-2xs">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div
                             class="w-8 h-8 rounded-lg bg-clinic-primary-soft text-clinic-primary group-hover:scale-105 flex items-center justify-center shrink-0 border border-clinic-border transition-transform">
                             <span class="material-symbols-outlined text-[16px]">location_on</span>
                         </div>
-                        <div class="min-w-0 text-right">
+                        <div class="min-w-0 text-start">
                             <span
                                 class="text-xs font-bold text-clinic-text group-hover:text-clinic-primary transition-colors block truncate">{{ $branch['address'] }}</span>
-                            <span class="text-[10px] text-clinic-muted block mt-0.5 font-medium">اضغط لعرض الموقع المباشر والمسار</span>
+                            <span class="text-[10px] text-clinic-muted block mt-0.5 font-medium">{{ __('mobile.doctor_components.tap_for_route') }}</span>
                         </div>
                     </div>
                     <span
-                        class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors shrink-0">chevron_left</span>
+                        class="material-symbols-outlined text-[16px] text-clinic-muted group-hover:text-clinic-primary transition-colors shrink-0 ltr:rotate-180">chevron_left</span>
                 </button>
 
                 <!-- Dynamic Adaptive Quick-Contact Hub (1, 2, 3, 4+ contacts) -->
@@ -58,7 +61,7 @@
                     $contacts = [];
                     if (!empty($branch['phone'])) {
                         $contacts[] = [
-                            'label' => 'الرقم الموحد',
+                            'label' => __('mobile.doctor_components.unified_number'),
                             'value' => $branch['phone'],
                             'href' => 'tel:' . preg_replace('/[^0-9+]/', '', $branch['phone']),
                             'icon' => 'call',
@@ -66,7 +69,7 @@
                     }
                     if (!empty($branch['secondary_phone'])) {
                         $contacts[] = [
-                            'label' => 'موبايل إضافي',
+                            'label' => __('mobile.doctor_components.extra_mobile'),
                             'value' => $branch['secondary_phone'],
                             'href' => 'tel:' . preg_replace('/[^0-9+]/', '', $branch['secondary_phone']),
                             'icon' => 'smartphone',
@@ -75,7 +78,7 @@
                     if (!empty($branch['phones']) && is_array($branch['phones'])) {
                         foreach ($branch['phones'] as $idx => $p) {
                             $contacts[] = [
-                                'label' => count($branch['phones']) > 1 ? 'موبايل ' . ($idx + 1) : 'الموبايل',
+                                'label' => count($branch['phones']) > 1 ? __('mobile.doctor_components.mobile_numbered', ['num' => $idx + 1]) : __('mobile.doctor_components.mobile_single'),
                                 'value' => $p,
                                 'href' => 'tel:' . preg_replace('/[^0-9+]/', '', $p),
                                 'icon' => 'smartphone',
@@ -84,7 +87,7 @@
                     }
                     if (!empty($branch['landline'])) {
                         $contacts[] = [
-                            'label' => 'الهاتف الثابت',
+                            'label' => __('mobile.doctor_components.landline'),
                             'value' => $branch['landline'],
                             'href' => 'tel:' . preg_replace('/[^0-9+]/', '', $branch['landline']),
                             'icon' => 'deskphone',
@@ -93,7 +96,7 @@
                     if (!empty($branch['landlines']) && is_array($branch['landlines'])) {
                         foreach ($branch['landlines'] as $idx => $l) {
                             $contacts[] = [
-                                'label' => count($branch['landlines']) > 1 ? 'أرضي ' . ($idx + 1) : 'الهاتف الثابت',
+                                'label' => count($branch['landlines']) > 1 ? __('mobile.doctor_components.landline_numbered', ['num' => $idx + 1]) : __('mobile.doctor_components.landline'),
                                 'value' => $l,
                                 'href' => 'tel:' . preg_replace('/[^0-9+]/', '', $l),
                                 'icon' => 'deskphone',
@@ -102,7 +105,7 @@
                     }
                     if (!empty($branch['whatsapp'])) {
                         $contacts[] = [
-                            'label' => 'واتساب العيادة',
+                            'label' => __('mobile.doctor_components.whatsapp_clinic'),
                             'value' => $branch['whatsapp'],
                             'href' => 'https://wa.me/' . preg_replace('/[^0-9]/', '', $branch['whatsapp']),
                             'is_whatsapp' => true,
@@ -111,7 +114,7 @@
                     if (!empty($branch['whatsapps']) && is_array($branch['whatsapps'])) {
                         foreach ($branch['whatsapps'] as $idx => $w) {
                             $contacts[] = [
-                                'label' => count($branch['whatsapps']) > 1 ? 'واتساب ' . ($idx + 1) : 'واتساب العيادة',
+                                'label' => count($branch['whatsapps']) > 1 ? __('mobile.doctor_components.whatsapp_numbered', ['num' => $idx + 1]) : __('mobile.doctor_components.whatsapp_clinic'),
                                 'value' => $w,
                                 'href' => 'https://wa.me/' . preg_replace('/[^0-9]/', '', $w),
                                 'is_whatsapp' => true,
@@ -136,7 +139,7 @@
                             @endphp
                             <a href="{{ $c['href'] }}"
                                @if (!empty($c['is_whatsapp'])) target="_blank" rel="noopener noreferrer" @endif
-                               title="اتصال: {{ $c['label'] }}"
+                               title="{{ __('mobile.doctor_components.call_prefix', ['label' => $c['label']]) }}"
                                class="{{ $cCount === 1 ? 'w-full max-w-[260px]' : ($cCount >= 4 ? 'flex-1 min-w-[130px] max-w-[170px]' : '') }} flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft/30 hover:border-clinic-primary/40 border border-clinic-border transition-all active:scale-95 group cursor-pointer shadow-2xs text-center">
                                 <div
                                     class="w-7 h-7 rounded-lg {{ !empty($c['is_whatsapp']) ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/25' : 'bg-clinic-primary-soft text-clinic-primary border border-clinic-border' }} group-hover:scale-105 flex items-center justify-center transition-transform mb-1">
@@ -162,9 +165,9 @@
                         <div class="flex items-center justify-between text-xs pb-1.5 border-b border-clinic-border/60">
                             <span class="font-black text-clinic-text flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">schedule</span>
-                                <span>مواعيد وساعات العمل المتاحة</span>
+                                <span>{{ __('mobile.doctor_components.available_hours') }}</span>
                             </span>
-                            <span class="text-[10px] font-bold text-clinic-muted">3 أيام أسبوعياً</span>
+                            <span class="text-[10px] font-bold text-clinic-muted">{{ __('mobile.doctor_components.days_per_week') }}</span>
                         </div>
                         <div class="space-y-1.5 text-xs">
                             @foreach ($branch['schedule'] as $item)
@@ -175,7 +178,7 @@
                                     </div>
                                     <span
                                         class="font-bold text-xs text-clinic-primary font-mono bg-white dark:bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border shadow-2xs"
-                                        dir="rtl">
+                                        dir="ltr">
                                         {{ $item['hours'] }}
                                     </span>
                                 </div>
@@ -184,19 +187,18 @@
                     </div>
                 @endif
 
-                <!-- Branch Actions Grid (Direct Booking on right & Map on left) -->
                 <div class="grid grid-cols-2 gap-2 pt-1">
                     <a href="{{ $branch['bookingUrl'] ?? '/mobile/booking' }}"
                        class="py-2.5 bg-clinic-primary hover:bg-clinic-primary-hover text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-                        <span>حجز بهذا الفرع</span>
+                        <span>{{ __('mobile.doctor_components.book_at_branch') }}</span>
                     </a>
                     <button type="button"
                             data-branch-map-btn
                             data-branch-json="{{ json_encode($branch, JSON_UNESCAPED_UNICODE) }}"
                             class="py-2.5 bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white text-clinic-primary font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 border border-clinic-primary/25 transition-all active:scale-[0.98] cursor-pointer shadow-2xs">
                         <span class="material-symbols-outlined text-[16px]">map</span>
-                        <span>الخريطة والمسار</span>
+                        <span>{{ __('mobile.doctor_components.map_and_route') }}</span>
                     </button>
                 </div>
             </div>

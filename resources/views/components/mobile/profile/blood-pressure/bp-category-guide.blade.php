@@ -5,18 +5,18 @@
 @php($items = is_array($categories) ? $categories : [])
 
 <!-- 🌟 دليل إرشادي لتصنيف مستويات ضغط الدم (معايير منظمة الصحة وجمعية القلب) -->
-<div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3 text-right select-none" dir="rtl">
+<div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3 text-start select-none" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     
     <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
         <div class="flex items-center gap-2">
             <span class="material-symbols-outlined text-clinic-primary text-[18px]">verified_user</span>
-            <h4 class="text-xs font-black text-clinic-text">إرشادات قياس الضغط</h4>
+            <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.bp_guide_title') }}</h4>
         </div>
     </div>
 
     @if (empty($items))
         <p class="text-[10px] leading-relaxed text-clinic-muted">
-            لا توجد إرشادات مضافة من العيادة. هذه الصفحة تسجل القياسات ولا تشخّصها؛ راجع طبيبك لتفسيرها.
+            {{ __('mobile.profile.components.bp_guide_empty') }}
         </p>
     @else
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">

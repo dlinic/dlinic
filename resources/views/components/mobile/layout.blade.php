@@ -57,7 +57,7 @@
                         $defaultClinic = \App\Models\Clinic::firstOrCreate(
                             ['slug' => 'dlinic-default'],
                             [
-                                'name' => 'عيادة دلينيك الموحدة',
+                                'name' => __('mobile.common.default_unified_clinic'),
                                 'status' => 'active',
                                 'app_type' => 'white_label',
                                 'workspace_qr_token' => \Illuminate\Support\Str::random(32),
@@ -367,21 +367,21 @@
                 $hubService = app(\App\Services\Mobile\DoctorAdminHubService::class);
                 $currentSpecialtySlug = $hubService->getClinicSpecialtySlug();
                 $specialtiesList = [
-                    ['slug' => 'general', 'label' => 'الطب العام', 'icon' => 'stethoscope'],
-                    ['slug' => 'internal', 'label' => 'الباطنة', 'icon' => 'vital_signs'],
-                    ['slug' => 'gynecology', 'label' => 'نسا وتوليد', 'icon' => 'pregnant_woman'],
-                    ['slug' => 'dentistry', 'label' => 'الأسنان', 'icon' => 'dentistry'],
-                    ['slug' => 'pediatrics', 'label' => 'الأطفال', 'icon' => 'child_care'],
-                    ['slug' => 'ophthalmology', 'label' => 'العيون', 'icon' => 'visibility'],
-                    ['slug' => 'dermatology', 'label' => 'الجلدية', 'icon' => 'dermatology'],
-                    ['slug' => 'psychiatry', 'label' => 'النفسية', 'icon' => 'psychology'],
+                    ['slug' => 'general', 'label' => __('mobile.system.spec_general'), 'icon' => 'stethoscope'],
+                    ['slug' => 'internal', 'label' => __('mobile.system.spec_internal'), 'icon' => 'vital_signs'],
+                    ['slug' => 'gynecology', 'label' => __('mobile.system.spec_gynecology'), 'icon' => 'pregnant_woman'],
+                    ['slug' => 'dentistry', 'label' => __('mobile.system.spec_dentistry'), 'icon' => 'dentistry'],
+                    ['slug' => 'pediatrics', 'label' => __('mobile.system.spec_pediatrics'), 'icon' => 'child_care'],
+                    ['slug' => 'ophthalmology', 'label' => __('mobile.system.spec_ophthalmology'), 'icon' => 'visibility'],
+                    ['slug' => 'dermatology', 'label' => __('mobile.system.spec_dermatology'), 'icon' => 'dermatology'],
+                    ['slug' => 'psychiatry', 'label' => __('mobile.system.spec_psychiatry'), 'icon' => 'psychology'],
                 ];
             @endphp
-            <div id="simulator-specialty-bar" class="hidden sm:flex flex-col w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-2.5 shadow-sm border border-slate-200/90 dark:border-slate-800 text-right select-none gap-1.5 flex-shrink-0">
+            <div id="simulator-specialty-bar" class="hidden sm:flex flex-col w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-2.5 shadow-sm border border-slate-200/90 dark:border-slate-800 text-start select-none gap-1.5 flex-shrink-0">
                 <div class="flex items-center justify-between px-1">
                     <div class="flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span class="text-[11px] font-black text-slate-800 dark:text-slate-100">معاينة تخصص الطبيب (محاكي المنصة)</span>
+                        <span class="text-[11px] font-black text-slate-800 dark:text-slate-100">{{ __('mobile.system.sim_preview_label') }}</span>
                     </div>
                     <span class="text-[10px] font-bold text-slate-400 font-mono">Multi-Specialty Engine</span>
                 </div>

@@ -4,17 +4,22 @@
     ==============================================================================
 --}}
 @props([
-    'doctorName' => 'الطبيب المعالج',
+    'doctorName' => null,
     'doctorAvatar' => null,
-    'specialty' => 'الاستشارات الطبية المتخصصة',
+    'specialty' => null,
     'userRole' => 'patient',
 ])
+
+@php
+    $doctorName = $doctorName ?? __('mobile.telehealth.video.doctor_fallback_alt');
+    $specialty = $specialty ?? __('mobile.telehealth.specialty_fallback');
+@endphp
 
 <div id="post-call-summary-modal-wrapper"
      class="hidden absolute inset-0 z-50 flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- خلفية معتمة غير قابلة للإغلاق العشوائي للحفاظ على توثيق الاستشارة -->
     <div id="post-call-backdrop"
@@ -37,17 +42,17 @@
             <div class="space-y-1">
                 <span class="inline-flex items-center gap-1.5 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>اكتملت الاستشارة الطبية بنجاح</span>
+                    <span>{{ __('mobile.telehealth.video.completed_badge') }}</span>
                 </span>
-                <h4 class="text-base font-black text-clinic-text">ملخص الجلسة الطبية</h4>
+                <h4 class="text-base font-black text-clinic-text">{{ __('mobile.telehealth.video.summary_title') }}</h4>
                 <p class="text-xs text-clinic-muted max-w-[300px] mx-auto leading-relaxed">
-                    شكراً لثقتكم. تم توثيق انتهاء الكشف الطبي واعتماد التوصيات في ملفكم الصحي.
+                    {{ __('mobile.telehealth.video.summary_desc') }}
                 </p>
             </div>
         </div>
 
-        <!-- كارت تفاصيل الطبيب والجلسة -->
-        <div class="bg-clinic-bg-subtle/80 rounded-2xl p-3.5 border border-clinic-border/60 flex items-center justify-between gap-3 text-right">
+        <!-- Doctor & Session Details Card -->
+        <div class="bg-clinic-bg-subtle/80 rounded-2xl p-3.5 border border-clinic-border/60 flex items-center justify-between gap-3 text-start">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-12 h-12 rounded-2xl bg-clinic-primary/10 border border-clinic-primary/20 overflow-hidden shrink-0 flex items-center justify-center">
                     @if ($doctorAvatar)
@@ -62,42 +67,42 @@
                 </div>
             </div>
 
-            <div class="text-left shrink-0">
-                <span class="text-[10px] text-clinic-muted font-bold block">مدة الكشف</span>
+            <div class="text-end shrink-0">
+                <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.telehealth.video.session_duration_label') }}</span>
                 <span id="post-call-duration-badge" class="text-xs font-mono font-black text-clinic-primary">00:00</span>
             </div>
         </div>
 
-        <!-- إشعار الروشتة والتوصيات -->
-        <div class="bg-clinic-primary/10 border border-clinic-primary/20 rounded-2xl p-3 flex items-start gap-2.5 text-right">
+        <!-- Prescription & Recommendations Notice -->
+        <div class="bg-clinic-primary/10 border border-clinic-primary/20 rounded-2xl p-3 flex items-start gap-2.5 text-start">
             <span class="material-symbols-outlined text-[20px] text-clinic-primary shrink-0 mt-0.5">prescriptions</span>
             <div class="text-xs space-y-0.5">
-                <strong class="font-black text-clinic-text block">الروشتة والتوصيات الإلكترونية</strong>
+                <strong class="font-black text-clinic-text block">{{ __('mobile.telehealth.video.rx_notice_title') }}</strong>
                 <p class="text-[11px] text-clinic-muted leading-relaxed">
-                    يمكنك الآن استعراض أدويتك والجرعات المعتمدة وتحميل الروشتة أو طلب إعادة الصرف مباشرة.
+                    {{ __('mobile.telehealth.video.rx_notice_desc') }}
                 </p>
             </div>
         </div>
 
-        <!-- أزرار الإجراءات -->
+        <!-- Action Buttons -->
         <div class="flex flex-col gap-2 pt-1">
             <a href="{{ route('mobile.profile.prescriptions') }}"
                class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black transition-all active:scale-[0.98] shadow-md shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[19px]">prescriptions</span>
-                <span>استعراض الروشتة والأدوية الموصوفة</span>
+                <span>{{ __('mobile.telehealth.video.view_rx_btn') }}</span>
             </a>
 
             <div class="grid grid-cols-2 gap-2">
                 <a href="{{ route('mobile.home') }}"
                    class="py-2.5 px-3 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">home</span>
-                    <span>الرئيسية</span>
+                    <span>{{ __('mobile.telehealth.video.home_btn') }}</span>
                 </a>
 
                 <a href="{{ route('mobile.booking', ['visit_type' => 'online']) }}"
                    class="py-2.5 px-3 rounded-2xl bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 text-clinic-primary text-xs font-black transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">calendar_month</span>
-                    <span>حجز استشارة جديدة</span>
+                    <span>{{ __('mobile.telehealth.video.book_new_consult_btn') }}</span>
                 </a>
             </div>
         </div>

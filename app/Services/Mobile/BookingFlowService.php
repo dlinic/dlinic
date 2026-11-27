@@ -94,7 +94,7 @@ class BookingFlowService
                 ->get()
                 ->map(fn ($story) => [
                     'id' => $story->id,
-                    'title' => $story->title ?: 'فيديو من العيادة',
+                    'title' => $story->title ?: __('mobile.backend.booking.clinic_video_default'),
                     'video_url' => $story->video_url,
                     'duration' => gmdate('i:s', (int) $story->duration_seconds),
                     'views' => (int) $story->views_count,
@@ -125,11 +125,11 @@ class BookingFlowService
                 'appointment_id' => null,
                 'booking_code' => null,
                 'appointment' => [
-                    'doctor_name' => 'لا يوجد موعد محدد',
-                    'service' => 'لا توجد خدمة محددة',
-                    'date' => 'غير محدد',
+                    'doctor_name' => __('mobile.backend.booking.no_appointment_selected'),
+                    'service' => __('mobile.backend.booking.no_service_selected'),
+                    'date' => __('mobile.backend.common.not_specified'),
                     'time' => '--',
-                    'branch' => 'غير محدد',
+                    'branch' => __('mobile.backend.common.not_specified'),
                 ],
                 'pricing' => [
                     'consultation_fee' => 0,
@@ -170,17 +170,17 @@ class BookingFlowService
                 ? $appointment->appointment_date
                 : $appointment->appointment_date->format('Y-m-d');
             $time = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '--';
-            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+            $timeLocalized = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], $time);
 
             return [
                 'appointment_id' => $appointment->id,
                 'booking_code' => $appointment->booking_code,
                 'appointment' => [
-                    'doctor_name' => $appointment->doctor?->name ?? $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة',
-                    'service' => $appointment->service?->title ?? $appointment->service?->name ?? $service?->title ?? $service?->name ?? 'كشف استشاري',
+                    'doctor_name' => $appointment->doctor?->name ?? $doctor?->name ?? $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
+                    'service' => $appointment->service?->title ?? $appointment->service?->name ?? $service?->title ?? $service?->name ?? __('mobile.backend.booking.consult_visit_default'),
                     'date' => $date,
-                    'time' => $timeArabic,
-                    'branch' => ($appointment->branch?->name ?? $branch?->name ?? 'فرع العيادة').($branch?->address ? ' - '.$branch->address : ''),
+                    'time' => $timeLocalized,
+                    'branch' => ($appointment->branch?->name ?? $branch?->name ?? __('mobile.backend.common.clinic_branch_fallback')).($branch?->address ? ' - '.$branch->address : ''),
                 ],
                 'pricing' => [
                     'consultation_fee' => (int) $fee,
@@ -205,41 +205,43 @@ class BookingFlowService
 
         $methodKey = $appointment?->payment_method ?? 'cash';
         $resolvedMethodLabel = match ($methodKey) {
-            'cash' => 'الدفع عند الوصول (كاش)',
-            'paymob_card', 'card' => 'مدفوع إلكترونياً (بطاقة بنكية)',
-            'paymob_wallet', 'wallet' => 'مدفوع بالمحفظة الإلكترونية',
-            'paymob_instapay', 'instapay' => 'مدفوع عبر InstaPay',
-            'paymob_kiosk', 'kiosk' => 'سداد عبر منافذ فوري / أمان',
-            'paymob_valu', 'valu' => 'التقسيط الطبي الميسر',
-            default => 'الدفع عند الوصول (كاش)',
+            'cash' => __('mobile.backend.booking.pay_cash'),
+            'paymob_card', 'card' => __('mobile.backend.booking.pay_card'),
+            'paymob_wallet', 'wallet' => __('mobile.backend.booking.pay_wallet'),
+            'paymob_instapay', 'instapay' => __('mobile.backend.booking.pay_instapay'),
+            'paymob_kiosk', 'kiosk' => __('mobile.backend.booking.pay_kiosk'),
+            'paymob_valu', 'valu' => __('mobile.backend.booking.pay_valu'),
+            default => __('mobile.backend.booking.pay_cash'),
         };
 
         if ($appointment) {
             if (in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
                 $resolvedMethodLabel = match ($methodKey) {
-                    'paymob_card', 'card', 'online_paymob' => 'مدفوع إلكترونياً (بطاقة بنكية)',
-                    'paymob_wallet', 'wallet' => 'مدفوع بالمحفظة الإلكترونية',
-                    default => 'تم السداد',
+                    'paymob_card', 'card', 'online_paymob' => __('mobile.backend.booking.pay_card'),
+                    'paymob_wallet', 'wallet' => __('mobile.backend.booking.pay_wallet'),
+                    default => __('mobile.backend.booking.paid_generic'),
                 };
             } elseif (in_array($methodKey, ['paymob_card', 'card', 'online_paymob', 'paymob_wallet', 'wallet'], true)) {
-                $resolvedMethodLabel = 'في انتظار تأكيد الدفع الإلكتروني';
+                $resolvedMethodLabel = __('mobile.backend.booking.awaiting_online_payment');
             } else {
-                $resolvedMethodLabel = 'الدفع عند الوصول (كاش)';
+                $resolvedMethodLabel = __('mobile.backend.booking.pay_cash');
             }
             $code = $appointment->booking_code;
             $date = is_string($appointment->appointment_date)
                 ? $appointment->appointment_date
                 : $appointment->appointment_date->format('Y-m-d');
             $time = date('h:i A', strtotime($appointment->start_time));
-            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+            $timeLocalized = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], $time);
 
-            $docName = $appointment->doctor?->name ?? 'طبيب العيادة';
-            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: 'التخصص الطبي');
-            $serviceTitle = $appointment->service?->title ?? $appointment->service?->name ?? 'الخدمة الطبية';
-            $branchName = $appointment->branch?->name ?? 'غير محدد';
+            $docName = $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback');
+            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: __('mobile.backend.common.medical_specialty_fallback'));
+            $serviceTitle = $appointment->service?->title ?? $appointment->service?->name ?? __('mobile.backend.common.medical_service_fallback');
+            $branchName = $appointment->branch?->name ?? __('mobile.backend.common.not_specified');
             $branchAddress = $appointment->branch?->address;
             $branchDisplay = $branchName.' - '.$branchAddress;
-            $feeFormatted = $appointment->paid_amount ? number_format((float) $appointment->paid_amount, 0).' ج.م' : ($appointment->service?->price ? number_format((float) $appointment->service->price, 0).' ج.م' : 'غير متاح');
+            $feeFormatted = $appointment->paid_amount
+                ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->paid_amount, 0)])
+                : ($appointment->service?->price ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->service->price, 0)]) : __('mobile.backend.common.not_available'));
 
             return [
                 'appointment_id' => $appointment->id,
@@ -250,7 +252,7 @@ class BookingFlowService
                 'date' => $date,
                 'raw_date' => $date,
                 'raw_time' => $appointment->start_time,
-                'time' => $timeArabic,
+                'time' => $timeLocalized,
                 'branch' => $branchDisplay,
                 'branch_name' => $branchName,
                 'branch_address' => $branchAddress,
@@ -263,17 +265,17 @@ class BookingFlowService
         return [
             'appointment_id' => null,
             'booking_id' => $bookingCode,
-            'doctor_name' => 'طبيب العيادة',
-            'doctor_specialty' => 'التخصص الطبي',
-            'service' => 'الخدمة الطبية',
-            'date' => 'غير محدد',
+            'doctor_name' => __('mobile.backend.common.clinic_doctor_fallback'),
+            'doctor_specialty' => __('mobile.backend.common.medical_specialty_fallback'),
+            'service' => __('mobile.backend.common.medical_service_fallback'),
+            'date' => __('mobile.backend.common.not_specified'),
             'raw_date' => null,
             'raw_time' => null,
             'time' => '--',
-            'branch' => 'غير محدد',
-            'branch_name' => 'غير محدد',
+            'branch' => __('mobile.backend.common.not_specified'),
+            'branch_name' => __('mobile.backend.common.not_specified'),
             'branch_address' => null,
-            'amount_paid' => 'غير متاح',
+            'amount_paid' => __('mobile.backend.common.not_available'),
             'payment_method' => $resolvedMethodLabel,
             'qr_code_sample' => null,
         ];
@@ -292,40 +294,42 @@ class BookingFlowService
                 ? $appointment->appointment_date
                 : $appointment->appointment_date->format('Y-m-d');
             $time = date('h:i A', strtotime($appointment->start_time));
-            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+            $timeLocalized = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], $time);
 
             $statusKey = $appointment->status ?? 'confirmed';
             $statusLabels = [
-                'confirmed' => 'مؤكد ومعتمد',
-                'pending' => 'قيد الانتظار والتأكيد',
-                'rescheduled' => 'تم تعديل الموعد',
-                'completed' => 'مكتمل ومنتهي',
-                'cancelled' => 'ملغي',
-                'rejected' => 'مرفوض',
+                'confirmed' => __('mobile.backend.booking.status_confirmed'),
+                'pending' => __('mobile.backend.booking.status_pending'),
+                'rescheduled' => __('mobile.backend.booking.status_rescheduled'),
+                'completed' => __('mobile.backend.booking.status_completed'),
+                'cancelled' => __('mobile.backend.booking.status_cancelled'),
+                'rejected' => __('mobile.backend.booking.status_rejected'),
             ];
 
             $paymentMethodLabel = match ($appointment->payment_method) {
-                'card', 'paymob' => 'مدفوع إلكترونياً (بطاقة بنكية)',
-                'vodafone_cash' => 'مدفوع عبر فودافون كاش',
-                'insta_pay' => 'مدفوع عبر إنستاباي',
-                'wallet' => 'مدفوع من المحفظة',
-                default => 'الدفع عند الوصول (كاش)',
+                'card', 'paymob' => __('mobile.backend.booking.pay_card'),
+                'vodafone_cash' => __('mobile.backend.booking.pay_vodafone_cash'),
+                'insta_pay' => __('mobile.backend.booking.pay_insta_pay_ar'),
+                'wallet' => __('mobile.backend.booking.pay_wallet_balance'),
+                default => __('mobile.backend.booking.pay_cash'),
             };
 
             $docAvatar = $appointment->doctor?->avatar_url;
-            $docName = $appointment->doctor?->name ?? 'طبيب العيادة';
-            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: 'التخصص الطبي');
-            $serviceTitle = $appointment->service?->title ?? $appointment->service?->name ?? 'الخدمة الطبية';
-            $branchName = $appointment->branch?->name ?? 'غير محدد';
+            $docName = $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback');
+            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: __('mobile.backend.common.medical_specialty_fallback'));
+            $serviceTitle = $appointment->service?->title ?? $appointment->service?->name ?? __('mobile.backend.common.medical_service_fallback');
+            $branchName = $appointment->branch?->name ?? __('mobile.backend.common.not_specified');
             $branchAddress = $appointment->branch?->address;
             $branchPhone = $appointment->branch?->phone;
-            $feeFormatted = $appointment->paid_amount ? number_format((float) $appointment->paid_amount, 0).' ج.م' : ($appointment->service?->price ? number_format((float) $appointment->service->price, 0).' ج.م' : 'غير متاح');
+            $feeFormatted = $appointment->paid_amount
+                ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->paid_amount, 0)])
+                : ($appointment->service?->price ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->service->price, 0)]) : __('mobile.backend.common.not_available'));
 
             return [
                 'id' => $appointment->id,
                 'appointment_id' => $appointment->id,
                 'booking_id' => $code,
-                'status' => $statusLabels[$statusKey] ?? 'مؤكد ومعتمد',
+                'status' => $statusLabels[$statusKey] ?? __('mobile.backend.booking.status_confirmed'),
                 'status_key' => $statusKey,
                 'doctor_name' => $docName,
                 'doctor_specialty' => $docSpecialty,
@@ -335,7 +339,7 @@ class BookingFlowService
                 'date' => $date,
                 'raw_date' => $date,
                 'raw_time' => $appointment->start_time,
-                'time' => $timeArabic,
+                'time' => $timeLocalized,
                 'branch' => $branchName.' ('.$branchAddress.')',
                 'branch_name' => $branchName,
                 'branch_address' => $branchAddress,
@@ -344,12 +348,12 @@ class BookingFlowService
                 'service' => $serviceTitle,
                 'fee' => $feeFormatted,
                 'paid_status' => $paymentMethodLabel,
-                'notes' => $appointment->notes ?? 'يرجى الحضور قبل الموعد بـ 15 دقيقة وإحضار كراسة التطعيمات والفحوصات السابقة.',
+                'notes' => $appointment->notes ?? __('mobile.backend.booking.default_prep_note'),
                 'instructions' => [
-                    'الحضور قبل الموعد بـ 15 دقيقة لتسجيل الدخول وقياس وزن الطفل والعلامات الحيوية.',
-                    'إحضار كراسة التطعيمات وأي تقارير طبية أو تحاليل سابقة للطفل.',
-                    'في حال إجراء فحوصات نمو أو حساسية، يفضل أن يكون الطفل مرتاحاً.',
-                    'يتاح إلغاء أو تعديل الموعد مجاناً حتى ساعتين قبل الموعد المحدد.',
+                    __('mobile.backend.booking.prep_instruction_1'),
+                    __('mobile.backend.booking.prep_instruction_2'),
+                    __('mobile.backend.booking.prep_instruction_3'),
+                    __('mobile.backend.booking.prep_instruction_4'),
                 ],
                 'qr_code' => $this->localQrCode($code),
                 'is_confirmed_by_patient' => (bool) $appointment->confirmed_by_patient_at,
@@ -371,25 +375,25 @@ class BookingFlowService
             'id' => null,
             'appointment_id' => null,
             'booking_id' => $bookingCode,
-            'status' => 'لا يوجد موعد محدد',
+            'status' => __('mobile.backend.booking.no_appointment_selected'),
             'status_key' => 'unknown',
-            'doctor_name' => 'طبيب العيادة',
-            'doctor_specialty' => 'التخصص الطبي',
+            'doctor_name' => __('mobile.backend.common.clinic_doctor_fallback'),
+            'doctor_specialty' => __('mobile.backend.common.medical_specialty_fallback'),
             'avatar' => null,
             'patient_name' => null,
             'patient_phone' => null,
-            'date' => 'غير محدد',
+            'date' => __('mobile.backend.common.not_specified'),
             'raw_date' => null,
             'raw_time' => null,
             'time' => '--',
-            'branch' => 'غير محدد',
-            'branch_name' => 'غير محدد',
+            'branch' => __('mobile.backend.common.not_specified'),
+            'branch_name' => __('mobile.backend.common.not_specified'),
             'branch_address' => null,
             'branch_phone' => null,
             'map_url' => null,
-            'service' => 'الخدمة الطبية',
-            'fee' => 'غير متاح',
-            'paid_status' => 'لا توجد عملية دفع مؤكدة',
+            'service' => __('mobile.backend.common.medical_service_fallback'),
+            'fee' => __('mobile.backend.common.not_available'),
+            'paid_status' => __('mobile.backend.booking.no_confirmed_payment'),
             'notes' => null,
             'instructions' => [],
             'qr_code' => null,
@@ -404,10 +408,13 @@ class BookingFlowService
         $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
 
         if ($appointment) {
-            $docName = $appointment->doctor?->name ?? 'طبيب العيادة';
+            $docName = $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback');
             $room = $appointment->branch?->name
-                ? ('عيادة '.($appointment->service?->title ?: 'الكشف').' - '.$appointment->branch->name)
-                : 'غير محدد';
+                ? __('mobile.backend.booking.clinic_room_prefix', [
+                    'title' => $appointment->service?->title ?: __('mobile.backend.booking.exam_default'),
+                    'branch' => $appointment->branch->name,
+                ])
+                : __('mobile.backend.common.not_specified');
 
             if (in_array($appointment->status, ['cancelled', 'rejected'])) {
                 return [
@@ -418,9 +425,9 @@ class BookingFlowService
                     'current_turn' => 0,
                     'my_turn' => 0,
                     'remaining_patients' => 0,
-                    'estimated_wait_time' => 'تم إلغاء الموعد',
+                    'estimated_wait_time' => __('mobile.backend.booking.appointment_cancelled'),
                     'clinic_room' => $room,
-                    'doctor_status' => 'تم إلغاء هذا الحجز بناءً على طلبك',
+                    'doctor_status' => __('mobile.backend.booking.cancelled_by_request'),
                     'is_cancelled' => true,
                     'recent_history' => [],
                 ];
@@ -438,9 +445,9 @@ class BookingFlowService
             $isToday = $apptDate->isToday();
             $isFuture = $apptDate->isFuture() && ! $isToday;
 
-            $dateFormattedArabic = $apptDate->locale('ar')->translatedFormat('l d F Y');
+            $dateFormattedLocalized = $apptDate->locale(app()->getLocale())->translatedFormat('l d F Y');
             $timeFormatted = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '';
-            $timeFormattedArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $timeFormatted);
+            $timeFormattedLocalized = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], $timeFormatted);
 
             // Compute patient turn number reliably
             $myTurn = $appointment->queue_number ? (int) $appointment->queue_number : null;
@@ -482,21 +489,26 @@ class BookingFlowService
             $currentTurn = $currentServing?->queue_number ? (int) $currentServing->queue_number : null;
 
             if ($isFuture) {
-                $currentTurnDisplay = 'ينشط يوم الكشف';
-                $currentTurnSubtitle = 'عند بدء كشف الطبيب';
+                $currentTurnDisplay = __('mobile.backend.booking.queue_activates_visit_day');
+                $currentTurnSubtitle = __('mobile.backend.booking.when_doctor_starts');
                 $remainingPatients = 0;
-                $remainingLabel = 'حسب حجزك المؤكد';
-                $estimatedWaitTime = $timeFormattedArabic ? $timeFormattedArabic.' (يوم الموعد)' : 'حسب موعد حجزك';
-                $doctorStatus = 'موعدك محجوز ومؤكد ليوم '.$dateFormattedArabic.($timeFormattedArabic ? ' الساعة '.$timeFormattedArabic : '').'.';
+                $remainingLabel = __('mobile.backend.booking.according_to_booking');
+                $estimatedWaitTime = $timeFormattedLocalized
+                    ? __('mobile.backend.booking.on_visit_day', ['time' => $timeFormattedLocalized])
+                    : __('mobile.backend.booking.based_on_booking_time');
+                $doctorStatus = __('mobile.backend.booking.queue_confirmed_for_day', [
+                    'date' => $dateFormattedLocalized,
+                    'time_part' => $timeFormattedLocalized ? __('mobile.backend.booking.at_time', ['time' => $timeFormattedLocalized]) : '',
+                ]);
             } elseif ($isToday) {
                 if ($currentTurn) {
                     $currentTurnDisplay = '#'.$currentTurn;
-                    $currentTurnSubtitle = 'قيد الكشف حالياً';
-                    $doctorStatus = 'الطبيب متواجد بالعيادة وجاري استقبال الحالات.';
+                    $currentTurnSubtitle = __('mobile.backend.booking.in_exam_now');
+                    $doctorStatus = __('mobile.backend.booking.doctor_receiving_cases');
                 } else {
-                    $currentTurnDisplay = 'في الانتظار';
-                    $currentTurnSubtitle = 'في انتظار بدء الكشف';
-                    $doctorStatus = 'في انتظار بدء الطبيب لجلسة الكشف اليوم.';
+                    $currentTurnDisplay = __('mobile.backend.booking.waiting');
+                    $currentTurnSubtitle = __('mobile.backend.booking.waiting_exam_start');
+                    $doctorStatus = __('mobile.backend.booking.waiting_doctor_start');
                 }
 
                 $remainingPatients = $myTurn
@@ -512,25 +524,25 @@ class BookingFlowService
                     : 0;
 
                 if ($remainingPatients === 0) {
-                    $remainingLabel = 'أنت التالي في الدور 🎯';
-                    $estimatedWaitTime = 'حان وقت دخولك تقريباً';
+                    $remainingLabel = __('mobile.backend.booking.you_are_next');
+                    $estimatedWaitTime = __('mobile.backend.booking.almost_your_turn');
                 } elseif ($remainingPatients === 1) {
-                    $remainingLabel = 'متبقي مريض واحد قبلك';
-                    $estimatedWaitTime = 'حوالي 15 دقيقة';
+                    $remainingLabel = __('mobile.backend.booking.one_patient_ahead');
+                    $estimatedWaitTime = __('mobile.backend.booking.approx_15_min');
                 } elseif ($remainingPatients === 2) {
-                    $remainingLabel = 'متبقي مريضان قبلك';
-                    $estimatedWaitTime = 'حوالي 30 دقيقة';
+                    $remainingLabel = __('mobile.backend.booking.two_patients_ahead');
+                    $estimatedWaitTime = __('mobile.backend.booking.approx_30_min');
                 } else {
-                    $remainingLabel = 'متبقي '.$remainingPatients.' مرضى قبلك';
-                    $estimatedWaitTime = 'حوالي '.($remainingPatients * 15).' دقيقة';
+                    $remainingLabel = __('mobile.backend.booking.many_patients_ahead', ['count' => $remainingPatients]);
+                    $estimatedWaitTime = __('mobile.backend.booking.approx_minutes', ['minutes' => $remainingPatients * 15]);
                 }
             } else {
-                $currentTurnDisplay = 'موعد سابق';
-                $currentTurnSubtitle = 'انتهت عيادة هذا اليوم';
+                $currentTurnDisplay = __('mobile.backend.booking.past_appointment');
+                $currentTurnSubtitle = __('mobile.backend.booking.clinic_session_ended');
                 $remainingPatients = 0;
-                $remainingLabel = 'موعد سابق';
-                $estimatedWaitTime = 'انتهى وقت الموعد';
-                $doctorStatus = 'انتهت مواعيد هذا اليوم.';
+                $remainingLabel = __('mobile.backend.booking.past_appointment');
+                $estimatedWaitTime = __('mobile.backend.booking.appointment_time_ended');
+                $doctorStatus = __('mobile.backend.booking.today_appointments_ended');
             }
 
             // Recent history
@@ -548,8 +560,8 @@ class BookingFlowService
                     ->map(function ($item) {
                         return [
                             'turn' => (int) ($item->queue_number ?: $item->id),
-                            'status' => $item->queue_status === 'in_consultation' ? 'داخل غرفة الكشف حالياً' : 'مكتمل وتمت المغادرة',
-                            'time' => $item->called_in_at ? date('h:i A', strtotime($item->called_in_at)) : 'الوقت غير مسجل',
+                            'status' => $item->queue_status === 'in_consultation' ? __('mobile.backend.booking.inside_exam_room') : __('mobile.backend.booking.completed_and_left'),
+                            'time' => $item->called_in_at ? date('h:i A', strtotime($item->called_in_at)) : __('mobile.backend.booking.time_not_recorded'),
                         ];
                     })->all();
             }
@@ -581,13 +593,13 @@ class BookingFlowService
             'id' => null,
             'appointment_id' => null,
             'booking_id' => $bookingCode,
-            'doctor_name' => 'غير محدد',
+            'doctor_name' => __('mobile.backend.common.not_specified'),
             'current_turn' => 0,
             'my_turn' => 0,
             'remaining_patients' => 0,
-            'estimated_wait_time' => 'لا يوجد موعد مرتبط بهذا الحساب',
-            'clinic_room' => 'غير محدد',
-            'doctor_status' => 'سجّل الدخول لعرض حالة الموعد والطابور',
+            'estimated_wait_time' => __('mobile.backend.booking.no_account_appointment'),
+            'clinic_room' => __('mobile.backend.common.not_specified'),
+            'doctor_status' => __('mobile.backend.booking.login_to_view_queue'),
             'recent_history' => [],
         ];
     }
@@ -624,11 +636,11 @@ class BookingFlowService
                 return [
                     'registered' => true,
                     'waitlist_id' => $waitlistEntry->id,
-                    'doctor_name' => $doctor?->name ?? $clinic?->doctor_name ?? 'طبيب العيادة',
+                    'doctor_name' => $doctor?->name ?? $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
                     'requested_date' => $waitlistEntry->preferred_date->translatedFormat('l d F Y'),
                     'waitlist_position' => max(1, $position),
-                    'status' => $waitlistEntry->status === 'notified' ? 'تم العثور على موعد شاغر' : 'على قائمة الانتظار الذكية',
-                    'alert_policy' => 'سيصلك إشعار لحظي ورسالة بمجرد توفر أي خانة أو موعد شاغر مناسب لك.',
+                    'status' => $waitlistEntry->status === 'notified' ? __('mobile.backend.booking.vacant_slot_found') : __('mobile.backend.booking.on_smart_waitlist'),
+                    'alert_policy' => __('mobile.backend.booking.waitlist_notify_policy'),
                 ];
             }
         }
@@ -641,11 +653,11 @@ class BookingFlowService
             'registered' => false,
             'waitlist_id' => null,
             'clinic_id' => $clinic?->id,
-            'doctor_name' => $clinic?->doctor_name ?? 'طبيب العيادة',
+            'doctor_name' => $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
             'requested_date' => null,
             'waitlist_position' => null,
-            'status' => 'غير مسجل في قائمة الانتظار',
-            'alert_policy' => 'سجل رغبتك وسيقوم النظام الذكي بإدراجك وتنبيهك آلياً عند توفر أي موعد شاغر.',
+            'status' => __('mobile.backend.booking.not_on_waitlist'),
+            'alert_policy' => __('mobile.backend.booking.waitlist_register_policy'),
             'doctors' => $doctors,
             'services' => $services,
         ];
@@ -664,20 +676,20 @@ class BookingFlowService
                 ? $appointment->appointment_date
                 : $appointment->appointment_date->format('Y-m-d');
             $time = date('h:i A', strtotime($appointment->start_time));
-            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+            $timeLocalized = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], $time);
 
             return [
                 'appointment' => [
                     'id' => $code,
                     'raw_id' => $appointment->id,
-                    'doctor_name' => $appointment->doctor?->name ?? 'طبيب العيادة',
-                    'service' => $appointment->service?->title ?? $appointment->service?->name ?? 'الخدمة الطبية',
+                    'doctor_name' => $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback'),
+                    'service' => $appointment->service?->title ?? $appointment->service?->name ?? __('mobile.backend.common.medical_service_fallback'),
                     'date' => $date,
-                    'time' => $timeArabic,
-                    'branch' => $appointment->branch?->name ?? 'غير محدد',
+                    'time' => $timeLocalized,
+                    'branch' => $appointment->branch?->name ?? __('mobile.backend.common.not_specified'),
                     'branch_id' => $appointment->branch_id,
                 ],
-                'policy' => 'يحق لك إعادة الجدولة أو الإلغاء مجاناً حتى ساعتين قبل موعد الكشف المحدد.',
+                'policy' => __('mobile.backend.booking.reschedule_policy'),
             ];
         }
 
@@ -685,14 +697,14 @@ class BookingFlowService
             'appointment' => [
                 'id' => $bookingCode,
                 'raw_id' => null,
-                'doctor_name' => 'طبيب العيادة',
-                'service' => 'الخدمة الطبية',
-                'date' => 'غير محدد',
+                'doctor_name' => __('mobile.backend.common.clinic_doctor_fallback'),
+                'service' => __('mobile.backend.common.medical_service_fallback'),
+                'date' => __('mobile.backend.common.not_specified'),
                 'time' => '--',
-                'branch' => 'غير محدد',
+                'branch' => __('mobile.backend.common.not_specified'),
                 'branch_id' => null,
             ],
-            'policy' => 'يحق لك إعادة الجدولة أو الإلغاء مجاناً حتى ساعتين قبل موعد الكشف.',
+            'policy' => __('mobile.backend.booking.reschedule_policy_short'),
         ];
     }
 

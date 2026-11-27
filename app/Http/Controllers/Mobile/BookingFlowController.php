@@ -41,10 +41,10 @@ class BookingFlowController extends Controller
 
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null);
         if (! $appointment && ($code !== null || $id !== null)) {
-            abort(404, 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.');
+            abort(404, __('mobile.backend.booking.appointment_not_found'));
         }
         if (! $appointment) {
-            return redirect()->route('mobile.appointments')->with('warning', 'يرجى اختيار الموعد المراد سداده أولاً.');
+            return redirect()->route('mobile.appointments')->with('warning', __('mobile.backend.booking.choose_appointment_to_pay'));
         }
         if ($appointment && $appointment->payment_status === 'paid') {
             return redirect()->route('mobile.booking.success', [
@@ -64,7 +64,7 @@ class BookingFlowController extends Controller
         $id = $request->validated('appointment_id');
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id ? (int) $id : null);
         if (! $appointment && ($code !== null || $id !== null)) {
-            abort(404, 'لا يوجد حجز مرتبط بهذه الصفحة.');
+            abort(404, __('mobile.backend.booking.no_booking_for_page'));
         }
 
         $data = $this->bookingFlowService->getBookingSuccessData($code, $id);
@@ -88,12 +88,12 @@ class BookingFlowController extends Controller
         };
 
         if (! in_array($method, ['cash', 'paymob_wallet', 'paymob_card', 'paymob_cash'], true)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'طريقة الدفع غير صالحة.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.invalid_payment_method')], 422);
         }
 
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id > 0 ? $id : null);
         if (! $appointment) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.appointment_not_found')], 404);
         }
 
         // Electronic payment methods must be configured on this exact doctor's Paymob account.
@@ -113,7 +113,7 @@ class BookingFlowController extends Controller
             if (! $isMethodAvailable) {
                 return $this->mobileApiResponse([
                     'success' => false,
-                    'message' => 'الدفع الإلكتروني غير متاح لهذا الطبيب حالياً. يرجى اختيار الدفع عند الوصول (كاش).',
+                    'message' => __('mobile.backend.booking.online_payment_unavailable'),
                 ], 422);
             }
         }
@@ -134,7 +134,7 @@ class BookingFlowController extends Controller
                 $appointment->payment_method = $method;
                 $appointment->save();
             } catch (\Illuminate\Validation\ValidationException $e) {
-                return $this->mobileApiResponse(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? __('mobile.backend.booking.invalid_coupon')], 422);
             }
         }
 
@@ -142,7 +142,7 @@ class BookingFlowController extends Controller
             'payment_method' => $appointment->payment_method,
             'total' => max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2)),
             'coupon_discount' => (float) ($appointment->coupon_discount ?? 0),
-            'message' => 'تم تثبيت طريقة الدفع بنجاح.',
+            'message' => __('mobile.backend.booking.payment_method_confirmed'),
             'redirect_url' => route('mobile.booking.success', [
                 'booking_code' => $appointment->booking_code,
                 'appointment_id' => $appointment->id,
@@ -160,14 +160,14 @@ class BookingFlowController extends Controller
         ]);
         $appointment = $this->bookingFlowService->resolveAppointment($validated['booking_code'] ?? null, isset($validated['appointment_id']) ? (int) $validated['appointment_id'] : null);
         if (! $appointment) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.appointment_not_found')], 404);
         }
         try {
             $quote = app(\App\Services\Coupons\AppointmentCouponService::class)->quote($appointment, $validated['coupon_code']);
 
             return $this->mobileApiResponse(['success' => true, 'data' => $quote]);
         } catch (\Illuminate\Validation\ValidationException $e) {
-            return $this->mobileApiResponse(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? __('mobile.backend.booking.invalid_coupon')], 422);
         }
     }
 
@@ -199,7 +199,7 @@ class BookingFlowController extends Controller
     public function waitlist(Request $request): View
     {
         $patient = auth('patient')->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+        abort_unless($patient instanceof \App\Models\Patient, 401, __('mobile.backend.common.login_patient_required'));
 
         $data = $this->bookingFlowService->getWaitlistData((int) $patient->clinic_id);
 
@@ -210,11 +210,11 @@ class BookingFlowController extends Controller
     {
         $patient = auth('patient')->user();
         if (! $patient instanceof \App\Models\Patient) {
-            return redirect()->route('mobile.login')->with('warning', 'يرجى تسجيل الدخول أولاً للانضمام لقائمة الانتظار.');
+            return redirect()->route('mobile.login')->with('warning', __('mobile.backend.booking.login_for_waitlist'));
         }
 
         $clinicId = (int) $patient->clinic_id;
-        abort_if($clinicId < 1, 422, 'لا توجد عيادة مرتبطة بحسابك.');
+        abort_if($clinicId < 1, 422, __('mobile.backend.common.no_linked_clinic'));
 
         $validated = $request->validate([
             'preferred_date' => ['required', 'date', 'after_or_equal:today'],
@@ -250,14 +250,14 @@ class BookingFlowController extends Controller
             ]
         );
 
-        return redirect()->route('mobile.booking.waitlist')->with('success', 'تم تسجيلك في قائمة الانتظار الذكية بنجاح! سيصلك تنبيه فور توفر موعد شاغر.');
+        return redirect()->route('mobile.booking.waitlist')->with('success', __('mobile.backend.booking.waitlist_joined'));
     }
 
     public function cancelWaitlist(Request $request): \Illuminate\Http\RedirectResponse
     {
         $patient = auth('patient')->user();
         if (! $patient instanceof \App\Models\Patient) {
-            return redirect()->route('mobile.login')->with('warning', 'يرجى تسجيل الدخول أولاً.');
+            return redirect()->route('mobile.login')->with('warning', __('mobile.backend.common.login_first'));
         }
 
         \App\Models\AppointmentWaitlist::withoutGlobalScopes()
@@ -266,7 +266,7 @@ class BookingFlowController extends Controller
             ->whereIn('status', ['pending', 'notified'])
             ->update(['status' => 'cancelled']);
 
-        return redirect()->route('mobile.booking.waitlist')->with('info', 'تم إلغاء تسجيلك في قائمة الانتظار.');
+        return redirect()->route('mobile.booking.waitlist')->with('info', __('mobile.backend.booking.waitlist_cancelled'));
     }
 
     public function rescheduleCancel(BookingFlowQueryRequest $request): View
@@ -289,17 +289,17 @@ class BookingFlowController extends Controller
             ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
 
         if (! ($user instanceof \App\Models\Patient) && ! ($user instanceof \Modules\Patient\Models\Patient)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل دخول المريض لإتمام السداد.'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.login_to_pay')], 401);
         }
 
         $appointmentId = $request->integer('appointment_id');
         if ($appointmentId < 1) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'معرف الموعد مطلوب.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.appointment_id_required')], 422);
         }
 
         $method = (string) $request->input('method', 'paymob_card');
         if (! in_array($method, ['paymob_card', 'paymob_wallet', 'paymob_cash'], true)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'طريقة الدفع غير مدعومة في هذا المسار.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.unsupported_payment_method')], 422);
         }
 
         $channel = match ($method) {
@@ -320,7 +320,7 @@ class BookingFlowController extends Controller
             return $this->mobileApiResponse([
                 'status' => 'error',
                 'success' => false,
-                'message' => 'أعادت بوابة الدفع وضع تشغيل غير صالح.',
+                'message' => __('mobile.backend.booking.invalid_gateway_mode'),
             ], 502);
         }
 
@@ -328,7 +328,7 @@ class BookingFlowController extends Controller
             return $this->mobileApiResponse([
                 'status' => 'error',
                 'success' => false,
-                'message' => 'لا يمكن إنشاء جلسة دفع إنتاجية في بيئة غير إنتاجية.',
+                'message' => __('mobile.backend.booking.live_payment_non_prod'),
             ], 502);
         }
 
@@ -347,7 +347,7 @@ class BookingFlowController extends Controller
             'redirect_url' => $payment['redirect_url'] ?? null,
             'payment_token' => $payment['payment_token'] ?? null,
             'method' => $method,
-            'message' => $result['message'] ?? ($isSandboxMock ? 'تم إنشاء جلسة دفع تجريبية (Sandbox).' : 'تم إنشاء جلسة الدفع الإلكتروني بنجاح.'),
+            'message' => $result['message'] ?? ($isSandboxMock ? __('mobile.backend.booking.sandbox_session_created') : __('mobile.backend.booking.live_session_created')),
         ]), $result['status_code'] ?? 200);
     }
 }

@@ -1,21 +1,29 @@
 @props([
     'bookingId' => '',
-    'status' => 'غير محدد',
+    'status' => null,
     'statusKey' => 'unknown',
-    'doctorName' => 'غير محدد',
-    'doctorSpecialty' => 'غير محدد',
+    'doctorName' => null,
+    'doctorSpecialty' => null,
     'avatar' => '',
-    'service' => 'غير محدد',
-    'patientName' => 'غير محدد',
+    'service' => null,
+    'patientName' => null,
     'patientPhone' => '',
-    'date' => 'غير محدد',
+    'date' => null,
     'time' => '--',
-    'fee' => 'غير متاح',
-    'paidStatus' => 'غير محدد',
+    'fee' => null,
+    'paidStatus' => null,
     'qrCode' => '',
 ])
 
 @php
+    $status = $status ?? __('mobile.booking.not_specified');
+    $doctorName = $doctorName ?? __('mobile.booking.not_specified');
+    $doctorSpecialty = $doctorSpecialty ?? __('mobile.booking.not_specified');
+    $service = $service ?? __('mobile.booking.not_specified');
+    $patientName = $patientName ?? __('mobile.booking.not_specified');
+    $date = $date ?? __('mobile.booking.not_specified');
+    $fee = $fee ?? __('mobile.booking.appointment_details.not_available');
+    $paidStatus = $paidStatus ?? __('mobile.booking.not_specified');
     $resolvedAvatar = $avatar ?: null;
     $statusBadgeClass = match($statusKey) {
         'confirmed' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
@@ -30,7 +38,7 @@
     🌟 Digital Boarding Pass Ticket Component (Clean Unified Style)
     ==============================================================================
 --}}
-<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 overflow-hidden shadow-sm relative select-none text-right">
+<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 overflow-hidden shadow-sm relative select-none text-start">
     <!-- 1. Ticket Header Row (Clean unified card style without gradient) -->
     <div class="p-3.5 border-b border-clinic-border/60 flex items-center justify-between gap-2 bg-clinic-bg-subtle/40">
         <div class="flex items-center gap-2 min-w-0">
@@ -38,7 +46,7 @@
                 <span class="material-symbols-outlined text-[18px]">confirmation_number</span>
             </div>
             <div class="min-w-0">
-                <span class="text-[10px] text-clinic-muted font-bold block">رقم التذكرة الإلكترونية</span>
+                <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.booking.appointment_details.electronic_ticket_label') }}</span>
                 <span class="text-xs font-mono font-black tracking-wider text-clinic-primary truncate block dir-ltr" id="ticket-booking-code">{{ $bookingId }}</span>
             </div>
         </div>
@@ -100,33 +108,33 @@
         <!-- Cohesive Key-Value Grid -->
         <div class="bg-clinic-bg-subtle/60 rounded-2xl border border-clinic-border/50 divide-y divide-clinic-border/40 text-xs overflow-hidden">
             <div class="grid grid-cols-2 divide-x divide-x-reverse divide-clinic-border/40 p-3">
-                <div class="pr-1 pl-2 space-y-0.5">
+                <div class="pe-1 ps-2 space-y-0.5">
                     <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
                         <span class="material-symbols-outlined text-[13px] text-clinic-primary">calendar_today</span>
-                        <span>التاريخ واليوم</span>
+                        <span>{{ __('mobile.booking.appointment_details.date_and_day') }}</span>
                     </span>
                     <span class="font-black text-clinic-text text-xs block leading-tight truncate">{{ $date }}</span>
                 </div>
-                <div class="pl-1 pr-2 space-y-0.5">
+                <div class="ps-1 pe-2 space-y-0.5">
                     <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
                         <span class="material-symbols-outlined text-[13px] text-clinic-primary">schedule</span>
-                        <span>التوقيت المحدد</span>
+                        <span>{{ __('mobile.booking.appointment_details.scheduled_time') }}</span>
                     </span>
                     <span class="font-mono font-black text-clinic-primary text-xs block leading-tight">{{ $time }}</span>
                 </div>
             </div>
             <div class="grid grid-cols-2 divide-x divide-x-reverse divide-clinic-border/40 p-3">
-                <div class="pr-1 pl-2 space-y-0.5">
+                <div class="pe-1 ps-2 space-y-0.5">
                     <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
                         <span class="material-symbols-outlined text-[13px] text-clinic-primary">payments</span>
-                        <span>قيمة الكشف</span>
+                        <span>{{ __('mobile.booking.appointment_details.consultation_fee') }}</span>
                     </span>
                     <span class="font-mono font-black text-clinic-text text-xs block leading-tight">{{ $fee }}</span>
                 </div>
-                <div class="pl-1 pr-2 space-y-0.5">
+                <div class="ps-1 pe-2 space-y-0.5">
                     <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
                         <span class="material-symbols-outlined text-[13px] text-emerald-500">check_circle</span>
-                        <span>حالة السداد</span>
+                        <span>{{ __('mobile.booking.appointment_details.payment_status') }}</span>
                     </span>
                     <span class="font-bold text-emerald-600 dark:text-emerald-400 text-[11px] block leading-tight">{{ $paidStatus }}</span>
                 </div>
@@ -145,11 +153,11 @@
                 @if($qrCode)
                     <img src="{{ $qrCode }}" alt="QR Code" class="w-36 h-36 object-contain" />
                 @else
-                    <div class="w-36 h-36 flex items-center justify-center text-center text-[10px] text-slate-500 font-bold">{{ $bookingId ?: 'كود الحجز' }}</div>
+                    <div class="w-36 h-36 flex items-center justify-center text-center text-[10px] text-slate-500 font-bold">{{ $bookingId ?: __('mobile.booking.appointment_details.booking_code_placeholder') }}</div>
                 @endif
             </div>
             <span class="text-[10px] text-clinic-muted font-bold block leading-relaxed max-w-[270px]">
-                امسح الرمز في كشك الاستقبال بالعيادة لتسجيل الحضور فوراً
+                {{ __('mobile.booking.appointment_details.scan_kiosk_note') }}
             </span>
         </div>
     </div>

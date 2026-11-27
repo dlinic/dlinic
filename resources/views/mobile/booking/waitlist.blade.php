@@ -1,21 +1,19 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>قائمة الانتظار الذكية - عيادة {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.booking.waitlist_title_with_doctor', ['doctor' => $data['doctor_name'] ?? __('mobile.common.treating_doctor')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع زر الرجوع) -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header
                 :showBack="true"
                 backUrl="/mobile/appointments"
-                title="قائمة الانتظار الذكية"
-                subtitle="احجز دورك في حال إلغاء أي موعد شاغر"
+                :title="__('mobile.booking.waitlist_header_title')"
+                :subtitle="__('mobile.booking.waitlist_header_subtitle')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
         </div>
 
-        <!-- 🔹 2. Main Scrollable Content Body Component Tree -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right" id="waitlist-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-start" id="waitlist-container">
 
             @if (session('success'))
                 <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-2xl text-xs font-bold flex items-center gap-2">
@@ -36,13 +34,12 @@
                 </div>
             @endif
 
-            <!-- 🌟 2.1 كارت حالة الانتظار وترتيب المريض -->
             @if ($data['registered'] ?? false)
                 <x-mobile.booking.waitlist.status-card
-                    :doctorName="$data['doctor_name'] ?? 'غير محدد'"
-                    :requestedDate="$data['requested_date'] ?? 'غير محدد'"
+                    :doctorName="$data['doctor_name'] ?? __('mobile.booking.not_specified')"
+                    :requestedDate="$data['requested_date'] ?? __('mobile.booking.not_specified')"
                     :waitlistPosition="$data['waitlist_position'] ?? '—'"
-                    :status="$data['status'] ?? 'مسجل'"
+                    :status="$data['status'] ?? __('mobile.booking.registered_status')"
                 />
                 <x-mobile.booking.waitlist.action-footer
                     :waitlistPosition="$data['waitlist_position'] ?? '—'"
@@ -55,24 +52,24 @@
                             <span class="material-symbols-outlined text-xl">event_available</span>
                         </div>
                         <div>
-                            <h3 class="text-sm font-black text-clinic-text">الانضمام لقائمة الانتظار الذكية</h3>
-                            <p class="text-[11px] text-clinic-muted font-medium">سجّل موعدك المفضل وسنخبرك فور توفر إلغاء أو موعد شاغر</p>
+                            <h3 class="text-sm font-black text-clinic-text">{{ __('mobile.booking.waitlist_join_title') }}</h3>
+                            <p class="text-[11px] text-clinic-muted font-medium">{{ __('mobile.booking.waitlist_join_desc') }}</p>
                         </div>
                     </div>
 
                     <form method="POST" action="{{ route('mobile.booking.waitlist.join') }}" class="space-y-3">
                         @csrf
                         <div>
-                            <label class="block text-xs font-bold text-clinic-text mb-1.5">التاريخ المطلوب *</label>
+                            <label class="block text-xs font-bold text-clinic-text mb-1.5">{{ __('mobile.booking.waitlist_preferred_date') }}</label>
                             <input type="date" name="preferred_date" required min="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}"
                                 class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary">
                         </div>
 
                         @if(!empty($data['doctors']) && count($data['doctors']) > 0)
                             <div>
-                                <label class="block text-xs font-bold text-clinic-text mb-1.5">الطبيب (اختياري)</label>
+                                <label class="block text-xs font-bold text-clinic-text mb-1.5">{{ __('mobile.booking.waitlist_doctor_optional') }}</label>
                                 <select name="doctor_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                    <option value="">أي طبيب متاح</option>
+                                    <option value="">{{ __('mobile.booking.waitlist_any_doctor') }}</option>
                                     @foreach($data['doctors'] as $doc)
                                         <option value="{{ $doc->id }}">{{ $doc->name }}</option>
                                     @endforeach
@@ -82,33 +79,32 @@
 
                         @if(!empty($data['services']) && count($data['services']) > 0)
                             <div>
-                                <label class="block text-xs font-bold text-clinic-text mb-1.5">الخدمة (اختياري)</label>
+                                <label class="block text-xs font-bold text-clinic-text mb-1.5">{{ __('mobile.booking.waitlist_service_optional') }}</label>
                                 <select name="service_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                    <option value="">كشف عام</option>
+                                    <option value="">{{ __('mobile.booking.waitlist_general_visit') }}</option>
                                     @foreach($data['services'] as $svc)
-                                        <option value="{{ $svc->id }}">{{ $svc->name }} ({{ number_format((float) $svc->price, 0) }} ج.م)</option>
+                                        <option value="{{ $svc->id }}">{{ $svc->name }} ({{ number_format((float) $svc->price, 0) }} {{ __('mobile.common.egp') }})</option>
                                     @endforeach
                                 </select>
                             </div>
                         @endif
 
                         <div>
-                            <label class="block text-xs font-bold text-clinic-text mb-1.5">ملاحظات أو توقيت مفضل (اختياري)</label>
-                            <input type="text" name="notes" placeholder="مثال: يفضل الفترة المسائية" maxlength="500"
+                            <label class="block text-xs font-bold text-clinic-text mb-1.5">{{ __('mobile.booking.waitlist_notes_optional') }}</label>
+                            <input type="text" name="notes" placeholder="{{ __('mobile.booking.waitlist_notes_placeholder') }}" maxlength="500"
                                 class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary">
                         </div>
 
                         <button type="submit"
                             class="w-full bg-clinic-primary hover:bg-clinic-primary/90 text-white py-3 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-                            <span>انضم لقائمة الانتظار الآن</span>
+                            <span>{{ __('mobile.booking.waitlist_join_btn') }}</span>
                         </button>
                     </form>
                 </div>
             @endif
 
-            <!-- 🌟 2.2 كارت كيف تعمل قائمة الانتظار وسياسة التنبيه -->
-            <x-mobile.booking.waitlist.info-card :alertPolicy="$data['alert_policy'] ?? 'لا توجد معلومات انتظار مسجلة.'" />
+            <x-mobile.booking.waitlist.info-card :alertPolicy="$data['alert_policy'] ?? __('mobile.booking.waitlist_no_policy')" />
 
         </div>
     </div>

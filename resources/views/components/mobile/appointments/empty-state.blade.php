@@ -1,14 +1,17 @@
 @props([
     'tab' => 'upcoming',
-    'title' => 'لا توجد مواعيد قادمة',
-    'message' => 'ليس لديك أي كشوفات أو مواعيد مجدولة حالياً. احجز موعدك الطبي الآن بكل سهولة.',
+    'title' => null,
+    'message' => null,
     'icon' => 'calendar_today',
     'showButton' => true,
-    'buttonText' => 'احجز موعدك الآن',
+    'buttonText' => null,
     'buttonUrl' => '/mobile/booking',
 ])
 
 @php
+    $title = $title ?? __('mobile.appointments.empty_upcoming_title');
+    $message = $message ?? __('mobile.appointments.empty_upcoming_msg');
+    $buttonText = $buttonText ?? __('mobile.appointments.book_now_btn');
     $iconStyles = match($tab) {
         'upcoming' => 'bg-clinic-primary-soft text-clinic-primary border-clinic-primary/20',
         'past' => 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20',
@@ -53,15 +56,15 @@
     <div class="pt-4 border-t border-clinic-border/50 grid grid-cols-3 gap-2 text-center">
         <div class="p-2 rounded-xl bg-clinic-bg-subtle/70 border border-clinic-border/40">
             <span class="material-symbols-outlined text-[16px] text-clinic-primary block mx-auto mb-1">flash_on</span>
-            <span class="text-[9px] font-bold text-clinic-text block">تأكيد فوري</span>
+            <span class="text-[9px] font-bold text-clinic-text block">{{ __('mobile.appointments.feature_instant_confirm') }}</span>
         </div>
         <div class="p-2 rounded-xl bg-clinic-bg-subtle/70 border border-clinic-border/40">
             <span class="material-symbols-outlined text-[16px] text-emerald-500 block mx-auto mb-1">radar</span>
-            <span class="text-[9px] font-bold text-clinic-text block">تتبع الدور الحي</span>
+            <span class="text-[9px] font-bold text-clinic-text block">{{ __('mobile.appointments.feature_live_queue') }}</span>
         </div>
         <div class="p-2 rounded-xl bg-clinic-bg-subtle/70 border border-clinic-border/40">
             <span class="material-symbols-outlined text-[16px] text-sky-500 block mx-auto mb-1">notifications_active</span>
-            <span class="text-[9px] font-bold text-clinic-text block">تذكير المواعيد</span>
+            <span class="text-[9px] font-bold text-clinic-text block">{{ __('mobile.appointments.feature_reminders') }}</span>
         </div>
     </div>
 </div>

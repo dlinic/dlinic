@@ -609,7 +609,7 @@ export const authService = {
         });
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success) {
-            const error = new Error(result?.message || 'تعذر تفعيل جلسة التطبيق. حاول تسجيل الدخول مرة أخرى.');
+            const error = new Error(result?.message || t('api.errors.session_activation_failed', 'Unable to activate app session. Please try logging in again.'));
             error.status = response.status;
             error.errors = result?.errors;
             throw error;

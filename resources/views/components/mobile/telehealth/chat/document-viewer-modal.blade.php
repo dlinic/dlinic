@@ -7,7 +7,7 @@
      class="hidden fixed inset-0 z-[100] flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- خلفية معتمة -->
     <div id="document-viewer-backdrop"
@@ -29,7 +29,7 @@
                     <span id="doc-modal-icon" class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
                 </div>
                 <div class="min-w-0">
-                    <h4 id="doc-modal-title" class="text-xs font-black text-clinic-text truncate max-w-[210px]">مستند طبي</h4>
+                    <h4 id="doc-modal-title" class="text-xs font-black text-clinic-text truncate max-w-[210px]">{{ __('mobile.telehealth.chat.medical_doc') }}</h4>
                     <span id="doc-modal-size" class="text-[9.5px] text-clinic-muted font-mono block"></span>
                 </div>
             </div>
@@ -47,8 +47,8 @@
                 <div class="w-14 h-14 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shadow-xs">
                     <span class="material-symbols-outlined text-3xl">description</span>
                 </div>
-                <h5 id="doc-preview-name" class="text-xs font-bold text-clinic-text max-w-xs truncate">ملف مرفق</h5>
-                <p class="text-[11px] text-clinic-muted max-w-xs leading-relaxed">يمكنك حفظ المستند مباشرة على جهازك للاطلاع عليه وطباعته في أي وقت.</p>
+                <h5 id="doc-preview-name" class="text-xs font-bold text-clinic-text max-w-xs truncate">{{ __('mobile.telehealth.chat.attached_file') }}</h5>
+                <p class="text-[11px] text-clinic-muted max-w-xs leading-relaxed">{{ __('mobile.telehealth.chat.doc_viewer_note') }}</p>
             </div>
         </div>
 
@@ -59,13 +59,13 @@
                     onclick="window.downloadCurrentDoc && window.downloadCurrentDoc()"
                     class="w-full py-3 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs shadow-clinic-primary/25 transition-all active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">download</span>
-                <span id="btn-doc-download-text">تنزيل وحفظ المستند</span>
+                <span id="btn-doc-download-text">{{ __('mobile.telehealth.chat.doc_download_save') }}</span>
             </button>
 
             <button type="button"
                     onclick="window.closeDocumentViewer && window.closeDocumentViewer()"
                     class="w-full py-2.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold transition-colors cursor-pointer">
-                إغلاق
+                {{ __('mobile.common.close') }}
             </button>
         </div>
     </div>

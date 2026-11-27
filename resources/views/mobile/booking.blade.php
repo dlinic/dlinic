@@ -1,18 +1,18 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>{{ $clinicName ? 'حجز موعد كشف - ' . $clinicName : 'حجز موعد' }}</x-slot:title>
+    <x-slot:title>{{ $clinicName ? __('mobile.booking.page_title_with_clinic', ['clinic' => $clinicName]) : __('mobile.booking.page_title') }}</x-slot:title>
 
     <!-- 1. Unified Fixed Header Component -->
     <x-mobile.header 
         :showBack="true" 
         :backUrl="request('return_url') ?: route('mobile.doctor-profile', array_filter(['clinic_id' => $clinic->id, 'doctor_id' => $effectiveDoctorId ?? $doctor?->id]))" 
-        title="حجز موعد كشف" 
+        :title="__('mobile.booking.header_title')" 
         subtitle="{{ collect([$doctorName, $clinicName])->filter()->implode(' • ') }}"
         :showMenu="true"
         :showThemeToggle="false"
     />
 
     <!-- 2. Main Booking Wizard Container -->
-    <div class="p-4 space-y-4 pb-32 text-right" id="booking-wizard-wrapper" data-has-step1="{{ $hasStep1 ? 'true' : 'false' }}" data-visit-type="{{ $visitType ?? 'in_clinic' }}" data-reschedule-id="{{ $rescheduleAppointment?->id ?? '' }}">
+    <div class="p-4 space-y-4 pb-32 text-start" id="booking-wizard-wrapper" data-has-step1="{{ $hasStep1 ? 'true' : 'false' }}" data-visit-type="{{ $visitType ?? 'in_clinic' }}" data-reschedule-id="{{ $rescheduleAppointment?->id ?? '' }}">
 
         <!-- 🔹 Hidden Auto-Selected Data (when branch or service is single/omitted from UI) -->
         @if (! $hasMultipleBranches && ! empty($branches))
@@ -47,7 +47,7 @@
                         :hasVideoEnabled="$hasVideoEnabled"
                         :videoFee="$videoFee ?? 300"
                         :clinicFee="(!empty($services) && isset($services[0]['price'])) ? $services[0]['price'] : 350"
-                        :mainBranchName="(!empty($branches) && isset($branches[0]['name'])) ? $branches[0]['name'] : 'العيادة'"
+                        :mainBranchName="(!empty($branches) && isset($branches[0]['name'])) ? $branches[0]['name'] : __('mobile.common.clinic_label')"
                     />
                 @endif
 
@@ -94,7 +94,7 @@
                     <button type="button"
                             id="step-2-prev-btn"
                             class="booking-prev-step-btn w-full py-3.5 px-5 bg-clinic-card hover:bg-clinic-bg-subtle border border-clinic-border text-clinic-text font-bold text-xs rounded-2xl flex items-center justify-center active:scale-[0.98] transition-all cursor-pointer">
-                        <span>الرجوع لاختيار الفرع والخدمة</span>
+                        <span>{{ __('mobile.booking.back_to_branch_service') }}</span>
                     </button>
                 </div>
             @endif

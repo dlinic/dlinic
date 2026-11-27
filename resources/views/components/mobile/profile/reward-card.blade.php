@@ -9,17 +9,17 @@
         </div>
         <div>
             <h4 class="text-xs font-black text-clinic-text">{{ $reward['title'] }}</h4>
-            <p class="text-[10px] text-clinic-muted font-bold mt-0.5">{{ $reward['points_required'] }} نقطة مطلوبة</p>
+            <p class="text-[10px] text-clinic-muted font-bold mt-0.5">{{ __('mobile.profile.components.points_required', ['points' => $reward['points_required']]) }}</p>
         </div>
     </div>
 
     @if ($reward['can_redeem'] ?? false)
         <button type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl shadow-xs transition-colors cursor-pointer active:scale-95">
-            استبدال
+            {{ __('mobile.profile.components.redeem_btn') }}
         </button>
     @else
         <span class="text-[10px] font-bold text-clinic-muted bg-clinic-bg-subtle px-2.5 py-1 rounded-lg border border-clinic-border">
-            غير كافي
+            {{ __('mobile.profile.components.insufficient_points') }}
         </span>
     @endif
 </div>

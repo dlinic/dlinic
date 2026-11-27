@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>{{ $clinic?->name ?? 'الرئيسية' }}</x-slot:title>
+    <x-slot:title>{{ $clinic?->name ?? __('mobile.common.home') }}</x-slot:title>
 
     <!-- 1. Unified Dynamic Header -->
     <x-mobile.header />
@@ -28,7 +28,7 @@
                                         <div class="pt-1">
                                             <a href="{{ $banner->link_type === 'route' ? (Route::has($banner->link_action) ? route($banner->link_action) : $banner->link_action) : $banner->link_action }}"
                                                class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 bg-white text-slate-800 rounded-xl shadow-xs hover:bg-slate-50 transition-colors">
-                                                <span>استكشف العرض</span>
+                                                <span>{{ __('mobile.home.explore_offer') }}</span>
                                                 <i class="fa fa-arrow-left text-[10px]"></i>
                                             </a>
                                         </div>
@@ -48,7 +48,7 @@
 
         <!-- 🔹 3. Patient Health Cockpit Card -->
         <x-mobile.home.patient-card 
-            :patientName="$patient?->name ?? 'مريضنا العزيز'"
+            :patientName="$patient?->name ?? __('mobile.common.valued_patient')"
             :patientAvatar="$patientAvatar"
             :patientId="'#' . ($patient?->id ?? '—')"
             :statusSummary="$healthSummary"
@@ -56,14 +56,14 @@
             :bpStatus="$readingStatus"
             :hr="$heartRate"
             :hrStatus="$readingStatus"
-            :rx="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : $prescriptionCount . ' وصفة'"
-            :rxStatus="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : ($prescriptionCount ? 'مسجلة' : 'لا يوجد')"
+            :rx="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : __('mobile.home.prescriptions_count', ['count' => $prescriptionCount])"
+            :rxStatus="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : ($prescriptionCount ? __('mobile.common.registered') : __('mobile.common.none'))"
             :followUpStatus="$followUpStatus"
         />
 
         <!-- 🔹 4. Direct Clinical Services Grid -->
         <x-mobile.home.quick-actions
-            :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? 'العيادة')"
+            :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? __('mobile.common.clinic_label'))"
             :prescriptionCount="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : $prescriptionCount"
             :labReportCount="$labReportCountUnavailable ? __('mobile.home.data_unavailable') : $labReportCount"
             :prescriptionCountUnavailable="$prescriptionCountUnavailable"
@@ -76,7 +76,7 @@
         <!-- 🔹 5. Upcoming Appointment Spotlight or Interactive Empty State -->
         @if ($upcomingAppointment)
             <x-mobile.home.upcoming-appointment 
-                :doctorName="$clinic?->doctor_name ?: 'العيادة'"
+                :doctorName="$clinic?->doctor_name ?: __('mobile.common.clinic_label')"
                 :upcomingMonth="$upcomingAppointment['month']"
                 :upcomingDate="$upcomingAppointment['date']"
                 :upcomingType="$upcomingAppointment['type']"
@@ -111,7 +111,7 @@
                         </div>
                     </div>
                     <span class="text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border">
-                        جاهز للحجز
+                        {{ __('mobile.common.ready_to_book') }}
                     </span>
                 </div>
 
@@ -132,14 +132,14 @@
         <!-- 🔹 6. Daily Medical Tip Card -->
         @if ($healthTip)
             <x-mobile.home.daily-tip
-                :tipTitle="$healthTip['title'] ?? 'تعليمات متابعة'"
+                :tipTitle="$healthTip['title'] ?? __('mobile.common.follow_up_instructions')"
                 :tipText="$healthTip['description']"
             />
         @endif
 
         <!-- 🔹 7. Clinic Branches & Working Hours -->
         <x-mobile.home.clinic-branches 
-            :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? 'العيادة')" 
+            :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? __('mobile.common.clinic_label'))" 
             :branches="$branches"
             :branchesUnavailable="$branchesUnavailable"
             :branchSchedulesUnavailable="$branchSchedulesUnavailable"

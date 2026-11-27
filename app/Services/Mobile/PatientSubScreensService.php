@@ -29,7 +29,7 @@ class PatientSubScreensService
         }
 
         if ($request->attributes->get('clinicflows_preview_patient')) {
-            return [null, null, 'غير محدد', 'غير محدد', 'غير محدد'];
+            return [null, null, __('mobile.backend.common.not_specified'), __('mobile.backend.common.not_specified'), __('mobile.backend.common.not_specified')];
         }
 
         // Patient routes are authenticated; never let query/session clinic ids
@@ -40,9 +40,9 @@ class PatientSubScreensService
             $clinic = $clinicId ? Clinic::whereKey($clinicId)->where('status', 'active')->first() : null;
         }
 
-        $doctorName = $clinic?->doctor_name ?: 'غير محدد';
-        $specialty = $clinic?->specialty?->name ?: 'غير محدد';
-        $clinicName = $clinic?->name ?: 'غير محدد';
+        $doctorName = $clinic?->doctor_name ?: __('mobile.backend.common.not_specified');
+        $specialty = $clinic?->specialty?->name ?: __('mobile.backend.common.not_specified');
+        $clinicName = $clinic?->name ?: __('mobile.backend.common.not_specified');
 
         return [$patient, $clinic, $doctorName, $specialty, $clinicName];
     }
@@ -85,22 +85,28 @@ class PatientSubScreensService
         $count = count($allergies) + count($diseases) + count($surgeries) + count($familyHistory);
 
         return [
-            'clinic_name' => $clinic?->name ?? 'غير محدد',
-            'doctor_name' => $clinic?->doctor_name ?: 'غير محدد',
+            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.not_specified'),
+            'doctor_name' => $clinic?->doctor_name ?: __('mobile.backend.common.not_specified'),
             'patient' => [
                 'name' => $patient?->name ?? '',
-                'file_number' => $patient?->id ? '#'.str_pad((string) $patient->id, 4, '0', STR_PAD_LEFT) : 'غير متاح',
+                'file_number' => $patient?->id ? '#'.str_pad((string) $patient->id, 4, '0', STR_PAD_LEFT) : __('mobile.backend.common.not_available'),
                 'blood_type' => $notes['blood_type'] ?? null,
-                'age' => $patient?->age ? $patient->age.' سنة' : null,
-                'last_updated' => $patient?->updated_at?->translatedFormat('d F Y') ?? 'غير متاح',
-                'status' => 'بيانات الملف',
+                'age' => $patient?->age ? __('mobile.backend.common.years_count', ['years' => $patient->age]) : null,
+                'last_updated' => $patient?->updated_at?->translatedFormat('d F Y') ?? __('mobile.backend.common.not_available'),
+                'status' => __('mobile.backend.profile.file_status'),
                 'counts' => [
                     'allergies' => count($allergies),
                     'chronic_diseases' => count($diseases),
                     'surgeries' => count($surgeries),
                 ],
             ],
-            'categories' => ['الكل ('.$count.')', 'الحساسية ('.count($allergies).')', 'الأمراض المزمنة ('.count($diseases).')', 'العمليات ('.count($surgeries).')', 'التاريخ العائلي ('.count($familyHistory).')'],
+            'categories' => [
+                __('mobile.backend.common.all_count', ['count' => $count]),
+                __('mobile.backend.profile.allergies_count', ['count' => count($allergies)]),
+                __('mobile.backend.profile.chronic_count', ['count' => count($diseases)]),
+                __('mobile.backend.profile.surgeries_count', ['count' => count($surgeries)]),
+                __('mobile.backend.profile.family_history_count', ['count' => count($familyHistory)]),
+            ],
             'allergies' => $allergies,
             'chronic_diseases' => $diseases,
             'surgeries' => $surgeries,
@@ -113,17 +119,17 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
         $records = $patient ? $patient->prescriptions()->with('doctor')->latest('prescription_date')->get() : collect();
         $prescriptions = $records->map(function (Prescription $record) use ($doctorName, $specialty) {
-            $docName = $record->doctor?->name ?? ($record->source === 'patient_upload' ? 'روشتات مرفوعة من المريض' : $doctorName);
-            $docSpecialty = $record->doctor?->specialty ?: ($record->source === 'patient_upload' ? 'مرفوعات شخصية' : $specialty);
+            $docName = $record->doctor?->name ?? ($record->source === 'patient_upload' ? __('mobile.backend.profile.patient_uploaded_rx') : $doctorName);
+            $docSpecialty = $record->doctor?->specialty ?: ($record->source === 'patient_upload' ? __('mobile.backend.profile.personal_uploads') : $specialty);
 
             return [
                 'id' => 'RX-'.$record->id,
                 'raw_id' => $record->id,
-                'title' => $record->title ?: 'روشتة علاجية',
+                'title' => $record->title ?: __('mobile.backend.profile.therapeutic_rx'),
                 'doctor_id' => $record->doctor_id,
                 'doctor_name' => $docName,
                 'doctor_specialty' => $docSpecialty,
-                'date' => $record->prescription_date?->translatedFormat('d F Y') ?? ($record->created_at?->translatedFormat('d F Y') ?? 'غير محدد'),
+                'date' => $record->prescription_date?->translatedFormat('d F Y') ?? ($record->created_at?->translatedFormat('d F Y') ?? __('mobile.backend.common.not_specified')),
                 'file_url' => $record->file_url,
                 'file_name' => $record->file_name,
                 'file_size' => $record->formatted_file_size,
@@ -163,25 +169,30 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
         $reports = $patient
             ? $patient->labReports()->with('doctor')->latest('report_date')->get()->map(function (LabReport $report) {
-                $type = match (true) {
-                    str_contains(mb_strtolower((string) $report->title), 'ecg'), str_contains((string) $report->title, 'قلب') => 'رسم قلب',
-                    str_contains(mb_strtolower((string) $report->title), 'x-ray'), str_contains((string) $report->title, 'أشعة') => 'أشعة وموجات',
-                    default => 'تحاليل',
+                $typeKey = match (true) {
+                    str_contains(mb_strtolower((string) $report->title), 'ecg'), str_contains((string) $report->title, 'قلب') => 'ecg',
+                    str_contains(mb_strtolower((string) $report->title), 'x-ray'), str_contains((string) $report->title, 'أشعة') => 'radiology',
+                    default => 'labs',
+                };
+                $type = match ($typeKey) {
+                    'ecg' => __('mobile.backend.profile.type_ecg'),
+                    'radiology' => __('mobile.backend.profile.type_radiology'),
+                    default => __('mobile.backend.profile.type_labs'),
                 };
 
                 return [
                     'id' => 'LAB-'.$report->id,
                     'raw_id' => $report->id,
-                    'title' => $report->title ?: 'تقرير طبي',
-                    'lab_name' => $report->lab_name ?: 'غير محدد',
-                    'date' => $report->report_date?->translatedFormat('d F Y') ?? ($report->created_at?->translatedFormat('d F Y') ?? 'غير محدد'),
+                    'title' => $report->title ?: __('mobile.backend.profile.medical_report'),
+                    'lab_name' => $report->lab_name ?: __('mobile.backend.common.not_specified'),
+                    'date' => $report->report_date?->translatedFormat('d F Y') ?? ($report->created_at?->translatedFormat('d F Y') ?? __('mobile.backend.common.not_specified')),
                     'type' => $type,
-                    'icon' => $type === 'رسم قلب' ? 'ecg_heart' : ($type === 'أشعة وموجات' ? 'image' : 'science'),
-                    'color' => $type === 'رسم قلب' ? 'emerald' : ($type === 'أشعة وموجات' ? 'blue' : 'purple'),
-                    'status' => $report->status ?: 'مسجل',
+                    'icon' => $typeKey === 'ecg' ? 'ecg_heart' : ($typeKey === 'radiology' ? 'image' : 'science'),
+                    'color' => $typeKey === 'ecg' ? 'emerald' : ($typeKey === 'radiology' ? 'blue' : 'purple'),
+                    'status' => $report->status ?: __('mobile.backend.common.recorded'),
                     'source' => $report->source ?: 'legacy',
                     'file_size' => $report->formatted_file_size,
-                    'file_type' => strtoupper((string) $report->file_type ?: 'ملف'),
+                    'file_type' => strtoupper((string) $report->file_type ?: __('mobile.backend.common.file')),
                     'file_url' => $report->file_url,
                     'preview_image_url' => null,
                     'notes' => $report->notes,
@@ -193,7 +204,7 @@ class PatientSubScreensService
             'clinic_name' => $clinicName,
             'doctor_name' => $doctorName,
             'total_files' => count($reports),
-            'categories' => ['الكل ('.count($reports).')'],
+            'categories' => [__('mobile.backend.common.all_count', ['count' => count($reports)])],
             'reports' => $reports,
         ];
     }
@@ -203,14 +214,14 @@ class PatientSubScreensService
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
         $notes = is_array($patient?->notes) ? $patient->notes : [];
         $instructions = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
-        $categories = ['الكل'];
+        $categories = [__('mobile.backend.common.all')];
         if (! empty($instructions)) {
             $cats = array_values(array_unique(array_filter(array_column($instructions, 'category'))));
-            $categories = array_merge(['الكل ('.count($instructions).')'], $cats);
+            $categories = array_merge([__('mobile.backend.common.all_count', ['count' => count($instructions)])], $cats);
         }
 
         return [
-            'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => ! empty($instructions) ? ($instructions[count($instructions) - 1]['created_date'] ?? 'محدث') : null],
+            'doctor' => ['name' => $doctorName, 'specialty' => $specialty, 'avatar' => asset('images/default-doctor.svg'), 'clinic_name' => $clinicName, 'last_updated' => ! empty($instructions) ? ($instructions[count($instructions) - 1]['created_date'] ?? __('mobile.backend.profile.updated_badge')) : null],
             'categories' => $categories,
             'instructions' => $instructions,
         ];
@@ -227,9 +238,9 @@ class PatientSubScreensService
                 ->map(fn (PatientDependent $member) => [
                     'id' => $member->id,
                     'name' => $member->name,
-                    'relationship' => $member->relationship ?: 'تابع',
+                    'relationship' => $member->relationship ?: __('mobile.backend.profile.dependent_relation_default'),
                     'category' => $member->age === null ? 'adult' : ($member->age < 18 ? 'child' : 'adult'),
-                    'age' => $member->age !== null ? $member->age.' سنة' : null,
+                    'age' => $member->age !== null ? __('mobile.backend.common.years_count', ['years' => $member->age]) : null,
                     'blood_type' => $member->blood_type,
                     'file_number' => '#'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT),
                     'avatar' => asset('images/default-avatar.svg'),
@@ -244,7 +255,7 @@ class PatientSubScreensService
             : [];
 
         return [
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.clinic_fallback'),
             'summary' => [
                 'total_members' => count($dependents),
                 'upcoming_appointments' => 0,
@@ -264,8 +275,8 @@ class PatientSubScreensService
         $medications = $prescriptions->map(fn (Prescription $prescription) => [
             'id' => $prescription->id,
             'name' => $prescription->title,
-            'current_package' => $prescription->notes ?: 'طلب مراجعة التجديد من الطبيب',
-            'price' => 'بعد مراجعة العيادة',
+            'current_package' => $prescription->notes ?: __('mobile.backend.profile.refill_review_note'),
+            'price' => __('mobile.backend.profile.refill_price_after_review'),
             'selected' => (string) $request?->query('prescription_id') === (string) $prescription->id
                 || (string) $request?->query('prescription_id') === 'RX-'.$prescription->id,
         ])->values()->all();
@@ -280,10 +291,10 @@ class PatientSubScreensService
             'refills_used' => $prescriptions->first()?->refills_used,
             'medications' => $medications,
             'delivery_options' => [
-                ['id' => 'pickup', 'title' => 'استلام من العيادة', 'subtitle' => 'سيتم تأكيد الجاهزية من العيادة', 'cost' => 'بدون توصيل', 'icon' => 'storefront'],
-                ['id' => 'delivery', 'title' => 'توصيل إلى المنزل', 'subtitle' => 'يحدد فريق العيادة رسوم التوصيل', 'cost' => 'تحدد لاحقاً', 'icon' => 'local_shipping'],
+                ['id' => 'pickup', 'title' => __('mobile.backend.profile.pickup_title'), 'subtitle' => __('mobile.backend.profile.pickup_subtitle'), 'cost' => __('mobile.backend.profile.pickup_cost'), 'icon' => 'storefront'],
+                ['id' => 'delivery', 'title' => __('mobile.backend.profile.delivery_title'), 'subtitle' => __('mobile.backend.profile.delivery_subtitle'), 'cost' => __('mobile.backend.profile.delivery_cost'), 'icon' => 'local_shipping'],
             ],
-            'message' => $medications ? null : 'لا توجد روشتة مخول بتجديدها. اطلب من الطبيب تحديد مرات إعادة الصرف في الروشتة.',
+            'message' => $medications ? null : __('mobile.backend.profile.no_refillable_rx_msg'),
         ];
     }
 
@@ -292,7 +303,7 @@ class PatientSubScreensService
         [$patient, $clinic] = $this->resolveContext($request);
 
         return [
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.clinic_fallback'),
             // Saved cards must come from Paymob's token vault; profile notes are not a vault.
             'cards' => [],
             'wallets' => [],
@@ -314,13 +325,13 @@ class PatientSubScreensService
             $category = $sys >= 130 || $dia >= 80 ? 'elevated' : 'normal';
 
             return [
-                'date' => isset($reading['created_at']) ? \Illuminate\Support\Carbon::parse($reading['created_at'])->translatedFormat('d F Y h:i A') : 'غير محدد',
+                'date' => isset($reading['created_at']) ? \Illuminate\Support\Carbon::parse($reading['created_at'])->translatedFormat('d F Y h:i A') : __('mobile.backend.common.not_specified'),
                 'bp' => $sys.'/'.$dia,
                 'sys' => $sys,
                 'dia' => $dia,
-                'hr' => isset($reading['heart_rate']) ? $reading['heart_rate'].' bpm' : 'غير مسجل',
+                'hr' => isset($reading['heart_rate']) ? $reading['heart_rate'].' bpm' : __('mobile.backend.common.not_recorded'),
                 'heart_rate' => $reading['heart_rate'] ?? null,
-                'status' => $category === 'elevated' ? 'مرتفع' : 'طبيعي',
+                'status' => $category === 'elevated' ? __('mobile.backend.profile.bp_elevated') : __('mobile.backend.profile.bp_normal'),
                 'category' => $category,
                 'color' => 'neutral',
                 'note' => $reading['context'] ?? $reading['note'] ?? '',
@@ -369,10 +380,10 @@ class PatientSubScreensService
             }
 
             return match ($type) {
-                'allergy' => array_merge(['name' => $name, 'severity' => $entry['severity'] ?? 'غير محددة', 'severity_level' => $entry['severity_level'] ?? '', 'icon' => 'medication', 'notes' => $entry['notes'] ?? ''], $entry),
-                'disease' => array_merge(['name' => $name, 'since' => $entry['since'] ?? 'غير محدد', 'status' => $entry['status'] ?? 'مسجل', 'icon' => 'medical_information', 'treatment' => $entry['treatment'] ?? ''], $entry),
-                'surgery' => array_merge(['title' => $name, 'year' => $entry['year'] ?? 'غير محدد', 'hospital' => $entry['hospital'] ?? '', 'doctor' => $entry['doctor'] ?? '', 'icon' => 'medical_services'], $entry),
-                default => array_merge(['condition' => $name, 'relation' => $entry['relation'] ?? 'غير محدد', 'icon' => 'family_history'], $entry),
+                'allergy' => array_merge(['name' => $name, 'severity' => $entry['severity'] ?? __('mobile.backend.common.not_specified_fem'), 'severity_level' => $entry['severity_level'] ?? '', 'icon' => 'medication', 'notes' => $entry['notes'] ?? ''], $entry),
+                'disease' => array_merge(['name' => $name, 'since' => $entry['since'] ?? __('mobile.backend.common.not_specified'), 'status' => $entry['status'] ?? __('mobile.backend.common.recorded'), 'icon' => 'medical_information', 'treatment' => $entry['treatment'] ?? ''], $entry),
+                'surgery' => array_merge(['title' => $name, 'year' => $entry['year'] ?? __('mobile.backend.common.not_specified'), 'hospital' => $entry['hospital'] ?? '', 'doctor' => $entry['doctor'] ?? '', 'icon' => 'medical_services'], $entry),
+                default => array_merge(['condition' => $name, 'relation' => $entry['relation'] ?? __('mobile.backend.common.not_specified'), 'icon' => 'family_history'], $entry),
             };
         })->filter()->values()->all();
     }
@@ -397,6 +408,8 @@ class PatientSubScreensService
             return '';
         })->filter()->values();
 
-        return $values->isNotEmpty() ? $values->implode('، ') : null;
+        $delimiter = app()->getLocale() === 'ar' ? '، ' : ', ';
+
+        return $values->isNotEmpty() ? $values->implode($delimiter) : null;
     }
 }

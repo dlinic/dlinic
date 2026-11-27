@@ -1,17 +1,17 @@
 @props([
-    'doctorName' => 'غير محدد',
-    'service' => 'غير محدد',
+    'doctorName' => null,
+    'service' => null,
     'bookingCode' => '',
-    'date' => 'غير محدد',
+    'date' => null,
     'time' => '--',
 ])
+@php
+    $doctorName = $doctorName ?? __('mobile.booking.not_specified');
+    $service = $service ?? __('mobile.booking.not_specified');
+    $date = $date ?? __('mobile.booking.not_specified');
+@endphp
 
-{{--
-    ==============================================================================
-    🌟 Current Appointment Booking Summary Card (1px Border strictly)
-    ==============================================================================
---}}
-<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-5 shadow-xs space-y-3.5 select-none text-right">
+<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-5 shadow-xs space-y-3.5 select-none text-start">
     <!-- Doctor Info & Booking Code Badge -->
     <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">

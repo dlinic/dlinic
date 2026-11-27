@@ -66,7 +66,7 @@
                         <div class="relative w-56 h-56 sm:w-64 sm:h-64 rounded-[32px] p-2 bg-gradient-to-b from-clinic-primary/20 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/25 shadow-xl shadow-clinic-primary/15 flex items-center justify-center">
                             @if(!empty($slide['image']))
                                 <div class="relative w-full h-full rounded-[24px] overflow-hidden bg-clinic-bg shadow-inner">
-                                    <img src="{{ $slide['image'] }}" alt="{{ $slide['featureName'] ?? 'شريحة تعريفية' }}" class="w-full h-full object-cover rounded-[24px]" />
+                                    <img src="{{ $slide['image'] }}" alt="{{ $slide['featureName'] ?? __('mobile.onboarding.slide_alt') }}" class="w-full h-full object-cover rounded-[24px]" />
                                 </div>
                             @else
                                 <div class="w-full h-full rounded-[24px] bg-gradient-to-b from-clinic-primary/10 via-clinic-card to-clinic-bg-subtle border border-clinic-primary/20 flex flex-col items-center justify-center p-6 text-center space-y-3 shadow-inner">

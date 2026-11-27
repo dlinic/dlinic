@@ -18,7 +18,7 @@
                    value="1"
                    checked
                    class="w-4 h-4 rounded-md text-clinic-primary focus:ring-clinic-primary border-clinic-border cursor-pointer">
-            <span class="text-xs font-bold text-clinic-text">تذكرني</span>
+            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.login.remember_me') }}</span>
         </label>
     </div>
 
@@ -26,15 +26,15 @@
     <button type="submit"
             id="login-submit-btn"
             class="w-full py-3.5 px-4 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white font-black text-xs rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/25 transition-all cursor-pointer">
-        <span id="login-submit-text">تسجيل الدخول</span>
-        <span class="material-symbols-outlined text-[18px]" id="login-submit-icon" aria-hidden="true">arrow_back</span>
+        <span id="login-submit-text">{{ __('mobile.login.submit_btn') }}</span>
+        <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180" id="login-submit-icon" aria-hidden="true">arrow_back</span>
     </button>
 
     <!-- Register Link -->
     <div class="pt-2 text-center">
         <p class="text-xs text-clinic-muted font-bold">
-            ليس لديك حساب بعد؟
-            <a href="{{ $registerUrl }}" class="text-clinic-primary font-black hover:underline mr-1">إنشاء حساب جديد</a>
+            {{ __('mobile.login.no_account') }}
+            <a href="{{ $registerUrl }}" class="text-clinic-primary font-black hover:underline ms-1">{{ __('mobile.login.register_link') }}</a>
         </p>
     </div>
 

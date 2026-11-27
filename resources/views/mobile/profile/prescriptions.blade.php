@@ -1,33 +1,28 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>الروشتات الطبية - عيادة {{ $data['doctor_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.rx_page_title', ['doctor' => $data['doctor_name'] ?? __('mobile.profile.clinic_default')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Header -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header 
                 :showBack="true" 
                 :backUrl="route('mobile.profile')" 
-                title="الروشتات الطبية" 
-                subtitle="أرشيف الروشتات الموثقة والمرفوعة" 
+                :title="__('mobile.profile.rx_header_title')" 
+                :subtitle="__('mobile.profile.rx_header_subtitle')" 
                 :showMenu="true" 
                 :showThemeToggle="false" 
             />
         </div>
 
-        <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right" id="prescriptions-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-start" id="prescriptions-container">
             
-            <!-- 1. شريط إحصائي علوي مع زر رفع روشتة جديدة -->
             <x-mobile.profile.prescriptions.header-stats 
                 :totalCount="$data['total_count'] ?? 0"
             />
 
-            <!-- 2. قائمة الروشتات مقسمة لكل طبيب معالج في قسم منفصل -->
             @if (!empty($data['prescriptions_by_doctor']))
                 <div class="space-y-4" id="prescriptions-doctor-groups">
                     @foreach ($data['prescriptions_by_doctor'] as $group)
                         <div class="space-y-2.5">
-                            <!-- رأس قسم الطبيب -->
                             <div class="flex items-center justify-between px-1">
                                 <div class="flex items-center gap-2">
                                     <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
@@ -39,11 +34,10 @@
                                     </div>
                                 </div>
                                 <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border">
-                                    {{ count($group['prescriptions']) }} روشتة
+                                    {{ __('mobile.profile.rx_count_badge', ['count' => count($group['prescriptions'])]) }}
                                 </span>
                             </div>
 
-                            <!-- قائمة كروت روشتات هذا الطبيب -->
                             <div class="space-y-2.5">
                                 @foreach ($group['prescriptions'] as $prescription)
                                     <x-mobile.profile.prescriptions.prescription-card :prescription="$prescription" />
@@ -58,22 +52,22 @@
                         <span class="material-symbols-outlined text-[28px]">prescriptions</span>
                     </div>
                     <div class="space-y-1">
-                        <h4 class="text-sm font-black text-clinic-text">لا توجد روشتات مسجلة في ملفك حالياً</h4>
+                        <h4 class="text-sm font-black text-clinic-text">{{ __('mobile.profile.no_rx_title') }}</h4>
                         <p class="text-xs text-clinic-muted max-w-xs mx-auto leading-relaxed">
-                            يمكنك رفع روشتاتك السابقة أو انتظار كشفك القادم لتوثيق الروشتة في ملفك الطبي.
+                            {{ __('mobile.profile.no_rx_desc') }}
                         </p>
                     </div>
                     <div class="pt-2 flex flex-wrap items-center justify-center gap-2">
                         <a href="{{ route('mobile.booking') }}" 
                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-xs transition-all">
                             <span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
-                            <span>احجز موعد كشفك الأول</span>
+                            <span>{{ __('mobile.profile.book_first_visit') }}</span>
                         </a>
                         <button type="button" 
                                 onclick="window.openPrescriptionUploadModal && window.openPrescriptionUploadModal()"
                                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-clinic-bg-card border border-clinic-border hover:bg-clinic-bg-subtle active:scale-95 text-clinic-text text-xs font-bold shadow-xs transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
-                            <span>رفع روشتة جديدة</span>
+                            <span>{{ __('mobile.profile.upload_new_rx') }}</span>
                         </button>
                     </div>
                 </div>
@@ -82,7 +76,6 @@
         </div>
     </div>
 
-    <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
         <x-mobile.profile.prescriptions.upload-modal/>
     </x-slot:modals>
@@ -134,16 +127,17 @@
             };
 
             window.submitPrescriptionUpload = async function() {
+                const rxLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
                 const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
 
                 if (!file) {
-                    alert('يرجى اختيار ملف أو صورة الروشتة أولاً.');
+                    alert(rxLabels.rx_select_file_alert);
                     return;
                 }
 
                 const title = titleInput ? titleInput.value.trim() : '';
                 if (!title) {
-                    alert('يرجى إدخال عنوان الروشتة.');
+                    alert(rxLabels.rx_enter_title_alert);
                     if (titleInput) titleInput.focus();
                     return;
                 }
@@ -160,7 +154,7 @@
                 try {
                     if (submitBtn) {
                         submitBtn.disabled = true;
-                        submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span><span>جاري الرفع...</span>';
+                        submitBtn.innerHTML = `<span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span><span>${rxLabels.rx_uploading}</span>`;
                     }
 
                     const response = await fetch('{{ route('mobile.profile.prescriptions.upload') }}', {
@@ -175,19 +169,19 @@
                     const result = await response.json();
 
                     if (response.ok && result.success) {
-                        alert(result.message || 'تم حفظ الروشتة بنجاح.');
+                        alert(result.message || rxLabels.rx_save_success);
                         window.location.reload();
                     } else {
-                        const errMsg = (result && result.message) ? result.message : 'تعذر رفع الروشتة. يرجى التحقق من الملف.';
+                        const errMsg = (result && result.message) ? result.message : rxLabels.rx_upload_failed;
                         alert(errMsg);
                     }
                 } catch (error) {
                     console.error('Prescription upload error:', error);
-                    alert('تعذر إرسال الروشتة. يرجى التحقق من اتصال الإنترنت.');
+                    alert(rxLabels.rx_network_error);
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
-                        submitBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">cloud_upload</span><span>تأكيد وحفظ</span>';
+                        submitBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]">cloud_upload</span><span>${rxLabels.rx_confirm_save_btn}</span>`;
                     }
                 }
             };

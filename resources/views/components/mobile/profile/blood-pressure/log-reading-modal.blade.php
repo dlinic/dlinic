@@ -3,7 +3,7 @@
      class="hidden absolute inset-0 z-[95] flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- خلفية معتمة -->
     <div id="bp-log-backdrop"
@@ -12,7 +12,7 @@
 
     <!-- نافذة البوتوم شيت -->
     <div id="bp-log-sheet"
-         class="relative w-full max-h-[92%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-right">
+         class="relative w-full max-h-[92%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-start">
 
         <!-- مقبض السحب بالأعلى -->
         <div class="w-12 h-1.5 bg-clinic-border/80 hover:bg-clinic-primary rounded-full mx-auto cursor-pointer transition-colors"
@@ -26,8 +26,8 @@
                     <span class="material-symbols-outlined text-[20px]">add_circle</span>
                 </div>
                 <div>
-                    <h3 class="text-xs font-black text-clinic-text">تسجيل قياس جديد</h3>
-                    <p class="text-[10px] text-clinic-muted font-medium">توثيق قراءة الضغط والنبض بملفك الطبي</p>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.bp_modal_title') }}</h3>
+                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('mobile.profile.components.bp_modal_subtitle') }}</p>
                 </div>
             </div>
             <button type="button"
@@ -42,7 +42,7 @@
             <!-- الانقباضي -->
             <div
                 class="bg-clinic-bg-subtle/70 hover:bg-clinic-bg-subtle p-2.5 rounded-2xl border border-clinic-border/80 focus-within:border-clinic-primary focus-within:ring-2 focus-within:ring-clinic-primary/10 transition-all flex flex-col items-center justify-between text-center">
-                <label class="text-[10px] font-black text-clinic-muted block mb-1">الانقباضي (SYS)</label>
+                <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('mobile.profile.components.bp_sys_label') }}</label>
                 <div class="flex items-center justify-center gap-1 w-full my-0.5" dir="ltr">
                     <button type="button"
                             onclick="window.stepBpValue && window.stepBpValue('bp-input-sys', -5)"
@@ -69,7 +69,7 @@
             <!-- الانبساطي -->
             <div
                 class="bg-clinic-bg-subtle/70 hover:bg-clinic-bg-subtle p-2.5 rounded-2xl border border-clinic-border/80 focus-within:border-clinic-primary focus-within:ring-2 focus-within:ring-clinic-primary/10 transition-all flex flex-col items-center justify-between text-center">
-                <label class="text-[10px] font-black text-clinic-muted block mb-1">الانبساطي (DIA)</label>
+                <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('mobile.profile.components.bp_dia_label') }}</label>
                 <div class="flex items-center justify-center gap-1 w-full my-0.5" dir="ltr">
                     <button type="button"
                             onclick="window.stepBpValue && window.stepBpValue('bp-input-dia', -5)"
@@ -96,7 +96,7 @@
             <!-- النبض -->
             <div
                 class="bg-clinic-bg-subtle/70 hover:bg-clinic-bg-subtle p-2.5 rounded-2xl border border-clinic-border/80 focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/10 transition-all flex flex-col items-center justify-between text-center">
-                <label class="text-[10px] font-black text-clinic-muted block mb-1">النبض (HR)</label>
+                <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('mobile.profile.components.bp_hr_label') }}</label>
                 <div class="flex items-center justify-center gap-1 w-full my-0.5" dir="ltr">
                     <button type="button"
                             onclick="window.stepBpValue && window.stepBpValue('bp-input-pulse', -2)"
@@ -126,41 +126,41 @@
              class="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-[11px] transition-all">
             <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-emerald-500 text-[18px]">verified</span>
-                <span class="font-black text-clinic-text" id="bp-diag-title">تسجيل قراءة فقط</span>
+                <span class="font-black text-clinic-text" id="bp-diag-title">{{ __('mobile.profile.bp_diag_record_only') }}</span>
             </div>
-            <span class="text-[10px] text-clinic-muted font-medium" id="bp-diag-sub">التطبيق لا يشخّص ضغط الدم؛ شارك القياسات مع طبيبك.</span>
+            <span class="text-[10px] text-clinic-muted font-medium" id="bp-diag-sub">{{ __('mobile.profile.bp_diag_disclaimer') }}</span>
         </div>
 
         <!-- توقيت وسياق القياس -->
         <div class="space-y-1.5">
-            <label class="text-[10px] font-black text-clinic-text block">سياق القياس:</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.bp_context_label') }}</label>
             <div class="grid grid-cols-2 gap-2">
                 <button type="button"
                         class="bp-context-chip py-2 px-3 rounded-xl bg-clinic-primary text-white text-[10px] font-bold shadow-2xs cursor-pointer text-center transition-all"
-                        data-context="بعد الاستيقاظ صباحاً">بعد الاستيقاظ صباحاً
+                        data-context="{{ __('mobile.profile.components.bp_context_wake') }}">{{ __('mobile.profile.components.bp_context_wake') }}
                 </button>
                 <button type="button"
                         class="bp-context-chip py-2 px-3 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center"
-                        data-context="قبل النوم">قبل النوم مباشرة
+                        data-context="{{ __('mobile.profile.components.bp_context_sleep_value') }}">{{ __('mobile.profile.components.bp_context_sleep_label') }}
                 </button>
                 <button type="button"
                         class="bp-context-chip py-2 px-3 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center"
-                        data-context="بعد تناول العلاج">بعد تناول العلاج
+                        data-context="{{ __('mobile.profile.components.bp_context_meds') }}">{{ __('mobile.profile.components.bp_context_meds') }}
                 </button>
                 <button type="button"
                         class="bp-context-chip py-2 px-3 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center"
-                        data-context="بعد مجهود بدني">بعد مجهود بدني
+                        data-context="{{ __('mobile.profile.components.bp_context_effort') }}">{{ __('mobile.profile.components.bp_context_effort') }}
                 </button>
             </div>
         </div>
 
         <!-- ملاحظة إضافية -->
         <div class="space-y-1">
-            <label class="text-[10px] font-black text-clinic-text block">ملاحظات إضافية (اختياري):</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.bp_notes_optional') }}</label>
             <input type="text"
                    id="bp-input-note"
-                   placeholder="مثلاً: شعور بصداع خفيف، أو بعد كوب شاي..."
-                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-right"/>
+                   placeholder="{{ __('mobile.profile.components.bp_notes_placeholder') }}"
+                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-start"/>
         </div>
 
         <!-- أزرار الإجراء السفلية (متطابقة الحجم) -->
@@ -169,12 +169,12 @@
                     onclick="window.submitNewBloodPressureReading && window.submitNewBloodPressureReading()"
                     class="h-11 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black rounded-2xl shadow-xs transition-all flex items-center justify-center gap-1.5 border border-clinic-primary cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                <span>حفظ القياس</span>
+                <span>{{ __('mobile.profile.components.bp_save_reading_btn') }}</span>
             </button>
             <button type="button"
                     onclick="window.closeLogReadingModal && window.closeLogReadingModal()"
                     class="h-11 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-text border border-clinic-border text-xs font-bold rounded-2xl transition-colors flex items-center justify-center cursor-pointer">
-                <span>إلغاء</span>
+                <span>{{ __('mobile.common.cancel') }}</span>
             </button>
         </div>
 

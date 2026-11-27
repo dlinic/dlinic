@@ -19,11 +19,11 @@ class ClinicStoreService
     {
         $patient = $this->currentPatient();
         $resolvedClinicId = $clinicId ?? $patient?->clinic_id ?? session('active_clinic_id');
-        abort_unless($resolvedClinicId, 404, 'اختر عيادة نشطة لعرض المتجر.');
-        abort_if($patient && (int) $patient->clinic_id !== (int) $resolvedClinicId, 403, 'المتجر غير متاح في مساحة العمل الحالية.');
+        abort_unless($resolvedClinicId, 404, __('mobile.backend.store.choose_active_clinic'));
+        abort_if($patient && (int) $patient->clinic_id !== (int) $resolvedClinicId, 403, __('mobile.backend.store.store_unavailable_workspace'));
 
         $clinic = Clinic::whereKey($resolvedClinicId)->where('status', 'active')->first();
-        abort_unless($clinic, 404, 'لا توجد عيادة نشطة لعرض المتجر.');
+        abort_unless($clinic, 404, __('mobile.backend.store.no_active_clinic'));
 
         app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
 
@@ -50,12 +50,12 @@ class ClinicStoreService
         session(['active_clinic_id' => $clinic->id]);
         $products = $this->getClinicProducts($clinic->id);
         $categories = collect($products)->pluck('category')->unique()->values()->all();
-        array_unshift($categories, 'الكل ('.count($products).')');
+        array_unshift($categories, __('mobile.backend.common.all_count', ['count' => count($products)]));
 
         return [
             'clinic' => $clinic,
             'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة',
+            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'cart_count' => collect($this->getCartItems((int) $clinic->id))->sum('quantity'),
             'categories' => $categories,
             'products' => $products,
@@ -66,10 +66,10 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         if (! \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_products')) {
-            abort(404, 'المنتج غير موجود.');
+            abort(404, __('mobile.backend.store.product_not_found'));
         }
         $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($id);
-        abort_unless($product, 404, 'المنتج غير موجود.');
+        abort_unless($product, 404, __('mobile.backend.store.product_not_found'));
         $formatted = $this->formatProduct($product);
         $patient = $this->currentPatient();
         $reviews = collect();
@@ -81,7 +81,7 @@ class ClinicStoreService
         return array_merge($formatted, [
             'clinic' => $clinic,
             'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة',
+            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'is_favorite' => $patient && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_favorites') && StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $product->id)->exists(),
             'reviews' => $reviews->map(fn (StoreReview $review) => [
                 'rating' => $review->rating,
@@ -116,7 +116,7 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($productId);
-        abort_unless($product && $product->stock > 0, 404, 'المنتج غير متاح أو نفد المخزون.');
+        abort_unless($product && $product->stock > 0, 404, __('mobile.backend.store.product_unavailable_or_out_of_stock'));
 
         $key = $this->sessionKey('cart', (int) $clinic->id);
         $cart = session()->get($key, []);
@@ -133,7 +133,7 @@ class ClinicStoreService
             unset($cart[$productId]);
         } else {
             $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->find($productId);
-            abort_unless($product && $product->stock > 0, 404, 'المنتج غير متاح.');
+            abort_unless($product && $product->stock > 0, 404, __('mobile.backend.store.product_unavailable'));
             $cart[$productId] = min((int) $product->stock, 20, max(1, $quantity));
         }
         session()->put($key, $cart);
@@ -150,7 +150,7 @@ class ClinicStoreService
         return [
             'clinic' => $clinic,
             'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة',
+            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => 0,
@@ -166,17 +166,17 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
-        abort_unless($patient, 401, 'سجّل الدخول لإرسال طلب إلى العيادة.');
-        abort_unless((int) $patient->clinic_id === (int) $clinic->id, 403, 'غير مصرح لك بإرسال طلب إلى عيادة أخرى.');
+        abort_unless($patient, 401, __('mobile.backend.store.login_to_order'));
+        abort_unless((int) $patient->clinic_id === (int) $clinic->id, 403, __('mobile.backend.store.cannot_order_other_clinic'));
         $cartData = $this->getCartCheckoutData((int) $clinic->id);
-        abort_if(empty($cartData['items']), 422, 'السلة فارغة.');
+        abort_if(empty($cartData['items']), 422, __('mobile.backend.store.cart_empty'));
 
         $order = DB::transaction(function () use ($clinic, $patient, $data, $cartData) {
             $subtotal = 0.0;
             $locked = [];
             foreach ($cartData['items'] as $item) {
                 $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->whereKey($item['id'])->lockForUpdate()->first();
-                abort_unless($product && $product->stock >= $item['quantity'], 422, 'تغير المخزون أثناء إتمام الطلب. حدّث السلة وحاول مرة أخرى.');
+                abort_unless($product && $product->stock >= $item['quantity'], 422, __('mobile.backend.store.stock_changed'));
                 $locked[] = [$product, $item['quantity']];
                 $subtotal += (float) $product->price * $item['quantity'];
             }
@@ -232,11 +232,11 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
-        abort_unless($patient, 401, 'سجّل الدخول لإلغاء الطلب.');
-        abort_unless((int) $patient->clinic_id === (int) $clinic->id, 403, 'غير مصرح لك بإلغاء طلب عيادة أخرى.');
+        abort_unless($patient, 401, __('mobile.backend.store.login_to_cancel_order'));
+        abort_unless((int) $patient->clinic_id === (int) $clinic->id, 403, __('mobile.backend.store.cannot_cancel_other_clinic_order'));
 
         if (! \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_orders')) {
-            abort(404, 'الطلب غير موجود.');
+            abort(404, __('mobile.backend.store.order_not_found'));
         }
 
         $order = DB::transaction(function () use ($clinic, $patient, $orderId) {
@@ -250,10 +250,10 @@ class ClinicStoreService
                 ->lockForUpdate()
                 ->first();
 
-            abort_unless($order, 404, 'الطلب غير موجود أو لا تملك صلاحية الوصول إليه.');
+            abort_unless($order, 404, __('mobile.backend.store.order_not_found_or_unauthorized'));
 
             if ($order->status !== 'pending') {
-                abort(422, 'لا يمكن إلغاء الطلب بعد بدء تجهيزه أو بعد تسليمه.');
+                abort(422, __('mobile.backend.store.order_cannot_cancel_status'));
             }
 
             foreach ($order->items as $item) {
@@ -301,7 +301,7 @@ class ClinicStoreService
                 ->map(fn (StoreOrder $order) => $this->formatOrder($order, $clinic))->all()
             : [];
 
-        return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة', 'orders' => $orders];
+        return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'), 'orders' => $orders];
     }
 
     public function getWishlistReviewsData(?int $clinicId = null): array
@@ -309,7 +309,7 @@ class ClinicStoreService
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
         if (! $patient) {
-            return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة', 'wishlist' => [], 'my_reviews' => []];
+            return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'), 'wishlist' => [], 'my_reviews' => []];
         }
         $wishlist = StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->get()
             ->map(fn (StoreFavorite $favorite) => $favorite->product()->where('is_visible', true)->first())
@@ -317,21 +317,21 @@ class ClinicStoreService
         $reviews = StoreReview::with('product')->where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->latest()->get()
             ->map(fn (StoreReview $review) => [
                 'product_id' => $review->product_id,
-                'product_name' => $review->product?->name ?? 'منتج محذوف',
+                'product_name' => $review->product?->name ?? __('mobile.backend.store.deleted_product'),
                 'rating' => $review->rating,
                 'comment' => $review->comment,
                 'date' => $review->created_at?->translatedFormat('d F Y'),
             ])->all();
 
-        return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة', 'wishlist' => $wishlist, 'my_reviews' => $reviews];
+        return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'), 'wishlist' => $wishlist, 'my_reviews' => $reviews];
     }
 
     public function toggleFavorite(int $productId, ?int $clinicId = null): bool
     {
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
-        abort_unless($patient, 401, 'سجّل الدخول لحفظ المنتجات.');
-        abort_unless(StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->whereKey($productId)->exists(), 404, 'المنتج غير موجود.');
+        abort_unless($patient, 401, __('mobile.backend.store.login_to_save_products'));
+        abort_unless(StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->whereKey($productId)->exists(), 404, __('mobile.backend.store.product_not_found'));
         $favorite = StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $productId)->first();
         if ($favorite) {
             $favorite->delete();
@@ -347,12 +347,12 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
-        abort_unless($patient, 401, 'سجّل الدخول لإضافة تقييم.');
+        abort_unless($patient, 401, __('mobile.backend.store.login_to_review'));
         $product = StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->findOrFail($productId);
         $purchased = StoreOrderItem::where('product_id', $product->id)
             ->whereHas('order', fn ($query) => $query->where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('status', 'delivered'))
             ->exists();
-        abort_unless($purchased, 403, 'يمكن تقييم المنتج بعد استلام الطلب.');
+        abort_unless($purchased, 403, __('mobile.backend.store.review_after_delivery'));
         StoreReview::updateOrCreate(
             ['clinic_id' => $clinic->id, 'patient_id' => $patient->id, 'product_id' => $product->id],
             ['rating' => $rating, 'comment' => $comment, 'is_published' => true]
@@ -370,7 +370,7 @@ class ClinicStoreService
             'name' => $product->name,
             'category' => $product->category,
             'description' => $product->description,
-            'price' => number_format((float) $product->price, 2, '.', '').' ج.م',
+            'price' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $product->price, 2, '.', '')]),
             'price_num' => (float) $product->price,
             'original_price' => null,
             'rating' => $rating,
@@ -430,21 +430,21 @@ class ClinicStoreService
     private function formatOrder(StoreOrder $order, Clinic $clinic): array
     {
         $status = [
-            'pending' => 'بانتظار تأكيد العيادة',
-            'confirmed' => 'تم تأكيد الطلب',
-            'preparing' => 'قيد التجهيز',
-            'shipping' => 'خرج للتوصيل',
-            'delivered' => 'تم التسليم',
-            'cancelled' => 'ملغي',
-        ][$order->status] ?? 'حالة الطلب غير معروفة';
+            'pending' => __('mobile.backend.store.status_pending'),
+            'confirmed' => __('mobile.backend.store.status_confirmed'),
+            'preparing' => __('mobile.backend.store.status_preparing'),
+            'shipping' => __('mobile.backend.store.status_shipping'),
+            'delivered' => __('mobile.backend.store.status_delivered'),
+            'cancelled' => __('mobile.backend.store.status_cancelled'),
+        ][$order->status] ?? __('mobile.backend.store.status_unknown');
         $steps = [
-            ['title' => 'تم استلام الطلب من العيادة', 'time' => $order->created_at?->format('h:i A'), 'done' => true, 'current' => $order->status === 'pending'],
-            ['title' => 'تأكيد وتجهيز الطلب', 'time' => null, 'done' => in_array($order->status, ['confirmed', 'preparing', 'shipping', 'delivered'], true), 'current' => in_array($order->status, ['confirmed', 'preparing'], true)],
-            ['title' => 'التوصيل إلى العنوان', 'time' => null, 'done' => in_array($order->status, ['shipping', 'delivered'], true), 'current' => $order->status === 'shipping'],
-            ['title' => 'تم استلام الطلب', 'time' => null, 'done' => $order->status === 'delivered', 'current' => false],
+            ['title' => __('mobile.backend.store.step_received'), 'time' => $order->created_at?->format('h:i A'), 'done' => true, 'current' => $order->status === 'pending'],
+            ['title' => __('mobile.backend.store.step_confirmed_preparing'), 'time' => null, 'done' => in_array($order->status, ['confirmed', 'preparing', 'shipping', 'delivered'], true), 'current' => in_array($order->status, ['confirmed', 'preparing'], true)],
+            ['title' => __('mobile.backend.store.step_out_for_delivery'), 'time' => null, 'done' => in_array($order->status, ['shipping', 'delivered'], true), 'current' => $order->status === 'shipping'],
+            ['title' => __('mobile.backend.store.step_delivered'), 'time' => null, 'done' => $order->status === 'delivered', 'current' => false],
         ];
         if ($order->status === 'cancelled') {
-            $steps[] = ['title' => 'أُلغي الطلب من العيادة', 'time' => $order->updated_at?->format('h:i A'), 'done' => true, 'current' => true];
+            $steps[] = ['title' => __('mobile.backend.store.step_cancelled'), 'time' => $order->updated_at?->format('h:i A'), 'done' => true, 'current' => true];
         }
 
         return [
@@ -453,12 +453,12 @@ class ClinicStoreService
             'clinic' => $clinic,
             'clinic_id' => $clinic->id,
             'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: 'طبيب العيادة',
+            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'date' => $order->created_at?->translatedFormat('d F Y'),
             'created_at' => $order->created_at?->toDateTimeString(),
             'items_count' => $order->items->sum('quantity'),
             'items' => $order->items->map(fn (StoreOrderItem $item) => ['id' => $item->product_id, 'name' => $item->product_name, 'price' => (float) $item->unit_price, 'quantity' => $item->quantity, 'image' => $item->product?->image])->all(),
-            'total' => number_format((float) $order->total, 2).' ج.م',
+            'total' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $order->total, 2)]),
             'total_num' => (float) $order->total,
             'subtotal' => (float) $order->subtotal,
             'status' => $status,
@@ -471,7 +471,7 @@ class ClinicStoreService
             'notes' => $order->notes,
             'customer_name' => $order->customer_name,
             'customer_phone' => $order->customer_phone,
-            'payment_method' => 'الدفع عند الاستلام',
+            'payment_method' => __('mobile.backend.store.payment_cod'),
             'payment_status' => $order->payment_status,
             'steps' => $steps,
         ];

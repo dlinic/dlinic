@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'chat'" :hideBottomNav="true">
-    <x-slot:title>{{ !empty($data['audio_only']) ? 'مكالمة صوتية' : 'استشارة فيديو مباشرة' }} - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
+    <x-slot:title>{{ !empty($data['audio_only']) ? __('mobile.telehealth.video.title_audio') : __('mobile.telehealth.video.title_video') }} - {{ $data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback') }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-slate-950 text-white" id="videoCallContainer" data-audio-only="{{ !empty($data['audio_only']) ? 'true' : 'false' }}">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-slate-950 text-white" id="videoCallContainer" data-audio-only="{{ !empty($data['audio_only']) ? 'true' : 'false' }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         
         @if(($data['authorized'] ?? false) && !empty($data['room_id']))
             <!-- 🔹 شريط تنبيه الأذونات عند الحاجة (أعلى الشاشة أسفل الهيدر) -->
             <div id="permissionAlert" class="hidden absolute top-20 inset-x-4 z-50 p-3 rounded-2xl bg-rose-600/95 backdrop-blur-md text-white text-xs flex items-center gap-2 border border-rose-500/30 shadow-xl transition-all">
                 <span class="material-symbols-outlined text-lg shrink-0">warning</span>
-                <span id="permissionAlertMsg">يرجى السماح بالوصول إلى الكاميرا لبدء المكالمة.</span>
+                <span id="permissionAlertMsg">{{ __('mobile.telehealth.video.camera_perm_prompt') }}</span>
             </div>
 
             <!-- ========================================================================= -->
@@ -22,14 +22,14 @@
                     <a href="{{ $data['back_url'] ?? route('mobile.telehealth.chat') }}" 
                        id="lobbyBackBtn"
                        class="w-10 h-10 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-white/10 flex items-center justify-center text-white transition-all active:scale-95 shadow-md"
-                       title="الرجوع">
-                        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+                       title="{{ __('mobile.common.back') }}">
+                        <span class="material-symbols-outlined text-[20px] ltr:rotate-180">arrow_forward</span>
                     </a>
                     <div class="text-center">
-                        <h2 class="text-sm font-black text-white leading-tight">تجهيز الاستشارة الطبية</h2>
+                        <h2 class="text-sm font-black text-white leading-tight">{{ __('mobile.telehealth.video.lobby_heading') }}</h2>
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-[10px] font-bold text-emerald-400">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span>غرفة الاستشارة جاهزة</span>
+                            <span>{{ __('mobile.telehealth.video.room_ready') }}</span>
                         </div>
                     </div>
                     <div class="w-10"></div>
@@ -47,19 +47,19 @@
                         <div id="lobbyAvatarFallback" class="absolute inset-0 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 flex items-center justify-center opacity-100 pointer-events-auto transition-all duration-300">
                             <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-tr from-teal-600 to-clinic-primary p-1 shadow-2xl flex items-center justify-center">
                                 @if(!empty($data['patient_avatar']) && !str_contains($data['patient_avatar'], 'default-avatar'))
-                                    <img src="{{ $data['patient_avatar'] }}" alt="{{ $data['patient_name'] ?? 'أنت' }}" class="w-full h-full rounded-full object-cover">
+                                    <img src="{{ $data['patient_avatar'] }}" alt="{{ $data['patient_name'] ?? __('mobile.telehealth.video.you') }}" class="w-full h-full rounded-full object-cover">
                                 @else
                                     <div class="w-full h-full rounded-full bg-slate-800 flex items-center justify-center text-white font-black text-2xl sm:text-3xl shadow-inner select-none">
-                                        {{ mb_substr($data['patient_name'] ?? 'أ', 0, 1) }}
+                                        {{ mb_substr($data['patient_name'] ?? __('mobile.telehealth.video.you'), 0, 1) }}
                                     </div>
                                 @endif
                             </div>
                         </div>
 
                         <!-- شارة الهوية العلوية داخل المعاينة -->
-                        <div class="absolute top-3 right-3 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 text-[10px] font-bold text-white/90 flex items-center gap-1.5 shadow-sm">
+                        <div class="absolute top-3 end-3 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 text-[10px] font-bold text-white/90 flex items-center gap-1.5 shadow-sm">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                            <span>{{ $data['patient_name'] ?? 'أنت' }}</span>
+                            <span>{{ $data['patient_name'] ?? __('mobile.telehealth.video.you') }}</span>
                         </div>
                     </div>
 
@@ -69,7 +69,7 @@
                         <button type="button" 
                                 id="lobbyToggleMicBtn" 
                                 class="w-14 h-14 min-w-[56px] min-h-[56px] rounded-full p-3 bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-lg border border-rose-500/50 shadow-rose-600/30 active:scale-90 transition-all cursor-pointer"
-                                title="تشغيل/كتم الميكروفون">
+                                title="{{ __('mobile.telehealth.pre_call.toggle_mic_title') }}">
                             <span class="material-symbols-outlined text-[24px]" id="lobbyMicIcon">mic_off</span>
                         </button>
 
@@ -77,7 +77,7 @@
                         <button type="button" 
                                 id="lobbyToggleCamBtn" 
                                 class="w-14 h-14 min-w-[56px] min-h-[56px] rounded-full p-3 bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-lg border border-rose-500/50 shadow-rose-600/30 active:scale-90 transition-all cursor-pointer"
-                                title="تشغيل/إيقاف الكاميرا">
+                                title="{{ __('mobile.telehealth.pre_call.toggle_cam_title') }}">
                             <span class="material-symbols-outlined text-[24px]" id="lobbyCamIcon">videocam_off</span>
                         </button>
 
@@ -85,7 +85,7 @@
                         <button type="button" 
                                 id="lobbyFlipCamBtn" 
                                 class="w-14 h-14 min-w-[56px] min-h-[56px] rounded-full p-3 bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center shadow-lg border border-white/15 active:scale-90 transition-all cursor-pointer"
-                                title="تبديل الكاميرا">
+                                title="{{ __('mobile.telehealth.video.switch_camera_title') }}">
                             <span class="material-symbols-outlined text-[24px]">flip_camera_ios</span>
                         </button>
                     </div>
@@ -94,19 +94,19 @@
                     <div class="w-full bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-2xl p-2.5 px-3 flex items-center gap-3 shadow-lg">
                         <div class="relative shrink-0">
                             <img src="{{ $data['doctor_avatar'] ?? asset('images/default-doctor.svg') }}" 
-                                 alt="{{ $data['doctor_name'] ?? 'الطبيب' }}" 
+                                 alt="{{ $data['doctor_name'] ?? __('mobile.telehealth.video.doctor_alt') }}" 
                                  class="w-10 h-10 rounded-full object-cover border-2 border-emerald-400/40 shadow-sm" />
-                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-slate-900"></span>
+                            <span class="absolute bottom-0 end-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-slate-900"></span>
                         </div>
-                        <div class="min-w-0 flex-1 text-right">
+                        <div class="min-w-0 flex-1 text-start">
                             <div class="flex items-center gap-1">
-                                <h4 class="text-xs font-black text-white truncate">{{ $data['doctor_name'] ?? 'طبيب العيادة' }}</h4>
+                                <h4 class="text-xs font-black text-white truncate">{{ $data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback') }}</h4>
                                 <span class="material-symbols-outlined text-[13px] text-emerald-400 fill shrink-0">verified</span>
                             </div>
-                            <p class="text-[10px] text-slate-400 truncate">{{ $data['specialty'] ?? 'استشارة طبية متخصصة' }}</p>
+                            <p class="text-[10px] text-slate-400 truncate">{{ $data['specialty'] ?? __('mobile.telehealth.video.specialty_default') }}</p>
                         </div>
                         <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[10px] font-bold border border-emerald-500/25 shrink-0">
-                            مؤكد
+                            {{ __('mobile.telehealth.video.confirmed_badge') }}
                         </span>
                     </div>
                 </div>
@@ -120,7 +120,7 @@
                         <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
                             <span class="material-symbols-outlined text-[20px] text-white">video_camera_front</span>
                         </div>
-                        <span class="text-sm font-black text-white tracking-wide">الانضمام للاستشارة الآن</span>
+                        <span class="text-sm font-black text-white tracking-wide">{{ __('mobile.telehealth.video.join_now_btn') }}</span>
                     </button>
                 </div>
             </div>
@@ -130,15 +130,15 @@
             <!-- ========================================================================= -->
             <!-- 🔹 1. كانفاس الفيديو المركزي وطبقة الانتظار -->
             <x-mobile.telehealth.video.waiting-canvas 
-                :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
-                :specialty="$data['specialty'] ?? 'الاستشارات الطبية المتخصصة'"
+                :doctorName="$data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback')"
+                :specialty="$data['specialty'] ?? __('mobile.telehealth.specialty_fallback')"
                 :doctorAvatar="$data['doctor_avatar'] ?? asset('images/default-doctor.svg')"
-                :initialStatusText="$data['status'] ?? 'غرفة الاتصال المباشر جاهزة'"
+                :initialStatusText="$data['status'] ?? __('mobile.telehealth.video.ready_banner_status')"
             />
 
             <!-- 🔹 2. الهيدر العلوي ونافذة الكاميرا المصغرة (PiP) -->
             <x-mobile.telehealth.video.video-header 
-                :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
+                :doctorName="$data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback')"
                 :backUrl="$data['back_url'] ?? route('mobile.telehealth.chat')"
                 :patientAvatar="$data['patient_avatar'] ?? asset('images/default-avatar.svg')"
             />
@@ -152,19 +152,19 @@
             <!-- ========================================================================= -->
             <!-- 🌟 Telehealth Info & Booking Portal (عند عدم وجود مكالمة نشطة حالياً)      -->
             <!-- ========================================================================= -->
-            <div class="h-full flex flex-col justify-between px-4 pb-8 overflow-y-auto hide-scrollbar select-none text-right"
+            <div class="h-full flex flex-col justify-between px-4 pb-8 overflow-y-auto hide-scrollbar select-none text-start"
                  style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
                 
                 <!-- 1. Header Navigation -->
                 <div class="shrink-0 flex items-center justify-between w-full">
                     <a href="{{ $data['back_url'] ?? route('mobile.home') }}" 
                        class="w-10 h-10 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-white/10 flex items-center justify-center text-white transition-all active:scale-95 shadow-md"
-                       title="الرجوع">
-                        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+                       title="{{ __('mobile.common.back') }}">
+                        <span class="material-symbols-outlined text-[20px] ltr:rotate-180">arrow_forward</span>
                     </a>
                     <div class="text-center">
-                        <h2 class="text-sm font-black text-white leading-tight">الاستشارات الطبية أونلاين</h2>
-                        <span class="text-[10px] text-slate-400 font-bold block mt-0.5">{{ $data['doctor_name'] ?? 'طبيب العيادة' }}</span>
+                        <h2 class="text-sm font-black text-white leading-tight">{{ __('mobile.telehealth.video.portal_heading') }}</h2>
+                        <span class="text-[10px] text-slate-400 font-bold block mt-0.5">{{ $data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback') }}</span>
                     </div>
                     <div class="w-10"></div>
                 </div>
@@ -177,14 +177,14 @@
                             <div class="flex items-center justify-between border-b border-white/10 pb-3">
                                 <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black border border-emerald-500/25 flex items-center gap-1.5">
                                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                                    <span>موعد استشارة فيديو قادم</span>
+                                    <span>{{ __('mobile.telehealth.video.upcoming_video_badge') }}</span>
                                 </span>
                                 <span class="font-mono text-xs text-slate-300 font-bold">#{{ $data['upcoming_data']['booking_code'] }}</span>
                             </div>
 
                             <div class="flex items-center gap-3">
                                 <img src="{{ $data['upcoming_data']['doctor_avatar'] ?? asset('images/default-doctor.svg') }}" 
-                                     alt="الطبيب" 
+                                     alt="{{ __('mobile.telehealth.video.doctor_alt') }}" 
                                      class="w-12 h-12 rounded-2xl object-cover border border-white/15" />
                                 <div>
                                     <h3 class="text-sm font-black text-white">{{ $data['upcoming_data']['doctor_name'] }}</h3>
@@ -196,14 +196,14 @@
                                 <div class="flex items-center justify-between text-slate-300">
                                     <span class="flex items-center gap-1.5">
                                         <span class="material-symbols-outlined text-[16px] text-emerald-400">calendar_today</span>
-                                        <span>تاريخ الاستشارة:</span>
+                                        <span>{{ __('mobile.telehealth.video.consult_date_label') }}</span>
                                     </span>
                                     <span class="font-bold text-white">{{ $data['upcoming_data']['date'] }}</span>
                                 </div>
                                 <div class="flex items-center justify-between text-slate-300">
                                     <span class="flex items-center gap-1.5">
                                         <span class="material-symbols-outlined text-[16px] text-emerald-400">schedule</span>
-                                        <span>التوقيت:</span>
+                                        <span>{{ __('mobile.telehealth.video.consult_time_label') }}</span>
                                     </span>
                                     <span class="font-bold text-white font-mono">{{ $data['upcoming_data']['time'] }}</span>
                                 </div>
@@ -214,12 +214,12 @@
                                    style="background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;"
                                    class="w-full py-3.5 px-4 rounded-2xl text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 active:scale-98 transition-all cursor-pointer">
                                     <span class="material-symbols-outlined text-[20px]">video_camera_front</span>
-                                    <span>الانضمام للاستشارة الطبية الآن</span>
+                                    <span>{{ __('mobile.telehealth.video.join_consult_now') }}</span>
                                 </a>
                             @else
                                 <div class="text-center p-2.5 rounded-xl bg-slate-800/60 border border-white/10 text-slate-300 text-[11px] flex items-center justify-center gap-1.5">
                                     <span class="material-symbols-outlined text-amber-400 text-sm">schedule</span>
-                                    <span>سيتم فتح غرفة الاتصال تلقائياً عند حلول موعد الاستشارة</span>
+                                    <span>{{ __('mobile.telehealth.video.auto_open_note') }}</span>
                                 </div>
                             @endif
                         </div>
@@ -227,34 +227,34 @@
                         <!-- بطاقة تعريفية ومحفزة لحجز استشارة أونلاين جديدة -->
                         <div class="relative w-24 h-24 rounded-full bg-gradient-to-tr from-emerald-500/20 to-teal-500/30 border border-emerald-500/30 flex items-center justify-center shadow-xl">
                             <span class="material-symbols-outlined text-4xl text-emerald-400">video_camera_front</span>
-                            <span class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-500 border-2 border-slate-950 flex items-center justify-center text-white">
+                            <span class="absolute -bottom-1 -end-1 w-7 h-7 rounded-full bg-emerald-500 border-2 border-slate-950 flex items-center justify-center text-white">
                                 <span class="material-symbols-outlined text-sm">lock</span>
                             </span>
                         </div>
 
                         <div class="text-center space-y-1.5">
-                            <h3 class="text-base font-black text-white">الاستشارات الطبية المرئية (فيديو)</h3>
-                            <p class="text-xs font-bold text-emerald-300">الاستشارات الطبية المتخصصة</p>
+                            <h3 class="text-base font-black text-white">{{ __('mobile.telehealth.video.feature_title') }}</h3>
+                            <p class="text-xs font-bold text-emerald-300">{{ __('mobile.telehealth.specialty_fallback') }}</p>
                             @if(empty($data['video_feature_enabled']))
-                                <p class="text-[11px] text-amber-300">لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.</p>
+                                <p class="text-[11px] text-amber-300">{{ __('mobile.telehealth.video.camera_requires_booking') }}</p>
                             @endif
                             <p class="text-xs text-slate-400 max-w-[280px] leading-relaxed mx-auto">
-                                تواصل مع الطبيب بالصوت والصورة بجودة عالية وخصوصية تامة، مع تقرير طبي وروشتة إلكترونية بعد المكالمة.
+                                {{ __('mobile.telehealth.video.feature_desc') }}
                             </p>
                         </div>
 
                         <div class="w-full bg-slate-900/60 border border-white/10 rounded-2xl p-3 space-y-2 text-xs">
                             <div class="flex items-center gap-2 text-slate-300 text-[11px]">
                                 <span class="material-symbols-outlined text-emerald-400 text-base">verified</span>
-                                <span>مكالمة مشفرة بتقنية P2P آمنة</span>
+                                <span>{{ __('mobile.telehealth.video.benefit_p2p') }}</span>
                             </div>
                             <div class="flex items-center gap-2 text-slate-300 text-[11px]">
                                 <span class="material-symbols-outlined text-emerald-400 text-base">receipt_long</span>
-                                <span>روشتة طبية فورية تصدر لحسابك</span>
+                                <span>{{ __('mobile.telehealth.video.benefit_rx') }}</span>
                             </div>
                             <div class="flex items-center gap-2 text-slate-300 text-[11px]">
                                 <span class="material-symbols-outlined text-emerald-400 text-base">credit_card</span>
-                                <span>سداد إلكتروني مباشر وتأكيد فوري للموعد</span>
+                                <span>{{ __('mobile.telehealth.video.benefit_pay') }}</span>
                             </div>
                         </div>
                     @endif
@@ -266,13 +266,13 @@
                        style="background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;"
                        class="w-full h-13 py-3.5 px-4 rounded-2xl text-white font-black text-xs flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/35 border border-emerald-400/30 active:scale-98 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[20px]">calendar_add_on</span>
-                        <span>حجز موعد كشف أونلاين جديد</span>
+                        <span>{{ __('mobile.telehealth.video.book_online_btn') }}</span>
                     </a>
 
                     <a href="{{ route('mobile.appointments') }}" 
                        class="w-full py-3 px-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-white/10 active:scale-98 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">event_note</span>
-                        <span>عرض كافة المواعيد والحجوزات</span>
+                        <span>{{ __('mobile.telehealth.video.view_all_appts_btn') }}</span>
                     </a>
                 </div>
             </div>
@@ -287,9 +287,9 @@
 
         <!-- 🔹 نافذة ملخص الاستشارة بعد انتهاء الكشف (للمريض) -->
         <x-mobile.telehealth.video.post-call-summary-modal 
-            :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
+            :doctorName="$data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback')"
             :doctorAvatar="$data['doctor_avatar'] ?? null"
-            :specialty="$data['specialty'] ?? 'الاستشارات الطبية المتخصصة'"
+            :specialty="$data['specialty'] ?? __('mobile.telehealth.specialty_fallback')"
             :userRole="$data['user_role'] ?? 'patient'"
         />
 
@@ -442,6 +442,20 @@
             return headers;
         };
 
+        const VIDEO_I18N = {
+            verifyFailed: @json(__('mobile.telehealth.video.verify_failed')),
+            cameraUnsupportedApp: @json(__('mobile.telehealth.video.camera_unsupported_app')),
+            cameraDeniedSettings: @json(__('mobile.telehealth.video.camera_denied_settings')),
+            cameraOpenError: @json(__('mobile.telehealth.video.camera_open_error')),
+            joining: @json(__('mobile.telehealth.video.joining')),
+            waitingDoctor: @json(__('mobile.telehealth.video.waiting_doctor')),
+            connectedHd: @json(__('mobile.telehealth.video.connected_hd')),
+            peerDisconnected: @json(__('mobile.telehealth.video.peer_disconnected')),
+            signalSaveError: @json(__('mobile.telehealth.video.signal_save_error')),
+            p2pEncrypted: @json(__('mobile.telehealth.video.p2p_encrypted')),
+            noLinkedVideoCall: @json(__('mobile.telehealth.video.no_linked_video_call')),
+        };
+
         function showAccessError(message) {
             if (permissionAlertMsg) permissionAlertMsg.textContent = message;
             if (permissionAlert) permissionAlert.classList.remove('hidden');
@@ -460,7 +474,7 @@
             try {
                 const response = await fetch(bootstrapUrl, { headers: authHeaders(), credentials: 'same-origin' });
                 const result = await response.json();
-                if (!response.ok || !result.success || !result.data) throw new Error(result.message || 'تعذر التحقق من صلاحية المكالمة.');
+                if (!response.ok || !result.success || !result.data) throw new Error(result.message || VIDEO_I18N.verifyFailed);
                 Object.assign(config, result.data, {
                     authorized: true,
                     userRole: result.data.role,
@@ -525,7 +539,7 @@
                 }
 
                 if (!navigator.mediaDevices?.getUserMedia) {
-                    showAccessError('يتطلب الاتصال فتح الكاميرا عبر تطبيق متوافق.');
+                    showAccessError(VIDEO_I18N.cameraUnsupportedApp);
                     return false;
                 }
 
@@ -555,7 +569,7 @@
                         isMicMuted = true;
                     } catch (vidErr) {
                         console.error('Camera capture also failed:', vidErr);
-                        showAccessError('يرجى منح إذن استخدام الكاميرا من إعدادات الهاتف.');
+                        showAccessError(VIDEO_I18N.cameraDeniedSettings);
                         return false;
                     }
                 }
@@ -583,7 +597,7 @@
                 return true;
             } catch (err) {
                 console.error('Fatal media error:', err);
-                showAccessError('تعذر فتح الكاميرا. يرجى التحقق من الأذونات ثم المحاولة.');
+                showAccessError(VIDEO_I18N.cameraOpenError);
                 return false;
             }
         }
@@ -749,7 +763,13 @@
         if (lobbyJoinBtn) {
             lobbyJoinBtn.addEventListener('click', async () => {
                 lobbyJoinBtn.disabled = true;
-                lobbyJoinBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-xl">sync</span><span>جاري الدخول للغرفة...</span>';
+                lobbyJoinBtn.replaceChildren();
+                const spinIcon = document.createElement('span');
+                spinIcon.className = 'material-symbols-outlined animate-spin text-xl';
+                spinIcon.textContent = 'sync';
+                const joinLabel = document.createElement('span');
+                joinLabel.textContent = VIDEO_I18N.joining;
+                lobbyJoinBtn.append(spinIcon, joinLabel);
 
                 // إذا لم نقم بتشغيل الوسائط بعد، نبدأها الآن مع احترام إعدادات المستخدم
                 if (!localStream) {
@@ -770,7 +790,7 @@
                 if (config.offerCreator) {
                     makeOffer();
                 } else if (connectionStatusText) {
-                    connectionStatusText.textContent = 'بانتظار انضمام الطبيب...';
+                    connectionStatusText.textContent = VIDEO_I18N.waitingDoctor;
                 }
             });
         }
@@ -807,10 +827,10 @@
 
             peerConnection.onconnectionstatechange = () => {
                 if (peerConnection.connectionState === 'connected') {
-                    if (connectionStatusText) connectionStatusText.textContent = 'متصل بجودة عالية HD';
+                    if (connectionStatusText) connectionStatusText.textContent = VIDEO_I18N.connectedHd;
                     notifyCallStarted();
                 } else if (peerConnection.connectionState === 'disconnected' || peerConnection.connectionState === 'failed') {
-                    if (connectionStatusText) connectionStatusText.textContent = 'انقطع الاتصال بالطرف الآخر';
+                    if (connectionStatusText) connectionStatusText.textContent = VIDEO_I18N.peerDisconnected;
                 }
             };
 
@@ -827,7 +847,7 @@
                     credentials: 'same-origin',
                     body: JSON.stringify({ type, payload })
                 });
-                if (!response.ok) throw new Error('تعذر حفظ إشارة الاتصال.');
+                if (!response.ok) throw new Error(VIDEO_I18N.signalSaveError);
             } catch (err) {
                 console.warn('Signaling dispatch note:', err);
             }
@@ -929,7 +949,7 @@
                 const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
                 const secs = String(callSeconds % 60).padStart(2, '0');
                 if (callDurationDisplay) {
-                    callDurationDisplay.textContent = `${mins}:${secs} • اتصال مشفر (P2P)`;
+                    callDurationDisplay.textContent = `${mins}:${secs} • ${VIDEO_I18N.p2pEncrypted}`;
                 }
             }, 1000);
         }
@@ -1042,7 +1062,7 @@
         // إذا لم يكن هناك موعد مؤكد، نتوقف بهدوء
         if (!config.authorized || !config.roomId) {
             if (connectionStatusText) {
-                connectionStatusText.textContent = 'لا توجد مكالمة فيديو مرتبطة بموعد مؤكد.';
+                connectionStatusText.textContent = VIDEO_I18N.noLinkedVideoCall;
             }
             return;
         }

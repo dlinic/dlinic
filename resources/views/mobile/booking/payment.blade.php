@@ -1,18 +1,16 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>سداد وحجز الموعد - {{ $data['appointment']['doctor_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.booking.payment_title_with_clinic', ['clinic' => $data['appointment']['doctor_name'] ?? __('mobile.common.clinic_label')]) }}</x-slot:title>
 
-    <!-- 🔹 1. Standard Unified In-App Header Component -->
     <x-mobile.header
         :showBack="true"
         backUrl="/mobile/booking"
-        title="سداد وحجز الموعد"
-        subtitle="اختر طريقة الدفع المناسبة"
+        :title="__('mobile.booking.payment_header_title')"
+        :subtitle="__('mobile.booking.payment_header_subtitle')"
         :showMenu="false"
         :showThemeToggle="false"
     />
 
-    <!-- 🔹 2. Main Scrollable Content Body Tree -->
-    <div class="p-4 space-y-3.5 pb-28 text-right select-none bg-clinic-bg min-h-full" dir="rtl">
+    <div class="p-4 space-y-3.5 pb-28 text-start select-none bg-clinic-bg min-h-full" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🌟 2.1 ملخص الموعد والخدمة وتفاصيل الفاتورة -->
         <x-mobile.booking.payment.summary-card
             :appointment="$data['appointment']"

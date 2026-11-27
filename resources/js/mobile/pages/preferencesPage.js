@@ -35,24 +35,25 @@ export function initPreferencesPage() {
         const badgeText = document.getElementById('pref-badge-text');
         const versionText = document.getElementById('pref-app-version');
 
-        // Update texts dynamically
-        if (isAr) {
-            document.documentElement.dir = 'rtl';
-            document.documentElement.lang = 'ar';
-            if (btnText) btnText.textContent = 'تطبيق ومتابعة';
-            if (btnIcon) btnIcon.textContent = 'arrow_back';
-            if (mainTitle) mainTitle.textContent = 'اختر لغة العرض والمظهر المفضل';
-            if (mainDesc) mainDesc.textContent = 'يمكنك دائماً تعديل هذه الإعدادات لاحقاً من خلال حسابك في أي وقت.';
-            if (langTitle) langTitle.textContent = 'لغة التطبيق';
-            if (themeTitle) themeTitle.textContent = 'المظهر';
-            if (themeCurrent) themeCurrent.textContent = 'معاينة فورية';
-            if (badgeText) badgeText.textContent = 'إعدادات التطبيق الأولية';
-            if (versionText) versionText.textContent = 'العيادة الرقمية • الإصدار 1.0.0';
-        } else {
-            document.documentElement.dir = 'ltr';
-            document.documentElement.lang = 'en';
+        const prefMap = (typeof window !== 'undefined' && window.__PREF_TRANSLATIONS__) ? window.__PREF_TRANSLATIONS__ : null;
+        const copy = prefMap && prefMap[locale] ? prefMap[locale] : null;
+
+        document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+        document.documentElement.lang = isAr ? 'ar' : 'en';
+
+        if (btnIcon) btnIcon.textContent = isAr ? 'arrow_back' : 'arrow_forward';
+
+        if (copy) {
+            if (btnText && copy.apply_and_continue) btnText.textContent = copy.apply_and_continue;
+            if (mainTitle && copy.title) mainTitle.textContent = copy.title;
+            if (mainDesc && copy.subtitle) mainDesc.textContent = copy.subtitle;
+            if (langTitle && copy.lang_section) langTitle.textContent = copy.lang_section;
+            if (themeTitle && copy.theme_section) themeTitle.textContent = copy.theme_section;
+            if (themeCurrent && copy.live_preview) themeCurrent.textContent = copy.live_preview;
+            if (badgeText && copy.badge) badgeText.textContent = copy.badge;
+            if (versionText && copy.version_label) versionText.textContent = copy.version_label;
+        } else if (!isAr) {
             if (btnText) btnText.textContent = 'Apply & Continue';
-            if (btnIcon) btnIcon.textContent = 'arrow_forward';
             if (mainTitle) mainTitle.textContent = 'Choose Language & Appearance';
             if (mainDesc) mainDesc.textContent = 'You can always modify these preferences anytime from your account settings.';
             if (langTitle) langTitle.textContent = 'App Language';

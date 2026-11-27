@@ -1,10 +1,16 @@
 @props([
     'avatar' => '',
-    'doctorName' => 'طبيب العيادة المعالج',
-    'specialty' => 'استشاري التخصص والرعاية الطبية',
+    'doctorName' => null,
+    'specialty' => null,
     'initialDuration' => '12:45',
-    'statusText' => 'جاري المحادثة الصوتية مع الطبيب',
+    'statusText' => null,
 ])
+
+@php
+    $doctorName = $doctorName ?? __('mobile.booking.doctor_mini_hero.default_name');
+    $specialty = $specialty ?? __('mobile.profile.components.bp_advice_default_specialty');
+    $statusText = $statusText ?? __('mobile.telehealth.audio.active_heading');
+@endphp
 
 {{-- 
     ==============================================================================
@@ -30,7 +36,7 @@
                  class="w-full h-full rounded-full object-cover shadow-inner border-2 border-emerald-500/40" />
             
             <!-- نقطة الاتصال الصوتي الأخضر المضيء -->
-            <span class="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-slate-950 flex items-center justify-center shadow-xs">
+            <span class="absolute bottom-1 end-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-slate-950 flex items-center justify-center shadow-xs">
                 <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
             </span>
         </div>

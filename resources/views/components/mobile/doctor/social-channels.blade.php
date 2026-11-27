@@ -1,5 +1,5 @@
 @props([
-    'title' => 'قنوات التواصل والاستشارات',
+    'title' => null,
     'channels' => [
         'facebook' => '#',
         'twitter' => '#',
@@ -10,16 +10,19 @@
         'website' => 'https://www.dr-ahmed.com',
     ]
 ])
+@php
+    $title = $title ?? __('mobile.doctor_components.social_title');
+@endphp
 
-<section class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3 text-right">
+<section class="bg-clinic-card border border-clinic-border rounded-2xl p-4 shadow-sm space-y-3 text-start">
     <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
             <div class="w-7 h-7 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
                 <span class="material-symbols-outlined text-[16px]">share</span>
             </div>
-            <h3 class="text-xs font-black text-clinic-text">قنوات التواصل والمنصات الطبية</h3>
+            <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.doctor_components.social_heading') }}</h3>
         </div>
-        <span class="text-[9px] font-bold text-clinic-muted">تواصل مباشر</span>
+        <span class="text-[9px] font-bold text-clinic-muted">{{ __('mobile.doctor_components.direct_contact') }}</span>
     </div>
 
     <div class="flex flex-col items-center gap-2.5 pt-1">
@@ -103,7 +106,7 @@
             <a href="{{ $channels['website'] }}" target="_blank" rel="noopener noreferrer"
                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white transition-all text-[11px] font-bold border border-clinic-primary/20 shadow-2xs active:scale-95">
                 <span class="material-symbols-outlined text-[16px]">language</span>
-                <span>زيارة الموقع الإلكتروني للعيادة</span>
+                <span>{{ __('mobile.doctor_components.visit_website') }}</span>
             </a>
         @endif
     </div>

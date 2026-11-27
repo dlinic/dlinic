@@ -33,7 +33,7 @@ class BookingService
                     return [
                         'is_vacation' => true,
                         'is_on_vacation' => true,
-                        'message' => $setting->vacation_message ?: 'العيادة في إجازة مؤقتة حالياً. نعتذر عن استقبال الحجوزات.',
+                        'message' => $setting->vacation_message ?: __('mobile.backend.booking.clinic_vacation_default'),
                     ];
                 }
             }
@@ -45,7 +45,7 @@ class BookingService
                 return [
                     'is_vacation' => true,
                     'is_on_vacation' => true,
-                    'message' => $cachedSettings['vacation_message'] ?? 'العيادة في إجازة مؤقتة حالياً. نعتذر عن استقبال الحجوزات.',
+                    'message' => $cachedSettings['vacation_message'] ?? __('mobile.backend.booking.clinic_vacation_default'),
                 ];
             }
         } catch (\Throwable) {}
@@ -84,7 +84,11 @@ class BookingService
 
             if ($dbBranches->isNotEmpty()) {
                 return $dbBranches->map(function ($b, $index) {
-                    $city = str_contains($b->address ?? '', 'الجيزة') ? 'الجيزة' : (str_contains($b->address ?? '', 'الإسكندرية') ? 'الإسكندرية' : 'القاهرة');
+                    $city = str_contains($b->address ?? '', 'الجيزة')
+                        ? __('mobile.backend.booking.city_giza')
+                        : (str_contains($b->address ?? '', 'الإسكندرية')
+                            ? __('mobile.backend.booking.city_alexandria')
+                            : __('mobile.backend.booking.city_cairo'));
 
                     return [
                         'id' => (string) $b->id,
@@ -156,7 +160,7 @@ class BookingService
                             : [],
                         'duration' => $s->estimated_duration,
                         'price' => (float) $s->price,
-                        'price_formatted' => number_format((float) $s->price).' ج.م',
+                        'price_formatted' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $s->price)]),
                         'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'medical_services'),
                         'badge' => null,
                         'type' => 'primary',
@@ -271,20 +275,29 @@ class BookingService
             return [];
         }
 
-        $arabicDays = [
-            'Saturday' => 'السبت',
-            'Sunday' => 'الأحد',
-            'Monday' => 'الإثنين',
-            'Tuesday' => 'الثلاثاء',
-            'Wednesday' => 'الأربعاء',
-            'Thursday' => 'الخميس',
-            'Friday' => 'الجمعة',
+        $localizedDays = [
+            'Saturday' => __('mobile.backend.booking.days.saturday'),
+            'Sunday' => __('mobile.backend.booking.days.sunday'),
+            'Monday' => __('mobile.backend.booking.days.monday'),
+            'Tuesday' => __('mobile.backend.booking.days.tuesday'),
+            'Wednesday' => __('mobile.backend.booking.days.wednesday'),
+            'Thursday' => __('mobile.backend.booking.days.thursday'),
+            'Friday' => __('mobile.backend.booking.days.friday'),
         ];
 
-        $arabicMonths = [
-            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
-            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
-            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+        $localizedMonths = [
+            1 => __('mobile.backend.booking.months.1'),
+            2 => __('mobile.backend.booking.months.2'),
+            3 => __('mobile.backend.booking.months.3'),
+            4 => __('mobile.backend.booking.months.4'),
+            5 => __('mobile.backend.booking.months.5'),
+            6 => __('mobile.backend.booking.months.6'),
+            7 => __('mobile.backend.booking.months.7'),
+            8 => __('mobile.backend.booking.months.8'),
+            9 => __('mobile.backend.booking.months.9'),
+            10 => __('mobile.backend.booking.months.10'),
+            11 => __('mobile.backend.booking.months.11'),
+            12 => __('mobile.backend.booking.months.12'),
         ];
 
         // Exceptions in range
@@ -303,13 +316,13 @@ class BookingService
             $current = (clone $today)->addDays($i);
             $dateStr = $current->format('Y-m-d');
             $dayNameEnglish = $current->format('l');
-            $dayOfWeekArabic = $arabicDays[$dayNameEnglish] ?? $dayNameEnglish;
-            $monthArabic = $arabicMonths[(int) $current->format('n')] ?? $current->format('M');
+            $dayOfWeekLocalized = $localizedDays[$dayNameEnglish] ?? $dayNameEnglish;
+            $monthLocalized = $localizedMonths[(int) $current->format('n')] ?? $current->format('M');
 
             $isToday = ($i === 0);
             $isTomorrow = ($i === 1);
 
-            $label = $isToday ? 'اليوم' : ($isTomorrow ? 'غداً' : $dayOfWeekArabic);
+            $label = $isToday ? __('mobile.backend.booking.today') : ($isTomorrow ? __('mobile.backend.booking.tomorrow') : $dayOfWeekLocalized);
 
             $isWithinWindow = ($bookingWindowDays === null) || ($i <= $bookingWindowDays);
             $isRegularWorkDay = in_array(strtolower($dayNameEnglish), $activeDays, true);
@@ -322,22 +335,22 @@ class BookingService
             if ($vacationStatus['is_vacation']) {
                 $isWorkingDay = false;
                 $isAvailable = false;
-                $statusText = $vacationStatus['message'] ?: 'الطبيب في إجازة حالياً';
+                $statusText = $vacationStatus['message'] ?: __('mobile.backend.booking.doctor_on_vacation');
             } elseif (! $isWithinWindow) {
-                $statusText = 'خارج نافذة الحجز المسبق';
+                $statusText = __('mobile.backend.booking.outside_booking_window');
             } elseif ($isExceptionClosed) {
-                $statusText = $exceptions->get($dateStr)->reason ?? 'إجازة استثنائية';
+                $statusText = $exceptions->get($dateStr)->reason ?? __('mobile.backend.booking.exceptional_holiday');
             } elseif (! $isRegularWorkDay) {
-                $statusText = 'عطلة أسبوعية';
+                $statusText = __('mobile.backend.booking.weekly_off');
             } else {
-                $statusText = 'متاح للحجز';
+                $statusText = __('mobile.backend.booking.available_for_booking');
             }
 
             $dates[] = [
                 'date_string' => $dateStr,
                 'day_number' => $current->format('d'),
-                'day_name' => $dayOfWeekArabic,
-                'month_name' => $monthArabic,
+                'day_name' => $dayOfWeekLocalized,
+                'month_name' => $monthLocalized,
                 'label' => $label,
                 'is_today' => $isToday,
                 'is_tomorrow' => $isTomorrow,
@@ -422,7 +435,7 @@ class BookingService
                     'is_time_slot_enabled' => true,
                     'booking_mode' => 'vacation',
                     'vacation_mode' => true,
-                    'vacation_message' => $vacationStatus['message'] ?: 'الطبيب في إجازة حالياً.',
+                    'vacation_message' => $vacationStatus['message'] ?: __('mobile.backend.booking.doctor_on_vacation'),
                     'working_hours' => null,
                     'morning' => [],
                     'evening' => [],
@@ -505,7 +518,7 @@ class BookingService
                         $isAvailable = ! $isApptClashing && ! $isVideoClashing && ! $isPast;
 
                         $displayTime = $curr->format('g:i');
-                        $period = $curr->format('A') === 'AM' ? 'ص' : 'م';
+                        $period = $curr->format('A') === 'AM' ? __('mobile.backend.common.am') : __('mobile.backend.common.pm');
                         $formattedTime = $displayTime.' '.$period;
 
                         $slotItem = [
@@ -571,10 +584,12 @@ class BookingService
                     $minStart = $daySchedules->min('start_time');
                     $maxEnd = $daySchedules->max('end_time');
                     if ($minStart && $maxEnd) {
-                        $startFormatted = date('h:i A', strtotime($minStart));
-                        $endFormatted = date('h:i A', strtotime($maxEnd));
-                        $workingHoursText = 'من '.$startFormatted.' إلى '.$endFormatted;
-                        $workingHoursText = str_replace(['AM', 'PM'], ['ص', 'م'], $workingHoursText);
+                        $startFormatted = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], date('h:i A', strtotime($minStart)));
+                        $endFormatted = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], date('h:i A', strtotime($maxEnd)));
+                        $workingHoursText = __('mobile.backend.booking.working_hours_range', [
+                            'start' => $startFormatted,
+                            'end' => $endFormatted,
+                        ]);
                     }
                 }
 
@@ -635,20 +650,20 @@ class BookingService
     {
         $branchId = filter_var($data['branch_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (! $branchId) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'فرع العيادة المحدد غير صالح.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('mobile.backend.booking.invalid_branch')];
         }
 
         $branch = Branch::withoutGlobalScopes()->whereKey($branchId)
             ->where('status', 'active')
             ->first();
         if (! $branch) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'الفرع المحدد غير موجود أو غير متاح.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('mobile.backend.booking.branch_unavailable')];
         }
 
         $centralConn = config('tenancy.central_connection', 'central');
         $isClinicActive = Clinic::on($centralConn)->whereKey($branch->clinic_id)->where('status', 'active')->exists();
         if (! $isClinicActive) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'الفرع المحدد غير تابع لعيادة نشطة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('mobile.backend.booking.branch_not_active_clinic')];
         }
 
         $clinicId = (int) $branch->clinic_id;
@@ -660,14 +675,14 @@ class BookingService
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => $vacationStatus['message'] ?: 'عذراً، الطبيب في إجازة حالياً ولا يمكن حجز مواعيد جديدة.',
+                'message' => $vacationStatus['message'] ?: __('mobile.backend.booking.doctor_vacation_cannot_book'),
             ];
         }
 
         $branches = collect($this->getAvailableBranches($clinicId));
         $selectedBranch = $branches->firstWhere('id', (string) $branchId);
         if (! $selectedBranch) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'الفرع المحدد غير تابع لعيادة نشطة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('mobile.backend.booking.branch_not_active_clinic')];
         }
 
         $rawServiceId = trim((string) ($data['service_id'] ?? ''));
@@ -678,7 +693,11 @@ class BookingService
         if ($consultationType === 'video_call') {
             $clinic = \App\Models\Clinic::find($clinicId);
             if (! $clinic || ! $clinic->hasVideoConsultationsEnabled()) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'ميزة الاستشارات الطبية المرئية (كشف أونلاين) غير مفعلة لهذا الطبيب أو العيادة.'];
+                $locale = app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled()
+                    ? app()->getLocale()
+                    : 'ar';
+
+                return ['success' => false, 'status_code' => 422, 'message' => __('mobile.backend.booking.video_feature_disabled', [], $locale)];
             }
         }
 
@@ -686,7 +705,7 @@ class BookingService
             ? (filter_var($rawServiceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null)
             : filter_var($rawServiceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (! $isTelehealth && ! $serviceId) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'الخدمة الطبية المحددة غير صالحة.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('mobile.backend.booking.invalid_service')];
         }
 
         $selectedService = null;
@@ -694,7 +713,7 @@ class BookingService
             $services = collect($this->getAvailableServices($clinicId));
             $selectedService = $services->firstWhere('id', (string) $serviceId);
             if (! $selectedService) {
-                return ['success' => false, 'status_code' => 403, 'message' => 'الخدمة الطبية المحددة غير متاحة في هذه العيادة.'];
+                return ['success' => false, 'status_code' => 403, 'message' => __('mobile.backend.booking.service_unavailable_clinic')];
             }
         }
 
@@ -716,7 +735,7 @@ class BookingService
             $startTime = sprintf('%02d:%s', $h, $m);
         }
         if ($startTime === null) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'التوقيت المحدد غير صالح.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('mobile.backend.booking.invalid_time')];
         }
 
         $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -745,7 +764,7 @@ class BookingService
         $bookingCode = $result['booking_code'] ?? ($result['data']['booking_code'] ?? null);
         $appointmentId = isset($result['data']['id']) ? $result['data']['id'] : (isset($result['data']->id) ? $result['data']->id : null);
         if (! $bookingCode || ! $appointmentId) {
-            return ['success' => false, 'status_code' => 500, 'message' => 'تعذر استلام بيانات الحجز من الخادم.'];
+            return ['success' => false, 'status_code' => 500, 'message' => __('mobile.backend.booking.server_booking_receive_error')];
         }
 
         return [

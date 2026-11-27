@@ -7,8 +7,8 @@
     🌟 Delivery Options Choice Component with Custom Radio Indicators
     ==============================================================================
 --}}
-<div class="space-y-2 pt-1 text-right select-none" id="refill-delivery-section">
-    <span class="text-xs font-black text-clinic-text block px-1">طريقة الاستلام:</span>
+<div class="space-y-2 pt-1 text-start select-none" id="refill-delivery-section">
+    <span class="text-xs font-black text-clinic-text block px-1">{{ __('mobile.profile.components.refill_delivery_method_label') }}</span>
     <div class="space-y-2" id="delivery-options-container">
         @foreach ($options as $index => $option)
             <label

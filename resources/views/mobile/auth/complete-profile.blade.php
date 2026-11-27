@@ -21,7 +21,7 @@
             backUrl="/mobile/register"
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="'Dlinic'"
-            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :subtitle="__('mobile.common.platform_subtitle')"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />
@@ -98,8 +98,8 @@
             buttonIconId="medical-profile-submit-icon"
             :btnText="__('mobile.complete_profile.btn_submit')"
             :btnIcon="null"
-            :switchText="'ترغب في استكمال البيانات لاحقاً؟'"
-            :switchActionText="'تخطي الآن'"
+            :switchText="__('mobile.home.skip_later_question')"
+            :switchActionText="__('mobile.home.skip_now')"
             :switchActionUrl="$skipUrl"
             :securityText="__('mobile.login.security_badge')"
         />

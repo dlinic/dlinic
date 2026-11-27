@@ -1,22 +1,22 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>حسابي والملف الطبي - عيادة {{ $profile['active_doctor']['name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.index_title', ['doctor' => $profile['active_doctor']['name'] ?? __('mobile.profile.clinic_default')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
-        <!-- 🔹 1. Top Standard Header -->
+        <!-- 1. Top Standard Header -->
         <div class="shrink-0 z-30">
             <x-mobile.header
                 :showBack="true"
                 backUrl="/mobile/home"
-                title="حسابي والملف الطبي"
-                :subtitle="'الملف الموحد • رقم ' . ($profile['file_number'] ?? 'غير متاح')"
+                :title="__('mobile.profile.index_header_title')"
+                :subtitle="__('mobile.profile.index_subtitle', ['file' => $profile['file_number'] ?? __('mobile.profile.not_available')])"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
         </div>
 
-        <!-- 🔹 2. Scrollable Content Body -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right" id="profile-content-container">
+        <!-- 2. Scrollable Content Body -->
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-start" id="profile-content-container">
 
             <!-- 1. Top Profile Hero Card -->
             <x-mobile.profile.hero-card :patient="$profile"/>

@@ -11,7 +11,7 @@
 --}}
 <section class="space-y-3" id="step-patient-container">
     <x-mobile.section-title 
-        title="بيانات المريض وتأكيد التواصل" 
+        :title="__('mobile.booking.patient_form.title')" 
         icon="person" 
     />
 
@@ -20,24 +20,24 @@
         <div class="space-y-1.5">
             <label for="booking-patient-name" class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">badge</span>
-                <span>اسم المريض بالكامل <span class="text-rose-500">*</span></span>
+                <span>{{ __('mobile.booking.patient_form.full_name_label') }} <span class="text-rose-500">*</span></span>
             </label>
             <input type="text" 
                    id="booking-patient-name" 
                    name="patient_name" 
                    value="{{ $defaultName }}"
-                   placeholder="مثال: أحمد محمد علي" 
+                   placeholder="{{ __('mobile.booking.patient_form.full_name_placeholder') }}" 
                    class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl px-4 py-3 text-xs font-bold text-clinic-text placeholder:text-clinic-subtle outline-none transition-all">
         </div>
 
-        <!-- Patient Phone Number (Egyptian Mobile) -->
+        <!-- Patient Phone Number -->
         <div class="space-y-1.5">
             <label for="booking-patient-phone" class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">phone_iphone</span>
-                <span>رقم الهاتف للتأكيد والتواصل <span class="text-rose-500">*</span></span>
+                <span>{{ __('mobile.booking.patient_form.phone_label') }} <span class="text-rose-500">*</span></span>
             </label>
             <div class="relative flex items-center">
-                <div class="absolute right-3.5 flex items-center gap-1.5 text-clinic-text text-xs font-black pointer-events-none border-l border-clinic-border pl-2.5">
+                <div class="absolute end-3.5 flex items-center gap-1.5 text-clinic-text text-xs font-black pointer-events-none border-s border-clinic-border ps-2.5">
                     <span class="inline-flex items-center justify-center shrink-0 w-5 h-3.5 rounded-xs overflow-hidden shadow-2xs border border-clinic-border/40">
                         <svg viewBox="0 0 24 16" class="w-full h-full block" aria-hidden="true">
                             <rect width="24" height="5.33" fill="#c8102e"/>
@@ -54,28 +54,28 @@
                        value="{{ $defaultPhone }}"
                        placeholder="01012345678" 
                        dir="ltr"
-                       class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl pr-24 pl-4 py-3 text-xs font-black text-clinic-text placeholder:text-clinic-subtle outline-none transition-all text-left">
+                       class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl pe-24 ps-4 py-3 text-xs font-black text-clinic-text placeholder:text-clinic-subtle outline-none transition-all text-left">
             </div>
-            <span class="text-[10px] text-clinic-muted block font-medium">سيتم إرسال كود وتفاصيل الموعد وتأكيده عبر الواتساب فوراً.</span>
+            <span class="text-[10px] text-clinic-muted block font-medium">{{ __('mobile.booking.patient_form.whatsapp_note') }}</span>
         </div>
 
         <!-- Optional Visit Reason / Medical Notes -->
         <div class="space-y-1.5">
             <label for="booking-notes" class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">clinical_notes</span>
-                <span>سبب الزيارة أو ملاحظات طبية <span class="text-clinic-muted font-normal text-[11px]">(اختياري)</span></span>
+                <span>{{ __('mobile.booking.patient_form.reason_label') }} <span class="text-clinic-muted font-normal text-[11px]">{{ __('mobile.booking.patient_form.optional') }}</span></span>
             </label>
             <textarea id="booking-notes" 
                       name="notes" 
                       rows="2" 
-                      placeholder="اكتب هنا أي أعراض أو استفسار تود إبلاغ الطبيب به مسبقاً..." 
+                      placeholder="{{ __('mobile.booking.patient_form.reason_placeholder') }}" 
                       class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl p-3 text-xs font-medium text-clinic-text placeholder:text-clinic-subtle outline-none resize-none transition-all leading-relaxed"></textarea>
         </div>
 
         <!-- Privacy & Security Guarantee Banner -->
         <div class="pt-2 border-t border-clinic-border/60 flex items-center gap-2 text-[10px] text-clinic-muted">
             <span class="material-symbols-outlined text-[14px] text-emerald-500">lock</span>
-            <span>بياناتك الطبية مشفرة ومحمية وفق أعلى معايير الخصوصية.</span>
+            <span>{{ __('mobile.booking.patient_form.privacy_note') }}</span>
         </div>
     </div>
 </section>

@@ -9,16 +9,15 @@
     $eveningSlots = $timeSlots['evening'] ?? [];
     $hasMorning = ! empty($morningSlots);
     $hasEvening = ! empty($eveningSlots);
-    $workingHours = $timeSlots['working_hours'] ?? '10:00 ص - 10:00 م';
+    $workingHours = $timeSlots['working_hours'] ?? __('mobile.booking.time_slots.default_working_hours');
 @endphp
 
-<div class="w-full space-y-4 text-right" 
+<div class="w-full space-y-4 text-start" 
      id="time-slots-container" 
      data-is-time-slot-enabled="{{ $isTimeSlotEnabled ? 'true' : 'false' }}"
      data-working-hours="{{ $workingHours }}">
 
     @if (! $isTimeSlotEnabled)
-        {{-- 🌟 نظام الحجز بأسبقية الحضور (بدون اختيار وقت بالدقيقة) --}}
         <div class="p-4 rounded-2xl bg-clinic-card border border-clinic-border/80 shadow-xs space-y-3 select-none">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
@@ -26,25 +25,22 @@
                         <span class="material-symbols-outlined text-[18px]">schedule</span>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-clinic-text">مواعيد استقبال الكشف</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.time_slots.reception_title') }}</h4>
                         <span class="text-[10px] text-clinic-muted font-bold block">{{ $workingHours }}</span>
                     </div>
                 </div>
                 <span class="text-[10px] font-black text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                    أسبقية الحضور
+                    {{ __('mobile.booking.time_slots.walk_in_badge') }}
                 </span>
             </div>
 
             <div class="p-3 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/50 text-[11px] text-clinic-muted leading-relaxed">
                 <p class="font-medium">
-                    العيادة تعمل بنظام <strong class="text-clinic-text font-bold">أسبقية الحضور والتسجيل</strong>. يتم تأكيد حجز الموعد لليوم المحدد، وسيكون دورك حسب أسبقية حضورك للعيادة خلال ساعات العمل المقررة.
+                    {{ __('mobile.booking.time_slots.walk_in_desc_prefix') }} <strong class="text-clinic-text font-bold">{{ __('mobile.booking.time_slots.walk_in_desc_strong') }}</strong>{{ __('mobile.booking.time_slots.walk_in_desc_suffix') }}
                 </p>
             </div>
         </div>
     @else
-        {{-- 🌟 نظام المواعيد المقسمة (Time Slots) --}}
-
-        {{-- الفترة الصباحية (تظهر فقط إذا كان بها مواعيد مفعّلة) --}}
         @if ($hasMorning)
             <div class="space-y-2.5">
                 <div class="flex items-center justify-between px-0.5">
@@ -52,9 +48,9 @@
                         <div class="w-7 h-7 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
                             <span class="material-symbols-outlined text-[16px]">wb_sunny</span>
                         </div>
-                        <span class="text-xs font-black text-clinic-text">الفترة الصباحية</span>
+                        <span class="text-xs font-black text-clinic-text">{{ __('mobile.booking.time_slots.morning_period') }}</span>
                     </div>
-                    <span class="text-[10px] text-clinic-muted font-bold">صباحاً</span>
+                    <span class="text-[10px] text-clinic-muted font-bold">{{ __('mobile.booking.time_slots.morning_badge') }}</span>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2" id="morning-slots-grid">
@@ -78,7 +74,6 @@
             </div>
         @endif
 
-        {{-- الفترة المسائية (تظهر فقط إذا كان بها مواعيد مفعّلة) --}}
         @if ($hasEvening)
             <div class="space-y-2.5">
                 <div class="flex items-center justify-between px-0.5">
@@ -86,9 +81,9 @@
                         <div class="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
                             <span class="material-symbols-outlined text-[16px]">nights_stay</span>
                         </div>
-                        <span class="text-xs font-black text-clinic-text">الفترة المسائية</span>
+                        <span class="text-xs font-black text-clinic-text">{{ __('mobile.booking.time_slots.evening_period') }}</span>
                     </div>
-                    <span class="text-[10px] text-clinic-muted font-bold">مساءً</span>
+                    <span class="text-[10px] text-clinic-muted font-bold">{{ __('mobile.booking.time_slots.evening_badge') }}</span>
                 </div>
 
                 <div class="grid grid-cols-3 gap-2" id="evening-slots-grid">
@@ -112,12 +107,11 @@
             </div>
         @endif
 
-        {{-- إذا لم تكن هناك مواعيد في أي فترة لهذا اليوم --}}
         @if (! $hasMorning && ! $hasEvening)
             <div class="p-4 rounded-2xl bg-clinic-card/60 border border-dashed border-clinic-border text-center space-y-1.5">
                 <span class="material-symbols-outlined text-[24px] text-clinic-muted block mx-auto">event_busy</span>
-                <p class="text-xs font-bold text-clinic-text">لا توجد أوقات كشف متاحة في هذا اليوم</p>
-                <p class="text-[11px] text-clinic-muted">يرجى اختيار يوم آخر من شريط المواعيد أعلاه</p>
+                <p class="text-xs font-bold text-clinic-text">{{ __('mobile.booking.time_slots.no_slots_title') }}</p>
+                <p class="text-[11px] text-clinic-muted">{{ __('mobile.booking.time_slots.no_slots_desc') }}</p>
             </div>
         @endif
     @endif

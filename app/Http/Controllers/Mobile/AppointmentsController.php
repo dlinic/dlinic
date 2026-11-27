@@ -25,7 +25,7 @@ class AppointmentsController extends Controller
             ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
 
         if ($activeClinicId !== null && ! preg_match('/^[1-9][0-9]*$/', (string) $activeClinicId)) {
-            throw ValidationException::withMessages(['clinic_id' => 'معرف العيادة غير صالح.']);
+            throw ValidationException::withMessages(['clinic_id' => __('mobile.backend.common.invalid_clinic_id')]);
         }
 
         $clinic = null;
@@ -37,8 +37,8 @@ class AppointmentsController extends Controller
         return view('mobile.appointments.index', [
             'data' => $data,
             'clinic' => $clinic,
-            'clinicName' => $clinic?->name ?? 'العيادة التخصصية',
-            'doctorName' => $clinic?->doctor_name ?? 'طبيب العيادة',
+            'clinicName' => $clinic?->name ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 }

@@ -32,13 +32,13 @@ class NotificationsController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return $this->mobileApiResponse([
                     'success' => false,
-                    'message' => 'يجب تسجيل الدخول لعرض التنبيهات.',
+                    'message' => __('mobile.backend.notifications.login_required'),
                 ], 401);
             }
 
             return redirect()->route('mobile.login', [
                 'return_to' => $request->fullUrl(),
-            ])->with('warning', 'يجب تسجيل الدخول لعرض التنبيهات.');
+            ])->with('warning', __('mobile.backend.notifications.login_required'));
         }
 
         $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
@@ -61,7 +61,7 @@ class NotificationsController extends Controller
                     'icon' => $notification->icon,
                     'color' => $notification->color,
                     'action_url' => $notification->action_url ?: route('mobile.home'),
-                    'action_label' => $notification->action_label ?: 'فتح',
+                    'action_label' => $notification->action_label ?: __('mobile.backend.notifications.open_action'),
                 ]);
         }
 
@@ -93,14 +93,14 @@ class NotificationsController extends Controller
             ->whereNull('read_at')
             ->update(['read_at' => now(), 'updated_at' => now()]);
 
-        return $this->mobileApiResponse(['success' => true, 'message' => 'تم تحديد جميع الإشعارات كمقروءة.']);
+        return $this->mobileApiResponse(['success' => true, 'message' => __('mobile.backend.notifications.all_marked_read')]);
     }
 
     public function destroy(Request $request, int $notificationId)
     {
         $this->ownedNotification($request, $notificationId)->delete();
 
-        return $this->mobileApiResponse(['success' => true, 'message' => 'تم حذف الإشعار بنجاح.']);
+        return $this->mobileApiResponse(['success' => true, 'message' => __('mobile.backend.notifications.deleted')]);
     }
 
     private function ownedNotification(Request $request, int $notificationId): MobilePatientNotification

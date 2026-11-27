@@ -1,24 +1,22 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>طلب تكرار الروشتة وصرف الدواء - {{ $data['clinic_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.refill_page_title', ['clinic' => $data['clinic_name'] ?? __('mobile.profile.clinic_default')]) }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
-        <!-- 🔹 1. Standard Header -->
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.profile.prescriptions')"
-            title="طلب تكرار وصرف الروشتة"
-            subtitle="إعادة صرف أدويتك الدورية من صيدلية العيادة"
+            :title="__('mobile.profile.refill_header_title')"
+            :subtitle="__('mobile.profile.refill_header_subtitle')"
             :showMenu="true"
             :showThemeToggle="false"
         />
 
-        <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-start">
             @if (empty($data['medications']))
                 <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
                     <span class="material-symbols-outlined text-4xl text-clinic-muted">medication</span>
-                    <h3 class="text-sm font-black text-clinic-text">إعادة الصرف غير متاحة</h3>
-                    <p class="text-xs text-clinic-muted">{{ $data['message'] ?? 'لا توجد روشتة قابلة للتجديد مسجلة.' }}</p>
+                    <h3 class="text-sm font-black text-clinic-text">{{ __('mobile.profile.refill_unavailable_title') }}</h3>
+                    <p class="text-xs text-clinic-muted">{{ $data['message'] ?? __('mobile.profile.refill_unavailable_default') }}</p>
                 </div>
             @else
                 <form id="refill-request-form" action="{{ route('mobile.profile.refill-request.store') }}" method="POST" class="space-y-4">
@@ -26,10 +24,10 @@
                 <x-mobile.profile.refill-request.prescription-card :data="$data"/>
                 <x-mobile.profile.refill-request.medications-list :medications="$data['medications']"/>
                 <x-mobile.profile.refill-request.delivery-options :options="$data['delivery_options'] ?? []"/>
-                <label class="block space-y-1 text-xs font-bold text-clinic-text">عنوان التوصيل إذا اخترت التوصيل
-                    <textarea name="delivery_address" maxlength="1000" class="w-full rounded-xl border border-clinic-border bg-clinic-card p-3 text-xs" placeholder="المدينة والشارع ورقم العقار"></textarea>
+                <label class="block space-y-1 text-xs font-bold text-clinic-text">{{ __('mobile.profile.refill_delivery_address') }}
+                    <textarea name="delivery_address" maxlength="1000" class="w-full rounded-xl border border-clinic-border bg-clinic-card p-3 text-xs" placeholder="{{ __('mobile.profile.refill_address_placeholder') }}"></textarea>
                 </label>
-                <label class="block space-y-1 text-xs font-bold text-clinic-text">ملاحظة للعيادة
+                <label class="block space-y-1 text-xs font-bold text-clinic-text">{{ __('mobile.profile.refill_clinic_note') }}
                     <textarea name="patient_note" maxlength="1000" class="w-full rounded-xl border border-clinic-border bg-clinic-card p-3 text-xs"></textarea>
                 </label>
                 <x-mobile.profile.refill-request.bottom-action/>
@@ -41,6 +39,7 @@
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', () => {
+                const refillLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
                 const toggleAllBtn = document.getElementById('toggle-select-all-btn');
                 const medCheckboxes = Array.from(document.querySelectorAll('.med-checkbox'));
                 const submitBtn = document.getElementById('btn-submit-refill');
@@ -48,7 +47,7 @@
                 function updateSelectAllLabel() {
                     if (!toggleAllBtn || medCheckboxes.length === 0) return;
                     const allChecked = medCheckboxes.every(cb => cb.checked);
-                    toggleAllBtn.textContent = allChecked ? 'إلغاء التحديد' : 'تحديد الكل';
+                    toggleAllBtn.textContent = allChecked ? refillLabels.refill_deselect_all : refillLabels.refill_select_all;
                 }
 
                 if (toggleAllBtn) {
@@ -75,8 +74,8 @@
                             if (typeof window.showToast === 'function') {
                                 window.showToast({
                                     type: 'warning',
-                                    title: 'تنبيه',
-                                    message: 'يرجى اختيار دواء واحد على الأقل لصرفه'
+                                    title: @js(__('mobile.common.warning')),
+                                    message: refillLabels.refill_choose_med_warning
                                 });
                             }
                             return;

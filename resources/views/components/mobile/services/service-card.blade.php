@@ -17,7 +17,7 @@
     $instructions = $service['instructions'] ?? [];
     $icon = $service['icon'] ?? ($isPackage ? 'cardiology' : 'stethoscope');
     $bookingUrl = $service['booking_url'] ?? null;
-    $buttonText = $service['button_text'] ?? ($isPackage ? 'حجز الباقة' : 'حجز موعد');
+    $buttonText = $service['button_text'] ?? ($isPackage ? __('mobile.services.book_package') : __('mobile.services.book_appointment'));
 
     $serviceData = [
         'id' => $service['id'] ?? null,
@@ -89,8 +89,8 @@
                 <button type="button"
                         data-open-service-details
                         class="px-2 py-1.5 rounded-xl text-[10px] font-bold text-clinic-muted hover:text-clinic-primary hover:bg-clinic-primary-light transition-colors cursor-pointer"
-                        title="تفاصيل الباقة وإرشادات التحضير">
-                    التحضيرات ℹ️
+                        title="{{ __('mobile.services.package_details_title') }}">
+                    {{ __('mobile.services.preparations_btn') }}
                 </button>
                 @if ($bookingUrl)
                 <a href="{{ $bookingUrl }}"
@@ -136,8 +136,8 @@
                 <button type="button"
                         data-open-service-details
                         class="px-2 py-1.5 rounded-xl text-[10px] font-bold text-clinic-muted hover:text-clinic-primary hover:bg-clinic-primary-light transition-colors cursor-pointer"
-                        title="تعليمات وتفاصيل الفحص">
-                    التحضيرات ℹ️
+                        title="{{ __('mobile.services.service_details_title') }}">
+                    {{ __('mobile.services.preparations_btn') }}
                 </button>
                 @if ($bookingUrl)
                 <a href="{{ $bookingUrl }}"

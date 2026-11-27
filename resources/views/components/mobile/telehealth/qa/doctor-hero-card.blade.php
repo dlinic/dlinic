@@ -1,14 +1,20 @@
 @props([
-    'doctorName' => 'طبيب العيادة المعالج',
-    'specialty' => 'استشاري التخصص والرعاية الطبية',
+    'doctorName' => null,
+    'specialty' => null,
     'avatar' => '',
-    'badge' => 'موثق ومعتمد طبياً',
+    'badge' => null,
     'stats' => [],
 ])
 
+@php
+    $doctorName = $doctorName ?? __('mobile.booking.doctor_mini_hero.default_name');
+    $specialty = $specialty ?? __('mobile.profile.components.bp_advice_default_specialty');
+    $badge = $badge ?? __('mobile.telehealth.qa.hero_badge');
+@endphp
+
 <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-clinic-primary/15 via-clinic-card to-clinic-card border border-clinic-primary/20 p-4 shadow-sm">
     <!-- خلفية أيقونية خافتة -->
-    <div class="absolute -left-6 -bottom-6 text-clinic-primary/5 select-none pointer-events-none">
+    <div class="absolute -end-6 -bottom-6 text-clinic-primary/5 select-none pointer-events-none">
         <span class="material-symbols-outlined text-[120px]">psychology_alt</span>
     </div>
 
@@ -20,7 +26,7 @@
                      alt="{{ $doctorName }}" 
                      class="w-full h-full object-cover rounded-xl" />
             </div>
-            <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center ring-2 ring-clinic-card shadow-xs" title="موثق">
+            <span class="absolute -bottom-1 -start-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center ring-2 ring-clinic-card shadow-xs" title="{{ __('mobile.telehealth.qa.verified_title') }}">
                 <span class="material-symbols-outlined text-[13px] font-black">verified</span>
             </span>
         </div>
@@ -35,7 +41,7 @@
             </div>
             <p class="text-[10px] text-clinic-muted font-bold mt-0.5 truncate">{{ $specialty }}</p>
             <p class="text-[10px] text-clinic-text/80 font-medium mt-1 leading-snug">
-                بنك المعرفة الطبي المباشر: إجابات معتمدة علمياً لمساعدة المرضى والتثقيف الصحي الشامل.
+                {{ __('mobile.telehealth.qa.hero_desc') }}
             </p>
         </div>
     </div>
@@ -44,15 +50,15 @@
     <div class="grid grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-clinic-border/60 text-center">
         <div class="bg-clinic-bg-subtle/70 rounded-2xl p-2 border border-clinic-border/40">
             <span class="block text-xs font-black text-clinic-primary font-mono">{{ $stats['total_answers'] ?? '1,400+' }}</span>
-            <span class="text-[9px] text-clinic-muted font-bold">إجابة معتمدة</span>
+            <span class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.telehealth.qa.verified_answers') }}</span>
         </div>
         <div class="bg-clinic-bg-subtle/70 rounded-2xl p-2 border border-clinic-border/40">
             <span class="block text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">{{ $stats['patients_helped'] ?? '18K+' }}</span>
-            <span class="text-[9px] text-clinic-muted font-bold">مريض مستفيد</span>
+            <span class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.telehealth.qa.helped_patients') }}</span>
         </div>
         <div class="bg-clinic-bg-subtle/70 rounded-2xl p-2 border border-clinic-border/40">
-            <span class="block text-xs font-black text-amber-600 dark:text-amber-400 font-bold">{{ $stats['avg_response'] ?? 'ساعتين' }}</span>
-            <span class="text-[9px] text-clinic-muted font-bold">معدل الرد</span>
+            <span class="block text-xs font-black text-amber-600 dark:text-amber-400 font-bold">{{ $stats['avg_response'] ?? __('mobile.telehealth.qa.avg_response_fallback') }}</span>
+            <span class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.telehealth.qa.avg_response_label') }}</span>
         </div>
     </div>
 </div>

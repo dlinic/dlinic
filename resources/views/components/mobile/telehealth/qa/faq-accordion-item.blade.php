@@ -17,7 +17,7 @@
 @endphp
 
 <!-- 🌟 بطاقة السؤال والإجابة بنمط بطاقات العيادة الموحدة -->
-<div class="qa-faq-card bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 relative overflow-hidden transition-all text-right hover:border-clinic-primary/40"
+<div class="qa-faq-card bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 relative overflow-hidden transition-all text-start hover:border-clinic-primary/40"
      data-faq-id="{{ $id }}"
      data-category-id="{{ $catId }}"
      data-search-text="{{ mb_strtolower($question . ' ' . $answer . ' ' . implode(' ', $tags)) }}">
@@ -27,7 +27,7 @@
         <div class="flex items-center justify-between">
             <span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 <span class="material-symbols-outlined text-[13px]">verified</span>
-                إجابة منشورة
+                {{ __('mobile.telehealth.qa.published_answer') }}
             </span>
 
             <div class="flex items-center gap-2 text-[9px] text-clinic-muted font-medium">
@@ -56,10 +56,10 @@
         <p>{{ $answer }}</p>
 
         @if($doctorNote)
-            <div class="bg-amber-500/10 border-r-2 border-amber-500 rounded-xl p-2.5 flex items-start gap-1.5 text-[10px] text-amber-700 dark:text-amber-300">
+            <div class="bg-amber-500/10 border-s-2 border-amber-500 rounded-xl p-2.5 flex items-start gap-1.5 text-[10px] text-amber-700 dark:text-amber-300">
                 <span class="material-symbols-outlined text-[14px] shrink-0 mt-0.5 text-amber-500">lightbulb</span>
                 <p class="leading-normal font-bold">
-                    <span class="font-black">توصية الطبيب:</span> {{ $doctorNote }}
+                    <span class="font-black">{{ __('mobile.telehealth.qa.doctor_note_prefix') }}</span> {{ $doctorNote }}
                 </p>
             </div>
         @endif
@@ -89,9 +89,9 @@
         <!-- زر مشاركة فقط -->
         <button type="button" 
                 class="btn-copy-answer px-3 py-1.5 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/30 flex items-center gap-1.5 font-bold cursor-pointer transition-all active:scale-95"
-                title="مشاركة">
+                title="{{ __('mobile.telehealth.qa.share_btn') }}">
             <span class="material-symbols-outlined text-[15px]">share</span>
-            <span class="text-[11px] font-bold">مشاركة</span>
+            <span class="text-[11px] font-bold">{{ __('mobile.telehealth.qa.share_btn') }}</span>
         </button>
     </div>
 

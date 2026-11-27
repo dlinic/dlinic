@@ -76,13 +76,13 @@ class PatientSubScreensController extends Controller
      */
     public function familyMembers(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
-        return redirect()->route('mobile.profile')->with('info', 'ميزة أفراد العائلة غير مفعلة في نسخة الـ MVP.');
+        return redirect()->route('mobile.profile')->with('info', __('mobile.backend.profile.family_mvp_disabled'));
     }
 
     public function addFamilyMember(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $patient = auth('patient')->user() ?? auth()->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+        abort_unless($patient instanceof \App\Models\Patient, 401, __('mobile.backend.common.login_patient_required'));
 
         $validated = $request->validate([
             'name' => ['required_without:child_name', 'nullable', 'string', 'max:120'],
@@ -104,14 +104,14 @@ class PatientSubScreensController extends Controller
             'clinic_id' => $clinicId,
             'patient_id' => $patient->id,
             'name' => $name,
-            'relationship' => $validated['relation'] ?? 'تابع',
+            'relationship' => $validated['relation'] ?? __('mobile.backend.profile.dependent_relation_default'),
             'age' => $validated['age'] ?? null,
             'blood_type' => $validated['blood_type'] ?? null,
             'national_id' => $validated['national_id'] ?? null,
             'medical_notes' => $validated['medical_notes'] ?? null,
         ]);
 
-        $msg = 'تمت إضافة ملف '.$name.' بنجاح وربطه بالأسرة.';
+        $msg = __('mobile.backend.profile.family_added', ['name' => $name]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
@@ -127,7 +127,7 @@ class PatientSubScreensController extends Controller
     public function removeFamilyMember(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $patient = auth('patient')->user() ?? auth()->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+        abort_unless($patient instanceof \App\Models\Patient, 401, __('mobile.backend.common.login_patient_required'));
 
         $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
 
@@ -140,16 +140,16 @@ class PatientSubScreensController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return $this->mobileApiResponse([
                     'success' => false,
-                    'message' => 'ملف التابع غير موجود أو غير مرتبط بحسابك.',
+                    'message' => __('mobile.backend.profile.dependent_not_found'),
                 ], 404);
             }
-            abort(404, 'ملف التابع غير موجود أو غير مرتبط بحسابك.');
+            abort(404, __('mobile.backend.profile.dependent_not_found'));
         }
 
         $memberName = $member->name;
         $member->delete();
 
-        $msg = 'تم إلغاء ربط ملف '.$memberName.' بنجاح.';
+        $msg = __('mobile.backend.profile.family_removed', ['name' => $memberName]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
@@ -166,7 +166,7 @@ class PatientSubScreensController extends Controller
      */
     public function refillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
-        return redirect()->route('mobile.profile.prescriptions')->with('info', 'تم إلغاء ميزة طلب تكرار الروشتة في نسخة الـ MVP.');
+        return redirect()->route('mobile.profile.prescriptions')->with('info', __('mobile.backend.profile.refill_mvp_disabled'));
     }
 
     /**
@@ -224,7 +224,7 @@ class PatientSubScreensController extends Controller
         $patient->notes = $notes;
         $patient->save();
 
-        return back()->with('success', 'تم حفظ التعديلات وتحديث ملفك الطبي بنجاح.');
+        return back()->with('success', __('mobile.backend.profile.profile_updated'));
     }
 
     /**
@@ -232,17 +232,17 @@ class PatientSubScreensController extends Controller
      */
     public function uploadLabReport(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        abort_if($request->attributes->get('clinicflows_preview_patient'), 401, 'يجب تسجيل الدخول كـ مريض.');
+        abort_if($request->attributes->get('clinicflows_preview_patient'), 401, __('mobile.backend.common.login_patient_required'));
 
         $patient = auth('patient')->user() ?? auth()->user();
         if (! $patient instanceof \App\Models\Patient && $request->user() instanceof \App\Models\Patient) {
             $patient = $request->user();
         }
 
-        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+        abort_unless($patient instanceof \App\Models\Patient, 401, __('mobile.backend.common.login_patient_required'));
 
         $clinicId = $patient->clinic_id ?? $request->query('clinic_id') ?? session('active_clinic_id');
-        abort_unless($clinicId, 422, 'لا توجد عيادة مرتبطة بحسابك.');
+        abort_unless($clinicId, 422, __('mobile.backend.common.no_linked_clinic'));
 
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:pdf,jpeg,png,jpg,webp', 'max:15360'],
@@ -267,7 +267,7 @@ class PatientSubScreensController extends Controller
             'title' => $validated['title'],
             'lab_name' => $validated['lab_name'],
             'report_date' => $validated['report_date'],
-            'status' => 'بانتظار مراجعة الطبيب',
+            'status' => __('mobile.backend.profile.lab_pending_review'),
             'notes' => $validated['notes'] ?? null,
             'file_path' => $uploaded['file_path'],
             'file_name' => $uploaded['file_name'],
@@ -277,7 +277,7 @@ class PatientSubScreensController extends Controller
         app(\App\Services\Patient\MedicalDocumentAuditService::class)
             ->record('lab_report', $report, 'created');
 
-        $msg = 'تم رفع التقرير الطبي بنجاح وحفظه في ملفك الطبي ليطلع عليه طبيبك في شاشة الـ EMR.';
+        $msg = __('mobile.backend.profile.lab_uploaded');
 
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
@@ -301,17 +301,17 @@ class PatientSubScreensController extends Controller
      */
     public function uploadPrescription(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        abort_if($request->attributes->get('clinicflows_preview_patient'), 401, 'يجب تسجيل الدخول كـ مريض.');
+        abort_if($request->attributes->get('clinicflows_preview_patient'), 401, __('mobile.backend.common.login_patient_required'));
 
         $patient = auth('patient')->user() ?? auth()->user();
         if (! $patient instanceof \App\Models\Patient && $request->user() instanceof \App\Models\Patient) {
             $patient = $request->user();
         }
 
-        abort_unless($patient instanceof \App\Models\Patient, 401, 'يجب تسجيل الدخول كـ مريض.');
+        abort_unless($patient instanceof \App\Models\Patient, 401, __('mobile.backend.common.login_patient_required'));
 
         $clinicId = $patient->clinic_id ?? $request->query('clinic_id') ?? session('active_clinic_id');
-        abort_unless($clinicId, 422, 'لا توجد عيادة مرتبطة بحسابك.');
+        abort_unless($clinicId, 422, __('mobile.backend.common.no_linked_clinic'));
 
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:pdf,jpeg,png,jpg,webp', 'max:15360'],
@@ -344,7 +344,7 @@ class PatientSubScreensController extends Controller
         app(\App\Services\Patient\MedicalDocumentAuditService::class)
             ->record('prescription', $prescription, 'created');
 
-        $msg = 'تم رفع الروشتة الطبية بنجاح وحفظها في ملفك الطبي.';
+        $msg = __('mobile.backend.profile.rx_uploaded');
 
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
@@ -404,9 +404,9 @@ class PatientSubScreensController extends Controller
         }
 
         if ($patient instanceof Patient) {
-            abort_unless($patient->clinic_id, 403, 'حساب المريض غير مرتبط بعيادة.');
+            abort_unless($patient->clinic_id, 403, __('mobile.backend.profile.account_no_clinic'));
             if (\Illuminate\Support\Facades\Schema::hasTable('blocked_phones')) {
-                abort_if(\App\Models\BlockedPhone::isBlocked((string) $patient->phone), 403, 'تعذر استخدام التطبيق بهذا الرقم.');
+                abort_if(\App\Models\BlockedPhone::isBlocked((string) $patient->phone), 403, __('mobile.backend.profile.phone_blocked'));
             }
 
             return [$patient, null];
@@ -420,13 +420,13 @@ class PatientSubScreensController extends Controller
             $staff = $request->user();
         }
 
-        abort_unless($staff instanceof ClinicStaff && $staff->is_active && $staff->clinic_id, 401, 'يجب تسجيل الدخول لتحميل الملف.');
+        abort_unless($staff instanceof ClinicStaff && $staff->is_active && $staff->clinic_id, 401, __('mobile.backend.profile.login_to_download_file'));
 
         $canReadClinicFiles = $staff->staff_type === 'doctor'
             || $staff->hasPermission('view_patients')
             || $staff->hasPermission('manage_patients')
             || $staff->hasPermission('manage_prescriptions');
-        abort_unless($canReadClinicFiles, 403, 'ليس لديك صلاحية تحميل السجلات الطبية.');
+        abort_unless($canReadClinicFiles, 403, __('mobile.backend.profile.no_medical_download_permission'));
 
         return [null, $staff];
     }
@@ -437,7 +437,7 @@ class PatientSubScreensController extends Controller
     public function submitRefillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $patient = auth('patient')->user() ?? $request->user();
-        abort_unless($patient instanceof \App\Models\Patient && $patient->clinic_id, 401, 'يجب تسجيل الدخول بحساب مريض مرتبط بعيادة.');
+        abort_unless($patient instanceof \App\Models\Patient && $patient->clinic_id, 401, __('mobile.backend.profile.login_patient_linked_clinic'));
         $validated = $request->validate([
             'medications' => ['required', 'array', 'min:1'],
             'medications.*' => ['required', 'integer', 'distinct'],
@@ -445,7 +445,7 @@ class PatientSubScreensController extends Controller
             'delivery_address' => ['required_if:delivery_method,delivery', 'nullable', 'string', 'max:1000'],
             'patient_note' => ['nullable', 'string', 'max:1000'],
         ]);
-        abort_unless(\Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests'), 503, 'تحديث طلبات إعادة الصرف لم يطبق بعد.');
+        abort_unless(\Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests'), 503, __('mobile.backend.profile.refill_migration_pending'));
 
         $connectionName = config('tenancy.tenant_connection');
         $connection = ($connectionName && config("database.connections.{$connectionName}") && ! app()->runningUnitTests() && \Illuminate\Support\Facades\DB::connection()->getDriverName() !== 'sqlite')
@@ -457,7 +457,7 @@ class PatientSubScreensController extends Controller
                 ->where('clinic_id', $patient->clinic_id)->where('patient_id', $patient->id)
                 ->where('is_refillable', true)->whereColumn('refills_used', '<', 'refills_allowed')
                 ->whereIn('id', $validated['medications'])->lockForUpdate()->get();
-            abort_if($prescriptions->count() !== count($validated['medications']), 422, 'إحدى الروشتات لم تعد صالحة لإعادة الصرف. حدّث الصفحة وحاول مرة أخرى.');
+            abort_if($prescriptions->count() !== count($validated['medications']), 422, __('mobile.backend.profile.rx_not_refillable'));
 
             $hasPendingRequest = \Modules\Patient\Models\MedicationRefillRequest::query()
                 ->where('clinic_id', $patient->clinic_id)
@@ -465,7 +465,7 @@ class PatientSubScreensController extends Controller
                 ->whereIn('prescription_id', $prescriptions->pluck('id'))
                 ->where('status', 'pending')
                 ->exists();
-            abort_if($hasPendingRequest, 409, 'لديك طلب إعادة صرف قيد المراجعة لإحدى الروشتات المحددة.');
+            abort_if($hasPendingRequest, 409, __('mobile.backend.profile.refill_pending_exists'));
 
             foreach ($prescriptions as $prescription) {
                 \Modules\Patient\Models\MedicationRefillRequest::create([
@@ -480,7 +480,7 @@ class PatientSubScreensController extends Controller
             }
         });
 
-        $message = 'تم إرسال طلبك إلى العيادة لمراجعته. لم يتم صرف الدواء تلقائياً.';
+        $message = __('mobile.backend.profile.refill_submitted');
 
         return $request->wantsJson() || $request->ajax()
             ? $this->mobileApiResponse(['success' => true, 'message' => $message])
@@ -510,10 +510,10 @@ class PatientSubScreensController extends Controller
         $patient->save();
 
         if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse(['success' => true, 'message' => 'تم حفظ السجل الطبي.']);
+            return $this->mobileApiResponse(['success' => true, 'message' => __('mobile.backend.profile.medical_record_saved')]);
         }
 
-        return back()->with('success', 'تم حفظ السجل الطبي.');
+        return back()->with('success', __('mobile.backend.profile.medical_record_saved'));
     }
 
     public function storeBloodPressure(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
@@ -535,10 +535,10 @@ class PatientSubScreensController extends Controller
         $patient->save();
 
         if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse(['success' => true, 'message' => 'تم حفظ القياس في ملفك.']);
+            return $this->mobileApiResponse(['success' => true, 'message' => __('mobile.backend.profile.bp_saved')]);
         }
 
-        return back()->with('success', 'تم حفظ القياس في ملفك.');
+        return back()->with('success', __('mobile.backend.profile.bp_saved'));
     }
 
     /**
@@ -571,11 +571,11 @@ class PatientSubScreensController extends Controller
         $data = [
             'patient' => $patient,
             'clinic' => $clinic,
-            'clinic_name' => $clinic?->name ?? 'العيادة الطبية',
+            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.medical_clinic_fallback'),
             'referral_code' => $code,
             'points' => $points,
             'cash_value' => $cashValue,
-            'cash_value_formatted' => number_format($cashValue, 1).' ج.م',
+            'cash_value_formatted' => __('mobile.backend.common.egp_amount', ['amount' => number_format($cashValue, 1)]),
             'successful_referrals' => $successCount,
             'settings' => $settings,
             'share_link' => url('/?ref='.$code),

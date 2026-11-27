@@ -13,7 +13,7 @@
         <x-mobile.preauth-header
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="'Dlinic'"
-            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :subtitle="__('mobile.common.platform_subtitle')"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />
@@ -166,7 +166,7 @@
                             <div id="clinic-status-icon-box" class="w-8 h-8 rounded-xl {{ $availabilityToday === true ? 'bg-clinic-success/15 text-clinic-success' : ($availabilityToday === false ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-clinic-bg-subtle text-clinic-muted') }} flex items-center justify-center shrink-0">
                                 <span id="clinic-status-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $availabilityToday === true ? 'check_circle' : ($availabilityToday === false ? 'schedule' : 'help') }}</span>
                             </div>
-                            <span class="text-xs font-bold text-clinic-text">حالة العيادة</span>
+                            <span class="text-xs font-bold text-clinic-text">{{ __('mobile.home.clinic_status_label') }}</span>
                         </div>
                         <span id="clinic-availability-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full {{ $availabilityToday === true ? 'bg-clinic-success/10 text-clinic-success border border-clinic-success/20' : ($availabilityToday === false ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'bg-clinic-bg-subtle text-clinic-muted border border-clinic-border') }} text-[11px] font-black shrink-0">
                             <span id="clinic-availability-dot" class="{{ $availabilityToday === true ? 'w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse' : ($availabilityToday === false ? 'w-1.5 h-1.5 rounded-full bg-amber-500' : 'hidden') }}"></span>
