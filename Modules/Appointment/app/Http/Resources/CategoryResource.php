@@ -25,7 +25,6 @@ class CategoryResource extends JsonResource
             'services_count' => $this->services_count ?? ($this->relationLoaded('services') ? $this->services->count() : 0),
             'services'       => ServiceResource::collection($this->whenLoaded('services')),
             'created_at'     => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'     => $this->updated_at?->format('Y-m-d H:i:s'),
         ];
     }
 }

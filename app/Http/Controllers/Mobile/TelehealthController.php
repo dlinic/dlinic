@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Services\Mobile\TelehealthService;
 use Illuminate\Contracts\View\View;
@@ -9,6 +10,8 @@ use Illuminate\Http\RedirectResponse;
 
 class TelehealthController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     private const CHAT_STICKERS = [
         '😊', '😍', '🥰', '😘', '😂', '🤣', '😇', '🤩', '😋', '😜', '🤪', '🤗',
         '🤔', '🤫', '😴', '😎', '🥳', '🥺', '😢', '😭', '😱', '🤯', '😷', '🤒',
@@ -121,7 +124,7 @@ class TelehealthController extends Controller
                 $doctorId = $doctorIds->count() === 1 ? (int) $doctorIds->first() : null;
             }
             if (! $doctorId) {
-                return response()->json([
+                return $this->mobileApiResponse([
                     'success' => false,
                     'message' => 'يجب أن يكون السؤال مرتبطاً بموعد مع طبيب نشط ومعتمد قبل إرساله.',
                 ], 422);
@@ -154,13 +157,13 @@ class TelehealthController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('QaQuestion DB save failed: '.$e->getMessage());
 
-            return response()->json(['success' => false, 'message' => 'تعذر حفظ السؤال الآن. حاول مرة أخرى.'], 503);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'تعذر حفظ السؤال الآن. حاول مرة أخرى.'], 503);
         }
 
         $successMsg = 'تم إرسال سؤالك إلى العيادة للمراجعة.';
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $successMsg,
                 'data' => $qaQuestion,
@@ -198,21 +201,21 @@ class TelehealthController extends Controller
 
         $patient = auth('patient')->user() ?? $request->user();
         if (! $this->isPatient($patient)) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
         }
         $clinic = $this->telehealthService->resolveClinic();
         if (! $clinic) {
-            return response()->json(['success' => false, 'message' => 'لا توجد عيادة مرتبطة بهذا الحساب.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'لا توجد عيادة مرتبطة بهذا الحساب.'], 422);
         }
 
         if (($validated['type'] ?? null) === 'sticker'
             && ! in_array($validated['message'] ?? '', self::CHAT_STICKERS, true)) {
-            return response()->json(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
         }
         if (! class_exists(\Modules\Chat\Services\ChatService::class)
             || ! \Illuminate\Support\Facades\Schema::hasTable('chat_conversations')
             || ! \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
-            return response()->json(['success' => false, 'message' => 'المحادثة غير متاحة حالياً.'], 503);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'المحادثة غير متاحة حالياً.'], 503);
         }
 
         $messageText = $validated['message'] ?? null;
@@ -225,7 +228,7 @@ class TelehealthController extends Controller
 
         $totalUploadBytes = array_sum(array_map(fn ($file) => (int) $file->getSize(), $uploadedFiles));
         if ($totalUploadBytes > 50 * 1024 * 1024) {
-            return response()->json(['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.'], 422);
         }
 
         $attachmentsList = [];
@@ -261,13 +264,13 @@ class TelehealthController extends Controller
             }
 
             if ($decodedData === false || $decodedData === '') {
-                return response()->json(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
             }
 
             $fileBytes = strlen($decodedData);
             $totalBase64UploadBytes += $fileBytes;
             if ($fileBytes > 25 * 1024 * 1024 || $totalBase64UploadBytes > 50 * 1024 * 1024) {
-                return response()->json(['success' => false, 'message' => 'حجم الملف الواحد 25 ميجابايت، وإجمالي المرفقات 50 ميجابايت كحد أقصى.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => 'حجم الملف الواحد 25 ميجابايت، وإجمالي المرفقات 50 ميجابايت كحد أقصى.'], 422);
             }
 
             $item['_decoded_data'] = $decodedData;
@@ -357,7 +360,7 @@ class TelehealthController extends Controller
 
                     $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
                     if (! in_array($extension, $allowedExtensions, true)) {
-                        return response()->json(['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.'], 422);
+                        return $this->mobileApiResponse(['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.'], 422);
                     }
 
                     $storedFileName = \Illuminate\Support\Str::random(40).'.'.$extension;
@@ -436,12 +439,12 @@ class TelehealthController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Patient chat DB dispatch failed: '.$e->getMessage());
 
-            return response()->json(['success' => false, 'message' => 'تعذر إرسال الرسالة الآن. حاول مرة أخرى.'], 503);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'تعذر إرسال الرسالة الآن. حاول مرة أخرى.'], 503);
         }
 
         $lastMessage = end($savedMessages);
 
-        return response()->json([
+        return $this->mobileApiResponse([
             'success' => true,
             'conversation_id' => (int) $conversation->id,
             'message' => $lastMessage,
@@ -457,11 +460,11 @@ class TelehealthController extends Controller
     {
         $patient = auth('patient')->user() ?? $request->user();
         if (! $this->isPatient($patient)) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
         }
         $clinic = $this->telehealthService->resolveClinic();
         if (! $clinic) {
-            return response()->json(['success' => false, 'message' => 'لا توجد عيادة مرتبطة بهذا الحساب.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'لا توجد عيادة مرتبطة بهذا الحساب.'], 422);
         }
 
         $afterId = (int) $request->query('after_id', 0);
@@ -487,7 +490,7 @@ class TelehealthController extends Controller
         }
 
         if (! $conversation) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'conversation_id' => null,
                 'messages' => [],
@@ -524,7 +527,7 @@ class TelehealthController extends Controller
             ];
         })->values()->all();
 
-        return response()->json([
+        return $this->mobileApiResponse([
             'success' => true,
             'conversation_id' => $conversation->id,
             'messages' => $formatted,
@@ -554,7 +557,7 @@ class TelehealthController extends Controller
         if ($request->query('format') === 'json') {
             $content = \Illuminate\Support\Facades\Storage::disk($disk)->get($message->attachment_path);
 
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'filename' => $fileName,
                 'mime_type' => $mimeType,
@@ -588,7 +591,7 @@ class TelehealthController extends Controller
             $clinic?->id
         );
 
-        return response()->json([
+        return $this->mobileApiResponse([
             'success' => true,
             'message' => $result['is_liked'] ? 'تم تسجيل إعجابك بالسؤال' : 'تم إلغاء الإعجاب',
             'data' => $result,
@@ -606,7 +609,7 @@ class TelehealthController extends Controller
             $clinic?->id
         );
 
-        return response()->json([
+        return $this->mobileApiResponse([
             'success' => true,
             'views_count' => $viewsCount,
         ]);

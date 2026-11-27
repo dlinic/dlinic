@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Mobile\Booking\BookingFlowQueryRequest;
+use App\Http\Resources\Mobile\MobilePaymentConfirmationResource;
+use App\Http\Resources\Mobile\MobilePaymobInitiationResource;
 use App\Services\Mobile\BookingFlowService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +14,8 @@ use Illuminate\Http\Request;
 
 class BookingFlowController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     public function __construct(
         protected BookingFlowService $bookingFlowService
     ) {}
@@ -83,12 +88,12 @@ class BookingFlowController extends Controller
         };
 
         if (! in_array($method, ['cash', 'paymob_wallet', 'paymob_card', 'paymob_cash'], true)) {
-            return response()->json(['success' => false, 'message' => 'طريقة الدفع غير صالحة.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'طريقة الدفع غير صالحة.'], 422);
         }
 
         $appointment = $this->bookingFlowService->resolveAppointment($code, $id > 0 ? $id : null);
         if (! $appointment) {
-            return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
         }
 
         // Electronic payment methods must be configured on this exact doctor's Paymob account.
@@ -106,7 +111,7 @@ class BookingFlowController extends Controller
             $isMethodAvailable = collect($availableMethods)->contains(fn (array $available) => ($available['id'] ?? null) === $requiredMethodId);
 
             if (! $isMethodAvailable) {
-                return response()->json([
+                return $this->mobileApiResponse([
                     'success' => false,
                     'message' => 'الدفع الإلكتروني غير متاح لهذا الطبيب حالياً. يرجى اختيار الدفع عند الوصول (كاش).',
                 ], 422);
@@ -129,13 +134,11 @@ class BookingFlowController extends Controller
                 $appointment->payment_method = $method;
                 $appointment->save();
             } catch (\Illuminate\Validation\ValidationException $e) {
-                return response()->json(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
             }
         }
 
-        return response()->json([
-            'success' => true,
-            'status' => 'success',
+        return $this->mobileApiResponse(new MobilePaymentConfirmationResource([
             'payment_method' => $appointment->payment_method,
             'total' => max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2)),
             'coupon_discount' => (float) ($appointment->coupon_discount ?? 0),
@@ -145,7 +148,7 @@ class BookingFlowController extends Controller
                 'appointment_id' => $appointment->id,
                 'payment_method' => $appointment->payment_method,
             ]),
-        ]);
+        ]));
     }
 
     public function validateCoupon(Request $request): JsonResponse
@@ -157,14 +160,14 @@ class BookingFlowController extends Controller
         ]);
         $appointment = $this->bookingFlowService->resolveAppointment($validated['booking_code'] ?? null, isset($validated['appointment_id']) ? (int) $validated['appointment_id'] : null);
         if (! $appointment) {
-            return response()->json(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'الموعد غير موجود أو لا تملك صلاحية الوصول إليه.'], 404);
         }
         try {
             $quote = app(\App\Services\Coupons\AppointmentCouponService::class)->quote($appointment, $validated['coupon_code']);
 
-            return response()->json(['success' => true, 'data' => $quote]);
+            return $this->mobileApiResponse(['success' => true, 'data' => $quote]);
         } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? 'الكوبون غير صالح.'], 422);
         }
     }
 
@@ -184,7 +187,7 @@ class BookingFlowController extends Controller
         $data = $this->bookingFlowService->getQueueTrackerData($code, $id ? (int) $id : null);
 
         if ($request->wantsJson() || $request->has('ajax')) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'data' => $data,
             ]);
@@ -286,17 +289,17 @@ class BookingFlowController extends Controller
             ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
 
         if (! ($user instanceof \App\Models\Patient) && ! ($user instanceof \Modules\Patient\Models\Patient)) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل دخول المريض لإتمام السداد.'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل دخول المريض لإتمام السداد.'], 401);
         }
 
         $appointmentId = $request->integer('appointment_id');
         if ($appointmentId < 1) {
-            return response()->json(['success' => false, 'message' => 'معرف الموعد مطلوب.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'معرف الموعد مطلوب.'], 422);
         }
 
         $method = (string) $request->input('method', 'paymob_card');
         if (! in_array($method, ['paymob_card', 'paymob_wallet', 'paymob_cash'], true)) {
-            return response()->json(['success' => false, 'message' => 'طريقة الدفع غير مدعومة في هذا المسار.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'طريقة الدفع غير مدعومة في هذا المسار.'], 422);
         }
 
         $channel = match ($method) {
@@ -308,13 +311,13 @@ class BookingFlowController extends Controller
             ->initiatePatientPayment($appointmentId, $user, $channel);
 
         if (! ($result['success'] ?? false)) {
-            return response()->json($result, $result['status_code'] ?? 422);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 422);
         }
 
         $payment = $result['data'] ?? [];
         $mode = (string) ($payment['gateway_mode'] ?? '');
         if (! in_array($mode, ['sandbox_test', 'production_live'], true)) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'status' => 'error',
                 'success' => false,
                 'message' => 'أعادت بوابة الدفع وضع تشغيل غير صالح.',
@@ -322,7 +325,7 @@ class BookingFlowController extends Controller
         }
 
         if ($mode === 'production_live' && ! app()->isProduction()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'status' => 'error',
                 'success' => false,
                 'message' => 'لا يمكن إنشاء جلسة دفع إنتاجية في بيئة غير إنتاجية.',
@@ -333,9 +336,7 @@ class BookingFlowController extends Controller
         $isSandbox = $mode === 'sandbox_test';
         $isSandboxMock = false;
 
-        return response()->json([
-            'status' => 'success',
-            'success' => true,
+        return $this->mobileApiResponse(new MobilePaymobInitiationResource([
             'is_live' => $isLive && ! empty($payment['redirect_url']),
             'is_sandbox' => $isSandbox,
             'is_sandbox_mock' => $isSandboxMock,
@@ -347,6 +348,6 @@ class BookingFlowController extends Controller
             'payment_token' => $payment['payment_token'] ?? null,
             'method' => $method,
             'message' => $result['message'] ?? ($isSandboxMock ? 'تم إنشاء جلسة دفع تجريبية (Sandbox).' : 'تم إنشاء جلسة الدفع الإلكتروني بنجاح.'),
-        ], $result['status_code'] ?? 200);
+        ]), $result['status_code'] ?? 200);
     }
 }

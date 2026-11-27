@@ -26,8 +26,6 @@ class ClinicPatientDetailResource extends JsonResource
                 'phone'              => $patient->phone ?? $patient['phone'],
                 'email'              => $patient->email ?? $patient['email'],
                 'notes'              => $patient->notes ?? $patient['notes'],
-                'phone_verified_at'  => isset($patient->phone_verified_at) ? $patient->phone_verified_at?->toIso8601String() : null,
-                'created_at'         => isset($patient->created_at) ? $patient->created_at?->toIso8601String() : null,
             ],
             'statistics' => $this->resource['statistics'] ?? [],
             'appointments' => $this->resource['appointments'] ?? [],

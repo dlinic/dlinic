@@ -26,7 +26,6 @@ class ChatConversationResource extends JsonResource
             'last_message_at'   => $this->last_message_at?->toIso8601String(),
             'last_message_text' => $this->last_message_text ?? null,
             'unread_count'      => (int) ($this->unread_count ?? 0),
-            'created_at'        => $this->created_at?->toIso8601String(),
         ];
     }
 }

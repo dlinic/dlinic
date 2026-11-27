@@ -28,8 +28,6 @@ class ScheduleResource extends JsonResource
             'slot_duration'   => (int) $this->slot_duration,
             'capacity'        => $this->capacity !== null ? (int) $this->capacity : null,
             'is_active'       => (bool) $this->is_active,
-            'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'      => $this->updated_at?->format('Y-m-d H:i:s'),
         ];
     }
 }

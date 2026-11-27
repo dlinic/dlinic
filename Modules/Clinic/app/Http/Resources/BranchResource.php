@@ -28,8 +28,6 @@ class BranchResource extends JsonResource
             'latitude'        => $this->latitude !== null ? (float) $this->latitude : null,
             'longitude'       => $this->longitude !== null ? (float) $this->longitude : null,
             'status'          => $this->status,
-            'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'      => $this->updated_at?->format('Y-m-d H:i:s'),
         ];
     }
 }

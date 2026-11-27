@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Payment\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use Carbon\Carbon;
@@ -17,11 +18,13 @@ use Modules\Appointment\Models\Service;
 use Modules\Clinic\Models\Branch;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Patient\Models\Patient;
+use Modules\Payment\Http\Resources\PatientPaymentMethodsResource;
 use Modules\Payment\Services\PaymentManager;
 
 class PatientPaymentMethodController extends Controller
 {
     use ResolvesActingClinicContext;
+    use SerializesModuleApiPayload;
 
     public function __construct(
         protected PaymentManager $paymentManager
@@ -40,7 +43,7 @@ class PatientPaymentMethodController extends Controller
         $clinic = $this->resolveTargetClinic($request, $clinicIdentifier);
 
         if (! $clinic) {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'success' => false,
                 'message' => 'العيادة غير موجودة أو لم يتم تحديدها.',
             ], 404);
@@ -119,20 +122,14 @@ class PatientPaymentMethodController extends Controller
         // 3. Dynamic Cost Estimation for the Patient (if service_id provided)
         $estimation = $this->calculateEstimation($request, $clinic, $setting);
 
-        return response()->json([
-            'success' => true,
-            'clinic' => [
-                'id' => $clinic->id,
-                'name' => $clinic->name,
-                'slug' => $clinic->slug,
-                'online_payments_enabled' => $clinic->hasOnlinePaymentsEnabled(),
-            ],
+        return $this->moduleApiResponse(new PatientPaymentMethodsResource([
+            'clinic' => $clinic,
             'requires_approval' => (bool) ($setting?->requires_approval ?? false),
             'deposit_policy' => $depositPolicy,
             'followup_policy' => $followupPolicy,
             'data' => $enrichedMethods,
             'estimation' => $estimation,
-        ]);
+        ]));
     }
 
     /**

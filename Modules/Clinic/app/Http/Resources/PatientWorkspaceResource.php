@@ -37,7 +37,6 @@ class PatientWorkspaceResource extends JsonResource
                     'phone'   => $b->phone,
                 ])
                 : [],
-            'joined_at'      => $this->created_at?->toIso8601String(),
         ];
     }
 }

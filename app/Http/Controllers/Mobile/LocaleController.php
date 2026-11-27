@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Mobile\MobileLocaleResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +15,8 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class LocaleController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     /**
      * Switch mobile application locale and persist to session & cookie.
      */
@@ -53,13 +57,13 @@ class LocaleController extends Controller
             }
 
             if ($isJsonRequest) {
-                return response()->json([
+                return $this->mobileApiResponse(new MobileLocaleResource([
                     'success' => false,
                     'status' => 'disabled',
                     'locale' => 'ar',
                     'direction' => 'rtl',
                     'message' => 'Multi-language feature is disabled.',
-                ], 403);
+                ]), 403);
             }
 
             return redirect()->route('mobile.onboarding', ['lang' => 'ar']);
@@ -98,12 +102,12 @@ class LocaleController extends Controller
         $direction = LaravelLocalization::getCurrentLocaleDirection() ?? ($locale === 'ar' ? 'rtl' : 'ltr');
 
         if ($isJsonRequest) {
-            return response()->json([
+            return $this->mobileApiResponse(new MobileLocaleResource([
                 'success' => true,
                 'status' => 'success',
                 'locale' => $locale,
                 'direction' => $direction,
-            ]);
+            ]));
         }
 
         $redirectParam = $request->query('redirect') ?? $request->input('redirect');

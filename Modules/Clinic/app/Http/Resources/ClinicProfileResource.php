@@ -54,8 +54,6 @@ class ClinicProfileResource extends JsonResource
             'secondary_color'    => $clinic->secondary_color,
             'status'             => $clinic->status,
             'app_type'           => $clinic->app_type,
-            'app_store_status'   => $clinic->app_store_status,
-            'google_play_status' => $clinic->google_play_status,
         ];
     }
 
@@ -121,7 +119,6 @@ class ClinicProfileResource extends JsonResource
                 'name'        => $feature->name,
                 'key'         => $feature->key,
                 'is_enabled'  => (bool) $cf->is_enabled,
-                'enabled_at'  => $cf->created_at ? Carbon::parse($cf->created_at)->format('Y-m-d H:i') : null,
                 'description' => $feature->description,
             ];
         }

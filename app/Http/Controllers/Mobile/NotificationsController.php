@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use Illuminate\Http\Request;
@@ -10,6 +11,8 @@ use Modules\Notification\Models\MobilePatientNotification;
 
 class NotificationsController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     /**
      * Display the mobile notifications center.
      */
@@ -27,7 +30,7 @@ class NotificationsController extends Controller
 
         if (! $patient instanceof Patient) {
             if ($request->expectsJson() || $request->ajax()) {
-                return response()->json([
+                return $this->mobileApiResponse([
                     'success' => false,
                     'message' => 'يجب تسجيل الدخول لعرض التنبيهات.',
                 ], 401);
@@ -72,14 +75,14 @@ class NotificationsController extends Controller
         $notification = $this->ownedNotification($request, $notificationId);
         $notification->forceFill(['read_at' => now()])->save();
 
-        return response()->json(['success' => true]);
+        return $this->mobileApiResponse(['success' => true]);
     }
 
     public function markAllRead(Request $request)
     {
         $patient = auth('patient')->user() ?? $request->user() ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         if (! $patient instanceof Patient) {
-            return response()->json(['success' => false], 401);
+            return $this->mobileApiResponse(['success' => false], 401);
         }
 
         $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
@@ -90,14 +93,14 @@ class NotificationsController extends Controller
             ->whereNull('read_at')
             ->update(['read_at' => now(), 'updated_at' => now()]);
 
-        return response()->json(['success' => true, 'message' => 'تم تحديد جميع الإشعارات كمقروءة.']);
+        return $this->mobileApiResponse(['success' => true, 'message' => 'تم تحديد جميع الإشعارات كمقروءة.']);
     }
 
     public function destroy(Request $request, int $notificationId)
     {
         $this->ownedNotification($request, $notificationId)->delete();
 
-        return response()->json(['success' => true, 'message' => 'تم حذف الإشعار بنجاح.']);
+        return $this->mobileApiResponse(['success' => true, 'message' => 'تم حذف الإشعار بنجاح.']);
     }
 
     private function ownedNotification(Request $request, int $notificationId): MobilePatientNotification
