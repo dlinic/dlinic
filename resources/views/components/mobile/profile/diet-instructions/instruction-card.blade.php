@@ -8,27 +8,27 @@
             'badge' => 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
             'summaryBg' => 'bg-emerald-500/5 border-emerald-500/15 text-emerald-950 dark:text-emerald-100',
             'checkActive' => 'text-emerald-500',
-            'borderAccent' => 'border-l-4 border-l-emerald-500',
+            'borderAccent' => 'border-s-4 border-s-emerald-500',
         ],
         'purple' => [
             'iconBg' => 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25',
             'badge' => 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
             'summaryBg' => 'bg-purple-500/5 border-purple-500/15 text-purple-950 dark:text-purple-100',
             'checkActive' => 'text-purple-500',
-            'borderAccent' => 'border-l-4 border-l-purple-500',
+            'borderAccent' => 'border-s-4 border-s-purple-500',
         ],
         default => [
             'iconBg' => 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25',
             'badge' => 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
             'summaryBg' => 'bg-blue-500/5 border-blue-500/15 text-blue-950 dark:text-blue-100',
             'checkActive' => 'text-blue-500',
-            'borderAccent' => 'border-l-4 border-l-blue-500',
+            'borderAccent' => 'border-s-4 border-s-blue-500',
         ],
     };
 @endphp
 
 <div class="diet-instruction-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 transition-all duration-300"
-     data-category="{{ $plan['category'] ?? 'عام' }}"
+     data-category="{{ $plan['category'] ?? __('mobile.profile.components.diet_cat_general') }}"
      data-id="{{ $plan['id'] ?? '' }}">
 
     <!-- رأس البطاقة: الصف الأول: الأيقونة والتصنيف وزر التنبيه -->
@@ -39,12 +39,12 @@
             </div>
             <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-black px-2.5 py-0.5 rounded-full {{ $styles['badge'] }} border inline-block">
-                    {{ $plan['category'] ?? 'عام' }}
+                    {{ $plan['category'] ?? __('mobile.profile.components.diet_cat_general') }}
                 </span>
                 <span
                     class="text-[9px] text-clinic-muted font-bold flex items-center gap-1 bg-clinic-bg-subtle px-2 py-0.5 rounded-full border border-clinic-border">
                     <span class="material-symbols-outlined text-[12px] text-clinic-primary">schedule</span>
-                    مستمر
+                    {{ __('mobile.profile.components.diet_continuous_badge') }}
                 </span>
             </div>
         </div>
@@ -53,19 +53,19 @@
         <button type="button"
                 onclick="window.toggleDietReminder && window.toggleDietReminder(this)"
                 class="w-8 h-8 rounded-full bg-clinic-bg-subtle hover:bg-clinic-border/60 text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border shrink-0 transition-colors cursor-pointer"
-                title="تفعيل التنبيه اليومي">
+                title="{{ __('mobile.profile.components.diet_daily_reminder_title') }}">
             <span class="material-symbols-outlined text-[16px]">notifications_active</span>
         </button>
     </div>
 
     <!-- عنوان الخطة العلاجية (كامل العرض وبمحاذاة تامة) -->
-    <h4 class="text-xs font-black text-clinic-text leading-snug pt-0.5">{{ $plan['title'] ?? 'إرشادات طبية' }}</h4>
+    <h4 class="text-xs font-black text-clinic-text leading-snug pt-0.5">{{ $plan['title'] ?? __('mobile.profile.components.diet_plan_default_title') }}</h4>
 
     <!-- الهدف الأساسي (Core Goal Box) -->
-    <div class="p-3 rounded-2xl {{ $styles['summaryBg'] }} border space-y-1 text-right">
+    <div class="p-3 rounded-2xl {{ $styles['summaryBg'] }} border space-y-1 text-start">
         <div class="flex items-center gap-1.5 text-[10px] font-black text-clinic-muted">
             <span class="material-symbols-outlined text-[15px] {{ $styles['checkActive'] }}">flag</span>
-            <span>{{ $plan['goal_label'] ?? 'الهدف الموصى به من الطبيب' }}</span>
+            <span>{{ $plan['goal_label'] ?? __('mobile.profile.components.diet_goal_default') }}</span>
         </div>
         <p class="text-[11px] font-bold text-clinic-text leading-relaxed">
             {{ $plan['summary'] ?? '' }}
@@ -77,11 +77,11 @@
         <div class="flex items-center justify-between text-[10px] font-black text-clinic-muted">
             <span class="flex items-center gap-1">
                 <span class="material-symbols-outlined text-[15px] text-clinic-primary">checklist</span>
-                <span>توصيات وإرشادات هامة:</span>
+                <span>{{ __('mobile.profile.components.diet_checklist_heading') }}</span>
             </span>
             <span
                 class="text-[9px] font-bold text-clinic-primary bg-clinic-primary-soft px-2 py-0.5 rounded-full border border-clinic-primary/20 adherence-counter">
-                انقر لتحديد ما التزمت به اليوم
+                {{ __('mobile.profile.diet_tap_to_check') }}
             </span>
         </div>
 

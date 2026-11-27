@@ -3,7 +3,7 @@
      class="hidden absolute inset-0 z-[95] flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300" 
      role="dialog" 
      aria-modal="true" 
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     
     <!-- خلفية معتمة -->
     <div id="lab-preview-backdrop" 
@@ -12,7 +12,7 @@
 
     <!-- نافذة البوتوم شيت المنبثقة من الأسفل -->
     <div id="lab-preview-sheet" 
-         class="relative w-full max-h-[92%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-3.5 overflow-y-auto hide-scrollbar text-right">
+         class="relative w-full max-h-[92%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-3.5 overflow-y-auto hide-scrollbar text-start">
         
         <!-- مقبض السحب بالأعلى (Pull Bar Handle) -->
         <div class="w-12 h-1.5 bg-clinic-border/80 hover:bg-clinic-primary rounded-full mx-auto cursor-pointer transition-colors" 
@@ -25,8 +25,8 @@
                     <span class="material-symbols-outlined text-[20px]">medical_information</span>
                 </div>
                 <div class="min-w-0">
-                    <h3 class="text-xs font-black text-clinic-text truncate" id="lab-modal-title">معاينة التقرير الطبي</h3>
-                    <p class="text-[10px] text-clinic-muted font-medium truncate" id="lab-modal-subtitle">المستند والتقرير المعتمد</p>
+                    <h3 class="text-xs font-black text-clinic-text truncate" id="lab-modal-title">{{ __('mobile.profile.components.lab_preview_title') }}</h3>
+                    <p class="text-[10px] text-clinic-muted font-medium truncate" id="lab-modal-subtitle">{{ __('mobile.profile.components.lab_preview_subtitle') }}</p>
                 </div>
             </div>
             <button type="button" 
@@ -40,11 +40,11 @@
         <div class="relative rounded-2xl overflow-hidden border border-clinic-border bg-slate-950 flex items-center justify-center min-h-60 max-h-[46vh]">
             <img id="lab-modal-image" 
                  src="" 
-                 alt="تقرير فحص طبي" 
+                 alt="{{ __('mobile.profile.components.lab_preview_img_alt') }}" 
                  class="w-full h-auto max-h-[46vh] object-contain transition-all" />
 
             <!-- علامة التوثيق الرقمي -->
-            <div class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-slate-950/80 backdrop-blur-md border border-slate-800 text-[10px] text-slate-300 flex items-center gap-1.5 shadow-sm">
+            <div class="absolute bottom-2.5 end-2.5 px-2.5 py-1 rounded-xl bg-slate-950/80 backdrop-blur-md border border-slate-800 text-[10px] text-slate-300 flex items-center gap-1.5 shadow-sm">
                 <span class="material-symbols-outlined text-emerald-400 text-[14px]">verified</span>
                 <span id="lab-modal-id" class="font-mono text-clinic-primary font-bold">LAB-DOC</span>
             </div>
@@ -53,11 +53,11 @@
         <!-- بيانات المصدر والتاريخ والحالة -->
         <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 flex items-center justify-between text-[11px]">
             <div>
-                <p class="font-bold text-clinic-text text-[11px]" id="lab-modal-source">المختبر المعتمد</p>
-                <p class="text-[10px] text-clinic-muted font-medium" id="lab-modal-date">تاريخ الفحص</p>
+                <p class="font-bold text-clinic-text text-[11px]" id="lab-modal-source">{{ __('mobile.profile.lab_source_default') }}</p>
+                <p class="text-[10px] text-clinic-muted font-medium" id="lab-modal-date">{{ __('mobile.profile.components.lab_exam_date_label') }}</p>
             </div>
             <span id="lab-modal-status-badge" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-black shrink-0">
-                معتمد
+                {{ __('mobile.profile.components.lab_certified_badge') }}
             </span>
         </div>
 
@@ -68,12 +68,12 @@
                     onclick="window.downloadCurrentLabReport && window.downloadCurrentLabReport()"
                     class="h-11 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black rounded-2xl shadow-xs transition-all flex items-center justify-center gap-1.5 border border-clinic-primary cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">download</span>
-                <span>تحميل التقرير</span>
+                <span>{{ __('mobile.profile.components.lab_download_report') }}</span>
             </button>
             <button type="button" 
                     onclick="window.closeLabPreviewModal && window.closeLabPreviewModal()"
                     class="h-11 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-text border border-clinic-border text-xs font-bold rounded-2xl transition-colors flex items-center justify-center cursor-pointer">
-                <span>إغلاق</span>
+                <span>{{ __('mobile.common.close') }}</span>
             </button>
         </div>
 

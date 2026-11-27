@@ -28,9 +28,9 @@
                 <div id="service-modal-icon-container" class="w-12 h-12 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/25 shrink-0 shadow-2xs">
                     <span id="service-modal-icon" class="material-symbols-outlined text-[24px]">monitor_heart</span>
                 </div>
-                <div class="min-w-0 text-right">
-                    <h3 id="service-modal-title" class="text-sm font-black text-clinic-text leading-snug">اسم الخدمة</h3>
-                    <span id="service-modal-subtitle" class="text-xs text-clinic-muted font-medium block mt-0.5">وصف مصغر للخدمة</span>
+                <div class="min-w-0 text-start">
+                    <h3 id="service-modal-title" class="text-sm font-black text-clinic-text leading-snug">{{ __('mobile.doctor_components.service_name_placeholder') }}</h3>
+                    <span id="service-modal-subtitle" class="text-xs text-clinic-muted font-medium block mt-0.5">{{ __('mobile.doctor_components.service_desc_placeholder') }}</span>
                 </div>
             </div>
 
@@ -38,29 +38,29 @@
             <div class="flex items-center gap-1.5 shrink-0">
                 <button id="service-modal-expand-btn" 
                         type="button" 
-                        title="تكبير / توسيع النافذة" 
-                        aria-label="تكبير / توسيع النافذة" 
+                        title="{{ __('mobile.doctor_components.expand_modal') }}" 
+                        aria-label="{{ __('mobile.doctor_components.expand_modal') }}" 
                         class="w-8 h-8 rounded-full bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border shadow-2xs transition-all active:scale-95 cursor-pointer">
                     <span id="service-modal-expand-icon" class="material-symbols-outlined text-[16px]">open_in_full</span>
                 </button>
 
                 <button id="service-modal-close-btn" 
                         type="button" 
-                        aria-label="إغلاق" 
+                        aria-label="{{ __('mobile.doctor_components.close') }}" 
                         class="w-8 h-8 rounded-full bg-white dark:bg-clinic-card hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border shadow-2xs transition-all active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">close</span>
                 </button>
             </div>
         </div>
 
-        <!-- Meta Quick Chips (Duration & Price - Icons on Right for RTL) -->
+        <!-- Meta Quick Chips (Duration & Price) -->
         <div class="grid grid-cols-2 gap-2.5">
             <div class="flex items-center gap-3 bg-white dark:bg-clinic-card p-3 rounded-2xl border border-clinic-border shadow-2xs">
                 <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-border">
                     <span class="material-symbols-outlined text-[18px]">timer</span>
                 </div>
-                <div class="min-w-0 text-right">
-                    <span class="text-[10px] text-clinic-muted block leading-tight font-medium">المدة التقديرية</span>
+                <div class="min-w-0 text-start">
+                    <span class="text-[10px] text-clinic-muted block leading-tight font-medium">{{ __('mobile.doctor_components.estimated_duration') }}</span>
                     <span id="service-modal-duration" class="font-black text-xs text-clinic-text block mt-0.5">—</span>
                 </div>
             </div>
@@ -69,29 +69,29 @@
                 <div class="w-9 h-9 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-border">
                     <span class="material-symbols-outlined text-[18px]">payments</span>
                 </div>
-                <div class="min-w-0 text-right">
-                    <span class="text-[10px] text-clinic-muted block leading-tight font-medium">التكلفة المتوقعة</span>
+                <div class="min-w-0 text-start">
+                    <span class="text-[10px] text-clinic-muted block leading-tight font-medium">{{ __('mobile.doctor_components.expected_cost') }}</span>
                     <span id="service-modal-price" class="font-black text-xs text-clinic-primary block font-mono mt-0.5">—</span>
                 </div>
             </div>
         </div>
 
         <!-- Detailed Description Section -->
-        <div class="space-y-1.5 text-right">
+        <div class="space-y-1.5 text-start">
             <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">info</span>
-                <span>عن الفحص والإجراء الطبي</span>
+                <span>{{ __('mobile.doctor_components.about_exam') }}</span>
             </h4>
-            <p id="service-modal-description" class="text-xs text-clinic-text/80 leading-relaxed font-medium bg-white dark:bg-clinic-card p-3.5 rounded-2xl border border-clinic-border shadow-2xs text-right">
-                لا توجد تفاصيل إضافية لهذه الخدمة.
+            <p id="service-modal-description" class="text-xs text-clinic-text/80 leading-relaxed font-medium bg-white dark:bg-clinic-card p-3.5 rounded-2xl border border-clinic-border shadow-2xs text-start">
+                {{ __('mobile.doctor_components.no_extra_details') }}
             </p>
         </div>
 
         <!-- Pre-exam Instructions Box -->
-        <div class="space-y-1.5 text-right">
+        <div class="space-y-1.5 text-start">
             <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[16px] text-amber-500">assignment_turned_in</span>
-                <span>تعليمات وتحضيرات ما قبل الفحص</span>
+                <span>{{ __('mobile.doctor_components.prep_instructions') }}</span>
             </h4>
             <div class="bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/20 rounded-2xl p-3.5 space-y-2">
                 <ul id="service-modal-instructions" class="space-y-2 text-xs text-clinic-text/90 font-medium">
@@ -106,7 +106,7 @@
                href="/mobile/booking" 
                class="w-full bg-gradient-to-r from-clinic-primary to-blue-600 hover:from-clinic-primary-hover hover:to-blue-700 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-clinic-primary/20 active:scale-[0.98] transition-all text-xs cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
-                <span>حجز موعد لهذه الخدمة الآن</span>
+                <span>{{ __('mobile.doctor_components.book_service_now') }}</span>
             </a>
         </div>
 

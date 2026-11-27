@@ -1,26 +1,22 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>ملفات أفراد العائلة والأبناء - {{ $data['clinic_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.family_page_title', ['clinic' => $data['clinic_name'] ?? __('mobile.profile.clinic_default')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Header -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.profile')"
-            title="ملفات أفراد العائلة"
-            subtitle="إدارة وحجز ملفات التابعين والأبناء"
+            :title="__('mobile.profile.family_header_title')"
+            :subtitle="__('mobile.profile.family_header_subtitle')"
             :showMenu="true"
             :showThemeToggle="false"
         />
 
-        <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
-            <!-- 1. بطاقة ملخص الرعاية العائلية والإحصائيات -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-start">
             <x-mobile.profile.family-members.summary-card
                 :summary="$data['summary'] ?? []"
                 :membersCount="count($data['members'] ?? [])"
             />
 
-            <!-- 2. أزرار تصفية التابعين (الكل / البالغين / الأبناء) -->
             @php
                 $allMembers = $data['members'] ?? [];
                 $adultCount = count(array_filter($allMembers, fn($m) => ($m['category'] ?? '') === 'adult'));
@@ -32,7 +28,6 @@
                 :childCount="$childCount"
             />
 
-            <!-- 3. قائمة بطاقات أفراد العائلة -->
             <div class="space-y-3" id="family-members-container">
                 @foreach ($allMembers as $member)
                     <x-mobile.profile.family-member-card :member="$member"/>
@@ -40,35 +35,32 @@
                 @if (empty($allMembers))
                     <div class="rounded-3xl border border-dashed border-clinic-border bg-clinic-card p-6 text-center space-y-2">
                         <span class="material-symbols-outlined text-3xl text-clinic-muted">groups</span>
-                        <p class="text-xs font-bold text-clinic-muted">لا توجد ملفات تابعين مسجلة.</p>
+                        <p class="text-xs font-bold text-clinic-muted">{{ __('mobile.profile.no_family_members') }}</p>
                     </div>
                 @endif
             </div>
 
-            <!-- 4. زر الإضافة السريع بالأسفل -->
             <x-mobile.profile.family-members.bottom-action/>
         </div>
     </div>
 
-    <!-- 🔹 3. نوافذ المودال الخاصة بالشاشة (Page Modals Slot) -->
     <x-slot:modals>
         <x-mobile.profile.family-members.add-member-modal/>
         <x-mobile.profile.family-members.member-actions-modal/>
         <x-mobile.profile.family-members.remove-member-modal/>
     </x-slot:modals>
 
-    <!-- 🌟 JavaScript Interactions (معرفة مباشرة وفورية على window) -->
     @push('scripts')
         <script>
-            // 🌟 المتغيرات وحفظ الحالة العامة
-            let selectedRelation = 'أخرى';
+            const profileFamilyLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
+            const commonLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.common'));
+            let selectedRelation = profileFamilyLabels.relation_other;
 
-            // 🌟 إشعار مخصص داخل التطبيق (In-App Toast Helper - ZERO native alert)
             function notify(message, type = 'info', title = '') {
                 if (typeof window.showToast === 'function') {
                     window.showToast({
                         type: type,
-                        title: title || (type === 'success' ? 'تم بنجاح' : (type === 'error' ? 'تنبيه' : 'معلومة')),
+                        title: title || (type === 'success' ? commonLabels.success : (type === 'error' ? commonLabels.warning : commonLabels.info)),
                         message: message,
                         duration: 3500
                     });
@@ -157,15 +149,15 @@
                 if (nameError) nameError.classList.add('hidden');
                 if (nameInput) nameInput.classList.remove('border-rose-500');
 
-                if (titleEl) titleEl.textContent = 'إضافة فرد جديد للملف العائلي';
-                if (subtitleEl) subtitleEl.textContent = 'تسجيل تابع جديد';
-                if (submitBtnText) submitBtnText.textContent = 'حفظ وإضافة التابع';
+                if (titleEl) titleEl.textContent = profileFamilyLabels.add_family_title;
+                if (subtitleEl) subtitleEl.textContent = profileFamilyLabels.register_dependent_subtitle;
+                if (submitBtnText) submitBtnText.textContent = profileFamilyLabels.save_and_add_dependent;
                 if (nameInput) nameInput.value = '';
                 if (ageInput) ageInput.value = '';
                 setBloodSelectValue('');
                 if (nidInput) nidInput.value = '';
                 if (notesInput) notesInput.value = '';
-                selectRelation('أخرى');
+                selectRelation(profileFamilyLabels.relation_other);
 
                 modal.classList.remove('hidden');
             };
@@ -191,9 +183,9 @@
                 const metaEl = document.getElementById('action-modal-meta');
                 const avatarEl = document.getElementById('action-modal-avatar');
 
-                if (nameEl) nameEl.textContent = member.name || 'اسم التابع';
-                if (relEl) relEl.textContent = member.relationship || 'تابع';
-                if (metaEl) metaEl.textContent = `ملف طبي: ${member.file_number || '#' + member.id}`;
+                if (nameEl) nameEl.textContent = member.name || profileFamilyLabels.dependent_name_fallback;
+                if (relEl) relEl.textContent = member.relationship || profileFamilyLabels.dependent_fallback;
+                if (metaEl) metaEl.textContent = String(profileFamilyLabels.medical_file_prefix || '').replace(':file', member.file_number || '#' + member.id);
                 if (avatarEl) avatarEl.src = member.avatar || '{{ asset("images/default-avatar.svg") }}';
 
                 modal.classList.remove('hidden');
@@ -233,12 +225,11 @@
                     }
                 }).then(async response => {
                     const result = await response.json();
-                    if (!response.ok || !result.success) throw new Error(result.message || 'تعذر إلغاء ربط التابع.');
+                    if (!response.ok || !result.success) throw new Error(result.message || profileFamilyLabels.unlink_dependent_failed);
                     window.location.reload();
-                }).catch(error => notify(error.message || 'تعذر إلغاء ربط التابع.', 'error'));
+                }).catch(error => notify(error.message || profileFamilyLabels.unlink_dependent_failed, 'error'));
             };
 
-            // حفظ التابع بعد إرساله فعلياً إلى الخادم.
             window.submitNewFamilyMember = function () {
                 const nameInput = document.getElementById('member-input-name');
                 const ageInput = document.getElementById('member-input-age');
@@ -249,14 +240,13 @@
                 const submitButton = document.getElementById('add-modal-submit-btn');
                 const name = nameInput ? nameInput.value.trim() : '';
 
-                // التحقق من الاسم بدون alert متصفح
                 if (!name) {
                     if (nameError) nameError.classList.remove('hidden');
                     if (nameInput) {
                         nameInput.classList.add('border-rose-500');
                         nameInput.focus();
                     }
-                    notify('يرجى كتابة اسم التابع بالكامل', 'error', 'خطأ في الإدخال');
+                    notify(profileFamilyLabels.enter_dependent_full_name, 'error', profileFamilyLabels.input_error_title);
                     return;
                 }
 
@@ -279,9 +269,9 @@
                     body: JSON.stringify(payload)
                 }).then(async response => {
                     const result = await response.json();
-                    if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ ملف التابع.');
+                    if (!response.ok || !result.success) throw new Error(result.message || profileFamilyLabels.save_dependent_failed);
                     window.location.reload();
-                }).catch(error => notify(error.message || 'تعذر حفظ ملف التابع.', 'error'))
+                }).catch(error => notify(error.message || profileFamilyLabels.save_dependent_failed, 'error'))
                     .finally(() => { if (submitButton) submitButton.disabled = false; });
             };
 

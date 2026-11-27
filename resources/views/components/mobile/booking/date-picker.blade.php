@@ -3,17 +3,17 @@
     'upcomingDates' => []
 ])
 
-<div class="w-full space-y-2.5 text-right">
+<div class="w-full space-y-2.5 text-start">
     <div class="flex items-center justify-between px-0.5">
         <div class="flex items-center gap-2">
             <div class="w-7 h-7 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
                 <span class="material-symbols-outlined text-[16px]">calendar_month</span>
             </div>
-            <h4 class="text-xs font-black text-clinic-text">اختر اليوم المناسب</h4>
+            <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.date_picker.title') }}</h4>
         </div>
         <div class="inline-flex items-center gap-1 text-[10px] text-clinic-primary bg-clinic-primary-soft border border-clinic-primary/20 px-2 py-0.5 rounded-lg font-bold">
             <span class="material-symbols-outlined text-[12px]">schedule</span>
-            <span>{{ !empty($upcomingDates[0]['month_name']) ? $upcomingDates[0]['month_name'] . ' ' . \Carbon\Carbon::now()->format('Y') : \Carbon\Carbon::now()->locale('ar')->translatedFormat('F Y') }}</span>
+            <span>{{ !empty($upcomingDates[0]['month_name']) ? $upcomingDates[0]['month_name'] . ' ' . \Carbon\Carbon::now()->format('Y') : \Carbon\Carbon::now()->locale(app()->getLocale())->translatedFormat('F Y') }}</span>
         </div>
     </div>
 

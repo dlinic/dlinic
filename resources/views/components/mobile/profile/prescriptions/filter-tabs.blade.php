@@ -1,7 +1,16 @@
 @props([
-    'categories' => ['الكل (8)', 'النشطة حالياً (3)', 'روشتات إلكترونية (5)', 'روشتات ورقية مصورة (3)'],
+    'categories' => null,
     'activeIndex' => 0
 ])
+
+@php
+    $categories = $categories ?? [
+        __('mobile.profile.components.rx_filter_default_all'),
+        __('mobile.profile.components.rx_filter_default_active'),
+        __('mobile.profile.components.rx_filter_default_digital'),
+        __('mobile.profile.components.rx_filter_default_scanned'),
+    ];
+@endphp
 
 <!-- 🌟 شريط التبويب والتصفية السريعة -->
 <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 text-xs font-bold select-none" id="prescription-filters">

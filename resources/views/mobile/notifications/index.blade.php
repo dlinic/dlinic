@@ -1,50 +1,47 @@
 <x-mobile.layout :activeTab="'notifications'">
-    <x-slot:title>مركز التنبيهات والإشعارات</x-slot:title>
+    <x-slot:title>{{ __('mobile.notifications.page_title') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="notifications-root">
-        <!-- 🔹 1. الهيدر الموحد لصفحة التنبيهات -->
         <header class="px-4 pb-3 pt-safe-header border-b border-clinic-border bg-clinic-card/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
             <div class="flex items-center gap-3">
                 <a href="{{ route('mobile.home') }}" class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text flex items-center justify-center active:scale-95 transition-all">
-                    <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+                    <span class="material-symbols-outlined text-[20px] rtl:rotate-0 ltr:rotate-180">arrow_forward</span>
                 </a>
                 <div>
                     <h1 class="text-sm font-black text-clinic-text flex items-center gap-1.5">
-                        <span>مركز التنبيهات</span>
+                        <span>{{ __('mobile.notifications.header_title') }}</span>
                         @if($unreadCount > 0)
                             <span class="px-2 py-0.5 rounded-full bg-clinic-primary text-white text-[10px] font-bold">
-                                {{ $unreadCount }} جديدة
+                                {{ __('mobile.notifications.new_count', ['count' => $unreadCount]) }}
                             </span>
                         @endif
                     </h1>
-                    <p class="text-[10px] text-clinic-muted font-bold">تنبيهات محفوظة من بيانات ملفك لدى العيادة</p>
+                    <p class="text-[10px] text-clinic-muted font-bold">{{ __('mobile.notifications.header_subtitle') }}</p>
                 </div>
             </div>
 
             <button type="button" id="mark-all-read-btn" class="text-[11px] font-bold text-clinic-primary hover:underline flex items-center gap-1 cursor-pointer">
                 <span class="material-symbols-outlined text-[15px]">done_all</span>
-                <span>تحديد الكل كمقروء</span>
+                <span>{{ __('mobile.notifications.mark_all_read') }}</span>
             </button>
         </header>
 
-        <!-- 🔹 2. فيلتر التصنيفات السريعة -->
         <div class="px-4 py-2.5 bg-clinic-bg border-b border-clinic-border flex items-center gap-2 overflow-x-auto hide-scrollbar">
             <button type="button" class="notif-filter-btn px-3 py-1.5 rounded-xl text-xs font-black bg-clinic-primary text-white shadow-2xs shrink-0 cursor-pointer" data-filter="all">
-                الكل ({{ count($notifications) }})
+                {{ __('mobile.notifications.filter_all', ['count' => count($notifications)]) }}
             </button>
             <button type="button" class="notif-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-clinic-card text-clinic-muted border border-clinic-border hover:border-clinic-primary/40 shrink-0 cursor-pointer" data-filter="appointment">
-                المواعيد
+                {{ __('mobile.notifications.filter_appointments') }}
             </button>
             <button type="button" class="notif-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-clinic-card text-clinic-muted border border-clinic-border hover:border-clinic-primary/40 shrink-0 cursor-pointer" data-filter="prescription">
-                الروشتات
+                {{ __('mobile.notifications.filter_prescriptions') }}
             </button>
             <button type="button" class="notif-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-clinic-card text-clinic-muted border border-clinic-border hover:border-clinic-primary/40 shrink-0 cursor-pointer" data-filter="store">
-                المتجر
+                {{ __('mobile.notifications.filter_store') }}
             </button>
         </div>
 
-        <!-- 🔹 3. قائمة التنبيهات القابلة للتمرير -->
-        <main class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-24 text-right">
+        <main class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-24 text-start">
             @forelse($notifications as $notif)
                 <div class="notif-item bg-clinic-card rounded-2xl p-3.5 border {{ $notif['unread'] ? 'border-clinic-primary/30 bg-gradient-to-l from-clinic-primary/[0.04] via-clinic-card to-clinic-card' : 'border-clinic-border' }} shadow-2xs hover:shadow-sm transition-all space-y-2.5 relative group" data-type="{{ $notif['type'] }}" data-notification-id="{{ $notif['id'] }}">
                     <div class="flex items-start justify-between gap-3">
@@ -91,10 +88,10 @@
                         </a>
 
                         <button type="button" data-notification-delete class="text-[10px] text-clinic-muted hover:text-rose-500 transition-colors cursor-pointer">
-                            حذف
+                            {{ __('mobile.notifications.delete_btn') }}
                         </button>
                         @if($notif['unread'])
-                            <button type="button" data-notification-read class="text-[10px] text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">تحديد كمقروء</button>
+                            <button type="button" data-notification-read class="text-[10px] text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">{{ __('mobile.notifications.mark_read_btn') }}</button>
                         @endif
                     </div>
                 </div>
@@ -104,8 +101,8 @@
                         <span class="material-symbols-outlined text-[32px]">notifications_off</span>
                     </div>
                     <div class="space-y-1">
-                        <h3 class="text-xs font-black text-clinic-text">لا توجد تنبيهات مسجلة</h3>
-                        <p class="text-[11px] text-clinic-muted">ستظهر هنا التحديثات المرتبطة بمواعيدك وملفك الطبي وطلباتك.</p>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.notifications.empty_title') }}</h3>
+                        <p class="text-[11px] text-clinic-muted">{{ __('mobile.notifications.empty_desc') }}</p>
                     </div>
                 </div>
             @endforelse
@@ -149,7 +146,7 @@
                         credentials: 'same-origin',
                         headers: { 'Accept': 'application/json', ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}) },
                     });
-                    if (!response.ok) throw new Error('تعذر تحديث التنبيه');
+                    if (!response.ok) throw new Error(@js(__('mobile.notifications.update_failed')));
                     return response.json();
                 };
 
@@ -189,7 +186,7 @@
                             root.querySelectorAll('.notif-item .animate-pulse').forEach(dot => dot.remove());
                             root.querySelectorAll('[data-notification-read]').forEach(button => button.remove());
                             this.style.opacity = '0.5';
-                            this.textContent = 'تم تحديد الكل كمقروء';
+                            this.textContent = @js(__('mobile.notifications.marked_all_read'));
                         } catch (error) {
                             console.error(error);
                         }

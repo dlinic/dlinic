@@ -3,34 +3,33 @@
 ])
 
 @php
+    $isAr = app()->getLocale() === 'ar';
     $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
     $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
     
     // Doctor Details & High-Res Avatar Fallback
-    $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : 'طبيب العيادة المعالج';
-    $doctorSpecialty = !empty($apt['doctor_specialty']) ? $apt['doctor_specialty'] : 'استشاري التخصص والرعاية الطبية';
+    $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : __('mobile.common.treating_doctor');
+    $doctorSpecialty = !empty($apt['doctor_specialty']) ? $apt['doctor_specialty'] : __('mobile.appointments.default_specialty');
     $defaultAvatar = asset('images/default-doctor.svg');
     $rawAvatar = $apt['avatar'] ?? null;
     $avatar = (!empty($rawAvatar) && !str_contains($rawAvatar, 'localhost/images')) ? $rawAvatar : $defaultAvatar;
 
     // Status Label & Styling
     $statusKey = $apt['status_key'] ?? 'confirmed';
-    $status = $apt['status_label'] ?? $apt['status'] ?? 'مؤكد';
+    $rawStatus = $apt['status'] ?? $statusKey;
     $statusTranslations = [
-        'confirmed' => 'مؤكد',
-        'pending' => 'قيد الانتظار',
-        'rescheduled' => 'تم التعديل',
-        'completed' => 'مكتمل',
-        'cancelled' => 'ملغي',
-        'rejected' => 'مرفوض',
+        'confirmed' => __('mobile.appointments.status_confirmed'),
+        'pending' => __('mobile.appointments.status_pending'),
+        'rescheduled' => __('mobile.appointments.status_rescheduled'),
+        'completed' => __('mobile.appointments.status_completed'),
+        'cancelled' => __('mobile.appointments.status_cancelled'),
+        'rejected' => __('mobile.appointments.status_rejected'),
     ];
-    if (isset($statusTranslations[$status])) {
-        $status = $statusTranslations[$status];
-    }
+    $status = $statusTranslations[$statusKey] ?? $statusTranslations[$rawStatus] ?? ($apt['status_label'] ?? $rawStatus);
     $badgeClass = $apt['badge_class'] ?? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
     $badgeIcon = $apt['badge_icon'] ?? 'check_circle';
 
-    // Arabic Date Formatter
+    // Localized Date Formatter
     $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-10-19';
     $timestamp = strtotime($rawDate);
     $days = ['Sunday' => 'الأحد', 'Monday' => 'الإثنين', 'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة', 'Saturday' => 'السبت'];
@@ -40,22 +39,27 @@
         'September' => 'سبتمبر', 'October' => 'أكتوبر', 'November' => 'نوفمبر', 'December' => 'ديسمبر'
     ];
     if ($timestamp) {
-        $dayName = $days[date('l', $timestamp)] ?? '';
-        $monthName = $months[date('F', $timestamp)] ?? '';
-        $date = $dayName . ' ' . date('j', $timestamp) . ' ' . $monthName . ' ' . date('Y', $timestamp);
+        if ($isAr) {
+            $dayName = $days[date('l', $timestamp)] ?? '';
+            $monthName = $months[date('F', $timestamp)] ?? '';
+            $date = $dayName . ' ' . date('j', $timestamp) . ' ' . $monthName . ' ' . date('Y', $timestamp);
+        } else {
+            $date = date('l j F Y', $timestamp);
+        }
     } else {
         $date = $rawDate;
     }
 
-    // Time in Arabic
-    $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '10:00 ص';
-    $time = str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime);
+    $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '10:00 AM';
+    $time = $isAr ? str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime) : $rawTime;
 
-    $branch = $apt['branch_name'] ?? $apt['branch'] ?? 'فرع الدقي - شارع مصدق';
-    $serviceTitle = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? null) : null) ?? 'كشف أطفال عام';
-    $cost = $apt['cost'] ?? $apt['service_price'] ?? '350 ج.م';
+    $branch = $apt['branch_name'] ?? $apt['branch'] ?? __('mobile.appointments.default_branch');
+    $serviceTitle = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? null) : null) ?? __('mobile.appointments.default_service');
+    $cost = $apt['cost'] ?? $apt['service_price'] ?? '350';
     if (is_numeric($cost)) {
-        $cost = number_format((float)$cost) . ' ج.م';
+        $cost = number_format((float)$cost) . ' ' . __('mobile.common.egp');
+    } elseif (! $isAr && str_contains((string) $cost, 'ج.م')) {
+        $cost = str_replace('ج.م', __('mobile.common.egp'), (string) $cost);
     }
     $isCheckedIn = ($statusKey === 'checked_in') || isset($apt['queue_note']);
     $isOnline = ($apt['consultation_type'] ?? null) === 'video_call' || (!empty($apt['video_call']['is_video_call']));
@@ -66,13 +70,8 @@
         && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true);
 @endphp
 
-{{--
-    ==============================================================================
-    🌟 Upcoming Appointment Card Component (1px Border strictly)
-    ==============================================================================
---}}
 <div
-    class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 relative overflow-hidden transition-all hover:border-clinic-primary/40 select-none text-right">
+    class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 relative overflow-hidden transition-all hover:border-clinic-primary/40 select-none text-start">
     <!-- الرأس: بيانات الطبيب والحالة -->
     <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -95,7 +94,7 @@
             @if ($isOnline)
                 <span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
                     <span class="material-symbols-outlined text-[13px]">videocam</span>
-                    <span>كشف أونلاين</span>
+                    <span>{{ __('mobile.appointments.online_consultation') }}</span>
                 </span>
             @endif
             <span
@@ -116,14 +115,14 @@
                 </span>
                 <div class="min-w-0">
                     <span class="text-xs font-black text-clinic-primary block truncate">
-                        دورك القادم في الكشف: <span class="font-mono text-sm">#{{ $apt['queue_number'] ?? 3 }}</span>
+                        {{ __('mobile.appointments.your_queue_turn') }} <span class="font-mono text-sm">#{{ $apt['queue_number'] ?? 3 }}</span>
                     </span>
-                    <span class="text-[9px] text-clinic-muted font-bold block truncate">أنت بالاستراحة - يُرجى الاستعداد للدخول</span>
+                    <span class="text-[9px] text-clinic-muted font-bold block truncate">{{ __('mobile.appointments.waiting_lounge_note') }}</span>
                 </div>
             </div>
             <span
                 class="text-[9px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20 shrink-0">
-                طابور حي
+                {{ __('mobile.appointments.live_queue_badge') }}
             </span>
         </div>
     @endif
@@ -148,7 +147,7 @@
             <div class="flex items-center gap-1 min-w-0 truncate">
                 @if ($isOnline)
                     <span class="material-symbols-outlined text-[14px] text-emerald-500 shrink-0">video_camera_front</span>
-                    <span class="truncate text-emerald-600 dark:text-emerald-400 font-bold">استشارة فيديو عن بُعد (عبر التطبيق)</span>
+                    <span class="truncate text-emerald-600 dark:text-emerald-400 font-bold">{{ __('mobile.appointments.remote_video_desc') }}</span>
                 @else
                     <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">near_me</span>
                     <span class="truncate">{{ $branch }}</span>
@@ -166,29 +165,28 @@
            style="background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;"
            class="w-full text-white text-xs font-black py-3 rounded-2xl shadow-md shadow-emerald-600/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer border border-emerald-400/30">
             <span class="material-symbols-outlined text-[18px]">video_camera_front</span>
-            <span>دخول غرفة الاستشارة (فيديو)</span>
+            <span>{{ __('mobile.appointments.enter_video_room') }}</span>
         </a>
     @endif
 
-    <!-- أزرار الإجراءات المتناسقة المحسنة -->
     <div class="flex items-center gap-2 pt-0.5">
         @if ($isCheckedIn)
             <a href="{{ route('mobile.booking.queue-tracker', ['appointment_id' => $appointmentId]) }}"
                class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 rounded-2xl shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">hourglass_top</span>
-                <span>متابعة شاشة الطابور اللحظي</span>
+                <span>{{ __('mobile.appointments.track_live_queue') }}</span>
             </a>
         @else
             <a href="{{ route('mobile.booking.appointment-details', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode]) }}"
                class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 px-3 rounded-2xl shadow-sm hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">confirmation_number</span>
-                <span>عرض التذكرة والباركود</span>
+                <span>{{ __('mobile.appointments.view_ticket_qr') }}</span>
             </a>
 
             <a href="{{ route('mobile.booking.reschedule-cancel', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode, 'action' => 'reschedule']) }}"
                class="bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border text-xs font-bold py-3 px-4 rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs shrink-0">
                 <span class="material-symbols-outlined text-[17px] text-clinic-primary">edit_calendar</span>
-                <span>تعديل</span>
+                <span>{{ __('mobile.appointments.reschedule_btn') }}</span>
             </a>
         @endif
     </div>

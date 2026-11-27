@@ -2,20 +2,20 @@
     <div class="flex items-center justify-between">
         <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[16px] text-clinic-primary">sell</span>
-            <span>كوبون الخصم أو كود التخفيض</span>
+            <span>{{ __('mobile.booking.payment_components.coupon_label') }}</span>
         </h4>
-        <span id="coupon-status-badge" class="hidden text-[9px] text-emerald-600 font-bold">مُفعّل</span>
+        <span id="coupon-status-badge" class="hidden text-[9px] text-emerald-600 font-bold">{{ __('mobile.booking.payment_components.coupon_active') }}</span>
     </div>
     @if (!empty($coupons))
-        <div class="flex flex-wrap gap-2" aria-label="العروض والكوبونات المتاحة">
+        <div class="flex flex-wrap gap-2" aria-label="{{ __('mobile.booking.payment_components.available_coupons_aria') }}">
             @foreach ($coupons as $coupon)
-                <button type="button" class="available-coupon rounded-xl border border-clinic-primary/30 bg-clinic-primary/5 px-3 py-2 text-[10px] font-bold text-clinic-primary" data-code="{{ $coupon['code'] }}">{{ $coupon['code'] }} · {{ $coupon['discount_type'] === 'percentage' ? number_format($coupon['discount_value'], 0).'%' : number_format($coupon['discount_value'], 2).' ج.م' }}</button>
+                <button type="button" class="available-coupon rounded-xl border border-clinic-primary/30 bg-clinic-primary/5 px-3 py-2 text-[10px] font-bold text-clinic-primary" data-code="{{ $coupon['code'] }}">{{ $coupon['code'] }} · {{ $coupon['discount_type'] === 'percentage' ? number_format($coupon['discount_value'], 0).'%' : number_format($coupon['discount_value'], 2).' '.__('mobile.booking.summary_bar.currency_egp') }}</button>
             @endforeach
         </div>
     @endif
     <div class="flex items-center gap-2">
-        <input type="text" id="coupon-input" placeholder="أدخل كود الكوبون" class="w-full bg-clinic-bg-subtle/80 border border-clinic-border rounded-2xl py-2.5 px-3 text-xs font-bold font-mono uppercase" />
-        <button type="button" id="apply-coupon-btn" class="px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl">تطبيق</button>
+        <input type="text" id="coupon-input" placeholder="{{ __('mobile.booking.payment_components.coupon_placeholder') }}" class="w-full bg-clinic-bg-subtle/80 border border-clinic-border rounded-2xl py-2.5 px-3 text-xs font-bold font-mono uppercase" />
+        <button type="button" id="apply-coupon-btn" class="px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl">{{ __('mobile.booking.payment_components.apply_btn') }}</button>
     </div>
     <p id="coupon-error" class="hidden text-[10px] text-rose-600"></p>
 </div>
@@ -26,6 +26,7 @@
     const button = document.getElementById('apply-coupon-btn');
     const badge = document.getElementById('coupon-status-badge');
     const errorEl = document.getElementById('coupon-error');
+    const couponLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.booking.payment_components'));
     let applied = false;
     let appliedDiscount = 0;
 
@@ -37,13 +38,13 @@
             input.disabled = false;
             input.value = '';
             badge.classList.add('hidden');
-            button.textContent = 'تطبيق';
+            button.textContent = couponLabels.apply_btn;
             button.className = 'px-4 py-2.5 bg-clinic-primary text-white text-xs font-black rounded-2xl';
             window.dispatchEvent(new CustomEvent('payment:coupon-removed'));
             return;
         }
         const code = (input?.value || '').trim().toUpperCase();
-        if (!code) { if (window.showToast) window.showToast('اكتب كود الكوبون أولاً', 'warning'); return; }
+        if (!code) { if (window.showToast) window.showToast(couponLabels.enter_coupon_first, 'warning'); return; }
         const params = new URLSearchParams(window.location.search);
         const clinicId = localStorage.getItem('myclinic_clinic_id') || '';
         button.disabled = true;
@@ -55,15 +56,15 @@
                 body: JSON.stringify({ booking_code: params.get('booking_code') || params.get('code'), appointment_id: params.get('appointment_id'), coupon_code: code })
             });
             const result = await response.json();
-            if (!response.ok || !result.success) throw new Error(result.message || 'الكوبون غير صالح.');
+            if (!response.ok || !result.success) throw new Error(result.message || couponLabels.invalid_coupon);
             applied = true;
             appliedDiscount = Number(result.data.discount_amount || 0);
             input.disabled = true;
             badge.classList.remove('hidden');
-            button.textContent = 'إلغاء';
+            button.textContent = couponLabels.cancel_coupon_btn;
             button.className = 'px-4 py-2.5 bg-rose-500 text-white text-xs font-black rounded-2xl';
             window.dispatchEvent(new CustomEvent('payment:coupon-applied', { detail: { code: result.data.code, discountAmount: appliedDiscount, total: result.data.total } }));
-            if (window.showToast) window.showToast('تم التحقق من الكوبون وتطبيق الخصم.', 'success');
+            if (window.showToast) window.showToast(couponLabels.coupon_applied_toast, 'success');
         } catch (error) {
             errorEl.textContent = error.message;
             errorEl.classList.remove('hidden');

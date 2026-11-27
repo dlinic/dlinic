@@ -7,13 +7,13 @@
     🌟 Select Medications List Component with Custom Checkboxes
     ==============================================================================
 --}}
-<div class="space-y-2 text-right select-none" id="refill-medications-section">
+<div class="space-y-2 text-start select-none" id="refill-medications-section">
     <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-black text-clinic-text">اختر الأدوية المطلوبة:</span>
+        <span class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.refill_select_meds_label') }}</span>
         <button type="button"
                 id="toggle-select-all-btn"
                 class="text-[11px] text-clinic-primary font-bold hover:underline cursor-pointer transition-colors">
-            تحديد الكل
+            {{ __('mobile.profile.refill_select_all') }}
         </button>
     </div>
 

@@ -1,14 +1,11 @@
 @props([
     'bookingId' => '',
-    'title' => 'تم حجز موعدك بنجاح!',
+    'title' => null,
 ])
+@php
+    $title = $title ?? __('mobile.booking.success_comp.celebration_title');
+@endphp
 
-{{--
-    ==============================================================================
-    🌟 Booking Success Celebration Header Component
-    Emerald glowing confirmation badge, celebratory title, and reference code.
-    ==============================================================================
---}}
 <div class="pt-1 flex flex-col items-center space-y-2 select-none">
     <!-- Static Checkmark Badge -->
     <div
@@ -20,7 +17,7 @@
     <div class="space-y-0.5">
         <h3 class="text-sm font-black text-clinic-text tracking-tight">{{ $title }}</h3>
         <p class="text-xs text-clinic-muted font-medium flex items-center justify-center gap-1">
-            <span>رقم الحجز المرجعي:</span>
+            <span>{{ __('mobile.booking.success_comp.reference_number') }}</span>
             <span
                 class="font-mono font-bold text-clinic-primary dir-ltr bg-clinic-primary-light px-2 py-0.5 rounded-lg border border-clinic-primary/20">{{ $bookingId }}</span>
         </p>

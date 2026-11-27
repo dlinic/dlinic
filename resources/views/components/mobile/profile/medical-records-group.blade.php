@@ -2,19 +2,18 @@
     'stats' => []
 ])
 
-<div class="space-y-2 text-right">
+<div class="space-y-2 text-start">
     <div class="flex items-center justify-between px-1">
         <div class="flex items-center gap-2">
             <div class="w-6 h-6 rounded-lg bg-clinic-primary-soft text-clinic-primary flex items-center justify-center">
                 <span class="material-symbols-outlined text-[15px]">medical_information</span>
             </div>
-            <h3 class="text-xs font-black text-clinic-text">البيانات والسجلات الطبية</h3>
+            <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.records_title') }}</h3>
         </div>
-        <span class="text-[10px] text-clinic-muted font-bold">الملف السريري</span>
+        <span class="text-[10px] text-clinic-muted font-bold">{{ __('mobile.profile.components.records_badge') }}</span>
     </div>
 
     <div class="bg-clinic-card rounded-2xl border border-clinic-border shadow-2xs overflow-hidden divide-y divide-clinic-border/60">
-        <!-- 1. سجلي الطبي والتاريخ المرضي -->
         <a href="/mobile/profile/medical-history"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
@@ -22,15 +21,14 @@
                     class="w-8 h-8 rounded-xl bg-blue-500/10 text-clinic-primary flex items-center justify-center shrink-0 border border-blue-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">medical_information</span>
                 </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">سجلي الطبي والتاريخ العلاجي</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">التشخيص، العمليات، والأمراض المزمنة</span>
+                <div class="text-start min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.profile.components.medical_history_item') }}</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.profile.components.medical_history_desc') }}</span>
                 </div>
             </div>
-            <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
+            <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
-        <!-- 2. الروشتات وصرف الأدوية -->
         <a href="/mobile/profile/prescriptions"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
@@ -38,21 +36,20 @@
                     class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">prescriptions</span>
                 </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">الروشتات الطبية</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">الجرعات، التعليمات، وتفاصيل العلاج</span>
+                <div class="text-start min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.profile.components.prescriptions_item') }}</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.profile.components.prescriptions_desc') }}</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span
                     class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono">
-                    {{ $stats['active_prescriptions'] ?? 0 }} مسجلة
+                    {{ __('mobile.profile.components.recorded_count', ['count' => $stats['active_prescriptions'] ?? 0]) }}
                 </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
+                <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
         </a>
 
-        <!-- 3. التحاليل والأشعة الطبية -->
         <a href="/mobile/profile/lab-reports"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
@@ -60,21 +57,20 @@
                     class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">science</span>
                 </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">التحاليل والأشعة المرفوعة</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">مختبرات التحاليل وتقارير الأشعة</span>
+                <div class="text-start min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.profile.components.lab_reports_item') }}</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.profile.components.lab_reports_desc') }}</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span
                     class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 font-mono">
-                    {{ $stats['lab_reports'] ?? 0 }} ملفات
+                    {{ __('mobile.profile.components.files_count', ['count' => $stats['lab_reports'] ?? 0]) }}
                 </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
+                <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
         </a>
 
-        <!-- 4. التعليمات والإرشادات الطبية -->
         <a href="/mobile/profile/diet-instructions"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
@@ -82,15 +78,14 @@
                     class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">tips_and_updates</span>
                 </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">التعليمات والإرشادات الطبية</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">توصيات الطبيب وخطة المتابعة الشخصية</span>
+                <div class="text-start min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.profile.components.diet_item') }}</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.profile.components.diet_desc') }}</span>
                 </div>
             </div>
-            <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
+            <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
-        <!-- 5. متابعة قياس الضغط والنبض والمؤشرات الحيوية -->
         <a href="/mobile/profile/blood-pressure"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
@@ -98,16 +93,16 @@
                     class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20 group-hover:scale-110 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">vital_signs</span>
                 </div>
-                <div class="text-right min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">متابعة ضغط الدم والمؤشرات الحيوية</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">سجل القراءات اليومية، النبض والرسم البياني</span>
+                <div class="text-start min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.profile.components.bp_item') }}</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.profile.components.bp_desc') }}</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-mono">
-                    {{ $stats['latest_blood_pressure'] ?? 'لا توجد قراءة' }}
+                    {{ $stats['latest_blood_pressure'] ?? __('mobile.profile.components.no_reading') }}
                 </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted group-hover:-translate-x-1 transition-transform">chevron_left</span>
+                <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
         </a>
     </div>

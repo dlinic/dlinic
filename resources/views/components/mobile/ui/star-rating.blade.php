@@ -1,11 +1,12 @@
 @props([
     'rating' => 4.9,
     'reviewsCount' => null,
-    'reviewsLabel' => 'تقييم',
+    'reviewsLabel' => null,
     'size' => 'md',
 ])
 
 @php
+    $reviewsLabel = $reviewsLabel ?? __('mobile.common.reviews_label');
     $iconSize = match($size) {
         'sm' => 'text-[14px]',
         'lg' => 'text-[20px]',

@@ -37,7 +37,7 @@ class BookingController extends Controller
             ?? $request->cookie('active_clinic_id')
             ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
         if ($rawClinicId !== null && ! preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId)) {
-            throw ValidationException::withMessages(['clinic_id' => 'معرف العيادة غير صالح.']);
+            throw ValidationException::withMessages(['clinic_id' => __('mobile.backend.common.invalid_clinic_id')]);
         }
 
         $activeClinicId = $rawClinicId;
@@ -46,15 +46,15 @@ class BookingController extends Controller
         $rescheduleAppointment = null;
         if ($rescheduleId !== null) {
             if (! preg_match('/^[1-9][0-9]*$/', (string) $rescheduleId)) {
-                throw ValidationException::withMessages(['reschedule_id' => 'معرف الموعد غير صالح.']);
+                throw ValidationException::withMessages(['reschedule_id' => __('mobile.backend.booking.invalid_appointment_id')]);
             }
             $actor = auth('patient')->user() ?? $request->user();
-            abort_unless($actor instanceof Patient, 401, 'يجب تسجيل الدخول بحساب مريض لإعادة الجدولة.');
+            abort_unless($actor instanceof Patient, 401, __('mobile.backend.booking.login_to_reschedule'));
             $rescheduleAppointment = \Modules\Appointment\Models\Appointment::whereKey((int) $rescheduleId)
                 ->where('patient_id', $actor->id)
                 ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
                 ->first();
-            abort_unless($rescheduleAppointment, 404, 'الموعد غير موجود أو لا يمكن إعادة جدولته.');
+            abort_unless($rescheduleAppointment, 404, __('mobile.backend.booking.appointment_not_reschedulable'));
             $activeClinicId = $rescheduleAppointment->clinic_id;
         }
 
@@ -72,14 +72,14 @@ class BookingController extends Controller
 
         $rawBranchId = (string) $request->query('branch', $request->query('branch_id', $rescheduleAppointment?->branch_id ?? ''));
         if ($rawBranchId !== '' && ! preg_match('/^[1-9][0-9]*$/', $rawBranchId)) {
-            throw ValidationException::withMessages(['branch_id' => 'معرف الفرع غير صالح.']);
+            throw ValidationException::withMessages(['branch_id' => __('mobile.backend.common.invalid_branch_id')]);
         }
         $selectedBranchId = $rawBranchId !== '' ? $rawBranchId : $firstBranchId;
         $effectiveBranchId = $selectedBranchId;
 
         $rawServiceId = (string) $request->query('service', $request->query('service_id', $rescheduleAppointment?->service_id ?? ''));
         if ($rawServiceId !== '' && ! preg_match('/^[1-9][0-9]*$/', $rawServiceId)) {
-            throw ValidationException::withMessages(['service_id' => 'معرف الخدمة غير صالح.']);
+            throw ValidationException::withMessages(['service_id' => __('mobile.backend.common.invalid_service_id')]);
         }
         $selectedServiceId = $rawServiceId !== '' ? $rawServiceId : $firstServiceId;
 
@@ -90,7 +90,7 @@ class BookingController extends Controller
 
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
         if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
-            throw ValidationException::withMessages(['doctor_id' => 'معرف الطبيب غير صالح.']);
+            throw ValidationException::withMessages(['doctor_id' => __('mobile.backend.common.invalid_doctor_id')]);
         }
         $effectiveDoctorId = is_numeric($rawDoctorId) ? (int) $rawDoctorId : null;
 
@@ -168,7 +168,7 @@ class BookingController extends Controller
         if (! $actingUser instanceof Patient && ! $actingUser instanceof PatientGlobalProfile && ! $actingUser instanceof ClinicStaff) {
             return $this->mobileApiResponse([
                 'status' => 'error',
-                'message' => 'يجب تسجيل الدخول قبل إنشاء الحجز.',
+                'message' => __('mobile.backend.booking.login_before_booking'),
             ], 401);
         }
 
@@ -178,13 +178,13 @@ class BookingController extends Controller
         if (($bookingResult['success'] ?? false) !== true) {
             return $this->mobileApiResponse([
                 'status' => 'error',
-                'message' => $bookingResult['message'] ?? 'تعذر إتمام الحجز.',
+                'message' => $bookingResult['message'] ?? __('mobile.backend.booking.booking_failed'),
             ], $bookingResult['status_code'] ?? 422);
         }
 
         return $this->mobileApiResponse([
             'status' => 'success',
-            'message' => 'تم تأكيد حجز الموعد بنجاح!',
+            'message' => __('mobile.backend.booking.booking_confirmed'),
             'data' => $bookingResult,
         ], 201);
     }
@@ -197,16 +197,16 @@ class BookingController extends Controller
         $date = $request->query('date');
         $branchId = $request->query('branch_id') ?? $request->query('branch');
         if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
-            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => __('mobile.backend.common.invalid_branch_id')], 422);
         }
 
         if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            return $this->mobileApiResponse(['status' => 'error', 'message' => 'تاريخ الموعد غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => __('mobile.backend.booking.invalid_appointment_date')], 422);
         }
 
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
         if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
-            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => __('mobile.backend.common.invalid_doctor_id')], 422);
         }
         $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 
@@ -228,12 +228,12 @@ class BookingController extends Controller
     {
         $branchId = $request->query('branch_id') ?? $request->query('branch');
         if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
-            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => __('mobile.backend.common.invalid_branch_id')], 422);
         }
         $numericBranchId = (int) $branchId;
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
         if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
-            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => __('mobile.backend.common.invalid_doctor_id')], 422);
         }
         $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 

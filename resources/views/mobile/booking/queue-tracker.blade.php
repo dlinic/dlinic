@@ -1,39 +1,36 @@
 <x-mobile.layout :activeTab="'appointments'">
-    <x-slot:title>شاشة الطابور اللحظي - {{ $data['doctor_name'] ?? 'غير محدد' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.booking.queue_title_with_doctor', ['doctor' => $data['doctor_name'] ?? __('mobile.booking.not_specified')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع زر الرجوع) -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header
                 :showBack="true"
                 backUrl="/mobile/appointments"
-                title="حالة الطابور"
-                subtitle="آخر بيانات الدور المسجلة في العيادة"
+                :title="__('mobile.booking.queue_header_title')"
+                :subtitle="__('mobile.booking.queue_header_subtitle')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
         </div>
 
-        <!-- 🔹 2. Main Scrollable Content Body Component Tree -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-36 text-right" id="queue-tracker-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-36 text-start" id="queue-tracker-container">
             @if(empty($data['appointment_id']))
                 <div class="flex min-h-[55vh] flex-col items-center justify-center gap-3 px-5 text-center">
                     <span class="material-symbols-outlined text-5xl text-clinic-muted">queue</span>
-                    <h3 class="text-base font-black text-clinic-text">لا يوجد موعد مرتبط بهذا الحساب</h3>
-                    <p class="text-xs leading-6 text-clinic-muted">سجّل الدخول وافتح موعداً مؤكداً لعرض حالة الطابور.</p>
-                    <a href="{{ route('mobile.appointments') }}" class="rounded-2xl bg-clinic-primary px-5 py-3 text-xs font-black text-white">العودة إلى مواعيدي</a>
+                    <h3 class="text-base font-black text-clinic-text">{{ __('mobile.booking.queue_no_account_appt') }}</h3>
+                    <p class="text-xs leading-6 text-clinic-muted">{{ __('mobile.booking.queue_no_account_desc') }}</p>
+                    <a href="{{ route('mobile.appointments') }}" class="rounded-2xl bg-clinic-primary px-5 py-3 text-xs font-black text-white">{{ __('mobile.booking.back_to_my_appointments') }}</a>
                 </div>
             @else
 
-            <!-- 🌟 2.0 تنبيه وصول الدور المباشر -->
-            <div id="turn-arrived-banner" class="{{ (!empty($data['current_turn']) && !empty($data['my_turn']) && (int)$data['current_turn'] === (int)$data['my_turn']) ? '' : 'hidden' }} rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-clinic-primary p-4 text-white shadow-lg animate-pulse select-none text-right">
+            <div id="turn-arrived-banner" class="{{ (!empty($data['current_turn']) && !empty($data['my_turn']) && (int)$data['current_turn'] === (int)$data['my_turn']) ? '' : 'hidden' }} rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-clinic-primary p-4 text-white shadow-lg animate-pulse select-none text-start">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-2xl">door_front</span>
                     </div>
                     <div>
-                        <h4 class="text-sm font-black">حان دورك الآن!</h4>
-                        <p class="text-xs opacity-95">يرجى الدخول إلى غرفة الكشف فوراً، الطبيب بانتظارك.</p>
+                        <h4 class="text-sm font-black">{{ __('mobile.booking.turn_arrived_title') }}</h4>
+                        <p class="text-xs opacity-95">{{ __('mobile.booking.turn_arrived_desc') }}</p>
                     </div>
                 </div>
             </div>
@@ -57,16 +54,16 @@
             <x-mobile.booking.queue-tracker.room-info-card
                 :clinicRoom="$data['clinic_room']"
                 :doctorStatus="$data['doctor_status']"
-                :doctorName="$data['doctor_name'] ?? 'غير محدد'"
+                :doctorName="$data['doctor_name'] ?? __('mobile.booking.not_specified')"
             />
 
             <div class="rounded-2xl border border-clinic-border/80 bg-clinic-card p-3 text-[11px] leading-relaxed text-clinic-muted flex items-center gap-2">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0">info</span>
                 <span>
                     @if ($data['is_future'] ?? false)
-                        سيتم تفعيل متابعة الطابور المباشر تلقائياً يوم موعدك بمجرد بدء الطبيب باستقبال الحالات.
+                        {{ __('mobile.booking.queue_future_note') }}
                     @else
-                        يتم تحديث حركة الدور لحظياً، ويمكنك الضغط على "إعادة تحميل بيانات الدور" للتحديث الفوري.
+                        {{ __('mobile.booking.queue_live_note') }}
                     @endif
                 </span>
             </div>

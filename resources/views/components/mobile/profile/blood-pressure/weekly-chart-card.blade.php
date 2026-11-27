@@ -8,19 +8,19 @@
 @endphp
 
 <!-- 🌟 بطاقة الرسم البياني الأسبوعي لمستويات ضغط الدم (تصميم نقي وواضح) -->
-<div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-xs space-y-4 text-right select-none" dir="rtl">
+<div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-xs space-y-4 text-start select-none" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     
     <!-- رأس الرسم البياني -->
     <div class="flex items-center justify-between gap-2 border-b border-clinic-border/60 pb-3">
         <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-clinic-primary"></span>
-            <h4 class="text-xs font-black text-clinic-text">معدل الضغط خلال الأسبوع</h4>
+            <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.bp_weekly_title') }}</h4>
         </div>
-        <span class="text-[10px] text-clinic-primary font-bold font-mono" dir="ltr">متوسط: {{ $average }} mmHg</span>
+        <span class="text-[10px] text-clinic-primary font-bold font-mono" dir="ltr">{{ __('mobile.profile.components.bp_weekly_avg', ['avg' => $average]) }}</span>
     </div>
 
     @if (empty($chartPoints))
-        <p class="text-xs text-clinic-muted text-center py-6">سيظهر الرسم بعد تسجيل قياسات فعلية.</p>
+        <p class="text-xs text-clinic-muted text-center py-6">{{ __('mobile.profile.components.bp_weekly_empty') }}</p>
     @else
     <!-- حاوية الرسم البياني -->
     <div class="space-y-3">
@@ -71,15 +71,15 @@
         <div class="flex items-center justify-between text-[9px] text-clinic-muted font-bold px-1 pt-0.5">
             <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-clinic-primary"></span>
-                <span>طبيعي (&lt;130)</span>
+                <span>{{ __('mobile.profile.components.bp_legend_normal') }}</span>
             </div>
             <div class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                <span>مرتفع طفيفاً (130+)</span>
+                <span>{{ __('mobile.profile.components.bp_legend_elevated') }}</span>
             </div>
             <div class="flex items-center gap-1.5">
                 <span class="w-3 border-b-2 border-dashed border-emerald-500"></span>
-                <span>المعدل المستهدف 120</span>
+                <span>{{ __('mobile.profile.components.bp_legend_target') }}</span>
             </div>
         </div>
 

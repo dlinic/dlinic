@@ -8,6 +8,8 @@
  * cancellation, and local client-side QR decoding with zero network overhead.
  */
 
+import { t } from './i18n.js';
+
 /**
  * Checks if the current execution context is running inside NativePHP mobile runtime.
  * @returns {boolean}
@@ -71,14 +73,14 @@ export const platformCamera = {
             return {
                 available: false,
                 code: 'UNSUPPORTED',
-                reason: 'الوصول للكاميرا غير مدعوم في هذا المتصفح/الجهاز (يتطلب دعم navigator.mediaDevices).'
+                reason: t('js.camera_adapter.unsupported', 'Camera access is not supported on this browser/device.')
             };
         }
 
         return {
             available: true,
             code: 'AVAILABLE',
-            reason: 'الكاميرا مدعومة ومتاحة للاستخدام.'
+            reason: t('js.camera_adapter.available', 'Camera is supported and ready to use.')
         };
     },
 
@@ -105,7 +107,7 @@ export const platformCamera = {
                     success: false,
                     status: 'cancelled',
                     code: 'CANCELLED',
-                    error: 'تم إلغاء تشغيل الكاميرا.'
+                    error: t('js.camera_adapter.cancelled', 'Camera operation cancelled.')
                 });
             } catch (_) {}
         }
@@ -398,28 +400,28 @@ export const platformCamera = {
                         success: false,
                         status: 'denied',
                         code: 'PERMISSION_DENIED',
-                        error: 'تم رفض إذن الوصول للكاميرا. يرجى تفعيل إذن الكاميرا من إعدادات المتصفح أو الهاتف.'
+                        error: t('js.camera_adapter.denied', 'Camera permission denied. Please enable camera access in settings.')
                     };
                 } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
                     outcome = {
                         success: false,
                         status: 'unsupported',
                         code: 'NO_CAMERA_DEVICE',
-                        error: 'لم يتم العثور على جهاز كاميرا متصل.'
+                        error: t('js.camera_adapter.not_found', 'No connected camera device was found.')
                     };
                 } else if (errName === 'AbortError') {
                     outcome = {
                         success: false,
                         status: 'cancelled',
                         code: 'CANCELLED',
-                        error: 'تم إلغاء تشغيل الكاميرا.'
+                        error: t('js.camera_adapter.cancelled', 'Camera operation cancelled.')
                     };
                 } else {
                     outcome = {
                         success: false,
                         status: 'error',
                         code: 'SCAN_FAILED',
-                        error: errMsg || 'تعذر تشغيل ماسح الكاميرا.'
+                        error: errMsg || t('js.camera_adapter.scan_failed', 'Unable to start camera scanner.')
                     };
                 }
 

@@ -90,14 +90,14 @@ class TelehealthController extends Controller
         ]);
 
         $patient = auth('patient')->user() ?? $request->user();
-        abort_unless($this->isPatient($patient), 401, 'يجب تسجيل الدخول بحساب مريض.');
+        abort_unless($this->isPatient($patient), 401, __('mobile.backend.common.login_patient_account_required'));
         $clinic = $this->telehealthService->resolveClinic();
-        abort_unless($clinic, 422, 'اختر العيادة المرتبطة بحسابك.');
+        abort_unless($clinic, 422, __('mobile.backend.common.no_linked_clinic'));
         abort_unless(
             class_exists(\Modules\Patient\Models\QaQuestion::class)
                 && \Illuminate\Support\Facades\Schema::hasTable('qa_questions'),
             503,
-            'خدمة الاستشارات غير متاحة حالياً.'
+            __('mobile.backend.telehealth.consultations_unavailable')
         );
 
         try {
@@ -126,7 +126,7 @@ class TelehealthController extends Controller
             if (! $doctorId) {
                 return $this->mobileApiResponse([
                     'success' => false,
-                    'message' => 'يجب أن يكون السؤال مرتبطاً بموعد مع طبيب نشط ومعتمد قبل إرساله.',
+                    'message' => __('mobile.backend.telehealth.qa_requires_active_doctor_appt'),
                 ], 422);
             }
 
@@ -157,10 +157,10 @@ class TelehealthController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('QaQuestion DB save failed: '.$e->getMessage());
 
-            return $this->mobileApiResponse(['success' => false, 'message' => 'تعذر حفظ السؤال الآن. حاول مرة أخرى.'], 503);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.qa_save_error')], 503);
         }
 
-        $successMsg = 'تم إرسال سؤالك إلى العيادة للمراجعة.';
+        $successMsg = __('mobile.backend.telehealth.qa_sent_success');
 
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
@@ -201,21 +201,21 @@ class TelehealthController extends Controller
 
         $patient = auth('patient')->user() ?? $request->user();
         if (! $this->isPatient($patient)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.login_patient_account_required')], 401);
         }
         $clinic = $this->telehealthService->resolveClinic();
         if (! $clinic) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'لا توجد عيادة مرتبطة بهذا الحساب.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.no_linked_clinic_account')], 422);
         }
 
         if (($validated['type'] ?? null) === 'sticker'
             && ! in_array($validated['message'] ?? '', self::CHAT_STICKERS, true)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.sticker_unavailable')], 422);
         }
         if (! class_exists(\Modules\Chat\Services\ChatService::class)
             || ! \Illuminate\Support\Facades\Schema::hasTable('chat_conversations')
             || ! \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'المحادثة غير متاحة حالياً.'], 503);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.chat_unavailable')], 503);
         }
 
         $messageText = $validated['message'] ?? null;
@@ -228,7 +228,7 @@ class TelehealthController extends Controller
 
         $totalUploadBytes = array_sum(array_map(fn ($file) => (int) $file->getSize(), $uploadedFiles));
         if ($totalUploadBytes > 50 * 1024 * 1024) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.attachments_max_50mb')], 422);
         }
 
         $attachmentsList = [];
@@ -264,13 +264,13 @@ class TelehealthController extends Controller
             }
 
             if ($decodedData === false || $decodedData === '') {
-                return $this->mobileApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.attachment_read_error')], 422);
             }
 
             $fileBytes = strlen($decodedData);
             $totalBase64UploadBytes += $fileBytes;
             if ($fileBytes > 25 * 1024 * 1024 || $totalBase64UploadBytes > 50 * 1024 * 1024) {
-                return $this->mobileApiResponse(['success' => false, 'message' => 'حجم الملف الواحد 25 ميجابايت، وإجمالي المرفقات 50 ميجابايت كحد أقصى.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.attachment_size_exceeded')], 422);
             }
 
             $item['_decoded_data'] = $decodedData;
@@ -360,7 +360,7 @@ class TelehealthController extends Controller
 
                     $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
                     if (! in_array($extension, $allowedExtensions, true)) {
-                        return $this->mobileApiResponse(['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.'], 422);
+                        return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.attachment_type_unsupported')], 422);
                     }
 
                     $storedFileName = \Illuminate\Support\Str::random(40).'.'.$extension;
@@ -439,7 +439,7 @@ class TelehealthController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Patient chat DB dispatch failed: '.$e->getMessage());
 
-            return $this->mobileApiResponse(['success' => false, 'message' => 'تعذر إرسال الرسالة الآن. حاول مرة أخرى.'], 503);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.chat_send_error')], 503);
         }
 
         $lastMessage = end($savedMessages);
@@ -449,7 +449,7 @@ class TelehealthController extends Controller
             'conversation_id' => (int) $conversation->id,
             'message' => $lastMessage,
             'messages' => $savedMessages,
-            'delivery_status' => 'تم حفظ الرسالة وإرسالها إلى العيادة.',
+            'delivery_status' => __('mobile.backend.telehealth.chat_delivered'),
         ]);
     }
 
@@ -460,11 +460,11 @@ class TelehealthController extends Controller
     {
         $patient = auth('patient')->user() ?? $request->user();
         if (! $this->isPatient($patient)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.login_patient_account_required')], 401);
         }
         $clinic = $this->telehealthService->resolveClinic();
         if (! $clinic) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'لا توجد عيادة مرتبطة بهذا الحساب.'], 422);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.no_linked_clinic_account')], 422);
         }
 
         $afterId = (int) $request->query('after_id', 0);
@@ -593,7 +593,7 @@ class TelehealthController extends Controller
 
         return $this->mobileApiResponse([
             'success' => true,
-            'message' => $result['is_liked'] ? 'تم تسجيل إعجابك بالسؤال' : 'تم إلغاء الإعجاب',
+            'message' => $result['is_liked'] ? __('mobile.backend.telehealth.like_recorded') : __('mobile.backend.telehealth.like_removed'),
             'data' => $result,
         ]);
     }

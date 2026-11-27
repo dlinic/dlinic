@@ -128,9 +128,11 @@ class HomeService
         $latestReading = $readings->last() ?? [];
         $bloodPressure = isset($latestReading['systolic'], $latestReading['diastolic'])
             ? $latestReading['systolic'].'/'.$latestReading['diastolic']
-            : 'غير مسجل';
-        $heartRate = isset($latestReading['heart_rate']) ? $latestReading['heart_rate'].' bpm' : 'غير مسجل';
-        $readingStatus = ! empty($notes['demo_data_notice']) ? 'تجريبي' : ($readings->isNotEmpty() ? 'مسجل' : 'غير مسجل');
+            : __('mobile.backend.common.not_recorded');
+        $heartRate = isset($latestReading['heart_rate']) ? $latestReading['heart_rate'].' bpm' : __('mobile.backend.common.not_recorded');
+        $readingStatus = ! empty($notes['demo_data_notice'])
+            ? __('mobile.backend.home.bp_demo')
+            : ($readings->isNotEmpty() ? __('mobile.backend.common.recorded') : __('mobile.backend.common.not_recorded'));
 
         $prescriptionCount = 0;
         $prescriptionCountUnavailable = false;
@@ -182,7 +184,7 @@ class HomeService
             'banners' => $banners,
             'healthSummary' => ! empty($notes['demo_data_notice'])
                 ? $notes['demo_data_notice']
-                : 'ملخص البيانات المسجلة في ملفك لدى العيادة.',
+                : __('mobile.backend.home.summary_default'),
             'bloodPressure' => $bloodPressure,
             'heartRate' => $heartRate,
             'readingStatus' => $readingStatus,
@@ -219,11 +221,17 @@ class HomeService
             'branches' => $branches->map(function ($b) use ($branchSchedules) {
                 $schedules = $branchSchedules->get($b->id, collect());
                 $dayNames = [
-                    'saturday' => 'السبت', 'sunday' => 'الأحد', 'monday' => 'الاثنين',
-                    'tuesday' => 'الثلاثاء', 'wednesday' => 'الأربعاء', 'thursday' => 'الخميس', 'friday' => 'الجمعة',
+                    'saturday' => __('mobile.backend.booking.days.saturday'),
+                    'sunday' => __('mobile.backend.booking.days.sunday'),
+                    'monday' => __('mobile.backend.booking.days.monday'),
+                    'tuesday' => __('mobile.backend.booking.days.tuesday'),
+                    'wednesday' => __('mobile.backend.booking.days.wednesday'),
+                    'thursday' => __('mobile.backend.booking.days.thursday'),
+                    'friday' => __('mobile.backend.booking.days.friday'),
                 ];
                 $scheduledDays = $schedules->pluck('day_of_week')->map(fn ($day) => strtolower((string) $day))->unique();
-                $days = collect($dayNames)->filter(fn ($name, $key) => $scheduledDays->contains($key))->implode('، ');
+                $delimiter = app()->getLocale() === 'ar' ? '، ' : ', ';
+                $days = collect($dayNames)->filter(fn ($name, $key) => $scheduledDays->contains($key))->implode($delimiter);
                 $todayKey = strtolower(Carbon::now()->format('l'));
                 $todaySchedules = $schedules->filter(fn ($schedule) => strtolower($schedule->day_of_week) === $todayKey);
                 $now = Carbon::now()->format('H:i:s');
@@ -231,18 +239,19 @@ class HomeService
                     ->map(fn ($schedule) => [$schedule->start_time, $schedule->end_time])
                     ->unique(fn ($range) => $range[0].'-'.$range[1])
                     ->sortBy(fn ($range) => $range[0]);
-                $formattedRanges = $timeRanges->map(fn ($range) => Carbon::parse($range[0])->locale('ar')->translatedFormat('g:i A').' - '.
-                    Carbon::parse($range[1])->locale('ar')->translatedFormat('g:i A')
+                $locale = app()->getLocale();
+                $formattedRanges = $timeRanges->map(fn ($range) => Carbon::parse($range[0])->locale($locale)->translatedFormat('g:i A').' - '.
+                    Carbon::parse($range[1])->locale($locale)->translatedFormat('g:i A')
                 );
 
                 return [
                     'id' => $b->id,
                     'name' => $b->name,
                     'address' => $b->address,
-                    'working_days' => $days ?: 'المواعيد غير مسجلة',
+                    'working_days' => $days ?: __('mobile.backend.home.working_days_unrecorded'),
                     'working_hours' => $formattedRanges->isNotEmpty()
-                        ? $formattedRanges->implode('، ')
-                        : 'غير مسجلة',
+                        ? $formattedRanges->implode($delimiter)
+                        : __('mobile.backend.common.not_recorded_fem'),
                     'is_open' => $todaySchedules->contains(fn ($schedule) => $now >= $schedule->start_time && $now < $schedule->end_time),
                 ];
             })->toArray(),

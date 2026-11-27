@@ -7,6 +7,8 @@
  * touch swipe-down to dismiss, and seamless booking redirection.
  */
 
+import { t } from './i18n.js';
+
 export function initServiceModal() {
     const modal = document.getElementById('service-modal');
     const backdrop = document.getElementById('service-modal-backdrop');
@@ -23,11 +25,11 @@ export function initServiceModal() {
         if (isExpanded) {
             sheet.style.height = '94%';
             if (expandIcon) expandIcon.textContent = 'close_fullscreen';
-            if (expandBtn) expandBtn.title = 'تصغير النافذة';
+            if (expandBtn) expandBtn.title = t('js.service_modal.shrink', 'Collapse Sheet');
         } else {
             sheet.style.height = '';
             if (expandIcon) expandIcon.textContent = 'open_in_full';
-            if (expandBtn) expandBtn.title = 'تكبير / توسيع النافذة';
+            if (expandBtn) expandBtn.title = t('js.service_modal.expand', 'Expand Sheet');
         }
     }
 
@@ -70,8 +72,8 @@ export function initServiceModal() {
         }
 
         // 3. Populate Meta Badges
-        if (durationEl) durationEl.textContent = serviceData.duration || '20 دقيقة';
-        if (priceEl) priceEl.textContent = serviceData.price || '150 ر.س';
+        if (durationEl) durationEl.textContent = serviceData.duration || t('js.service_modal.default_duration', '20 mins');
+        if (priceEl) priceEl.textContent = serviceData.price || t('js.service_modal.default_price', '150 EGP');
 
         // 4. Populate Detailed Description
         if (descEl) descEl.textContent = serviceData.full_description || serviceData.description || '';
@@ -83,7 +85,7 @@ export function initServiceModal() {
             if (instructions.length > 0) {
                 instructions.forEach(item => {
                     const li = document.createElement('li');
-                    li.className = 'flex items-start gap-2 leading-relaxed text-xs text-clinic-text/90 font-medium text-right';
+                    li.className = 'flex items-start gap-2 leading-relaxed text-xs text-clinic-text/90 font-medium text-start';
                     li.innerHTML = `
                         <span class="material-symbols-outlined text-[16px] text-amber-500 shrink-0 mt-0.5">check_circle</span>
                         <span>${item}</span>
@@ -93,7 +95,7 @@ export function initServiceModal() {
             } else {
                 const li = document.createElement('li');
                 li.className = 'text-clinic-muted text-xs';
-                li.textContent = 'لا توجد تعليمات خاصة قبل إجراء هذا الفحص.';
+                li.textContent = t('js.service_modal.no_instructions', 'No special preparation instructions required for this service.');
                 instructionsListEl.appendChild(li);
             }
         }

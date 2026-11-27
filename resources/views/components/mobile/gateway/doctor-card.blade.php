@@ -38,7 +38,7 @@
                     @endif
                 </div>
                 @if($isOnline)
-                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="متاح الآن"></span>
+                    <span class="absolute bottom-0 end-0 w-3.5 h-3.5 rounded-full bg-clinic-success border-2 border-clinic-card" title="{{ __('mobile.common.available_now') }}"></span>
                 @endif
             </div>
 

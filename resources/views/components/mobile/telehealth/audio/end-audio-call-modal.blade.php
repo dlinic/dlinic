@@ -7,7 +7,7 @@
      class="hidden absolute inset-0 z-50 flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- خلفية معتمة -->
     <div id="end-audio-backdrop"
@@ -28,9 +28,9 @@
             <div class="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/25 text-rose-500 flex items-center justify-center shadow-xs">
                 <span class="material-symbols-outlined text-[30px] rotate-[135deg]">call</span>
             </div>
-            <h4 class="text-sm font-black text-clinic-text">إنهاء المكالمة الصوتية</h4>
+            <h4 class="text-sm font-black text-clinic-text">{{ __('mobile.telehealth.audio.end_modal_title') }}</h4>
             <p class="text-xs text-clinic-muted max-w-[280px] leading-relaxed">
-                هل أنت متأكد من رغبتك في إنهاء المكالمة الصوتية الطبية الحالية مع {{ $doctorName ?? 'الطبيب المعالج' }}؟
+                {{ __('mobile.telehealth.audio.end_modal_confirm', ['doctor' => $doctorName ?? __('mobile.telehealth.video.doctor_fallback_alt')]) }}
             </p>
         </div>
 
@@ -39,13 +39,13 @@
             <a href="{{ route('mobile.telehealth.chat') }}"
                class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-all active:scale-[0.98] shadow-md shadow-rose-600/30 flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">call_end</span>
-                <span>تأكيد إنهاء المكالمة</span>
+                <span>{{ __('mobile.telehealth.audio.confirm_end_btn') }}</span>
             </a>
 
             <button type="button"
                     onclick="window.closeEndAudioModal && window.closeEndAudioModal()"
                     class="w-full py-3 px-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center cursor-pointer">
-                <span>الاستمرار في المكالمة</span>
+                <span>{{ __('mobile.telehealth.audio.stay_btn') }}</span>
             </button>
         </div>
     </div>

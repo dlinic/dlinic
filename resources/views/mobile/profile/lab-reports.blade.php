@@ -1,28 +1,24 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>التحاليل والأشعة الطبية - عيادة {{ $data['doctor_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.lab_page_title', ['doctor' => $data['doctor_name'] ?? __('mobile.profile.clinic_default')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Header -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header 
                 :showBack="true" 
                 :backUrl="route('mobile.profile')" 
-                title="التحاليل والأشعة الطبية" 
-                subtitle="أرشيف المختبرات والتقارير والفحوصات" 
+                :title="__('mobile.profile.lab_header_title')" 
+                :subtitle="__('mobile.profile.lab_header_subtitle')" 
                 :showMenu="true" 
                 :showThemeToggle="false" 
             />
         </div>
 
-        <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right" id="lab-reports-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-start" id="lab-reports-container">
             
-            <!-- 1. شريط إحصائي علوي مع زر رفع التقرير -->
             <x-mobile.profile.lab-reports.header-stats 
                 :totalFiles="$data['total_files'] ?? 0"
             />
 
-            <!-- 2. قائمة بطاقات التحاليل والأشعة المباشرة بدون فلاتر تصنيف معقدة -->
             <div class="space-y-3" id="lab-reports-cards-list">
                 @foreach ($data['reports'] as $report)
                     <x-mobile.profile.lab-reports.report-card :report="$report" />
@@ -35,9 +31,9 @@
                         <span class="material-symbols-outlined text-[28px]">science</span>
                     </div>
                     <div class="space-y-1">
-                        <h4 class="text-sm font-black text-clinic-text">لا توجد تقارير مختبر أو أشعة مسجلة حالياً</h4>
+                        <h4 class="text-sm font-black text-clinic-text">{{ __('mobile.profile.no_lab_reports_title') }}</h4>
                         <p class="text-xs text-clinic-muted max-w-xs mx-auto leading-relaxed">
-                            يمكنك رفع نتائج الفحوصات والتحاليل لمشاركتها فوراً مع طبيبك المعالج.
+                            {{ __('mobile.profile.no_lab_reports_desc') }}
                         </p>
                     </div>
                     <div class="pt-2 flex items-center justify-center">
@@ -45,7 +41,7 @@
                                 onclick="window.openLabUploadModal && window.openLabUploadModal()"
                                 class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-xs transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-[18px]">upload_file</span>
-                            <span>رفع تقرير / تحليل</span>
+                            <span>{{ __('mobile.profile.upload_report_btn') }}</span>
                         </button>
                     </div>
                 </div>
@@ -54,7 +50,6 @@
         </div>
     </div>
 
-    <!-- 🔹 3. المودالات التفاعلية داخل فريم الهاتف -->
     <x-slot:modals>
         <x-mobile.profile.lab-reports.upload-modal/>
         <x-mobile.profile.lab-reports.preview-modal/>
@@ -63,7 +58,7 @@
     @push('scripts')
     <script data-page-script>
         (function() {
-            // 🌟 1. التحكم بمودال رفع التقرير
+            const labLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
             const uploadModal = document.getElementById('lab-upload-modal');
             const fileInput = document.getElementById('lab-file-input');
             const cameraInput = document.getElementById('lab-camera-input');
@@ -118,27 +113,27 @@
                     : (fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null);
 
                 if (!file) {
-                    alert('يرجى التقاط صورة بالكاميرا أو اختيار ملف PDF / صورة من الاستوديو أولاً.');
+                    alert(labLabels.lab_select_file_alert);
                     return;
                 }
 
                 const title = titleInput ? titleInput.value.trim() : '';
                 if (!title) {
-                    alert('يرجى كتابة اسم أو نوع التحليل / الفحص.');
+                    alert(labLabels.lab_enter_title_alert);
                     if (titleInput) titleInput.focus();
                     return;
                 }
 
                 const labName = labNameInput ? labNameInput.value.trim() : '';
                 if (!labName) {
-                    alert('يرجى إدخال اسم المعمل أو المركز الطبي.');
+                    alert(labLabels.lab_enter_lab_alert);
                     if (labNameInput) labNameInput.focus();
                     return;
                 }
 
                 const reportDate = dateInput ? dateInput.value : '';
                 if (!reportDate) {
-                    alert('يرجى تحديد تاريخ الفحص.');
+                    alert(labLabels.lab_enter_date_alert);
                     if (dateInput) dateInput.focus();
                     return;
                 }
@@ -158,7 +153,7 @@
                 try {
                     if (submitBtn) {
                         submitBtn.disabled = true;
-                        submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span><span>جاري رفع التقرير الطبي...</span>';
+                        submitBtn.innerHTML = `<span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span><span>${labLabels.lab_uploading}</span>`;
                     }
 
                     const response = await fetch('{{ route('mobile.profile.lab-reports.upload') }}', {
@@ -173,24 +168,23 @@
                     const result = await response.json();
 
                     if (response.ok && result.success) {
-                        alert(result.message || 'تم رفع التقرير بنجاح وحفظه في ملفك الطبي.');
+                        alert(result.message || labLabels.lab_upload_success);
                         window.location.reload();
                     } else {
-                        const errMsg = (result && result.message) ? result.message : 'حدث خطأ أثناء رفع الملف. يرجى التحقق من الملف والمحاولة مرة أخرى.';
+                        const errMsg = (result && result.message) ? result.message : labLabels.lab_upload_failed;
                         alert(errMsg);
                     }
                 } catch (error) {
                     console.error('Lab upload error:', error);
-                    alert('تعذر إرسال التقرير الطبي. يرجى التحقق من اتصالك بالإنترنت ثم إعادة المحاولة.');
+                    alert(labLabels.lab_network_error);
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
-                        submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span><span>تأكيد الحفظ في الملف الطبي</span>';
+                        submitBtn.innerHTML = `<span class="material-symbols-outlined text-[18px]">check_circle</span><span>${labLabels.lab_confirm_save_btn}</span>`;
                     }
                 }
             };
 
-            // 🌟 2. التحكم بمودال المعاينة (Bottom Sheet)
             const previewModal = document.getElementById('lab-preview-modal');
             const modalTitle = document.getElementById('lab-modal-title');
             const modalSubtitle = document.getElementById('lab-modal-subtitle');
@@ -206,9 +200,9 @@
                 if (modalSubtitle) modalSubtitle.textContent = (labName || '') + ' • ' + (id || '');
                 if (modalImg) modalImg.src = imageUrl || '';
                 if (modalId) modalId.textContent = id;
-                if (modalSource) modalSource.textContent = labName || 'المختبر المعتمد';
-                if (modalDate) modalDate.textContent = 'تاريخ الفحص: ' + (date || '');
-                if (modalStatus) modalStatus.textContent = status || 'مسجل';
+                if (modalSource) modalSource.textContent = labName || labLabels.lab_source_default;
+                if (modalDate) modalDate.textContent = (labLabels.lab_exam_date_prefix || '') + (date || '');
+                if (modalStatus) modalStatus.textContent = status || labLabels.lab_recorded_status;
                 currentDownloadId = id;
 
                 if (previewModal) previewModal.classList.remove('hidden');

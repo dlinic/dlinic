@@ -26,13 +26,13 @@
             data-appointment-id="{{ $resolvedAppointmentId ?? '' }}"
             data-booking-code="{{ $resolvedBookingCode ?? '' }}"
             class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer select-none text-center">
-        <span id="payment-btn-text">تأكيد الحجز وسداد ({{ $total }} ج.م)</span>
+        <span id="payment-btn-text">{{ __('mobile.booking.payment_components.confirm_and_pay', ['total' => $total]) }}</span>
     </button>
 
     <!-- Banking-Grade Security Assurance Footer Note -->
     <div class="flex items-center justify-center gap-1.5 text-[10px] text-clinic-muted text-center pt-0.5 select-none">
         <span class="material-symbols-outlined text-[14px] text-emerald-500">lock</span>
-        <span>بياناتك وعمليات الدفع مشفرة 100% وفق معايير الأمان المصرفية (PCI-DSS)</span>
+        <span>{{ __('mobile.booking.payment_components.pci_encrypted') }}</span>
     </div>
 </div>
 
@@ -41,6 +41,8 @@
     let currentTotal = {{ (int) $total }};
     let currentDiscount = 0;
     let currentCouponCode = '';
+    const paymentLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.booking.payment_components'));
+    const formatTotal = (template, total) => String(template || '').replace(':total', total);
     const normalizePaymentMethod = method => ({
         card: 'paymob_card',
         wallet: 'paymob_wallet',
@@ -53,29 +55,29 @@
     function updateLabel() {
         if (!btnText) return;
         if (currentMethod === 'cash') {
-            btnText.textContent = `تأكيد الحجز وسداد (${currentTotal} ج.م)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_default, currentTotal);
         } else if (currentMethod === 'moyasar_mada') {
-            btnText.textContent = `متابعة السداد ببطاقة مدى (${currentTotal} ر.س)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_mada, currentTotal);
         } else if (currentMethod === 'moyasar_applepay') {
-            btnText.textContent = `السداد الفوري عبر Apple Pay (${currentTotal} ر.س)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_apple_pay, currentTotal);
         } else if (currentMethod === 'moyasar_creditcard') {
-            btnText.textContent = `متابعة السداد بالبطاقة (${currentTotal} ر.س)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_moyasar_card, currentTotal);
         } else if (currentMethod === 'moyasar_stcpay') {
-            btnText.textContent = `متابعة السداد عبر STC Pay (${currentTotal} ر.س)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_stc, currentTotal);
         } else if (currentMethod === 'moyasar_sadad') {
-            btnText.textContent = `متابعة السداد عبر سداد (${currentTotal} ر.س)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_sadad, currentTotal);
         } else if (currentMethod === 'paymob_wallet' || currentMethod === 'wallet') {
-            btnText.textContent = `سداد بالمحفظة الإلكترونية (${currentTotal} ج.م)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_wallet, currentTotal);
         } else if (currentMethod === 'paymob_cash') {
-            btnText.textContent = `متابعة السداد النقدي عبر Paymob (${currentTotal} ج.م)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_paymob_cash, currentTotal);
         } else if (currentMethod === 'paymob_instapay' || currentMethod === 'instapay') {
-            btnText.textContent = `متابعة السداد عبر InstaPay (${currentTotal} ج.م)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_instapay, currentTotal);
         } else if (currentMethod === 'paymob_kiosk' || currentMethod === 'kiosk') {
-            btnText.textContent = `استخراج كود الدفع عبر فوري (${currentTotal} ج.م)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_fawry, currentTotal);
         } else if (currentMethod === 'paymob_valu' || currentMethod === 'valu') {
-            btnText.textContent = `متابعة طلب التقسيط مع ValU (${currentTotal} ج.م)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_valu, currentTotal);
         } else {
-            btnText.textContent = `متابعة السداد بالبطاقة البنكية (${currentTotal} ج.م)`;
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_card, currentTotal);
         }
     }
 
@@ -135,7 +137,7 @@
             const walletInput = document.getElementById('wallet-phone-number');
             if (walletInput && walletInput.value.trim().length < 11) {
                 if (window.showToast) {
-                    window.showToast('يرجى إدخال رقم هاتف محفظة صحيح (11 رقم)', 'warning');
+                    window.showToast(paymentLabels.invalid_wallet_phone, 'warning');
                 }
                 walletInput.focus();
                 return;
@@ -147,7 +149,7 @@
             const stcInput = document.getElementById('stcpay-phone-number');
             if (stcInput && stcInput.value.trim().length < 10) {
                 if (window.showToast) {
-                    window.showToast('يرجى إدخال رقم جوال STC Pay صحيح (10 أرقام)', 'warning');
+                    window.showToast(paymentLabels.invalid_stc_phone, 'warning');
                 }
                 stcInput.focus();
                 return;
@@ -158,7 +160,7 @@
             btn.disabled = true;
             btn.classList.add('opacity-80', 'pointer-events-none');
         }
-        if (btnText) btnText.textContent = 'جاري معالجة وتأكيد الحجز...';
+        if (btnText) btnText.textContent = paymentLabels.processing_booking;
 
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
@@ -172,15 +174,15 @@
 
         if (window.showToast) {
             if (currentMethod === 'cash') {
-                window.showToast('تم تأكيد الحجز واختيار الدفع عند الوصول بنجاح!', 'success');
+                window.showToast(paymentLabels.toast_cash_confirmed, 'success');
             } else if (currentMethod === 'paymob_cash') {
-                window.showToast('جاري تجهيز جلسة الدفع النقدي عبر Paymob...', 'info');
+                window.showToast(paymentLabels.toast_paymob_cash, 'info');
             } else if (currentMethod === 'paymob_kiosk') {
-                window.showToast('تم إصدار كود الدفع عبر منافذ فوري بنجاح!', 'success');
+                window.showToast(paymentLabels.toast_fawry_code, 'success');
             } else if (currentMethod === 'paymob_wallet') {
-                window.showToast('تم إرسال طلب السداد للمحفظة، تفقد هاتفك!', 'info');
+                window.showToast(paymentLabels.toast_wallet_sent, 'info');
             } else {
-                window.showToast('تم التحقق من بيانات الدفع الآمن بنجاح!', 'success');
+                window.showToast(paymentLabels.toast_card_verified, 'success');
             }
         }
 
@@ -211,7 +213,7 @@
             })
         }).then(async function(response) {
             const result = await response.json();
-            if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تأكيد الحجز.');
+            if (!response.ok || !result.success) throw new Error(result.message || paymentLabels.booking_failed);
             currentTotal = Number(result.total ?? currentTotal);
             if (currentMethod !== 'cash') {
                 window.dispatchEvent(new CustomEvent('paymob:open-iframe', { detail: { method: currentMethod, total: currentTotal } }));
@@ -220,7 +222,7 @@
             setTimeout(navigateToSuccess, 400);
         }).catch(function(error) {
             if (btn) { btn.disabled = false; btn.classList.remove('opacity-80', 'pointer-events-none'); }
-            if (btnText) btnText.textContent = `تأكيد الحجز (${currentTotal} ج.م)`;
+            if (btnText) btnText.textContent = formatTotal(paymentLabels.confirm_booking_fallback, currentTotal);
             if (window.showToast) window.showToast(error.message, 'error');
         });
     };

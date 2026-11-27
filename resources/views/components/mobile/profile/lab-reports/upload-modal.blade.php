@@ -1,11 +1,11 @@
 <!-- 🌟 مودال رفع تقرير طبي أو تحليل جديد -->
-<div id="lab-upload-modal" class="hidden absolute inset-0 z-[90] flex items-end justify-center" dir="rtl">
+<div id="lab-upload-modal" class="hidden absolute inset-0 z-[90] flex items-end justify-center" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     <!-- خلفية معتمة -->
     <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity" 
          onclick="window.closeLabUploadModal && window.closeLabUploadModal()"></div>
 
     <!-- نافذة المودال -->
-    <div class="relative w-full max-w-sm bg-clinic-card rounded-t-3xl sm:rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-3.5 text-right z-10 transition-all transform select-none max-h-[90vh] overflow-y-auto hide-scrollbar">
+    <div class="relative w-full max-w-sm bg-clinic-card rounded-t-3xl sm:rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-3.5 text-start z-10 transition-all transform select-none max-h-[90vh] overflow-y-auto hide-scrollbar">
         
         <!-- رأس المودال -->
         <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60">
@@ -14,8 +14,8 @@
                     <span class="material-symbols-outlined text-[18px]">upload_file</span>
                 </div>
                 <div>
-                    <h3 class="text-xs font-black text-clinic-text">رفع تقرير أو تحليل طبي</h3>
-                    <p class="text-[10px] text-clinic-muted font-medium">مستند PDF أو صورة من الكاميرا / الاستوديو</p>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.lab_upload_modal_title') }}</h3>
+                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('mobile.profile.components.lab_upload_modal_subtitle') }}</p>
                 </div>
             </div>
             <button type="button" 
@@ -33,8 +33,8 @@
                 <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">photo_camera</span>
                 </div>
-                <span class="text-[11px] font-black text-clinic-text block">التقاط بالكاميرا</span>
-                <span class="text-[9px] text-clinic-muted block font-medium">تصوير الفحص فوراً</span>
+                <span class="text-[11px] font-black text-clinic-text block">{{ __('mobile.profile.components.lab_capture_camera') }}</span>
+                <span class="text-[9px] text-clinic-muted block font-medium">{{ __('mobile.profile.components.lab_capture_camera_desc') }}</span>
             </label>
 
             <!-- زر الاستوديو / الملفات -->
@@ -43,8 +43,8 @@
                 <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center group-hover:scale-105 transition-transform">
                     <span class="material-symbols-outlined text-[18px]">image</span>
                 </div>
-                <span class="text-[11px] font-black text-clinic-text block">الاستوديو أو PDF</span>
-                <span class="text-[9px] text-clinic-muted block font-medium">صور وفحوصات مسجلة</span>
+                <span class="text-[11px] font-black text-clinic-text block">{{ __('mobile.profile.components.lab_pick_gallery') }}</span>
+                <span class="text-[9px] text-clinic-muted block font-medium">{{ __('mobile.profile.components.lab_pick_gallery_desc') }}</span>
             </label>
         </div>
 
@@ -64,39 +64,39 @@
 
         <!-- اسم الفحص / التحليل -->
         <div class="space-y-1">
-            <label for="lab-title-input" class="text-[10px] font-bold text-clinic-muted block">اسم أو نوع الفحص (مطلوب):</label>
+            <label for="lab-title-input" class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.profile.components.lab_name_required') }}</label>
             <input type="text" 
                    id="lab-title-input" 
-                   placeholder="مثال: تحليل صورة دم كاملة (CBC) أو أشعة صدر"
-                   class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right" />
+                   placeholder="{{ __('mobile.profile.components.lab_name_placeholder') }}"
+                   class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-start" />
         </div>
 
         <!-- اسم المعمل أو مركز الأشعة -->
         <div class="space-y-1">
-            <label for="lab-name-input" class="text-[10px] font-bold text-clinic-muted block">اسم المعمل أو المركز الطبي (مطلوب):</label>
+            <label for="lab-name-input" class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.profile.components.lab_center_required') }}</label>
             <input type="text" 
                    id="lab-name-input" 
-                   placeholder="أدخل اسم المعمل أو مركز الأشعة"
-                   class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right" />
+                   placeholder="{{ __('mobile.profile.components.lab_center_placeholder') }}"
+                   class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-start" />
         </div>
 
         <!-- تاريخ الفحص / صدور التقرير -->
         <div class="space-y-1">
-            <label for="lab-date-input" class="text-[10px] font-bold text-clinic-muted block">تاريخ الفحص / صدور التقرير (مطلوب):</label>
+            <label for="lab-date-input" class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.profile.components.lab_date_required') }}</label>
             <input type="date" 
                    id="lab-date-input" 
                    value="{{ date('Y-m-d') }}"
                    max="{{ date('Y-m-d') }}"
-                   class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right" />
+                   class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-start" />
         </div>
 
         <!-- ملاحظات للطبيب -->
         <div class="space-y-1">
-            <label for="lab-notes-input" class="text-[10px] font-bold text-clinic-muted block">ملاحظات للطبيب المعالج (اختياري):</label>
+            <label for="lab-notes-input" class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.profile.components.lab_notes_optional') }}</label>
             <textarea id="lab-notes-input" 
                       rows="2" 
-                      placeholder="أي أعراض أو ملاحظات تود إضافتها لطبيبك بخصوص هذا التحليل..."
-                      class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-right"></textarea>
+                      placeholder="{{ __('mobile.profile.components.lab_notes_placeholder') }}"
+                      class="w-full text-xs font-medium p-2.5 rounded-xl border border-clinic-border bg-clinic-bg text-clinic-text focus:outline-none focus:border-clinic-primary transition-colors text-start"></textarea>
         </div>
 
         <!-- زر الإرسال -->
@@ -106,7 +106,7 @@
                     onclick="window.submitLabReport && window.submitLabReport()"
                     class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                <span>تأكيد الحفظ في الملف الطبي</span>
+                <span>{{ __('mobile.profile.lab_confirm_save_btn') }}</span>
             </button>
         </div>
     </div>

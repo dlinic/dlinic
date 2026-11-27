@@ -37,10 +37,10 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <button type="button" class="w-7 h-7 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-text border border-clinic-border flex items-center justify-center transition-colors cursor-pointer" title="معاينة">
+            <button type="button" class="w-7 h-7 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-text border border-clinic-border flex items-center justify-center transition-colors cursor-pointer" title="{{ __('mobile.profile.components.preview_title_short') }}">
                 <span class="material-symbols-outlined text-[14px]">visibility</span>
             </button>
-            <button type="button" class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="تحميل">
+            <button type="button" class="w-7 h-7 rounded-lg bg-clinic-primary-soft text-clinic-primary hover:bg-clinic-primary hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="{{ __('mobile.profile.components.download_title_short') }}">
                 <span class="material-symbols-outlined text-[14px]">download</span>
             </button>
         </div>

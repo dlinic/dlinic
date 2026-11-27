@@ -1,10 +1,19 @@
 @props([
-    'categories' => ['الكل (5)', 'تحاليل دم (3)', 'أشعة وموجات (1)', 'رسم قلب (1)'],
+    'categories' => null,
     'activeIndex' => 0
 ])
 
+@php
+    $categories = $categories ?? [
+        __('mobile.profile.components.lab_filter_default_all'),
+        __('mobile.profile.components.lab_filter_default_blood'),
+        __('mobile.profile.components.lab_filter_default_radiology'),
+        __('mobile.profile.components.lab_filter_default_ecg'),
+    ];
+@endphp
+
 <!-- 🌟 شريط فلاتر التصنيف السريع للتحاليل والأشعة -->
-<div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 text-xs font-bold select-none" id="lab-report-filters" dir="rtl">
+<div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 text-xs font-bold select-none" id="lab-report-filters" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     @foreach ($categories as $index => $category)
         @php
             $filterKey = match($index) {

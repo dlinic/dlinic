@@ -1,26 +1,26 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>قائمة الرغبات والتقييمات - متجر {{ $clinicName }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.store.wishlist.title', ['clinic' => $clinicName]) }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
             backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
-            title="المفضلات والتقييمات" 
+            :title="__('mobile.store.wishlist.header')" 
             :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="false" 
         />
 
         <!-- 🔹 Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-start">
             
             <!-- قائمة الرغبات المحفوظة -->
             <div class="space-y-2.5">
-                <h5 class="text-xs font-black text-clinic-text px-1">المنتجات المحفوظة في المفضلة</h5>
+                <h5 class="text-xs font-black text-clinic-text px-1">{{ __('mobile.store.wishlist.saved_products_title') }}</h5>
 
                 @if (empty($data['wishlist']))
-                    <p class="bg-clinic-card rounded-2xl p-4 text-xs text-clinic-muted border border-clinic-border">لا توجد منتجات محفوظة في المفضلة.</p>
+                    <p class="bg-clinic-card rounded-2xl p-4 text-xs text-clinic-muted border border-clinic-border">{{ __('mobile.store.wishlist.empty_wishlist') }}</p>
                 @else
                 <div class="space-y-2">
                     @foreach ($data['wishlist'] as $item)
@@ -43,10 +43,10 @@
 
             <!-- تقييماتي السابقة للمنتجات -->
             <div class="space-y-2.5 pt-2">
-                <h5 class="text-xs font-black text-clinic-text px-1">تقييماتي وآرائي المنشورة</h5>
+                <h5 class="text-xs font-black text-clinic-text px-1">{{ __('mobile.store.wishlist.my_reviews_title') }}</h5>
 
                 @if (empty($data['my_reviews']))
-                    <p class="bg-clinic-card rounded-2xl p-4 text-xs text-clinic-muted border border-clinic-border">لا توجد تقييمات مسجلة لهذا الحساب.</p>
+                    <p class="bg-clinic-card rounded-2xl p-4 text-xs text-clinic-muted border border-clinic-border">{{ __('mobile.store.wishlist.empty_reviews') }}</p>
                 @else
                 <div class="space-y-2">
                     @foreach ($data['my_reviews'] as $rev)

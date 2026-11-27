@@ -11,7 +11,7 @@
 <div id="cancel-appointment-modal"
      class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-300 select-none">
     <div id="cancel-modal-sheet"
-         class="w-full sm:max-w-[412px] bg-clinic-card rounded-t-3xl border-t border-x border-clinic-border p-5 space-y-4 text-right transform translate-y-full transition-transform duration-300 shadow-2xl">
+         class="w-full sm:max-w-[412px] bg-clinic-card rounded-t-3xl border-t border-x border-clinic-border p-5 space-y-4 text-start transform translate-y-full transition-transform duration-300 shadow-2xl">
         <!-- Top Drag Handle -->
         <div class="w-12 h-1.5 bg-clinic-muted/30 rounded-full mx-auto"></div>
 
@@ -21,76 +21,75 @@
                 <span class="material-symbols-outlined text-[22px]">warning</span>
             </div>
             <div class="min-w-0">
-                <h3 class="text-xs font-black text-clinic-text">تأكيد إلغاء موعد الكشف</h3>
-                <span class="text-[10px] text-clinic-muted font-bold block mt-0.5">رقم التذكرة: {{ $bookingId }}</span>
+                <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.appointment_details.cancel_modal_title') }}</h3>
+                <span class="text-[10px] text-clinic-muted font-bold block mt-0.5">{{ __('mobile.booking.appointment_details.ticket_number_label', ['id' => $bookingId]) }}</span>
             </div>
         </div>
 
         <p class="text-xs text-clinic-muted leading-relaxed font-medium">
-            هل أنت متأكد من رغبتك في إلغاء هذا الموعد؟ سيتم إتاحة السلوت الزمني فوراً لمرضى آخرين على قائمة الانتظار.
+            {{ __('mobile.booking.appointment_details.cancel_confirm_question') }}
         </p>
 
         <!-- Reason Selection -->
         <div class="space-y-2">
-            <label class="text-[11px] font-bold text-clinic-text block">يرجى تحديد سبب الإلغاء:</label>
+            <label class="text-[11px] font-bold text-clinic-text block">{{ __('mobile.booking.appointment_details.cancel_reason_label') }}</label>
             <div class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" data-category="emergency" value="ظرف طارئ غير متوقع" checked class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium text-[11px]">ظرف طارئ غير متوقع</span>
+                    <input type="radio" name="cancel_reason" data-category="emergency" value="{{ __('mobile.booking.appointment_details.cancel_reasons.emergency') }}" checked class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">{{ __('mobile.booking.appointment_details.cancel_reasons.emergency') }}</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" data-category="schedule_conflict" value="تعارض مواعيد ورغبة في تغيير التاريخ" class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium text-[11px]">تعارض مواعيد ورغبة في تغيير التاريخ</span>
+                    <input type="radio" name="cancel_reason" data-category="schedule_conflict" value="{{ __('mobile.booking.appointment_details.cancel_reasons.schedule_conflict') }}" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">{{ __('mobile.booking.appointment_details.cancel_reasons.schedule_conflict') }}</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" data-category="health_improved" value="تحسنت الحالة الصحية بفضل الله" class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium text-[11px]">تحسنت الحالة الصحية بفضل الله</span>
+                    <input type="radio" name="cancel_reason" data-category="health_improved" value="{{ __('mobile.booking.appointment_details.cancel_reasons.health_improved') }}" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">{{ __('mobile.booking.appointment_details.cancel_reasons.health_improved') }}</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" data-category="financial" value="ظروف مادية أو تكلفة الكشف" class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium text-[11px]">ظروف مادية أو تكلفة الكشف</span>
+                    <input type="radio" name="cancel_reason" data-category="financial" value="{{ __('mobile.booking.appointment_details.cancel_reasons.financial') }}" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">{{ __('mobile.booking.appointment_details.cancel_reasons.financial') }}</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" data-category="distance_traffic" value="صعوبة في المواصلات أو بعد المسافة" class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium text-[11px]">صعوبة في المواصلات أو بعد المسافة</span>
+                    <input type="radio" name="cancel_reason" data-category="distance_traffic" value="{{ __('mobile.booking.appointment_details.cancel_reasons.distance_traffic') }}" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">{{ __('mobile.booking.appointment_details.cancel_reasons.distance_traffic') }}</span>
                 </label>
                 <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/40 transition-colors">
-                    <input type="radio" name="cancel_reason" data-category="other" value="أسباب أخرى" class="text-clinic-primary focus:ring-clinic-primary"/>
-                    <span class="text-clinic-text font-medium text-[11px]">أسباب أخرى</span>
+                    <input type="radio" name="cancel_reason" data-category="other" value="{{ __('mobile.booking.appointment_details.cancel_reasons.other') }}" class="text-clinic-primary focus:ring-clinic-primary"/>
+                    <span class="text-clinic-text font-medium text-[11px]">{{ __('mobile.booking.appointment_details.cancel_reasons.other') }}</span>
                 </label>
             </div>
             <!-- Custom Details Input -->
             <div class="pt-1">
                 <input type="text"
                        id="cancel-custom-notes-input"
-                       placeholder="ملاحظات أو توضيح إضافي (اختياري)..."
+                       placeholder="{{ __('mobile.booking.appointment_details.cancel_notes_placeholder') }}"
                        maxlength="200"
                        class="w-full text-[11px] p-2.5 rounded-xl border border-clinic-border/80 bg-clinic-card text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary">
             </div>
         </div>
 
         <!-- Refund Policy Notice if paid -->
-        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-2.5 text-right flex items-start gap-2">
+        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-2.5 text-start flex items-start gap-2">
             <span class="material-symbols-outlined text-[17px] text-amber-600 shrink-0 mt-0.5">account_balance_wallet</span>
             <div class="text-[10.5px] text-amber-900 dark:text-amber-300 leading-relaxed">
-                <span class="font-black block text-[11px]">سياسة الاسترداد وإلغاء الموعد:</span>
-                <span>في حال تم سداد الموعد إلكترونياً، يتم رد المبلغ تلقائياً لوسيلة الدفع المستخدمة وفق مهلة الإلغاء المسموحة (حتى ساعتين قبل موعد الكشف).</span>
+                <span class="font-black block text-[11px]">{{ __('mobile.booking.appointment_details.refund_policy_title') }}</span>
+                <span>{{ __('mobile.booking.appointment_details.refund_policy_desc') }}</span>
             </div>
         </div>
 
-        <!-- Action Decision Buttons (Swapped: تراجع أولاً ثم نعم ألغِ الموعد) -->
         <div class="grid grid-cols-2 gap-2 pt-2">
             <button type="button"
                     id="close-cancel-modal-btn"
                     class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center cursor-pointer active:scale-[0.98]">
-                <span>تراجع</span>
+                <span>{{ __('mobile.booking.appointment_details.go_back_btn') }}</span>
             </button>
 
             <button type="button"
                     id="confirm-cancel-api-btn"
                     class="w-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">check</span>
-                <span>نعم، ألغِ الموعد</span>
+                <span>{{ __('mobile.booking.appointment_details.confirm_cancel_yes') }}</span>
             </button>
         </div>
     </div>
@@ -103,6 +102,7 @@
         const confirmCancelBtn = document.getElementById('confirm-cancel-api-btn');
         const cancelModal = document.getElementById('cancel-appointment-modal');
         const cancelSheet = document.getElementById('cancel-modal-sheet');
+        const cancelModalLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.booking.appointment_details'));
 
         const cancelAppointmentId = {{ (int)$appointmentId }};
 
@@ -137,14 +137,14 @@
         if (confirmCancelBtn) {
             confirmCancelBtn.addEventListener('click', function () {
                 const checkedRadio = document.querySelector('input[name="cancel_reason"]:checked');
-                const reason = checkedRadio ? checkedRadio.value : 'ظرف طارئ';
+                const reason = checkedRadio ? checkedRadio.value : cancelModalLabels.default_cancel_reason;
                 const category = checkedRadio ? (checkedRadio.getAttribute('data-category') || 'emergency') : 'emergency';
                 const customNotes = document.getElementById('cancel-custom-notes-input')?.value?.trim() || '';
 
                 confirmCancelBtn.disabled = true;
                 confirmCancelBtn.innerHTML = `
                     <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                    <span>جاري الإلغاء...</span>
+                    <span>${cancelModalLabels.cancelling_text}</span>
                 `;
 
                 const api = window.api || window.clinicApi;
@@ -172,14 +172,14 @@
 
                 requestPromise
                     .then((res) => {
-                        showToast(res.message || 'تم إلغاء الموعد بنجاح.', 'success');
+                        showToast(res.message || cancelModalLabels.cancelled_toast, 'success');
                         closeModal();
 
                         // Update Badge to cancelled
                         const badge = document.getElementById('appointment-status-badge');
                         if (badge) {
                             badge.className = 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[10px] font-black px-2.5 py-1 rounded-xl shadow-2xs shrink-0 flex items-center gap-1.5';
-                            badge.innerHTML = '<span>ملغي</span>';
+                            badge.innerHTML = `<span>${cancelModalLabels.cancelled_badge}</span>`;
                         }
 
                         // Replace actions footer with clean alert & book new appointment
@@ -187,20 +187,20 @@
                         if (actionsWrapper) {
                             actionsWrapper.innerHTML = `
                                 <div class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-3 text-center space-y-1">
-                                    <span class="text-xs font-black text-rose-600 dark:text-rose-400 block">تم إلغاء هذا الموعد بنجاح</span>
-                                    <p class="text-[11px] text-clinic-muted font-medium">تم تحرير الموعد ويمكنك في أي وقت حجز موعد جديد يناسبك.</p>
+                                    <span class="text-xs font-black text-rose-600 dark:text-rose-400 block">${cancelModalLabels.cancelled_title}</span>
+                                    <p class="text-[11px] text-clinic-muted font-medium">${cancelModalLabels.cancelled_desc}</p>
                                 </div>
                                 <a href="/mobile/booking"
                                    class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer text-center">
-                                    <span>حجز موعد طبي جديد</span>
+                                    <span>${cancelModalLabels.book_new_btn}</span>
                                 </a>
                             `;
                         }
                     })
                     .catch((err) => {
                         confirmCancelBtn.disabled = false;
-                        confirmCancelBtn.innerHTML = `<span>نعم، ألغِ الموعد</span>`;
-                        showToast(err.message || 'تعذر إلغاء الموعد. يرجى المحاولة مرة أخرى.', 'error');
+                        confirmCancelBtn.innerHTML = `<span>${cancelModalLabels.confirm_cancel_yes}</span>`;
+                        showToast(err.message || cancelModalLabels.cancel_failed_toast, 'error');
                     });
             });
         }

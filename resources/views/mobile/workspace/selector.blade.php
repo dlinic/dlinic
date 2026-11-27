@@ -8,7 +8,7 @@
             backUrl="/mobile/active-doctor"
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="'Dlinic'"
-            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :subtitle="__('mobile.common.platform_subtitle')"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />

@@ -9,66 +9,66 @@
         <!-- 1. معرض الصور -->
         <button type="button"
                 id="btn-menu-gallery"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-right w-full">
+                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-start w-full">
             <span class="w-8 h-8 rounded-lg bg-blue-500/10 text-[#0084FF] flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[19px]">photo_library</span>
             </span>
-            <div class="flex flex-col text-right min-w-0">
-                <span class="leading-tight">معرض الصور</span>
-                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">صور طبية (متعدد)</span>
+            <div class="flex flex-col text-start min-w-0">
+                <span class="leading-tight">{{ __('mobile.telehealth.chat.menu_gallery') }}</span>
+                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">{{ __('mobile.telehealth.chat.menu_gallery_desc') }}</span>
             </div>
         </button>
 
         <!-- 2. مقطع فيديو طبي -->
         <button type="button"
                 id="btn-menu-video"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-right w-full">
+                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-start w-full">
             <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[19px]">videocam</span>
             </span>
-            <div class="flex flex-col text-right min-w-0">
-                <span class="leading-tight">مقطع فيديو طبي</span>
-                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">فيديوهات توضيحية</span>
+            <div class="flex flex-col text-start min-w-0">
+                <span class="leading-tight">{{ __('mobile.telehealth.chat.menu_video') }}</span>
+                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">{{ __('mobile.telehealth.chat.menu_video_desc') }}</span>
             </div>
         </button>
 
         <!-- 3. المستندات والملفات الطبية -->
         <button type="button"
                 id="btn-menu-documents"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-right w-full">
+                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-start w-full">
             <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[19px]">description</span>
             </span>
-            <div class="flex flex-col text-right min-w-0">
-                <span class="leading-tight">مستند أو تقرير طبي</span>
-                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">ملفات PDF وتقارير (متعدد)</span>
+            <div class="flex flex-col text-start min-w-0">
+                <span class="leading-tight">{{ __('mobile.telehealth.chat.menu_doc') }}</span>
+                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">{{ __('mobile.telehealth.chat.menu_doc_desc') }}</span>
             </div>
         </button>
 
         <!-- 4. التقاط بالكاميرا -->
         <button type="button"
                 id="btn-menu-camera"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-right w-full">
+                class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-clinic-text hover:bg-clinic-primary/10 hover:text-[#0084FF] transition-all cursor-pointer active:scale-95 text-start w-full">
             <span class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[19px]">photo_camera</span>
             </span>
-            <div class="flex flex-col text-right min-w-0">
-                <span class="leading-tight">التقاط بالكاميرا</span>
-                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">تصوير مباشر</span>
+            <div class="flex flex-col text-start min-w-0">
+                <span class="leading-tight">{{ __('mobile.telehealth.chat.menu_camera') }}</span>
+                <span class="text-[9px] text-clinic-muted font-normal mt-0.5">{{ __('mobile.telehealth.chat.menu_camera_desc') }}</span>
             </div>
         </button>
     </div>
 
     <!-- 🌟 لوحة الرموز التعبيرية والملصقات الموسعة بنمط ماسنجر -->
-    <div id="chat-sticker-panel" class="hidden px-3 pt-2 pb-2.5 bg-clinic-card border-b border-clinic-border/80 animate-fadeIn" aria-label="لوحة الرموز التعبيرية والملصقات">
+    <div id="chat-sticker-panel" class="hidden px-3 pt-2 pb-2.5 bg-clinic-card border-b border-clinic-border/80 animate-fadeIn" aria-label="{{ __('mobile.telehealth.chat.sticker_panel_aria') }}">
         <!-- تبويبات فئات الرموز بنمط ماسنجر (النقر على أي رمز يرسله فوراً كملصق) -->
         <div class="flex items-center justify-between border-b border-clinic-border/60 pb-1.5 mb-2 px-0.5">
             <div id="sticker-category-tabs" class="flex items-center gap-1 overflow-x-auto hide-scrollbar w-full">
-                <button type="button" data-cat="all" class="sticker-cat-tab active px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0084FF] text-white transition-all cursor-pointer">الكل</button>
-                <button type="button" data-cat="faces" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">mood</span>الوجوه</button>
-                <button type="button" data-cat="medical" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">medical_services</span>طبية</button>
-                <button type="button" data-cat="gestures" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">thumb_up</span>إيماءات</button>
-                <button type="button" data-cat="hearts" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">favorite</span>قلوب</button>
+                <button type="button" data-cat="all" class="sticker-cat-tab active px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#0084FF] text-white transition-all cursor-pointer">{{ __('mobile.telehealth.chat.cat_all') }}</button>
+                <button type="button" data-cat="faces" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">mood</span>{{ __('mobile.telehealth.chat.cat_faces') }}</button>
+                <button type="button" data-cat="medical" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">medical_services</span>{{ __('mobile.telehealth.chat.cat_medical') }}</button>
+                <button type="button" data-cat="gestures" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">thumb_up</span>{{ __('mobile.telehealth.chat.cat_gestures') }}</button>
+                <button type="button" data-cat="hearts" class="sticker-cat-tab px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text transition-all cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">favorite</span>{{ __('mobile.telehealth.chat.cat_hearts') }}</button>
             </div>
         </div>
 
@@ -90,8 +90,8 @@
             <button type="button"
                     id="btn-open-files"
                     data-testid="chat-attach-btn"
-                    title="إرفاق صور، مستندات، أو تصوير بالكاميرا"
-                    aria-label="خيارات المرفقات"
+                    title="{{ __('mobile.telehealth.chat.attach_btn_title') }}"
+                    aria-label="{{ __('mobile.telehealth.chat.attach_btn_aria') }}"
                     aria-expanded="false"
                     class="w-9 h-9 rounded-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-muted hover:text-[#0084FF] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 mb-0.5">
                 <span class="material-symbols-outlined text-[20px]">attach_file</span>
@@ -100,8 +100,8 @@
             <!-- زر لوحة الرموز التعبيرية والملصقات الموسعة بنمط ماسنجر -->
             <button type="button"
                     id="btn-open-stickers"
-                    title="الرموز التعبيرية والملصقات"
-                    aria-label="فتح الرموز التعبيرية والملصقات"
+                    title="{{ __('mobile.telehealth.chat.emoji_btn_title') }}"
+                    aria-label="{{ __('mobile.telehealth.chat.emoji_btn_aria') }}"
                     aria-expanded="false"
                     class="w-9 h-9 rounded-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-muted hover:text-[#0084FF] flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 mb-0.5">
                 <span class="material-symbols-outlined text-[20px]">mood</span>
@@ -112,8 +112,8 @@
                 <textarea id="chat-input"
                           data-testid="chat-input"
                           rows="1"
-                          placeholder="اكتب استفسارك الطبي هنا..."
-                          class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2 text-xs font-medium text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-[#0084FF] transition-colors text-right resize-none max-h-24 overflow-y-auto hide-scrollbar leading-relaxed"
+                          placeholder="{{ __('mobile.telehealth.chat.input_placeholder') }}"
+                          class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2 text-xs font-medium text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-[#0084FF] transition-colors text-start resize-none max-h-24 overflow-y-auto hide-scrollbar leading-relaxed"
                           autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></textarea>
             </div>
 
@@ -121,8 +121,8 @@
             <button type="button"
                     id="btn-send-message"
                     data-testid="chat-send-btn"
-                    title="تسجيل رسالة صوتية"
-                    aria-label="تسجيل رسالة صوتية"
+                    title="{{ __('mobile.telehealth.chat.record_voice_title') }}"
+                    aria-label="{{ __('mobile.telehealth.chat.record_voice_title') }}"
                     class="w-9 h-9 rounded-full bg-[#0084FF] hover:bg-blue-600 text-white flex items-center justify-center shadow-xs shadow-blue-500/25 transition-all active:scale-95 cursor-pointer shrink-0 mb-0.5">
                 <span id="chat-send-icon" class="material-symbols-outlined text-[20px]">mic</span>
             </button>
@@ -157,14 +157,14 @@
                 <!-- زر إلغاء التسجيل -->
                 <button type="button"
                         id="btn-cancel-recording"
-                        title="إلغاء التسجيل"
+                        title="{{ __('mobile.telehealth.chat.cancel_record_title') }}"
                         class="w-8 h-8 rounded-full bg-clinic-bg-subtle hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border flex items-center justify-center transition-all active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[17px]">delete</span>
                 </button>
                 <!-- زر إرسال التسجيل الصوتي -->
                 <button type="button"
                         id="btn-send-recording"
-                        title="إرسال التسجيل الصوتي"
+                        title="{{ __('mobile.telehealth.chat.send_voice_title') }}"
                         class="w-9 h-9 rounded-full bg-[#0084FF] hover:bg-blue-600 text-white flex items-center justify-center shadow-xs shadow-blue-500/25 transition-all active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px] -scale-x-100">send</span>
                 </button>

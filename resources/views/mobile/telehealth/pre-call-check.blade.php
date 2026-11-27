@@ -1,26 +1,26 @@
 <x-mobile.layout :activeTab="'chat'" :hideBottomNav="true">
-    <x-slot:title>فحص تجهيزات الاتصال - {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.telehealth.pre_call.title', ['doctor' => $data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="pre-call-root" dir="rtl">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="pre-call-root" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 1. Header -->
         <div class="shrink-0 z-30">
             <x-mobile.header 
                 :showBack="true" 
                 :backUrl="route('mobile.telehealth.chat')" 
-                title="فحص تجهيزات الاتصال" 
-                subtitle="التحقق من الكاميرا والمايك قبل المكالمة" 
+                :title="__('mobile.telehealth.pre_call.header')" 
+                :subtitle="__('mobile.telehealth.pre_call.subtitle')" 
                 :showMenu="false" 
                 :showThemeToggle="false" 
             />
         </div>
 
         <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-4 text-right">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-4 text-start">
             
             <!-- نافذة معاينة الكاميرا التفاعلية -->
             <x-mobile.telehealth.pre-call.camera-preview-box 
-                :doctorName="$data['doctor_name'] ?? 'طبيب العيادة'"
-                :appointmentTime="$data['appointment_time'] ?? 'اليوم 05:00 م (بعد 15 دقيقة)'"
+                :doctorName="$data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback')"
+                :appointmentTime="$data['appointment_time'] ?? __('mobile.telehealth.pre_call.default_time')"
             />
 
             <!-- قائمة الفحص الذاتي للتجهيزات الفنية -->
@@ -66,6 +66,18 @@
             const micStatusIconCh = document.getElementById('mic-status-icon');
             const micStatusBadge = document.getElementById('mic-status-badge');
 
+            const PRE_CALL_I18N = {
+                camReady: @json(__('mobile.telehealth.pre_call.cam_ready_desc')),
+                camPaused: @json(__('mobile.telehealth.pre_call.cam_paused_desc')),
+                micActive: @json(__('mobile.telehealth.pre_call.mic_active')),
+                micClear: @json(__('mobile.telehealth.pre_call.mic_clear_desc')),
+                micMuted: @json(__('mobile.telehealth.pre_call.mic_muted')),
+                micMutedDesc: @json(__('mobile.telehealth.pre_call.mic_muted_desc')),
+                frontCam: @json(__('mobile.telehealth.pre_call.front_cam_hd')),
+                backCam: @json(__('mobile.telehealth.pre_call.back_cam_hd')),
+                recheckOk: @json(__('mobile.telehealth.pre_call.recheck_success_toast')),
+            };
+
             let isCameraOn = true;
             let isMicOn = true;
             let isFrontCamera = true;
@@ -82,7 +94,7 @@
                     this.classList.add('bg-black/65', 'text-white');
                     
                     // مزامنة حالة الكاميرا في القائمة
-                    if (camStatusDesc) camStatusDesc.textContent = 'جاهز ومتصل بدقة 1080p HD';
+                    if (camStatusDesc) camStatusDesc.textContent = PRE_CALL_I18N.camReady;
                     if (camStatusIcon) {
                         camStatusIcon.textContent = 'check_circle';
                         camStatusIcon.className = 'material-symbols-outlined text-[20px] text-emerald-500';
@@ -97,7 +109,7 @@
                     this.classList.add('bg-rose-600', 'text-white');
                     
                     // مزامنة حالة الكاميرا في القائمة
-                    if (camStatusDesc) camStatusDesc.textContent = 'الكاميرا متوقفة مؤقتاً';
+                    if (camStatusDesc) camStatusDesc.textContent = PRE_CALL_I18N.camPaused;
                     if (camStatusIcon) {
                         camStatusIcon.textContent = 'pause_circle';
                         camStatusIcon.className = 'material-symbols-outlined text-[20px] text-amber-500';
@@ -119,11 +131,11 @@
                     this.classList.add('bg-black/65', 'text-white');
                     
                     if (micStatusIcon) micStatusIcon.textContent = 'mic';
-                    if (micStatusText) micStatusText.textContent = 'المايك نشط';
+                    if (micStatusText) micStatusText.textContent = PRE_CALL_I18N.micActive;
                     if (audioWaveBars) audioWaveBars.classList.remove('opacity-20');
 
                     // مزامنة حالة المايك في القائمة
-                    if (micStatusDesc) micStatusDesc.textContent = 'تم التقاط الصوت بوضوح تام';
+                    if (micStatusDesc) micStatusDesc.textContent = PRE_CALL_I18N.micClear;
                     if (micStatusIconCh) {
                         micStatusIconCh.textContent = 'check_circle';
                         micStatusIconCh.className = 'material-symbols-outlined text-[20px] text-emerald-500';
@@ -137,11 +149,11 @@
                     this.classList.add('bg-rose-600', 'text-white');
                     
                     if (micStatusIcon) micStatusIcon.textContent = 'mic_off';
-                    if (micStatusText) micStatusText.textContent = 'مكتوم';
+                    if (micStatusText) micStatusText.textContent = PRE_CALL_I18N.micMuted;
                     if (audioWaveBars) audioWaveBars.classList.add('opacity-20');
 
                     // مزامنة حالة المايك في القائمة
-                    if (micStatusDesc) micStatusDesc.textContent = 'الميكروفون مكتوم مؤقتاً';
+                    if (micStatusDesc) micStatusDesc.textContent = PRE_CALL_I18N.micMutedDesc;
                     if (micStatusIconCh) {
                         micStatusIconCh.textContent = 'pause_circle';
                         micStatusIconCh.className = 'material-symbols-outlined text-[20px] text-amber-500';
@@ -160,8 +172,8 @@
                 }
                 if (cameraDirectionLabel) {
                     cameraDirectionLabel.textContent = isFrontCamera 
-                        ? 'معاينة الكاميرا الأمامية (HD)' 
-                        : 'معاينة الكاميرا الخلفية (HD)';
+                        ? PRE_CALL_I18N.frontCam 
+                        : PRE_CALL_I18N.backCam;
                 }
             });
 
@@ -176,7 +188,12 @@
                 // عرض إشعار سريع بنجاح الفحص
                 const toast = document.createElement('div');
                 toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white border border-emerald-500/40 px-4 py-2 rounded-2xl shadow-2xl text-xs font-bold z-50 transition-all duration-300 transform opacity-0 -translate-y-2 flex items-center gap-2';
-                toast.innerHTML = `<span class="material-symbols-outlined text-[16px] text-emerald-400">verified</span><span>كافة التجهيزات متصلة وجاهزة للمكالمة بنجاح</span>`;
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'material-symbols-outlined text-[16px] text-emerald-400';
+                iconSpan.textContent = 'verified';
+                const msgSpan = document.createElement('span');
+                msgSpan.textContent = PRE_CALL_I18N.recheckOk;
+                toast.append(iconSpan, msgSpan);
                 document.body.appendChild(toast);
 
                 setTimeout(() => {

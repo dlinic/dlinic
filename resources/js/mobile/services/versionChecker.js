@@ -9,6 +9,7 @@
  */
 
 import { getClientPlatform, getAppIdentity } from './telemetryReporter.js';
+import { t } from './i18n.js';
 
 let isChecking = false;
 
@@ -58,8 +59,8 @@ export async function checkAppVersion() {
                 clientVersion: clientVer || appVersion,
                 latestVersion: latestVer || appVersion,
                 storeUrl: '#',
-                title: 'التطبيق تحت الصيانة',
-                message: maintenanceMessage || 'التطبيق متوقف مؤقتاً لأعمال الصيانة.',
+                title: t('updates.maintenance_title', 'App Under Maintenance'),
+                message: maintenanceMessage || t('updates.maintenance_msg', 'The application is temporarily unavailable for maintenance.'),
             });
             return;
         }
@@ -79,10 +80,12 @@ export async function checkAppVersion() {
             clientVersion: clientVer || appVersion,
             latestVersion: latestVer || appVersion,
             storeUrl: storeUrl || '#',
-            title: title || (isForce ? 'تحديث إجباري للتطبيق' : 'تحديث جديد متوفر'),
+            title: title || (isForce
+                ? t('updates.mandatory_update_title', 'Mandatory App Update')
+                : t('updates.new_update_title', 'New Update Available')),
             message: message || (isForce
-                ? 'يرجى ترقية التطبيق فوراً لمتابعة الاستخدام وضمان أمان بياناتك الطبية.'
-                : 'يتوفر إصدار أحدث من التطبيق يتضمن تحسينات ومزايا جديدة.'),
+                ? t('updates.mandatory_update_msg', 'Please update the app immediately to continue using services and keep your medical data secure.')
+                : t('updates.optional_update_msg', 'A newer app version with improvements and new features is available.')),
         });
     } catch (e) {
         // Silently skip on network glitch to ensure app continuity
@@ -119,7 +122,7 @@ function showUpdateModal({ isForce, clientVersion, latestVersion, storeUrl, titl
         if (!storeUrl || storeUrl === '#') {
             storeBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                alert('رابط متجر التطبيقات غير متوفر حالياً. يرجى مراجعة إدارة المنصة.');
+                alert(t('updates.store_url_unavailable', 'App store link is currently unavailable. Please contact platform support.'));
             }, { once: true });
         }
     }

@@ -3,12 +3,13 @@
 ])
 
 @php
+    $isAr = app()->getLocale() === 'ar';
     $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
     $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
-    $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? 'كشف أطفال عام') : ($apt['service'] ?? 'كشف أطفال عام واستشارة'));
-    $branchName = $apt['branch_name'] ?? $apt['branch'] ?? 'فرع الدقي - الجيزة';
+    $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? __('mobile.appointments.default_service')) : ($apt['service'] ?? __('mobile.appointments.default_service')));
+    $branchName = $apt['branch_name'] ?? $apt['branch'] ?? __('mobile.appointments.default_branch');
     
-    // Arabic Date Formatter
+    // Localized Date Formatter
     $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-09-12';
     $timestamp = strtotime($rawDate);
     $days = ['Sunday' => 'الأحد', 'Monday' => 'الإثنين', 'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة', 'Saturday' => 'السبت'];
@@ -18,31 +19,33 @@
         'September' => 'سبتمبر', 'October' => 'أكتوبر', 'November' => 'نوفمبر', 'December' => 'ديسمبر'
     ];
     if ($timestamp) {
-        $dayName = $days[date('l', $timestamp)] ?? '';
-        $monthName = $months[date('F', $timestamp)] ?? '';
-        $date = $dayName . ' ' . date('j', $timestamp) . ' ' . $monthName . ' ' . date('Y', $timestamp);
+        if ($isAr) {
+            $dayName = $days[date('l', $timestamp)] ?? '';
+            $monthName = $months[date('F', $timestamp)] ?? '';
+            $date = $dayName . ' ' . date('j', $timestamp) . ' ' . $monthName . ' ' . date('Y', $timestamp);
+        } else {
+            $date = date('l j F Y', $timestamp);
+        }
     } else {
         $date = $rawDate;
     }
 
     $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '';
-    $time = str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime);
+    $time = $isAr ? str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime) : $rawTime;
 
-    $status = $apt['status'] ?? 'ملغي';
-    if ($status === 'cancelled') $status = 'ملغي';
-    if ($status === 'rejected') $status = 'مرفوض';
+    $rawStatus = $apt['status'] ?? 'cancelled';
+    $status = match ($rawStatus) {
+        'cancelled' => __('mobile.appointments.status_cancelled'),
+        'rejected' => __('mobile.appointments.status_rejected'),
+        default => $rawStatus,
+    };
     $badgeClass = $apt['badge_class'] ?? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
     $badgeIcon = $apt['badge_icon'] ?? 'cancel';
-    $cancelReason = $apt['cancel_reason'] ?? $apt['rejection_reason'] ?? 'تم إلغاء الموعد بناءً على رغبة المريض';
+    $cancelReason = $apt['cancel_reason'] ?? $apt['rejection_reason'] ?? __('mobile.appointments.default_cancel_reason');
     $canInstantReschedule = !empty($apt['can_instant_reschedule']);
 @endphp
 
-{{--
-    ==============================================================================
-    🌟 Cancelled Appointment Card Component (1px Border strictly)
-    ==============================================================================
---}}
-<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 select-none text-right">
+<div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 select-none text-start">
     <!-- الرأس: اسم الخدمة والحالة -->
     <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -74,25 +77,23 @@
         </div>
     </a>
 
-    <!-- سبب الإلغاء أو الاعتذار -->
     <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl text-[10px] border border-clinic-border/50 space-y-1">
-        <span class="text-[9px] text-clinic-muted font-black block">ملاحظة وتفاصيل الإلغاء:</span>
+        <span class="text-[9px] text-clinic-muted font-black block">{{ __('mobile.appointments.cancel_details_label') }}</span>
         <p class="font-medium text-clinic-text leading-relaxed">{{ $cancelReason }}</p>
     </div>
 
-    <!-- إجراءات الإلغاء والجدولة البديلة -->
     <div class="flex items-center justify-between pt-0.5 gap-2">
         @if ($canInstantReschedule)
             <a href="{{ route('mobile.booking') }}"
                class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">event_repeat</span>
-                <span>اختيار موعد بديل فوري</span>
+                <span>{{ __('mobile.appointments.choose_alternative_slot') }}</span>
             </a>
         @else
             <span class="text-[10px] text-clinic-muted font-mono font-bold dir-ltr shrink-0">{{ $bookingCode }}</span>
             <a href="{{ route('mobile.booking') }}"
                class="text-[11px] font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white px-3.5 py-1.5 rounded-xl border border-clinic-primary/20 transition-all cursor-pointer shadow-2xs active:scale-95">
-                حجز كشف جديد
+                {{ __('mobile.appointments.book_new_visit') }}
             </a>
         @endif
     </div>

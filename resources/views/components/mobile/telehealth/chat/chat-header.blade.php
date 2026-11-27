@@ -1,9 +1,14 @@
 @props([
     'avatar' => '',
-    'doctorName' => 'طبيب العيادة المعالج',
-    'statusText' => 'محادثة العيادة المباشرة',
+    'doctorName' => null,
+    'statusText' => null,
     'backUrl' => route('mobile.home'),
 ])
+
+@php
+    $doctorName = $doctorName ?? __('mobile.booking.doctor_mini_hero.default_name');
+    $statusText = $statusText ?? __('mobile.telehealth.chat.direct_status');
+@endphp
 
 {{--
     ==============================================================================
@@ -16,8 +21,8 @@
         <a href="{{ $backUrl }}"
            onclick="if (window.history.length > 1) { event.preventDefault(); window.history.back(); }"
            class="w-8 h-8 rounded-xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-center text-clinic-text hover:bg-clinic-primary/10 transition-colors shrink-0 cursor-pointer"
-           title="الرجوع">
-            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+           title="{{ __('mobile.common.back') }}">
+            <span class="material-symbols-outlined text-[18px] ltr:rotate-180">arrow_forward</span>
         </a>
 
         <!-- صورة الطبيب مع بادج الاتصال -->
@@ -25,11 +30,11 @@
             <img src="{{ $avatar ?: asset('images/default-doctor.svg') }}"
                  alt="{{ $doctorName }}"
                  class="w-10 h-10 rounded-full object-cover border border-clinic-primary/25 shadow-2xs" />
-            <span class="absolute bottom-0 -left-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-clinic-card animate-pulse" title="متصل الآن"></span>
+            <span class="absolute bottom-0 -end-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-clinic-card animate-pulse" title="{{ __('mobile.telehealth.chat.online_now') }}"></span>
         </div>
 
         <!-- بيانات الطبيب وحالة الرد -->
-        <div class="text-right min-w-0 cursor-pointer" onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()">
+        <div class="text-start min-w-0 cursor-pointer" onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()">
             <h2 class="text-xs font-black text-clinic-text leading-tight truncate">{{ $doctorName }}</h2>
             <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold block truncate mt-0.5">{{ $statusText }}</span>
         </div>

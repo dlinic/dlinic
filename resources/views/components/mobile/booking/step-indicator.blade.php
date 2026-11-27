@@ -23,7 +23,7 @@
                 <div id="step-circle-1" class="w-8 h-8 rounded-full bg-clinic-primary text-white font-black text-xs flex items-center justify-center shadow-md shadow-clinic-primary/20 ring-4 ring-clinic-primary/10 transition-all duration-200">
                     <span>1</span>
                 </div>
-                <span id="step-label-1" class="text-[11px] font-black text-clinic-primary transition-colors">الخدمة والفرع</span>
+                <span id="step-label-1" class="text-[11px] font-black text-clinic-primary transition-colors">{{ __('mobile.booking.step_indicator.step_1') }}</span>
             </div>
 
             <!-- Step 2: Date & Time -->
@@ -31,7 +31,7 @@
                 <div id="step-circle-2" class="w-8 h-8 rounded-full bg-clinic-card text-clinic-muted font-bold text-xs flex items-center justify-center border border-clinic-border transition-all duration-200 shadow-2xs">
                     <span>2</span>
                 </div>
-                <span id="step-label-2" class="text-[11px] font-bold text-clinic-muted transition-colors">الموعد والتاريخ</span>
+                <span id="step-label-2" class="text-[11px] font-bold text-clinic-muted transition-colors">{{ __('mobile.booking.step_indicator.step_2') }}</span>
             </div>
 
             <!-- Step 3: Patient & Confirmation -->
@@ -39,7 +39,7 @@
                 <div id="step-circle-3" class="w-8 h-8 rounded-full bg-clinic-card text-clinic-muted font-bold text-xs flex items-center justify-center border border-clinic-border transition-all duration-200 shadow-2xs">
                     <span>3</span>
                 </div>
-                <span id="step-label-3" class="text-[11px] font-medium text-clinic-muted transition-colors">تأكيد الحجز</span>
+                <span id="step-label-3" class="text-[11px] font-medium text-clinic-muted transition-colors">{{ __('mobile.booking.step_indicator.step_3') }}</span>
             </div>
         @else
             <!-- Step 1 (when branch/service auto-selected): Date & Time -->
@@ -47,7 +47,7 @@
                 <div id="step-circle-2" class="w-8 h-8 rounded-full bg-clinic-primary text-white font-black text-xs flex items-center justify-center shadow-md shadow-clinic-primary/20 ring-4 ring-clinic-primary/10 transition-all duration-200">
                     <span>1</span>
                 </div>
-                <span id="step-label-2" class="text-[11px] font-black text-clinic-primary transition-colors">الموعد والتاريخ</span>
+                <span id="step-label-2" class="text-[11px] font-black text-clinic-primary transition-colors">{{ __('mobile.booking.step_indicator.step_2') }}</span>
             </div>
 
             <!-- Step 2 (when branch/service auto-selected): Confirmation -->
@@ -55,7 +55,7 @@
                 <div id="step-circle-3" class="w-8 h-8 rounded-full bg-clinic-card text-clinic-muted font-bold text-xs flex items-center justify-center border border-clinic-border transition-all duration-200 shadow-2xs">
                     <span>2</span>
                 </div>
-                <span id="step-label-3" class="text-[11px] font-medium text-clinic-muted transition-colors">تأكيد الحجز</span>
+                <span id="step-label-3" class="text-[11px] font-medium text-clinic-muted transition-colors">{{ __('mobile.booking.step_indicator.step_3') }}</span>
             </div>
         @endif
     </div>

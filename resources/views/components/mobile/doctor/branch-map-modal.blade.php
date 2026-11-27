@@ -32,8 +32,8 @@
                     <span id="branch-map-icon" class="material-symbols-outlined text-[22px]">apartment</span>
                 </div>
                 <div class="min-w-0">
-                    <h3 id="branch-map-title" class="text-xs sm:text-sm font-black text-clinic-text leading-tight truncate">فرع سموحة</h3>
-                    <span id="branch-map-address" class="text-[10px] text-clinic-muted font-medium block mt-0.5 truncate">شارع فوزي معاذ، سموحة، الإسكندرية</span>
+                    <h3 id="branch-map-title" class="text-xs sm:text-sm font-black text-clinic-text leading-tight truncate">{{ __('mobile.doctor_components.branch_map_default_name') }}</h3>
+                    <span id="branch-map-address" class="text-[10px] text-clinic-muted font-medium block mt-0.5 truncate">{{ __('mobile.doctor_components.branch_map_default_addr') }}</span>
                 </div>
             </div>
 
@@ -41,15 +41,15 @@
             <div class="flex items-center gap-1.5 shrink-0">
                 <button id="branch-map-expand-btn" 
                         type="button" 
-                        title="تكبير / تصغير الشاشة"
-                        aria-label="تكبير / تصغير الشاشة"
+                        title="{{ __('mobile.doctor_components.toggle_fullscreen') }}"
+                        aria-label="{{ __('mobile.doctor_components.toggle_fullscreen') }}"
                         class="w-7 h-7 rounded-full bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border transition-colors cursor-pointer">
                     <span id="branch-map-expand-icon" class="material-symbols-outlined text-[16px]">open_in_full</span>
                 </button>
 
                 <button id="branch-map-close-btn" 
                         type="button" 
-                        aria-label="إغلاق" 
+                        aria-label="{{ __('mobile.doctor_components.close') }}" 
                         class="w-7 h-7 rounded-full bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary flex items-center justify-center border border-clinic-border transition-colors cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
@@ -63,11 +63,11 @@
             <div id="branch-map-frame-wrapper" class="relative w-full flex-1 min-h-[190px] rounded-2xl overflow-hidden border border-clinic-border shadow-inner bg-slate-900">
                 <div id="branch-map-loader" class="absolute inset-0 flex flex-col items-center justify-center bg-clinic-card/90 z-10 gap-2 transition-opacity duration-300">
                     <span class="material-symbols-outlined text-[26px] text-clinic-primary animate-spin">progress_activity</span>
-                    <span class="text-[10px] font-bold text-clinic-muted">جاري تحميل خريطة جوجل...</span>
+                    <span class="text-[10px] font-bold text-clinic-muted">{{ __('mobile.doctor_components.loading_map') }}</span>
                 </div>
 
                 <iframe id="branch-map-iframe" 
-                        title="موقع فرع العيادة"
+                        title="{{ __('mobile.doctor_components.branch_location_title') }}"
                         class="w-full h-full border-0 relative z-0" 
                         loading="lazy" 
                         allowfullscreen 
@@ -81,11 +81,11 @@
                             type="button" 
                             class="flex-1 py-2 px-3 bg-clinic-card/95 backdrop-blur-md hover:bg-clinic-card text-clinic-primary font-black text-xs rounded-xl flex items-center justify-center gap-2 border border-clinic-primary/20 shadow-md active:scale-95 transition-all cursor-pointer">
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary animate-pulse">directions</span>
-                        <span id="branch-map-gps-btn-text">الاتجاهات وخط السير من موقعك</span>
+                        <span id="branch-map-gps-btn-text">{{ __('mobile.doctor_components.gps_directions_btn') }}</span>
                     </button>
                     <button id="branch-map-reset-btn"
                             type="button"
-                            title="إعادة تعيين لموقع الفرع"
+                            title="{{ __('mobile.doctor_components.reset_branch_title') }}"
                             class="hidden w-8 h-8 rounded-xl bg-clinic-card/95 backdrop-blur-md hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary border border-clinic-border flex items-center justify-center shadow-md transition-colors shrink-0 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">restart_alt</span>
                     </button>
@@ -97,21 +97,21 @@
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-black">
                         <span class="material-symbols-outlined text-[17px]">alt_route</span>
-                        <span>تم رسم خط السير والمسار</span>
+                        <span>{{ __('mobile.doctor_components.route_drawn') }}</span>
                     </div>
                     <span id="branch-map-distance-text" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-black border border-emerald-500/20">
-                        المسافة: ~0 كم
+                        {{ __('mobile.doctor_components.approx_distance') }}
                     </span>
                 </div>
                 
                 <div class="grid grid-cols-2 gap-2 text-[10px] pt-1 border-t border-clinic-border/60">
                     <div class="flex items-center gap-1.5 text-clinic-muted">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                        <span class="truncate">الانطلاق: موقعك الحالي</span>
+                        <span class="truncate">{{ __('mobile.doctor_components.origin_current') }}</span>
                     </div>
                     <div class="flex items-center gap-1.5 text-clinic-muted">
                         <span class="w-2 h-2 rounded-full bg-clinic-primary shrink-0"></span>
-                        <span class="truncate">الوصول: فرع العيادة</span>
+                        <span class="truncate">{{ __('mobile.doctor_components.dest_branch') }}</span>
                     </div>
                 </div>
             </div>
@@ -123,7 +123,7 @@
                    href="/mobile/booking" 
                    class="w-full py-2.5 px-3 bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_15px_-3px_rgba(30,107,255,0.4)] active:scale-[0.98] transition-all">
                     <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-                    <span>حجز موعد بهذا الفرع</span>
+                    <span>{{ __('mobile.doctor_components.book_this_branch') }}</span>
                 </a>
 
                 <!-- 2. Google Maps Navigation CTA -->
@@ -133,7 +133,7 @@
                    rel="noopener noreferrer" 
                    class="w-full py-2 px-3 bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-muted hover:text-clinic-primary font-bold text-xs rounded-xl flex items-center justify-center gap-2 border border-clinic-border transition-all active:scale-[0.98]">
                     <span class="material-symbols-outlined text-[15px]">near_me</span>
-                    <span>فتح في تطبيق Google Maps</span>
+                    <span>{{ __('mobile.doctor_components.open_gmaps') }}</span>
                 </a>
             </div>
 

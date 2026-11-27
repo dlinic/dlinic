@@ -1,13 +1,12 @@
 <x-mobile.layout :activeTab="'appointments'" :hideBottomNav="false">
-    <x-slot:title>{{ !empty($data['appointment_id']) ? 'تم تأكيد الحجز بنجاح' : 'لا يوجد موعد محدد' }}</x-slot:title>
+    <x-slot:title>{{ !empty($data['appointment_id']) ? __('mobile.booking.success_title') : __('mobile.booking.no_appointment_selected') }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative bg-clinic-bg overflow-hidden" dir="rtl">
-        <!-- 🔹 1. Standard Unified In-App Header Component (ثابت بالأعلى مع بروفايل الطبيب) -->
+    <div class="h-full flex flex-col justify-between select-none relative bg-clinic-bg overflow-hidden" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header
                 :showBack="false"
-                title="تأكيد الحجز"
-                subtitle="تم اعتماد موعدك الطبي بنجاح"
+                :title="__('mobile.booking.success_header_title')"
+                :subtitle="__('mobile.booking.success_header_subtitle')"
                 :showMenu="false"
                 :showThemeToggle="false"
             />
@@ -42,9 +41,9 @@
             @else
                 <div class="flex min-h-[55vh] flex-col items-center justify-center gap-3 px-5 text-center">
                     <span class="material-symbols-outlined text-5xl text-clinic-muted">event_busy</span>
-                    <h3 class="text-base font-black text-clinic-text">لا يوجد موعد محدد</h3>
-                    <p class="text-xs leading-6 text-clinic-muted">افتح هذه الشاشة من حجز مؤكد داخل حسابك لعرض التذكرة وحالة السداد.</p>
-                    <a href="{{ route('mobile.booking') }}" class="rounded-2xl bg-clinic-primary px-5 py-3 text-xs font-black text-white">العودة إلى الحجز</a>
+                    <h3 class="text-base font-black text-clinic-text">{{ __('mobile.booking.no_appointment_selected') }}</h3>
+                    <p class="text-xs leading-6 text-clinic-muted">{{ __('mobile.booking.success_empty_desc') }}</p>
+                    <a href="{{ route('mobile.booking') }}" class="rounded-2xl bg-clinic-primary px-5 py-3 text-xs font-black text-white">{{ __('mobile.booking.back_to_booking') }}</a>
                 </div>
             @endif
         </div>

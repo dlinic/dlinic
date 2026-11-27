@@ -66,7 +66,7 @@ class TelehealthService
         return $clinic?->doctor_name
             ?? $clinic?->doctorOwner()?->user?->name
             ?? $clinic?->user?->name
-            ?? 'طبيب العيادة';
+            ?? __('mobile.backend.common.clinic_doctor_fallback');
     }
 
     /**
@@ -80,10 +80,10 @@ class TelehealthService
         if (! $clinic) {
             return [
                 'doctor_name' => $doctorName,
-                'clinic_name' => 'العيادة',
+                'clinic_name' => __('mobile.backend.common.clinic_fallback'),
                 'avatar' => asset('images/default-doctor.svg'),
-                'status_text' => 'لا توجد عيادة محددة',
-                'context_notice' => 'اختر مساحة عمل لبدء المحادثة.',
+                'status_text' => __('mobile.backend.telehealth.no_clinic_selected'),
+                'context_notice' => __('mobile.backend.telehealth.select_workspace_chat'),
                 'messages' => [],
             ];
         }
@@ -160,22 +160,25 @@ class TelehealthService
         }
 
         $contextNotice = $upcomingAppointment
-            ? 'موعدك القادم: '.(\Illuminate\Support\Carbon::parse($upcomingAppointment->appointment_date)->translatedFormat('l d F')).' • '.$doctorName
-            : 'محادثة العيادة • '.$clinic->name;
+            ? __('mobile.backend.telehealth.upcoming_appt_notice', [
+                'date' => \Illuminate\Support\Carbon::parse($upcomingAppointment->appointment_date)->translatedFormat('l d F'),
+                'doctor' => $doctorName,
+            ])
+            : __('mobile.backend.telehealth.clinic_chat_prefix', ['clinic' => $clinic->name]);
 
         $detailsUrl = $upcomingAppointment
             ? route('mobile.booking.appointment-details', ['appointment_id' => $upcomingAppointment->id, 'return_url' => '/mobile/telehealth/chat'])
             : '#';
 
-        $specialty = is_object($clinic->specialty) ? ($clinic->specialty->name ?? 'طب عام') : ($clinic->specialty ?: 'طب عام');
+        $specialty = is_object($clinic->specialty) ? ($clinic->specialty->name ?? __('mobile.backend.telehealth.general_medicine')) : ($clinic->specialty ?: __('mobile.backend.telehealth.general_medicine'));
 
         return [
             'clinic_id' => $clinic->id,
             'conversation_id' => $conversationId,
             'doctor_name' => $doctorName,
-            'clinic_name' => 'طاقم وسكرتارية '.$clinic->name,
+            'clinic_name' => __('mobile.backend.telehealth.clinic_team_prefix', ['clinic' => $clinic->name]),
             'avatar' => asset('images/default-doctor.svg'),
-            'status_text' => 'محادثة العيادة',
+            'status_text' => __('mobile.backend.telehealth.clinic_chat_status'),
             'context_notice' => $contextNotice,
             'details_url' => $detailsUrl,
             'has_upcoming' => $upcomingAppointment !== null,
@@ -184,9 +187,9 @@ class TelehealthService
                 'name' => $clinic->name,
                 'doctor_name' => $doctorName,
                 'phone' => $clinic->phone ?? '01000000000',
-                'address' => $clinic->address ?? 'المقر الرئيسي للعيادة',
+                'address' => $clinic->address ?? __('mobile.backend.telehealth.main_hq_address'),
                 'specialty' => $specialty,
-                'working_hours' => 'السبت - الخميس: 9:00 ص - 10:00 م',
+                'working_hours' => __('mobile.backend.telehealth.default_working_hours'),
             ],
             'messages' => $messages,
         ];
@@ -241,9 +244,11 @@ class TelehealthService
         $upcomingData = null;
         if ($upcomingApt) {
             $aptDate = \Carbon\Carbon::parse($upcomingApt->appointment_date);
-            $dayName = $aptDate->locale('ar')->translatedFormat('l d F Y');
+            $dayName = $aptDate->locale(app()->getLocale())->translatedFormat('l d F Y');
             $rawTime = $upcomingApt->start_time;
-            $timeDisplay = $rawTime ? str_replace(['AM', 'PM'], ['ص', 'م'], date('h:i A', strtotime($rawTime))) : 'موعد محدد';
+            $timeDisplay = $rawTime
+                ? str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], date('h:i A', strtotime($rawTime)))
+                : __('mobile.backend.telehealth.scheduled_time_fallback');
             $isToday = $aptDate->isToday();
 
             $upcomingVideo = $upcomingApt->videoCall;
@@ -256,7 +261,7 @@ class TelehealthService
 
             $isReady = $upcomingApt->status === 'confirmed' && $isToday && (bool) $upcomingVideo;
 
-            // إذا كان الموعد اليوم ومؤكداً وجاهزاً، نعتمد مكالمة الفيديو مباشرة للدخول للـ Lobby
+            // If appointment is today and confirmed/ready, enter video room lobby directly
             if ($isReady && $upcomingVideo) {
                 $videoCall = $upcomingVideo;
             }
@@ -266,7 +271,7 @@ class TelehealthService
                 'booking_code' => $upcomingApt->booking_code,
                 'doctor_name' => $upcomingApt->doctor?->name ?? $this->resolveDoctorName($clinic),
                 'doctor_avatar' => $upcomingApt->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
-                'specialty' => $upcomingApt->doctor?->title ?: ($clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة'),
+                'specialty' => $upcomingApt->doctor?->title ?: ($clinic?->specialty?->name ?? __('mobile.backend.common.specialized_consultations_fallback')),
                 'date' => $dayName,
                 'time' => $timeDisplay,
                 'status' => $upcomingApt->status,
@@ -284,15 +289,15 @@ class TelehealthService
             : null;
 
         $doctorName = $this->resolveDoctorName($clinic);
-        $specialty = $clinic?->specialty?->name ?? 'الاستشارات الطبية المتخصصة';
-        $patientName = $user?->name ?? 'المريض';
+        $specialty = $clinic?->specialty?->name ?? __('mobile.backend.common.specialized_consultations_fallback');
+        $patientName = $user?->name ?? __('mobile.backend.common.patient');
 
         // A neutral room with no confirmed call must not present a clinic's
         // owner as if a consultation had been established. Use the generic
         // label until an authorized appointment supplies the real doctor.
         if (! $videoCall && ! $upcomingData && (! $clinic || ! $videoFeatureEnabled)) {
-            $doctorName = 'طبيب العيادة';
-            $specialty = 'الاستشارات الطبية المتخصصة';
+            $doctorName = __('mobile.backend.common.clinic_doctor_fallback');
+            $specialty = __('mobile.backend.common.specialized_consultations_fallback');
         }
 
         if ($videoCall && $access) {
@@ -315,8 +320,8 @@ class TelehealthService
                 'patient_name' => $patientName,
                 'session_id' => 'VCON-'.$videoCall->id,
                 'specialty' => $specialty,
-                'duration' => '30 دقيقة',
-                'status' => 'غرفة الاتصال المباشر جاهزة',
+                'duration' => __('mobile.backend.telehealth.video_duration_default'),
+                'status' => __('mobile.backend.telehealth.video_room_ready'),
                 'doctor_avatar' => $videoCall->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
                 'patient_avatar' => asset('images/default-avatar.svg'),
                 'user_role' => $access['role'] ?? 'patient',
@@ -337,7 +342,7 @@ class TelehealthService
             'session_id' => null,
             'specialty' => $specialty,
             'duration' => null,
-            'status' => 'لا توجد مكالمة فيديو مرتبطة بموعد.',
+            'status' => __('mobile.backend.telehealth.no_linked_video_call'),
             'doctor_avatar' => asset('images/default-doctor.svg'),
             'patient_avatar' => asset('images/default-avatar.svg'),
             'user_role' => null,
@@ -358,8 +363,8 @@ class TelehealthService
         $data = $this->getVideoConsultationData(request()->query('room_id'));
         $data['audio_only'] = true;
         $data['status'] = ($data['authorized'] ?? false)
-            ? 'مكالمة صوتية جاهزة. اسمح بالوصول إلى الميكروفون.'
-            : 'لا يوجد موعد اتصال مؤكد ومتاح حالياً.';
+            ? __('mobile.backend.telehealth.audio_call_ready')
+            : __('mobile.backend.telehealth.no_confirmed_audio_call');
 
         return $data;
     }
@@ -483,7 +488,7 @@ class TelehealthService
         $appointmentTime = null;
 
         $videoConsultData = $this->getVideoConsultationData($roomId);
-        if (! empty($videoConsultData['doctor_name']) && $videoConsultData['doctor_name'] !== 'طبيب العيادة') {
+        if (! empty($videoConsultData['doctor_name']) && $videoConsultData['doctor_name'] !== __('mobile.backend.common.clinic_doctor_fallback')) {
             $doctorName = $videoConsultData['doctor_name'];
         }
 
@@ -516,10 +521,10 @@ class TelehealthService
             'audio_call_url' => $audioCallUrl,
             'call_type' => $callType,
             'checklist' => [
-                ['name' => 'الكاميرا وجودة الصورة', 'status' => 'لم يتم الفحص', 'icon' => 'videocam', 'ok' => false],
-                ['name' => 'الميكروفون ونقاء الصوت', 'status' => 'لم يتم الفحص', 'icon' => 'mic', 'ok' => false],
-                ['name' => 'سرعة واستقرار الإنترنت', 'status' => 'لم يتم الفحص', 'icon' => 'wifi', 'ok' => false],
-                ['name' => 'إضاءة الغرفة وهدوء المكان', 'status' => 'إرشاد عام', 'icon' => 'wb_sunny', 'ok' => false],
+                ['name' => __('mobile.backend.telehealth.check_camera'), 'status' => __('mobile.backend.telehealth.status_unchecked'), 'icon' => 'videocam', 'ok' => false],
+                ['name' => __('mobile.backend.telehealth.check_mic'), 'status' => __('mobile.backend.telehealth.status_unchecked'), 'icon' => 'mic', 'ok' => false],
+                ['name' => __('mobile.backend.telehealth.check_internet'), 'status' => __('mobile.backend.telehealth.status_unchecked'), 'icon' => 'wifi', 'ok' => false],
+                ['name' => __('mobile.backend.telehealth.check_lighting'), 'status' => __('mobile.backend.telehealth.status_guideline'), 'icon' => 'wb_sunny', 'ok' => false],
             ],
         ];
     }

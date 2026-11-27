@@ -13,6 +13,7 @@
 
 import { api, getAuthToken } from './apiService.js';
 import { showToast } from './toastManager.js';
+import { t } from './i18n.js';
 
 const STORAGE_KEY_TOKEN = 'myclinic_device_token';
 const STORAGE_KEY_PERMISSION = 'myclinic_notification_permission';
@@ -272,7 +273,7 @@ export async function initPushNotifications(options = {}) {
             // 5. Setup foreground notification listener (when user is active on the page)
             messaging.onMessage((payload) => {
                 console.log('[NotificationManager] Foreground message received:', payload);
-                const title = payload.notification?.title || payload.data?.title || 'إشعار جديد';
+                const title = payload.notification?.title || payload.data?.title || t('common.new_notification', 'New Notification');
                 const body = payload.notification?.body || payload.data?.body || '';
 
                 if (typeof showToast === 'function') {

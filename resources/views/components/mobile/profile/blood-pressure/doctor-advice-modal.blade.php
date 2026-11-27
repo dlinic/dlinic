@@ -3,15 +3,10 @@
 ])
 
 @php
-    $doctorName = $advice['doctor_name'] ?? 'طبيب العيادة المعالج';
-    $specialty = $advice['doctor_specialty'] ?? 'استشاري التخصص والرعاية الطبية';
-    $summary = $advice['advice_summary'] ?? 'معدلات ضغطك مستقرة وممتازة هذا الأسبوع، استمر على نفس الجرعة الدوائية الصباحية والمشي 30 دقيقة يومياً.';
-    $rules = $advice['rules'] ?? [
-        'الجلوس باسترخاء والهدوء لمدة 5 دقائق قبل بدء أخذ القياس.',
-        'وضع كفة الجهاز على الذراع مباشرة وفي نفس مستوى القلب تماماً.',
-        'الامتناع عن الكافيين (القهوة والشاي) والتدخين قبل القياس بـ 30 دقيقة.',
-        'أخذ القياس مرتين متتاليتين يفصل بينهما دقيقة واعتماد المتوسط.'
-    ];
+    $doctorName = $advice['doctor_name'] ?? __('mobile.booking.doctor_mini_hero.default_name');
+    $specialty = $advice['doctor_specialty'] ?? __('mobile.profile.components.bp_advice_default_specialty');
+    $summary = $advice['advice_summary'] ?? __('mobile.profile.components.bp_advice_default_summary');
+    $rules = $advice['rules'] ?? \Illuminate\Support\Facades\Lang::get('mobile.profile.components.bp_advice_default_rules');
 @endphp
 
 <!-- 🌟 مودال أسفل الشاشة (Bottom Sheet) لإرشادات ونصائح قياس ضغط الدم -->
@@ -19,7 +14,7 @@
      class="hidden absolute inset-0 z-[95] flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300" 
      role="dialog" 
      aria-modal="true" 
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     
     <!-- خلفية معتمة -->
     <div id="doctor-advice-backdrop" 
@@ -28,7 +23,7 @@
 
     <!-- نافذة البوتوم شيت -->
     <div id="doctor-advice-sheet" 
-         class="relative w-full max-h-[90%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-right">
+         class="relative w-full max-h-[90%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-start">
         
         <!-- مقبض السحب بالأعلى -->
         <div class="w-12 h-1.5 bg-clinic-border/80 hover:bg-clinic-primary rounded-full mx-auto cursor-pointer transition-colors" 
@@ -41,8 +36,8 @@
                     <span class="material-symbols-outlined text-[20px]">health_and_safety</span>
                 </div>
                 <div>
-                    <h3 class="text-xs font-black text-clinic-text">إرشادات القياس السليم</h3>
-                    <p class="text-[10px] text-clinic-muted font-medium">نصائح وتوجيهات {{ $doctorName }}</p>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.bp_advice_title') }}</h3>
+                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('mobile.profile.components.bp_advice_subtitle', ['doctor' => $doctorName]) }}</p>
                 </div>
             </div>
             <button type="button" 
@@ -56,14 +51,14 @@
         <div class="bg-clinic-primary-soft/40 border border-clinic-primary/20 rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-clinic-primary text-[18px]">verified</span>
-                <span class="text-xs font-black text-clinic-primary">توصية الطبيب المتابع:</span>
+                <span class="text-xs font-black text-clinic-primary">{{ __('mobile.profile.components.bp_advice_box_title') }}</span>
             </div>
             <p class="text-[11px] text-clinic-text font-medium leading-relaxed">{{ $summary }}</p>
         </div>
 
         <!-- القواعد الذهبية لقياس دقيق -->
         <div class="space-y-2">
-            <h4 class="text-xs font-black text-clinic-text">القواعد الذهبية لقياس دقيق:</h4>
+            <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.bp_golden_rules_title') }}</h4>
             
             <div class="space-y-2">
                 @foreach ($rules as $index => $rule)
@@ -82,7 +77,7 @@
             <button type="button" 
                     onclick="window.closeDoctorAdviceModal && window.closeDoctorAdviceModal()"
                     class="w-full h-11 bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-xs font-black rounded-2xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                <span>فهمت التعليمات</span>
+                <span>{{ __('mobile.profile.components.understood_btn') }}</span>
             </button>
         </div>
 

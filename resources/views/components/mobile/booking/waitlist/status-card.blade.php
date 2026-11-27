@@ -1,15 +1,15 @@
 @props([
-    'doctorName' => 'طبيب العيادة المعالج',
-    'requestedDate' => 'الأحد 22 أكتوبر 2026',
+    'doctorName' => null,
+    'requestedDate' => null,
     'waitlistPosition' => 2,
-    'status' => 'على قائمة الانتظار الذكية',
+    'status' => null,
 ])
+@php
+    $doctorName = $doctorName ?? __('mobile.booking.doctor_mini_hero.default_name');
+    $requestedDate = $requestedDate ?? __('mobile.booking.waitlist_comp.default_requested_date');
+    $status = $status ?? __('mobile.booking.waitlist_comp.default_status');
+@endphp
 
-{{--
-    ==============================================================================
-    🌟 Smart Waitlist Hero Status & Queue Position Card (1px Border strictly)
-    ==============================================================================
---}}
 <div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-6 shadow-xs text-center space-y-4 select-none">
     <!-- Circular Amber Bell Notification Badge -->
     <div
@@ -19,15 +19,15 @@
 
     <!-- Main Title & Requested Date Subtitle -->
     <div class="space-y-1">
-        <h4 class="text-sm font-black text-clinic-text tracking-tight">أنت مسجل في قائمة الانتظار الذكية</h4>
+        <h4 class="text-sm font-black text-clinic-text tracking-tight">{{ __('mobile.booking.waitlist_comp.registered_title') }}</h4>
         <p class="text-xs text-clinic-muted font-medium">
-            الموعد المطلوب: <span class="font-bold text-clinic-text">{{ $requestedDate }}</span>
+            {{ __('mobile.booking.waitlist_comp.requested_date_label') }} <span class="font-bold text-clinic-text">{{ $requestedDate }}</span>
         </p>
     </div>
 
     <!-- Waitlist Rank / Position Row -->
     <div class="bg-clinic-bg-subtle/80 rounded-2xl p-3.5 border border-clinic-border/60 flex items-center justify-between text-xs">
-        <span class="text-clinic-muted font-bold text-xs">ترتيبك في قائمة الانتظار:</span>
+        <span class="text-clinic-muted font-bold text-xs">{{ __('mobile.booking.waitlist_comp.your_position_label') }}</span>
         <span class="font-mono font-black text-clinic-primary text-base" id="waitlist-position-badge">#{{ $waitlistPosition }}</span>
     </div>
 </div>

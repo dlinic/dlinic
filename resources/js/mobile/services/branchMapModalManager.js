@@ -8,6 +8,7 @@
  */
 
 import { showToast, clearToasts } from './toastManager.js';
+import { t, getLocale } from './i18n.js';
 
 export function initBranchMapModal() {
     const modal = document.getElementById('branch-map-modal');
@@ -80,11 +81,11 @@ export function initBranchMapModal() {
         if (isExpanded) {
             sheet.style.height = '94%';
             if (expandIcon) expandIcon.textContent = 'close_fullscreen';
-            if (expandBtn) expandBtn.title = 'تصغير الخريطة';
+            if (expandBtn) expandBtn.title = t('js.map.shrink', 'Collapse Map');
         } else {
             sheet.style.height = '62%';
             if (expandIcon) expandIcon.textContent = 'open_in_full';
-            if (expandBtn) expandBtn.title = 'تكبير الخريطة للشاشة الكاملة';
+            if (expandBtn) expandBtn.title = t('js.map.expand', 'Expand Map to Full Screen');
         }
     }
 
@@ -106,10 +107,10 @@ export function initBranchMapModal() {
         // Reset Route Info & Buttons
         if (routeInfoEl) routeInfoEl.classList.add('hidden');
         if (resetBtn) resetBtn.classList.add('hidden');
-        if (gpsBtnText) gpsBtnText.textContent = 'الاتجاهات وخط السير من موقعك';
+        if (gpsBtnText) gpsBtnText.textContent = t('js.map.directions_btn', 'Directions & Route from Your Location');
 
         // Load Single Location View
-        const embedUrl = `https://maps.google.com/maps?q=${lat},${lng}&hl=ar&z=15&output=embed`;
+        const embedUrl = `https://maps.google.com/maps?q=${lat},${lng}&hl=${getLocale()}&z=15&output=embed`;
         loadMapUrl(embedUrl);
 
         // Set Native App Direction Link
@@ -126,7 +127,7 @@ export function initBranchMapModal() {
         currentBranch = branchData;
 
         // 1. Populate Header & Icon
-        if (titleEl) titleEl.textContent = branchData.name || 'فرع العيادة';
+        if (titleEl) titleEl.textContent = branchData.name || t('js.map.branch_fallback', 'Clinic Branch');
         if (addressEl) addressEl.textContent = branchData.address || '';
         if (iconEl) iconEl.textContent = branchData.icon || 'apartment';
 
@@ -184,22 +185,22 @@ export function initBranchMapModal() {
     function calculateLiveRoute() {
         if (!currentBranch) return;
 
-        if (gpsBtnText) gpsBtnText.textContent = 'جاري رسم الاتجاهات...';
+        if (gpsBtnText) gpsBtnText.textContent = t('js.map.drawing_route', 'Calculating route...');
 
         if (!navigator.geolocation) {
             showToast({
                 type: 'error',
-                title: 'تحديد الموقع الجغرافي',
-                message: 'متصفحك لا يدعم خاصية تحديد الموقع الجغرافي GPS.'
+                title: t('js.map.gps_title', 'GPS Location'),
+                message: t('js.map.gps_unsupported', 'Your browser does not support GPS geolocation.')
             });
-            if (gpsBtnText) gpsBtnText.textContent = 'الاتجاهات وخط السير من موقعك';
+            if (gpsBtnText) gpsBtnText.textContent = t('js.map.directions_btn', 'Directions & Route from Your Location');
             return;
         }
 
         showToast({
             type: 'info',
-            title: 'جاري البحث عن موقعك',
-            message: 'نبحث عن إحداثيات موقعك الحالي لحساب خط السير بالسيارة...',
+            title: t('js.map.locating_title', 'Locating Your Position'),
+            message: t('js.map.locating_desc', 'Fetching your current coordinates to calculate the driving route...'),
             duration: 2500,
             icon: 'my_location'
         });
@@ -216,21 +217,21 @@ export function initBranchMapModal() {
                 const distanceKm = calculateDistanceKm(userLat, userLng, branchLat, branchLng);
 
                 // 2. Load Google Directions Embed
-                const directionsUrl = `https://maps.google.com/maps?saddr=${userLat},${userLng}&daddr=${branchLat},${branchLng}&hl=ar&output=embed`;
+                const directionsUrl = `https://maps.google.com/maps?saddr=${userLat},${userLng}&daddr=${branchLat},${branchLng}&hl=${getLocale()}&output=embed`;
                 loadMapUrl(directionsUrl);
 
                 // 3. Update Route Info Badge & Reset Button
-                if (distanceTextEl) distanceTextEl.textContent = `المسافة: ~${distanceKm} كم`;
+                if (distanceTextEl) distanceTextEl.textContent = t('js.map.distance_badge', `Distance: ~${distanceKm} km`, { km: distanceKm });
                 if (routeInfoEl) routeInfoEl.classList.remove('hidden');
                 if (resetBtn) resetBtn.classList.remove('hidden');
 
-                if (gpsBtnText) gpsBtnText.textContent = 'إعادة حساب الاتجاهات';
+                if (gpsBtnText) gpsBtnText.textContent = t('js.map.recalculate', 'Recalculate Directions');
 
                 // 4. Success Toast Notification
                 showToast({
                     type: 'success',
-                    title: 'تم رسم خط السير',
-                    message: `تم تحديد المسار بنجاح! المسافة التقديرية للفرع حوالي ${distanceKm} كم.`,
+                    title: t('js.map.route_ready_title', 'Route Ready'),
+                    message: t('js.map.route_ready_desc', `Route calculated successfully! Estimated distance to the branch is about ${distanceKm} km.`, { km: distanceKm }),
                     duration: 4000,
                     icon: 'directions_car'
                 });
@@ -242,15 +243,15 @@ export function initBranchMapModal() {
             },
             (error) => {
                 console.warn('[GPS Error]', error.message);
-                clearToasts(); // إزالة رسالة "جاري البحث" لتجنب التداخل
+                clearToasts(); // Clear locating toast to avoid overlap
                 showToast({
                     type: 'warning',
-                    title: 'تعذر الوصول لموقعك',
-                    message: 'يرجى تفعيل إذن الـ GPS وإلغاء حظر الموقع من المتصفح (أيقونة القفل في شريط العنوان) لنتمكن من رسم خط السير.',
+                    title: t('js.map.gps_denied_title', 'Unable to Access Location'),
+                    message: t('js.map.gps_denied_desc', 'Please enable GPS permission and allow location access in browser settings to calculate directions.'),
                     duration: 5000,
                     icon: 'location_off'
                 });
-                if (gpsBtnText) gpsBtnText.textContent = 'الاتجاهات وخط السير من موقعك';
+                if (gpsBtnText) gpsBtnText.textContent = t('js.map.directions_btn', 'Directions & Route from Your Location');
             },
             { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
         );

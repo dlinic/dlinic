@@ -12,11 +12,11 @@
 <section class="space-y-3" id="step-service-container">
     <div class="flex items-center justify-between">
         <x-mobile.section-title 
-            title="نوع الكشف والخدمة المطلوبة" 
+            :title="__('mobile.booking.service_selector.title')" 
             icon="medical_services" 
         />
         <span class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft/40 px-2 py-0.5 rounded-full border border-clinic-primary/20">
-            اختر نوع الفحص
+            {{ __('mobile.booking.service_selector.choose_exam_type') }}
         </span>
     </div>
 
@@ -69,7 +69,7 @@
                 <div class="mt-3 pt-2.5 border-t border-clinic-border/60 flex items-center justify-between">
                     <div class="flex items-center gap-1.5 text-[10px] text-clinic-muted">
                         <span class="material-symbols-outlined text-[14px] text-clinic-subtle">timer</span>
-                        <span>المدة المقدرة: <strong class="text-clinic-text font-bold">{{ $service['duration'] ?? '20 دقيقة' }}</strong></span>
+                        <span>{{ __('mobile.booking.service_selector.estimated_duration') }} <strong class="text-clinic-text font-bold">{{ $service['duration'] ?? __('mobile.booking.service_selector.default_duration') }}</strong></span>
                     </div>
                     <div class="text-xs font-black text-clinic-primary bg-clinic-primary-soft/50 px-3 py-1 rounded-xl border border-clinic-primary/25 shadow-2xs">
                         {{ $service['price_formatted'] }}

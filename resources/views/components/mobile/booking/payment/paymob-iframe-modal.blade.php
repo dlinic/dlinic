@@ -11,13 +11,12 @@
 <!-- 🌟 Electronic Payment In-App Modal Overlay -->
 <div id="paymob-iframe-modal"
      class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex flex-col justify-end transition-opacity duration-300 opacity-0 pointer-events-none hidden select-none"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- Modal Content Sheet -->
     <div id="paymob-modal-sheet"
          class="w-full h-[94%] max-h-[760px] bg-clinic-bg dark:bg-slate-900 rounded-t-[32px] border-t border-clinic-border shadow-2xl flex flex-col overflow-hidden transform translate-y-full transition-transform duration-300 ease-out">
 
-        <!-- 🔹 1. Header: Secure Gateway, Amount, Encryption Badge & Close Button -->
         <div class="shrink-0 bg-clinic-card px-4 py-3 border-b border-clinic-border/80 flex items-center justify-between z-10">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center font-black text-xs shadow-xs">
@@ -25,19 +24,19 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-1.5">
-                        <h4 class="text-xs font-black text-clinic-text">بوابة الدفع الإلكتروني</h4>
-                        <span id="paymob-mode-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono">سداد مشفر وآمن</span>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.gateway_title') }}</h4>
+                        <span id="paymob-mode-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono">{{ __('mobile.booking.payment_components.secure_badge') }}</span>
                     </div>
                     <span class="text-[9px] text-clinic-muted flex items-center gap-1">
                         <span class="material-symbols-outlined text-[11px] text-emerald-500">lock</span>
-                        <span id="paymob-encryption-label">اتصال مشفر 256-bit SSL</span>
+                        <span id="paymob-encryption-label">{{ __('mobile.booking.payment_components.ssl_label') }}</span>
                     </span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
                 <span class="text-xs font-black text-clinic-primary bg-clinic-primary-light px-2.5 py-1 rounded-xl font-mono" id="paymob-modal-amount">
-                    {{ $total }} ج.م
+                    {{ $total }} {{ __('mobile.booking.summary_bar.currency_egp') }}
                 </span>
                 <button type="button"
                         id="paymob-close-modal-btn"
@@ -47,33 +46,30 @@
             </div>
         </div>
 
-        <!-- 🔹 2. Frame Body: Live iFrame or Interactive Channel Form -->
         <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-3.5 bg-slate-50/50 dark:bg-slate-950/40 relative">
             
-            <!-- Loading Indicator -->
             <div id="paymob-loading-state" class="hidden flex-col items-center justify-center h-64 space-y-3">
                 <div class="w-9 h-9 border-3 border-clinic-primary border-t-transparent rounded-full animate-spin"></div>
                 <div class="text-center">
-                    <p class="text-xs font-black text-clinic-text">جاري فتح نافذة السداد الآمنة...</p>
-                    <p class="text-[10px] text-clinic-muted font-mono mt-0.5">تشفير وتأمين بيانات المعاملة المصرفية</p>
+                    <p class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.opening_window') }}</p>
+                    <p class="text-[10px] text-clinic-muted font-mono mt-0.5">{{ __('mobile.booking.payment_components.encrypting_tx') }}</p>
                 </div>
             </div>
 
-            <!-- Live Payment iFrame View Container -->
             <div id="paymob-live-iframe-wrapper" class="w-full flex flex-col space-y-2 hidden">
                 <div class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 p-2.5 rounded-2xl flex items-center justify-between gap-2 text-xs">
                     <span class="text-blue-700 dark:text-blue-300 font-bold text-[11px] leading-tight flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px] animate-pulse">lock</span>
-                        <span>بوابة سداد Paymob الرسمية</span>
+                        <span>{{ __('mobile.booking.payment_components.official_paymob_gateway') }}</span>
                     </span>
                     <button type="button" id="paymob-manual-success-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black px-3 py-1.5 rounded-xl shadow-xs active:scale-95 transition-all flex items-center gap-1 shrink-0 cursor-pointer">
                         <span class="material-symbols-outlined text-[14px]">check_circle</span>
-                        <span>التحقق من حالة السداد</span>
+                        <span>{{ __('mobile.booking.payment_components.verify_payment_status') }}</span>
                     </button>
                 </div>
                 <a id="paymob-external-checkout" rel="noreferrer" data-no-spa
                    class="hidden rounded-xl bg-clinic-primary p-3 text-center text-sm font-bold text-white">
-                    فتح بوابة Paymob في المتصفح
+                    {{ __('mobile.booking.payment_components.open_paymob_browser') }}
                 </a>
                 <iframe id="paymob-live-iframe"
                         src="about:blank"
@@ -83,8 +79,8 @@
 
             <div id="payment-unavailable-state" class="hidden max-w-sm mx-auto rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-center text-xs text-amber-800 dark:text-amber-200">
                 <span class="material-symbols-outlined mb-2 text-3xl">account_balance_wallet</span>
-                <p class="font-black">بوابة الدفع الإلكتروني غير متاحة حالياً.</p>
-                <p class="mt-1 leading-6">لن يتم تأكيد الحجز أو اعتباره مدفوعاً إلا بعد وصول تأكيد رسمي من بوابة الدفع.</p>
+                <p class="font-black">{{ __('mobile.booking.payment_components.gateway_unavailable_title') }}</p>
+                <p class="mt-1 leading-6">{{ __('mobile.booking.payment_components.gateway_unavailable_desc') }}</p>
             </div>
 
             <!-- Interactive Payment Views (for all channels) -->
@@ -120,7 +116,7 @@
 
                     <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border space-y-2.5">
                         <div>
-                            <label class="text-[10px] font-bold text-clinic-muted block mb-1">رقم البطاقة (Card Number)</label>
+                            <label class="text-[10px] font-bold text-clinic-muted block mb-1">{{ __('mobile.booking.payment_components.card_number_label') }}</label>
                             <div class="relative">
                                 <input type="text"
                                        id="sim-card-num-input"
@@ -128,13 +124,13 @@
                                        value=""
                                        class="w-full bg-slate-50 dark:bg-slate-800/60 border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-left tracking-wider"
                                        dir="ltr" />
-                                <span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[16px] text-clinic-muted">credit_card</span>
+                                <span class="material-symbols-outlined absolute end-2.5 top-2.5 text-[16px] text-clinic-muted">credit_card</span>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="text-[10px] font-bold text-clinic-muted block mb-1">تاريخ الانتهاء (MM/YY)</label>
+                                <label class="text-[10px] font-bold text-clinic-muted block mb-1">{{ __('mobile.booking.payment_components.expiry_label') }}</label>
                                 <input type="text"
                                        maxlength="5"
                                        value=""
@@ -142,7 +138,7 @@
                                        dir="ltr" />
                             </div>
                             <div>
-                                <label class="text-[10px] font-bold text-clinic-muted block mb-1">رمز الأمان (CVV)</label>
+                                <label class="text-[10px] font-bold text-clinic-muted block mb-1">{{ __('mobile.booking.payment_components.cvv_label') }}</label>
                                 <input type="password"
                                        maxlength="3"
                                        value=""
@@ -153,74 +149,72 @@
                     </div>
                 </div>
 
-                <!-- 2. Wallet View (مع تأكيد الـ OTP وإشعار الخصم الحقيقي) -->
                 <div id="sim-view-wallet" class="hidden space-y-3">
                     <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center space-y-3">
                         <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 mx-auto flex items-center justify-center">
                             <span class="material-symbols-outlined text-[26px]">account_balance_wallet</span>
                         </div>
                         <div>
-                            <h5 class="text-xs font-black text-clinic-text">تأكيد سداد المحفظة الإلكترونية</h5>
+                            <h5 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.wallet_confirm_title') }}</h5>
                             <p class="text-[10.5px] text-clinic-muted mt-1 leading-relaxed">
-                                تم إرسال طلب الخصم لرقم هاتفك. أدخل كود التأكيد (OTP) المرسل إليك في رسالة SMS لإتمام العملية فوراً.
+                                {{ __('mobile.booking.payment_components.wallet_confirm_desc') }}
                             </p>
                         </div>
 
                         <!-- Phone Pill -->
                         <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 rounded-xl px-3 py-2 text-xs font-bold">
-                            <span class="text-clinic-muted text-[10px]">رقم المحفظة:</span>
+                            <span class="text-clinic-muted text-[10px]">{{ __('mobile.booking.payment_components.wallet_number_label') }}</span>
                             <span class="font-mono font-black text-clinic-primary dir-ltr" id="sim-wallet-phone-display"></span>
                         </div>
 
                         <!-- OTP Input Box -->
-                        <div class="space-y-1.5 text-right">
-                            <label class="text-[10px] font-bold text-clinic-muted block">رمز التحقق السريع (OTP):</label>
+                        <div class="space-y-1.5 text-start">
+                            <label class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.booking.payment_components.otp_label') }}</label>
                             <div class="relative">
                                 <input type="text"
                                        id="wallet-otp-input"
                                        maxlength="6"
                                        value=""
-                                       placeholder="أدخل كود الـ 6 أرقام"
+                                       placeholder="{{ __('mobile.booking.payment_components.otp_placeholder') }}"
                                        class="w-full bg-slate-50 dark:bg-slate-800/60 border border-clinic-border focus:border-clinic-primary rounded-xl px-3 py-2 text-center text-sm font-mono font-black tracking-widest text-clinic-text focus:outline-hidden"
                                        dir="ltr" />
-                                <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-[16px] text-clinic-muted">pin</span>
+                                <span class="material-symbols-outlined absolute start-2.5 top-2.5 text-[16px] text-clinic-muted">pin</span>
                             </div>
                             <span class="text-[9.5px] text-emerald-600 dark:text-emerald-400 font-bold block text-center">
-                                تم إرسال الكود بنجاح • صالح لمدة <span id="wallet-timer" class="font-mono">01:59</span>
+                                {{ __('mobile.booking.payment_components.otp_sent_valid') }} <span id="wallet-timer" class="font-mono">01:59</span>
                             </span>
                         </div>
 
                         <!-- Supported Networks Badge -->
                         <div class="grid grid-cols-4 gap-1 text-[9px] font-bold text-clinic-muted pt-1">
-                            <span class="bg-rose-500/10 text-rose-600 py-1 rounded-lg">فودافون كاش</span>
-                            <span class="bg-amber-500/10 text-amber-600 py-1 rounded-lg">أورنج كاش</span>
-                            <span class="bg-emerald-500/10 text-emerald-600 py-1 rounded-lg">اتصالات كاش</span>
+                            <span class="bg-rose-500/10 text-rose-600 py-1 rounded-lg">{{ __('mobile.booking.payment_components.vodafone_cash') }}</span>
+                            <span class="bg-amber-500/10 text-amber-600 py-1 rounded-lg">{{ __('mobile.booking.payment_components.orange_cash') }}</span>
+                            <span class="bg-emerald-500/10 text-emerald-600 py-1 rounded-lg">{{ __('mobile.booking.payment_components.etisalat_cash') }}</span>
                             <span class="bg-purple-500/10 text-purple-600 py-1 rounded-lg">WE Pay</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- 3. InstaPay View (تحويل حقيقي مع نسخ IPA وإدخال رقم المعاملة) -->
                 <div id="sim-view-instapay" class="hidden space-y-3">
                     <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center space-y-3">
                         <div class="w-12 h-12 rounded-2xl bg-violet-500/10 text-violet-600 mx-auto flex items-center justify-center">
                             <span class="material-symbols-outlined text-[26px]">bolt</span>
                         </div>
                         <div>
-                            <h5 class="text-xs font-black text-clinic-text">التحويل اللحظي عبر إنستاباي (InstaPay)</h5>
+                            <h5 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.instapay_title') }}</h5>
                             <p class="text-[10.5px] text-clinic-muted mt-1 leading-relaxed">
-                                حوّل قيمة الكشف عبر تطبيق InstaPay، ثم اكتب الرقم المرجعي للتحويل لتأكيد الحجز فوراً.
+                                {{ __('mobile.booking.payment_components.instapay_desc') }}
                             </p>
                         </div>
 
                         <!-- Clinic IPA Account Info Box -->
-                        <div class="bg-violet-50 dark:bg-violet-950/40 border border-violet-500/30 rounded-2xl p-3 text-right space-y-2">
+                        <div class="bg-violet-50 dark:bg-violet-950/40 border border-violet-500/30 rounded-2xl p-3 text-start space-y-2">
                             <!-- IPA Row -->
                             <div class="flex items-center justify-between gap-1">
-                                <span class="text-clinic-muted font-bold text-[10px]">عنوان الدفع اللحظي (IPA):</span>
+                                <span class="text-clinic-muted font-bold text-[10px]">{{ __('mobile.booking.payment_components.instapay_ipa_label') }}</span>
                                 <div class="flex items-center gap-1.5">
                                     <span class="font-mono font-black text-violet-700 dark:text-violet-300 text-xs dir-ltr select-all" id="instapay-ipa-address"></span>
-                                    <button type="button" id="copy-instapay-ipa-btn" class="p-1 rounded-md text-violet-700 hover:bg-violet-500/10 transition-colors cursor-pointer" title="نسخ العنوان">
+                                    <button type="button" id="copy-instapay-ipa-btn" class="p-1 rounded-md text-violet-700 hover:bg-violet-500/10 transition-colors cursor-pointer" title="{{ __('mobile.booking.payment_components.copy_address_title') }}">
                                         <span class="material-symbols-outlined text-[15px]">content_copy</span>
                                     </button>
                                 </div>
@@ -228,10 +222,10 @@
 
                             <!-- Phone Row -->
                             <div class="flex items-center justify-between gap-1 pt-1 border-t border-violet-500/20">
-                                <span class="text-clinic-muted font-bold text-[10px]">أو برقم الهاتف المسجل:</span>
+                                <span class="text-clinic-muted font-bold text-[10px]">{{ __('mobile.booking.payment_components.instapay_phone_label') }}</span>
                                 <div class="flex items-center gap-1.5">
                                     <span class="font-mono font-black text-clinic-text text-xs dir-ltr select-all" id="instapay-phone-number"></span>
-                                    <button type="button" id="copy-instapay-phone-btn" class="p-1 rounded-md text-clinic-primary hover:bg-clinic-primary/10 transition-colors cursor-pointer" title="نسخ الرقم">
+                                    <button type="button" id="copy-instapay-phone-btn" class="p-1 rounded-md text-clinic-primary hover:bg-clinic-primary/10 transition-colors cursor-pointer" title="{{ __('mobile.booking.payment_components.copy_number_title') }}">
                                         <span class="material-symbols-outlined text-[15px]">content_copy</span>
                                     </button>
                                 </div>
@@ -239,25 +233,25 @@
 
                             <!-- Bank Name Row -->
                             <div class="flex items-center justify-between text-[10px] pt-1 border-t border-violet-500/20">
-                                <span class="text-clinic-muted font-bold">الحساب البنكي:</span>
-                                <span class="font-bold text-clinic-text text-[11px]">البنك الأهلي المصري (NBE)</span>
+                                <span class="text-clinic-muted font-bold">{{ __('mobile.booking.payment_components.bank_account_label') }}</span>
+                                <span class="font-bold text-clinic-text text-[11px]">{{ __('mobile.booking.payment_components.nbe_bank') }}</span>
                             </div>
                         </div>
 
                         <!-- Reference Number Input -->
-                        <div class="space-y-1.5 text-right">
-                            <label class="text-[10px] font-bold text-clinic-muted block">الرقم المرجعي للتحويل (Reference / Txn ID):</label>
+                        <div class="space-y-1.5 text-start">
+                            <label class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.booking.payment_components.instapay_ref_label') }}</label>
                             <div class="relative">
                                 <input type="text"
                                        id="instapay-ref-input"
                                        value=""
-                                       placeholder="مثال: IPN12345678"
+                                       placeholder="{{ __('mobile.booking.payment_components.instapay_ref_placeholder') }}"
                                        class="w-full bg-slate-50 dark:bg-slate-800/60 border border-clinic-border focus:border-violet-500 rounded-xl px-3 py-2 text-center text-xs font-mono font-bold text-clinic-text focus:outline-hidden"
                                        dir="ltr" />
-                                <span class="material-symbols-outlined absolute left-2.5 top-2.5 text-[16px] text-clinic-muted">receipt_long</span>
+                                <span class="material-symbols-outlined absolute start-2.5 top-2.5 text-[16px] text-clinic-muted">receipt_long</span>
                             </div>
                             <span class="text-[9.5px] text-clinic-muted block text-center">
-                                ستجد هذا الرقم موضحاً في إيصال إتمام التحويل داخل تطبيق InstaPay
+                                {{ __('mobile.booking.payment_components.instapay_ref_hint') }}
                             </span>
                         </div>
                     </div>
@@ -270,18 +264,18 @@
                             <span class="material-symbols-outlined text-[26px]">storefront</span>
                         </div>
                         <div>
-                            <h5 class="text-xs font-black text-clinic-text">كود السداد عبر منافذ فوري وأمان</h5>
-                            <p class="text-[10px] text-clinic-muted mt-1 leading-relaxed">توجّه لأي فرع أو كشك تحصيل معتمد وأعطِ الكود التالي للبائع لدفع الفاتورة</p>
+                            <h5 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.kiosk_code_title') }}</h5>
+                            <p class="text-[10px] text-clinic-muted mt-1 leading-relaxed">{{ __('mobile.booking.payment_components.kiosk_code_desc') }}</p>
                         </div>
                         <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3">
-                            <span class="text-[10px] text-amber-800 dark:text-amber-400 font-bold block mb-1">كود التحصيل الرقمي (Payment Code):</span>
+                            <span class="text-[10px] text-amber-800 dark:text-amber-400 font-bold block mb-1">{{ __('mobile.booking.payment_components.payment_code_label') }}</span>
                             <div class="flex items-center justify-center gap-2">
                                 <span class="text-xl font-black font-mono text-amber-700 dark:text-amber-300 tracking-wider select-all" id="sim-kiosk-ref-code"></span>
-                                <button type="button" id="copy-kiosk-code-btn" class="text-amber-700 hover:text-amber-900 dark:text-amber-300 p-1 rounded-lg cursor-pointer" title="نسخ الكود">
+                                <button type="button" id="copy-kiosk-code-btn" class="text-amber-700 hover:text-amber-900 dark:text-amber-300 p-1 rounded-lg cursor-pointer" title="{{ __('mobile.booking.payment_components.copy_code_title') }}">
                                     <span class="material-symbols-outlined text-[16px]">content_copy</span>
                                 </button>
                             </div>
-                            <span class="text-[9px] text-clinic-muted block mt-1.5" id="sim-kiosk-expiry">صالح لمدة 24 ساعة من تاريخ الإصدار</span>
+                            <span class="text-[9px] text-clinic-muted block mt-1.5" id="sim-kiosk-expiry">{{ __('mobile.booking.payment_components.kiosk_expiry_note') }}</span>
                         </div>
                     </div>
                 </div>
@@ -294,18 +288,18 @@
                                 <span class="material-symbols-outlined text-[20px]">calendar_month</span>
                             </div>
                             <div>
-                                <h5 class="text-xs font-black text-clinic-text">تقسيط ميسر عبر فاليو (ValU)</h5>
-                                <span class="text-[10px] text-clinic-muted">بدون مقدم وبدون مصاريف إدارية معتمدة</span>
+                                <h5 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.valu_title') }}</h5>
+                                <span class="text-[10px] text-clinic-muted">{{ __('mobile.booking.payment_components.valu_subtitle') }}</span>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-center">
                             <div class="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-clinic-border">
-                                <span class="text-[9px] text-clinic-muted block">القسط الشهري</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('mobile.booking.payment_components.monthly_installment') }}</span>
                                 <span class="text-xs font-black text-clinic-primary font-mono" id="sim-valu-installment-amount"></span>
                             </div>
                             <div class="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-clinic-border">
-                                <span class="text-[9px] text-clinic-muted block">مدة التقسيط</span>
-                                <span class="text-xs font-black text-clinic-text">4 أشهر</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('mobile.booking.payment_components.installment_duration') }}</span>
+                                <span class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.four_months') }}</span>
                             </div>
                         </div>
                     </div>
@@ -314,24 +308,23 @@
                 <!-- Security Assurance Pill -->
                 <div class="bg-emerald-500/10 rounded-xl p-2.5 border border-emerald-500/20 flex items-center gap-2 text-[9.5px] text-emerald-800 dark:text-emerald-300">
                     <span class="material-symbols-outlined text-[15px] shrink-0 text-emerald-600">verified</span>
-                    <span>معاملة دفع مشفرة وآمنة 100% وفق أحدث المعايير المصرفية للبنك المركزي المصري.</span>
+                    <span>{{ __('mobile.booking.payment_components.cbe_security_note') }}</span>
                 </div>
             </div>
 
         </div>
 
-        <!-- 🔹 3. Modal Actions Footer (ثابت بأسفل الشاشة) -->
         <div class="shrink-0 bg-clinic-card p-3 border-t border-clinic-border space-y-2 z-10">
             <button type="button"
                     id="paymob-confirm-payment-btn"
                     class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3 px-4 rounded-xl font-black text-xs shadow-md shadow-clinic-primary/20 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer text-center">
-                <span id="paymob-confirm-btn-text">إتمام السداد وتأكيد الحجز</span>
+                <span id="paymob-confirm-btn-text">{{ __('mobile.booking.payment_components.complete_payment_btn') }}</span>
             </button>
 
             <button type="button"
                     id="paymob-cancel-payment-btn"
                     class="w-full bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-clinic-muted py-2 px-3 rounded-xl font-bold text-[11px] transition-colors cursor-pointer text-center">
-                إلغاء والعودة لخيارات الدفع
+                {{ __('mobile.booking.payment_components.cancel_return_btn') }}
             </button>
         </div>
     </div>
@@ -367,20 +360,25 @@
             const code = document.getElementById('sim-kiosk-ref-code')?.textContent?.replace(/\s+/g, '') || '';
             if (code && navigator.clipboard) {
                 navigator.clipboard.writeText(code).then(() => {
-                    if (window.showToast) window.showToast('تم نسخ كود الدفع بنجاح!', 'success');
+                    if (window.showToast) window.showToast(paymentLabels.code_copied_toast, 'success');
                 });
             } else if (window.showToast) {
-                window.showToast('كود السداد سيظهر بعد استلامه من بوابة الدفع الرسمية.', 'warning');
+                window.showToast(paymentLabels.code_pending_toast, 'warning');
             }
         });
     }
+
+    const currencyEgp = @js(__('mobile.booking.summary_bar.currency_egp'));
+    const currencySar = @js(__('mobile.booking.summary_bar.currency_sar'));
+    const paymentLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.booking.payment_components'));
+    const formatTotal = (template, total) => String(template || '').replace(':total', total);
 
     function openModal(detail) {
         if (!modal || !sheet) return;
         activeMethod = ({ card: 'paymob_card', wallet: 'paymob_wallet' }[detail.method] || detail.method || activeMethod);
         activeTotal = detail.total || activeTotal;
 
-        if (amountLabel) amountLabel.textContent = `${activeTotal} ج.م`;
+        if (amountLabel) amountLabel.textContent = `${activeTotal} ${currencyEgp}`;
 
         const views = {
             card: document.getElementById('sim-view-card'),
@@ -407,35 +405,35 @@
             if (walletInput && display && walletInput.value.trim()) {
                 display.textContent = walletInput.value.trim();
             }
-            if (confirmBtnText) confirmBtnText.textContent = `تأكيد كود المحفظة وإتمام الحجز (${activeTotal} ج.م)`;
-            if (modeBadge) modeBadge.textContent = 'محفظة إلكترونية';
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_confirm_wallet, activeTotal);
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_wallet;
             startWalletTimer();
             initiatePaymentSession();
         } else if (activeMethod === 'paymob_instapay') {
             if (views.instapay) views.instapay.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `تأكيد مرجع التحويل واعتماد الحجز (${activeTotal} ج.م)`;
-            if (modeBadge) modeBadge.textContent = 'إنستاباي لحظي';
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_confirm_instapay, activeTotal);
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_instapay;
         } else if (activeMethod === 'paymob_kiosk') {
             if (views.kiosk) views.kiosk.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `حفظ كود الدفع ومتابعة الحجز`;
-            if (modeBadge) modeBadge.textContent = 'منافذ التحصيل';
+            if (confirmBtnText) confirmBtnText.textContent = paymentLabels.btn_save_kiosk;
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_kiosk;
             initiatePaymentSession();
         } else if (activeMethod === 'paymob_valu') {
             if (views.valu) views.valu.classList.remove('hidden');
             const valUAmount = document.getElementById('sim-valu-installment-amount');
             if (valUAmount) {
-                valUAmount.textContent = `${Math.round(activeTotal / 4)} ج.م / شهر`;
+                valUAmount.textContent = `${Math.round(activeTotal / 4)} ${paymentLabels.months_unit_short}`;
             }
-            if (confirmBtnText) confirmBtnText.textContent = `تأكيد خطة التقسيط (${activeTotal} ج.م)`;
-            if (modeBadge) modeBadge.textContent = 'تقسيط ميسر';
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_confirm_valu, activeTotal);
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_valu;
         } else if (activeMethod === 'moyasar_mada') {
             if (views.card) views.card.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `إتمام السداد ببطاقة مدى (${activeTotal} ر.س)`;
-            if (modeBadge) modeBadge.textContent = 'مدى السعودية (Mada)';
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_pay_mada_modal, activeTotal);
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_mada;
             initiatePaymentSession();
         } else if (activeMethod === 'moyasar_applepay') {
             if (views.card) views.card.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `الدفع الفوري عبر Apple Pay (${activeTotal} ر.س)`;
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_pay_apple_modal, activeTotal);
             if (modeBadge) modeBadge.textContent = 'Apple Pay';
             initiatePaymentSession();
         } else if (activeMethod === 'moyasar_stcpay') {
@@ -445,25 +443,25 @@
             if (stcInput && display && stcInput.value.trim()) {
                 display.textContent = stcInput.value.trim();
             }
-            if (confirmBtnText) confirmBtnText.textContent = `تأكيد كود STC Pay وإتمام الحجز (${activeTotal} ر.س)`;
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_confirm_stc_modal, activeTotal);
             if (modeBadge) modeBadge.textContent = 'STC Pay';
             startWalletTimer();
             initiatePaymentSession();
         } else if (activeMethod === 'moyasar_sadad') {
             if (views.kiosk) views.kiosk.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `إصدار فاتورة سداد ومتابعة الحجز`;
-            if (modeBadge) modeBadge.textContent = 'سداد للمدفوعات';
+            if (confirmBtnText) confirmBtnText.textContent = paymentLabels.btn_issue_sadad;
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_sadad;
             initiatePaymentSession();
         } else if (activeMethod === 'moyasar_creditcard') {
             if (views.card) views.card.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `إتمام السداد بالبطاقة (${activeTotal} ر.س)`;
-            if (modeBadge) modeBadge.textContent = 'بطاقة بنكية (Moyasar)';
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_pay_card_sar, activeTotal);
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_moyasar_card;
             initiatePaymentSession();
         } else {
             // Card payment
             if (views.card) views.card.classList.remove('hidden');
-            if (confirmBtnText) confirmBtnText.textContent = `إتمام السداد بالبطاقة (${activeTotal} ج.م)`;
-            if (modeBadge) modeBadge.textContent = 'بطاقة بنكية';
+            if (confirmBtnText) confirmBtnText.textContent = formatTotal(paymentLabels.btn_pay_card_egp, activeTotal);
+            if (modeBadge) modeBadge.textContent = paymentLabels.badge_card;
 
             initiatePaymentSession();
         }
@@ -578,7 +576,7 @@
                 if (simContent) simContent.classList.add('hidden');
                 if (unavailableState) unavailableState.classList.add('hidden');
                 if (confirmBtn) confirmBtn.classList.add('hidden');
-                if (modeBadge && isValidSandboxSession) modeBadge.textContent = 'بيئة اختبار Paymob (Sandbox)';
+                if (modeBadge && isValidSandboxSession) modeBadge.textContent = paymentLabels.sandbox_badge;
             } else {
                 showUnavailable();
             }
@@ -619,7 +617,7 @@
         timerInterval = setInterval(() => {
             if (seconds <= 0) {
                 clearInterval(timerInterval);
-                timerEl.textContent = '00:00 (انتهت الصلاحية)';
+                timerEl.textContent = paymentLabels.expired_timer;
                 return;
             }
             seconds--;
@@ -635,11 +633,11 @@
         copyIpaBtn.addEventListener('click', function() {
             const ipa = document.getElementById('instapay-ipa-address')?.textContent?.trim() || '';
             if (!ipa || !navigator.clipboard) {
-                if (window.showToast) window.showToast('بيانات InstaPay ستظهر بعد تهيئة بوابة الدفع للعيادة.', 'warning');
+                if (window.showToast) window.showToast(paymentLabels.instapay_pending_toast, 'warning');
                 return;
             }
             navigator.clipboard.writeText(ipa).then(() => {
-                if (window.showToast) window.showToast('تم نسخ عنوان الدفع اللحظي (IPA) بنجاح', 'success');
+                if (window.showToast) window.showToast(paymentLabels.ipa_copied_toast, 'success');
             }).catch(() => {
                 if (window.showToast) window.showToast(ipa, 'info');
             });
@@ -651,11 +649,11 @@
         copyPhoneBtn.addEventListener('click', function() {
             const phone = document.getElementById('instapay-phone-number')?.textContent?.trim() || '';
             if (!phone || !navigator.clipboard) {
-                if (window.showToast) window.showToast('رقم الدفع سيظهر بعد تهيئة بوابة الدفع للعيادة.', 'warning');
+                if (window.showToast) window.showToast(paymentLabels.phone_pending_toast, 'warning');
                 return;
             }
             navigator.clipboard.writeText(phone).then(() => {
-                if (window.showToast) window.showToast('تم نسخ رقم الهاتف بنجاح', 'success');
+                if (window.showToast) window.showToast(paymentLabels.phone_copied_toast, 'success');
             }).catch(() => {
                 if (window.showToast) window.showToast(phone, 'info');
             });
@@ -664,7 +662,7 @@
 
     function navigateToBookingSuccess() {
         if (window.showToast) {
-            window.showToast('تم تأكيد الدفع من بوابة العيادة.', 'success');
+            window.showToast(paymentLabels.gateway_confirmed_toast, 'success');
         }
         setTimeout(function() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -682,7 +680,7 @@
         const statusAppointmentId = Number.parseInt(new URLSearchParams(window.location.search).get('appointment_id') || '', 10);
 
         if (!authToken || !Number.isInteger(statusAppointmentId) || statusAppointmentId < 1) {
-            if (window.showToast) window.showToast('تعذر التحقق من حالة السداد. أعد فتح الحجز من حسابك.', 'warning');
+            if (window.showToast) window.showToast(paymentLabels.verify_failed_toast, 'warning');
             return;
         }
 
@@ -702,16 +700,16 @@
             }
 
             if (window.showToast) {
-                window.showToast('لم تؤكد بوابة الدفع العملية بعد. سيتم عرض الحجز بحالة انتظار التأكيد.', 'warning');
+                window.showToast(paymentLabels.gateway_pending_toast, 'warning');
             }
         } catch (error) {
-            if (window.showToast) window.showToast('تعذر الاتصال بخدمة التحقق من الدفع. حاول مرة أخرى.', 'error');
+            if (window.showToast) window.showToast(paymentLabels.verify_conn_error, 'error');
         } finally {
             if (confirmBtn) {
                 confirmBtn.disabled = false;
                 confirmBtn.classList.remove('opacity-80', 'pointer-events-none');
             }
-            if (confirmBtnText) confirmBtnText.textContent = 'التحقق من حالة السداد';
+            if (confirmBtnText) confirmBtnText.textContent = paymentLabels.verify_status_btn;
         }
     }
 
@@ -755,14 +753,14 @@
             if (activeMethod === 'paymob_wallet') {
                 const otpInput = document.getElementById('wallet-otp-input');
                 if (otpInput && otpInput.value.trim().length < 4) {
-                    if (window.showToast) window.showToast('يرجى إدخال رمز التحقق OTP المكون من 6 أرقام', 'warning');
+                    if (window.showToast) window.showToast(paymentLabels.invalid_otp_toast, 'warning');
                     otpInput.focus();
                     return;
                 }
             } else if (activeMethod === 'paymob_instapay') {
                 const refInput = document.getElementById('instapay-ref-input');
                 if (refInput && !refInput.value.trim()) {
-                    if (window.showToast) window.showToast('يرجى إدخال الرقم المرجعي للتحويل لتأكيد الحجز', 'warning');
+                    if (window.showToast) window.showToast(paymentLabels.invalid_ref_toast, 'warning');
                     refInput.focus();
                     return;
                 }
@@ -770,7 +768,7 @@
 
             confirmBtn.disabled = true;
             confirmBtn.classList.add('opacity-80', 'pointer-events-none');
-            if (confirmBtnText) confirmBtnText.textContent = 'جاري التحقق وتوثيق الحجز...';
+            if (confirmBtnText) confirmBtnText.textContent = paymentLabels.verifying_booking;
 
             verifyPaymentStatus();
         });

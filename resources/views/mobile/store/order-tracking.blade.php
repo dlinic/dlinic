@@ -1,25 +1,25 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>تتبع شحن الطلب - متجر {{ $clinicName }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.store.tracking.title', ['clinic' => $clinicName]) }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
             backUrl="{{ route('mobile.store', array_filter(['clinic_id' => $clinic?->id])) }}" 
-            title="حالة الطلب"
+            :title="__('mobile.store.tracking.header')"
             :subtitle="$clinicName" 
             :showMenu="true" 
             :showThemeToggle="false" 
         />
 
         <!-- 🔹 Content -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-28 text-start">
             @if (empty($data['order_id']))
                 <div class="bg-clinic-card rounded-3xl p-8 border border-clinic-border text-center space-y-3">
                     <span class="material-symbols-outlined text-4xl text-clinic-muted">local_shipping</span>
-                    <h3 class="text-sm font-black text-clinic-text">لا يوجد طلب للتتبع</h3>
-                    <p class="text-xs text-clinic-muted">بعد إرسال طلب من السلة، ستظهر حالته هنا.</p>
-                    <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="inline-flex bg-clinic-primary text-white text-xs font-black px-4 py-2.5 rounded-xl">فتح السلة</a>
+                    <h3 class="text-sm font-black text-clinic-text">{{ __('mobile.store.tracking.empty_title') }}</h3>
+                    <p class="text-xs text-clinic-muted">{{ __('mobile.store.tracking.empty_desc') }}</p>
+                    <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="inline-flex bg-clinic-primary text-white text-xs font-black px-4 py-2.5 rounded-xl">{{ __('mobile.store.tracking.open_cart') }}</a>
                 </div>
             @else
             
@@ -34,15 +34,15 @@
                     </span>
                 </div>
 
-                <p class="rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3 text-[11px] leading-relaxed text-clinic-muted">حالة الطلب محدثة من سجلات العيادة. سيتم تحصيل المبلغ عند الاستلام.</p>
+                <p class="rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3 text-[11px] leading-relaxed text-clinic-muted">{{ __('mobile.store.tracking.status_note') }}</p>
 
                 @if (!empty($data['items']))
                     <div class="space-y-2 border-b border-clinic-border/50 pb-3">
-                        <h3 class="text-xs font-black text-clinic-text">محتويات الطلب</h3>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.store.tracking.items_title') }}</h3>
                         @foreach ($data['items'] as $item)
                             <div class="flex items-center justify-between gap-3 text-[11px]">
                                 <span class="font-semibold text-clinic-text">{{ $item['name'] }} × {{ $item['quantity'] }}</span>
-                                <span class="shrink-0 text-clinic-muted">{{ number_format((float) $item['price'] * (int) $item['quantity'], 2) }} ج.م</span>
+                                <span class="shrink-0 text-clinic-muted">{{ number_format((float) $item['price'] * (int) $item['quantity'], 2) }} {{ __('mobile.store.currency') }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -50,21 +50,21 @@
 
                 @if (!empty($data['delivery_address']))
                 <div class="space-y-1">
-                    <span class="text-[10px] text-clinic-muted font-bold block">عنوان التوصيل:</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.store.tracking.address_label') }}</span>
                     <h3 class="text-xs font-black text-clinic-text">{{ $data['delivery_address'] }}</h3>
                 </div>
                 @endif
 
                 @if (!empty($data['notes']))
                 <div class="space-y-1">
-                    <span class="text-[10px] text-clinic-muted font-bold block">ملاحظات التوصيل:</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.store.tracking.notes_label') }}</span>
                     <p class="text-xs text-clinic-text bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/50">{{ $data['notes'] }}</p>
                 </div>
                 @endif
 
                 @if (!empty($data['estimated_delivery']))
                 <div class="space-y-1">
-                    <span class="text-[10px] text-clinic-muted font-bold block">الوقت التقديري للوصول:</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.store.tracking.eta_label') }}</span>
                     <h3 class="text-xs font-black text-clinic-text">{{ $data['estimated_delivery'] }}</h3>
                 </div>
                 @endif
@@ -87,18 +87,18 @@
                     </a>
                 </div>
                 @else
-                    <p class="text-xs text-clinic-muted">لم يتم تعيين مندوب أو تحديد موعد توصيل بعد.</p>
+                    <p class="text-xs text-clinic-muted">{{ __('mobile.store.tracking.no_courier_yet') }}</p>
                 @endif
             </div>
 
             <!-- خط زمني لتتبع مراحل الطلب (Tracking Timeline) -->
             <div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-2xs space-y-4">
-                <h5 class="text-xs font-black text-clinic-text">مراحل تجهيز وتوصيل الطلب</h5>
+                <h5 class="text-xs font-black text-clinic-text">{{ __('mobile.store.tracking.timeline_title') }}</h5>
 
-                <div class="space-y-4 relative pr-2 border-r-2 border-clinic-border/60 mr-2">
+                <div class="space-y-4 relative ps-2 border-s-2 border-clinic-border/60 ms-2">
                     @foreach ($data['steps'] as $step)
-                        <div class="relative pr-4 space-y-0.5">
-                            <span class="absolute -right-[13px] top-0.5 w-4 h-4 rounded-full {{ $step['done'] ? 'bg-emerald-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-500' }} flex items-center justify-center text-[9px] font-bold">
+                        <div class="relative ps-4 space-y-0.5">
+                            <span class="absolute -start-[13px] top-0.5 w-4 h-4 rounded-full {{ $step['done'] ? 'bg-emerald-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-500' }} flex items-center justify-center text-[9px] font-bold">
                                 ✓
                             </span>
                             <h6 class="text-xs font-black {{ $step['done'] ? 'text-clinic-text' : 'text-clinic-muted' }}">{{ $step['title'] }}</h6>
@@ -109,18 +109,18 @@
             </div>
 
             @if (($data['status_key'] ?? '') === 'pending')
-            <form action="{{ route('mobile.store.order.cancel', ['orderId' => $data['order_id'], 'clinic_id' => $clinic?->id]) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من رغبتك في إلغاء هذا الطلب؟');" class="w-full">
+            <form action="{{ route('mobile.store.order.cancel', ['orderId' => $data['order_id'], 'clinic_id' => $clinic?->id]) }}" method="POST" onsubmit="return confirm(@js(__('mobile.store.tracking.cancel_confirm')));" class="w-full">
                 @csrf
                 <button type="submit" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/40 dark:text-rose-400 text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">cancel</span>
-                    <span>إلغاء الطلب واسترجاع المنتجات</span>
+                    <span>{{ __('mobile.store.tracking.cancel_btn') }}</span>
                 </button>
             </form>
             @endif
 
             <a href="{{ route('mobile.store.orders-history', array_filter(['clinic_id' => $clinic?->id])) }}" class="w-full bg-clinic-bg-subtle hover:bg-clinic-card text-clinic-text border border-clinic-border text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">receipt_long</span>
-                <span>عرض سجل الطلبات</span>
+                <span>{{ __('mobile.store.tracking.view_orders_btn') }}</span>
             </a>
             @endif
 

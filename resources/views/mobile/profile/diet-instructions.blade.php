@@ -1,50 +1,42 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>التعليمات والإرشادات الطبية - {{ $data['doctor']['clinic_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.diet_page_title', ['clinic' => $data['doctor']['clinic_name'] ?? __('mobile.profile.clinic_default')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Mobile Header -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.profile')"
-            title="التعليمات والإرشادات الطبية"
-            subtitle="خطة الرعاية والتوصيات الغذائية المخصصة"
+            :title="__('mobile.profile.diet_header_title')"
+            :subtitle="__('mobile.profile.diet_header_subtitle')"
             :showMenu="true"
             :showThemeToggle="false"
         />
 
-        <!-- 🔹 2. Scrollable Body -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-right">
-            <!-- 1. بطاقة الطبيب المعالج -->
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-start">
             @if (!empty($data['instructions']))
                 <x-mobile.profile.diet-instructions.doctor-card :doctor="$data['doctor']"/>
             @endif
 
-            <!-- 2. أشرطة التبويب والتصنيفات -->
             <x-mobile.profile.diet-instructions.category-tabs :categories="$data['categories'] ?? []"/>
 
-            <!-- 3. كروت التوجيهات والإرشادات التفاعلية -->
             <div id="diet-instructions-list" class="space-y-3.5">
                 @foreach ($data['instructions'] as $plan)
                     <x-mobile.profile.diet-instructions.instruction-card :plan="$plan"/>
                 @endforeach
             </div>
             @if (empty($data['instructions']))
-                <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center text-xs text-clinic-muted">لا توجد تعليمات رعاية مسجلة من العيادة لهذا الحساب.</div>
+                <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center text-xs text-clinic-muted">{{ __('mobile.profile.no_diet_instructions') }}</div>
             @endif
 
-            <!-- 4. أدوات المشاركة والطباعة -->
             @if (!empty($data['instructions']))<x-mobile.profile.diet-instructions.quick-actions-bar/>@endif
         </div>
 
-        <!-- 🔹 3. مودال استشارة الطبيب السفلي (Bottom Sheet Modal) -->
         @if (!empty($data['instructions']))<x-mobile.profile.diet-instructions.ask-doctor-modal :doctor="$data['doctor']"/>@endif
     </div>
 
-    <!-- 🌟 JavaScript Interactions -->
     @push('scripts')
         <script>
             (function () {
-                // 🌟 2. قائمة الالتزام اليومية التفاعلية (Checklist Adherence)
+                const dietLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
                 window.toggleTipItem = function (element) {
                     const box = element.querySelector('.tip-checkbox-box');
                     const svg = element.querySelector('.tip-checkbox-svg');
@@ -80,11 +72,11 @@
                         const counter = card.querySelector('.adherence-counter');
                         if (counter) {
                             if (completed === 0) {
-                                counter.textContent = 'انقر لتحديد ما التزمت به اليوم';
+                                counter.textContent = dietLabels.diet_tap_to_check;
                             } else if (completed === total) {
-                                counter.textContent = 'أحسنت! أتممت كافة التوصيات (' + completed + '/' + total + ') بنجاح';
+                                counter.textContent = String(dietLabels.diet_all_done || '').replace(':completed', completed).replace(':total', total);
                             } else {
-                                counter.textContent = 'أتممت ' + completed + ' من ' + total + ' اليوم';
+                                counter.textContent = String(dietLabels.diet_progress_count || '').replace(':completed', completed).replace(':total', total);
                             }
                         }
                     }
@@ -105,15 +97,14 @@
                     if (isActive) {
                         btn.classList.remove('bg-clinic-primary', 'text-white', 'border-clinic-primary');
                         btn.classList.add('bg-clinic-bg-subtle', 'text-clinic-muted', 'border-clinic-border');
-                        notifyUser('تم إلغاء التنبيه اليومي لهذه الخطة.', 'info');
+                        notifyUser(dietLabels.diet_reminder_off, 'info');
                     } else {
                         btn.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border-clinic-border');
                         btn.classList.add('bg-clinic-primary', 'text-white', 'border-clinic-primary');
-                        notifyUser('تم تفعيل التنبيه اليومي بنجاح! سيتم تذكيرك بمواعيد الخطة يومياً.', 'success');
+                        notifyUser(dietLabels.diet_reminder_on, 'success');
                     }
                 };
 
-                // 🌟 4. فتح وإغلاق مودال استشارة الطبيب
                 window.openAskDoctorModal = function () {
                     const askModal = document.getElementById('ask-doctor-modal');
                     if (askModal) askModal.classList.remove('hidden');
@@ -128,29 +119,28 @@
                     const textEl = document.getElementById('doctor-inquiry-text');
                     const text = textEl ? textEl.value.trim() : '';
                     if (!text) {
-                        notifyUser('يرجى كتابة نص استفسارك أولاً', 'warning');
+                        notifyUser(dietLabels.diet_enter_question, 'warning');
                         return;
                     }
                     window.closeAskDoctorModal();
-                    notifyUser('تم إرسال استفسارك بنجاح إلى الطبيب المعالج وسيتم الرد خلال ساعات!', 'success');
+                    notifyUser(dietLabels.diet_question_sent, 'success');
                     if (textEl) textEl.value = '';
                 };
 
-                // 🌟 5. تحميل ومشاركة الخطة
                 window.downloadPlanPdf = function () {
-                    notifyUser('جاري تجهيز وتحميل ملف إرشادات الخطة العلاجية والتغذية (PDF)...', 'info');
+                    notifyUser(dietLabels.diet_pdf_preparing, 'info');
                 };
 
                 window.sharePlanInstructions = function () {
                     if (navigator.share) {
                         navigator.share({
-                            title: 'خطة الرعاية والتغذية - {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}',
-                            text: 'إرشادات الخطة العلاجية والغذائية المعتمدة للمريض من عيادة {{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}',
+                            title: @js(__('mobile.profile.diet_share_title', ['doctor' => $data['doctor_name'] ?? __('mobile.booking.doctor_mini_hero.default_name')])),
+                            text: @js(__('mobile.profile.diet_share_text', ['doctor' => $data['doctor_name'] ?? __('mobile.booking.doctor_mini_hero.default_name')])),
                             url: window.location.href,
                         }).catch(() => {
                         });
                     } else {
-                        alert('تم نسخ رابط إرشادات الخطة لمشاركتها مع المرافق أو أفراد العائلة!');
+                        alert(dietLabels.diet_link_copied);
                     }
                 };
 

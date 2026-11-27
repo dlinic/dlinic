@@ -22,7 +22,7 @@
         $patientLoginUrl = '/mobile/login?' . http_build_query(array_merge($loginContextParams, ['role' => 'patient']));
         $doctorLoginUrl = '/mobile/login?' . http_build_query(array_merge($loginContextParams, ['role' => 'doctor']));
     @endphp
-    <x-slot:title>{{ $role === 'doctor' ? 'دخول الطبيب' : 'دخول المريض' }}</x-slot:title>
+    <x-slot:title>{{ $role === 'doctor' ? __('mobile.login.doctor_page_title') : __('mobile.login.patient_page_title') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" data-role="{{ $role }}" data-testid="{{ $role }}-login-page">
 
@@ -31,7 +31,7 @@
             backUrl="/mobile/auth-welcome"
             :avatarImage="asset('images/dlinic/Dlinic_Symbol_Transparent.png')"
             :title="'Dlinic'"
-            :subtitle="'منظومة الرعاية الصحية الذكية'"
+            :subtitle="__('mobile.common.platform_subtitle')"
             :showThemeToggle="false"
             :showLanguageSwitcher="false"
         />
@@ -40,8 +40,8 @@
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-start">
 
             <!-- Account type switch: one form, explicit role context -->
-            <div class="w-full max-w-md mx-auto space-y-2" data-login-role-tabs role="tablist" aria-label="نوع الحساب">
-                <p class="text-[11px] font-bold text-clinic-muted text-center">اختر نوع الحساب للمتابعة</p>
+            <div class="w-full max-w-md mx-auto space-y-2" data-login-role-tabs role="tablist" aria-label="{{ __('mobile.login.account_type_aria') }}">
+                <p class="text-[11px] font-bold text-clinic-muted text-center">{{ __('mobile.login.choose_account_type') }}</p>
                 <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border p-1.5">
                     <a href="{{ $patientLoginUrl }}"
                        data-login-role="patient"
@@ -49,7 +49,7 @@
                        aria-selected="{{ $role === 'patient' ? 'true' : 'false' }}"
                        class="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition-all {{ $role === 'patient' ? 'bg-gradient-to-r from-clinic-primary to-clinic-accent text-white shadow-md' : 'text-clinic-muted hover:bg-clinic-card hover:text-clinic-primary' }}">
                         <span class="material-symbols-outlined text-[18px]">person</span>
-                        <span>دخول مريض</span>
+                        <span>{{ __('mobile.login.tab_patient') }}</span>
                     </a>
                     <a href="{{ $doctorLoginUrl }}"
                        data-login-role="doctor"
@@ -57,7 +57,7 @@
                        aria-selected="{{ $role === 'doctor' ? 'true' : 'false' }}"
                        class="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-black transition-all {{ $role === 'doctor' ? 'bg-gradient-to-r from-clinic-primary to-clinic-accent text-white shadow-md' : 'text-clinic-muted hover:bg-clinic-card hover:text-clinic-primary' }}">
                         <span class="material-symbols-outlined text-[18px]">medical_services</span>
-                        <span>دخول طبيب</span>
+                        <span>{{ __('mobile.login.tab_doctor') }}</span>
                     </a>
                 </div>
             </div>
@@ -65,7 +65,7 @@
             <!-- Welcome Intro & Brand Greeting -->
             <div class="space-y-2">
                     <x-mobile.auth.intro
-                        :title="$role === 'doctor' ? 'تسجيل دخول الطبيب' : __('mobile.login.intro_title')"
+                        :title="$role === 'doctor' ? __('mobile.login.doctor_intro_title') : __('mobile.login.intro_title')"
                     :description="__('mobile.login.intro_desc')"
                 />
             </div>

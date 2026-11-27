@@ -1,8 +1,12 @@
 @props([
-    'notice' => 'محادثة العيادة',
+    'notice' => null,
     'detailsUrl' => '#',
     'hasUpcoming' => false,
 ])
+
+@php
+    $notice = $notice ?? __('mobile.telehealth.chat.notice_default');
+@endphp
 
 {{--
     ==============================================================================
@@ -16,16 +20,16 @@
     </div>
     @if ($hasUpcoming && $detailsUrl !== '#')
         <a href="{{ $detailsUrl }}"
-           class="text-clinic-primary font-black hover:underline shrink-0 text-[10px] mr-2 px-2 py-0.5 rounded-md hover:bg-clinic-primary/10 transition-colors flex items-center gap-0.5">
-            <span>تفاصيل الموعد</span>
-            <span class="material-symbols-outlined text-[12px]">chevron_left</span>
+           class="text-clinic-primary font-black hover:underline shrink-0 text-[10px] ms-2 px-2 py-0.5 rounded-md hover:bg-clinic-primary/10 transition-colors flex items-center gap-0.5">
+            <span>{{ __('mobile.telehealth.chat.appt_details_btn') }}</span>
+            <span class="material-symbols-outlined text-[12px] ltr:rotate-180">chevron_left</span>
         </a>
     @else
         <button type="button"
                 id="btn-open-clinic-details"
                 onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()"
-                class="text-clinic-primary font-black hover:underline shrink-0 text-[10px] mr-2 px-2 py-0.5 rounded-md hover:bg-clinic-primary/10 transition-colors cursor-pointer flex items-center gap-0.5">
-            <span>تفاصيل العيادة</span>
+                class="text-clinic-primary font-black hover:underline shrink-0 text-[10px] ms-2 px-2 py-0.5 rounded-md hover:bg-clinic-primary/10 transition-colors cursor-pointer flex items-center gap-0.5">
+            <span>{{ __('mobile.telehealth.chat.clinic_details_btn') }}</span>
             <span class="material-symbols-outlined text-[13px]">info</span>
         </button>
     @endif

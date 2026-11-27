@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>التطبيق تحت الصيانة المجدولة</title>
+    <title>{{ __('mobile.system.maintenance_title') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,19 +24,19 @@
 
         <div class="space-y-2">
             <span class="inline-block px-3 py-1 bg-amber-100/70 text-amber-800 text-xs font-bold rounded-full">
-                صيانة وتحديثات دورية
+                {{ __('mobile.system.maintenance_badge') }}
             </span>
             <h1 class="text-xl font-extrabold text-slate-800">
-                التطبيق تحت الصيانة المجدولة حالياً
+                {{ __('mobile.system.maintenance_heading') }}
             </h1>
             <p class="text-sm text-slate-600 leading-relaxed">
-                {{ $maintenanceMessage ?? 'نقوم حالياً بإجراء تحديثات وتحسينات تقنية لضمان أفضل تجربة طبية ممكنة. سنعود للعمل بكامل طاقتنا في أقرب وقت.' }}
+                {{ $maintenanceMessage ?? __('mobile.system.maintenance_default_msg') }}
             </p>
         </div>
 
         @if(!empty($endTime))
             <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/60 text-xs text-slate-700">
-                <span class="font-bold text-slate-900">الوقت المتوقع للعودة:</span>
+                <span class="font-bold text-slate-900">{{ __('mobile.system.expected_return') }}</span>
                 <span class="block mt-0.5 text-emerald-600 font-semibold">{{ $endTime }}</span>
             </div>
         @endif
@@ -46,11 +46,11 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
-                <span>إعادة المحاولة الآن</span>
+                <span>{{ __('mobile.system.retry_now') }}</span>
             </button>
         </div>
 
-        <p class="text-[11px] text-slate-400">فريق الدعم الفني والعمليات - منصة عيادتي</p>
+        <p class="text-[11px] text-slate-400">{{ __('mobile.system.support_team_footer') }}</p>
     </div>
 </body>
 </html>

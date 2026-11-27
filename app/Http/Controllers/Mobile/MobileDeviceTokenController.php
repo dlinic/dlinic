@@ -40,7 +40,7 @@ class MobileDeviceTokenController extends Controller
         if (! $user) {
             return $this->mobileApiResponse([
                 'success' => false,
-                'message' => 'المستخدم غير مسجل الدخول.',
+                'message' => __('mobile.backend.common.user_not_logged_in'),
             ], 401);
         }
 
@@ -50,7 +50,7 @@ class MobileDeviceTokenController extends Controller
 
         return $this->mobileApiResponse([
             'success' => true,
-            'message' => 'تم حفظ توكن الجهاز بنجاح.',
+            'message' => __('mobile.backend.auth_session.device_token_saved'),
         ]);
     }
 
@@ -74,7 +74,7 @@ class MobileDeviceTokenController extends Controller
         if (! $user) {
             return $this->mobileApiResponse([
                 'success' => false,
-                'message' => 'المستخدم غير مسجل الدخول.',
+                'message' => __('mobile.backend.common.user_not_logged_in'),
             ], 401);
         }
 

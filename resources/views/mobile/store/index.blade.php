@@ -1,44 +1,44 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>متجر مستلزمات العيادة - {{ $clinicName }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.store.page_title', ['clinic' => $clinicName]) }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg">
         <!-- 🔹 Standard Unified Mobile Header -->
         <x-mobile.header 
             :showBack="true" 
             backUrl="/mobile/home" 
-            :title="'متجر ' . $clinicName" 
-            :subtitle="'المنتجات التي سجلتها العيادة'"
+            :title="__('mobile.store.header_title', ['clinic' => $clinicName])" 
+            :subtitle="__('mobile.store.header_subtitle')"
             :showMenu="true" 
             :showThemeToggle="false" 
         />
 
         <!-- 🔹 شريط الوصول السريع لأقسام المتجر -->
-        <div class="px-4 py-2 bg-clinic-card/70 border-b border-clinic-border/60 flex items-center justify-between gap-2 text-right shrink-0">
+        <div class="px-4 py-2 bg-clinic-card/70 border-b border-clinic-border/60 flex items-center justify-between gap-2 text-start shrink-0">
             <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
                 <a href="{{ route('mobile.store.orders-history', array_filter(['clinic_id' => $clinic?->id])) }}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text text-[10.5px] font-bold shrink-0 transition-all active:scale-95">
                     <span class="material-symbols-outlined text-[15px] text-blue-500">receipt_long</span>
-                    <span>طلباتي السابقة</span>
+                    <span>{{ __('mobile.store.orders_history_btn') }}</span>
                 </a>
                 <a href="{{ route('mobile.store.wishlist-reviews', array_filter(['clinic_id' => $clinic?->id])) }}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 border border-clinic-border text-clinic-text text-[10.5px] font-bold shrink-0 transition-all active:scale-95">
                     <span class="material-symbols-outlined text-[15px] text-rose-500">favorite</span>
-                    <span>المفضلة والتقييمات</span>
+                    <span>{{ __('mobile.store.wishlist_btn') }}</span>
                 </a>
             </div>
 
             <!-- زر السلة التفاعلي السريع -->
             <a href="{{ route('mobile.store.cart', array_filter(['clinic_id' => $clinic?->id])) }}" class="relative px-3 py-1.5 rounded-xl bg-clinic-primary text-white flex items-center gap-1.5 text-[11px] font-black shrink-0 shadow-xs hover:bg-clinic-primary-hover transition-all active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">shopping_bag</span>
-                <span>السلة</span>
+                <span>{{ __('mobile.store.cart_btn') }}</span>
                 <span id="cartBadgeCounter" class="px-1.5 py-0.2 rounded-full bg-white text-clinic-primary text-[10px] font-black font-mono leading-tight transition-transform">{{ $data['cart_count'] }}</span>
             </a>
         </div>
 
         <!-- 🔹 الفئات والبحث -->
-        <div class="p-4 pb-2 space-y-2.5 flex-shrink-0 bg-clinic-bg text-right">
+        <div class="p-4 pb-2 space-y-2.5 flex-shrink-0 bg-clinic-bg text-start">
             @if (!empty($data['products']))
             <div class="relative">
-                <input type="text" id="store-search-input" placeholder="ابحث عن أجهزة استنشاق، مكملات، أجهزة حرارة..." class="w-full bg-clinic-card border border-clinic-border rounded-xl py-2 pr-9 pl-3 text-xs text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary transition-all text-right" />
-                <span class="material-symbols-outlined absolute right-3 top-2.5 text-[16px] text-clinic-muted">search</span>
+                <input type="text" id="store-search-input" placeholder="{{ __('mobile.store.search_placeholder') }}" class="w-full bg-clinic-card border border-clinic-border rounded-xl py-2 ps-9 pe-3 text-xs text-clinic-text placeholder:text-clinic-muted focus:outline-none focus:border-clinic-primary transition-all text-start" />
+                <span class="material-symbols-outlined absolute start-3 top-2.5 text-[16px] text-clinic-muted">search</span>
             </div>
 
             <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 text-xs font-bold" id="store-categories-bar">
@@ -52,7 +52,7 @@
         </div>
 
         <!-- 🔹 شبكة المنتجات (Product Grid) -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-28 text-right">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-28 text-start">
             
             <div class="grid grid-cols-2 gap-3" id="store-products-grid">
                 @foreach ($data['products'] as $product)
@@ -91,7 +91,7 @@
                                     <input type="hidden" name="product_id" value="{{ $product['id'] }}">
                                     <input type="hidden" name="quantity" value="1">
                                     <input type="hidden" name="clinic_id" value="{{ $clinic?->id }}">
-                                    <button type="submit" aria-label="إضافة {{ $product['name'] }} إلى السلة" @disabled(empty($product['in_stock'])) class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs hover:bg-clinic-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                    <button type="submit" aria-label="{{ __('mobile.store.add_to_cart_aria', ['name' => $product['name']]) }}" @disabled(empty($product['in_stock'])) class="w-8 h-8 rounded-xl bg-clinic-primary text-white flex items-center justify-center shadow-xs hover:bg-clinic-primary-hover transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
                                         <span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
                                     </button>
                                 </form>
@@ -105,8 +105,8 @@
             @if (empty($data['products']))
                 <div class="rounded-3xl border border-dashed border-clinic-border bg-clinic-card p-8 text-center space-y-2">
                     <span class="material-symbols-outlined text-4xl text-clinic-muted">storefront</span>
-                    <h3 class="text-sm font-black text-clinic-text">لا توجد منتجات مسجلة لدى العيادة</h3>
-                    <p class="text-xs text-clinic-muted">ستظهر المنتجات بعد أن تضيفها العيادة إلى مخزونها.</p>
+                    <h3 class="text-sm font-black text-clinic-text">{{ __('mobile.store.empty_store_title') }}</h3>
+                    <p class="text-xs text-clinic-muted">{{ __('mobile.store.empty_store_desc') }}</p>
                 </div>
             @endif
 
@@ -115,10 +115,10 @@
                 <div class="w-12 h-12 rounded-full bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[24px]">search_off</span>
                 </div>
-                <h4 class="font-extrabold text-xs text-clinic-text">لم يتم العثور على منتجات مطابقة</h4>
-                <p class="text-[10px] text-clinic-muted">جرّب البحث باسم منتج آخر أو اختر تصنيفاً مختلفاً.</p>
+                <h4 class="font-extrabold text-xs text-clinic-text">{{ __('mobile.store.no_results_title') }}</h4>
+                <p class="text-[10px] text-clinic-muted">{{ __('mobile.store.no_results_desc') }}</p>
                 <button type="button" onclick="resetStoreFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl">
-                    عرض جميع المنتجات
+                    {{ __('mobile.store.show_all_btn') }}
                 </button>
             </div>
 
@@ -128,6 +128,13 @@
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
         (function () {
+            const STORE_I18N = {
+                filterAll: @json(__('mobile.store.filter_all')),
+                addedSuccess: @json(__('mobile.store.added_to_cart_success')),
+                addFailed: @json(__('mobile.store.add_to_cart_failed')),
+                networkError: @json(__('mobile.store.add_to_cart_network_error')),
+            };
+
             function initStoreIndex() {
                 const root = document.getElementById('mobile-main-viewport') || document;
                 const tabs = root.querySelectorAll('.store-cat-btn');
@@ -137,7 +144,7 @@
 
                 if (!tabs.length && !products.length) return;
 
-                let currentCat = 'الكل';
+                let currentCat = STORE_I18N.filterAll;
 
                 function filterStoreProducts() {
                     const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -147,7 +154,7 @@
                         const cat = prod.getAttribute('data-category');
                         const name = prod.getAttribute('data-name');
 
-                        const isAll = currentCat === 'الكل' || currentCat.startsWith('الكل');
+                        const isAll = currentCat === STORE_I18N.filterAll || currentCat.startsWith(STORE_I18N.filterAll) || currentCat === 'الكل' || currentCat.startsWith('الكل') || currentCat === 'All' || currentCat.startsWith('All');
                         const matchesCat = (isAll || cat === currentCat);
                         const matchesQuery = (query === '' || name.includes(query) || cat.toLowerCase().includes(query));
 
@@ -175,7 +182,7 @@
                         });
                         this.className = 'store-cat-btn px-3 py-1.5 rounded-xl bg-clinic-primary text-white shadow-xs text-[11px] shrink-0 transition-all cursor-pointer';
 
-                        currentCat = this.getAttribute('data-category') || 'الكل';
+                        currentCat = this.getAttribute('data-category') || STORE_I18N.filterAll;
                         filterStoreProducts();
                     };
                 });
@@ -264,7 +271,7 @@
                                     updateCartBadge(Math.min(20, previousCartCount + quantity));
                                 }
                                 if (window.showToast) {
-                                    window.showToast(json.message || 'تمت إضافة المنتج إلى السلة بنجاح.', 'success');
+                                    window.showToast(json.message || STORE_I18N.addedSuccess, 'success');
                                 }
                                 if (btn) {
                                     const origHtml = btn.innerHTML;
@@ -278,7 +285,7 @@
                                 }
                             } else {
                                 if (previousCartCount !== null) updateCartBadge(previousCartCount);
-                                let errorMsg = json.message || 'تعذر إضافة المنتج إلى السلة.';
+                                let errorMsg = json.message || STORE_I18N.addFailed;
                                 if (json.errors && typeof json.errors === 'object') {
                                     const firstKey = Object.keys(json.errors)[0];
                                     if (firstKey && json.errors[firstKey] && json.errors[firstKey][0]) {
@@ -294,7 +301,7 @@
                             if (previousCartCount !== null) updateCartBadge(previousCartCount);
                             console.error('Add to cart error:', err);
                             if (window.showToast) {
-                                window.showToast('حدث خطأ في الاتصال أثناء إضافة المنتج.', 'error');
+                                window.showToast(STORE_I18N.networkError, 'error');
                             }
                             if (btn) btn.disabled = false;
                         }

@@ -4,12 +4,12 @@
 ])
 
 @php
-    $name = $clinicInfo['name'] ?? 'مجمع العيادات الطبية';
-    $doctor = $clinicInfo['doctor_name'] ?? 'طبيب العيادة';
+    $name = $clinicInfo['name'] ?? __('mobile.telehealth.chat.clinic_default_name');
+    $doctor = $clinicInfo['doctor_name'] ?? __('mobile.telehealth.doctor_fallback');
     $phone = $clinicInfo['phone'] ?? '01000000000';
-    $address = $clinicInfo['address'] ?? 'المقر الرئيسي للعيادة';
-    $specialty = $clinicInfo['specialty'] ?? 'طب عام';
-    $workingHours = $clinicInfo['working_hours'] ?? 'السبت - الخميس: 9:00 ص - 10:00 م';
+    $address = $clinicInfo['address'] ?? __('mobile.telehealth.chat.clinic_main_hq');
+    $specialty = $clinicInfo['specialty'] ?? __('mobile.telehealth.chat.general_medicine');
+    $workingHours = $clinicInfo['working_hours'] ?? __('mobile.telehealth.chat.default_working_hours');
     $cId = $clinicId ?? ($clinicInfo['id'] ?? 1);
 @endphp
 
@@ -22,7 +22,7 @@
      class="hidden absolute inset-0 z-[95] flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- خلفية معتمة -->
     <div id="clinic-details-backdrop"
@@ -63,7 +63,7 @@
                     <span class="material-symbols-outlined text-[18px]">schedule</span>
                 </div>
                 <div class="min-w-0">
-                    <h4 class="text-[11px] font-black text-clinic-text">أوقات العمل واستقبال الاستشارات</h4>
+                    <h4 class="text-[11px] font-black text-clinic-text">{{ __('mobile.telehealth.chat.working_hours_title') }}</h4>
                     <p class="text-[10.5px] text-clinic-muted font-medium mt-0.5 leading-relaxed">{{ $workingHours }}</p>
                 </div>
             </div>
@@ -74,7 +74,7 @@
                     <span class="material-symbols-outlined text-[18px]">location_on</span>
                 </div>
                 <div class="min-w-0">
-                    <h4 class="text-[11px] font-black text-clinic-text">مقر العيادة والفروع</h4>
+                    <h4 class="text-[11px] font-black text-clinic-text">{{ __('mobile.telehealth.chat.clinic_branch_title') }}</h4>
                     <p class="text-[10.5px] text-clinic-muted font-medium mt-0.5 leading-relaxed">{{ $address }}</p>
                 </div>
             </div>
@@ -86,13 +86,13 @@
                         <span class="material-symbols-outlined text-[18px]">call</span>
                     </div>
                     <div class="min-w-0">
-                        <h4 class="text-[11px] font-black text-clinic-text">هاتف العيادة المباشر</h4>
-                        <p dir="ltr" class="text-[11px] text-clinic-text font-bold font-mono mt-0.5 text-right">{{ $phone }}</p>
+                        <h4 class="text-[11px] font-black text-clinic-text">{{ __('mobile.telehealth.chat.clinic_phone_title') }}</h4>
+                        <p dir="ltr" class="text-[11px] text-clinic-text font-bold font-mono mt-0.5 text-start">{{ $phone }}</p>
                     </div>
                 </div>
                 <a href="tel:{{ $phone }}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-black hover:bg-emerald-700 transition-colors shrink-0 flex items-center gap-1 shadow-2xs">
                     <span class="material-symbols-outlined text-[14px]">call</span>
-                    <span>اتصال</span>
+                    <span>{{ __('mobile.telehealth.chat.call_btn') }}</span>
                 </a>
             </div>
         </div>
@@ -102,7 +102,7 @@
             <a href="{{ route('mobile.booking', ['clinic_id' => $cId, 'return_url' => '/mobile/telehealth/chat']) }}"
                class="w-full py-3.5 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover text-white font-black text-xs flex items-center justify-center gap-2 shadow-xs shadow-clinic-primary/25 transition-all active:scale-95">
                 <span class="material-symbols-outlined text-xl">calendar_month</span>
-                <span>حجز موعد كشف بالعيادة</span>
+                <span>{{ __('mobile.telehealth.chat.book_in_clinic_btn') }}</span>
             </a>
         </div>
     </div>

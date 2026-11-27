@@ -14,40 +14,42 @@
  *    size adjustments (Accessibility & Customization).
  */
 
+import { t } from './i18n.js';
+
 /**
- * 🔤 Supported Arabic Font Presets
+ * Supported Font Presets
  */
 export const FONT_PRESETS = [
-    {id: 'Cairo', name: 'Cairo (القاهرة - الخط الطبي المعتمد)', family: "'Cairo', sans-serif"},
-    {id: 'Tajawal', name: 'Tajawal (تجوال - حديث وواضح)', family: "'Tajawal', sans-serif"},
-    {id: 'Almarai', name: 'Almarai (المراعي - فائق الوضوح والأناقة)', family: "'Almarai', sans-serif"},
-    {id: 'Alexandria', name: 'Alexandria (الإسكندرية - عصري هندسي)', family: "'Alexandria', sans-serif"},
-    {id: 'Readex Pro', name: 'Readex Pro (ريديكس - شاشات طبية دقيقة)', family: "'Readex Pro', sans-serif"},
-    {id: 'IBM Plex Sans Arabic', name: 'IBM Plex Sans (تقني وطبي رصين)', family: "'IBM Plex Sans Arabic', sans-serif"},
+    {id: 'Cairo', get name() { return t('js.theme.fonts.cairo', 'Cairo (Medical Standard)'); }, family: "'Cairo', sans-serif"},
+    {id: 'Tajawal', get name() { return t('js.theme.fonts.tajawal', 'Tajawal (Modern & Clear)'); }, family: "'Tajawal', sans-serif"},
+    {id: 'Almarai', get name() { return t('js.theme.fonts.almarai', 'Almarai (Ultra Crisp)'); }, family: "'Almarai', sans-serif"},
+    {id: 'Alexandria', get name() { return t('js.theme.fonts.alexandria', 'Alexandria (Modern Geometric)'); }, family: "'Alexandria', sans-serif"},
+    {id: 'Readex Pro', get name() { return t('js.theme.fonts.readex_pro', 'Readex Pro (Clinical UI)'); }, family: "'Readex Pro', sans-serif"},
+    {id: 'IBM Plex Sans Arabic', get name() { return t('js.theme.fonts.ibm_plex', 'IBM Plex Sans (Clean Technical)'); }, family: "'IBM Plex Sans Arabic', sans-serif"},
 ];
 
 /**
- * 🎨 Supported Brand Color Palettes
+ * Supported Brand Color Palettes
  */
 export const COLOR_PRESETS = [
-    {id: 'dlinic', name: 'هوية Dlinic الرسمية (أزرق وتيل طبي)', primary: '#0875D1', accent: '#00A6B5'},
-    {id: 'classic_clinic', name: 'الأزرق الياقوتي الكلاسيكي (القديم)', primary: '#1E6BFF', accent: '#0D9488'},
-    {id: 'royal_blue', name: 'أزرق ملكي كلاسيكي', primary: '#0D6EFD', accent: '#10B981'},
-    {id: 'emerald', name: 'أخضر زمردي وصحي', primary: '#10B981', accent: '#0D9488'},
-    {id: 'indigo', name: 'نيلي سريري راقي', primary: '#4F46E5', accent: '#06B6D4'},
-    {id: 'purple', name: 'بنفسجي استشاري فخم', primary: '#7C3AED', accent: '#EC4899'},
-    {id: 'cyan', name: 'سماوي بحري هادئ', primary: '#0891B2', accent: '#10B981'},
-    {id: 'rose', name: 'وردي عناية ونساء وتوليد', primary: '#E11D48', accent: '#F59E0B'},
+    {id: 'dlinic', get name() { return t('js.theme.colors.dlinic', 'Official Dlinic (Medical Blue & Teal)'); }, primary: '#0875D1', accent: '#00A6B5'},
+    {id: 'classic_clinic', get name() { return t('js.theme.colors.classic_clinic', 'Classic Sapphire Blue'); }, primary: '#1E6BFF', accent: '#0D9488'},
+    {id: 'royal_blue', get name() { return t('js.theme.colors.royal_blue', 'Classic Royal Blue'); }, primary: '#0D6EFD', accent: '#10B981'},
+    {id: 'emerald', get name() { return t('js.theme.colors.emerald', 'Health Emerald Green'); }, primary: '#10B981', accent: '#0D9488'},
+    {id: 'indigo', get name() { return t('js.theme.colors.indigo', 'Clinical Indigo'); }, primary: '#4F46E5', accent: '#06B6D4'},
+    {id: 'purple', get name() { return t('js.theme.colors.purple', 'Executive Violet'); }, primary: '#7C3AED', accent: '#EC4899'},
+    {id: 'cyan', get name() { return t('js.theme.colors.cyan', 'Calm Marine Cyan'); }, primary: '#0891B2', accent: '#10B981'},
+    {id: 'rose', get name() { return t('js.theme.colors.rose', 'Care & OB/GYN Rose'); }, primary: '#E11D48', accent: '#F59E0B'},
 ];
 
 /**
- * 📏 Supported Font Scale Multipliers
+ * Supported Font Scale Multipliers
  */
 export const FONT_SCALE_PRESETS = [
-    {id: 'compact', name: 'مدمج (90%)', scale: 0.9},
-    {id: 'standard', name: 'قياسي (100%)', scale: 1.0},
-    {id: 'large', name: 'كبير ومريح (110%)', scale: 1.1},
-    {id: 'xlarge', name: 'كبير جداً لكبار السن (120%)', scale: 1.2},
+    {id: 'compact', get name() { return t('js.theme.scales.compact', 'Compact (90%)'); }, scale: 0.9},
+    {id: 'standard', get name() { return t('js.theme.scales.standard', 'Standard (100%)'); }, scale: 1.0},
+    {id: 'large', get name() { return t('js.theme.scales.large', 'Large & Comfortable (110%)'); }, scale: 1.1},
+    {id: 'xlarge', get name() { return t('js.theme.scales.xlarge', 'Extra Large / Accessibility (120%)'); }, scale: 1.2},
 ];
 
 /**

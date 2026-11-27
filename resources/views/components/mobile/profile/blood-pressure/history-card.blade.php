@@ -3,20 +3,20 @@
 ])
 
 <!-- 🌟 سجل قياسات ضغط الدم المسجلة -->
-<div class="space-y-3 text-right select-none" dir="rtl">
+<div class="space-y-3 text-start select-none" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     
     <!-- رأس السجل وفلاتر التصفية -->
     <div class="flex items-center justify-between px-1">
         <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-clinic-primary"></span>
-            <h4 class="text-xs font-black text-clinic-text">سجل القياسات المسجلة</h4>
+            <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.bp_history_title') }}</h4>
         </div>
 
         <!-- فلاتر تصفية السجل -->
         <div class="flex items-center gap-1 text-[9px] font-bold">
-            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-primary text-white shadow-2xs cursor-pointer" data-filter="all">الكل</button>
-            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-card text-clinic-muted border border-clinic-border cursor-pointer" data-filter="normal">طبيعي</button>
-            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-card text-clinic-muted border border-clinic-border cursor-pointer" data-filter="elevated">مرتفع</button>
+            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-primary text-white shadow-2xs cursor-pointer" data-filter="all">{{ __('mobile.profile.components.filter_all') }}</button>
+            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-card text-clinic-muted border border-clinic-border cursor-pointer" data-filter="normal">{{ __('mobile.profile.components.bp_filter_normal') }}</button>
+            <button type="button" class="bp-filter-btn px-2.5 py-1 rounded-xl bg-clinic-card text-clinic-muted border border-clinic-border cursor-pointer" data-filter="elevated">{{ __('mobile.profile.components.bp_filter_elevated') }}</button>
         </div>
     </div>
 
@@ -53,7 +53,7 @@
                 </div>
 
                 <!-- الجانب الأيسر: شارة الحالة وتاريخ القياس -->
-                <div class="text-left shrink-0 space-y-1">
+                <div class="text-end shrink-0 space-y-1">
                     <span class="inline-block text-[9px] font-black px-2.5 py-0.5 rounded-lg {{ $badgeClass }} border">
                         {{ $item['status'] }}
                     </span>
@@ -63,7 +63,7 @@
             </div>
         @empty
             <div class="p-8 text-center text-clinic-muted text-xs font-bold">
-                لا توجد قياسات سابقة مسجلة
+                {{ __('mobile.profile.components.bp_no_history') }}
             </div>
         @endforelse
     </div>

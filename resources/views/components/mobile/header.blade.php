@@ -52,8 +52,8 @@
         ? (is_object($activeClinic->specialty) ? ($activeClinic->specialty->name ?? null) : (is_string($activeClinic->specialty) ? $activeClinic->specialty : null))
         : null;
     $clinicFallbackSubtitle = ($hasActiveClinic && $activeClinic->doctor_name && $activeClinic->name !== $activeClinic->doctor_name)
-        ? ($activeClinic->doctor_name ?: (app()->getLocale() === 'ar' ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic'))
-        : (app()->getLocale() === 'ar' ? 'عيادة تخصصية معتمدة' : 'Accredited Specialist Clinic');
+        ? ($activeClinic->doctor_name ?: __('mobile.auth_welcome.accredited_specialist'))
+        : __('mobile.auth_welcome.accredited_specialist');
     $displaySubtitle = $subtitle ?: ($specialtyName ?: ($hasActiveClinic ? $clinicFallbackSubtitle : 'Care Closer To You'));
     $clinicLogo = $hasActiveClinic ? ($activeClinic->logo_url ?: ($activeClinic->logo ? asset('storage/'.ltrim($activeClinic->logo, '/')) : null)) : null;
     $displayAvatar = $avatar ?: ($clinicLogo ?: $appLogoPng);
@@ -77,10 +77,10 @@
                 <a href="{{ $backUrl ?? 'javascript:history.back()' }}"
                    id="header-back-btn"
                    data-header-back="true"
-                   title="الرجوع"
+                   title="{{ __('mobile.common.back') }}"
                    aria-label="{{ __('mobile.common.back') }}"
                    class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text hover:text-clinic-primary hover:bg-clinic-primary-light flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                    <span class="material-symbols-outlined text-[18px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_forward</span>
                 </a>
                 <div class="flex flex-col items-start min-w-0 flex-1">
                     <h1 class="text-xs font-black text-clinic-text tracking-tight leading-tight truncate w-full">{{ $displayTitle }}</h1>
@@ -93,14 +93,14 @@
                 <a href="{{ $hasActiveClinic ? '/mobile/doctor-profile?clinic_id='.$activeClinic->id : '/mobile/choose-doctor' }}" 
                    id="clinic-header-link"
                    class="flex items-center gap-2.5 min-w-0 flex-1 group" 
-                   title="{{ $hasActiveClinic ? 'عرض بروفايل الطبيب وفروع العيادة' : 'اختيار العيادة أو الطبيب' }}">
+                   title="{{ $hasActiveClinic ? __('mobile.home.view_doctor_profile') : __('mobile.home.select_clinic_or_doctor') }}">
                     <div class="relative shrink-0">
                         <div id="clinic-avatar-container" class="w-11 h-11 {{ $hasActiveClinic ? 'rounded-full border-2 border-clinic-primary' : 'rounded-2xl border border-clinic-border' }} overflow-hidden shadow-xs bg-clinic-card flex items-center justify-center">
                             <img id="clinic-header-avatar" alt="{{ $displayTitle }}" class="w-full h-full object-contain p-1 {{ $hasActiveClinic ? 'rounded-full' : 'rounded-xl' }}" src="{{ $displayAvatar }}"/>
                         </div>
                         @if($hasActiveClinic)
                             <!-- Live Clinic Presence Dot -->
-                            <span id="clinic-presence-dot" class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success ring-2 ring-clinic-card flex items-center justify-center shadow-xs" title="متواجد بالعيادة">
+                            <span id="clinic-presence-dot" class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-clinic-success ring-2 ring-clinic-card flex items-center justify-center shadow-xs" title="{{ __('mobile.home.present_at_clinic') }}">
                                 <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                             </span>
                         @endif
@@ -130,8 +130,8 @@
                 @endphp
                 <!-- Notifications Button -->
                 <a href="{{ $notificationsUrl }}"
-                   title="الإشعارات"
-                   aria-label="الإشعارات"
+                   title="{{ __('mobile.common.notifications') }}"
+                   aria-label="{{ __('mobile.common.notifications') }}"
                    class="w-9 h-9 rounded-full bg-clinic-primary-light hover:bg-clinic-primary text-clinic-primary hover:text-white dark:hover:text-[#0B132B] border border-clinic-primary/20 transition-all active:scale-90 flex items-center justify-center shadow-xs relative group cursor-pointer">
                     <span class="material-symbols-outlined text-[19px]">notifications</span>
                     <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-clinic-warning ring-2 ring-clinic-card animate-pulse"></span>

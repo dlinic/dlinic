@@ -1,48 +1,44 @@
 <x-mobile.layout :activeTab="'profile'">
-    <x-slot:title>متابعة المؤشرات الحيوية - {{ $data['clinic_name'] ?? 'عيادة الطبيب' }}</x-slot:title>
+    <x-slot:title>{{ __('mobile.profile.bp_page_title', ['clinic' => $data['clinic_name'] ?? __('mobile.profile.doctor_clinic_default')]) }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
-        <!-- 🔹 1. Standard Header -->
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="shrink-0 z-30">
             <x-mobile.header
                 :showBack="true"
                 :backUrl="route('mobile.profile')"
-                title="متابعة ضغط الدم"
-                subtitle="سجل القياسات الحيوية والنبض"
+                :title="__('mobile.profile.bp_header_title')"
+                :subtitle="__('mobile.profile.bp_header_subtitle')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
         </div>
 
-        <!-- 🔹 2. Scrollable Body Content -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-right">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-start">
 
-            <!-- 1. بطاقة آخر قياس مسجل مع أزرار الإجراء السريعة -->
             <x-mobile.profile.blood-pressure.latest-reading-card
                 :latest="$data['latest'] ?? []"
             />
 
-            <!-- 🌟 طوارئ القلب والدعم العاجل -->
-            <div class="bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 rounded-3xl p-4 text-white shadow-md select-none text-right">
+            <div class="bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 rounded-3xl p-4 text-white shadow-md select-none text-start">
                 <div class="flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
                             <span class="material-symbols-outlined text-2xl text-white">emergency</span>
                         </div>
                         <div>
-                            <h4 class="text-xs font-black">طوارئ القلب والدعم العاجل</h4>
-                            <p class="text-[10px] text-white/90">في حال وجود ألم حاد بالصدر أو ضيق تنفس مفاجئ</p>
+                            <h4 class="text-xs font-black">{{ __('mobile.profile.heart_emergency_title') }}</h4>
+                            <p class="text-[10px] text-white/90">{{ __('mobile.profile.heart_emergency_desc') }}</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <a href="tel:123" class="px-3 py-1.5 rounded-xl bg-white text-rose-700 text-xs font-black shadow-xs flex items-center gap-1 active:scale-95">
                             <span class="material-symbols-outlined text-[16px]">call</span>
-                            <span>طوارئ 123</span>
+                            <span>{{ __('mobile.profile.emergency_123') }}</span>
                         </a>
                         @if(!empty($data['doctor_phone']))
                             <a href="tel:{{ $data['doctor_phone'] }}" class="px-3 py-1.5 rounded-xl bg-white/20 text-white text-xs font-black border border-white/30 flex items-center gap-1 active:scale-95">
                                 <span class="material-symbols-outlined text-[16px]">medical_services</span>
-                                <span>طبيب العيادة</span>
+                                <span>{{ __('mobile.profile.clinic_doctor') }}</span>
                             </a>
                         @endif
                     </div>
@@ -81,7 +77,8 @@
                 const diagTitle = document.getElementById('bp-diag-title');
                 const diagSub = document.getElementById('bp-diag-sub');
                 const contextChips = document.querySelectorAll('.bp-context-chip');
-                let selectedContext = 'بعد الاستيقاظ صباحاً';
+                const bpLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
+                let selectedContext = bpLabels.bp_default_context;
 
                 window.openLogReadingModal = function () {
                     if (logModal) logModal.classList.remove('hidden');
@@ -109,18 +106,17 @@
                     if (diagBox) diagBox.className = 'p-2.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-between text-[11px]';
                     if (diagTitle) {
                         diagTitle.className = 'font-black text-clinic-text';
-                        diagTitle.textContent = 'تسجيل قراءة فقط';
+                        diagTitle.textContent = bpLabels.bp_diag_record_only;
                     }
                     if (diagSub) {
                         diagSub.className = 'text-[10px] text-clinic-muted font-medium';
-                        diagSub.textContent = 'التطبيق لا يشخّص ضغط الدم؛ شارك القياسات مع طبيبك.';
+                        diagSub.textContent = bpLabels.bp_diag_disclaimer;
                     }
                 }
 
                 if (inputSys) inputSys.addEventListener('input', updateLiveDiagnostics);
                 if (inputDia) inputDia.addEventListener('input', updateLiveDiagnostics);
 
-                // اختيار سياق القياس
                 contextChips.forEach(chip => {
                     chip.addEventListener('click', function () {
                         contextChips.forEach(c => {
@@ -138,7 +134,7 @@
                     const dia = Number(inputDia?.value);
                     const pulse = inputPulse?.value ? Number(inputPulse.value) : null;
                     if (!sys || !dia) {
-                        window.showToast && window.showToast('أدخل قراءتي الضغط قبل الحفظ.', 'warning');
+                        window.showToast && window.showToast(bpLabels.bp_enter_readings_warning, 'warning');
                         return;
                     }
                     const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
@@ -148,9 +144,9 @@
                         body: JSON.stringify({systolic: sys, diastolic: dia, heart_rate: pulse, context: selectedContext, note: inputNote?.value || ''})
                     }).then(async response => {
                         const result = await response.json();
-                        if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ القياس.');
+                        if (!response.ok || !result.success) throw new Error(result.message || bpLabels.bp_save_failed);
                         window.location.reload();
-                    }).catch(error => window.showToast && window.showToast(error.message || 'تعذر حفظ القياس.', 'error'));
+                    }).catch(error => window.showToast && window.showToast(error.message || bpLabels.bp_save_failed, 'error'));
                 };
 
                 // 🌟 2. التحكم بمودال إرشادات الطبيب

@@ -3,14 +3,14 @@
      class="hidden absolute inset-0 z-[100] flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
     <!-- خلفية معتمة -->
     <div class="absolute inset-0 bg-slate-950/75 backdrop-blur-xs transition-opacity duration-300 cursor-pointer"
          onclick="window.closeAddFamilyMemberModal && window.closeAddFamilyMemberModal()"></div>
 
     <!-- بطاقة المحتوى السفلية -->
     <div
-        class="relative w-full max-h-[90%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-right animate-slideUp">
+        class="relative w-full max-h-[90%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-start animate-slideUp">
 
         <!-- مقبض السحب العلوي -->
         <div class="w-12 h-1.5 bg-clinic-border rounded-full mx-auto -mt-1 mb-2"></div>
@@ -23,8 +23,8 @@
                     <span class="material-symbols-outlined text-[20px]">person_add</span>
                 </div>
                 <div>
-                    <h3 id="add-modal-title" class="text-xs font-black text-clinic-text">إضافة فرد جديد للملف العائلي</h3>
-                    <p id="add-modal-subtitle" class="text-[10px] text-clinic-muted font-medium">تسجيل تابع جديد لمتابعة الحجوزات والسجل الصحي</p>
+                    <h3 id="add-modal-title" class="text-xs font-black text-clinic-text">{{ __('mobile.profile.add_family_title') }}</h3>
+                    <p id="add-modal-subtitle" class="text-[10px] text-clinic-muted font-medium">{{ __('mobile.profile.components.family_add_subtitle') }}</p>
                 </div>
             </div>
             <button type="button"
@@ -36,83 +36,83 @@
 
         <!-- اختيار صلة القرابة -->
         <div class="space-y-1.5">
-            <label class="text-[10px] font-black text-clinic-text block">صلة القرابة:</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.family_relationship_label') }}</label>
             <div class="grid grid-cols-3 gap-2" id="member-relation-selector">
                 <button type="button"
                         class="mem-rel-btn py-2 px-1 rounded-xl bg-clinic-primary text-white text-[10px] font-black shadow-2xs cursor-pointer text-center transition-all truncate"
-                        data-relation="الزوجة">الزوجة
+                        data-relation="{{ __('mobile.profile.components.family_rel_wife') }}">{{ __('mobile.profile.components.family_rel_wife') }}
                 </button>
                 <button type="button"
                         class="mem-rel-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-relation="الابن">الابن
+                        data-relation="{{ __('mobile.profile.components.family_rel_son') }}">{{ __('mobile.profile.components.family_rel_son') }}
                 </button>
                 <button type="button"
                         class="mem-rel-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-relation="الابنة">الابنة
+                        data-relation="{{ __('mobile.profile.components.family_rel_daughter') }}">{{ __('mobile.profile.components.family_rel_daughter') }}
                 </button>
                 <button type="button"
                         class="mem-rel-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-relation="الوالد">الوالد
+                        data-relation="{{ __('mobile.profile.components.family_rel_father') }}">{{ __('mobile.profile.components.family_rel_father') }}
                 </button>
                 <button type="button"
                         class="mem-rel-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-relation="الوالدة">الوالدة
+                        data-relation="{{ __('mobile.profile.components.family_rel_mother') }}">{{ __('mobile.profile.components.family_rel_mother') }}
                 </button>
                 <button type="button"
                         class="mem-rel-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-relation="أخرى">صلة أخرى
+                        data-relation="{{ __('mobile.profile.relation_other') }}">{{ __('mobile.profile.components.family_rel_other_label') }}
                 </button>
             </div>
         </div>
 
         @php
             $bloodOptions = [
-                ['value' => 'A+', 'label' => 'A+ (موجب)'],
-                ['value' => 'A-', 'label' => 'A- (سالب)'],
-                ['value' => 'B+', 'label' => 'B+ (موجب)'],
-                ['value' => 'B-', 'label' => 'B- (سالب)'],
-                ['value' => 'O+', 'label' => 'O+ (موجب)'],
-                ['value' => 'O-', 'label' => 'O- (سالب)'],
-                ['value' => 'AB+', 'label' => 'AB+ (موجب)'],
-                ['value' => 'AB-', 'label' => 'AB- (سالب)'],
-                ['value' => 'غير معروف', 'label' => 'غير محدد بعد'],
+                ['value' => 'A+', 'label' => __('mobile.profile.components.blood_pos', ['type' => 'A+'])],
+                ['value' => 'A-', 'label' => __('mobile.profile.components.blood_neg', ['type' => 'A-'])],
+                ['value' => 'B+', 'label' => __('mobile.profile.components.blood_pos', ['type' => 'B+'])],
+                ['value' => 'B-', 'label' => __('mobile.profile.components.blood_neg', ['type' => 'B-'])],
+                ['value' => 'O+', 'label' => __('mobile.profile.components.blood_pos', ['type' => 'O+'])],
+                ['value' => 'O-', 'label' => __('mobile.profile.components.blood_neg', ['type' => 'O-'])],
+                ['value' => 'AB+', 'label' => __('mobile.profile.components.blood_pos', ['type' => 'AB+'])],
+                ['value' => 'AB-', 'label' => __('mobile.profile.components.blood_neg', ['type' => 'AB-'])],
+                ['value' => __('mobile.profile.components.blood_unknown_value'), 'label' => __('mobile.profile.components.blood_unknown_label')],
             ];
         @endphp
 
             <!-- الاسم بالكامل -->
         <div class="space-y-1">
-            <label class="text-[10px] font-black text-clinic-text block">الاسم رباعي (كما في بطاقة الهوية أو شهادة الميلاد):</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.family_full_name_label') }}</label>
             <input type="text"
                    id="member-input-name"
-                   placeholder="مثلاً: مريم محمد عبد الله"
-                   class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-right"/>
+                   placeholder="{{ __('mobile.profile.components.family_full_name_placeholder') }}"
+                   class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-start"/>
             <p id="member-name-error" class="text-[10px] text-rose-500 font-bold hidden flex items-center gap-1 mt-0.5">
                 <span class="material-symbols-outlined text-[13px]">error</span>
-                <span>يرجى كتابة اسم التابع بالكامل</span>
+                <span>{{ __('mobile.profile.enter_dependent_full_name') }}</span>
             </p>
         </div>
 
         <!-- صف: العمر وفصيلة الدم -->
         <div class="grid grid-cols-2 gap-2.5">
             <div class="space-y-1">
-                <label class="text-[10px] font-black text-clinic-text block">العمر (بالسنوات):</label>
+                <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.family_age_years_label') }}</label>
                 <input type="text"
                        inputmode="numeric"
                        pattern="[0-9]*"
                        maxlength="3"
                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                        id="member-input-age"
-                       placeholder="مثلاً: 8"
-                       class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-colors text-right font-mono"/>
+                       placeholder="{{ __('mobile.profile.components.family_age_placeholder') }}"
+                       class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-colors text-start font-mono"/>
             </div>
 
             <div class="space-y-1">
-                <label class="text-[10px] font-black text-clinic-text block">فصيلة الدم:</label>
+                <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.blood_type') }}:</label>
                 <x-mobile.ui.select
                     name="member_blood"
                     id="member-input-blood"
                     :options="$bloodOptions"
-                    placeholder="اختر فصيلة الدم..."
+                    :placeholder="__('mobile.profile.components.family_blood_placeholder')"
                     triggerClass="h-11"
                 />
             </div>
@@ -120,23 +120,23 @@
 
         <!-- الرقم القومي / رقم شهادة الميلاد -->
         <div class="space-y-1">
-            <label class="text-[10px] font-black text-clinic-text block">الرقم القومي / رقم شهادة الميلاد (اختياري للربط التأميني):</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.family_nid_label') }}</label>
             <input type="text"
                    inputmode="numeric"
                    maxlength="14"
                    oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                    id="member-input-nid"
-                   placeholder="14 رقماً قومياً..."
-                   class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-right font-mono"/>
+                   placeholder="{{ __('mobile.profile.components.family_nid_placeholder') }}"
+                   class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-start font-mono"/>
         </div>
 
         <!-- الحساسية أو ملاحظات صحية -->
         <div class="space-y-1">
-            <label class="text-[10px] font-black text-clinic-text block">ملاحظات صحية (اختياري):</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.family_notes_label') }}</label>
             <input type="text"
                    id="member-input-notes"
-                   placeholder="مثلاً: حساسية البنسلين، أو لا توجد..."
-                   class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-right"/>
+                   placeholder="{{ __('mobile.profile.components.family_notes_placeholder') }}"
+                   class="w-full h-11 bg-clinic-card border border-clinic-border rounded-2xl px-3.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-start"/>
         </div>
 
         <!-- أزرار الإجراء السفلية -->
@@ -145,12 +145,12 @@
                     onclick="window.submitNewFamilyMember && window.submitNewFamilyMember()"
                     class="h-11 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black rounded-2xl shadow-md shadow-clinic-primary/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                <span id="add-modal-submit-btn-text">حفظ وإضافة التابع</span>
+                <span id="add-modal-submit-btn-text">{{ __('mobile.profile.save_and_add_dependent') }}</span>
             </button>
             <button type="button"
                     onclick="window.closeAddFamilyMemberModal && window.closeAddFamilyMemberModal()"
                     class="h-11 bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border text-xs font-bold rounded-2xl transition-colors flex items-center justify-center cursor-pointer">
-                <span>إلغاء</span>
+                <span>{{ __('mobile.common.cancel') }}</span>
             </button>
         </div>
 

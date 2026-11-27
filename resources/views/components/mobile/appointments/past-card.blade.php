@@ -3,12 +3,13 @@
 ])
 
 @php
+    $isAr = app()->getLocale() === 'ar';
     $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
     $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
-    $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? 'كشف أطفال عام') : ($apt['service'] ?? 'كشف أطفال عام واستشارة'));
-    $branchName = $apt['branch_name'] ?? $apt['branch'] ?? 'فرع الدقي - الجيزة';
+    $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? __('mobile.appointments.default_service')) : ($apt['service'] ?? __('mobile.appointments.default_service')));
+    $branchName = $apt['branch_name'] ?? $apt['branch'] ?? __('mobile.appointments.default_branch');
     
-    // Arabic Date Formatter
+    // Localized Date Formatter
     $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-09-12';
     $timestamp = strtotime($rawDate);
     $days = ['Sunday' => 'الأحد', 'Monday' => 'الإثنين', 'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة', 'Saturday' => 'السبت'];
@@ -18,31 +19,30 @@
         'September' => 'سبتمبر', 'October' => 'أكتوبر', 'November' => 'نوفمبر', 'December' => 'ديسمبر'
     ];
     if ($timestamp) {
-        $dayName = $days[date('l', $timestamp)] ?? '';
-        $monthName = $months[date('F', $timestamp)] ?? '';
-        $date = $dayName . ' ' . date('j', $timestamp) . ' ' . $monthName . ' ' . date('Y', $timestamp);
+        if ($isAr) {
+            $dayName = $days[date('l', $timestamp)] ?? '';
+            $monthName = $months[date('F', $timestamp)] ?? '';
+            $date = $dayName . ' ' . date('j', $timestamp) . ' ' . $monthName . ' ' . date('Y', $timestamp);
+        } else {
+            $date = date('l j F Y', $timestamp);
+        }
     } else {
         $date = $rawDate;
     }
 
     $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '';
-    $time = str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime);
+    $time = $isAr ? str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime) : $rawTime;
 
-    $status = $apt['status'] ?? 'مكتمل';
-    if ($status === 'completed') $status = 'مكتمل';
+    $rawStatus = $apt['status'] ?? 'completed';
+    $status = $rawStatus === 'completed' ? __('mobile.appointments.status_completed') : $rawStatus;
     $badgeClass = $apt['badge_class'] ?? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
     $badgeIcon = $apt['badge_icon'] ?? 'task_alt';
     $diagnosis = $apt['diagnosis'] ?? null;
     $prescriptionId = $apt['prescription_id'] ?? null;
 @endphp
 
-{{--
-    ==============================================================================
-    🌟 Past Consultation Card Component (1px Border strictly)
-    ==============================================================================
---}}
 <div
-    class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 transition-all hover:border-clinic-primary/40 select-none text-right">
+    class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 transition-all hover:border-clinic-primary/40 select-none text-start">
     <!-- الرأس: اسم الخدمة والحالة -->
     <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -75,34 +75,32 @@
         </div>
     </a>
 
-    <!-- التشخيص والتوصية الطبية إن وجدت -->
     @if (!empty($diagnosis))
         <div class="bg-clinic-bg-subtle/80 p-3 rounded-2xl text-[10px] border border-clinic-border/50 space-y-1">
-            <span class="text-[9px] text-clinic-muted font-black block">التشخيص والتوصية الطبية:</span>
+            <span class="text-[9px] text-clinic-muted font-black block">{{ __('mobile.appointments.diagnosis_label') }}</span>
             <p class="font-bold text-clinic-text leading-relaxed">{{ $diagnosis }}</p>
         </div>
     @endif
 
-    <!-- الإجراءات -->
     <div class="flex items-center justify-between pt-0.5 text-[10px] gap-2">
         @if (!empty($prescriptionId))
             <a href="{{ route('mobile.profile.prescriptions') }}"
                class="font-black text-clinic-primary hover:underline flex items-center gap-1 min-w-0 truncate cursor-pointer">
                 <span class="material-symbols-outlined text-[15px] shrink-0">prescriptions</span>
-                <span class="truncate">الروشتة الصادرة ({{ $prescriptionId }})</span>
+                <span class="truncate">{{ __('mobile.appointments.issued_rx', ['id' => $prescriptionId]) }}</span>
             </a>
         @else
             <a href="{{ route('mobile.booking.appointment-details', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode]) }}"
                class="text-[10px] font-bold text-clinic-muted hover:text-clinic-text flex items-center gap-1 cursor-pointer">
                 <span class="material-symbols-outlined text-[14px]">info</span>
-                <span>عرض تفاصيل الزيارة</span>
+                <span>{{ __('mobile.appointments.view_visit_details') }}</span>
             </a>
         @endif
 
         <a href="{{ route('mobile.booking') }}"
            class="font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary hover:text-white px-3 py-1.5 rounded-xl border border-clinic-primary/20 transition-all cursor-pointer flex items-center gap-1 shrink-0 active:scale-95 shadow-2xs">
             <span class="material-symbols-outlined text-[14px]">add</span>
-            <span>كشف جديد</span>
+            <span>{{ __('mobile.appointments.new_visit_btn') }}</span>
         </a>
     </div>
 </div>

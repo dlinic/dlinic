@@ -38,8 +38,8 @@ class ClinicStoreController extends Controller
         return view('mobile.store.index', [
             'data' => $data,
             'clinic' => $data['clinic'] ?? null,
-            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
-            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+            'clinicName' => $data['clinic_name'] ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $data['doctor_name'] ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 
@@ -52,8 +52,8 @@ class ClinicStoreController extends Controller
         return view('mobile.store.product-details', [
             'data' => $data,
             'clinic' => $data['clinic'] ?? null,
-            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
-            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+            'clinicName' => $data['clinic_name'] ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $data['doctor_name'] ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 
@@ -65,8 +65,8 @@ class ClinicStoreController extends Controller
         return view('mobile.store.cart', [
             'data' => $data,
             'clinic' => $data['clinic'] ?? null,
-            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
-            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+            'clinicName' => $data['clinic_name'] ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $data['doctor_name'] ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 
@@ -91,7 +91,7 @@ class ClinicStoreController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
                 'success' => true,
-                'message' => 'تمت إضافة المنتج إلى سلتك.',
+                'message' => __('mobile.backend.store.added_to_cart'),
                 'cart_count' => $cartCount,
             ]);
         }
@@ -108,7 +108,7 @@ class ClinicStoreController extends Controller
         ]);
         $this->clinicStoreService->updateCartItem((int) $validated['product_id'], (int) $validated['quantity'], $this->resolveActiveClinicId($request));
         return $request->wantsJson() || $request->ajax()
-            ? $this->mobileApiResponse(['success' => true, 'message' => 'تم تحديث السلة.'])
+            ? $this->mobileApiResponse(['success' => true, 'message' => __('mobile.backend.store.cart_updated')])
             : redirect()->route('mobile.store.cart', array_filter(['clinic_id' => $this->resolveActiveClinicId($request)]));
     }
 
@@ -116,9 +116,10 @@ class ClinicStoreController extends Controller
     {
         $validated = $request->validate(['product_id' => ['required', 'integer', 'min:1'], 'clinic_id' => ['nullable', 'integer', 'min:1']]);
         $added = $this->clinicStoreService->toggleFavorite((int) $validated['product_id'], $this->resolveActiveClinicId($request));
+        $favoriteMsg = $added ? __('mobile.backend.store.added_to_favorites') : __('mobile.backend.store.removed_from_favorites');
         return $request->wantsJson() || $request->ajax()
-            ? $this->mobileApiResponse(['success' => true, 'is_favorite' => $added, 'message' => $added ? 'تمت إضافة المنتج للمفضلة.' : 'تم حذف المنتج من المفضلة.'])
-            : back()->with('success', $added ? 'تمت إضافة المنتج للمفضلة.' : 'تم حذف المنتج من المفضلة.');
+            ? $this->mobileApiResponse(['success' => true, 'is_favorite' => $added, 'message' => $favoriteMsg])
+            : back()->with('success', $favoriteMsg);
     }
 
     public function saveReview(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
@@ -131,8 +132,8 @@ class ClinicStoreController extends Controller
         ]);
         $this->clinicStoreService->saveReview((int) $validated['product_id'], (int) $validated['rating'], $validated['comment'] ?? null, $this->resolveActiveClinicId($request));
         return $request->wantsJson() || $request->ajax()
-            ? $this->mobileApiResponse(['success' => true, 'message' => 'تم حفظ تقييمك.'])
-            : back()->with('success', 'تم حفظ تقييمك.');
+            ? $this->mobileApiResponse(['success' => true, 'message' => __('mobile.backend.store.review_saved')])
+            : back()->with('success', __('mobile.backend.store.review_saved'));
     }
 
     public function checkout(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
@@ -152,7 +153,7 @@ class ClinicStoreController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
                 'success' => true,
-                'message' => 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.',
+                'message' => __('mobile.backend.store.order_placed_cod'),
                 'order' => $order,
                 'redirect_url' => route('mobile.store.order-tracking', array_filter([
                     'order_id' => $targetOrderId,
@@ -164,7 +165,7 @@ class ClinicStoreController extends Controller
         return redirect()->route('mobile.store.order-tracking', array_filter([
             'order_id' => $targetOrderId,
             'clinic_id' => $clinicId,
-        ]))->with('status', 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.');
+        ]))->with('status', __('mobile.backend.store.order_placed_cod'));
     }
 
     public function cancelOrder(Request $request, string $orderId): \Illuminate\Http\JsonResponse|RedirectResponse
@@ -175,7 +176,7 @@ class ClinicStoreController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
                 'success' => true,
-                'message' => 'تم إلغاء الطلب بنجاح واستعادة المنتجات إلى المخزون.',
+                'message' => __('mobile.backend.store.order_cancelled_restocked'),
                 'order' => $order,
             ]);
         }
@@ -183,7 +184,7 @@ class ClinicStoreController extends Controller
         return redirect()->route('mobile.store.order-tracking', array_filter([
             'order_id' => $orderId,
             'clinic_id' => $clinicId,
-        ]))->with('status', 'تم إلغاء الطلب بنجاح واستعادة المنتجات إلى المخزون.');
+        ]))->with('status', __('mobile.backend.store.order_cancelled_restocked'));
     }
 
     public function orderTracking(Request $request): View
@@ -194,8 +195,8 @@ class ClinicStoreController extends Controller
         return view('mobile.store.order-tracking', [
             'data' => $data,
             'clinic' => $data['clinic'] ?? null,
-            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
-            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+            'clinicName' => $data['clinic_name'] ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $data['doctor_name'] ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 
@@ -207,8 +208,8 @@ class ClinicStoreController extends Controller
         return view('mobile.store.orders-history', [
             'data' => $data,
             'clinic' => $data['clinic'] ?? null,
-            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
-            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+            'clinicName' => $data['clinic_name'] ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $data['doctor_name'] ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 
@@ -220,8 +221,8 @@ class ClinicStoreController extends Controller
         return view('mobile.store.wishlist-reviews', [
             'data' => $data,
             'clinic' => $data['clinic'] ?? null,
-            'clinicName' => $data['clinic_name'] ?? 'العيادة التخصصية',
-            'doctorName' => $data['doctor_name'] ?? 'طبيب العيادة',
+            'clinicName' => $data['clinic_name'] ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $data['doctor_name'] ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 }

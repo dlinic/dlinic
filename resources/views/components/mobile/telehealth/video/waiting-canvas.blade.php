@@ -1,9 +1,15 @@
 @props([
-    'doctorName' => 'طبيب العيادة',
-    'specialty' => 'الاستشارات الطبية المتخصصة',
+    'doctorName' => null,
+    'specialty' => null,
     'doctorAvatar' => asset('images/default-doctor.svg'),
-    'initialStatusText' => 'بانتظار انضمام الطرف الآخر للمكالمة...',
+    'initialStatusText' => null,
 ])
+
+@php
+    $doctorName = $doctorName ?? __('mobile.telehealth.doctor_fallback');
+    $specialty = $specialty ?? __('mobile.telehealth.specialty_fallback');
+    $initialStatusText = $initialStatusText ?? __('mobile.telehealth.video.waiting_peer');
+@endphp
 
 {{-- 
     ==============================================================================
@@ -22,7 +28,7 @@
             <img src="{{ $doctorAvatar }}" 
                  alt="{{ $doctorName }}" 
                  class="relative w-28 h-28 rounded-full object-cover border-4 border-emerald-500/30 shadow-2xl shadow-emerald-500/20" />
-            <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-slate-950 flex items-center justify-center shadow-xs">
+            <span class="absolute bottom-1 end-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-slate-950 flex items-center justify-center shadow-xs">
                 <span class="w-2 h-2 rounded-full bg-white"></span>
             </span>
         </div>
@@ -40,6 +46,6 @@
         </div>
     </div>
 
-    <!-- طبقة التدرج اللوني العلوية والسفلية لحماية قراءة النصوص والأزرار -->
+    <!-- Top and bottom gradient overlay for contrast -->
     <div class="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-transparent to-slate-950/95 pointer-events-none"></div>
 </div>

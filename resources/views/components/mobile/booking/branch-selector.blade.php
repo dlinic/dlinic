@@ -12,11 +12,11 @@
 <section class="space-y-3" id="step-branch-container">
     <div class="flex items-center justify-between">
         <x-mobile.section-title 
-            title="اختر فرع العيادة" 
+            :title="__('mobile.booking.branch_selector.title')" 
             icon="domain" 
         />
         <span class="text-[10px] font-bold text-clinic-muted bg-clinic-bg-subtle px-2 py-0.5 rounded-full border border-clinic-border">
-            {{ count($branches) }} فروع متاحة
+            {{ __('mobile.booking.branch_selector.available_branches_count', ['count' => count($branches)]) }}
         </span>
     </div>
 
@@ -49,7 +49,7 @@
                                 </h3>
                                 <span class="branch-city-badge text-[9px] font-black px-2.5 py-0.5 rounded-full {{ $badgeBg }} transition-all flex items-center gap-1.5">
                                     <span class="branch-city-dot w-1.5 h-1.5 rounded-full {{ $isSelected ? 'bg-white' : 'bg-clinic-primary' }}"></span>
-                                    <span>{{ $branch['city'] ?? 'مصر' }}</span>
+                                    <span>{{ $branch['city'] ?? __('mobile.booking.branch_selector.default_country') }}</span>
                                 </span>
                             </div>
                             <p class="text-[11px] text-clinic-muted font-medium mt-1 truncate">{{ $branch['address'] }}</p>
@@ -66,11 +66,11 @@
                 <div class="mt-3 pt-2.5 border-t border-clinic-border/60 flex items-center justify-between gap-2 text-[10px] text-clinic-muted">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">event_available</span>
-                        <span class="truncate font-semibold">{{ $branch['working_days'] ?? 'أيام العمل' }}</span>
+                        <span class="truncate font-semibold">{{ $branch['working_days'] ?? __('mobile.booking.branch_selector.working_days_fallback') }}</span>
                     </div>
                     <div class="flex items-center gap-1 font-bold text-clinic-text shrink-0 bg-clinic-bg-subtle px-2 py-0.5 rounded-lg border border-clinic-border/60">
                         <span class="material-symbols-outlined text-[13px] text-clinic-primary">schedule</span>
-                        <span dir="rtl">{{ $branch['working_hours'] ?? '' }}</span>
+                        <span dir="ltr">{{ $branch['working_hours'] ?? '' }}</span>
                     </div>
                 </div>
             </div>

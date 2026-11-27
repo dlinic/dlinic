@@ -2,7 +2,7 @@
      class="hidden absolute inset-0 z-[95] flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- خلفية معتمة -->
     <div id="add-record-backdrop"
@@ -11,7 +11,7 @@
 
     <!-- نافذة البوتوم شيت -->
     <div id="add-record-sheet"
-         class="relative w-full max-h-[90%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-right">
+         class="relative w-full max-h-[90%] bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col pointer-events-auto z-10 space-y-4 overflow-y-auto hide-scrollbar text-start">
 
         <!-- مقبض السحب بالأعلى -->
         <div class="w-12 h-1.5 bg-clinic-border/80 hover:bg-clinic-primary rounded-full mx-auto cursor-pointer transition-colors"
@@ -25,8 +25,8 @@
                     <span class="material-symbols-outlined text-[20px]">medical_information</span>
                 </div>
                 <div>
-                    <h3 class="text-xs font-black text-clinic-text">إضافة سجل طبي جديد</h3>
-                    <p class="text-[10px] text-clinic-muted font-medium">توثيق حساسية أو مرض مزمن أو عملية بملفك</p>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.profile.components.mh_modal_title') }}</h3>
+                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('mobile.profile.components.mh_modal_subtitle') }}</p>
                 </div>
             </div>
             <button type="button"
@@ -38,39 +38,39 @@
 
         <!-- اختيار نوع السجل -->
         <div class="space-y-1.5">
-            <label class="text-[10px] font-black text-clinic-text block">نوع السجل المراد إضافته:</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.mh_record_type_label') }}</label>
             <div class="grid grid-cols-3 gap-2" id="record-type-selector">
                 <button type="button"
                         class="rec-type-btn py-2 px-1 rounded-xl bg-rose-500 text-white text-[10px] font-bold shadow-2xs cursor-pointer text-center transition-all truncate"
-                        data-type="allergy">حساسية جديدة
+                        data-type="allergy">{{ __('mobile.profile.components.mh_type_allergy') }}
                 </button>
                 <button type="button"
                         class="rec-type-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-type="chronic_disease">مرض مزمن
+                        data-type="chronic_disease">{{ __('mobile.profile.components.mh_type_chronic') }}
                 </button>
                 <button type="button"
                         class="rec-type-btn py-2 px-1 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold hover:text-clinic-text transition-all cursor-pointer text-center truncate"
-                        data-type="surgery">عملية جراحية
+                        data-type="surgery">{{ __('mobile.profile.components.mh_type_surgery') }}
                 </button>
             </div>
         </div>
 
         <!-- اسم الحساسية أو التشخيص -->
         <div class="space-y-1">
-            <label class="text-[10px] font-black text-clinic-text block">الاسم أو التشخيص الطبي:</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.mh_diagnosis_name_label') }}</label>
             <input type="text"
                    id="record-input-name"
-                   placeholder="مثلاً: حساسية الفول السوداني، أو داء السكري..."
-                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-right"/>
+                   placeholder="{{ __('mobile.profile.components.mh_diagnosis_placeholder') }}"
+                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-start"/>
         </div>
 
         <!-- ملاحظات وتفاصيل إضافية -->
         <div class="space-y-1">
-            <label class="text-[10px] font-black text-clinic-text block">الأعراض أو تفاصيل العلاج:</label>
+            <label class="text-[10px] font-black text-clinic-text block">{{ __('mobile.profile.components.mh_details_label') }}</label>
             <textarea id="record-input-notes"
                       rows="2"
-                      placeholder="الأعراض التي تظهر، أو اسم المستشفى وسنة الإجراء..."
-                      class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-right resize-none"></textarea>
+                      placeholder="{{ __('mobile.profile.components.mh_details_placeholder') }}"
+                      class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 text-xs text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary transition-colors text-start resize-none"></textarea>
         </div>
 
         <!-- أزرار الإجراء السفلية -->
@@ -79,12 +79,12 @@
                     onclick="window.submitNewMedicalRecord && window.submitNewMedicalRecord()"
                     class="h-11 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent hover:opacity-95 active:scale-[0.98] text-white text-xs font-black rounded-2xl shadow-md shadow-clinic-primary/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                <span>حفظ بالسجل</span>
+                <span>{{ __('mobile.profile.components.mh_save_record_btn') }}</span>
             </button>
             <button type="button"
                     onclick="window.closeAddMedicalRecordModal && window.closeAddMedicalRecordModal()"
                     class="h-11 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-text border border-clinic-border text-xs font-bold rounded-2xl transition-colors flex items-center justify-center cursor-pointer">
-                <span>إلغاء</span>
+                <span>{{ __('mobile.common.cancel') }}</span>
             </button>
         </div>
 
