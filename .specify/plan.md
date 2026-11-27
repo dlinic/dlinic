@@ -1,58 +1,40 @@
-# Architecture & Implementation Plan: Super Admin Query Optimization
+# Implementation Plan: Trim Unused Fields from API & Mobile Resources
 
-- **Feature Code:** `033-super-admin-query-optimization`
-- **Target Scope:** Super Admin Controllers, Services, and Layouts (`routes/web.php` -> `admin.*`).
+- **Feature Code:** `035-trim-unused-resource-fields`
+- **Constitution Alignment:** Principles I–VII honored (Laravel-native `JsonResource` serialization, minimal clean diffs, zero fabricated data, strict verification via `php artisan test`).
 
----
+## Stage 4 Consistency & Verification Matrix (Consumer Audit)
+Searched across `resources/views/mobile/`, `resources/views/components/`, `resources/js/`, `app/`, `Modules/`, and `tests/Feature/`:
 
-## 1. Query Optimization Matrix by Route Group
+| Resource File | Fields Removed | Verified Retained Exceptions |
+|---|---|---|
+| `Modules/Appointment/app/Http/Resources/AppointmentResource.php` | `status_icon`, `created_at`, `updated_at` | `status_key`, `status_badge`, `badge_icon`, `service_price` |
+| `Modules/Appointment/app/Http/Resources/CategoryResource.php` | `updated_at` | `created_at` (used in `service-categories.blade.php`) |
+| `Modules/Appointment/app/Http/Resources/ScheduleExceptionResource.php` | `created_at`, `updated_at` | `branch`, schedule fields |
+| `Modules/Appointment/app/Http/Resources/ScheduleResource.php` | `created_at`, `updated_at` | schedule window & active flags |
+| `Modules/Appointment/app/Http/Resources/ServiceResource.php` | `created_at`, `updated_at` | `estimated_duration` (used in `services-pricing.blade.php` & `ServiceApiTest`) |
+| `Modules/Auth/app/Http/Resources/LegacyPatientAuthResource.php` | `phone_verified_at` | `id`, `name`, `phone`, `clinic_id`, `age`, `date_of_birth`, `gender`, `address` |
+| `Modules/Chat/app/Http/Resources/ChatConversationResource.php` | `created_at` | `last_message_at`, `unread_count` |
+| `Modules/Clinic/app/Http/Resources/Auth/ClinicStaffResource.php` | `last_login_at` | `created_at` (asserted in `DoctorStaffManagementTest`) |
+| `Modules/Clinic/app/Http/Resources/BranchResource.php` | `created_at`, `updated_at` | location/map/phones fields |
+| `Modules/Clinic/app/Http/Resources/ClinicProfileResource.php` | `app_store_status`, `google_play_status`, `enabled_at` | `primary_color`, `secondary_color`, `features[].is_read_only` |
+| `Modules/Clinic/app/Http/Resources/PatientWorkspaceResource.php` | `joined_at` | workspace membership & patient counts |
+| `Modules/ClinicVideo/app/Http/Resources/ClinicVideoResource.php` | `created_at` | `saves_count`, `category_name` (asserted in `PatientClinicVideoTest`) |
+| `Modules/ClinicVideo/app/Http/Resources/StoryResource.php` | `created_at` | duration, counts, flags |
+| `Modules/ClinicVideo/app/Http/Resources/VideoCategoryResource.php` | `created_at`, `updated_at` | `videos_count`, `videos` |
+| `Modules/Notification/app/Http/Resources/MobileBannerResource.php` | Replace `parent::toArray()` — omit `is_active`, `start_date`, `end_date`, `created_at`, `updated_at` | `id`, `clinic_id`, `title`, `subtitle`, `badge_text`, `image_url`, `link_type`, `link_action`, `background_color`, `display_order` |
+| `Modules/Patient/app/Http/Resources/ClinicPatientDetailResource.php` | `phone_verified_at`, `created_at` | `is_phone_verified`, appointments, stats |
+| `Modules/Patient/app/Http/Resources/ClinicPatientResource.php` | `created_at` | core patient & notes fields |
+| `Modules/Patient/app/Http/Resources/LabReportResource.php` | `formatted_file_size`, `created_at` | `file_size`, `file_url`, relation maps |
+| `Modules/Patient/app/Http/Resources/PrescriptionResource.php` | `formatted_file_size`, `created_at` | `file_size`, `file_url`, relation maps |
+| `Modules/Patient/app/Http/Resources/QaQuestionResource.php` | Replace `parent::toArray()` — omit `moderation_reason`, `created_at`, `updated_at` | Q&A attributes + `category`/`patient` `whenLoaded()` |
+| `Modules/Payment/app/Http/Resources/PaymentResource.php` | `created_at` | payment metadata, `paid_at`, relations |
+| `Modules/VideoCall/app/Http/Resources/VideoCallResource.php` | `booked_by_type`, `booked_by_id`, `rescheduled_to_date`, `rescheduled_to_start_time`, `rescheduled_to_end_time`, `rescheduled_by`, `started_at`, `ended_at`, `created_at`, `updated_at` | core call identifiers, status, schedule, URL, notes |
 
-| Route / Screen | Target File(s) | Current Issue | Planned Optimization |
-| :--- | :--- | :--- | :--- |
-| **Shared Admin Layout** | `layouts/admin/_header.blade.php`, `_aside.blade.php` | `_header` selects `*` on notifications; `_aside` duplicates `unreadNotifications()->count()` | Select `['id','data','read_at','created_at']` in `_header`; reuse `$unreadNotificationsCount` in `_aside` when already computed |
-| `admin.dashboard` | `DashboardService.php` | `Clinic::all()` in multi-db loop; `Feature`/`Package` `first()` selects `*`; `ActivityLog` & `overdueClinics` unprojected | `Clinic::select(['id','database_name'])->get()`; `Feature/Package` `select(['id','name'])`; `ActivityLog` `select(['id','clinic_id','action','description','created_at'])->with('clinic:id,name')`; `overdueClinics` `select(['id','name','ends_at'])->with(['activeSubscription:clinic_billings.id,clinic_billings.clinic_id,clinic_billings.package_id','activeSubscription.package:id,name'])` |
-| `admin.admins.*` | `SuperAdminManagementService.php` | `User::where('is_super_admin', true)` selects `*` (incl. `password`, `remember_token`) | Select `['id','name','email','phone','is_suspended']` |
-| `admin.specialties.*` | `SpecialtyService.php` | `getAllActive()` and `getPaginated()` select `*` | `getAllActive()`: `select(['id','name','slug'])`; `getPaginated()`: `select(['id','name','slug','description','is_active'])` |
-| `admin.features.*` | `FeatureController.php`, `FeatureService.php` | `getPaginated()` selects `*`; `show()` loads `packages`, `clinics` with `*` | `getPaginated()`: `select(['id','name','key','price','price_type','is_active'])`; `show()`: `load(['packages:id,name,price','clinics:id,name,doctor_name'])` |
-| `admin.packages.*` | `PackageController.php`, `PackageService.php` | `getPaginated()` eager-loads unused `features` & selects `*`; `create/edit` select `*` on `Feature`; `show` loads `*` | `getPaginated()`: remove `with('features')`, `select(['id','name','slug','price','billing_cycle','is_active'])`; `getAllActive()`: `select(['id','name','slug','price'])`; `create/edit`: `Feature::active()->select(['id','name','key'])->get()`; `show`: `load(['features:id,name,key,is_active','billings:id,clinic_id,package_id,starts_at,ends_at','billings.clinic:id,name,doctor_name'])` |
-| `admin.permissions.*` | `PermissionController.php`, `PermissionService.php` | `getPaginated()` selects `*`; `show()` loads unused `roles.staff` and `*` | `getPaginated()`: `select(['id','name','key','description','is_active'])`; `show()`: `load(['roles:id,clinic_id,name,created_at','roles.clinic:id,name'])` |
-| `admin.clinics.*` | `ClinicController.php`, `ClinicService.php` | `getPaginated()` loads unused `staff` & selects `*`; dropdowns select `*`; `show()` loads unused `user` and `*`; `checkExpiringContracts()` fetches all active clinics + N+1 `ActivityLog` | `getPaginated()`: remove `staff`, project clinic + `specialty:id,name` + `user:id,name` + `activeSubscription` + `app:id,clinic_id,status`; dropdowns select `id,name(,price)`; `show()`: remove `user`, project all relations + `allFeatures`/`packages`; `checkExpiringContracts()`: filter `ends_at <= threshold` in SQL, select needed cols, batch `ActivityLog` check |
-| `admin.branches.*` | `BranchController.php`, `BranchService.php` | `getPaginated()` selects `*`; `index/create/edit` clinics dropdowns select `*`; `show()` loads unused `staff`, `schedules`, `scheduleExceptions` | `getPaginated()`: select branch cols + `clinic:id,name,slug`; dropdowns select `id,name` (or `id,name,doctor_name` on create/edit); `show()`: remove unused relations, project `clinic:id,name,slug`, `appointments` (50) + `patient:id,name,phone` |
-| `admin.doctor-kyc.*` | `DoctorKycService.php` | `listing()` loads unused `role`, selects `*` on doctors & clinics, runs 3 separate count queries | Select doctor KYC cols + `clinic:id,name`; clinics `select(['id','name'])`; consolidate 3 status counts into 1 grouped query; `find()` loads `clinic:id,name` |
-| `admin.subscriptions.*` & `patient-payments` | `BillingController.php`, `BillingService.php` | Dropdowns select `*`; `getPaginatedSubscriptions/PatientPayments` select `*`; `invoice()` missing `clinic.specialty` (N+1); `checkExpiringSubscriptions()` loads all active clinics + N+1 `ClinicBilling` & `ActivityLog` | Project clinics (`id,name` / `id,name,doctor_name`), packages (`id,name`), subscriptions & payments + relations; load `clinic.specialty:id,name` in `invoice()`; optimize `checkExpiringSubscriptions()` with SQL pre-check / `activeSubscription` & batched `ActivityLog` |
-| `admin.clinic-payment-gateways.index` | `ClinicPaymentGatewayOverviewController.php`, `clinic_gateways/index.blade.php` | Loads unused `specialty` & `activeSubscription`, selects `*` on clinics, runs N+1 `hasFeature('online-payments')` per row, 3 separate gateway counts | Select `['id','slug','name','doctor_name','doctor_phone']`; `withExists` for `online-payments` feature; `with(['paymentGateway:id,clinic_id,gateway_name,is_active,api_key,integration_id_card,integration_id_wallet,iframe_id,publishable_key,currency,extra_settings'])`; combine gateway stats into 1 aggregate query |
-| `admin.clinic-features.*` | `ClinicFeatureController.php`, `ClinicFeatureService.php` | `index()` selects `*` on clinics, features, selectedClinic; `getPaginatedClinicFeatures` & `getClinicFeaturesMatrix` select `*` | Project only displayed columns on `Clinic`, `Feature`, `ClinicFeature`, and `$selectedClinic` |
-| `admin.clinic-apps.*` | `ClinicAppController.php`, `ClinicAppService.php` | `getPaginated()` & `telemetryOverview()` select huge `build_logs` & `build_artifacts` blobs + `*` on `Clinic`; `show()` loads full `Clinic` | Project display columns excluding `build_logs`/`build_artifacts` on index & telemetry; project `clinic:id,name,doctor_name` / `clinic:id,name` |
-| `admin.mobile-sessions.*` | `MobileSessionService.php` | Selects `token` secret hash on `personal_access_tokens`; selects `*` on `Patient` & `ClinicStaff` & `Clinic`; 3 count queries | Select `['id','tokenable_type','tokenable_id','name','abilities','last_used_at','created_at']`; project `Patient`/`ClinicStaff` `['id','clinic_id','name','phone']` + `clinic:id,name`; 1 aggregate count query |
-| `admin.notifications.*` | `NotificationController.php`, `AdminNotificationService.php` | Selects `*` on notifications; `NotificationController::index()` runs 5 separate count queries; `sendToAdmins()` selects `*` on `User` | Project `['id','data','read_at','created_at']`; consolidate stats counts where supported cleanly (keep SQLite/MySQL compatible); `sendToAdmins()` selects `['id','name','email']` |
-| `admin.platform-broadcasts.*` | `PlatformBroadcastController.php`, `PlatformBroadcastService.php` | `listingData()` selects `*` & runs 4 separate `COUNT` queries; `show()` loads full `admin` & `clinic` | Project `PlatformBroadcast` cols + `admin:id,name` + `clinic:id,name`; consolidate `DeviceToken` stats into 1 query; `show()` loads `admin:id,name,email` + `clinic:id,name` |
-| `admin.platform-monitor.*` | `PlatformMonitorService.php` | `devices()` selects `DeviceToken.token` & `PlatformBroadcast.*`, runs 4 token counts; `telehealth()` & `modes()` select `*` | Project `DeviceToken` cols excluding `token`; 1 grouped token count query; project `PlatformBroadcast`, `VideoCall`, `ClinicApp` + `clinic:id,name` |
-| `admin.sms-monitor.*` | `SmsMonitorService.php`, `sms_monitor/index.blade.php` | `metrics()` runs 4 separate `PatientOtp` counts; Blade runs N+1 `BlockedPhone::isBlocked()` per suspicious row; `revokeSessionsForPhone` loads `Clinic::get()` `*` | Single conditional aggregate for OTP stats; precompute `$blockedNumbersSet` for Blade; `blockedPhones()` selects `['id','phone','reason','expires_at','created_at']`; `revokeSessionsForPhone()` selects `['id','database_name']` |
-| `admin.app-versions.*` | `AppVersionService.php` | `paginate()` selects `*` | Select `['id','platform','app_type','min_supported_version','latest_version','is_force_update','google_play_url','app_store_url','is_active']` |
-| `admin.banners.*` | `InAppBannerService.php` | `paginate()` & `clinics()` select `*` | Project `InAppBanner` display cols + `clinic:id,name`; `clinics()` selects `['id','name']` |
-| `admin.account-deletion-requests.*` | `AccountDeletionRequestService.php` | Eager-loads unused `patient` relation & selects `*` | Remove `with('patient')`; select `['id','patient_name','patient_phone','status','created_at']` |
-| `admin.moderation.*` | `ContentModerationService.php` | Runs 6 separate `COUNT` queries; loads unused `branch` on stories & `patient` on Q&A; selects `*` | Consolidate per-table counts (3 queries instead of 6); project `ClinicVideo`/`Story`/`QaQuestion` cols + `clinic:id,name`, `branch:id,name`, `category:id,name`; remove unused `branch` from stories & `patient` from Q&A |
-| `admin.push-templates.*` | `PushTemplateService.php` | `paginate()` selects `*` | Select `['id','name','trigger_key','target_audience','title_template','body_template','variables_hint','is_active']` |
+## Architecture Notes
+- Thin aliases in `app/Http/Resources/Api/*` inherit from `Modules/*/app/Http/Resources/*`, so trimming the Module Resources automatically updates all callers without duplicate edits.
+- Pass-through payload Resources (`*PayloadResource.php`) and single-purpose Mobile/Payment Resources (`MobileAuthSessionResource`, `MobileLocaleResource`, `MobileBookingCalendarResource`, `MobilePaymentConfirmationResource`, `MobilePaymobInitiationResource`, `DoctorPaymentGatewayResource`, `PatientPaymentMethodsResource`, `HealthCheckResource`) already serialize minimal keys with zero unused fields.
 
----
-
-## 2. Stage 4 Consistency Analysis (Pre-Implementation Cross-Check)
-
-1. **Foreign Key & Route Key Integrity Check:**
-   - Every `belongsTo` relation (`clinic:id,name`, `specialty:id,name`, `package:id,name`, `user:id,name`, `role:id,name`, `admin:id,name`, `branch:id,name`, `category:id,name`, `patient:id,name`) MUST have its corresponding foreign key (`clinic_id`, `specialty_id`, `package_id`, `user_id`, `role_id`, `branch_id`, `category_id`, `patient_id`) present in the parent query's `select([...])`.
-   - Every `hasOne` / `hasMany` relation (`app:id,clinic_id,...`, `paymentGateway:id,clinic_id,...`, `clinicFeatures:id,clinic_id,feature_id,...`) MUST include `clinic_id` (and `feature_id`) in the child relation's `select(...)`.
-   - `Clinic`, `Package`, `Specialty` models use `slug` for route generation -> verified `slug` is included wherever model instances are passed directly to `route(...)`.
-2. **Blade Compatibility Check:**
-   - `clinic_gateways/index.blade.php`: Keep backward-compatible fallback `$clinic->online_payment_enabled ?? $clinic->hasFeature('online-payments')` so any direct Blade test or partial render works seamlessly while controller uses `withExists`.
-   - `sms_monitor/index.blade.php`: Keep `$blockedPhoneNumbers[$item->phone] ?? \App\Models\BlockedPhone::isBlocked($item->phone)` fallback for safe unit/view rendering.
-3. **Cache Key Compatibility:**
-   - `DashboardService::getStats()` (`admin_dashboard_stats_v5`), `SpecialtyService::getAllActive()`, `PackageService::getAllActive()` have existing caches — update safely or bump cache keys (`admin_dashboard_stats_v6`, `all_active_specialties_v2`, `all_active_packages_v2`) so old cached full-column models don't collide if cached! Wait: check if any existing test asserts exact cache key names like `admin_dashboard_stats_v5` or `all_active_specialties` before changing cache keys! Let's verify with `grep` before touching cache keys.
-4. **SQLite/MySQL Compatibility:**
-   - Avoid `TIMESTAMPDIFF` issues (keep existing `telehealth()` as-is except projecting `$recentCalls` and `$clinics`), and use standard ANSI `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` for conditional counts so SQLite and MySQL both work identically.
-5. **Test Plan:**
-   - Run all existing Admin feature tests (`tests/Feature/Admin/`, `AdminMobileOperationsTest`, `AdminNotificationTest`, `AdminPlatformPaymentGatewayTest`, `ClinicAppTelemetryTest`, `BranchDeactivationNotificationTest`).
-   - Add a comprehensive new feature test suite `tests/Feature/Admin/SuperAdminQueryOptimizationTest.php` verifying:
-     - All major Super Admin `GET` routes render HTTP 200 with full UI content intact.
-     - Zero N+1 queries on `clinic-payment-gateways.index`, `sms-monitor.index`, `clinics.index`, `subscriptions.index`, `branches.index`.
-     - Sensitive/heavy columns (`users.password`, `personal_access_tokens.token`, `device_tokens.token`, `clinic_apps.build_logs`) are excluded from projected listing queries.
-     - Unused relations (`staff` on `clinics.index`, `features` on `packages.index`, `patient` on `account-deletion-requests.index`, `staff`/`schedules` on `branches.show`, `roles.staff` on `permissions.show`, `user` on `clinics.show`) are NOT loaded.
+## Verification Strategy
+1. Update/extend `tests/Feature/MobileAndPaymentResourceContractTest.php` with strict negative assertions (`assertJsonMissing`) confirming trimmed keys (`updated_at`, unconsumed `created_at`, `status_icon`, `formatted_file_size`, `last_login_at`, `joined_at`, `phone_verified_at`, `app_store_status`, `google_play_status`, `enabled_at`, VideoCall audit columns, and explicit `MobileBannerResource`/`QaQuestionResource` fields).
+2. Run all affected Feature test files in a single `php artisan test --compact` invocation.

@@ -23,7 +23,6 @@ class LegacyPatientAuthResource extends JsonResource
             'clinic_id'         => $this->clinic_id,
             'name'              => $this->name,
             'phone'             => $this->phone,
-            'phone_verified_at' => $this->phone_verified_at,
             'date_of_birth'     => $this->date_of_birth,
             'gender'            => $this->gender,
             'address'           => $this->address,

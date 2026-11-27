@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Auth\Http\Controllers\PatientAuthController;
 use Modules\Auth\Http\Controllers\StaffAuthController;
 use Modules\Auth\Http\Controllers\UnifiedAuthController;
+use Modules\Auth\Http\Resources\AuthApiPayloadResource;
 
 // --- UNIFIED AUTHENTICATION (SECTION 2.0) ---
 Route::prefix('v1/auth')->group(function () {
@@ -53,7 +54,7 @@ Route::middleware('auth:staff')->group(function () {
     Route::post('/staff/logout', [StaffAuthController::class, 'logout']);
 
     Route::get('/staff/me', function (Request $request) {
-        return response()->json([
+        return AuthApiPayloadResource::make([
             'staff' => $request->user(),
         ]);
     });
@@ -68,7 +69,7 @@ Route::middleware('auth:patient')->group(function () {
     Route::post('/patient/logout', [PatientAuthController::class, 'logout']);
 
     Route::get('/patient/me', function (Request $request) {
-        return response()->json([
+        return AuthApiPayloadResource::make([
             'patient' => $request->user(),
         ]);
     });

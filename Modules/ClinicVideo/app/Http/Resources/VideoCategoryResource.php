@@ -27,8 +27,6 @@ class VideoCategoryResource extends JsonResource
             'name'         => $this->name,
             'videos_count' => (int) $videosCount,
             'videos'       => ClinicVideoResource::collection($this->whenLoaded('videos')),
-            'created_at'   => $this->created_at?->toIso8601String(),
-            'updated_at'   => $this->updated_at?->toIso8601String(),
         ];
     }
 }

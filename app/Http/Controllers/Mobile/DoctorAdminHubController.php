@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Services\Mobile\DoctorAdminHubService;
 use Illuminate\Contracts\View\View;
@@ -12,6 +13,8 @@ use Modules\Clinic\Models\ClinicStaff;
 
 class DoctorAdminHubController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     private const CHAT_STICKERS = [
         '😊', '😍', '🥰', '😘', '😂', '🤣', '😇', '🤩', '😋', '😜', '🤪', '🤗',
         '🤔', '🤫', '😴', '😎', '🥳', '🥺', '😢', '😭', '😱', '🤯', '😷', '🤒',
@@ -47,46 +50,46 @@ class DoctorAdminHubController extends Controller
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
         $res = $queueService->callNextPatient($staff);
 
-        return response()->json($res, $res['status_code'] ?? 200);
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
     public function queueCallPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
         $res = $queueService->callSpecificPatient($staff, $id);
 
-        return response()->json($res, $res['status_code'] ?? 200);
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
     public function queueFinishPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
         $res = $queueService->finishConsultation($staff, $id);
 
-        return response()->json($res, $res['status_code'] ?? 200);
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
     public function queueRegisterWalkIn(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
         $validated = $request->validate([
@@ -101,7 +104,7 @@ class DoctorAdminHubController extends Controller
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
         $res = $queueService->registerWalkIn($staff, $validated);
 
-        return response()->json($res, $res['status_code'] ?? 200);
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
     private function authenticatedQueueStaff(Request $request): ?ClinicStaff
@@ -186,7 +189,7 @@ class DoctorAdminHubController extends Controller
         $message = 'تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.';
 
         if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $message,
                 'data' => [
@@ -315,13 +318,13 @@ class DoctorAdminHubController extends Controller
 
         if (! ($result['success'] ?? false)) {
             if ($request->wantsJson() || $request->ajax()) {
-                return response()->json($result, $result['status_code'] ?? 400);
+                return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
             abort($result['status_code'] ?? 400, $result['message'] ?? 'فشلت إضافة الموظف.');
         }
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         return redirect()->route('mobile.doctor-admin.staff')->with('success', $result['message']);
@@ -352,13 +355,13 @@ class DoctorAdminHubController extends Controller
 
         if (! ($result['success'] ?? false)) {
             if ($request->wantsJson() || $request->ajax()) {
-                return response()->json($result, $result['status_code'] ?? 400);
+                return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
             abort($result['status_code'] ?? 403, $result['message'] ?? 'فشل تعديل حالة الموظف.');
         }
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         return redirect()->route('mobile.doctor-admin.staff')->with('success', $result['message']);
@@ -403,13 +406,13 @@ class DoctorAdminHubController extends Controller
 
         if (! ($result['success'] ?? false)) {
             if ($request->wantsJson() || $request->ajax()) {
-                return response()->json($result, $result['status_code'] ?? 400);
+                return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
             abort($result['status_code'] ?? 400, $result['message'] ?? 'فشل إنشاء الدور.');
         }
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         return redirect()->route('mobile.doctor-admin.roles')->with('success', $result['message']);
@@ -459,13 +462,13 @@ class DoctorAdminHubController extends Controller
 
         if (! ($result['success'] ?? false)) {
             if ($request->wantsJson() || $request->ajax()) {
-                return response()->json($result, $result['status_code'] ?? 400);
+                return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
             abort($result['status_code'] ?? 400, $result['message'] ?? 'فشل تحديث الدور.');
         }
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         return redirect()->route('mobile.doctor-admin.roles')->with('success', $result['message']);
@@ -733,7 +736,7 @@ class DoctorAdminHubController extends Controller
         $result = $categoryService->createCategory($clinicId, $validated);
 
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $result['message'],
                 'data' => $result['category'],
@@ -761,7 +764,7 @@ class DoctorAdminHubController extends Controller
         $result = $categoryService->updateCategory($clinicId, $id, $validated);
 
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -782,7 +785,7 @@ class DoctorAdminHubController extends Controller
         $result = $categoryService->deleteCategory($clinicId, $id);
 
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -841,7 +844,7 @@ class DoctorAdminHubController extends Controller
         $data = $this->adminHubService->getPaymentsData($filters);
 
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'data' => $data,
             ]);
@@ -884,7 +887,7 @@ class DoctorAdminHubController extends Controller
 
         if (! $canRefund) {
             if ($request->expectsJson() || $request->ajax()) {
-                return response()->json([
+                return $this->mobileApiResponse([
                     'success' => false,
                     'message' => 'غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.',
                 ], 403);
@@ -910,7 +913,7 @@ class DoctorAdminHubController extends Controller
         );
 
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res, $res['status_code'] ?? 200);
+            return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
         }
 
         if (! ($res['success'] ?? false)) {
@@ -942,7 +945,7 @@ class DoctorAdminHubController extends Controller
         $data = $this->adminHubService->getRevenueReportData($filters);
 
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'data' => $data,
             ]);
@@ -991,7 +994,7 @@ class DoctorAdminHubController extends Controller
         $data = $analyticsService->getAnalyticsData($clinic, $filters);
 
         if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'data' => $data,
             ]);
@@ -1004,7 +1007,7 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getBroadcastData();
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'data' => $data,
             ]);
@@ -1062,7 +1065,7 @@ class DoctorAdminHubController extends Controller
         if ($description === '') {
             $message = 'اكتب محتوى الإشعار قبل إرساله.';
             if ($request->expectsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => $message], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => $message], 422);
             }
 
             return redirect()->back()->withErrors(['description' => $message])->withInput();
@@ -1076,7 +1079,7 @@ class DoctorAdminHubController extends Controller
 
         $status = ! empty($res['success']) ? 200 : 422;
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res, $status);
+            return $this->mobileApiResponse($res, $status);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1104,7 +1107,7 @@ class DoctorAdminHubController extends Controller
 
         $res = $this->adminHubService->saveBranding($validated, $request->file('logo'));
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
+            return $this->mobileApiResponse($res);
         }
 
         return redirect()->back()->with('status', $res['message']);
@@ -1123,7 +1126,7 @@ class DoctorAdminHubController extends Controller
             }
             if (! $hasPermission && app()->environment('production')) {
                 if ($request->expectsJson() || $request->ajax()) {
-                    return response()->json([
+                    return $this->mobileApiResponse([
                         'success' => false,
                         'message' => 'غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.',
                     ], 403);
@@ -1135,7 +1138,7 @@ class DoctorAdminHubController extends Controller
         $data = $request->except(['_token']);
         $res = $this->adminHubService->saveFeaturesToggle($data);
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
+            return $this->mobileApiResponse($res);
         }
 
         return redirect()->back()->with('status', $res['message']);
@@ -1151,7 +1154,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1170,7 +1173,7 @@ class DoctorAdminHubController extends Controller
         ]);
         $res = $this->adminHubService->storeQA($validated);
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
+            return $this->mobileApiResponse($res);
         }
 
         return redirect()->back()->with('status', $res['message']);
@@ -1183,7 +1186,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1201,7 +1204,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1238,7 +1241,7 @@ class DoctorAdminHubController extends Controller
 
         if (empty($validated['message']) && ! $hasAttachment) {
             if ($request->expectsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.'], 422);
             }
 
             return redirect()->back()->withErrors(['message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.']);
@@ -1247,7 +1250,7 @@ class DoctorAdminHubController extends Controller
         if (($validated['type'] ?? null) === 'sticker'
             && ! in_array($validated['message'] ?? '', self::CHAT_STICKERS, true)) {
             if ($request->expectsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
             }
 
             return redirect()->back()->withErrors(['message' => 'الملصق المحدد غير متاح.']);
@@ -1265,7 +1268,7 @@ class DoctorAdminHubController extends Controller
 
         $res = $this->adminHubService->sendChatMessage($validated);
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res, $res['success'] ? 200 : ($res['error_code'] ?? 422));
+            return $this->mobileApiResponse($res, $res['success'] ? 200 : ($res['error_code'] ?? 422));
         }
 
         return redirect()->back()->with('status', $res['message']);
@@ -1273,7 +1276,7 @@ class DoctorAdminHubController extends Controller
 
     public function chatMessages(int $conversationId): \Illuminate\Http\JsonResponse
     {
-        return response()->json([
+        return $this->mobileApiResponse([
             'success' => true,
             'data' => $this->adminHubService->getChatConversationMessages($conversationId),
         ]);
@@ -1308,7 +1311,7 @@ class DoctorAdminHubController extends Controller
         if ($request->query('format') === 'json') {
             $content = \Illuminate\Support\Facades\Storage::disk('public')->get($message->attachment_path);
 
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'filename' => $fileName,
                 'mime_type' => $mimeType,
@@ -1349,7 +1352,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1367,7 +1370,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1398,7 +1401,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1414,7 +1417,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
         if (empty($res['success'])) {
             return redirect()->back()->with('error', $res['message']);
@@ -1437,7 +1440,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 201 : 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
 
         if (empty($res['success'])) {
@@ -1473,7 +1476,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 200 : 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
 
         if (empty($res['success'])) {
@@ -1504,7 +1507,7 @@ class DoctorAdminHubController extends Controller
                 $code = 200;
             }
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
 
         if (empty($res['success'])) {
@@ -1525,7 +1528,7 @@ class DoctorAdminHubController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             $code = $res['status_code'] ?? ($res['success'] ? 200 : 400);
 
-            return response()->json($res, $code);
+            return $this->mobileApiResponse($res, $code);
         }
 
         if (empty($res['success'])) {
@@ -1545,7 +1548,7 @@ class DoctorAdminHubController extends Controller
         ]);
         $res = $this->adminHubService->storeCoupon($validated);
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json($res);
+            return $this->mobileApiResponse($res);
         }
 
         return redirect()->back()->with('status', $res['message']);
@@ -1569,7 +1572,7 @@ class DoctorAdminHubController extends Controller
         $res = $this->adminHubService->approveAppointment($id);
         $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
 
-        return response()->json($res, $statusCode);
+        return $this->mobileApiResponse($res, $statusCode);
     }
 
     /**
@@ -1581,7 +1584,7 @@ class DoctorAdminHubController extends Controller
         $res = $this->adminHubService->rejectAppointment($id, $reason);
         $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
 
-        return response()->json($res, $statusCode);
+        return $this->mobileApiResponse($res, $statusCode);
     }
 
     /**
@@ -1604,7 +1607,7 @@ class DoctorAdminHubController extends Controller
         $res = $this->adminHubService->storeWalkInAppointment($validated);
         $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 201 : 422);
 
-        return response()->json($res, $statusCode);
+        return $this->mobileApiResponse($res, $statusCode);
     }
 
     /**
@@ -1615,7 +1618,7 @@ class DoctorAdminHubController extends Controller
         $res = $this->adminHubService->markAppointmentNoShow($id);
         $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
 
-        return response()->json($res, $statusCode);
+        return $this->mobileApiResponse($res, $statusCode);
     }
 
     /**
@@ -1627,7 +1630,7 @@ class DoctorAdminHubController extends Controller
         $res = $this->adminHubService->cancelAppointment($id, $reason);
         $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
 
-        return response()->json($res, $statusCode);
+        return $this->mobileApiResponse($res, $statusCode);
     }
 
     /**
@@ -1645,7 +1648,7 @@ class DoctorAdminHubController extends Controller
         $res = $this->adminHubService->rescheduleAppointment($id, $validated);
         $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
 
-        return response()->json($res, $statusCode);
+        return $this->mobileApiResponse($res, $statusCode);
     }
 
     /**
@@ -1666,7 +1669,7 @@ class DoctorAdminHubController extends Controller
         $res = $this->adminHubService->cancelDay($branchId, $date, $confirmed);
         $statusCode = $res['status_code'] ?? (($res['success'] ?? false) ? 200 : 422);
 
-        return response()->json($res, $statusCode);
+        return $this->mobileApiResponse($res, $statusCode);
     }
 
     /**
@@ -1686,7 +1689,7 @@ class DoctorAdminHubController extends Controller
     {
         $res = $this->adminHubService->getCalendarDayEvents($request);
 
-        return response()->json($res);
+        return $this->mobileApiResponse($res);
     }
 
     /**
@@ -1803,7 +1806,7 @@ class DoctorAdminHubController extends Controller
         $msg = 'تم تسجيل التقييم الطبي وإشعار المريض بنجاح.';
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $msg,
                 'data' => [
@@ -1857,13 +1860,13 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
         }
 
         $patientService = app(\App\Services\Patient\ClinicPatientService::class);
         $result = $patientService->getPatientFile($staff, $id);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -1886,17 +1889,17 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
         }
 
         $notification = $staff->notifications()->where('id', $id)->first();
         if ($notification) {
             $notification->markAsRead();
 
-            return response()->json(['success' => true]);
+            return $this->mobileApiResponse(['success' => true]);
         }
 
-        return response()->json(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
+        return $this->mobileApiResponse(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
     }
 
     /**
@@ -1907,12 +1910,12 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
         }
 
         $staff->unreadNotifications->markAsRead();
 
-        return response()->json(['success' => true]);
+        return $this->mobileApiResponse(['success' => true]);
     }
 
     /**
@@ -1923,17 +1926,17 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return response()->json(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
         }
 
         $notification = $staff->notifications()->where('id', $id)->first();
         if ($notification) {
             $notification->delete();
 
-            return response()->json(['success' => true]);
+            return $this->mobileApiResponse(['success' => true]);
         }
 
-        return response()->json(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
+        return $this->mobileApiResponse(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
     }
 
     /**
@@ -1980,7 +1983,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->storePrescription($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2010,7 +2013,7 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getPatientEmrData($id);
 
-        return response()->json($data, $data['status_code'] ?? 200);
+        return $this->mobileApiResponse($data, $data['status_code'] ?? 200);
     }
 
     /**
@@ -2032,7 +2035,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->approveRefillRequest($id, $doctorNote);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2051,7 +2054,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->rejectRefillRequest($id, $reason);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2096,7 +2099,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->saveClinicPaymentMethods($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result);
+            return $this->mobileApiResponse($result);
         }
 
         return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
@@ -2125,7 +2128,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->storePayoutRequest($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2143,7 +2146,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->cancelPayoutRequest($id);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2172,7 +2175,7 @@ class DoctorAdminHubController extends Controller
         );
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2213,7 +2216,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->updateDoctorCredentials($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2237,7 +2240,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->storeDoctorCertificate($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2255,7 +2258,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->deleteDoctorCertificate($id);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2279,7 +2282,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->storeDoctorAward($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2297,7 +2300,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->deleteDoctorAward($id);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2345,7 +2348,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->storePatientDietInstruction($id, $validated);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {
@@ -2367,7 +2370,7 @@ class DoctorAdminHubController extends Controller
         $result = $this->adminHubService->deletePatientDietInstruction($id, $instructionId);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json($result, $result['status_code'] ?? 200);
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
         }
 
         if (! ($result['success'] ?? false)) {

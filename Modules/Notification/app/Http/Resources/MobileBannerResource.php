@@ -11,6 +11,17 @@ class MobileBannerResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id'               => $this->id,
+            'clinic_id'        => $this->clinic_id,
+            'title'            => $this->title,
+            'subtitle'         => $this->subtitle,
+            'badge_text'       => $this->badge_text,
+            'image_url'        => $this->image_url,
+            'link_type'        => $this->link_type,
+            'link_action'      => $this->link_action,
+            'background_color' => $this->background_color,
+            'display_order'    => (int) $this->display_order,
+        ];
     }
 }

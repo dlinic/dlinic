@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Mobile\StoreBookingRequest;
+use App\Http\Resources\Mobile\MobileBookingCalendarResource;
 use App\Models\Clinic;
 use App\Services\Mobile\BookingService;
 use Illuminate\Contracts\View\View;
@@ -18,6 +20,8 @@ use Modules\Patient\Models\Patient;
 
 class BookingController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     public function __construct(
         protected BookingService $bookingService
     ) {}
@@ -162,7 +166,7 @@ class BookingController extends Controller
     {
         $actingUser = $request->user() ?? auth('patient')->user() ?? auth('staff')->user();
         if (! $actingUser instanceof Patient && ! $actingUser instanceof PatientGlobalProfile && ! $actingUser instanceof ClinicStaff) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'status' => 'error',
                 'message' => 'يجب تسجيل الدخول قبل إنشاء الحجز.',
             ], 401);
@@ -172,13 +176,13 @@ class BookingController extends Controller
         $bookingResult = $this->bookingService->processBooking($validatedData);
 
         if (($bookingResult['success'] ?? false) !== true) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'status' => 'error',
                 'message' => $bookingResult['message'] ?? 'تعذر إتمام الحجز.',
             ], $bookingResult['status_code'] ?? 422);
         }
 
-        return response()->json([
+        return $this->mobileApiResponse([
             'status' => 'success',
             'message' => 'تم تأكيد حجز الموعد بنجاح!',
             'data' => $bookingResult,
@@ -193,16 +197,16 @@ class BookingController extends Controller
         $date = $request->query('date');
         $branchId = $request->query('branch_id') ?? $request->query('branch');
         if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
-            return response()->json(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
         }
 
         if (! is_string($date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            return response()->json(['status' => 'error', 'message' => 'تاريخ الموعد غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => 'تاريخ الموعد غير صالح.'], 422);
         }
 
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
         if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
-            return response()->json(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
         }
         $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 
@@ -211,7 +215,7 @@ class BookingController extends Controller
 
         $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId, $visitType);
 
-        return response()->json([
+        return $this->mobileApiResponse([
             'status' => 'success',
             'data' => $timeSlots,
         ]);
@@ -224,12 +228,12 @@ class BookingController extends Controller
     {
         $branchId = $request->query('branch_id') ?? $request->query('branch');
         if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
-            return response()->json(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الفرع غير صالح.'], 422);
         }
         $numericBranchId = (int) $branchId;
         $rawDoctorId = $request->query('doctor_id') ?? $request->query('doctor');
         if ($rawDoctorId !== null && (! is_scalar($rawDoctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawDoctorId))) {
-            return response()->json(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
+            return $this->mobileApiResponse(['status' => 'error', 'message' => 'معرف الطبيب غير صالح.'], 422);
         }
         $doctorId = $rawDoctorId !== null ? (int) $rawDoctorId : null;
 
@@ -242,13 +246,10 @@ class BookingController extends Controller
 
         $setting = $clinicId ? \App\Models\ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
 
-        return response()->json([
-            'status' => 'success',
-            'data' => [
-                'booking_window_days' => $setting?->booking_window_days,
-                'is_time_slot_enabled' => $setting ? (bool) $setting->is_time_slot_enabled : false,
-                'days' => $upcomingDates,
-            ],
-        ]);
+        return $this->mobileApiResponse(new MobileBookingCalendarResource([
+            'booking_window_days' => $setting?->booking_window_days,
+            'is_time_slot_enabled' => $setting ? (bool) $setting->is_time_slot_enabled : false,
+            'days' => $upcomingDates,
+        ]));
     }
 }

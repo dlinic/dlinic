@@ -29,8 +29,6 @@ class PrescriptionResource extends JsonResource
             'file_type' => $this->file_type,
             'file_size' => $this->file_size,
             'file_url' => $this->file_url,
-            'formatted_file_size' => $this->formatted_file_size,
-            'created_at' => $this->created_at?->toIso8601String(),
             'doctor' => $this->whenLoaded('doctor', function () {
                 return $this->doctor ? [
                     'id' => $this->doctor->id,

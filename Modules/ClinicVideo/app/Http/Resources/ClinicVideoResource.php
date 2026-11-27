@@ -40,7 +40,6 @@ class ClinicVideoResource extends JsonResource
             'is_expired'        => $this->is_expired,
             'uploaded_at'       => $this->uploaded_at?->toIso8601String(),
             'expires_at'        => $this->expires_at?->toIso8601String(),
-            'created_at'        => $this->created_at?->toIso8601String(),
         ];
     }
 }

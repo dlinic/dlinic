@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Payment\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Payment\Services\PaymentReportService;
@@ -26,6 +27,8 @@ use Modules\Payment\Http\Resources\PaymentResource;
  */
 class PaymentReportController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected PaymentReportService $paymentService
     ) {}
@@ -53,7 +56,7 @@ class PaymentReportController extends Controller
 
         $result = $this->paymentService->listPayments($staff, $filters, $perPage);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -69,10 +72,10 @@ class PaymentReportController extends Controller
         $result = $this->paymentService->getPaymentDetails($staff, $id);
 
         if (isset($result['data']) && is_object($result['data'])) {
-            $result['data'] = new PaymentResource($result['data']);
+            $result['data'] = (new PaymentResource($result['data']))->resolve($request);
         }
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     /**
@@ -93,6 +96,19 @@ class PaymentReportController extends Controller
 
         $result = $this->paymentService->getRevenueReport($staff, $filters);
 
-        return response()->json($result, $result['status_code'] ?? 200);
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Mark an appointment as paid in cash at clinic reception.
+     *
+     * POST /api/v1/appointments/{id}/mark-paid-cash
+     */
+    public function markPaidCash(Request $request, int $id): JsonResponse
+    {
+        $result = app(\Modules\Appointment\Services\AppointmentService::class)
+            ->markPaidCash($id, $request->user());
+
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 }

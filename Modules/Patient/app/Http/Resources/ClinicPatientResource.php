@@ -25,7 +25,6 @@ class ClinicPatientResource extends JsonResource
             'notes'              => $this->notes,
             'appointments_count' => $this->whenCounted('appointments'),
             'last_visit'         => $this->last_visit ?? null,
-            'created_at'         => $this->created_at?->toIso8601String(),
         ];
     }
 }

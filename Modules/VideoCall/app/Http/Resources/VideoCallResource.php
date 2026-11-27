@@ -36,8 +36,6 @@ class VideoCallResource extends JsonResource
             'patient_id'                => $this->patient_id,
             'patient_name'              => $this->patient_name ?? $this->patient?->name,
             'patient_phone'             => $this->patient_phone ?? $this->patient?->phone,
-            'booked_by_type'            => $this->booked_by_type,
-            'booked_by_id'              => $this->booked_by_id,
             'call_date'                 => $callDateStr,
             'start_time'                => $this->start_time,
             'end_time'                  => $this->end_time,
@@ -58,14 +56,6 @@ class VideoCallResource extends JsonResource
             'refund_status'             => $this->refund_status,
             'rejection_reason'          => $this->rejection_reason,
             'cancellation_reason'       => $this->cancellation_reason,
-            'rescheduled_to_date'       => $this->rescheduled_to_date,
-            'rescheduled_to_start_time' => $this->rescheduled_to_start_time,
-            'rescheduled_to_end_time'   => $this->rescheduled_to_end_time,
-            'rescheduled_by'            => $this->rescheduled_by,
-            'started_at'                => $this->started_at?->format('Y-m-d H:i:s'),
-            'ended_at'                  => $this->ended_at?->format('Y-m-d H:i:s'),
-            'created_at'                => $this->created_at?->format('Y-m-d H:i:s'),
-            'updated_at'                => $this->updated_at?->format('Y-m-d H:i:s'),
         ];
     }
 

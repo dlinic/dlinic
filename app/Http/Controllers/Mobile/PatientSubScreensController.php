@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Services\Mobile\PatientSubScreensService;
 use Illuminate\View\View;
@@ -12,6 +13,8 @@ use Modules\Patient\Services\PrescriptionService;
 
 class PatientSubScreensController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     public function __construct(
         protected PatientSubScreensService $subScreensService,
         protected PrescriptionService $prescriptionService,
@@ -111,7 +114,7 @@ class PatientSubScreensController extends Controller
         $msg = 'تمت إضافة ملف '.$name.' بنجاح وربطه بالأسرة.';
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $msg,
                 'member' => $member,
@@ -135,7 +138,7 @@ class PatientSubScreensController extends Controller
 
         if (! $member) {
             if ($request->wantsJson() || $request->ajax()) {
-                return response()->json([
+                return $this->mobileApiResponse([
                     'success' => false,
                     'message' => 'ملف التابع غير موجود أو غير مرتبط بحسابك.',
                 ], 404);
@@ -149,7 +152,7 @@ class PatientSubScreensController extends Controller
         $msg = 'تم إلغاء ربط ملف '.$memberName.' بنجاح.';
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $msg,
             ]);
@@ -277,7 +280,7 @@ class PatientSubScreensController extends Controller
         $msg = 'تم رفع التقرير الطبي بنجاح وحفظه في ملفك الطبي ليطلع عليه طبيبك في شاشة الـ EMR.';
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $msg,
                 'data' => [
@@ -344,7 +347,7 @@ class PatientSubScreensController extends Controller
         $msg = 'تم رفع الروشتة الطبية بنجاح وحفظها في ملفك الطبي.';
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => $msg,
                 'data' => [
@@ -480,7 +483,7 @@ class PatientSubScreensController extends Controller
         $message = 'تم إرسال طلبك إلى العيادة لمراجعته. لم يتم صرف الدواء تلقائياً.';
 
         return $request->wantsJson() || $request->ajax()
-            ? response()->json(['success' => true, 'message' => $message])
+            ? $this->mobileApiResponse(['success' => true, 'message' => $message])
             : redirect()->route('mobile.profile.prescriptions')->with('success', $message);
     }
 
@@ -507,7 +510,7 @@ class PatientSubScreensController extends Controller
         $patient->save();
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['success' => true, 'message' => 'تم حفظ السجل الطبي.']);
+            return $this->mobileApiResponse(['success' => true, 'message' => 'تم حفظ السجل الطبي.']);
         }
 
         return back()->with('success', 'تم حفظ السجل الطبي.');
@@ -532,7 +535,7 @@ class PatientSubScreensController extends Controller
         $patient->save();
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['success' => true, 'message' => 'تم حفظ القياس في ملفك.']);
+            return $this->mobileApiResponse(['success' => true, 'message' => 'تم حفظ القياس في ملفك.']);
         }
 
         return back()->with('success', 'تم حفظ القياس في ملفك.');

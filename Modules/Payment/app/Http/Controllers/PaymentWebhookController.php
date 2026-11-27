@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Payment\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,8 @@ use Modules\Payment\Services\PaymentStateMachine;
 
 class PaymentWebhookController extends Controller
 {
+    use SerializesModuleApiPayload;
+
     public function __construct(
         protected PaymentManager $paymentManager,
         protected PushNotificationService $pushNotification
@@ -37,12 +40,12 @@ class PaymentWebhookController extends Controller
             ?? $request->input('integration_id');
 
         if (! (is_string($integrationId) || is_int($integrationId)) || ! ctype_digit((string) $integrationId)) {
-            return response()->json(['message' => 'معرّف تكامل Paymob غير موجود أو غير صالح.'], 422);
+            return $this->moduleApiResponse(['message' => 'معرّف تكامل Paymob غير موجود أو غير صالح.'], 422);
         }
 
         $doctor = $this->doctorForPaymobIntegration($clinicId, (int) $integrationId);
         if (! $doctor) {
-            return response()->json(['message' => 'تكامل Paymob غير مربوط بحساب طبيب نشط.'], 404);
+            return $this->moduleApiResponse(['message' => 'تكامل Paymob غير مربوط بحساب طبيب نشط.'], 404);
         }
 
         return $this->handlePaymobClinicWebhook($request, $clinicId, (int) $doctor->getKey());
@@ -75,12 +78,12 @@ class PaymentWebhookController extends Controller
         if (! (is_string($payloadIntegrationId) || is_int($payloadIntegrationId))
             || ! ctype_digit((string) $payloadIntegrationId)
             || ! hash_equals((string) $integrationId, (string) $payloadIntegrationId)) {
-            return response()->json(['message' => 'تكامل Paymob لا يطابق عنوان الإشعار.'], 403);
+            return $this->moduleApiResponse(['message' => 'تكامل Paymob لا يطابق عنوان الإشعار.'], 403);
         }
 
         $doctor = $this->doctorForPaymobIntegration($clinicId, $integrationId);
         if (! $doctor) {
-            return response()->json(['message' => 'تكامل Paymob غير مربوط بحساب طبيب نشط.'], 404);
+            return $this->moduleApiResponse(['message' => 'تكامل Paymob غير مربوط بحساب طبيب نشط.'], 404);
         }
 
         return $this->handlePaymobClinicWebhook($request, $clinicId, (int) $doctor->getKey());
@@ -234,7 +237,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'العيادة غير موجودة'], 404);
+            return $this->moduleApiResponse(['message' => 'العيادة غير موجودة'], 404);
         }
 
         $doctor = ClinicStaff::withoutGlobalScopes()
@@ -244,7 +247,7 @@ class PaymentWebhookController extends Controller
             ->first();
 
         if (! $doctor) {
-            return response()->json(['message' => 'الطبيب غير تابع لهذه العيادة.'], 404);
+            return $this->moduleApiResponse(['message' => 'الطبيب غير تابع لهذه العيادة.'], 404);
         }
 
         $gateway = $this->paymentManager->forDoctor($doctor, 'paymob');
@@ -264,7 +267,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'فشل التحقق من التوقيع الرقمي HMAC'], 403);
+            return $this->moduleApiResponse(['message' => 'فشل التحقق من التوقيع الرقمي HMAC'], 403);
         }
 
         // 2. Parse Webhook Result
@@ -284,14 +287,14 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'بيانات إشعار الدفع غير مكتملة أو غير صالحة.'], 422);
+            return $this->moduleApiResponse(['message' => 'بيانات إشعار الدفع غير مكتملة أو غير صالحة.'], 422);
         }
 
         // Bind doctor-scoped HMAC verification to the exact local appointment before
         // idempotency or state handling, so one doctor's endpoint cannot acknowledge
         // another doctor's transaction.
         if (empty($result->gatewayOrderId)) {
-            return response()->json(['message' => 'تعذر ربط إشعار الدفع بطلب محلي.'], 422);
+            return $this->moduleApiResponse(['message' => 'تعذر ربط إشعار الدفع بطلب محلي.'], 422);
         }
 
         $payment = Payment::withoutGlobalScopes()
@@ -301,7 +304,7 @@ class PaymentWebhookController extends Controller
             ->first();
 
         if (! $payment) {
-            return response()->json(['message' => 'عملية الدفع غير مرتبطة بطلب محلي.'], 422);
+            return $this->moduleApiResponse(['message' => 'عملية الدفع غير مرتبطة بطلب محلي.'], 422);
         }
 
         $attemptMetadata = is_array($payment->gateway_response) ? $payment->gateway_response : [];
@@ -324,7 +327,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'حساب Paymob لا يطابق إعدادات جلسة الدفع المسجلة.'], 403);
+            return $this->moduleApiResponse(['message' => 'حساب Paymob لا يطابق إعدادات جلسة الدفع المسجلة.'], 403);
         }
 
         $expectedIntegrationId = trim((string) ($attemptMetadata['integration_id'] ?? ''));
@@ -341,7 +344,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'تعذر التحقق من ربط جلسة الدفع بتكامل Paymob.'], 409);
+            return $this->moduleApiResponse(['message' => 'تعذر التحقق من ربط جلسة الدفع بتكامل Paymob.'], 409);
         }
 
         if (! hash_equals($expectedIntegrationId, (string) $result->integrationId)) {
@@ -357,7 +360,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'تكامل Paymob لا يطابق جلسة الدفع المسجلة.'], 403);
+            return $this->moduleApiResponse(['message' => 'تكامل Paymob لا يطابق جلسة الدفع المسجلة.'], 403);
         }
 
         $appointment = $payment->appointment_id
@@ -368,7 +371,7 @@ class PaymentWebhookController extends Controller
             : null;
 
         if (! $appointment) {
-            return response()->json(['message' => 'الموعد المرتبط بعملية الدفع غير موجود.'], 422);
+            return $this->moduleApiResponse(['message' => 'الموعد المرتبط بعملية الدفع غير موجود.'], 422);
         }
 
         if ((int) $appointment->clinic_staff_id !== $doctorId) {
@@ -384,7 +387,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'حساب Paymob لا يطابق الطبيب المرتبط بهذا الموعد.'], 403);
+            return $this->moduleApiResponse(['message' => 'حساب Paymob لا يطابق الطبيب المرتبط بهذا الموعد.'], 403);
         }
 
         // 3. Webhook idempotency is scoped to this exact clinic payment attempt.
@@ -404,7 +407,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json([
+            return $this->moduleApiResponse([
                 'status' => 'duplicate_ignored',
                 'transaction_id' => $result->transactionId,
                 'message' => 'تمت معالجة هذه العملية مسبقاً بنجاح.',
@@ -428,7 +431,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['status' => 'ignored_non_settlement'], 202);
+            return $this->moduleApiResponse(['status' => 'ignored_non_settlement'], 202);
         }
 
         // 4. Handle definitive failed transaction without racing a concurrent capture.
@@ -487,7 +490,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(
+            return $this->moduleApiResponse(
                 ['status' => $failureStatus],
                 in_array($failureStatus, ['currency_mismatch', 'amount_mismatch'], true) ? 422 : 200
             );
@@ -572,11 +575,11 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'فشل داخلي أثناء تسجيل المعاملة'], 500);
+            return $this->moduleApiResponse(['message' => 'فشل داخلي أثناء تسجيل المعاملة'], 500);
         }
 
         if ($fulfillmentStatus === 'duplicate_ignored') {
-            return response()->json([
+            return $this->moduleApiResponse([
                 'status' => 'duplicate_ignored',
                 'transaction_id' => $result->transactionId,
                 'message' => 'تمت معالجة هذه العملية مسبقاً بنجاح.',
@@ -605,7 +608,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json([
+            return $this->moduleApiResponse([
                 'status' => $fulfillmentStatus,
                 'message' => $messages[$fulfillmentStatus] ?? 'تعذر ربط إشعار الدفع بالسجلات المحلية.',
             ], in_array($fulfillmentStatus, ['currency_mismatch', 'amount_mismatch'], true) ? 422 : 200);
@@ -650,7 +653,7 @@ class PaymentWebhookController extends Controller
 
         Log::info("Paymob Payment Successfully Processed for Clinic [{$clinicId}], Transaction: [{$result->transactionId}]");
 
-        return response()->json([
+        return $this->moduleApiResponse([
             'status' => 'success',
             'transaction_id' => $result->transactionId,
         ], 200);
@@ -694,7 +697,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['message' => 'فشل التحقق من التوقيع الرقمي'], 403);
+            return $this->moduleApiResponse(['message' => 'فشل التحقق من التوقيع الرقمي'], 403);
         }
 
         $result = $gateway->parseWebhookPayload($rawPayload);
@@ -709,11 +712,11 @@ class PaymentWebhookController extends Controller
                 errorMessage: 'The callback is not a final captured settlement event.', ipAddress: $ip
             );
 
-            return response()->json(['status' => 'ignored_non_settlement'], 202);
+            return $this->moduleApiResponse(['status' => 'ignored_non_settlement'], 202);
         }
 
         if (! $result->hasValidPaymobIdentity() || ! $gateway instanceof PaymobGateway) {
-            return response()->json(['message' => 'بيانات إشعار الدفع غير مكتملة أو غير صالحة.'], 422);
+            return $this->moduleApiResponse(['message' => 'بيانات إشعار الدفع غير مكتملة أو غير صالحة.'], 422);
         }
 
         $activeCredentials = $gateway->resolveActiveCredentials();
@@ -731,7 +734,7 @@ class PaymentWebhookController extends Controller
                 errorMessage: 'The callback integration does not match the active platform Paymob account.', ipAddress: $ip
             );
 
-            return response()->json(['message' => 'تكامل Paymob لا يطابق حساب المنصة النشط.'], 403);
+            return $this->moduleApiResponse(['message' => 'تكامل Paymob لا يطابق حساب المنصة النشط.'], 403);
         }
 
         if (! empty($result->transactionId)) {
@@ -754,12 +757,12 @@ class PaymentWebhookController extends Controller
                     ipAddress: $ip
                 );
 
-                return response()->json(['status' => 'duplicate_ignored'], 200);
+                return $this->moduleApiResponse(['status' => 'duplicate_ignored'], 200);
             }
         }
 
         if (empty($result->gatewayOrderId) || ! ctype_digit($result->gatewayOrderId)) {
-            return response()->json(['message' => 'تعذر ربط إشعار الفاتورة بطلب محلي.'], 422);
+            return $this->moduleApiResponse(['message' => 'تعذر ربط إشعار الفاتورة بطلب محلي.'], 422);
         }
 
         $expectedCurrency = strtoupper((string) ($platformConfig->currency ?: 'EGP'));
@@ -833,7 +836,7 @@ class PaymentWebhookController extends Controller
                 ipAddress: $ip
             );
 
-            return response()->json(['status' => $processingStatus], $statusCode);
+            return $this->moduleApiResponse(['status' => $processingStatus], $statusCode);
         }
 
         PaymentWebhookLog::record(
@@ -849,6 +852,6 @@ class PaymentWebhookController extends Controller
             ipAddress: $ip
         );
 
-        return response()->json(['status' => 'success'], 200);
+        return $this->moduleApiResponse(['status' => 'success'], 200);
     }
 }

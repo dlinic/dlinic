@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Models\DeviceToken;
 use App\Services\Auth\UnifiedAuthService;
@@ -12,6 +13,8 @@ use Illuminate\Http\Request;
 
 class MobileDeviceTokenController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     public function __construct(
         protected UnifiedAuthService $authService
     ) {}
@@ -35,7 +38,7 @@ class MobileDeviceTokenController extends Controller
             ?? $request->user();
 
         if (! $user) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => false,
                 'message' => 'المستخدم غير مسجل الدخول.',
             ], 401);
@@ -45,7 +48,7 @@ class MobileDeviceTokenController extends Controller
 
         $this->authService->storeDeviceToken($user, $validated['device_token'], $platform);
 
-        return response()->json([
+        return $this->mobileApiResponse([
             'success' => true,
             'message' => 'تم حفظ توكن الجهاز بنجاح.',
         ]);
@@ -69,7 +72,7 @@ class MobileDeviceTokenController extends Controller
             ?? $request->user();
 
         if (! $user) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => false,
                 'message' => 'المستخدم غير مسجل الدخول.',
             ], 401);
@@ -77,6 +80,6 @@ class MobileDeviceTokenController extends Controller
 
         $res = $this->authService->removeDeviceToken($user, $validated['device_token']);
 
-        return response()->json($res, $res['status_code'] ?? 200);
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 }

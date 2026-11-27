@@ -18,6 +18,7 @@ trait SerializesModuleApiPayload
         'ClinicVideo' => \Modules\ClinicVideo\Http\Resources\ApiPayloadResource::class,
         'Notification' => \Modules\Notification\Http\Resources\NotificationApiPayloadResource::class,
         'Patient' => \Modules\Patient\Http\Resources\ApiPayloadResource::class,
+        'Payment' => \Modules\Payment\Http\Resources\PaymentApiPayloadResource::class,
         'VideoCall' => \Modules\VideoCall\Http\Resources\ApiPayloadResource::class,
     ];
 

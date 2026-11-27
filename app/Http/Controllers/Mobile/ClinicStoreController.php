@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
 use App\Services\Mobile\ClinicStoreService;
 use Illuminate\Contracts\View\View;
@@ -10,6 +11,8 @@ use Illuminate\Http\Request;
 
 class ClinicStoreController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     public function __construct(
         protected ClinicStoreService $clinicStoreService
     ) {}
@@ -86,7 +89,7 @@ class ClinicStoreController extends Controller
         $cartCount = collect($this->clinicStoreService->getCartItems($clinicId))->sum('quantity');
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => 'تمت إضافة المنتج إلى سلتك.',
                 'cart_count' => $cartCount,
@@ -105,7 +108,7 @@ class ClinicStoreController extends Controller
         ]);
         $this->clinicStoreService->updateCartItem((int) $validated['product_id'], (int) $validated['quantity'], $this->resolveActiveClinicId($request));
         return $request->wantsJson() || $request->ajax()
-            ? response()->json(['success' => true, 'message' => 'تم تحديث السلة.'])
+            ? $this->mobileApiResponse(['success' => true, 'message' => 'تم تحديث السلة.'])
             : redirect()->route('mobile.store.cart', array_filter(['clinic_id' => $this->resolveActiveClinicId($request)]));
     }
 
@@ -114,7 +117,7 @@ class ClinicStoreController extends Controller
         $validated = $request->validate(['product_id' => ['required', 'integer', 'min:1'], 'clinic_id' => ['nullable', 'integer', 'min:1']]);
         $added = $this->clinicStoreService->toggleFavorite((int) $validated['product_id'], $this->resolveActiveClinicId($request));
         return $request->wantsJson() || $request->ajax()
-            ? response()->json(['success' => true, 'is_favorite' => $added, 'message' => $added ? 'تمت إضافة المنتج للمفضلة.' : 'تم حذف المنتج من المفضلة.'])
+            ? $this->mobileApiResponse(['success' => true, 'is_favorite' => $added, 'message' => $added ? 'تمت إضافة المنتج للمفضلة.' : 'تم حذف المنتج من المفضلة.'])
             : back()->with('success', $added ? 'تمت إضافة المنتج للمفضلة.' : 'تم حذف المنتج من المفضلة.');
     }
 
@@ -128,7 +131,7 @@ class ClinicStoreController extends Controller
         ]);
         $this->clinicStoreService->saveReview((int) $validated['product_id'], (int) $validated['rating'], $validated['comment'] ?? null, $this->resolveActiveClinicId($request));
         return $request->wantsJson() || $request->ajax()
-            ? response()->json(['success' => true, 'message' => 'تم حفظ تقييمك.'])
+            ? $this->mobileApiResponse(['success' => true, 'message' => 'تم حفظ تقييمك.'])
             : back()->with('success', 'تم حفظ تقييمك.');
     }
 
@@ -147,7 +150,7 @@ class ClinicStoreController extends Controller
         $targetOrderId = $order['order_number'] ?? $order['id'] ?? null;
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => 'تم تسجيل طلبك لدى العيادة، والدفع عند الاستلام بعد التأكيد.',
                 'order' => $order,
@@ -170,7 +173,7 @@ class ClinicStoreController extends Controller
         $order = $this->clinicStoreService->cancelOrder($orderId, $clinicId);
 
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
+            return $this->mobileApiResponse([
                 'success' => true,
                 'message' => 'تم إلغاء الطلب بنجاح واستعادة المنتجات إلى المخزون.',
                 'order' => $order,

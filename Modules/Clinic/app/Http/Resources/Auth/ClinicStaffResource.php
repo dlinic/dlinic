@@ -47,7 +47,6 @@ class ClinicStaffResource extends JsonResource
             'permissions'      => $this->resolvePermissions(),
             'is_active'        => (bool) $this->is_active,
             'branches'         => $this->resolveBranches(),
-            'last_login_at'    => $this->last_login_at?->toDateTimeString(),
             'created_at'       => $this->created_at?->toDateTimeString(),
             'locale'           => $this->locale ?? 'ar',
             'theme_mode'       => $this->theme_mode ?? 'light',

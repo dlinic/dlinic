@@ -29,7 +29,6 @@ class PaymentResource extends JsonResource
             'paymob_order_id' => $this->paymob_order_id,
             'transaction_id'  => $this->transaction_id,
             'paid_at'         => $this->paid_at?->toIso8601String(),
-            'created_at'      => $this->created_at?->toIso8601String(),
         ];
     }
 }

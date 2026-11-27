@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Mobile;
 
+use App\Http\Controllers\Concerns\SerializesMobileApiPayload;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Mobile\MobileAuthSessionResource;
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
@@ -16,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 
 class MobileAuthSessionController extends Controller
 {
+    use SerializesMobileApiPayload;
+
     public function establish(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -104,10 +108,10 @@ class MobileAuthSessionController extends Controller
         $user->withAccessToken($token);
         auth($data['user_type'])->setUser($user);
 
-        return response()->json([
+        return $this->mobileApiResponse(new MobileAuthSessionResource([
             'success' => true,
             'csrf_token' => $request->session()->token(),
-        ])
+        ]))
             ->cookie('active_clinic_id', (string) $clinic->id, 60 * 24 * 30, '/', null, $request->isSecure(), false, false, 'Lax');
     }
 }
