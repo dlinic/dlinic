@@ -561,21 +561,12 @@ class ClinicSeeder extends Seeder
                 DB::connection('central')->statement("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
             }
 
-            if ($cIndex === 0) {
-                $tenantManager->switchDatabase($dbName);
-                Artisan::call('migrate:fresh', [
-                    '--database' => 'tenant',
-                    '--path' => 'database/migrations/tenant',
-                    '--force' => true,
-                ]);
-            } else {
-                $tenantManager->switchDatabase($dbName);
-                Artisan::call('migrate', [
-                    '--database' => 'tenant',
-                    '--path' => 'database/migrations/tenant',
-                    '--force' => true,
-                ]);
-            }
+            $tenantManager->switchDatabase($dbName);
+            Artisan::call($cIndex === 0 ? 'migrate:fresh' : 'migrate', [
+                '--database' => 'tenant',
+                '--path' => $tenantManager->getTenantMigrationPaths(),
+                '--force' => true,
+            ]);
 
             // ── Sync Permissions to Tenant Database ──────────────────
             $centralPerms = DB::connection('central')->table('permissions')->get();
