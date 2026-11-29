@@ -37,7 +37,7 @@ class EnsureTokenMatchesClinicWorkspace
     {
         $user = $request->user();
 
-        if (! $user || ! $user->currentAccessToken()) {
+        if (! $user || ! method_exists($user, 'currentAccessToken') || ! $user->currentAccessToken()) {
             abort(401, 'يجب تسجيل الدخول أولاً.');
         }
 
@@ -52,12 +52,22 @@ class EnsureTokenMatchesClinicWorkspace
             abort(403, 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.');
         }
 
+        $token = $user->currentAccessToken();
+        $tokenAbilities = is_array($token->abilities ?? null) ? $token->abilities : [];
+
+        if ($user instanceof \Modules\Clinic\Models\ClinicStaff
+            && ((bool) $user->must_change_password || in_array('auth:force-password-change', $tokenAbilities, true))) {
+            return \App\Http\Resources\Api\ApiResponse::error(
+                403,
+                'يجب تغيير كلمة المرور المؤقتة قبل استخدام التطبيق.',
+                'PASSWORD_CHANGE_REQUIRED'
+            );
+        }
+
         // Allow central admin bypass
         if (app(\App\Services\Tenancy\TenantManager::class)->isCentralBypassEnabled()) {
             return $next($request);
         }
-
-        $token = $user->currentAccessToken();
 
         // استخراج الـ clinic_id المطلوب الوصول إليه في هذا الطلب تحديدًا
         // (من Route Parameter أولاً، ثم من الهيدر، ثم من الـ Body/Query، ثم من سياق الـ tenant أو عيادة المستخدم).

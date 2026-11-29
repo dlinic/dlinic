@@ -62,6 +62,21 @@ class EnsureDoctorAdminAccess
                 abort(403, 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.');
             }
 
+            $tokenAbilities = is_array($staff->currentAccessToken()?->abilities ?? null)
+                ? $staff->currentAccessToken()->abilities
+                : [];
+            if ((bool) $staff->must_change_password || in_array('auth:force-password-change', $tokenAbilities, true)) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'success'    => false,
+                        'error_code' => 'PASSWORD_CHANGE_REQUIRED',
+                        'message'    => 'يجب تغيير كلمة المرور المؤقتة قبل متابعة استخدام التطبيق.',
+                    ], 403);
+                }
+
+                return redirect()->route('mobile.force-change-password', ['clinic_id' => $staff->clinic_id]);
+            }
+
             if ($staff->staff_type !== 'doctor') {
                 $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
                     || $request->is('mobile/doctor-admin/staff*')

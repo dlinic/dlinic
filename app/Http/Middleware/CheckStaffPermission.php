@@ -46,6 +46,17 @@ class CheckStaffPermission
             return $this->forbidden();
         }
 
+        $tokenAbilities = is_array($user->currentAccessToken()?->abilities ?? null)
+            ? $user->currentAccessToken()->abilities
+            : [];
+        if ((bool) $user->must_change_password || in_array('auth:force-password-change', $tokenAbilities, true)) {
+            return ApiResponse::error(
+                403,
+                'يجب تغيير كلمة المرور المؤقتة قبل استخدام التطبيق.',
+                'PASSWORD_CHANGE_REQUIRED'
+            );
+        }
+
         // An active doctor is the clinic owner/operator and may administer the
         // clinic. The tenant and active-account checks above still apply.
         if ($user->staff_type === 'doctor') {

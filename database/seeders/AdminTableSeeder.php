@@ -38,7 +38,8 @@ class AdminTableSeeder extends Seeder
         ];
 
         foreach ($admins as $admin) {
-            User::updateOrCreate(['email' => $admin['email']], $admin);
+            $user = User::firstOrNew(['email' => $admin['email']]);
+            $user->forceFill($admin)->save();
         }
     }
 }

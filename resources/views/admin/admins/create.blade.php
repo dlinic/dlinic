@@ -59,11 +59,11 @@
                             <div class="row g-3 mt-3">
                                 <div class="form-group col-md-6">
                                     <label>{{ __('admins.status') }}</label>
-                                    <select name="suspend" class="select2 form-control">
-                                        <option value="0">{{ __('admins.active') }}</option>
-                                        <option value="1">{{ __('admins.inactive') }}</option>
+                                    <select name="suspended" class="select2 form-control">
+                                        <option value="0" @selected((string) old('suspended', '0') === '0')>{{ __('admins.active') }}</option>
+                                        <option value="1" @selected((string) old('suspended') === '1')>{{ __('admins.inactive') }}</option>
                                     </select>
-                                    @error('suspend') <span class="text-danger">{{ $message }}</span> @enderror
+                                    @error('suspended') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                             </div>
 

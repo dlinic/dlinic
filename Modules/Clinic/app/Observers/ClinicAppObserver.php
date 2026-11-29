@@ -3,7 +3,7 @@
 namespace Modules\Clinic\Observers;
 
 use Modules\Clinic\Models\ClinicApp;
-use Illuminate\Support\Facades\Cache;
+use Modules\Clinic\Services\ClinicFeatureService;
 
 class ClinicAppObserver
 {
@@ -28,15 +28,9 @@ class ClinicAppObserver
      */
     protected function clearCache(ClinicApp $clinicApp): void
     {
-        $clinicId = $clinicApp->clinic_id;
+        $clinicId = (int) $clinicApp->clinic_id;
+        $slug = $clinicApp->clinic?->slug;
 
-        Cache::forget("api_clinic_app_config_{$clinicId}");
-
-        $clinic = $clinicApp->clinic;
-        if ($clinic && !empty($clinic->slug)) {
-            Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
-        }
-
-        Cache::forget('admin_dashboard_stats_v5');
+        ClinicFeatureService::forgetClinicCaches($clinicId, $slug);
     }
 }

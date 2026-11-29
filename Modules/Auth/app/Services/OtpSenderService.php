@@ -12,15 +12,40 @@ class OtpSenderService
      */
     public function send(string $phone, string $code, string $channel = 'whatsapp'): bool
     {
+        $ttlMinutes = max(1, (int) config('auth.otp_ttl_minutes', 5));
+        $message = "رمز التحقق الخاص بك لتسجيل الدخول إلى تطبيق العيادة هو: {$code}. الرمز صالح لمدة {$ttlMinutes} دقائق.";
+
+        return $this->sendMessage($phone, $message, $channel);
+    }
+
+    /**
+     * Send a one-time temporary password to a newly provisioned or reset doctor account.
+     */
+    public function sendTemporaryPassword(
+        string $phone,
+        string $clinicName,
+        string $doctorName,
+        string $temporaryPassword,
+        string $channel = 'whatsapp'
+    ): bool {
+        $message = "مرحباً د. {$doctorName}، تم إنشاء/تحديث حسابك لإدارة عيادة ({$clinicName}). "
+            . "كلمة المرور المؤقتة للدخول الأول هي: {$temporaryPassword} — "
+            . "يرجى تغييرها فوراً عند أول تسجيل دخول.";
+
+        return $this->sendMessage($phone, $message, $channel);
+    }
+
+    /**
+     * Send a plain text notification message via WhatsApp or SMS.
+     */
+    public function sendMessage(string $phone, string $message, string $channel = 'whatsapp'): bool
+    {
         // 1. Anti-Spam Gate: Check if the phone is blacklisted
         if (\Illuminate\Support\Facades\Schema::hasTable('blocked_phones') && \Modules\Auth\Models\BlockedPhone::isBlocked($phone)) {
-            Log::warning('OTP dispatch blocked due to spam/blacklist policy.', ['phone' => $phone]);
+            Log::warning('Message dispatch blocked due to spam/blacklist policy.', ['phone' => $phone]);
 
             return false;
         }
-
-        $ttlMinutes = max(1, (int) config('auth.otp_ttl_minutes', 5));
-        $message = "رمز التحقق الخاص بك لتسجيل الدخول إلى تطبيق العيادة هو: {$code}. الرمز صالح لمدة {$ttlMinutes} دقائق.";
 
         if (app()->environment('testing') && ! env('ULTRAMSG_TOKEN') && ! env('TWILIO_AUTH_TOKEN')) {
             return true;
@@ -29,11 +54,11 @@ class OtpSenderService
         try {
             if ($channel === 'whatsapp') {
                 return $this->sendViaWhatsApp($phone, $message);
-            } else {
-                return $this->sendViaSMS($phone, $message);
             }
+
+            return $this->sendViaSMS($phone, $message);
         } catch (\Throwable $e) {
-            Log::error('OTP provider request failed.', ['channel' => $channel]);
+            Log::error('Messaging provider request failed.', ['channel' => $channel]);
 
             return false;
         }

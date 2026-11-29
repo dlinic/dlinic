@@ -34,4 +34,10 @@ return [
     'joined_at' => 'Joined Date:',
     'created_at' => 'Creation Date',
     'updated_at' => 'Update Date',
+    'current_account' => 'Current Account',
+    'cannot_delete_self' => 'You cannot delete your currently authenticated account.',
+    'cannot_delete_last_super_admin' => 'Cannot delete the last active super admin on the platform.',
+    'cannot_suspend_self' => 'You cannot suspend your currently authenticated account.',
+    'cannot_suspend_last_super_admin' => 'Cannot suspend the last active super admin on the platform.',
+    'self_suspend_disabled_note' => 'You cannot suspend the account you are currently logged in with.',
 ];

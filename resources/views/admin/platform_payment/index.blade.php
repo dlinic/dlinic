@@ -97,16 +97,37 @@
                 <!-- API Key -->
                 <div class="form-group">
                     <label class="font-weight-bold" for="platform_api_key">
-                        {{ __('payment_gateways.api_key_label') }} <span class="text-danger">*</span>
+                        {{ __('payment_gateways.api_key_label') }}
+                        @if(!$hasApiKey)
+                            <span class="text-danger">*</span>
+                            <span class="badge badge-secondary mx-1">{{ __('payment_gateways.secret_not_configured_badge') }}</span>
+                        @else
+                            <span class="badge badge-success mx-1"><i class="fa fa-lock"></i> {{ __('payment_gateways.secret_configured_badge', ['masked' => $maskedApiKey]) }}</span>
+                        @endif
                     </label>
                     <div class="input-group">
-                        <input type="password" class="form-control font-mono" id="platform_api_key" name="api_key" value="{{ $gateway->api_key }}" placeholder="ZXlKaGJHY2lPaUpJVXpVe..." required dir="ltr">
+                        <input
+                            type="password"
+                            class="form-control font-mono @error('api_key') is-invalid @enderror"
+                            id="platform_api_key"
+                            name="api_key"
+                            value=""
+                            autocomplete="new-password"
+                            placeholder="{{ $hasApiKey ? __('payment_gateways.secret_keep_existing_placeholder', ['masked' => $maskedApiKey]) : 'ZXlKaGJHY2lPaUpJVXpVe...' }}"
+                            dir="ltr"
+                        >
                         <div class="input-group-append">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleSecretVisibility('platform_api_key', this)">
                                 <i class="fa fa-eye"></i>
                             </button>
                         </div>
                     </div>
+                    @error('api_key')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+                    @if($hasApiKey)
+                        <small class="form-text text-info">{{ __('payment_gateways.leave_blank_to_keep') }}</small>
+                    @endif
                     <small class="form-text text-muted">{{ __('payment_gateways.api_key_desc') }}</small>
                 </div>
 
@@ -116,7 +137,7 @@
                         <label class="font-weight-bold" for="integration_id_card">
                             {{ __('payment_gateways.integration_id_card_label') }} <span class="text-danger">*</span>
                         </label>
-                        <input type="text" class="form-control font-mono" id="integration_id_card" name="integration_id_card" value="{{ $gateway->integration_id_card }}" placeholder="مثال: 5944069" required dir="ltr">
+                        <input type="text" class="form-control font-mono" id="integration_id_card" name="integration_id_card" value="{{ old('integration_id_card', $gateway->integration_id_card) }}" placeholder="مثال: 5944069" required dir="ltr">
                         <small class="form-text text-muted">{{ __('payment_gateways.integration_id_card_desc') }}</small>
                     </div>
 
@@ -125,7 +146,7 @@
                         <label class="font-weight-bold" for="integration_id_wallet">
                             {{ __('payment_gateways.integration_id_wallet_label') }}
                         </label>
-                        <input type="text" class="form-control font-mono" id="integration_id_wallet" name="integration_id_wallet" value="{{ $gateway->integration_id_wallet }}" placeholder="مثال: 5944069" dir="ltr">
+                        <input type="text" class="form-control font-mono" id="integration_id_wallet" name="integration_id_wallet" value="{{ old('integration_id_wallet', $gateway->integration_id_wallet) }}" placeholder="مثال: 5944069" dir="ltr">
                         <small class="form-text text-muted">{{ __('payment_gateways.integration_id_wallet_desc') }}</small>
                     </div>
                 </div>
@@ -133,16 +154,37 @@
                 <!-- HMAC Secret -->
                 <div class="form-group">
                     <label class="font-weight-bold" for="platform_hmac_secret">
-                        {{ __('payment_gateways.hmac_secret_label') }} <span class="text-danger">*</span>
+                        {{ __('payment_gateways.hmac_secret_label') }}
+                        @if(!$hasHmacSecret)
+                            <span class="text-danger">*</span>
+                            <span class="badge badge-secondary mx-1">{{ __('payment_gateways.secret_not_configured_badge') }}</span>
+                        @else
+                            <span class="badge badge-success mx-1"><i class="fa fa-lock"></i> {{ __('payment_gateways.secret_configured_badge', ['masked' => $maskedHmacSecret]) }}</span>
+                        @endif
                     </label>
                     <div class="input-group">
-                        <input type="password" class="form-control font-mono" id="platform_hmac_secret" name="hmac_secret" value="{{ $gateway->hmac_secret }}" placeholder="0BC3F8A597FF431458A184DF5F0ADE02" required dir="ltr">
+                        <input
+                            type="password"
+                            class="form-control font-mono @error('hmac_secret') is-invalid @enderror"
+                            id="platform_hmac_secret"
+                            name="hmac_secret"
+                            value=""
+                            autocomplete="new-password"
+                            placeholder="{{ $hasHmacSecret ? __('payment_gateways.secret_keep_existing_placeholder', ['masked' => $maskedHmacSecret]) : '0BC3F8A597FF431458A184DF5F0ADE02' }}"
+                            dir="ltr"
+                        >
                         <div class="input-group-append">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleSecretVisibility('platform_hmac_secret', this)">
                                 <i class="fa fa-eye"></i>
                             </button>
                         </div>
                     </div>
+                    @error('hmac_secret')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+                    @if($hasHmacSecret)
+                        <small class="form-text text-info">{{ __('payment_gateways.leave_blank_to_keep') }}</small>
+                    @endif
                     <small class="form-text text-muted">{{ __('payment_gateways.hmac_secret_desc') }}</small>
                 </div>
 

@@ -38,9 +38,10 @@ class StaffAuthController extends Controller
         }
 
         return $this->moduleApiResponse([
-            'message' => $result['message'],
-            'token'   => $result['token'],
-            'staff'   => new ClinicStaffResource($result['staff']),
+            'message'              => $result['message'],
+            'token'                => $result['token'],
+            'must_change_password' => (bool) ($result['must_change_password'] ?? false),
+            'staff'                => new ClinicStaffResource($result['staff']),
         ], 200);
     }
 

@@ -920,6 +920,30 @@ export const authService = {
     },
 
     /**
+     * Change password for authenticated user (including mandatory first-login change)
+     * POST /api/v1/auth/change-password
+     */
+    async changePassword({ current_password, password, password_confirmation }) {
+        const res = await api.post('/v1/auth/change-password', {
+            current_password,
+            password,
+            password_confirmation: password_confirmation || password,
+        });
+
+        const resolvedClinicId = res?.clinic_id || res?.user?.clinic_id || getClinicId();
+        if (res && res.token) {
+            storeAuthData({
+                token: res.token,
+                user: res.user,
+                clinic_id: resolvedClinicId,
+                guard: res.guard || 'staff',
+            });
+        }
+
+        return res;
+    },
+
+    /**
      * Complete patient profile
      * POST /api/v1/auth/patient-complete-profile
      */

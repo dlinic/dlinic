@@ -45,4 +45,10 @@ return [
     'b2c_desc'                    => 'Funds paid by patients for clinic appointments go to the independent Paymob account of each doctor in their clinic.',
     'testing_connection'          => 'Checking connection with Paymob...',
     'connection_error'            => 'Could not connect to Paymob server.',
+    'secret_configured_badge'     => 'Saved: :masked',
+    'secret_not_configured_badge' => 'Not set',
+    'secret_keep_existing_placeholder' => 'Currently saved (:masked) — leave blank to keep or enter a new value',
+    'leave_blank_to_keep'         => 'For security, stored secrets are never sent to the browser. Leave blank to keep the existing key, or enter a new value to replace it.',
+    'api_key_required'            => 'Please enter the API Key before activating the payment gateway.',
+    'hmac_secret_required'        => 'Please enter the HMAC Secret before activating the payment gateway.',
 ];

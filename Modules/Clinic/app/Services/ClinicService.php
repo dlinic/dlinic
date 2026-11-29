@@ -18,16 +18,77 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class ClinicService
 {
+    /**
+     * Mapping between incoming request file keys, ClinicStaff columns, and private KYC folders.
+     *
+     * @var array<string, array{column: string, folder: string}>
+     */
+    private const KYC_DOCUMENT_MAP = [
+        'syndicate_card'   => ['column' => 'syndicate_card_path',   'folder' => 'kyc/syndicate'],
+        'medical_license'  => ['column' => 'medical_license_path',  'folder' => 'kyc/licenses'],
+        'facility_license' => ['column' => 'facility_license_path', 'folder' => 'kyc/facilities'],
+    ];
+
     protected FileUploadService $fileUploadService;
     protected ActivityLogService $activityLogService;
+    protected ?string $lastGeneratedDoctorPassword = null;
+    protected bool $lastTemporaryPasswordDispatched = false;
 
     public function __construct(FileUploadService $fileUploadService, ActivityLogService $activityLogService)
     {
         $this->fileUploadService = $fileUploadService;
         $this->activityLogService = $activityLogService;
+    }
+
+    /**
+     * Get the one-time temporary password generated during the last store() call.
+     */
+    public function getLastGeneratedDoctorPassword(): ?string
+    {
+        return $this->lastGeneratedDoctorPassword;
+    }
+
+    /**
+     * Determine whether the last generated temporary password was dispatched via messaging.
+     */
+    public function wasLastTemporaryPasswordDispatched(): bool
+    {
+        return $this->lastTemporaryPasswordDispatched;
+    }
+
+    /**
+     * Generate a cryptographically random temporary password meeting complexity rules.
+     */
+    public function generateTemporaryPassword(int $length = 12): string
+    {
+        $length = max(10, $length);
+        $upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $lower = 'abcdefghijkmnopqrstuvwxyz';
+        $digits = '23456789';
+        $symbols = '!@#$%&*';
+        $all = $upper . $lower . $digits . $symbols;
+
+        $chars = [
+            $upper[random_int(0, strlen($upper) - 1)],
+            $lower[random_int(0, strlen($lower) - 1)],
+            $digits[random_int(0, strlen($digits) - 1)],
+            $symbols[random_int(0, strlen($symbols) - 1)],
+        ];
+
+        for ($i = count($chars); $i < $length; $i++) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
     }
 
     /**
@@ -107,7 +168,11 @@ class ClinicService
      */
     public function store(array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
     {
-        return DB::transaction(function () use ($data, $logoFile, $kycFiles) {
+        $this->lastGeneratedDoctorPassword = null;
+        $this->lastTemporaryPasswordDispatched = false;
+        $temporaryPassword = $this->generateTemporaryPassword();
+
+        $clinic = DB::transaction(function () use ($data, $logoFile, $kycFiles, $temporaryPassword) {
             // Handle logo upload via FileUploadService
             if ($logoFile) {
                 $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos');
@@ -165,25 +230,19 @@ class ClinicService
             $allPermissionIds = Permission::where('is_active', true)->pluck('id')->toArray();
             $role->permissions()->sync($allPermissionIds);
 
-            // Handle Doctor KYC uploads
-            $syndicateCardFile = $kycFiles['syndicate_card'] ?? null;
-            $medicalLicenseFile = $kycFiles['medical_license'] ?? null;
-            $facilityLicenseFile = $kycFiles['facility_license'] ?? null;
-
-            $syndicateCardPath = $syndicateCardFile instanceof UploadedFile
-                ? $this->fileUploadService->upload($syndicateCardFile, 'kyc/syndicate')
-                : null;
-            $medicalLicensePath = $medicalLicenseFile instanceof UploadedFile
-                ? $this->fileUploadService->upload($medicalLicenseFile, 'kyc/licenses')
-                : null;
-            $facilityLicensePath = $facilityLicenseFile instanceof UploadedFile
-                ? $this->fileUploadService->upload($facilityLicenseFile, 'kyc/facilities')
-                : null;
+            // Handle Doctor KYC uploads on the private disk
+            $kycPaths = [];
+            foreach (self::KYC_DOCUMENT_MAP as $fileKey => $meta) {
+                $uploadedFile = $kycFiles[$fileKey] ?? null;
+                $kycPaths[$meta['column']] = $uploadedFile instanceof UploadedFile
+                    ? $this->fileUploadService->uploadPrivate($uploadedFile, $meta['folder'])
+                    : null;
+            }
 
             $kycStatus = $data['kyc_status'] ?? 'pending';
             $isDoctorActive = $kycStatus === 'approved';
 
-            // Create Doctor Owner ClinicStaff
+            // Create Doctor Owner ClinicStaff with a unique one-time temporary password
             ClinicStaff::create([
                 'clinic_id'                => $clinic->id,
                 'role_id'                  => $role->id,
@@ -191,13 +250,15 @@ class ClinicService
                 'name'                     => $clinic->doctor_name,
                 'phone'                    => $clinic->doctor_phone,
                 'email'                    => $clinic->doctor_email,
-                'password'                 => bcrypt('123456789'),
+                'password'                 => Hash::make($temporaryPassword),
+                'must_change_password'     => true,
+                'password_changed_at'      => null,
                 'is_active'                => $isDoctorActive,
                 'medical_syndicate_number' => $data['medical_syndicate_number'] ?? null,
                 'medical_license_number'   => $data['medical_license_number'] ?? null,
-                'syndicate_card_path'      => $syndicateCardPath,
-                'medical_license_path'     => $medicalLicensePath,
-                'facility_license_path'    => $facilityLicensePath,
+                'syndicate_card_path'      => $kycPaths['syndicate_card_path'],
+                'medical_license_path'     => $kycPaths['medical_license_path'],
+                'facility_license_path'    => $kycPaths['facility_license_path'],
                 'kyc_status'               => $kycStatus,
                 'kyc_verified_at'          => $kycStatus === 'approved' ? now() : null,
                 'kyc_verified_by'          => $kycStatus === 'approved' ? auth('web')->id() : null,
@@ -220,6 +281,72 @@ class ClinicService
 
             return $clinic;
         });
+
+        $this->lastGeneratedDoctorPassword = $temporaryPassword;
+
+        try {
+            $this->lastTemporaryPasswordDispatched = app(\Modules\Auth\Services\OtpSenderService::class)->sendTemporaryPassword(
+                (string) $clinic->doctor_phone,
+                (string) $clinic->name,
+                (string) $clinic->doctor_name,
+                $temporaryPassword
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ClinicService] Failed to dispatch temporary doctor password.');
+            $this->lastTemporaryPasswordDispatched = false;
+        }
+
+        return $clinic;
+    }
+
+    /**
+     * Reset the Doctor Owner's password to a fresh temporary password and enforce change on next login.
+     *
+     * @return array{staff: ClinicStaff, temporary_password: string, dispatched: bool}
+     */
+    public function resetDoctorPassword(Clinic $clinic): array
+    {
+        $doctorStaff = $clinic->doctorOwner();
+        if (! $doctorStaff) {
+            throw new \RuntimeException('Doctor owner account not found for this clinic.');
+        }
+
+        $temporaryPassword = $this->generateTemporaryPassword();
+
+        DB::transaction(function () use ($clinic, $doctorStaff, $temporaryPassword) {
+            $doctorStaff->update([
+                'password'             => Hash::make($temporaryPassword),
+                'must_change_password' => true,
+                'password_changed_at'  => null,
+            ]);
+
+            $doctorStaff->tokens()->delete();
+
+            $this->activityLogService->log(
+                $clinic->id,
+                'reset_doctor_password',
+                "تم إعادة تعيين كلمة المرور المؤقتة للطبيب المالك '{$doctorStaff->name}' وإلزامه بتغييرها عند الدخول القادم.",
+                $clinic
+            );
+        });
+
+        $dispatched = false;
+        try {
+            $dispatched = app(\Modules\Auth\Services\OtpSenderService::class)->sendTemporaryPassword(
+                (string) $doctorStaff->phone,
+                (string) $clinic->name,
+                (string) $doctorStaff->name,
+                $temporaryPassword
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[ClinicService] Failed to dispatch reset temporary doctor password.');
+        }
+
+        return [
+            'staff'              => $doctorStaff->fresh(),
+            'temporary_password' => $temporaryPassword,
+            'dispatched'         => $dispatched,
+        ];
     }
 
     /**
@@ -269,28 +396,17 @@ class ClinicService
                     }
                 }
 
-                $syndicateCardFile = $kycFiles['syndicate_card'] ?? null;
-                if ($syndicateCardFile instanceof UploadedFile) {
-                    if ($doctorStaff->syndicate_card_path) {
-                        $this->fileUploadService->delete($doctorStaff->syndicate_card_path);
+                foreach (self::KYC_DOCUMENT_MAP as $fileKey => $meta) {
+                    $uploadedFile = $kycFiles[$fileKey] ?? null;
+                    if (! $uploadedFile instanceof UploadedFile) {
+                        continue;
                     }
-                    $doctorUpdates['syndicate_card_path'] = $this->fileUploadService->upload($syndicateCardFile, 'kyc/syndicate');
-                }
 
-                $medicalLicenseFile = $kycFiles['medical_license'] ?? null;
-                if ($medicalLicenseFile instanceof UploadedFile) {
-                    if ($doctorStaff->medical_license_path) {
-                        $this->fileUploadService->delete($doctorStaff->medical_license_path);
+                    $column = $meta['column'];
+                    if ($doctorStaff->{$column}) {
+                        $this->fileUploadService->deletePrivate($doctorStaff->{$column});
                     }
-                    $doctorUpdates['medical_license_path'] = $this->fileUploadService->upload($medicalLicenseFile, 'kyc/licenses');
-                }
-
-                $facilityLicenseFile = $kycFiles['facility_license'] ?? null;
-                if ($facilityLicenseFile instanceof UploadedFile) {
-                    if ($doctorStaff->facility_license_path) {
-                        $this->fileUploadService->delete($doctorStaff->facility_license_path);
-                    }
-                    $doctorUpdates['facility_license_path'] = $this->fileUploadService->upload($facilityLicenseFile, 'kyc/facilities');
+                    $doctorUpdates[$column] = $this->fileUploadService->uploadPrivate($uploadedFile, $meta['folder']);
                 }
 
                 $doctorStaff->update($doctorUpdates);
@@ -398,15 +514,20 @@ class ClinicService
 
             // 2. Disable ONLY features explicitly selected by Master Admin from disabling candidates list
             if (!empty($disableFeatureIds)) {
-                $disabledFeatures = Feature::whereIn('id', $disableFeatureIds)->get();
-                foreach ($disabledFeatures as $feature) {
-                    $disabledFeatureNames[] = $feature->name;
-                    ClinicFeature::where('clinic_id', $clinic->id)
-                        ->where('feature_id', $feature->id)
-                        ->update([
-                            'is_enabled'  => false,
-                            'disabled_at' => now(),
-                        ]);
+                $disabledFeatures = Feature::whereIn('id', $disableFeatureIds)->get()->keyBy('id');
+                $clinicFeaturesToDisable = ClinicFeature::where('clinic_id', $clinic->id)
+                    ->whereIn('feature_id', $disableFeatureIds)
+                    ->get();
+
+                foreach ($clinicFeaturesToDisable as $clinicFeature) {
+                    $feature = $disabledFeatures->get($clinicFeature->feature_id);
+                    if ($feature) {
+                        $disabledFeatureNames[] = $feature->name;
+                    }
+
+                    $clinicFeature->is_enabled = false;
+                    $clinicFeature->disabled_at = now();
+                    $clinicFeature->save();
                 }
             }
 
@@ -428,6 +549,10 @@ class ClinicService
                 "تم تطبيق قالب الباقة '{$newPackage->name}' للعيادة. {$addedText} {$disabledText}",
                 $clinic
             );
+
+            DB::afterCommit(static function () use ($clinic): void {
+                ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+            });
 
             return true;
         });
@@ -468,6 +593,15 @@ class ClinicService
 
         if ($clinic->logo) {
             $this->fileUploadService->delete($clinic->logo);
+        }
+
+        foreach ($clinic->staff()->get(['id', 'syndicate_card_path', 'medical_license_path', 'facility_license_path']) as $staff) {
+            foreach (self::KYC_DOCUMENT_MAP as $meta) {
+                $column = $meta['column'];
+                if ($staff->{$column}) {
+                    $this->fileUploadService->deletePrivate($staff->{$column});
+                }
+            }
         }
 
         return (bool) $clinic->delete();
@@ -535,9 +669,9 @@ class ClinicService
     }
 
     /**
-     * Check expiring clinic contracts for daily reminder notifications.
+     * Read-only lookup of active clinics whose contracts expire within 7 days (safe for GET requests).
      */
-    public function checkExpiringContracts(): array
+    public function getExpiringContracts(): array
     {
         $thresholdDate = now()->addDays(7)->toDateString();
         $expiringClinics = [];
@@ -548,21 +682,36 @@ class ClinicService
             ->whereDate('ends_at', '<=', $thresholdDate)
             ->get();
 
-        if ($clinics->isEmpty()) {
-            return [];
-        }
-
-        $loggedClinicIds = ActivityLog::whereIn('clinic_id', $clinics->pluck('id'))
-            ->where('action', 'daily_contract_expiry_reminder')
-            ->whereDate('created_at', now()->toDateString())
-            ->pluck('clinic_id')
-            ->flip();
-
         foreach ($clinics as $clinic) {
             $expiringClinics[] = [
                 'clinic'         => $clinic,
                 'days_remaining' => now()->diffInDays($clinic->ends_at, false),
             ];
+        }
+
+        return $expiringClinics;
+    }
+
+    /**
+     * Check expiring clinic contracts for daily reminder notifications (writes daily activity logs).
+     */
+    public function checkExpiringContracts(): array
+    {
+        $expiringClinics = $this->getExpiringContracts();
+
+        if ($expiringClinics === []) {
+            return [];
+        }
+
+        $clinicIds = collect($expiringClinics)->pluck('clinic.id');
+        $loggedClinicIds = ActivityLog::whereIn('clinic_id', $clinicIds)
+            ->where('action', 'daily_contract_expiry_reminder')
+            ->whereDate('created_at', now()->toDateString())
+            ->pluck('clinic_id')
+            ->flip();
+
+        foreach ($expiringClinics as $item) {
+            $clinic = $item['clinic'];
 
             if (! $loggedClinicIds->has($clinic->id)) {
                 $this->activityLogService->log(

@@ -3,6 +3,7 @@
 use App\Models\ChatConversation;
 use App\Models\ClinicStaff;
 use App\Models\Patient;
+use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 use Modules\VideoCall\Services\VideoCallAuthorizationService;
 
@@ -12,9 +13,12 @@ use Modules\VideoCall\Services\VideoCallAuthorizationService;
 |--------------------------------------------------------------------------
 */
 
-// Default Laravel user channel
+// Super Admin notification channel: restricted to active platform Super Admins only.
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
-    return (int) $user->id === (int) $id;
+    return $user instanceof User
+        && $user->isSuperAdmin()
+        && ! $user->is_suspended
+        && (int) $user->id === (int) $id;
 });
 
 // -------------------------------------------------------------------------
@@ -74,34 +78,6 @@ Broadcast::channel('clinic.{clinicId}.inbox', function ($user, int $clinicId) {
 //   - Patient: belongs to this video call
 //   - Doctor / ClinicStaff: belongs to the clinic and has join_video_calls permission
 //
-Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
-    $videoCall = \Modules\VideoCall\Models\VideoCall::where('room_id', $roomId)->first();
-    if (! $videoCall) {
-        return false;
-    }
-
-    $actingUser = $user;
-    if ($user instanceof Patient && request()->header('X-Clinic-ID') && $user->global_profile_id) {
-        $actingUser = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
-            ->where('global_profile_id', $user->global_profile_id)
-            ->where('clinic_id', (int) request()->header('X-Clinic-ID'))
-            ->first() ?: $user;
-    }
-
-    $clinicId = (int) (request()->header('X-Clinic-ID') ?: ($actingUser->clinic_id ?? 0));
-    $access = app(VideoCallAuthorizationService::class)
-        ->resolve($videoCall, $actingUser, $clinicId);
-
-    if (! $access) {
-        return false;
-    }
-
-    return [
-        'id' => $actingUser->id,
-        'name' => $actingUser->name,
-        'role' => $access['role'],
-    ];
-});
 Broadcast::channel('video-call.{roomId}', function ($user, string $roomId) {
     $videoCall = \Modules\VideoCall\Models\VideoCall::where('room_id', $roomId)->first();
     if (! $videoCall) {

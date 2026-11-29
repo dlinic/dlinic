@@ -34,4 +34,10 @@ return [
     'joined_at' => 'تاريخ الانضمام:',
     'created_at' => 'تاريخ الإنشاء',
     'updated_at' => 'تاريخ التحديث',
+    'current_account' => 'حسابك الحالي',
+    'cannot_delete_self' => 'لا يمكنك حذف حسابك الحالي أثناء تسجيل الدخول.',
+    'cannot_delete_last_super_admin' => 'لا يمكن حذف آخر مشرف عام نشط في المنصة.',
+    'cannot_suspend_self' => 'لا يمكنك إيقاف حسابك الحالي أثناء تسجيل الدخول.',
+    'cannot_suspend_last_super_admin' => 'لا يمكن إيقاف آخر مشرف عام نشط في المنصة.',
+    'self_suspend_disabled_note' => 'لا يمكن إيقاف الحساب الذي تستخدمه حالياً.',
 ];

@@ -73,9 +73,9 @@ return [
 
         'apps' => [
             [
-                'key' => env('REVERB_APP_KEY', 'my_clinic_key'),
-                'secret' => env('REVERB_APP_SECRET', 'my_clinic_secret'),
-                'app_id' => (string) env('REVERB_APP_ID', 'my_clinic_app'),
+                'key' => env('REVERB_APP_KEY'),
+                'secret' => env('REVERB_APP_SECRET'),
+                'app_id' => (string) env('REVERB_APP_ID', ''),
                 'options' => [
                     'host' => env('REVERB_HOST', '127.0.0.1'),
                     'port' => env('REVERB_PORT', 8080),

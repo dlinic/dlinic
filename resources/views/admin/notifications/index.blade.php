@@ -415,12 +415,15 @@
                     <!-- Action Buttons -->
                     <div class="notification-actions">
                         @if($targetUrl)
-                            <a href="{{ route('admin.notifications.read', $notification->id) }}" 
-                                class="btn btn-primary btn-preview-link" 
-                                title="{{ __('notifications.preview_and_navigate') }}">
-                                <i class="fa fa-external-link" style="margin-inline-end: 5px;"></i>
-                                <span>{{ __('notifications.preview') }}</span>
-                            </a>
+                            <form action="{{ route('admin.notifications.mark-read', $notification->id) }}" method="POST" class="d-inline-block m-0">
+                                @csrf
+                                <button type="submit"
+                                        class="btn btn-primary btn-preview-link"
+                                        title="{{ __('notifications.preview_and_navigate') }}">
+                                    <i class="fa fa-external-link" style="margin-inline-end: 5px;"></i>
+                                    <span>{{ __('notifications.preview') }}</span>
+                                </button>
+                            </form>
                         @endif
 
                         @if($isUnread)

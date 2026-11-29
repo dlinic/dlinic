@@ -207,11 +207,17 @@
 
             // Check if computed dates fall within clinic overall subscription range
             if (clinicEndsAtStr && calcEndStr && calcEndStr > clinicEndsAtStr) {
-                var warningMsg = "{{ __('subscriptions.warning_end_date_exceeded', ['calc' => ':calc', 'end' => ':end']) }}".replace(':calc', calcEndStr).replace(':end', clinicEndsAtStr);
-                $('#clinicDateRangeWarning').removeClass('d-none').html('<i class="fa fa-exclamation-triangle"></i> ' + warningMsg);
+                var warningMsg = @json(__('subscriptions.warning_end_date_exceeded', ['calc' => ':calc', 'end' => ':end'])).replace(':calc', calcEndStr).replace(':end', clinicEndsAtStr);
+                $('#clinicDateRangeWarning')
+                    .removeClass('d-none')
+                    .empty()
+                    .append($('<i class="fa fa-exclamation-triangle"></i>'), document.createTextNode(' ' + warningMsg));
             } else if (clinicStartsAtStr && startsAtStr && startsAtStr < clinicStartsAtStr) {
-                var warningMsg = "{{ __('subscriptions.warning_start_date_precedes', ['starts' => ':starts', 'start' => ':start']) }}".replace(':starts', startsAtStr).replace(':start', clinicStartsAtStr);
-                $('#clinicDateRangeWarning').removeClass('d-none').html('<i class="fa fa-exclamation-triangle"></i> ' + warningMsg);
+                var warningMsg = @json(__('subscriptions.warning_start_date_precedes', ['starts' => ':starts', 'start' => ':start'])).replace(':starts', startsAtStr).replace(':start', clinicStartsAtStr);
+                $('#clinicDateRangeWarning')
+                    .removeClass('d-none')
+                    .empty()
+                    .append($('<i class="fa fa-exclamation-triangle"></i>'), document.createTextNode(' ' + warningMsg));
             } else {
                 $('#clinicDateRangeWarning').addClass('d-none');
             }
@@ -288,21 +294,44 @@
                             $('#clinicDateRangeAlert').addClass('d-none');
                         }
 
-                        // Render active features badges
-                        var badgesHtml = '';
-                        if (d.active_features.length > 0) {
+                        // Render active features badges safely without HTML string concatenation
+                        var $badgesContainer = $('#activeFeaturesBadgesContainer').empty();
+                        if (Array.isArray(d.active_features) && d.active_features.length > 0) {
+                            var includedLabel = @json(__('subscriptions.included_in_package'));
+                            var addonTemplate = @json(__('subscriptions.addon_label', ['price' => ':price']));
+
                             $.each(d.active_features, function(i, feat) {
-                                if (feat.is_included_in_package) {
-                                    badgesHtml += '<span class="badge badge-light border text-dark p-2 mr-1 mb-1" style="font-size: 12px;"><i class="fa fa-check text-success"></i> ' + feat.name + ' <small class="text-muted">(' + "{{ __('subscriptions.included_in_package') }}" + ')</small></span>';
+                                var isIncluded = Boolean(feat && feat.is_included_in_package);
+                                var $badge = $('<span>', {
+                                    class: isIncluded
+                                        ? 'badge badge-light border text-dark p-2 mr-1 mb-1'
+                                        : 'badge badge-warning text-dark p-2 mr-1 mb-1'
+                                }).css('font-size', '12px');
+
+                                var $icon = $('<i>', {
+                                    class: isIncluded
+                                        ? 'fa fa-check text-success'
+                                        : 'fa fa-plus-circle text-danger'
+                                });
+
+                                $badge.append($icon);
+                                $badge.append(document.createTextNode(' ' + (feat && feat.name ? String(feat.name) : '') + ' '));
+
+                                if (isIncluded) {
+                                    $badge.append($('<small class="text-muted">').text('(' + includedLabel + ')'));
                                 } else {
-                                    var addonText = "{{ __('subscriptions.addon_label', ['price' => ':price']) }}".replace(':price', feat.price.toFixed(2));
-                                    badgesHtml += '<span class="badge badge-warning text-dark p-2 mr-1 mb-1" style="font-size: 12px;"><i class="fa fa-plus-circle text-danger"></i> ' + feat.name + ' <strong class="text-danger">(' + addonText + ')</strong></span>';
+                                    var priceValue = Number((feat && feat.price) || 0).toFixed(2);
+                                    var addonText = addonTemplate.replace(':price', priceValue);
+                                    $badge.append($('<strong class="text-danger">').text('(' + addonText + ')'));
                                 }
+
+                                $badgesContainer.append($badge);
                             });
                         } else {
-                            badgesHtml = '<span class="text-muted small">{{ __('subscriptions.no_active_features_found') }}</span>';
+                            $badgesContainer.append(
+                                $('<span class="text-muted small">').text(@json(__('subscriptions.no_active_features_found')))
+                            );
                         }
-                        $('#activeFeaturesBadgesContainer').html(badgesHtml);
 
                         if (d.last_billing_ends_at) {
                             $('#lastBillingEndsSpan').text(d.last_billing_ends_at);

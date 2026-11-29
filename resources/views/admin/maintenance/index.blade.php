@@ -78,8 +78,18 @@
 
                         <div class="form-group">
                             <label class="control-label font-weight-bold">مفتاح التجاوز البرمجي السري (Bypass Header Key)</label>
-                            <input type="text" name="mobile_maintenance_bypass_key" class="form-control" placeholder="مثال: myclinic-ops-key-2026" value="{{ old('mobile_maintenance_bypass_key', $bypassKey) }}" dir="ltr">
-                            <small class="form-text text-muted">يمكن لتطبيق الاختبار إرسال هيدر <code>X-Maintenance-Bypass: {المفتاح}</code> لتخطي شاشة الصيانة تلقائياً.</small>
+                            <div class="input-group" dir="ltr">
+                                <input type="text" id="mobileMaintenanceBypassKey" name="mobile_maintenance_bypass_key" class="form-control @error('mobile_maintenance_bypass_key') is-invalid @enderror" placeholder="اتركه فارغاً لتعطيله، أو أدخل مفتاحاً عشوائياً قوياً (16 حرفاً فأكثر)" value="{{ old('mobile_maintenance_bypass_key', $bypassKey) }}">
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="const arr = new Uint8Array(16); window.crypto.getRandomValues(arr); document.getElementById('mobileMaintenanceBypassKey').value = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');">
+                                        توليد مفتاح قوي
+                                    </button>
+                                </div>
+                            </div>
+                            @error('mobile_maintenance_bypass_key')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                            <small class="form-text text-muted">يمكن لتطبيق الاختبار إرسال هيدر HTTP باسم <code>X-Maintenance-Bypass</code> بقيمة هذا المفتاح فقط (لا يُقبل في روابط URL حمايةً من التسريب).</small>
                         </div>
 
                         <div class="tile-footer d-flex justify-content-between pt-3">

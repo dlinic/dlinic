@@ -72,6 +72,14 @@ class MobileAuthSessionController extends Controller
         if ($data['user_type'] === 'staff' && (! $user->is_active || $user->staff_type !== 'doctor')) {
             abort(403, __('mobile.backend.auth_session.doctor_hub_unauthorized'));
         }
+        $tokenAbilities = is_array($token->abilities ?? null) ? $token->abilities : [];
+        if ($data['user_type'] === 'staff' && ((bool) $user->must_change_password || in_array('auth:force-password-change', $tokenAbilities, true))) {
+            return $this->mobileApiResponse([
+                'success'    => false,
+                'error_code' => 'PASSWORD_CHANGE_REQUIRED',
+                'message'    => 'يجب تغيير كلمة المرور المؤقتة قبل متابعة الدخول.',
+            ], 403);
+        }
 
         $clinicAbilities = collect($token->abilities ?? [])
             ->filter(fn ($ability) => is_string($ability) && preg_match('/^clinic:[1-9][0-9]*$/', $ability));

@@ -196,6 +196,22 @@ class LoginPage {
                         setClinicId(activeClinicId);
                     }
 
+                    if (userType === 'staff' && loginRes?.must_change_password) {
+                        sessionStorage.setItem('myclinic_force_password_change', '1');
+                        showToast({
+                            message: loginRes?.message || t('force_change_password.security_notice', 'يرجى تغيير كلمة المرور المؤقتة قبل المتابعة.'),
+                            type: 'info'
+                        });
+
+                        setTimeout(() => {
+                            const targetUrl = activeClinicId
+                                ? `/mobile/force-change-password?clinic_id=${activeClinicId}`
+                                : '/mobile/force-change-password';
+                            window.location.href = targetUrl;
+                        }, 500);
+                        return;
+                    }
+
                     if (activeClinicId) {
                         await authService.establishBrowserSession(loginRes?.token, activeClinicId, userType);
                     }

@@ -50,12 +50,14 @@ class BranchController extends Controller
      */
     public function store(BranchRequest $request)
     {
-        $this->branchService->store($request->validated());
+        $branch = $this->branchService->store($request->validated());
 
         toastr()->success(__('branches.success_add'));
 
         if ($request->has('redirect_to_clinic')) {
-            return redirect()->route('admin.clinics.show', $request->clinic_id);
+            $branch->loadMissing('clinic:id,slug');
+
+            return redirect()->route('admin.clinics.show', $branch->clinic);
         }
 
         return redirect()->route('admin.branches.index');

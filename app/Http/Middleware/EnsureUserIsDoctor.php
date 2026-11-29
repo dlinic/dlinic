@@ -24,6 +24,18 @@ class EnsureUserIsDoctor
                 'message' => 'غير مصرح بهذا الإجراء. هذا الإجراء مخصص للطبيب مالك العيادة فقط.'
             ], 403);
         }
+
+        $tokenAbilities = is_array($user->currentAccessToken()?->abilities ?? null)
+            ? $user->currentAccessToken()->abilities
+            : [];
+        if ((bool) $user->must_change_password || in_array('auth:force-password-change', $tokenAbilities, true)) {
+            return response()->json([
+                'success'    => false,
+                'error_code' => 'PASSWORD_CHANGE_REQUIRED',
+                'message'    => 'يجب تغيير كلمة المرور المؤقتة قبل استخدام التطبيق.',
+            ], 403);
+        }
+
         return $next($request);
     }
 }

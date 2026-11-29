@@ -102,7 +102,7 @@
                                 <label for="syndicate_card" class="control-label"><strong>بطاقة النقابة</strong></label>
                                 <input class="form-control-file @error('syndicate_card') is-invalid @enderror" id="syndicate_card" name="syndicate_card" type="file" accept="image/*,.pdf">
                                 @if($doctorStaff?->syndicate_card_path)
-                                    <div class="mt-1"><a href="{{ asset('storage/' . $doctorStaff->syndicate_card_path) }}" target="_blank" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
+                                    <div class="mt-1"><a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'syndicate']) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
                                 @endif
                                 @error('syndicate_card')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
@@ -113,7 +113,7 @@
                                 <label for="medical_license" class="control-label"><strong>ترخيص مزاولة المهنة</strong></label>
                                 <input class="form-control-file @error('medical_license') is-invalid @enderror" id="medical_license" name="medical_license" type="file" accept="image/*,.pdf">
                                 @if($doctorStaff?->medical_license_path)
-                                    <div class="mt-1"><a href="{{ asset('storage/' . $doctorStaff->medical_license_path) }}" target="_blank" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
+                                    <div class="mt-1"><a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'license']) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
                                 @endif
                                 @error('medical_license')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
@@ -124,7 +124,7 @@
                                 <label for="facility_license" class="control-label"><strong>ترخيص المنشأة الطبية</strong></label>
                                 <input class="form-control-file @error('facility_license') is-invalid @enderror" id="facility_license" name="facility_license" type="file" accept="image/*,.pdf">
                                 @if($doctorStaff?->facility_license_path)
-                                    <div class="mt-1"><a href="{{ asset('storage/' . $doctorStaff->facility_license_path) }}" target="_blank" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
+                                    <div class="mt-1"><a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'facility']) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
                                 @endif
                                 @error('facility_license')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>

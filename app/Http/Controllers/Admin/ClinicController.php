@@ -42,8 +42,9 @@ class ClinicController extends Controller
 
         $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
         $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
+        $expiringContracts = $this->clinicService->getExpiringContracts();
 
-        return view('admin.clinics.index', compact('clinics', 'specialties', 'packages'));
+        return view('admin.clinics.index', compact('clinics', 'specialties', 'packages', 'expiringContracts'));
     }
 
     /**
@@ -68,7 +69,18 @@ class ClinicController extends Controller
             'facility_license' => $request->file('facility_license'),
         ];
 
-        $this->clinicService->store($request->validated(), $request->file('logo'), $kycFiles);
+        $clinic = $this->clinicService->store($request->validated(), $request->file('logo'), $kycFiles);
+        $temporaryPassword = $this->clinicService->getLastGeneratedDoctorPassword();
+
+        if ($temporaryPassword) {
+            session()->flash('doctor_initial_credentials', [
+                'clinic_name'        => $clinic->name,
+                'doctor_name'        => $clinic->doctor_name,
+                'doctor_phone'       => $clinic->doctor_phone,
+                'temporary_password' => $temporaryPassword,
+                'dispatched'         => $this->clinicService->wasLastTemporaryPasswordDispatched(),
+            ]);
+        }
 
         toastr()->success(__('clinics.success_add'));
         return redirect()->route('admin.clinics.index');
@@ -283,11 +295,34 @@ class ClinicController extends Controller
             'workspace_short_code' => $request->validated('workspace_short_code'),
         ]);
 
-        // Invalidate matrix caching
-        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_features_matrix");
-        \Illuminate\Support\Facades\Cache::forget("clinic_{$clinic->id}_active_features");
+        // Invalidate matrix and app config caching
+        \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
         toastr()->success(__('clinics.success_short_code_updated'));
+        return redirect()->back();
+    }
+
+    /**
+     * Reset the Doctor Owner's temporary password and force change on next login.
+     */
+    public function resetDoctorPassword(Clinic $clinic)
+    {
+        if (! $clinic->doctorOwner()) {
+            toastr()->error(__('clinics.doctor_owner_not_found'));
+            return redirect()->back();
+        }
+
+        $result = $this->clinicService->resetDoctorPassword($clinic);
+
+        session()->flash('doctor_initial_credentials', [
+            'clinic_name'        => $clinic->name,
+            'doctor_name'        => $result['staff']->name,
+            'doctor_phone'       => $result['staff']->phone,
+            'temporary_password' => $result['temporary_password'],
+            'dispatched'         => $result['dispatched'],
+        ]);
+
+        toastr()->success(__('clinics.doctor_password_reset_success'));
         return redirect()->back();
     }
 }

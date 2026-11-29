@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Payment\Models\ClinicPaymentGateway;
 use Modules\Payment\Services\PaymentManager;
@@ -28,14 +29,19 @@ class ClinicPaymentGatewayController extends Controller
             return redirect()->back();
         }
 
+        $allowedModes = app()->isProduction()
+            ? ['sandbox_test', 'production_live']
+            : ['sandbox_test'];
+
         $validated = $request->validate([
             'gateway_name' => ['required', 'string', 'in:paymob'],
-            'clinic_staff_id' => ['required', 'integer', 'exists:clinic_staff,id'],
-            'mode' => ['required', 'string', 'in:sandbox_test'],
+            'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],
+            'mode' => ['required', 'string', Rule::in($allowedModes)],
             'is_active' => ['nullable', 'boolean'],
             'api_key' => ['nullable', 'string'],
             'integration_id_card' => ['nullable', 'string'],
             'integration_id_wallet' => ['nullable', 'string'],
+            'production_integration_id_cash' => ['nullable', 'string'],
             'iframe_id' => ['nullable', 'string'],
             'hmac_secret' => ['nullable', 'string'],
             'sandbox_api_key' => ['nullable', 'string'],
@@ -50,7 +56,7 @@ class ClinicPaymentGatewayController extends Controller
         ]);
 
         $staffId = (int) $validated['clinic_staff_id'];
-        $doctorExistsInClinic = ClinicStaff::query()
+        $doctorExistsInClinic = ClinicStaff::withoutGlobalScopes()
             ->whereKey($staffId)
             ->where('clinic_id', $clinic->id)
             ->where('staff_type', 'doctor')
@@ -93,10 +99,10 @@ class ClinicPaymentGatewayController extends Controller
     {
         $validated = $request->validate([
             'gateway_name' => ['nullable', 'string', 'in:paymob'],
-            'clinic_staff_id' => ['required', 'integer', 'exists:clinic_staff,id'],
+            'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],
         ]);
 
-        $doctor = ClinicStaff::query()
+        $doctor = ClinicStaff::withoutGlobalScopes()
             ->whereKey((int) $validated['clinic_staff_id'])
             ->where('clinic_id', $clinic->id)
             ->where('staff_type', 'doctor')
@@ -217,6 +223,14 @@ class ClinicPaymentGatewayController extends Controller
         return response()->json($result, $result['success'] ? 200 : 422);
     }
 
+    private function clinicStaffExistsRule(): \Illuminate\Validation\Rules\Exists
+    {
+        $connection = (new ClinicStaff())->getConnectionName();
+        $table = $connection ? "{$connection}.clinic_staff" : 'clinic_staff';
+
+        return Rule::exists($table, 'id');
+    }
+
     /**
      * Persist exactly one doctor's Paymob account without mixing sandbox and live fields.
      * Secret database fields are encrypted by ClinicPaymentGateway model mutators.
@@ -229,8 +243,12 @@ class ClinicPaymentGatewayController extends Controller
         int $clinicId,
         int $staffId
     ): void {
-        if ($mode !== 'sandbox_test') {
-            abort(422, 'يُسمح لحسابات الأطباء في إصدار Android الحالي باستخدام Sandbox فقط.');
+        if (! in_array($mode, ['sandbox_test', 'production_live'], true)) {
+            abort(422, 'وضع بوابة Paymob غير صالح.');
+        }
+
+        if ($mode === 'production_live' && ! app()->isProduction()) {
+            abort(422, 'لا يمكن تفعيل وضع الإنتاج الحقيقي (production_live) خارج بيئة الإنتاج.');
         }
 
         $settings = $gateway->extra_settings ?? [];
@@ -264,6 +282,7 @@ class ClinicPaymentGatewayController extends Controller
         ];
 
         if ($mode === 'sandbox_test') {
+            unset($settings['production_integration_id_cash']);
             foreach ($sandboxFields as $field) {
                 if ($request->filled($field)) {
                     $settings[$field] = $request->input($field);
@@ -275,6 +294,9 @@ class ClinicPaymentGatewayController extends Controller
         } elseif ($mode === 'production_live') {
             foreach ($sandboxFields as $field) {
                 unset($settings[$field]);
+            }
+            if ($request->filled('production_integration_id_cash')) {
+                $settings['production_integration_id_cash'] = $request->input('production_integration_id_cash');
             }
             foreach ($liveFields as $field) {
                 $data[$field] = $request->filled($field)

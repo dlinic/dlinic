@@ -115,7 +115,7 @@ class TechnicalAuditRemediationTest extends TestCase
     }
 
     /**
-     * Scenario 1: Public Registration does not grant super admin privileges; /admin/* requires super admin auth.
+     * Scenario 1: Public Registration is disabled; non-super-admin users cannot access /admin/*.
      */
     public function test_01_public_registration_does_not_grant_super_admin_access(): void
     {
@@ -126,9 +126,13 @@ class TechnicalAuditRemediationTest extends TestCase
             'password_confirmation' => 'SecurePass123!',
         ]);
 
-        $user = User::where('email', 'newuser@example.com')->first();
-        $this->assertNotNull($user);
-        $this->assertFalse((bool) $user->is_super_admin);
+        $response->assertNotFound();
+        $this->assertNull(User::where('email', 'newuser@example.com')->first());
+
+        $user = User::factory()->create([
+            'email' => 'nonadmin@example.com',
+            'is_super_admin' => false,
+        ]);
 
         // Attempting to access admin dashboard with normal user session returns 403 Forbidden
         $adminResponse = $this->actingAs($user, 'web')->get('/admin/dashboard');

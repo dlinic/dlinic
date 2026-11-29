@@ -58,6 +58,15 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'active_clinic_id',
         ]);
 
+        $middleware->redirectUsersTo(function (\Illuminate\Http\Request $request) {
+            $user = $request->user('web');
+            if ($user && $user->isSuperAdmin() && $request->routeIs('admin.*')) {
+                return route('admin.dashboard');
+            }
+
+            return route('dashboard');
+        });
+
         $middleware->alias([
             'localize' => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
             'localizationRedirect' => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,

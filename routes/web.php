@@ -39,10 +39,15 @@ Route::group([
     'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath'],
 ], function () {
 
-    Route::prefix('admin')->as('admin.')->group(function () {
-        Route::get('/login', [LoginController::class, 'login'])->name('login');
-        Route::post('/login', [LoginController::class, 'postLogin'])->name('post.login');
-    });
+    Route::prefix('admin')
+        ->as('admin.')
+        ->middleware('guest:web')
+        ->group(function () {
+            Route::get('/login', [LoginController::class, 'login'])->name('login');
+            Route::post('/login', [LoginController::class, 'postLogin'])
+                ->middleware('throttle:admin-login')
+                ->name('post.login');
+        });
 
     Route::prefix('admin')
         ->as('admin.')
@@ -84,6 +89,7 @@ Route::group([
             Route::post('clinics/{clinic}/change-app-type', [ClinicController::class, 'changeAppType'])->name('clinics.change-app-type');
             Route::post('clinics/{clinic}/regenerate-qr-token', [ClinicController::class, 'regenerateQrToken'])->name('clinics.regenerate-qr-token');
             Route::post('clinics/{clinic}/update-short-code', [ClinicController::class, 'updateShortCode'])->name('clinics.update-short-code');
+            Route::post('clinics/{clinic}/reset-doctor-password', [ClinicController::class, 'resetDoctorPassword'])->name('clinics.reset-doctor-password');
             Route::post('clinics/{clinic}/payment-gateway', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'update'])->name('clinics.payment-gateway.update');
             Route::post('clinics/{clinic}/payment-gateway/test', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'testConnection'])->name('clinics.payment-gateway.test');
 
@@ -94,6 +100,10 @@ Route::group([
             // Doctor Verification & KYC Queue (مركز تدقيق واعتماد تراخيص مزاولة المهنة للأطباء)
             Route::get('doctor-kyc', [\App\Http\Controllers\Admin\DoctorKycController::class, 'index'])->name('doctor-kyc.index');
             Route::get('doctor-kyc/{doctor}', [\App\Http\Controllers\Admin\DoctorKycController::class, 'show'])->name('doctor-kyc.show');
+            Route::get('doctor-kyc/{doctor}/document/{type}', [\App\Http\Controllers\Admin\DoctorKycController::class, 'document'])
+                ->whereNumber('doctor')
+                ->whereIn('type', ['syndicate', 'license', 'facility'])
+                ->name('doctor-kyc.document');
             Route::post('doctor-kyc/{doctor}/approve', [\App\Http\Controllers\Admin\DoctorKycController::class, 'approve'])->name('doctor-kyc.approve');
             Route::post('doctor-kyc/{doctor}/reject', [\App\Http\Controllers\Admin\DoctorKycController::class, 'reject'])->name('doctor-kyc.reject');
 
@@ -138,7 +148,6 @@ Route::group([
             // notifications management
             Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
             Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
-            Route::get('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
             Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.mark-read');
             Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
             Route::post('notifications/clear-read', [NotificationController::class, 'clearRead'])->name('notifications.clear-read');

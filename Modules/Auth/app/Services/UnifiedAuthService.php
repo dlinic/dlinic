@@ -607,59 +607,88 @@ class UnifiedAuthService
             }
         }
 
-        // Retrieve permissions from associated role with eager loading to prevent N+1
+        // Resolve staff permissions and issue either a restricted or full Sanctum token
+        $tokenContext = $this->resolveStaffTokenContext($staff, $clinic);
+        $enabledFeatureIds = $tokenContext['enabled_feature_ids'];
+        $tokenName = 'staff_token_'.$staff->id;
+        $mustChangePassword = (bool) $staff->must_change_password;
+
+        $expiresAt = $mustChangePassword
+            ? now()->addHour()
+            : ($rememberMe ? now()->addYear() : now()->addDays(30));
+        $token = $staff->createToken($tokenName, $tokenContext['abilities'], $expiresAt)->plainTextToken;
+
+        // Register FCM Device Token only after password onboarding is completed
+        if ($deviceToken && ! $mustChangePassword) {
+            $this->storeDeviceToken($staff, $deviceToken, $platform);
+        }
+
+        $this->logAuthEvent('auth.login.success', $clinicId, 'staff', $staff->id, $mustChangePassword ? 'force_password_change' : 'success');
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => $mustChangePassword
+                ? (self::isEnglish() ? 'Please change your temporary password to continue.' : 'يرجى تغيير كلمة المرور المؤقتة للمتابعة.')
+                : (self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.'),
+            'guard' => 'staff',
+            'token' => $token,
+            'user' => $staff,
+            'must_change_password' => $mustChangePassword,
+            'enabled_feature_ids' => $enabledFeatureIds,
+        ];
+    }
+
+    /**
+     * Resolve enabled features, role permissions, and Sanctum token abilities for a staff member.
+     *
+     * @return array{enabled_feature_ids: array<int, int>, permissions: array<int, string>, abilities: array<int, string>}
+     */
+    protected function resolveStaffTokenContext(ClinicStaff $staff, ?Clinic $clinic): array
+    {
         $permissions = [];
         $enabledFeatureIds = [];
+
         if ($staff->role) {
             $staff->loadMissing(['role.permissions']);
-            $rolePermissions = $staff->role->permissions
-                ->where('is_active', true);
+            $rolePermissions = $staff->role->permissions->where('is_active', true);
 
-            // Get active feature IDs for the clinic
             $enabledFeatureIds = ClinicFeature::where('clinic_id', $staff->clinic_id)
                 ->where('is_enabled', true)
                 ->pluck('feature_id')
                 ->toArray();
 
             foreach ($rolePermissions as $perm) {
-                if ($perm->feature_id !== null) {
-                    if (in_array($perm->feature_id, $enabledFeatureIds, true)) {
-                        $permissions[] = $perm->key;
-                    }
-                } else {
+                if ($perm->feature_id === null || in_array($perm->feature_id, $enabledFeatureIds, true)) {
                     $permissions[] = $perm->key;
                 }
             }
         }
 
-        // Issue Sanctum token with ability guard:staff
-        $tokenName = 'staff_token_'.$staff->id;
+        if ($staff->must_change_password) {
+            $abilities = ['guard:staff', 'auth:force-password-change'];
+            if ($clinic) {
+                $abilities[] = "clinic:{$clinic->id}";
+            }
+
+            return [
+                'enabled_feature_ids' => $enabledFeatureIds,
+                'permissions'         => $permissions,
+                'abilities'           => $abilities,
+            ];
+        }
+
         $abilities = array_merge(['guard:staff'], $permissions);
         if ($staff->staff_type === 'doctor' && ! in_array('role:doctor', $abilities, true)) {
             $abilities[] = 'role:doctor';
         }
-
         if ($clinic) {
             $abilities[] = "clinic:{$clinic->id}";
         }
 
-        $expiresAt = $rememberMe ? now()->addYear() : now()->addDays(30);
-        $token = $staff->createToken($tokenName, $abilities, $expiresAt)->plainTextToken;
-
-        // Register FCM Device Token if provided
-        if ($deviceToken) {
-            $this->storeDeviceToken($staff, $deviceToken, $platform);
-        }
-
-        $this->logAuthEvent('auth.login.success', $clinicId, 'staff', $staff->id, 'success');
         return [
-            'success' => true,
-            'status_code' => 200,
-            'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
-            'guard' => 'staff',
-            'token' => $token,
-            'user' => $staff,
             'enabled_feature_ids' => $enabledFeatureIds,
+            'permissions'         => $permissions,
+            'abilities'           => $abilities,
         ];
     }
 
@@ -1669,7 +1698,9 @@ class UnifiedAuthService
 
             if ($targetType === 'staff' && $targetStaff) {
                 $targetStaff->update([
-                    'password' => Hash::make($password),
+                    'password'             => Hash::make($password),
+                    'must_change_password' => false,
+                    'password_changed_at'  => now(),
                 ]);
                 $targetStaff->tokens()->delete();
 
@@ -2036,26 +2067,145 @@ class UnifiedAuthService
             );
         }
 
+        $tokenContext = $this->resolveStaffTokenContext($staff, $clinic);
         $tokenName = 'staff_token_'.$staff->id;
-        $abilities = is_array($staff->permissions) ? $staff->permissions : [];
-        if (! in_array('guard:staff', $abilities, true)) {
-            $abilities[] = 'guard:staff';
-        }
-        if ($staff->staff_type === 'doctor' && ! in_array('role:doctor', $abilities, true)) {
-            $abilities[] = 'role:doctor';
-        }
-        if ($clinic) {
-            $abilities[] = "clinic:{$clinic->id}";
-        }
-        $token = $staff->createToken($tokenName, $abilities)->plainTextToken;
+        $mustChangePassword = (bool) $staff->must_change_password;
+        $expiresAt = $mustChangePassword ? now()->addHour() : null;
+        $token = $staff->createToken($tokenName, $tokenContext['abilities'], $expiresAt)->plainTextToken;
 
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.',
+            'message' => $mustChangePassword
+                ? (self::isEnglish() ? 'Please change your temporary password to continue.' : 'يرجى تغيير كلمة المرور المؤقتة للمتابعة.')
+                : (self::isEnglish() ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.'),
             'token' => $token,
             'staff' => $staff,
+            'must_change_password' => $mustChangePassword,
         ];
+    }
+
+    /**
+     * Change password for an authenticated user (enforces first-login password change for staff).
+     *
+     * @return array<string, mixed>
+     */
+    public function changePassword($user, string $currentPassword, string $newPassword): array
+    {
+        if (! $user) {
+            return $this->errorResponse(
+                'AUTHENTICATION_REQUIRED',
+                'يرجى تسجيل الدخول للمتابعة.',
+                'Authentication required.',
+                401
+            );
+        }
+
+        if (! $this->verifyPassword($currentPassword, $user->password)) {
+            return $this->errorResponse(
+                'INVALID_CURRENT_PASSWORD',
+                'كلمة المرور الحالية غير صحيحة.',
+                'Current password is incorrect.',
+                422,
+                ['errors' => ['current_password' => [self::isEnglish() ? 'Current password is incorrect.' : 'كلمة المرور الحالية غير صحيحة.']]]
+            );
+        }
+
+        if ($this->verifyPassword($newPassword, $user->password)) {
+            return $this->errorResponse(
+                'PASSWORD_REUSE_NOT_ALLOWED',
+                'يجب اختيار كلمة مرور جديدة مختلفة عن كلمة المرور الحالية/المؤقتة.',
+                'The new password must differ from your current/temporary password.',
+                422,
+                ['errors' => ['password' => [self::isEnglish() ? 'The new password must differ from your current password.' : 'يجب اختيار كلمة مرور جديدة مختلفة عن كلمة المرور الحالية.']]]
+            );
+        }
+
+        $hashedPassword = Hash::make($newPassword);
+
+        if ($user instanceof ClinicStaff || $user instanceof \App\Models\ClinicStaff) {
+            $clinic = Clinic::find($user->clinic_id);
+            if (! $clinic || $clinic->status !== 'active') {
+                return $this->errorResponse(
+                    'CLINIC_INACTIVE',
+                    'العيادة المحددة غير موجودة أو معطلة حالياً.',
+                    'Specified clinic does not exist or is inactive.',
+                    422
+                );
+            }
+
+            if (! $user->is_active) {
+                return $this->errorResponse(
+                    'ACCOUNT_DISABLED',
+                    'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
+                    'Sorry, this account is currently disabled by administration.',
+                    403
+                );
+            }
+
+            $freshStaff = DB::transaction(function () use ($user, $hashedPassword) {
+                $user->update([
+                    'password'             => $hashedPassword,
+                    'must_change_password' => false,
+                    'password_changed_at'  => now(),
+                ]);
+
+                // Revoke all temporary or previous tokens before issuing full-privilege credentials
+                $user->tokens()->delete();
+
+                return $user->fresh();
+            });
+
+            $tokenContext = $this->resolveStaffTokenContext($freshStaff, $clinic);
+            $token = $freshStaff->createToken('staff_token_'.$freshStaff->id, $tokenContext['abilities'], now()->addDays(30))->plainTextToken;
+
+            $this->logAuthEvent('auth.password.changed', (int) $clinic->id, 'staff', (int) $freshStaff->id, 'success');
+
+            return [
+                'success'              => true,
+                'status_code'          => 200,
+                'message'              => self::isEnglish() ? 'Password changed successfully.' : 'تم تغيير كلمة المرور بنجاح.',
+                'guard'                => 'staff',
+                'token'                => $token,
+                'user'                 => $freshStaff,
+                'clinic_id'            => (int) $clinic->id,
+                'must_change_password' => false,
+                'enabled_feature_ids'  => $tokenContext['enabled_feature_ids'],
+            ];
+        }
+
+        // Patient or PatientGlobalProfile password change
+        $isGlobal = ($user instanceof PatientGlobalProfile) || ($user instanceof \App\Models\PatientGlobalProfile);
+        if ($isGlobal || $user instanceof Patient || $user instanceof \App\Models\Patient) {
+            DB::transaction(function () use ($user, $hashedPassword, $isGlobal) {
+                $user->update(['password' => $hashedPassword]);
+
+                if ($isGlobal) {
+                    Patient::where('global_profile_id', $user->id)->update(['password' => $hashedPassword]);
+                    foreach (Patient::where('global_profile_id', $user->id)->get() as $p) {
+                        $p->tokens()->delete();
+                    }
+                } elseif (! empty($user->global_profile_id)) {
+                    PatientGlobalProfile::whereKey($user->global_profile_id)->update(['password' => $hashedPassword]);
+                    Patient::where('global_profile_id', $user->global_profile_id)->update(['password' => $hashedPassword]);
+                }
+
+                $user->tokens()->delete();
+            });
+
+            return [
+                'success'     => true,
+                'status_code' => 200,
+                'message'     => self::isEnglish() ? 'Password changed successfully.' : 'تم تغيير كلمة المرور بنجاح.',
+            ];
+        }
+
+        return $this->errorResponse(
+            'UNSUPPORTED_ACCOUNT_TYPE',
+            'نوع الحساب غير مدعوم لتغيير كلمة المرور.',
+            'Unsupported account type for password change.',
+            403
+        );
     }
 
     /**

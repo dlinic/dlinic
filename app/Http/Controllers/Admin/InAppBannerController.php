@@ -43,7 +43,7 @@ class InAppBannerController extends Controller
     {
         $validated = $request->validated();
 
-        $this->bannerService->store($validated, $request->file('image'), $request->has('is_active'));
+        $this->bannerService->store($validated, $request->file('image'), $request->boolean('is_active'));
 
         return redirect()->route('admin.banners.index')
             ->with('success', 'تم إنشاء بنر الصفحة الرئيسية بنجاح.');
@@ -66,7 +66,7 @@ class InAppBannerController extends Controller
     {
         $validated = $request->validated();
 
-        $this->bannerService->update($banner, $validated, $request->file('image'), $request->has('is_active'));
+        $this->bannerService->update($banner, $validated, $request->file('image'), $request->boolean('is_active'));
 
         return redirect()->route('admin.banners.index')
             ->with('success', 'تم تحديث بيانات البنر بنجاح.');

@@ -285,4 +285,13 @@ return [
     'testing_connection' => 'Checking connection...',
     'connection_error_paymob' => 'Could not connect to Paymob server.',
     'edit_matrix_tooltip' => 'Edit Price & Notes',
+    'temp_credentials_title' => 'Doctor Owner Temporary Credentials (Shown Once)',
+    'temp_credentials_once_notice' => 'A unique random temporary password was generated for this account. The doctor will be forced to change it on first login:',
+    'temp_password_label' => 'Temporary Password',
+    'temp_password_dispatched' => 'The temporary password was also dispatched to the doctor\'s phone. You may copy and share it directly if needed.',
+    'temp_password_manual_delivery' => 'Please copy and share this temporary password securely with the doctor.',
+    'reset_doctor_password_btn' => 'Reset Password',
+    'confirm_reset_doctor_password' => 'A new temporary password will be generated, active sessions revoked, and the doctor will be required to change it on next login. Continue?',
+    'doctor_password_reset_success' => 'Doctor owner temporary password reset successfully.',
+    'doctor_owner_not_found' => 'Doctor owner account not found for this clinic.',
 ];
