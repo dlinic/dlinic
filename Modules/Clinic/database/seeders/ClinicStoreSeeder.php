@@ -54,7 +54,7 @@ class ClinicStoreSeeder extends Seeder
             $hasSwitched = false;
             try {
                 if (method_exists($clinic, 'getDatabaseName') && $clinic->getDatabaseName()) {
-                    $tenantManager->switchDatabase($clinic->getDatabaseName());
+                    $tenantManager->setTenant($clinic);
                     $hasSwitched = true;
                 }
             } catch (\Throwable $e) {
@@ -67,7 +67,7 @@ class ClinicStoreSeeder extends Seeder
 
             // Enable clinic-store feature for clinic if clinic_features table exists
             if (Schema::connection($connection)->hasTable('clinic_features')) {
-                ClinicFeature::on($connection)->updateOrCreate(
+                ClinicFeature::on($connection)->withoutGlobalScopes()->updateOrCreate(
                     ['clinic_id' => $clinic->id, 'feature_id' => $storeFeature->id],
                     [
                         'is_enabled' => true,
@@ -76,7 +76,7 @@ class ClinicStoreSeeder extends Seeder
                     ]
                 );
             } elseif (Schema::hasTable('clinic_features')) {
-                ClinicFeature::updateOrCreate(
+                ClinicFeature::withoutGlobalScopes()->updateOrCreate(
                     ['clinic_id' => $clinic->id, 'feature_id' => $storeFeature->id],
                     [
                         'is_enabled' => true,
