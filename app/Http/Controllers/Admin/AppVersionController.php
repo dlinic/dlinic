@@ -39,7 +39,7 @@ class AppVersionController extends Controller
     {
         $this->versions->store($request->validated());
 
-        toastr()->success('تمت إضافة إعدادات إصدار التطبيق بنجاح.');
+        toastr()->success(__('admin.messages.app_version_added'));
 
         return redirect()->route('admin.app-versions.index');
     }
@@ -59,7 +59,7 @@ class AppVersionController extends Controller
     {
         $this->versions->update($appVersion, $request->validated());
 
-        toastr()->success('تم تحديث إعدادات إصدار التطبيق بنجاح.');
+        toastr()->success(__('admin.messages.app_version_updated'));
 
         return redirect()->route('admin.app-versions.index');
     }
@@ -75,11 +75,11 @@ class AppVersionController extends Controller
             return response()->json([
                 'success'         => true,
                 'is_force_update' => $appVersion->is_force_update,
-                'message'         => 'تم تغيير حالة التحديث الإجباري بنجاح.',
+                'message'         => __('admin.messages.app_version_force_toggled'),
             ]);
         }
 
-        toastr()->success('تم تغيير حالة التحديث الإجباري.');
+        toastr()->success(__('admin.messages.app_version_force_toggled_short'));
         return back();
     }
 
@@ -94,11 +94,11 @@ class AppVersionController extends Controller
             return response()->json([
                 'success'   => true,
                 'is_active' => $appVersion->is_active,
-                'message'   => 'تم تغيير حالة التفعيل بنجاح.',
+                'message'   => __('admin.messages.app_version_active_toggled'),
             ]);
         }
 
-        toastr()->success('تم تغيير حالة تفعيل الإصدار.');
+        toastr()->success(__('admin.messages.app_version_active_toggled_short'));
         return back();
     }
 
@@ -109,7 +109,7 @@ class AppVersionController extends Controller
     {
         $this->versions->delete($appVersion);
 
-        toastr()->success('تم حذف قاعدة الإصدار بنجاح.');
+        toastr()->success(__('admin.messages.app_version_deleted'));
 
         return redirect()->route('admin.app-versions.index');
     }

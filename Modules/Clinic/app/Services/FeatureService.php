@@ -3,7 +3,6 @@
 namespace Modules\Clinic\Services;
 
 use App\Models\Clinic;
-use Modules\Payment\Models\ClinicBilling;
 use Modules\Clinic\Models\ClinicFeature;
 use Modules\Clinic\Models\Feature;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -101,7 +100,7 @@ class FeatureService
 
     /**
      * Activate a feature for a specific clinic.
-     * If the feature price_type is 'one_time', automatically create an addon invoice in clinic_billing.
+     * If the feature price_type is 'one_time', issue a one-time add-on invoice via the shared billing helper.
      *
      * @param Clinic $clinic
      * @param Feature $feature
@@ -110,33 +109,34 @@ class FeatureService
     public function activateFeatureForClinic(Clinic $clinic, Feature $feature): ClinicFeature
     {
         return DB::transaction(function () use ($clinic, $feature) {
+            $existingClinicFeature = ClinicFeature::where('clinic_id', $clinic->id)
+                ->where('feature_id', $feature->id)
+                ->lockForUpdate()
+                ->first();
+
+            $wasAlreadyEnabled = $existingClinicFeature ? (bool) $existingClinicFeature->is_enabled : false;
+            $price = (float) $feature->price;
+
             // Save activation in clinic_features preserving the current price
             $clinicFeature = ClinicFeature::updateOrCreate(
                 [
-                    'clinic_id'  => $clinic->id,
+                    'clinic_id' => $clinic->id,
                     'feature_id' => $feature->id,
                 ],
                 [
-                    'is_enabled'  => true,
-                    'price'       => $feature->price,
-                    'enabled_at'  => now(),
+                    'is_enabled' => true,
+                    'price' => $price,
+                    'enabled_at' => now(),
                     'disabled_at' => null,
                 ]
             );
 
-            // Business Rule: One-time payment features automatically create an addon invoice in clinic_billing
-            if ($feature->price_type === 'one_time' && $feature->price > 0) {
-                ClinicBilling::create([
-                    'clinic_id'      => $clinic->id,
-                    'package_id'     => $clinic->package_id ?? 1,
-                    'amount'         => $feature->price,
-                    'billing_cycle'  => 'monthly', // default cycle record for addon invoice
-                    'starts_at'      => now(),
-                    'ends_at'        => now()->addYear(),
-                    'auto_renew'     => false,
-                    'payment_status' => 'pending',
-                ]);
-            }
+            app(ClinicFeatureService::class)->issueOneTimeAddonInvoiceIfEligible(
+                $clinic,
+                $feature,
+                $price,
+                $wasAlreadyEnabled
+            );
 
             return $clinicFeature;
         });

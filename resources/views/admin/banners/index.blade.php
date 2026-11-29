@@ -1,57 +1,57 @@
 @extends('layouts.admin.app')
 
-@section('title', 'إدارة بنرات وإعلانات الموبايل (In-App Hero Banners)')
+@section('title', __('admin.banners.index_title'))
 
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-picture-o"></i> إدارة بنرات وإعلانات الصفحة الرئيسية (In-App Hero Banners)</h1>
-            <p>إدارة البنرات الترويجية والإعلانات والحملات الصحية التفاعلية التي تظهر أعلى شاشة المريض بالموبايل</p>
+            <h1><i class="fa fa-picture-o"></i> {{ __('admin.banners.index_header') }}</h1>
+            <p>{{ __('admin.banners.index_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">الرئيسية</a></li>
-            <li class="breadcrumb-item active">بنرات الموبايل</li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> @adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}">{{ __('admin.banners.home') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">{{ __('admin.banners.breadcrumb') }}</li>
         </ul>
     </div>
 
     <div class="mb-3 d-flex justify-content-between align-items-center">
-        <a class="btn btn-primary" href="{{ route('admin.banners.create') }}">
-            <i class="fa fa-plus-circle"></i> إضافة بنر إعلاني جديد
-        </a>
+        @adminRoute('admin.banners.create')<a class="btn btn-primary" href="{{ route('admin.banners.create') }}">
+            <i class="fa fa-plus-circle"></i> {{ __('admin.banners.add_btn') }}
+        </a>@endadminRoute
     </div>
 
     <!-- Filters Section -->
     <div class="tile mb-4">
         <div class="tile-body">
-            <form method="GET" action="{{ route('admin.banners.index') }}">
+            @adminRoute('admin.banners.index')<form method="GET" action="{{ route('admin.banners.index') }}">
                 <div class="row">
                     <div class="col-md-4 form-group mb-md-0">
-                        <label>بحث بالعنوان أو الوصف</label>
-                        <input type="text" name="search" class="form-control form-control-sm" placeholder="ابحث عن بنر..." value="{{ request('search') }}">
+                        <label>{{ __('admin.banners.search_label') }}</label>
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('admin.banners.search_placeholder') }}" value="{{ request('search') }}">
                     </div>
                     <div class="col-md-3 form-group mb-md-0">
-                        <label>العيادة</label>
+                        <label>{{ __('admin.banners.clinic_label') }}</label>
                         <select name="clinic_id" class="form-control form-control-sm">
-                            <option value="">جميع البنرات (العامة والعيادات)</option>
+                            <option value="">{{ __('admin.banners.all_clinics') }}</option>
                             @foreach($clinics as $clinic)
                                 <option value="{{ $clinic->id }}" {{ request('clinic_id') == $clinic->id ? 'selected' : '' }}>{{ $clinic->name }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-3 form-group mb-md-0">
-                        <label>الحالة</label>
+                        <label>{{ __('admin.banners.status_label') }}</label>
                         <select name="status" class="form-control form-control-sm">
-                            <option value="">كافة الحالات</option>
-                            <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>مفعل فقط</option>
-                            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>معطل فقط</option>
+                            <option value="">{{ __('admin.banners.all_statuses') }}</option>
+                            <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('admin.banners.active_only') }}</option>
+                            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('admin.banners.inactive_only') }}</option>
                         </select>
                     </div>
                     <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
-                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> تصفية</button>
-                        <a href="{{ route('admin.banners.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> إعادة ضبط</a>
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('admin.banners.filter_btn') }}</button>
+                        @adminRoute('admin.banners.index')<a href="{{ route('admin.banners.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('admin.banners.reset_btn') }}</a>@endadminRoute
                     </div>
                 </div>
-            </form>
+            </form>@endadminRoute
         </div>
     </div>
 
@@ -63,14 +63,14 @@
                     <thead class="thead-light">
                         <tr>
                             <th>#</th>
-                            <th>معاينة البنر</th>
-                            <th>العنوان / النص الترويجي</th>
-                            <th>النطاق (العيادة)</th>
-                            <th>الشارة (Badge)</th>
-                            <th>وجهة النقر (Link)</th>
-                            <th>الترتيب</th>
-                            <th>الحالة</th>
-                            <th>الإجراءات</th>
+                            <th>{{ __('admin.banners.col_preview') }}</th>
+                            <th>{{ __('admin.banners.col_title') }}</th>
+                            <th>{{ __('admin.banners.col_scope') }}</th>
+                            <th>{{ __('admin.banners.col_badge') }}</th>
+                            <th>{{ __('admin.banners.col_link') }}</th>
+                            <th>{{ __('admin.banners.col_order') }}</th>
+                            <th>{{ __('admin.banners.col_status') }}</th>
+                            <th>{{ __('admin.banners.col_actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -83,7 +83,7 @@
                                             <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" style="width: 120px; height: 50px; object-fit: cover; border-radius: 6px;">
                                         @else
                                             <div style="width: 120px; height: 50px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px;">
-                                                <i class="fa fa-image mr-1"></i> نص فقط
+                                                <i class="fa fa-image mr-1"></i> {{ __('admin.banners.text_only') }}
                                             </div>
                                         @endif
                                     </div>
@@ -98,7 +98,7 @@
                                     @if($banner->clinic)
                                         <span class="badge badge-info">{{ $banner->clinic->name }}</span>
                                     @else
-                                        <span class="badge badge-dark">عام لكافة المنصة</span>
+                                        <span class="badge badge-dark">{{ __('admin.banners.global_platform') }}</span>
                                     @endif
                                 </td>
                                 <td>
@@ -119,35 +119,35 @@
                                 <td>{{ $banner->display_order }}</td>
                                 <td>
                                     @if($banner->is_active)
-                                        <span class="badge badge-success">نشط</span>
+                                        <span class="badge badge-success">{{ __('admin.banners.status_active') }}</span>
                                     @else
-                                        <span class="badge badge-secondary">متوقف</span>
+                                        <span class="badge badge-secondary">{{ __('admin.banners.status_inactive') }}</span>
                                     @endif
                                 </td>
                                 <td>
                                     <div class="btn-group" role="group">
-                                        <a href="{{ route('admin.banners.edit', $banner->id) }}" class="btn btn-sm btn-primary" title="تعديل">
+                                        @adminRoute('admin.banners.edit')<a href="{{ route('admin.banners.edit', $banner->id) }}" class="btn btn-sm btn-primary" title="{{ __('admin.banners.edit_tooltip') }}">
                                             <i class="fa fa-edit"></i>
-                                        </a>
-                                        <form method="POST" action="{{ route('admin.banners.toggle-status', $banner->id) }}" class="d-inline">
+                                        </a>@endadminRoute
+                                        @adminRoute('admin.banners.toggle-status')<form method="POST" action="{{ route('admin.banners.toggle-status', $banner->id) }}" class="d-inline">
                                             @csrf
-                                            <button type="submit" class="btn btn-sm {{ $banner->is_active ? 'btn-outline-danger' : 'btn-outline-success' }}" title="{{ $banner->is_active ? 'تعطيل' : 'تفعيل' }}">
+                                            <button type="submit" class="btn btn-sm {{ $banner->is_active ? 'btn-outline-danger' : 'btn-outline-success' }}" title="{{ $banner->is_active ? __('admin.banners.disable_tooltip') : __('admin.banners.enable_tooltip') }}">
                                                 <i class="fa {{ $banner->is_active ? 'fa-pause' : 'fa-play' }}"></i>
                                             </button>
-                                        </form>
-                                        <form method="POST" action="{{ route('admin.banners.destroy', $banner->id) }}" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف هذا البنر؟');">
+                                        </form>@endadminRoute
+                                        @adminRoute('admin.banners.destroy')<form method="POST" action="{{ route('admin.banners.destroy', $banner->id) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.banners.delete_confirm') }}');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger" title="حذف">
+                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.banners.delete_tooltip') }}">
                                                 <i class="fa fa-trash"></i>
                                             </button>
-                                        </form>
+                                        </form>@endadminRoute
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center text-muted p-4">لا توجد بنرات إعلانية منشأة حالياً.</td>
+                                <td colspan="9" class="text-center text-muted p-4">{{ __('admin.banners.empty') }}</td>
                             </tr>
                         @endforelse
                     </tbody>

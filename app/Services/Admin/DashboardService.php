@@ -19,6 +19,41 @@ use Illuminate\Support\Facades\Log;
 
 class DashboardService
 {
+    /** Query only the sections this operator is permitted to view. */
+    public function getAuthorizedCards(User $user): array
+    {
+        $tenantMetrics = null;
+        $getTenantMetrics = function () use (&$tenantMetrics): array {
+            if ($tenantMetrics === null) {
+                $tenantMetrics = $this->usesMultiDatabaseTenancy()
+                    ? $this->getCachedTenantMetrics()
+                    : $this->queryActiveDatabaseTenantMetrics();
+            }
+
+            return $tenantMetrics;
+        };
+
+        $sections = [
+            ['admin.clinics.index', __('admin.menu.clinics'), fn () => Clinic::count()],
+            ['admin.packages.index', __('admin.menu.packages'), fn () => Package::count()],
+            ['admin.features.index', __('admin.menu.features'), fn () => Feature::count()],
+            ['admin.clinic-apps.index', __('admin.menu.clinic_apps'), fn () => (int) ($getTenantMetrics()['total_apps'] ?? 0)],
+            ['admin.subscriptions.index', __('admin.menu.subscriptions'), fn () => (int) ($getTenantMetrics()['total_billings'] ?? 0)],
+        ];
+        $cards = [];
+        foreach ($sections as [$route, $label, $count]) {
+            if (\App\Support\AdminAccess::routeAllowed($user, $route)) {
+                $cards[] = ['route' => $route, 'label' => $label, 'count' => $count()];
+            }
+        }
+
+        return $cards;
+    }
+
+    private const STATS_CACHE_KEY = 'admin_dashboard_stats_v5';
+
+    private const TENANT_METRICS_CACHE_KEY = 'admin_dashboard_tenant_metrics_v1';
+
     /**
      * Get comprehensive master dashboard statistics with database caching.
      *
@@ -27,18 +62,19 @@ class DashboardService
      */
     public function getStats(bool $forceRefresh = false): array
     {
-        $cacheKey = 'admin_dashboard_stats_v5';
-
         if ($forceRefresh) {
-            Cache::forget($cacheKey);
+            Cache::forget(self::STATS_CACHE_KEY);
+
+            if ($this->usesMultiDatabaseTenancy()) {
+                \App\Jobs\RefreshAdminDashboardTenantMetricsJob::dispatch();
+            }
         }
 
-        return Cache::remember($cacheKey, 300, function () {
+        return Cache::remember(self::STATS_CACHE_KEY, 300, function () {
             $now = now();
             $currentYear = $now->year;
-            $currentMonth = $now->month;
 
-            // 1. Clinics Metrics
+            // 1. Clinics Metrics (Central)
             $totalClinics = Clinic::count();
             $activeClinics = Clinic::where('status', 'active')->count();
             $suspendedClinics = Clinic::where('status', 'suspended')->count();
@@ -48,123 +84,58 @@ class DashboardService
                 ->where('ends_at', '<', $now->toDateString())
                 ->count();
 
-            // 2. Financials & Billing Metrics
-            $totalRevenue = (float) ClinicBilling::where('payment_status', 'paid')->sum('net_amount');
-            if ($totalRevenue == 0) {
-                $totalRevenue = (float) ClinicBilling::where('payment_status', 'paid')->sum('amount');
-            }
+            // 2. Cross-Tenant Metrics (Billing, Staff/Patients/Appointments, Apps, Features, Package Counts)
+            $totalMasterUsers = User::count();
+            $tenantMetrics = $this->usesMultiDatabaseTenancy()
+                ? $this->getCachedTenantMetrics()
+                : $this->queryActiveDatabaseTenantMetrics();
 
-            $monthlyRevenue = (float) ClinicBilling::where('payment_status', 'paid')
-                ->whereYear('created_at', $currentYear)
-                ->whereMonth('created_at', $currentMonth)
-                ->sum('net_amount');
-            if ($monthlyRevenue == 0) {
-                $monthlyRevenue = (float) ClinicBilling::where('payment_status', 'paid')
-                    ->whereYear('created_at', $currentYear)
-                    ->whereMonth('created_at', $currentMonth)
-                    ->sum('amount');
-            }
-
-            $annualRevenue = (float) ClinicBilling::where('payment_status', 'paid')
-                ->whereYear('created_at', $currentYear)
-                ->sum('net_amount');
-            if ($annualRevenue == 0) {
-                $annualRevenue = (float) ClinicBilling::where('payment_status', 'paid')
-                    ->whereYear('created_at', $currentYear)
-                    ->sum('amount');
-            }
-
-            $unpaidInvoicesCount = ClinicBilling::whereIn('payment_status', ['pending', 'failed'])->count();
-            $unpaidInvoicesAmount = (float) ClinicBilling::whereIn('payment_status', ['pending', 'failed'])->sum('net_amount');
-
+            $totalRevenue = (float) ($tenantMetrics['total_revenue'] ?? 0);
+            $monthlyRevenue = (float) ($tenantMetrics['monthly_revenue'] ?? 0);
+            $annualRevenue = (float) ($tenantMetrics['annual_revenue'] ?? 0);
+            $unpaidInvoicesCount = (int) ($tenantMetrics['unpaid_invoices_count'] ?? 0);
+            $unpaidInvoicesAmount = (float) ($tenantMetrics['unpaid_invoices_amount'] ?? 0);
             $avgRevenuePerClinic = $totalClinics > 0 ? round($totalRevenue / $totalClinics, 2) : 0;
 
-            // 3. Platform Reach & Staff/Patients
-            $totalMasterUsers = User::count();
-            $totalStaff = 0;
-            $totalDoctors = 0;
-            $totalSecretaries = 0;
-            $totalPatients = 0;
-            $totalAppointments = 0;
+            $totalStaff = (int) ($tenantMetrics['total_staff'] ?? 0);
+            $totalDoctors = (int) ($tenantMetrics['total_doctors'] ?? 0);
+            $totalSecretaries = (int) ($tenantMetrics['total_secretaries'] ?? 0);
+            $totalPatients = (int) ($tenantMetrics['total_patients'] ?? 0);
+            $totalAppointments = (int) ($tenantMetrics['total_appointments'] ?? 0);
 
-            if (config('tenancy.multi_database') && config('database.default') !== 'sqlite') {
-                $clinicsByDatabase = Clinic::select(['id', 'database_name'])
-                    ->get()
-                    ->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName());
-                $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
-                foreach ($clinicsByDatabase as $databaseName => $databaseClinics) {
-                    try {
-                        $tenantManager->switchDatabase((string) $databaseName);
-                        $totalStaff += ClinicStaff::count();
-                        $totalDoctors += ClinicStaff::where('staff_type', 'doctor')->count();
-                        $totalSecretaries += ClinicStaff::where('staff_type', 'secretary')->count();
-                        $totalPatients += Patient::count();
-                        $totalAppointments += Appointment::count();
-                    } catch (\Throwable $exception) {
-                        Log::error('Unable to aggregate dashboard metrics from tenant database.', [
-                            'database' => $databaseName,
-                            'clinic_ids' => $databaseClinics->pluck('id')->all(),
-                            'exception' => $exception->getMessage(),
-                        ]);
-                    } finally {
-                        $tenantManager->switchCentral();
-                    }
-                }
-                $tenantManager->enableCentralBypass();
-                $tenantManager->switchCentral();
-            } else {
-                $totalStaff = ClinicStaff::count();
-                $totalDoctors = ClinicStaff::where('staff_type', 'doctor')->count();
-                $totalSecretaries = ClinicStaff::where('staff_type', 'secretary')->count();
-                $totalPatients = Patient::count();
-                $totalAppointments = Appointment::count();
-            }
+            // 3. White-label Build Factory Metrics (Section 1.6)
+            $totalApps = (int) ($tenantMetrics['total_apps'] ?? 0);
+            $publishedApps = (int) ($tenantMetrics['published_apps'] ?? 0);
+            $inReviewApps = (int) ($tenantMetrics['in_review_apps'] ?? 0);
+            $buildingApps = (int) ($tenantMetrics['building_apps'] ?? 0);
+            $draftApps = (int) ($tenantMetrics['draft_apps'] ?? 0);
+            $readyApps = (int) ($tenantMetrics['ready_apps'] ?? 0);
+            $rejectedApps = (int) ($tenantMetrics['rejected_apps'] ?? 0);
+            $totalBuildsTriggered = (int) ($tenantMetrics['total_builds'] ?? 0);
 
-            // 4. White-label Build Factory Metrics (Section 1.6)
-            $totalApps = ClinicApp::count();
-            $publishedApps = ClinicApp::where('status', 'published')->count();
-            $inReviewApps = ClinicApp::whereIn('status', ['submitted', 'in_review'])->count();
-            $buildingApps = ClinicApp::where('status', 'building')->count();
-            $draftApps = ClinicApp::where('status', 'draft')->count();
-            $readyApps = ClinicApp::where('status', 'ready')->count();
-            $rejectedApps = ClinicApp::where('status', 'rejected')->count();
-            $totalBuildsTriggered = (int) ClinicApp::sum('build_number');
+            // 4. Feature Flags Metrics (Section 1.5)
+            $totalActiveAddons = (int) ($tenantMetrics['total_addons'] ?? 0);
+            $mostPopularAddonName = $this->resolveMostPopularModelName(
+                Feature::class,
+                $tenantMetrics['feature_addon_counts'] ?? []
+            );
 
-            // 5. Feature Flags Metrics (Section 1.5)
-            $totalActiveAddons = ClinicFeature::where('is_enabled', true)->count();
-            $mostPopularAddon = Feature::select(['id', 'name'])
-                ->withCount(['clinicFeatures' => function ($q) {
-                    $q->where('is_enabled', true);
-                }])
-                ->orderBy('clinic_features_count', 'desc')
-                ->first();
+            // 5. Packages Distribution
+            [$mostPopularPackageName, $mostPopularPackageCount] = $this->resolveMostPopularModelWithCount(
+                Package::class,
+                $tenantMetrics['package_billing_counts'] ?? []
+            );
 
-            // 6. Packages Distribution
-            $mostPopularPackage = Package::select(['id', 'name'])
-                ->withCount('billings')
-                ->orderBy('billings_count', 'desc')
-                ->first();
+            // 6. Monthly Revenue Chart (12 Months)
+            $monthlyRevenueChart = array_values(array_map(
+                'floatval',
+                $tenantMetrics['monthly_revenue_chart'] ?? array_fill(0, 12, 0.0)
+            ));
 
-            // 7. Monthly Revenue Chart (12 Months)
+            // 7. Monthly Clinic Growth Chart (12 Months - Central)
             $isSqlite = DB::connection()->getDriverName() === 'sqlite';
             $monthSql = $isSqlite ? "CAST(strftime('%m', created_at) AS INTEGER) as month" : 'MONTH(created_at) as month';
 
-            $monthlyRevenueChart = array_fill(0, 12, 0);
-            $monthlyBillingData = ClinicBilling::where('payment_status', 'paid')
-                ->whereYear('created_at', $currentYear)
-                ->select(
-                    DB::raw($monthSql),
-                    DB::raw('SUM(net_amount) as total')
-                )
-                ->groupBy('month')
-                ->pluck('total', 'month')
-                ->toArray();
-
-            for ($m = 1; $m <= 12; $m++) {
-                $monthlyRevenueChart[$m - 1] = isset($monthlyBillingData[$m]) ? (float)$monthlyBillingData[$m] : 0;
-            }
-
-            // 8. Monthly Clinic Growth Chart (12 Months)
             $monthlyClinicGrowthChart = array_fill(0, 12, 0);
             $monthlyClinicData = Clinic::whereYear('created_at', $currentYear)
                 ->select(
@@ -176,29 +147,17 @@ class DashboardService
                 ->toArray();
 
             for ($m = 1; $m <= 12; $m++) {
-                $monthlyClinicGrowthChart[$m - 1] = isset($monthlyClinicData[$m]) ? (int)$monthlyClinicData[$m] : 0;
+                $monthlyClinicGrowthChart[$m - 1] = isset($monthlyClinicData[$m]) ? (int) $monthlyClinicData[$m] : 0;
             }
 
-            // 9. Recent Activity Logs & Overdue Clinics Table
+            // 8. Recent Activity Logs (Central) & Overdue Clinics Table (Cross-DB activeSubscription)
             $recentActivities = ActivityLog::select(['id', 'clinic_id', 'action', 'description', 'created_at'])
                 ->with(['clinic:id,name'])
                 ->latest()
                 ->take(6)
                 ->get();
 
-            $overdueClinicsList = Clinic::select(['id', 'slug', 'name', 'ends_at'])
-                ->with([
-                    'activeSubscription' => fn ($q) => $q->select([
-                        'clinic_billing.id',
-                        'clinic_billing.clinic_id',
-                        'clinic_billing.package_id',
-                    ])->with('package:id,name'),
-                ])
-                ->whereNotNull('ends_at')
-                ->where('ends_at', '<', $now->toDateString())
-                ->orderBy('ends_at', 'asc')
-                ->take(5)
-                ->get();
+            $overdueClinicsList = $this->getOverdueClinicsList($now->toDateString());
 
             return [
                 'clinics' => [
@@ -235,11 +194,11 @@ class DashboardService
                 ],
                 'features' => [
                     'total_addons' => $totalActiveAddons,
-                    'popular_addon' => $mostPopularAddon ? $mostPopularAddon->name : 'لا يوجد',
+                    'popular_addon' => $mostPopularAddonName,
                 ],
                 'packages' => [
-                    'popular_package' => $mostPopularPackage ? $mostPopularPackage->name : 'لا يوجد',
-                    'popular_package_count' => $mostPopularPackage ? $mostPopularPackage->billings_count : 0,
+                    'popular_package' => $mostPopularPackageName,
+                    'popular_package_count' => $mostPopularPackageCount,
                 ],
                 'charts' => [
                     'revenue_monthly' => $monthlyRevenueChart,
@@ -257,5 +216,389 @@ class DashboardService
                 'overdue_clinics_list' => $overdueClinicsList,
             ];
         });
+    }
+
+    /**
+     * Aggregate cross-tenant staff, patient, appointment, billing, app, and feature metrics into the cached snapshot.
+     *
+     * @return array<string, mixed>
+     */
+    public function refreshTenantMetricsSnapshot(): array
+    {
+        $totals = $this->defaultTenantMetrics();
+
+        if (! $this->usesMultiDatabaseTenancy()) {
+            $totals = $this->queryActiveDatabaseTenantMetrics();
+            Cache::put(self::TENANT_METRICS_CACHE_KEY, $totals, now()->addHours(24));
+            Cache::forget(self::STATS_CACHE_KEY);
+
+            return $totals;
+        }
+
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        $tenantManager->forEachDatabase(function () use (&$totals): void {
+            $dbMetrics = $this->queryActiveDatabaseTenantMetrics();
+            $this->mergeTenantMetrics($totals, $dbMetrics);
+        });
+
+        Cache::put(self::TENANT_METRICS_CACHE_KEY, $totals, now()->addHours(24));
+        Cache::forget(self::STATS_CACHE_KEY);
+
+        return $totals;
+    }
+
+    protected function usesMultiDatabaseTenancy(): bool
+    {
+        return app(\App\Services\Tenancy\TenantManager::class)->isMultiDatabaseEnabled();
+    }
+
+    /**
+     * Read cached cross-tenant metrics or dispatch a background refresh without blocking HTTP requests.
+     *
+     * @return array<string, mixed>
+     */
+    protected function getCachedTenantMetrics(): array
+    {
+        $cached = Cache::get(self::TENANT_METRICS_CACHE_KEY);
+        if (is_array($cached)) {
+            return array_merge($this->defaultTenantMetrics(), $cached);
+        }
+
+        \App\Jobs\RefreshAdminDashboardTenantMetricsJob::dispatch();
+
+        $populated = Cache::get(self::TENANT_METRICS_CACHE_KEY);
+        if (is_array($populated)) {
+            return array_merge($this->defaultTenantMetrics(), $populated);
+        }
+
+        return $this->defaultTenantMetrics();
+    }
+
+    /**
+     * Default empty structure for the cross-tenant metrics snapshot.
+     *
+     * @return array<string, mixed>
+     */
+    protected function defaultTenantMetrics(): array
+    {
+        return [
+            'total_staff' => 0,
+            'total_doctors' => 0,
+            'total_secretaries' => 0,
+            'total_patients' => 0,
+            'total_appointments' => 0,
+            'total_revenue' => 0.0,
+            'monthly_revenue' => 0.0,
+            'annual_revenue' => 0.0,
+            'unpaid_invoices_count' => 0,
+            'unpaid_invoices_amount' => 0.0,
+            'total_billings' => 0,
+            'monthly_revenue_chart' => array_fill(0, 12, 0.0),
+            'total_apps' => 0,
+            'published_apps' => 0,
+            'in_review_apps' => 0,
+            'building_apps' => 0,
+            'draft_apps' => 0,
+            'ready_apps' => 0,
+            'rejected_apps' => 0,
+            'total_builds' => 0,
+            'total_addons' => 0,
+            'feature_addon_counts' => [],
+            'package_billing_counts' => [],
+        ];
+    }
+
+    /**
+     * Merge one tenant database's metrics into the cross-tenant totals array.
+     *
+     * @param  array<string, mixed>  $totals
+     * @param  array<string, mixed>  $dbMetrics
+     */
+    protected function mergeTenantMetrics(array &$totals, array $dbMetrics): void
+    {
+        $intKeys = [
+            'total_staff',
+            'total_doctors',
+            'total_secretaries',
+            'total_patients',
+            'total_appointments',
+            'unpaid_invoices_count',
+            'total_billings',
+            'total_apps',
+            'published_apps',
+            'in_review_apps',
+            'building_apps',
+            'draft_apps',
+            'ready_apps',
+            'rejected_apps',
+            'total_builds',
+            'total_addons',
+        ];
+        foreach ($intKeys as $key) {
+            $totals[$key] += (int) ($dbMetrics[$key] ?? 0);
+        }
+
+        $floatKeys = [
+            'total_revenue',
+            'monthly_revenue',
+            'annual_revenue',
+            'unpaid_invoices_amount',
+        ];
+        foreach ($floatKeys as $key) {
+            $totals[$key] += (float) ($dbMetrics[$key] ?? 0);
+        }
+
+        for ($i = 0; $i < 12; $i++) {
+            $totals['monthly_revenue_chart'][$i] += (float) ($dbMetrics['monthly_revenue_chart'][$i] ?? 0);
+        }
+
+        foreach ($dbMetrics['feature_addon_counts'] ?? [] as $featureId => $count) {
+            $totals['feature_addon_counts'][$featureId] = ($totals['feature_addon_counts'][$featureId] ?? 0) + (int) $count;
+        }
+
+        foreach ($dbMetrics['package_billing_counts'] ?? [] as $packageId => $count) {
+            $totals['package_billing_counts'][$packageId] = ($totals['package_billing_counts'][$packageId] ?? 0) + (int) $count;
+        }
+    }
+
+    /**
+     * Query staff, patient, appointment, billing, app, and feature totals for the currently active tenant connection.
+     *
+     * @return array<string, mixed>
+     */
+    protected function queryActiveDatabaseTenantMetrics(): array
+    {
+        $now = now();
+        $currentYear = $now->year;
+        $currentMonth = $now->month;
+
+        $staffAgg = ClinicStaff::withoutGlobalScopes()
+            ->selectRaw(
+                'COUNT(*) as total_staff, SUM(CASE WHEN staff_type = ? THEN 1 ELSE 0 END) as total_doctors, SUM(CASE WHEN staff_type = ? THEN 1 ELSE 0 END) as total_secretaries',
+                ['doctor', 'secretary']
+            )
+            ->first();
+
+        $effectiveAmountSql = 'CASE WHEN net_amount > 0 THEN net_amount WHEN gross_amount = 0 AND discount_amount = 0 AND discount_percent = 0 THEN amount ELSE net_amount END';
+
+        $totalRevenue = (float) ClinicBilling::withoutGlobalScopes()
+            ->where('payment_status', 'paid')
+            ->sum(DB::raw($effectiveAmountSql));
+
+        $unpaidAgg = ClinicBilling::withoutGlobalScopes()
+            ->whereIn('payment_status', ['pending', 'failed'])
+            ->selectRaw("COUNT(*) as unpaid_count, COALESCE(SUM({$effectiveAmountSql}), 0) as unpaid_amount")
+            ->first();
+
+        $billingConnection = (new ClinicBilling())->getConnection();
+        $isSqlite = $billingConnection->getDriverName() === 'sqlite';
+        $monthSql = $isSqlite
+            ? "CAST(strftime('%m', created_at) AS INTEGER) as month"
+            : 'MONTH(created_at) as month';
+
+        $monthlyBillingData = ClinicBilling::withoutGlobalScopes()
+            ->where('payment_status', 'paid')
+            ->whereYear('created_at', $currentYear)
+            ->select(
+                DB::raw($monthSql),
+                DB::raw("SUM({$effectiveAmountSql}) as total")
+            )
+            ->groupBy('month')
+            ->pluck('total', 'month')
+            ->toArray();
+
+        $monthlyRevenueChart = array_fill(0, 12, 0.0);
+        for ($m = 1; $m <= 12; $m++) {
+            $monthlyRevenueChart[$m - 1] = isset($monthlyBillingData[$m]) ? (float) $monthlyBillingData[$m] : 0.0;
+        }
+
+        $monthlyRevenue = $monthlyRevenueChart[$currentMonth - 1];
+        $annualRevenue = array_sum($monthlyRevenueChart);
+        $totalBillings = (int) ClinicBilling::withoutGlobalScopes()->count();
+
+        $packageBillingCounts = ClinicBilling::withoutGlobalScopes()
+            ->whereNotNull('package_id')
+            ->selectRaw('package_id, COUNT(*) as total')
+            ->groupBy('package_id')
+            ->pluck('total', 'package_id')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
+
+        $appAgg = ClinicApp::withoutGlobalScopes()
+            ->selectRaw(
+                "COUNT(*) as total_apps,
+                 SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published_apps,
+                 SUM(CASE WHEN status IN ('submitted', 'in_review') THEN 1 ELSE 0 END) as in_review_apps,
+                 SUM(CASE WHEN status = 'building' THEN 1 ELSE 0 END) as building_apps,
+                 SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft_apps,
+                 SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) as ready_apps,
+                 SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_apps,
+                 COALESCE(SUM(build_number), 0) as total_builds"
+            )
+            ->first();
+
+        $totalActiveAddons = (int) ClinicFeature::withoutGlobalScopes()
+            ->where('is_enabled', true)
+            ->count();
+
+        $featureAddonCounts = ClinicFeature::withoutGlobalScopes()
+            ->where('is_enabled', true)
+            ->whereNotNull('feature_id')
+            ->selectRaw('feature_id, COUNT(*) as total')
+            ->groupBy('feature_id')
+            ->pluck('total', 'feature_id')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
+
+        return [
+            'total_staff' => (int) ($staffAgg->total_staff ?? 0),
+            'total_doctors' => (int) ($staffAgg->total_doctors ?? 0),
+            'total_secretaries' => (int) ($staffAgg->total_secretaries ?? 0),
+            'total_patients' => (int) Patient::withoutGlobalScopes()->count(),
+            'total_appointments' => (int) Appointment::withoutGlobalScopes()->count(),
+            'total_revenue' => $totalRevenue,
+            'monthly_revenue' => $monthlyRevenue,
+            'annual_revenue' => $annualRevenue,
+            'unpaid_invoices_count' => (int) ($unpaidAgg->unpaid_count ?? 0),
+            'unpaid_invoices_amount' => (float) ($unpaidAgg->unpaid_amount ?? 0),
+            'total_billings' => $totalBillings,
+            'monthly_revenue_chart' => $monthlyRevenueChart,
+            'total_apps' => (int) ($appAgg->total_apps ?? 0),
+            'published_apps' => (int) ($appAgg->published_apps ?? 0),
+            'in_review_apps' => (int) ($appAgg->in_review_apps ?? 0),
+            'building_apps' => (int) ($appAgg->building_apps ?? 0),
+            'draft_apps' => (int) ($appAgg->draft_apps ?? 0),
+            'ready_apps' => (int) ($appAgg->ready_apps ?? 0),
+            'rejected_apps' => (int) ($appAgg->rejected_apps ?? 0),
+            'total_builds' => (int) ($appAgg->total_builds ?? 0),
+            'total_addons' => $totalActiveAddons,
+            'feature_addon_counts' => $featureAddonCounts,
+            'package_billing_counts' => $packageBillingCounts,
+        ];
+    }
+
+    /**
+     * Resolve the most popular central model name from cross-tenant ID => count totals.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $modelClass
+     * @param  array<int|string, int>  $countsById
+     */
+    protected function resolveMostPopularModelName(string $modelClass, array $countsById): string
+    {
+        [$name] = $this->resolveMostPopularModelWithCount($modelClass, $countsById);
+
+        return $name;
+    }
+
+    /**
+     * Resolve the most popular central model name and count from cross-tenant ID => count totals.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $modelClass
+     * @param  array<int|string, int>  $countsById
+     * @return array{0: string, 1: int}
+     */
+    protected function resolveMostPopularModelWithCount(string $modelClass, array $countsById): array
+    {
+        if (! empty($countsById)) {
+            arsort($countsById);
+            $existingNames = $modelClass::whereIn('id', array_keys($countsById))
+                ->pluck('name', 'id');
+
+            foreach ($countsById as $id => $count) {
+                if ($existingNames->has($id)) {
+                    return [(string) $existingNames->get($id), (int) $count];
+                }
+            }
+        }
+
+        $fallback = $modelClass::select(['id', 'name'])->first();
+
+        return [$fallback ? (string) $fallback->name : __('dashboard.no_popular_addon'), 0];
+    }
+
+    /**
+     * Load overdue clinics along with each clinic's activeSubscription from its respective database.
+     */
+    protected function getOverdueClinicsList(string $today)
+    {
+        if (! $this->usesMultiDatabaseTenancy()) {
+            return Clinic::select(['id', 'slug', 'name', 'ends_at'])
+                ->with([
+                    'activeSubscription' => fn ($q) => $q->select([
+                        'clinic_billing.id',
+                        'clinic_billing.clinic_id',
+                        'clinic_billing.package_id',
+                    ])->with('package:id,name'),
+                ])
+                ->whereNotNull('ends_at')
+                ->where('ends_at', '<', $today)
+                ->orderBy('ends_at', 'asc')
+                ->take(5)
+                ->get();
+        }
+
+        $clinics = Clinic::select(['id', 'slug', 'name', 'ends_at', 'database_name'])
+            ->whereNotNull('ends_at')
+            ->where('ends_at', '<', $today)
+            ->orderBy('ends_at', 'asc')
+            ->take(5)
+            ->get();
+
+        if ($clinics->isEmpty()) {
+            return $clinics;
+        }
+
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        $subscriptionsByClinicId = [];
+
+        foreach ($clinics->groupBy(fn (Clinic $clinic): string => $clinic->getDatabaseName()) as $databaseName => $dbClinics) {
+            $clinicIds = $dbClinics->pluck('id')->all();
+
+            try {
+                $rows = $tenantManager->runInDatabase((string) $databaseName, function () use ($clinicIds) {
+                    return ClinicBilling::withoutGlobalScopes()
+                        ->select(['id', 'clinic_id', 'package_id'])
+                        ->whereIn('clinic_id', $clinicIds)
+                        ->where(function ($q): void {
+                            $q->where('invoice_type', ClinicBilling::TYPE_SUBSCRIPTION)
+                                ->orWhereNull('invoice_type');
+                        })
+                        ->orderByDesc('id')
+                        ->get()
+                        ->unique('clinic_id');
+                });
+
+                foreach ($rows as $row) {
+                    $subscriptionsByClinicId[(int) $row->clinic_id] = $row;
+                }
+            } catch (\Throwable $exception) {
+                Log::warning('Unable to load overdue clinic subscriptions from tenant database.', [
+                    'database' => $databaseName,
+                    'clinic_ids' => $clinicIds,
+                    'exception' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        $packageIds = collect($subscriptionsByClinicId)
+            ->pluck('package_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $packagesById = $packageIds !== []
+            ? Package::select(['id', 'name'])->whereIn('id', $packageIds)->get()->keyBy('id')
+            : collect();
+
+        foreach ($clinics as $clinic) {
+            $subscription = $subscriptionsByClinicId[(int) $clinic->id] ?? null;
+            if ($subscription !== null) {
+                $subscription->setRelation('package', $packagesById->get($subscription->package_id));
+            }
+            $clinic->setRelation('activeSubscription', $subscription);
+        }
+
+        return $clinics;
     }
 }

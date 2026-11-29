@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('subscriptions.invoice_number_title') }} #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}
@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('subscriptions.view_export_official_invoice') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('subscriptions.invoice') }} #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}</a></li>
         </ul>
     </div>
@@ -48,9 +48,14 @@
                         </div>
                         <div class="col-4">
                             <b>{{ __('subscriptions.invoice_number') }} #INV-{{ str_pad($subscription->id, 5, '0', STR_PAD_LEFT) }}</b><br>
-                            <b>{{ __('subscriptions.package') }}:</b> {{ $subscription->package ? $subscription->package->name : '-' }}<br>
-                            <b>{{ __('subscriptions.invoice_period') }}</b> {{ $subscription->starts_at ? $subscription->starts_at->format('Y-m-d') : '-' }} {{ __('subscriptions.to') }} {{ $subscription->ends_at ? $subscription->ends_at->format('Y-m-d') : '-' }}<br>
-                            <b>{{ __('subscriptions.invoice_status') }}</b> 
+                            @if($subscription->isAddon())
+                                <b>{{ __('subscriptions.addon_feature') }}:</b> {{ $subscription->feature ? $subscription->feature->name : '-' }}<br>
+                                <b>{{ __('subscriptions.invoice_period') }}</b> {{ $subscription->starts_at ? $subscription->starts_at->format('Y-m-d') : '-' }} ({{ $subscription->ends_at ? $subscription->ends_at->format('Y-m-d') : __('subscriptions.permanent') }})<br>
+                            @else
+                                <b>{{ __('subscriptions.package') }}:</b> {{ $subscription->package ? $subscription->package->name : '-' }}<br>
+                                <b>{{ __('subscriptions.invoice_period') }}</b> {{ $subscription->starts_at ? $subscription->starts_at->format('Y-m-d') : '-' }} {{ __('subscriptions.to') }} {{ $subscription->ends_at ? $subscription->ends_at->format('Y-m-d') : '-' }}<br>
+                            @endif
+                            <b>{{ __('subscriptions.invoice_status') }}</b>
                             <span class="badge {{ $subscription->payment_status === 'paid' ? 'badge-success' : 'badge-warning' }}">
                                 {{ $subscription->payment_status === 'paid' ? __('subscriptions.paid') : __('subscriptions.pending') }}
                             </span>
@@ -71,13 +76,32 @@
                                 <tbody>
                                     <tr>
                                         <td>
-                                            <strong>{{ __('subscriptions.package_subscription_item', ['package' => $subscription->package ? $subscription->package->name : '-']) }}</strong>
-                                            <p class="text-muted small mb-0">{{ __('subscriptions.package_subscription_desc') }}</p>
+                                            @if($subscription->isAddon())
+                                                <strong>{{ __('subscriptions.addon_feature_item', ['feature' => $subscription->feature ? $subscription->feature->name : '-']) }}</strong>
+                                                <p class="text-muted small mb-0">{{ __('subscriptions.addon_feature_desc') }}</p>
+                                            @else
+                                                <strong>{{ __('subscriptions.package_subscription_item', ['package' => $subscription->package ? $subscription->package->name : '-']) }}</strong>
+                                                <p class="text-muted small mb-0">{{ __('subscriptions.package_subscription_desc') }}</p>
+                                            @endif
                                         </td>
-                                        <td>{{ $subscription->billing_cycle === 'yearly' ? __('subscriptions.yearly') : __('subscriptions.monthly') }}</td>
-                                        <td>{{ $subscription->months_count }} {{ $subscription->months_count > 1 ? __('subscriptions.months_plural') : __('subscriptions.month_singular') }}</td>
+                                        <td>
+                                            @if($subscription->isAddon())
+                                                {{ __('subscriptions.one_time') }}
+                                            @elseif($subscription->billing_cycle === 'yearly')
+                                                {{ __('subscriptions.yearly') }}
+                                            @else
+                                                {{ __('subscriptions.monthly') }}
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($subscription->isAddon())
+                                                {{ __('subscriptions.one_time') }}
+                                            @else
+                                                {{ $subscription->months_count }} {{ $subscription->months_count > 1 ? __('subscriptions.months_plural') : __('subscriptions.month_singular') }}
+                                            @endif
+                                        </td>
                                         <td>{{ number_format($subscription->amount, 2) }} {{ __('clinics.egp') }}</td>
-                                        <td><strong>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : $subscription->amount * $subscription->months_count, 2) }} {{ __('clinics.egp') }}</strong></td>
+                                        <td><strong>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : ($subscription->isAddon() ? $subscription->amount : $subscription->amount * $subscription->months_count), 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -97,7 +121,7 @@
                                     <tbody>
                                         <tr>
                                             <th style="width:50%">{{ __('subscriptions.gross_amount') }}:</th>
-                                            <td>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : $subscription->amount * $subscription->months_count, 2) }} {{ __('clinics.egp') }}</td>
+                                            <td>{{ number_format($subscription->gross_amount > 0 ? $subscription->gross_amount : ($subscription->isAddon() ? $subscription->amount : $subscription->amount * $subscription->months_count), 2) }} {{ __('clinics.egp') }}</td>
                                         </tr>
                                         <tr>
                                             <th>{{ __('subscriptions.applied_discount') }}</th>
@@ -105,7 +129,7 @@
                                         </tr>
                                         <tr>
                                             <th>{{ __('subscriptions.net_due') }}</th>
-                                            <td class="font-weight-bold text-success" style="font-size: 18px;">{{ number_format($subscription->net_amount > 0 ? $subscription->net_amount : $subscription->amount, 2) }} {{ __('clinics.egp') }}</td>
+                                            <td class="font-weight-bold text-success" style="font-size: 18px;">{{ number_format(($subscription->net_amount > 0 || $subscription->discount_amount > 0 || $subscription->discount_percent > 0) ? $subscription->net_amount : $subscription->amount, 2) }} {{ __('clinics.egp') }}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -115,7 +139,7 @@
                     <div class="row d-print-none mt-4">
                         <div class="col-12 text-left">
                             <a class="btn btn-primary font-weight-bold" href="javascript:window.print();"><i class="fa fa-print"></i> {{ __('subscriptions.print_invoice') }}</a>
-                            <a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa fa-arrow-right"></i> {{ __('subscriptions.back_to_invoices') }}</a>
+                            @adminRoute('admin.subscriptions.index')<a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa fa-arrow-right"></i> {{ __('subscriptions.back_to_invoices') }}</a>@endadminRoute
                         </div>
                     </div>
                 </section>

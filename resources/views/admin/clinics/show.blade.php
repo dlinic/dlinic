@@ -11,8 +11,8 @@
             <p class="text-muted mb-0"><i class="fa fa-user-md"></i> {{ $clinic->doctor_name }} - <span class="badge badge-info">{{ $clinic->specialty ? $clinic->specialty->name : '-' }}</span></p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.clinics.index') }}">{{ __('clinics.clinics') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}">{{ __('clinics.clinics') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ $clinic->name }}</a></li>
         </ul>
     </div>
@@ -25,8 +25,8 @@
             </span>
         </div>
         <div>
-            <a href="{{ route('admin.clinics.edit', $clinic) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('clinics.edit') }}</a>
-            <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('clinics.cancel') }}</a>
+            @adminRoute('admin.clinics.edit')<a href="{{ route('admin.clinics.edit', $clinic) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('clinics.edit') }}</a>@endadminRoute
+            @adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('clinics.cancel') }}</a>@endadminRoute
         </div>
     </div>
 
@@ -39,31 +39,31 @@
                     <a class="nav-link active" id="overview-tab" data-toggle="tab" href="#overview" role="tab"><i class="fa fa-info-circle"></i> {{ __('clinics.tab_overview') }}</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="branches-tab" data-toggle="tab" href="#branches" role="tab"><i class="fa fa-map-marker"></i> {{ __('clinics.tab_branches') }} ({{ $clinic->branches->count() }})</a>
+                    @can('admin.branches.view')<a class="nav-link" id="branches-tab" data-toggle="tab" href="#branches" role="tab"><i class="fa fa-map-marker"></i> {{ __('clinics.tab_branches') }} ({{ $branchesCount ?? $clinic->branches->count() }})</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="staff-tab" data-toggle="tab" href="#staff" role="tab"><i class="fa fa-users"></i> {{ __('clinics.tab_staff') }} ({{ $clinic->staff->count() }})</a>
+                    @can('admin.clinics.staff')<a class="nav-link" id="staff-tab" data-toggle="tab" href="#staff" role="tab"><i class="fa fa-users"></i> {{ __('clinics.tab_staff') }} ({{ $staffCount ?? $clinic->staff->count() }})</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="patients-tab" data-toggle="tab" href="#patients" role="tab"><i class="fa fa-user-plus"></i> {{ __('clinics.tab_patients') }} ({{ $clinic->patients->count() }})</a>
+                    @can('admin.clinics.patients')<a class="nav-link" id="patients-tab" data-toggle="tab" href="#patients" role="tab"><i class="fa fa-user-plus"></i> {{ __('clinics.tab_patients') }} ({{ $patientsCount ?? $clinic->patients->count() }})</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="appointments-tab" data-toggle="tab" href="#appointments" role="tab"><i class="fa fa-calendar"></i> {{ __('clinics.tab_appointments') }} ({{ $clinic->appointments->count() }})</a>
+                    @can('admin.clinics.appointments')<a class="nav-link" id="appointments-tab" data-toggle="tab" href="#appointments" role="tab"><i class="fa fa-calendar"></i> {{ __('clinics.tab_appointments') }} ({{ $appointmentsCount ?? $clinic->appointments->count() }})</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="features-tab" data-toggle="tab" href="#features" role="tab"><i class="fa fa-cubes"></i> {{ __('clinics.tab_features') }}</a>
+                    @can('admin.clinic-features.view')<a class="nav-link" id="features-tab" data-toggle="tab" href="#features" role="tab"><i class="fa fa-cubes"></i> {{ __('clinics.tab_features') }}</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="subscription-tab" data-toggle="tab" href="#subscription" role="tab"><i class="fa fa-credit-card"></i> {{ __('clinics.tab_subscription') }}</a>
+                    @can('admin.subscriptions.view')<a class="nav-link" id="subscription-tab" data-toggle="tab" href="#subscription" role="tab"><i class="fa fa-credit-card"></i> {{ __('clinics.tab_subscription') }}</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="payment-gateway-tab" data-toggle="tab" href="#payment-gateway" role="tab"><i class="fa fa-money"></i> {{ __('clinics.payment_gateway_tab') }}</a>
+                    @can('admin.clinic-payment-gateways.view')<a class="nav-link" id="payment-gateway-tab" data-toggle="tab" href="#payment-gateway" role="tab"><i class="fa fa-money"></i> {{ __('clinics.payment_gateway_tab') }}</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="app-tab" data-toggle="tab" href="#app" role="tab"><i class="fa fa-mobile fa-lg"></i> {{ __('clinics.tab_app') }}</a>
+                    @can('admin.clinic-apps.view')<a class="nav-link" id="app-tab" data-toggle="tab" href="#app" role="tab"><i class="fa fa-mobile fa-lg"></i> {{ __('clinics.tab_app') }}</a>@endcan
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" id="activity-tab" data-toggle="tab" href="#activity" role="tab"><i class="fa fa-history"></i> {{ __('clinics.tab_activity') }}</a>
+                    @can('admin.clinics.activity')<a class="nav-link" id="activity-tab" data-toggle="tab" href="#activity" role="tab"><i class="fa fa-history"></i> {{ __('clinics.tab_activity') }}</a>@endcan
                 </li>
             </ul>
 
@@ -121,12 +121,12 @@
                 </div>
 
                 <!-- Tab 2: Branches -->
-                <div class="tab-pane fade" id="branches" role="tabpanel">
+                @can('admin.branches.view')<div class="tab-pane fade" id="branches" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="text-primary mb-0"><i class="fa fa-map-marker"></i> {{ __('clinics.branches_list') }}</h5>
-                        <a href="{{ route('admin.branches.create', ['clinic_id' => $clinic->id, 'redirect_to_clinic' => 1]) }}" class="btn btn-primary btn-sm">
+                        @adminRoute('admin.branches.create')<a href="{{ route('admin.branches.create', ['clinic_id' => $clinic->id, 'redirect_to_clinic' => 1]) }}" class="btn btn-primary btn-sm">
                             <i class="fa fa-plus"></i> {{ __('branches.create_new') }}
-                        </a>
+                        </a>@endadminRoute
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover table-bordered">
@@ -142,9 +142,12 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse($clinic->branches as $branch)
+                                @php
+                                    $branchList = $branches ?? $clinic->branches;
+                                @endphp
+                                @forelse($branchList as $branch)
                                 <tr>
-                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $branchList instanceof \Illuminate\Pagination\AbstractPaginator ? $loop->iteration + ($branchList->currentPage() - 1) * $branchList->perPage() : $loop->iteration }}</td>
                                     <td><strong>{{ $branch->name }}</strong></td>
                                     <td><dir dir="ltr" class="text-right d-inline-block">{{ $branch->phone ?: '-' }}</dir></td>
                                     <td>{{ $branch->address ?: '-' }}</td>
@@ -163,8 +166,8 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <a href="{{ route('admin.branches.show', $branch) }}" class="btn btn-sm btn-info" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>
-                                        <a href="{{ route('admin.branches.edit', $branch) }}" class="btn btn-sm btn-dark" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>
+                                        @adminRoute('admin.branches.show')<a href="{{ route('admin.branches.show', ['branch' => $branch, 'clinic_id' => $branch->clinic_id]) }}" class="btn btn-sm btn-info" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>@endadminRoute
+                                        @adminRoute('admin.branches.edit')<a href="{{ route('admin.branches.edit', ['branch' => $branch, 'clinic_id' => $branch->clinic_id]) }}" class="btn btn-sm btn-dark" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>@endadminRoute
                                     </td>
                                 </tr>
                                 @empty
@@ -173,10 +176,15 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
+                    @if(($branches ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
+                        <div class="d-flex justify-content-center mt-3">
+                            {{ $branches->fragment('branches')->links() }}
+                        </div>
+                    @endif
+                </div>@endcan
 
                 <!-- Tab 3: Staff -->
-                <div class="tab-pane fade" id="staff" role="tabpanel">
+                @can('admin.clinics.staff')<div class="tab-pane fade" id="staff" role="tabpanel">
                     @include('admin.clinics.partials.doctor_credentials_alert')
                     <h5 class="text-primary mb-3"><i class="fa fa-users"></i> {{ __('clinics.staff_list') }}</h5>
                     <table class="table table-hover table-bordered">
@@ -193,9 +201,12 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($clinic->staff as $member)
+                            @php
+                                $staffList = $staffMembers ?? $clinic->staff;
+                            @endphp
+                            @forelse($staffList as $member)
                             <tr>
-                                <td>{{ $loop->iteration }}</td>
+                                <td>{{ $staffList instanceof \Illuminate\Pagination\AbstractPaginator ? $loop->iteration + ($staffList->currentPage() - 1) * $staffList->perPage() : $loop->iteration }}</td>
                                 <td><strong>{{ $member->name }}</strong></td>
                                 <td>
                                     <span class="badge {{ $member->staff_type === 'doctor' ? 'badge-primary' : ($member->staff_type === 'nurse' ? 'badge-info' : 'badge-secondary') }}">
@@ -212,12 +223,12 @@
                                 </td>
                                 <td>
                                     @if($member->staff_type === 'doctor')
-                                        <form method="POST" action="{{ route('admin.clinics.reset-doctor-password', $clinic) }}" class="d-inline" onsubmit="return confirm('{{ __('clinics.confirm_reset_doctor_password') }}');">
+                                        @adminRoute('admin.clinics.reset-doctor-password')<form method="POST" action="{{ route('admin.clinics.reset-doctor-password', $clinic) }}" class="d-inline" onsubmit="return confirm('{{ __('clinics.confirm_reset_doctor_password') }}');">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-warning">
                                                 <i class="fa fa-key"></i> {{ __('clinics.reset_doctor_password_btn') }}
                                             </button>
-                                        </form>
+                                        </form>@endadminRoute
                                     @else
                                         <span class="text-muted">-</span>
                                     @endif
@@ -228,10 +239,15 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
+                    @if(($staffMembers ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
+                        <div class="d-flex justify-content-center mt-3">
+                            {{ $staffMembers->fragment('staff')->links() }}
+                        </div>
+                    @endif
+                </div>@endcan
 
                 <!-- Tab 4: Patients -->
-                <div class="tab-pane fade" id="patients" role="tabpanel">
+                @can('admin.clinics.patients')<div class="tab-pane fade" id="patients" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-user-plus"></i> {{ __('clinics.patients_list') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
@@ -244,9 +260,12 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($clinic->patients as $patient)
+                            @php
+                                $patientList = $patients ?? $clinic->patients;
+                            @endphp
+                            @forelse($patientList as $patient)
                             <tr>
-                                <td>{{ $loop->iteration }}</td>
+                                <td>{{ $patientList instanceof \Illuminate\Pagination\AbstractPaginator ? $loop->iteration + ($patientList->currentPage() - 1) * $patientList->perPage() : $loop->iteration }}</td>
                                 <td><strong>{{ $patient->name }}</strong></td>
                                 <td>{{ $patient->phone }}</td>
                                 <td>{{ $patient->gender === 'male' ? __('clinics.gender_male') : __('clinics.gender_female') }}</td>
@@ -257,10 +276,15 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
+                    @if(($patients ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
+                        <div class="d-flex justify-content-center mt-3">
+                            {{ $patients->fragment('patients')->links() }}
+                        </div>
+                    @endif
+                </div>@endcan
 
                 <!-- Tab 5: Appointments -->
-                <div class="tab-pane fade" id="appointments" role="tabpanel">
+                @can('admin.clinics.appointments')<div class="tab-pane fade" id="appointments" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-calendar"></i> {{ __('clinics.appointments_history') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
@@ -274,9 +298,12 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($clinic->appointments as $appointment)
+                            @php
+                                $appointmentList = $appointments ?? $clinic->appointments;
+                            @endphp
+                            @forelse($appointmentList as $appointment)
                             <tr>
-                                <td>{{ $loop->iteration }}</td>
+                                <td>{{ $appointmentList instanceof \Illuminate\Pagination\AbstractPaginator ? $loop->iteration + ($appointmentList->currentPage() - 1) * $appointmentList->perPage() : $loop->iteration }}</td>
                                 <td><strong>{{ $appointment->patient ? $appointment->patient->name : '-' }}</strong></td>
                                 <td>{{ $appointment->appointment_date }}</td>
                                 <td>{{ $appointment->start_time }}</td>
@@ -288,10 +315,15 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
+                    @if(($appointments ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
+                        <div class="d-flex justify-content-center mt-3">
+                            {{ $appointments->fragment('appointments')->links() }}
+                        </div>
+                    @endif
+                </div>@endcan
 
                 <!-- Tab 6: Features -->
-                <div class="tab-pane fade" id="features" role="tabpanel">
+                @can('admin.clinic-features.view')<div class="tab-pane fade" id="features" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-cubes"></i> {{ __('clinics.manage_feature_flags') }}</h5>
                     <p class="text-muted">{{ __('clinics.feature_flags_desc') }}</p>
                     <table class="table table-hover table-bordered">
@@ -317,10 +349,10 @@
                                 <td>{{ number_format($clinicFeature ? $clinicFeature->price : $feature->price, 2) }} {{ __('clinics.egp') }}</td>
                                 <td>
                                     <div class="custom-control custom-switch">
-                                        <input type="checkbox" class="custom-control-input feature-toggle" 
-                                               id="featureSwitch-{{ $feature->id }}" 
-                                               data-feature-id="{{ $feature->id }}" 
-                                               {{ $isEnabled ? 'checked' : '' }}>
+                                        @adminRoute('admin.clinics.toggle-feature')<input type="checkbox" class="custom-control-input feature-toggle"
+                                               id="featureSwitch-{{ $feature->id }}"
+                                               data-feature-id="{{ $feature->id }}"
+                                               {{ $isEnabled ? 'checked' : '' }}>@endadminRoute
                                         <label class="custom-control-label" for="featureSwitch-{{ $feature->id }}" style="cursor: pointer;">
                                             <span class="badge {{ $isEnabled ? 'badge-success' : 'badge-secondary' }}" id="featureBadge-{{ $feature->id }}">
                                                 {{ $isEnabled ? __('features.enabled') : __('features.disabled') }}
@@ -332,10 +364,10 @@
                             @endforeach
                         </tbody>
                     </table>
-                </div>
+                </div>@endcan
 
                 <!-- Tab 7: Subscription & Billing -->
-                <div class="tab-pane fade" id="subscription" role="tabpanel">
+                @can('admin.subscriptions.view')<div class="tab-pane fade" id="subscription" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="text-primary mb-0"><i class="fa fa-credit-card"></i> {{ __('clinics.subscriptions_and_invoices') }}</h5>
                         <button type="button" class="btn btn-warning btn-sm open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}">
@@ -355,14 +387,29 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($clinic->billings as $billing)
+                            @php
+                                $billingList = $billings ?? $clinic->billings;
+                            @endphp
+                            @forelse($billingList as $billing)
                             <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <td><strong>{{ $billing->package ? $billing->package->name : '-' }}</strong></td>
-                                <td>{{ number_format($billing->amount, 2) }} {{ __('clinics.egp') }}</td>
-                                <td><span class="badge badge-info">{{ $billing->billing_cycle === 'yearly' ? __('packages.yearly') : __('packages.monthly') }}</span></td>
-                                <td>{{ $billing->starts_at }}</td>
-                                <td>{{ $billing->ends_at }}</td>
+                                <td>{{ $billingList instanceof \Illuminate\Pagination\AbstractPaginator ? $loop->iteration + ($billingList->currentPage() - 1) * $billingList->perPage() : $loop->iteration }}</td>
+                                <td>
+                                    @if($billing->isAddon())
+                                        <span class="badge badge-warning">{{ $billing->feature ? $billing->feature->name : __('subscriptions.addon_feature') }}</span>
+                                    @else
+                                        <strong>{{ $billing->package ? $billing->package->name : '-' }}</strong>
+                                    @endif
+                                </td>
+                                <td>{{ number_format(($billing->net_amount > 0 ? $billing->net_amount : $billing->amount), 2) }} {{ __('clinics.egp') }}</td>
+                                <td>
+                                    @if($billing->isAddon())
+                                        <span class="badge badge-warning">{{ __('subscriptions.one_time') }}</span>
+                                    @else
+                                        <span class="badge badge-info">{{ $billing->billing_cycle === 'yearly' ? __('packages.yearly') : __('packages.monthly') }}</span>
+                                    @endif
+                                </td>
+                                <td>{{ $billing->starts_at ? $billing->starts_at->format('Y-m-d') : '-' }}</td>
+                                <td>{{ $billing->ends_at ? $billing->ends_at->format('Y-m-d') : ($billing->isAddon() ? __('subscriptions.permanent') : '-') }}</td>
                                 <td><span class="badge badge-success">{{ $billing->payment_status }}</span></td>
                             </tr>
                             @empty
@@ -370,13 +417,18 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
+                    @if(($billings ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
+                        <div class="d-flex justify-content-center mt-3">
+                            {{ $billings->fragment('subscription')->links() }}
+                        </div>
+                    @endif
+                </div>@endcan
 
                 <!-- Tab 8: Application -->
-                <div class="tab-pane fade" id="app" role="tabpanel">
+                @can('admin.clinic-apps.view')<div class="tab-pane fade" id="app" role="tabpanel">
                     @if($clinic->app_type === 'workspace')
                         <h5 class="text-primary mb-3"><i class="fa fa-qrcode fa-lg"></i> {{ __('clinics.workspace_qr_token') }}</h5>
-                        
+
                         @if($clinic->status === 'active')
                             <div class="row mb-4">
                                 <div class="col-md-4 text-center">
@@ -412,12 +464,12 @@
                                                 {{ __('clinics.regenerate_qr_warning') }}
                                                 <strong>{{ __('branches.notes') }}:</strong> {{ __('clinics.regenerate_qr_note') }}
                                             </p>
-                                            <form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" onsubmit="return confirm('{{ __('clinics.regenerate_qr_confirm') }}');">
+                                            @adminRoute('admin.clinics.regenerate-qr-token')<form action="{{ route('admin.clinics.regenerate-qr-token', $clinic) }}" method="POST" onsubmit="return confirm('{{ __('clinics.regenerate_qr_confirm') }}');">
                                                 @csrf
                                                 <button type="submit" class="btn btn-warning font-weight-bold btn-sm">
                                                     <i class="fa fa-refresh"></i> {{ __('clinics.regenerate_qr_submit') }}
                                                 </button>
-                                            </form>
+                                            </form>@endadminRoute
                                         </div>
                                     </div>
 
@@ -429,7 +481,7 @@
                                             <p class="text-muted small mb-3">
                                                 {{ __('clinics.custom_short_code_desc') }}
                                             </p>
-                                            <form action="{{ route('admin.clinics.update-short-code', $clinic) }}" method="POST">
+                                            @adminRoute('admin.clinics.update-short-code')<form action="{{ route('admin.clinics.update-short-code', $clinic) }}" method="POST">
                                                 @csrf
                                                 <div class="input-group">
                                                     <input type="text" name="workspace_short_code" class="form-control form-control-sm @error('workspace_short_code') is-invalid @enderror" value="{{ old('workspace_short_code', $clinic->workspace_short_code) }}" required>
@@ -444,14 +496,14 @@
                                                         <strong>{{ $message }}</strong>
                                                     </span>
                                                 @enderror
-                                            </form>
+                                            </form>@endadminRoute
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         @else
                             <div class="alert alert-danger">
-                                <i class="fa fa-exclamation-triangle"></i> <strong>{{ __('clinics.clinic_suspended_qr_title') }}</strong> 
+                                <i class="fa fa-exclamation-triangle"></i> <strong>{{ __('clinics.clinic_suspended_qr_title') }}</strong>
                                 {{ __('clinics.clinic_suspended_qr_warning') }}
                             </div>
                         @endif
@@ -480,41 +532,49 @@
                                     <i class="fa fa-exclamation-triangle"></i> {{ __('clinics.sensitive_zone') }}
                                 </div>
                                 <div class="card-body">
-                                    <p class="text-muted">{{ __('clinics.current_app_type_is') }} 
+                                    <p class="text-muted">{{ __('clinics.current_app_type_is') }}
                                         <strong>{{ $clinic->app_type === 'workspace' ? __('clinics.workspace') : __('clinics.white_label') }}</strong>.
                                     </p>
                                     @if($clinic->app_type === 'white_label')
-                                        <div class="alert alert-warning">
-                                            <strong><i class="fa fa-info-circle"></i> {{ __('clinics.warning_convert_workspace_title') }}</strong>
-                                            {{ __('clinics.warning_convert_workspace') }}
+                                        <div class="alert alert-info mb-0">
+                                            <strong><i class="fa fa-lock"></i> {{ __('clinics.white_label') }}:</strong>
+                                            {{ __('clinics.whitelabel_upgraded_notice') }}
+                                            @if($clinic->database_name)
+                                                (<code>{{ $clinic->database_name }}</code>)
+                                            @endif
+                                            {{ __('clinics.whitelabel_no_downgrade_notice') }}
                                         </div>
                                     @else
                                         <div class="alert alert-warning">
                                             <strong><i class="fa fa-info-circle"></i> {{ __('clinics.warning_convert_whitelabel_title') }}</strong>
                                             {{ __('clinics.warning_convert_whitelabel') }}
+                                            <br>
+                                            <small class="text-danger font-weight-bold d-block mt-1">
+                                                {{ __('clinics.whitelabel_oneway_warning') }}
+                                            </small>
                                         </div>
+
+                                        @adminRoute('admin.clinics.change-app-type')<form action="{{ route('admin.clinics.change-app-type', $clinic) }}" method="POST" class="mt-3">
+                                            @csrf
+                                            <div class="custom-control custom-checkbox mb-3">
+                                                <input type="checkbox" class="custom-control-input" id="confirmAppTypeChange" name="confirm_app_type_change" value="1" required>
+                                                <label class="custom-control-label text-danger font-weight-bold" for="confirmAppTypeChange" style="cursor: pointer;">
+                                                    {{ __('clinics.acknowledge_sensitive') }}
+                                                </label>
+                                            </div>
+                                            <button type="submit" class="btn btn-danger font-weight-bold">
+                                                <i class="fa fa-exchange"></i> {{ __('clinics.btn_convert_app_type') }} {{ __('clinics.white_label') }}
+                                            </button>
+                                        </form>@endadminRoute
                                     @endif
-                                    
-                                    <form action="{{ route('admin.clinics.change-app-type', $clinic) }}" method="POST" class="mt-3">
-                                        @csrf
-                                        <div class="custom-control custom-checkbox mb-3">
-                                            <input type="checkbox" class="custom-control-input" id="confirmAppTypeChange" name="confirm_app_type_change" value="1" required>
-                                            <label class="custom-control-label text-danger font-weight-bold" for="confirmAppTypeChange" style="cursor: pointer;">
-                                                {{ __('clinics.acknowledge_sensitive') }}
-                                            </label>
-                                        </div>
-                                        <button type="submit" class="btn btn-danger font-weight-bold">
-                                            <i class="fa fa-exchange"></i> {{ __('clinics.btn_convert_app_type') }} {{ $clinic->app_type === 'white_label' ? __('clinics.workspace') : __('clinics.white_label') }}
-                                        </button>
-                                    </form>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
+                </div>@endcan
 
                 <!-- Tab 9: Activity Log -->
-                <div class="tab-pane fade" id="activity" role="tabpanel">
+                @can('admin.clinics.activity')<div class="tab-pane fade" id="activity" role="tabpanel">
                     <h5 class="text-primary mb-3"><i class="fa fa-history"></i> {{ __('clinics.sensitive_actions') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
@@ -527,9 +587,12 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($clinic->activityLogs as $log)
+                            @php
+                                $activityList = $activityLogs ?? $clinic->activityLogs;
+                            @endphp
+                            @forelse($activityList as $log)
                             <tr>
-                                <td>{{ $loop->iteration }}</td>
+                                <td>{{ $activityList instanceof \Illuminate\Pagination\AbstractPaginator ? $loop->iteration + ($activityList->currentPage() - 1) * $activityList->perPage() : $loop->iteration }}</td>
                                 <td><code>{{ $log->action }}</code></td>
                                 <td>{{ $log->description }}</td>
                                 <td>{{ $log->causer ? $log->causer->name : __('clinics.system') }}</td>
@@ -540,22 +603,27 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
+                    @if(($activityLogs ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
+                        <div class="d-flex justify-content-center mt-3">
+                            {{ $activityLogs->fragment('activity')->links() }}
+                        </div>
+                    @endif
+                </div>@endcan
 
                 <!-- Tab: Paymob account per doctor -->
-                <div class="tab-pane fade" id="payment-gateway" role="tabpanel">
+                @can('admin.clinic-payment-gateways.view')<div class="tab-pane fade" id="payment-gateway" role="tabpanel">
                     @php
                         $hasOnlinePaymentFeature = $clinic->relationLoaded('clinicFeatures')
                             ? $clinic->clinicFeatures->contains(fn ($cf) => $cf->is_enabled && ($cf->feature?->key === 'online-payments'))
                             : $clinic->hasFeature('online-payments');
-                        $doctorsList = $clinic->staff->where('staff_type', 'doctor');
-                        $selectedDoctorId = request('doctor_id');
+                        $doctorsList = $doctorsList ?? $clinic->staff()->where('staff_type', 'doctor')->select(['id', 'clinic_id', 'name', 'specialty'])->orderBy('name')->get();
+                        $selectedDoctorId = $selectedDoctorId ?? request('doctor_id');
                         if (!$selectedDoctorId || !$doctorsList->contains('id', (int) $selectedDoctorId)) {
                             $selectedDoctorId = $doctorsList->first()?->id;
                         }
-                        $paymobGateway = $selectedDoctorId
+                        $paymobGateway = $paymobGateway ?? ($selectedDoctorId
                             ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
-                            : null;
+                            : null);
                         $paymobExtra = $paymobGateway?->extra_settings ?? [];
                         $paymobMode = (string) ($paymobExtra['mode'] ?? 'sandbox_test');
                         $isProductionLiveMode = $paymobMode === 'production_live';
@@ -628,7 +696,7 @@
                                 <ul class="nav nav-pills mb-3 bg-light p-2 rounded border" id="gatewayPills" role="tablist">
                                     <li class="nav-item">
                                         <a class="nav-link active font-weight-bold" id="pill-paymob-tab" data-toggle="pill" href="#pill-paymob" role="tab">
-                                            <i class="fa fa-credit-card"></i> بوابة Paymob (بطاقات ومحافظ إلكترونية)
+                                            <i class="fa fa-credit-card"></i> {{ __('clinics.paymob_tab_title') }}
                                         </a>
                                     </li>
                                 </ul>
@@ -638,7 +706,7 @@
                                     {{-- <!-- 1. MOYASAR TAB -->
                                     <div class="tab-pane fade d-none" id="pill-moyasar" role="tabpanel">
                                         <div class="tile shadow-sm border p-4">
-                                            <form method="POST" action="{{ route('admin.clinics.payment-gateway.update', $clinic) }}">
+                                            @adminRoute('admin.clinics.payment-gateway.update')<form method="POST" action="{{ route('admin.clinics.payment-gateway.update', $clinic) }}">
                                                 @csrf
                                                 <input type="hidden" name="gateway_name" value="moyasar">
 
@@ -749,7 +817,7 @@
                                                         <i class="fa fa-save"></i> حفظ إعدادات بوابة Moyasar
                                                     </button>
                                                 </div>
-                                            </form>
+                                            </form>@endadminRoute
                                         </div>
                                     </div>
 
@@ -757,28 +825,28 @@
                                     <!-- 2. PAYMOB TAB -->
                                     <div class="tab-pane fade show active" id="pill-paymob" role="tabpanel">
                                         <div class="tile shadow-sm border p-4">
-                                            <form method="POST" action="{{ route('admin.clinics.payment-gateway.update', $clinic) }}">
+                                            @adminRoute('admin.clinics.payment-gateway.update')<form method="POST" action="{{ route('admin.clinics.payment-gateway.update', $clinic) }}">
                                                 @csrf
                                                 <input type="hidden" name="gateway_name" value="paymob">
                                                 <input type="hidden" name="clinic_staff_id" value="{{ $selectedDoctorId }}">
 
                                                 <div class="form-group">
-                                                    <label class="font-weight-bold" for="paymob_doctor_selector">حساب الطبيب</label>
+                                                    <label class="font-weight-bold" for="paymob_doctor_selector">{{ __('clinics.doctor_account_label') }}</label>
                                                     <select id="paymob_doctor_selector" class="form-control" onchange="if(this.value){window.location.href='{{ route('admin.clinics.show', $clinic) }}?doctor_id='+this.value+'#payment-gateway'}">
                                                         @foreach($doctorsList as $doc)
-                                                            <option value="{{ $doc->id }}" @selected((int) $selectedDoctorId === (int) $doc->id)>{{ $doc->name }} ({{ $doc->specialty ?: 'طبيب' }})</option>
+                                                            <option value="{{ $doc->id }}" @selected((int) $selectedDoctorId === (int) $doc->id)>{{ $doc->name }} ({{ $doc->specialty ?: __('clinics.doctor_default_title') }})</option>
                                                         @endforeach
                                                     </select>
-                                                    <small class="form-text text-muted">بيانات Paymob مستقلة لهذا الطبيب ولا تُشارك مع طبيب آخر أو إعداد العيادة.</small>
+                                                    <small class="form-text text-muted">{{ __('clinics.paymob_doctor_isolation_hint') }}</small>
                                                 </div>
 
                                                 <div class="form-group">
-                                                    <label class="font-weight-bold" for="paymob_mode">بيئة Paymob</label>
+                                                    <label class="font-weight-bold" for="paymob_mode">{{ __('clinics.paymob_mode_label') }}</label>
                                                     <select name="mode" id="paymob_mode" class="form-control" required>
-                                                        <option value="">اختر البيئة صراحةً</option>
-                                                        <option value="sandbox_test" @selected(($paymobExtra['mode'] ?? '') === 'sandbox_test')>Sandbox لدى Paymob</option>
+                                                        <option value="">{{ __('clinics.paymob_mode_select') }}</option>
+                                                        <option value="sandbox_test" @selected(($paymobExtra['mode'] ?? '') === 'sandbox_test')>{{ __('clinics.paymob_mode_sandbox') }}</option>
                                                         @if(app()->isProduction())
-                                                            <option value="production_live" @selected(($paymobExtra['mode'] ?? '') === 'production_live')>الإنتاج الحقيقي (Production Live)</option>
+                                                            <option value="production_live" @selected(($paymobExtra['mode'] ?? '') === 'production_live')>{{ __('clinics.paymob_mode_production') }}</option>
                                                         @endif
                                                     </select>
                                                 </div>
@@ -792,20 +860,20 @@
                                                                 <span class="flip-indecator" data-toggle-on="{{ __('clinics.enabled_label') }}" data-toggle-off="{{ __('clinics.disabled_label') }}"></span>
                                                             </label>
                                                         </div>
-                                                        <small class="form-text text-muted">يبدأ الحساب متوقفاً؛ اختبر بيانات Paymob أولاً، ثم فعّله. أي تعديل على بيانات الربط يلغي اعتماد الاختبار.</small>
+                                                        <small class="form-text text-muted">{{ __('clinics.paymob_toggle_hint') }}</small>
                                                     </div>
                                                 </div>
 
                                                 <div class="alert alert-info py-2">
-                                                    {{ app()->isProduction() ? 'تُحفظ مفاتيح Sandbox و Production منفصلة ومشفّرة على الخادم ولا تُرسل إلى التطبيق.' : 'خارج بيئة الإنتاج يُسمح باستخدام حسابات Paymob Sandbox المنفصلة لكل طبيب فقط. تُحفظ المفاتيح على الخادم مشفّرة ولا تُرسل إلى التطبيق.' }}
+                                                    {{ app()->isProduction() ? __('clinics.paymob_prod_keys_notice') : __('clinics.paymob_nonprod_keys_notice') }}
                                                 </div>
 
                                                 <details id="paymob_sandbox_details" class="border rounded p-3 mb-3" @if(($paymobExtra['mode'] ?? 'sandbox_test') === 'sandbox_test') open @endif>
-                                                    <summary class="font-weight-bold">بيانات Sandbox المنفصلة لهذا الطبيب</summary>
+                                                    <summary class="font-weight-bold">{{ __('clinics.paymob_sandbox_details') }}</summary>
                                                     <div class="row mt-3">
                                                          <div class="col-md-6 form-group">
                                                              <label>Sandbox API Key</label>
-                                                             <input type="password" name="sandbox_api_key" class="form-control" autocomplete="new-password" placeholder="مفتاح محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                             <input type="password" name="sandbox_api_key" class="form-control" autocomplete="new-password" placeholder="{{ __('clinics.saved_key_placeholder') }}">
                                                          </div>
                                                          <div class="col-md-6 form-group">
                                                              <label>Sandbox Secret Key</label>
@@ -817,7 +885,7 @@
                                                          </div>
                                                          <div class="col-md-6 form-group">
                                                              <label>Sandbox HMAC Secret</label>
-                                                             <input type="password" name="sandbox_hmac_secret" class="form-control" autocomplete="new-password" placeholder="سر محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                             <input type="password" name="sandbox_hmac_secret" class="form-control" autocomplete="new-password" placeholder="{{ __('clinics.saved_secret_placeholder') }}">
                                                          </div>
                                                         <div class="col-md-6 form-group">
                                                             <label>Sandbox Card Integration ID</label>
@@ -830,22 +898,22 @@
                                                         <div class="col-md-6 form-group">
                                                              <label>Sandbox Cash Integration ID</label>
                                                             <input type="text" name="sandbox_integration_id_cash" class="form-control" value="{{ $paymobExtra['sandbox_integration_id_cash'] ?? '' }}">
-                                                            <small class="form-text text-muted">قناة Paymob النقدية تحتاج اختبار تكاملها بشكل مستقل.</small>
+                                                            <small class="form-text text-muted">{{ __('clinics.paymob_cash_test_hint') }}</small>
                                                         </div>
                                                     </div>
                                                 </details>
 
                                                 @if(app()->isProduction())
                                                 <details id="paymob_production_details" class="border rounded p-3 mb-3" @if(($paymobExtra['mode'] ?? '') === 'production_live') open @endif>
-                                                    <summary class="font-weight-bold text-danger">بيانات الإنتاج الحقيقي (Production Live) لهذا الطبيب</summary>
+                                                    <summary class="font-weight-bold text-danger">{{ __('clinics.paymob_production_details') }}</summary>
                                                     <div class="row mt-3">
                                                         <div class="col-md-6 form-group">
                                                             <label>Live API Key</label>
-                                                            <input type="password" name="api_key" class="form-control" autocomplete="new-password" placeholder="مفتاح محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                            <input type="password" name="api_key" class="form-control" autocomplete="new-password" placeholder="{{ __('clinics.saved_key_placeholder') }}">
                                                         </div>
                                                         <div class="col-md-6 form-group">
                                                             <label>Live HMAC Secret</label>
-                                                            <input type="password" name="hmac_secret" class="form-control" autocomplete="new-password" placeholder="سر محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                            <input type="password" name="hmac_secret" class="form-control" autocomplete="new-password" placeholder="{{ __('clinics.saved_secret_placeholder') }}">
                                                         </div>
                                                         <div class="col-md-6 form-group">
                                                             <label>Live Card Integration ID</label>
@@ -868,14 +936,14 @@
                                                 @endif
 
                                                 <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
-                                                    <button type="button" id="btn-test-paymob-connection" class="btn btn-outline-info">
+                                                    @adminRoute('admin.clinics.payment-gateway.test')<button type="button" id="btn-test-paymob-connection" class="btn btn-outline-info">
                                                         <i class="fa fa-bolt"></i> {{ __('clinics.test_connection') }}
-                                                    </button>
+                                                    </button>@endadminRoute
                                                     <button type="submit" class="btn btn-primary">
                                                         <i class="fa fa-save"></i> {{ __('clinics.save_gateway_settings') }}
                                                     </button>
                                                 </div>
-                                            </form>
+                                            </form>@endadminRoute
                                         </div>
                                     </div>
                                 </div>
@@ -883,11 +951,11 @@
 
                             <div class="col-md-4">
                                 <div class="tile bg-light border shadow-sm p-4">
-                                    <h6 class="font-weight-bold text-dark mb-3"><i class="fa fa-info-circle text-primary"></i> روابط Paymob لكل تكامل</h6>
+                                    <h6 class="font-weight-bold text-dark mb-3"><i class="fa fa-info-circle text-primary"></i> {{ __('clinics.paymob_links_per_integration') }}</h6>
 
                                     @forelse($paymobCallbackUrls as $callback)
                                         <div class="border rounded p-2 mb-3">
-                                            <strong>{{ $callback['label'] }} — Integration {{ $callback['integration_id'] }}</strong>
+                                            <strong>{{ $callback['label'] }} — {{ __('clinics.paymob_integration_prefix') }} {{ $callback['integration_id'] }}</strong>
                                             <label class="small font-weight-bold text-muted mt-2">Integration Processed Callback URL (POST)</label>
                                             <div class="input-group mb-2">
                                                 <input type="text" class="form-control form-control-sm text-left font-mono" readonly value="{{ $callback['processed_url'] }}" dir="ltr">
@@ -908,35 +976,42 @@
                                             </div>
                                         </div>
                                     @empty
-                                        <div class="alert alert-warning py-2 small">أدخل واحفظ أرقام تكامل Sandbox للطبيب أولاً لعرض روابط Callback الخاصة بكل تكامل.</div>
+                                        <div class="alert alert-warning py-2 small">{{ __('clinics.paymob_save_sandbox_first') }}</div>
                                     @endforelse
 
                                     <div class="alert alert-info py-2 small mb-0">
                                         <i class="fa fa-lightbulb-o"></i> <strong>{{ __('clinics.important_notes') }}</strong>
                                         <ul class="mb-0 pr-3 mt-1">
                                             <li>{{ __('clinics.note_cash_always_available') }}</li>
-                                            <li>إنشاء جلسة الدفع لا يحتاج روابط callback في الطلب. لاختبار التسوية النهائية، انسخ رابط POST إلى Integration Processed Callback URL ورابط GET إلى Integration Response Callback URL في التكامل المطابق بعد إتاحة الخادم على HTTPS عام.</li>
-                                            <li>يجب أن يكون النطاق متاحاً عبر HTTPS من Paymob؛ عناوين localhost لا تستقبل callbacks.</li>
-                                            <li>كل موعد يستخدم حساب Paymob الخاص بالطبيب المحدد.</li>
-                                            <li>لا تُشارك بيانات الاعتماد بين الأطباء أو مع إعداد العيادة.</li>
+                                            <li>{{ __('clinics.paymob_note_callback_https') }}</li>
+                                            <li>{{ __('clinics.paymob_note_https_required') }}</li>
+                                            <li>{{ __('clinics.paymob_note_per_doctor') }}</li>
+                                            <li>{{ __('clinics.paymob_note_no_sharing') }}</li>
                                         </ul>
                                     </div>
                                 </div>
                             </div>
                         @endif
                     </div>
-                </div>
+                </div>@endcan
 
             </div>
         </div>
     </div>
 
-@include('admin.clinics.partials.package_change_modal')
+@adminRoute('admin.clinics.change-package')@include('admin.clinics.partials.package_change_modal')@endadminRoute
     @endsection
 
 @push('scripts')
 <script type="text/javascript">
     $(document).ready(function() {
+        if (window.location.hash) {
+            var hashTab = $('#clinicTabs a[href="' + window.location.hash + '"]');
+            if (hashTab.length) {
+                hashTab.tab('show');
+            }
+        }
+
         $('.feature-toggle').on('change', function() {
             var is_enabled = $(this).prop('checked') ? 1 : 0;
             var featureId = $(this).data('feature-id');

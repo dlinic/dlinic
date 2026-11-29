@@ -70,6 +70,10 @@ trait BelongsToTenant
      */
     public function getConnectionName(): ?string
     {
+        if (config('tenancy.simulate_multi_database_in_tests', false)) {
+            return config('tenancy.tenant_connection', 'tenant');
+        }
+
         if (app()->runningUnitTests()) {
             return null;
         }
@@ -84,5 +88,51 @@ trait BelongsToTenant
         }
 
         return config('tenancy.tenant_connection', 'tenant');
+    }
+
+    /**
+     * Resolve route-bound tenant models across isolated clinic databases during central bypass.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+
+        if (! $tenantManager->isCentralBypass() || ! $tenantManager->isMultiDatabaseEnabled()) {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        $column = $field ?? $this->getRouteKeyName();
+        $requestedClinicId = request()?->query('clinic_id') ?? request()?->input('clinic_id');
+
+        if ($requestedClinicId !== null && $requestedClinicId !== '' && is_numeric($requestedClinicId)) {
+            return $tenantManager->runForClinicId((int) $requestedClinicId, function () use ($column, $value, $requestedClinicId) {
+                return static::withoutGlobalScopes()
+                    ->where($column, $value)
+                    ->where('clinic_id', (int) $requestedClinicId)
+                    ->first();
+            });
+        }
+
+        $foundInDefault = static::withoutGlobalScopes()->where($column, $value)->first();
+        if ($foundInDefault) {
+            return $foundInDefault;
+        }
+
+        $defaultDb = $tenantManager->getDefaultTenantDatabaseName();
+        foreach ($tenantManager->getDistinctDatabases() as $databaseName) {
+            if ($databaseName === $defaultDb) {
+                continue;
+            }
+
+            $found = $tenantManager->runInDatabase($databaseName, function () use ($column, $value) {
+                return static::withoutGlobalScopes()->where($column, $value)->first();
+            });
+
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 }

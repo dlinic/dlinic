@@ -107,7 +107,7 @@ class SpecialtyController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'تم تغيير الحالة بنجاح',
+            'message' => __('admin.messages.specialty_status_changed'),
             'is_active' => $updatedSpecialty->is_active,
         ]);
     }

@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('branches.show_branch') }} - {{ $branch->name }}
@@ -9,17 +9,17 @@
         <div>
             <h1><i class="fa fa-map-marker"></i> {{ $branch->name }}</h1>
             <p class="text-muted mb-0">
-                <i class="fa fa-hospital-o"></i> 
+                <i class="fa fa-hospital-o"></i>
                 @if($branch->clinic)
-                    <a href="{{ route('admin.clinics.show', $branch->clinic) }}">{{ $branch->clinic->name }}</a>
+                    @adminRoute('admin.clinics.show')<a href="{{ route('admin.clinics.show', $branch->clinic) }}">{{ $branch->clinic->name }}</a>@endadminRoute
                 @else
                     -
                 @endif
             </p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.branches.index') }}">{{ __('branches.branches') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.branches.index')<a href="{{ route('admin.branches.index') }}">{{ __('branches.branches') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ $branch->name }}</a></li>
         </ul>
     </div>
@@ -32,8 +32,8 @@
             </span>
         </div>
         <div>
-            <a href="{{ route('admin.branches.edit', $branch) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('branches.edit') }}</a>
-            <a href="{{ route('admin.branches.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('branches.cancel') }}</a>
+            @adminRoute('admin.branches.edit')<a href="{{ route('admin.branches.edit', ['branch' => $branch, 'clinic_id' => $branch->clinic_id]) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('branches.edit') }}</a>@endadminRoute
+            @adminRoute('admin.branches.index')<a href="{{ route('admin.branches.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('branches.cancel') }}</a>@endadminRoute
         </div>
     </div>
 
@@ -77,9 +77,9 @@
                         <th>{{ __('branches.clinic') }}:</th>
                         <td>
                             @if($branch->clinic)
-                                <a href="{{ route('admin.clinics.show', $branch->clinic) }}" class="badge badge-info p-2" style="font-size: 13px;">
+                                @adminRoute('admin.clinics.show')<a href="{{ route('admin.clinics.show', $branch->clinic) }}" class="badge badge-info p-2" style="font-size: 13px;">
                                     <i class="fa fa-hospital-o"></i> {{ $branch->clinic->name }}
-                                </a>
+                                </a>@endadminRoute
                             @else
                                 -
                             @endif

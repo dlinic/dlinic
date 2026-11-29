@@ -50,19 +50,27 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
     // Video Categories Management (إدارة تصنيفات الفيديوهات للعيادة)
     // -------------------------------------------------------------
     Route::prefix('v1/clinic-video-categories')->group(function () {
-        Route::get('/',          [VideoCategoryController::class, 'index']);
-        Route::get('/{id}',      [VideoCategoryController::class, 'show']);
-        Route::post('/',         [VideoCategoryController::class, 'store']);
-        Route::match(['put', 'patch', 'post'], '/{id}', [VideoCategoryController::class, 'update']);
-        Route::delete('/{id}',   [VideoCategoryController::class, 'destroy']);
+        // Read: accessible to all authenticated users
+        Route::get('/',     [VideoCategoryController::class, 'index']);
+        Route::get('/{id}', [VideoCategoryController::class, 'show']);
+        // Write: staff with manage_media only
+        Route::middleware('staff.permission:manage_media')->group(function () {
+            Route::post('/',         [VideoCategoryController::class, 'store']);
+            Route::match(['put', 'patch', 'post'], '/{id}', [VideoCategoryController::class, 'update']);
+            Route::delete('/{id}',   [VideoCategoryController::class, 'destroy']);
+        });
     });
 
     Route::prefix('v1/doctor/video-categories')->group(function () {
-        Route::get('/',          [VideoCategoryController::class, 'index']);
-        Route::get('/{id}',      [VideoCategoryController::class, 'show']);
-        Route::post('/',         [VideoCategoryController::class, 'store']);
-        Route::match(['put', 'patch', 'post'], '/{id}', [VideoCategoryController::class, 'update']);
-        Route::delete('/{id}',   [VideoCategoryController::class, 'destroy']);
+        // Read: accessible to all authenticated users
+        Route::get('/',     [VideoCategoryController::class, 'index']);
+        Route::get('/{id}', [VideoCategoryController::class, 'show']);
+        // Write: staff with manage_media only
+        Route::middleware('staff.permission:manage_media')->group(function () {
+            Route::post('/',         [VideoCategoryController::class, 'store']);
+            Route::match(['put', 'patch', 'post'], '/{id}', [VideoCategoryController::class, 'update']);
+            Route::delete('/{id}',   [VideoCategoryController::class, 'destroy']);
+        });
     });
 
     // -------------------------------------------------------------

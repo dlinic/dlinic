@@ -111,7 +111,7 @@ class AdminNotificationService
         ];
 
         $clinicName = $clinicApp->clinic?->name ?? $clinicApp->app_name;
-        $url = route('admin.clinic-apps.show', $clinicApp);
+        $url = route('admin.clinic-apps.show', ['clinic_app' => $clinicApp, 'clinic_id' => $clinicApp->clinic_id]);
 
         $message = "تحديث لتطبيق عيادة '{$clinicName}': الحالة الآن هي '{$statusInfo['label']}'.";
         if ($notes) {

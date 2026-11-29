@@ -29,9 +29,9 @@ class MaintenanceModeController extends Controller
         $modeActive = $request->has('mobile_maintenance_mode');
         $this->maintenanceModeService->update($request->validated(), $modeActive);
 
-        $statusText = $modeActive ? 'تفعيل وضع الصيانة الشامل' : 'إيقاف وضع الصيانة وعودة التطبيق للعمل';
+        $statusMessage = $modeActive ? __('admin.messages.maintenance_enabled') : __('admin.messages.maintenance_disabled');
 
         return redirect()->route('admin.maintenance.index')
-            ->with('success', "تم بنجاح {$statusText} لتطبيق الموبايل.");
+            ->with('success', $statusMessage);
     }
 }

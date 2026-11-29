@@ -21,12 +21,15 @@ class BillingRequest extends FormRequest
      */
     public function rules(): array
     {
+        $subscription = $this->route('subscription');
+        $isAddon = $subscription instanceof \Modules\Payment\Models\ClinicBilling && $subscription->isAddon();
+
         return [
             'clinic_id'        => ['required', 'exists:clinics,id'],
             'package_id'       => ['nullable', 'exists:packages,id'],
             'amount'           => ['sometimes', 'required', 'numeric', 'min:0'],
             'starts_at'        => ['required', 'date'],
-            'months_count'     => ['required', 'integer', 'min:1'],
+            'months_count'     => $isAddon ? ['nullable', 'integer', 'min:0'] : ['required', 'integer', 'min:1'],
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'discount_amount'  => ['nullable', 'numeric', 'min:0'],
             'payment_status'   => ['required', 'in:pending,paid,failed,refunded'],

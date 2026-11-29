@@ -32,7 +32,7 @@ class DashboardMobileIntegrationTest extends TestCase
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create([
+        $this->admin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
         ]);
 

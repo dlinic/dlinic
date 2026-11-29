@@ -33,7 +33,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
         Storage::fake('local');
         Storage::fake('public');
 
-        $this->superAdmin = User::factory()->create([
+        $this->superAdmin = User::factory()->rootAdmin()->create([
             'email' => 'kyc-admin@platform.test',
             'is_super_admin' => true,
             'is_suspended' => false,
@@ -156,7 +156,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
             ->assertForbidden();
 
         // Suspended super admin
-        $suspendedAdmin = User::factory()->create([
+        $suspendedAdmin = User::factory()->rootAdmin()->create([
             'email' => 'suspended@platform.test',
             'is_super_admin' => true,
             'is_suspended' => true,

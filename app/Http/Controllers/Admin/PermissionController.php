@@ -32,34 +32,20 @@ class PermissionController extends Controller
     }
 
     /**
-     * Show the form for creating a new system permission in the catalog.
-     */
-    public function create()
-    {
-        return view('admin.permissions.create');
-    }
-
-    /**
-     * Store a newly created system permission in storage.
-     */
-    public function store(PermissionRequest $request)
-    {
-        $this->permissionService->store($request->validated());
-
-        toastr()->success(__('permissions.success_add'));
-        return redirect()->route('admin.permissions.index');
-    }
-
-    /**
      * Display the specified permission details and associated clinic roles.
      */
     public function show(Permission $permission)
     {
-        $permission->load([
-            'roles:id,clinic_id,name,created_at',
-            'roles.clinic:id,name',
-        ]);
-        return view('admin.permissions.show', compact('permission'));
+        $permission->loadCount('roles');
+        $rolesCount = (int) $permission->roles_count;
+        $roles = $permission->roles()
+            ->select(['roles.id', 'roles.clinic_id', 'roles.name', 'roles.created_at'])
+            ->with('clinic:id,name')
+            ->latest('roles.id')
+            ->paginate(15, ['*'], 'roles_page')
+            ->withQueryString();
+
+        return view('admin.permissions.show', compact('permission', 'roles', 'rolesCount'));
     }
 
     /**
@@ -78,22 +64,6 @@ class PermissionController extends Controller
         $this->permissionService->update($permission, $request->validated());
 
         toastr()->success(__('permissions.success_edit'));
-        return redirect()->route('admin.permissions.index');
-    }
-
-    /**
-     * Remove the specified permission from storage if not assigned to any clinic roles.
-     */
-    public function destroy(Permission $permission)
-    {
-        $result = $this->permissionService->delete($permission);
-
-        if ($result === 'deactivated') {
-            toastr()->warning(__('permissions.success_deactivated_instead_of_delete'));
-            return redirect()->route('admin.permissions.index');
-        }
-
-        toastr()->success(__('permissions.success_delete'));
         return redirect()->route('admin.permissions.index');
     }
 

@@ -1,17 +1,17 @@
 @extends('layouts.admin.app')
 
-@section('title', 'تفاصيل البث اللحظي')
+@section('title', __('admin.broadcasts.show_title'))
 
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-info-circle"></i> تفاصيل حملة البث اللحظي</h1>
-            <p>تقرير الإرسال والأجهزة المستهدفة</p>
+            <h1><i class="fa fa-info-circle"></i> {{ __('admin.broadcasts.show_header') }}</h1>
+            <p>{{ __('admin.broadcasts.show_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">الرئيسية</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.platform-broadcasts.index') }}">البث اللحظي</a></li>
-            <li class="breadcrumb-item active">تفاصيل الحملة #{{ $platformBroadcast->id }}</li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> @adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}">{{ __('admin.broadcasts.home') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.platform-broadcasts.index')<a href="{{ route('admin.platform-broadcasts.index') }}">{{ __('admin.broadcasts.breadcrumb') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">{{ __('admin.broadcasts.show_breadcrumb', ['id' => $platformBroadcast->id]) }}</li>
         </ul>
     </div>
 
@@ -21,7 +21,7 @@
                 <h3 class="tile-title border-bottom pb-2">{{ $platformBroadcast->title }}</h3>
                 <div class="tile-body">
                     <div class="form-group">
-                        <label class="font-weight-bold">نص الإشعار المرسل:</label>
+                        <label class="font-weight-bold">{{ __('admin.broadcasts.sent_message_label') }}</label>
                         <div class="p-3 bg-light rounded border">
                             {{ $platformBroadcast->message }}
                         </div>
@@ -29,41 +29,53 @@
 
                     <table class="table table-bordered">
                         <tr>
-                            <th style="width: 30%;">الفئة المستهدفة</th>
+                            <th style="width: 30%;">{{ __('admin.broadcasts.col_audience') }}</th>
                             <td><span class="badge badge-info">{{ $platformBroadcast->target_audience_label }}</span></td>
                         </tr>
                         @if($platformBroadcast->clinic)
                         <tr>
-                            <th>العيادة المستهدفة</th>
+                            <th>{{ __('admin.broadcasts.target_clinic_label') }}</th>
                             <td>{{ $platformBroadcast->clinic->name }}</td>
                         </tr>
                         @endif
                         <tr>
-                            <th>نظام التشغيل</th>
+                            <th>{{ __('admin.broadcasts.os_label') }}</th>
                             <td><span class="badge badge-secondary">{{ strtoupper($platformBroadcast->platform) }}</span></td>
                         </tr>
                         <tr>
-                            <th>عدد الأجهزة التي وصلها الإشعار</th>
-                            <td><span class="badge badge-success">{{ number_format($platformBroadcast->tokens_count) }} جهاز</span></td>
+                            <th>{{ __('admin.broadcasts.reached_devices_label') }}</th>
+                            <td><span class="badge badge-success">{{ __('admin.broadcasts.devices_badge', ['count' => number_format($platformBroadcast->tokens_count)]) }}</span></td>
                         </tr>
                         <tr>
-                            <th>حالة الإرسال</th>
-                            <td><span class="badge badge-success">{{ $platformBroadcast->status === 'completed' ? 'تم الإرسال بنجاح' : $platformBroadcast->status }}</span></td>
+                            <th>{{ __('admin.broadcasts.delivery_status_label') }}</th>
+                            <td>
+                                @php
+                                    $statusConfig = match ($platformBroadcast->status) {
+                                        'completed' => ['badge-success', __('admin.broadcasts.status_completed')],
+                                        'queued' => ['badge-info', __('admin.broadcasts.status_queued')],
+                                        'processing' => ['badge-warning', __('admin.broadcasts.status_processing')],
+                                        'partially_failed' => ['badge-warning', __('admin.broadcasts.status_partially_failed')],
+                                        'failed' => ['badge-danger', __('admin.broadcasts.status_failed')],
+                                        default => ['badge-secondary', $platformBroadcast->status],
+                                    };
+                                @endphp
+                                <span class="badge {{ $statusConfig[0] }}">{{ $statusConfig[1] }}</span>
+                            </td>
                         </tr>
                         <tr>
-                            <th>مرسل الإشعار</th>
-                            <td>{{ $platformBroadcast->admin?->name ?? 'مدير النظام' }} ({{ $platformBroadcast->admin?->email ?? '-' }})</td>
+                            <th>{{ __('admin.broadcasts.sender_label') }}</th>
+                            <td>{{ $platformBroadcast->admin?->name ?? __('admin.broadcasts.system_admin') }} ({{ $platformBroadcast->admin?->email ?? '-' }})</td>
                         </tr>
                         <tr>
-                            <th>تاريخ ووقت الإرسال</th>
+                            <th>{{ __('admin.broadcasts.sent_at_label') }}</th>
                             <td dir="ltr" class="text-right">{{ $platformBroadcast->created_at?->format('Y-m-d H:i:s') }} ({{ $platformBroadcast->created_at?->diffForHumans() }})</td>
                         </tr>
                     </table>
                 </div>
                 <div class="tile-footer">
-                    <a href="{{ route('admin.platform-broadcasts.index') }}" class="btn btn-secondary">
-                        <i class="fa fa-arrow-right"></i> رجوع لقائمة البث اللحظي
-                    </a>
+                    @adminRoute('admin.platform-broadcasts.index')<a href="{{ route('admin.platform-broadcasts.index') }}" class="btn btn-secondary">
+                        <i class="fa fa-arrow-right"></i> {{ __('admin.broadcasts.back_to_list') }}
+                    </a>@endadminRoute
                 </div>
             </div>
         </div>

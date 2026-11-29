@@ -36,7 +36,7 @@ class AdminNotificationTest extends TestCase
             LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create([
+        $this->admin = User::factory()->rootAdmin()->create([
             'email' => 'superadmin@example.com',
             'is_super_admin' => true,
         ]);
@@ -100,6 +100,11 @@ class AdminNotificationTest extends TestCase
         $this->assertEquals('clinic_app_build', $notification->data['type']);
         $this->assertEquals('check_circle', $notification->data['icon']);
         $this->assertEquals('success', $notification->data['color']);
+        $this->assertEquals(
+            route('admin.clinic-apps.show', ['clinic_app' => $app, 'clinic_id' => $clinic->id]),
+            $notification->data['url']
+        );
+        $this->assertStringContainsString("clinic_id={$clinic->id}", $notification->data['url']);
     }
 
     /** @test */
@@ -204,7 +209,7 @@ class AdminNotificationTest extends TestCase
     /** @test */
     public function reading_notification_by_one_admin_does_not_affect_other_admins()
     {
-        $admin2 = User::factory()->create(['email' => 'admin2@example.com', 'is_super_admin' => true]);
+        $admin2 = User::factory()->rootAdmin()->create(['email' => 'admin2@example.com', 'is_super_admin' => true]);
 
         $this->notificationService->sendToAdmins('إشعار مشترك للأدمنز', 'نص');
 
@@ -252,7 +257,7 @@ class AdminNotificationTest extends TestCase
     /** @test */
     public function notify_clinic_created_excludes_acting_admin_who_created_it()
     {
-        $admin2 = User::factory()->create(['email' => 'otheradmin@example.com', 'is_super_admin' => true]);
+        $admin2 = User::factory()->rootAdmin()->create(['email' => 'otheradmin@example.com', 'is_super_admin' => true]);
 
         // Acting as admin 1
         $this->actingAs($this->admin, 'web');
@@ -287,7 +292,7 @@ class AdminNotificationTest extends TestCase
             'is_suspended' => false,
         ]);
 
-        $suspendedAdmin = User::factory()->create([
+        $suspendedAdmin = User::factory()->rootAdmin()->create([
             'email' => 'suspended.admin@example.com',
             'is_super_admin' => true,
             'is_suspended' => true,
@@ -304,7 +309,7 @@ class AdminNotificationTest extends TestCase
     {
         $this->enableReverbBroadcasterForAuthTests();
 
-        $otherAdmin = User::factory()->create([
+        $otherAdmin = User::factory()->rootAdmin()->create([
             'email' => 'other.super@example.com',
             'is_super_admin' => true,
             'is_suspended' => false,
@@ -316,7 +321,7 @@ class AdminNotificationTest extends TestCase
             'is_suspended' => false,
         ]);
 
-        $suspendedAdmin = User::factory()->create([
+        $suspendedAdmin = User::factory()->rootAdmin()->create([
             'email' => 'suspended.channel@example.com',
             'is_super_admin' => true,
             'is_suspended' => true,
@@ -550,7 +555,7 @@ class AdminNotificationTest extends TestCase
 
     public function test_admin_cannot_mark_another_admins_notification_as_read_via_post_route(): void
     {
-        $admin2 = User::factory()->create([
+        $admin2 = User::factory()->rootAdmin()->create([
             'email' => 'second.admin@example.com',
             'is_super_admin' => true,
         ]);

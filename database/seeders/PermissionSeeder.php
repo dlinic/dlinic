@@ -134,6 +134,30 @@ class PermissionSeeder extends Seeder
                 'description' => 'تعديل وصياغة بنود الشروط والأحكام وسياسة الخصوصية بالعيادة.',
                 'is_active' => true,
             ],
+            [
+                'key' => 'view_analytics',
+                'name' => 'عرض تقارير وتحليلات العيادة',
+                'description' => 'الاطلاع على إحصاءات الأداء والتقارير التحليلية الخاصة بالعيادة.',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'manage_reports',
+                'name' => 'إدارة التقارير والإحصاءات',
+                'description' => 'إنشاء وتصدير وإدارة التقارير الإحصائية الشاملة للعيادة.',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'manage_prescriptions',
+                'name' => 'إصدار وإدارة الروشتات الطبية',
+                'description' => 'إنشاء ومراجعة وإدارة الروشتات الطبية وطلبات إعادة صرف الأدوية.',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'prescribe_medications',
+                'name' => 'وصف الأدوية والعلاجات الطبية',
+                'description' => 'صلاحية وصف الأدوية وإصدار التوصيات الدوائية للمرضى.',
+                'is_active' => true,
+            ],
         ];
 
         $central = config('tenancy.central_connection', 'central');

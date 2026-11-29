@@ -80,6 +80,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'ensure.clinic.active' => \App\Http\Middleware\EnsureClinicIsActive::class,
             'clinic.feature' => \App\Http\Middleware\EnsureClinicFeatureEnabled::class,
             'super.admin' => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'admin.permission' => \App\Http\Middleware\EnsureAdminPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

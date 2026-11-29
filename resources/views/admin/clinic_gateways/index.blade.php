@@ -1,16 +1,16 @@
 @extends('layouts.admin.app')
 
-@section('title', 'بوابات دفع العيادات (Paymob Sub-Accounts)')
+@section('title', __('admin.clinic_gateways.title'))
 
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-credit-card"></i> إعدادات Paymob للأطباء</h1>
-            <p>إدارة إعدادات Paymob لكل طبيب والتحقق من جاهزية استقبال مدفوعات الحجز</p>
+            <h1><i class="fa fa-credit-card"></i> {{ __('admin.clinic_gateways.header') }}</h1>
+            <p>{{ __('admin.clinic_gateways.subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">الرئيسية</a></li>
-            <li class="breadcrumb-item active">بوابات دفع العيادات</li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> @adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}">{{ __('admin.clinic_gateways.home') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">{{ __('admin.clinic_gateways.breadcrumb') }}</li>
         </ul>
     </div>
 
@@ -20,7 +20,7 @@
             <div class="widget-small primary coloured-icon">
                 <i class="icon fa fa-hospital-o fa-3x"></i>
                 <div class="info">
-                    <h4>إجمالي العيادات</h4>
+                    <h4>{{ __('admin.clinic_gateways.total_clinics') }}</h4>
                     <p><b>{{ number_format($totalClinics) }}</b></p>
                 </div>
             </div>
@@ -29,7 +29,7 @@
             <div class="widget-small success coloured-icon">
                 <i class="icon fa fa-check-circle fa-3x"></i>
                 <div class="info">
-                    <h4>البوابات المفعلة</h4>
+                    <h4>{{ __('admin.clinic_gateways.active_gateways') }}</h4>
                     <p><b>{{ number_format($activeGateways) }}</b></p>
                 </div>
             </div>
@@ -38,7 +38,7 @@
             <div class="widget-small info coloured-icon">
                 <i class="icon fa fa-credit-card-alt fa-3x"></i>
                 <div class="info">
-                    <h4>حسابات Paymob نشطة</h4>
+                    <h4>{{ __('admin.clinic_gateways.paymob_active_accounts') }}</h4>
                     <p><b>{{ number_format($paymobSubAccounts) }}</b></p>
                 </div>
             </div>
@@ -47,7 +47,7 @@
             <div class="widget-small warning coloured-icon">
                 <i class="icon fa fa-exclamation-triangle fa-3x"></i>
                 <div class="info">
-                    <h4>عيادات دون ربط</h4>
+                    <h4>{{ __('admin.clinic_gateways.unconfigured_clinics') }}</h4>
                     <p><b>{{ number_format($unconfiguredCount) }}</b></p>
                 </div>
             </div>
@@ -56,44 +56,44 @@
 
     <!-- Filters and Table Container -->
     <div class="tile">
-        <form method="GET" action="{{ route('admin.clinic-payment-gateways.index') }}" class="row mb-4">
+        @adminRoute('admin.clinic-payment-gateways.index')<form method="GET" action="{{ route('admin.clinic-payment-gateways.index') }}" class="row mb-4">
             <div class="col-md-4 mb-2">
-                <input type="text" name="search" value="{{ $search }}" class="form-control" placeholder="بحث باسم العيادة، اسم الطبيب، أو رقم الهاتف...">
+                <input type="text" name="search" value="{{ $search }}" class="form-control" placeholder="{{ __('admin.clinic_gateways.search_placeholder') }}">
             </div>
             <div class="col-md-3 mb-2">
                 <select name="gateway" class="form-control">
-                    <option value="">كل إعدادات Paymob</option>
-                    <option value="paymob" @selected($gatewayFilter === 'paymob')>Paymob (مصر)</option>
+                    <option value="">{{ __('admin.clinic_gateways.all_paymob_settings') }}</option>
+                    <option value="paymob" @selected($gatewayFilter === 'paymob')>{{ __('admin.clinic_gateways.paymob_egypt') }}</option>
                 </select>
             </div>
             <div class="col-md-3 mb-2">
                 <select name="status" class="form-control">
-                    <option value="">جميع الحالات</option>
-                    <option value="active" @selected($statusFilter === 'active')>مفعلة وتعمل</option>
-                    <option value="inactive" @selected($statusFilter === 'inactive')>معطلة</option>
-                    <option value="not_configured" @selected($statusFilter === 'not_configured')>غير مربوطة بعد</option>
+                    <option value="">{{ __('admin.clinic_gateways.all_statuses') }}</option>
+                    <option value="active" @selected($statusFilter === 'active')>{{ __('admin.clinic_gateways.status_active') }}</option>
+                    <option value="inactive" @selected($statusFilter === 'inactive')>{{ __('admin.clinic_gateways.status_inactive') }}</option>
+                    <option value="not_configured" @selected($statusFilter === 'not_configured')>{{ __('admin.clinic_gateways.status_not_configured') }}</option>
                 </select>
             </div>
             <div class="col-md-2 mb-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100"><i class="fa fa-filter"></i> تصفية</button>
+                <button type="submit" class="btn btn-primary w-100"><i class="fa fa-filter"></i> {{ __('admin.clinic_gateways.filter_btn') }}</button>
                 @if($search || $gatewayFilter || $statusFilter)
-                    <a href="{{ route('admin.clinic-payment-gateways.index') }}" class="btn btn-secondary"><i class="fa fa-times"></i></a>
+                    @adminRoute('admin.clinic-payment-gateways.index')<a href="{{ route('admin.clinic-payment-gateways.index') }}" class="btn btn-secondary"><i class="fa fa-times"></i></a>@endadminRoute
                 @endif
             </div>
-        </form>
+        </form>@endadminRoute
 
         <div class="table-responsive">
             <table class="table table-hover table-bordered">
                 <thead class="thead-light">
                     <tr>
                         <th style="width: 50px;">#</th>
-                        <th>العيادة والطبيب</th>
-                        <th>ميزة الدفع بالباقة</th>
-                        <th>بوابة الدفع</th>
-                        <th>حالة الربط والبيانات</th>
-                        <th>العملة</th>
-                        <th>فحص الاتصال الحي</th>
-                        <th style="width: 130px;">الإجراءات</th>
+                        <th>{{ __('admin.clinic_gateways.col_clinic_doctor') }}</th>
+                        <th>{{ __('admin.clinic_gateways.col_package_feature') }}</th>
+                        <th>{{ __('admin.clinic_gateways.col_gateway') }}</th>
+                        <th>{{ __('admin.clinic_gateways.col_config_status') }}</th>
+                        <th>{{ __('admin.clinic_gateways.col_currency') }}</th>
+                        <th>{{ __('admin.clinic_gateways.col_live_test') }}</th>
+                        <th style="width: 130px;">{{ __('admin.clinic_gateways.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -122,32 +122,32 @@
                             </td>
                             <td>
                                 @if($hasFeature)
-                                    <span class="badge badge-success"><i class="fa fa-check"></i> مفعلة بالباقة</span>
+                                    <span class="badge badge-success"><i class="fa fa-check"></i> {{ __('admin.clinic_gateways.feature_enabled') }}</span>
                                 @else
-                                    <span class="badge badge-secondary"><i class="fa fa-ban"></i> غير مفعلة</span>
+                                    <span class="badge badge-secondary"><i class="fa fa-ban"></i> {{ __('admin.clinic_gateways.feature_disabled') }}</span>
                                 @endif
                             </td>
                             <td>
                                 @if($gateway)
                                     <span class="badge badge-primary"><i class="fa fa-credit-card"></i> Paymob</span>
                                 @else
-                                    <span class="text-muted small">لم يتم الربط</span>
+                                    <span class="text-muted small">{{ __('admin.clinic_gateways.not_linked') }}</span>
                                 @endif
                             </td>
                             <td>
                                 @if($isConfigured && $isActive)
-                                    <span class="badge badge-success"><i class="fa fa-check-circle"></i> جاهز ونشط</span>
+                                    <span class="badge badge-success"><i class="fa fa-check-circle"></i> {{ __('admin.clinic_gateways.ready_active') }}</span>
                                 @elseif($isActive)
-                                    <span class="badge badge-success"><i class="fa fa-check-circle"></i> نشط</span>
+                                    <span class="badge badge-success"><i class="fa fa-check-circle"></i> {{ __('admin.clinic_gateways.active_badge') }}</span>
                                 @elseif($isConfigured && !$isActive)
-                                    <span class="badge badge-warning"><i class="fa fa-pause-circle"></i> مكتمل ولكن معطل</span>
+                                    <span class="badge badge-warning"><i class="fa fa-pause-circle"></i> {{ __('admin.clinic_gateways.complete_disabled') }}</span>
                                 @elseif($gateway && !$isConfigured)
-                                    <span class="badge badge-danger"><i class="fa fa-exclamation-circle"></i> بيانات الربط ناقصة</span>
+                                    <span class="badge badge-danger"><i class="fa fa-exclamation-circle"></i> {{ __('admin.clinic_gateways.incomplete_data') }}</span>
                                 @else
-                                    <span class="badge badge-light border">غير مدخل</span>
+                                    <span class="badge badge-light border">{{ __('admin.clinic_gateways.not_entered') }}</span>
                                 @endif
                                 @if($totalDoctorsGatewaysCount > 1)
-                                    <div class="text-muted small mt-1">{{ $activeDoctorsCount }} / {{ $totalDoctorsGatewaysCount }} حساب نشط</div>
+                                    <div class="text-muted small mt-1">{{ __('admin.clinic_gateways.active_accounts_ratio', ['active' => $activeDoctorsCount, 'total' => $totalDoctorsGatewaysCount]) }}</div>
                                 @endif
                             </td>
                             <td>
@@ -156,21 +156,21 @@
                                 </span>
                             </td>
                             <td>
-                                <span class="text-muted small">اختبر حساب الطبيب من شاشة إعداداته</span>
+                                <span class="text-muted small">{{ __('admin.clinic_gateways.test_in_settings_hint') }}</span>
                             </td>
                             <td>
-                                <a href="{{ route('admin.clinics.show', $clinic) }}#payment-gateway"
+                                @adminRoute('admin.clinics.show')<a href="{{ route('admin.clinics.show', $clinic) }}#payment-gateway"
                                    class="btn btn-sm btn-primary"
-                                   title="تعديل مفاتيح الربط لبوابة الدفع">
-                                    <i class="fa fa-cog"></i> إعداد البوابة
-                                </a>
+                                   title="{{ __('admin.clinic_gateways.configure_tooltip') }}">
+                                    <i class="fa fa-cog"></i> {{ __('admin.clinic_gateways.configure_btn') }}
+                                </a>@endadminRoute
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="8" class="text-center py-4 text-muted">
                                 <i class="fa fa-info-circle fa-2x mb-2 d-block"></i>
-                                لا توجد عيادات مطابقة لشروط البحث والتصفية.
+                                {{ __('admin.clinic_gateways.empty') }}
                             </td>
                         </tr>
                     @endforelse
@@ -194,7 +194,7 @@
                 var originalHtml = this.innerHTML;
 
                 this.disabled = true;
-                this.innerHTML = '<i class="fa fa-spinner fa-spin"></i> جاري الفحص...';
+                this.innerHTML = '<i class="fa fa-spinner fa-spin"></i> ' + @json(__('admin.clinic_gateways.testing_js'));
 
                 var self = this;
                 fetch(testUrl, {
@@ -209,13 +209,13 @@
                 .then(function (response) { return response.json(); })
                 .then(function (res) {
                     if (res && res.success) {
-                        toastr.success(res.message || 'الاتصال ببوابة الدفع ناجح 100%!');
+                        toastr.success(res.message || @json(__('admin.clinic_gateways.test_success_js')));
                     } else {
-                        toastr.error(res.message || 'فشل الاتصال ببوابة الدفع.');
+                        toastr.error(res.message || @json(__('admin.clinic_gateways.test_failed_js')));
                     }
                 })
                 .catch(function (err) {
-                    toastr.error('تعذر الاتصال بالخادم لفحص بوابة الدفع.');
+                    toastr.error(@json(__('admin.clinic_gateways.test_error_js')));
                 })
                 .finally(function () {
                     self.disabled = false;

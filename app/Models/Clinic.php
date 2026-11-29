@@ -87,11 +87,17 @@ class Clinic extends Model
     }
 
     /**
-     * Relationship: Get active subscription / billing.
+     * Relationship: Get active subscription / billing (excludes add-on invoices).
      */
     public function activeSubscription()
     {
-        return $this->hasOne(ClinicBilling::class)->latestOfMany();
+        return $this->hasOne(ClinicBilling::class)
+            ->ofMany(['id' => 'max'], function ($query): void {
+                $query->where(function ($q): void {
+                    $q->where('invoice_type', ClinicBilling::TYPE_SUBSCRIPTION)
+                        ->orWhereNull('invoice_type');
+                });
+            });
     }
 
     /**

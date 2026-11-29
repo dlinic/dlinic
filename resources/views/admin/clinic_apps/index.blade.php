@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('apps.white_label_factory') }}
@@ -11,7 +11,7 @@
             <p class="text-muted mb-0">{{ __('apps.apps_desc') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('apps.white_label_factory') }}</a></li>
         </ul>
     </div>
@@ -22,12 +22,12 @@
             <div class="tile p-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0 text-secondary"><i class="fa fa-filter"></i> {{ __('apps.filter_and_manage') }}</h5>
-                    <a href="{{ route('admin.clinics.index') }}" class="btn btn-primary" title="{{ __('apps.create_new_hint') }}">
+                    @adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}" class="btn btn-primary" title="{{ __('apps.create_new_hint') }}">
                         <i class="fa fa-plus-circle"></i> {{ __('apps.create_new') }}
-                    </a>
+                    </a>@endadminRoute
                 </div>
 
-                <form method="GET" action="{{ route('admin.clinic-apps.index') }}" class="row">
+                @adminRoute('admin.clinic-apps.index')<form method="GET" action="{{ route('admin.clinic-apps.index') }}" class="row">
                     <div class="col-md-4 form-group">
                         <label><strong>{{ __('apps.clinic') }}</strong></label>
                         <select name="clinic_id" class="form-control select2">
@@ -62,7 +62,7 @@
                     <div class="col-md-2 form-group d-flex align-items-end">
                         <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('apps.filter_button') }}</button>
                     </div>
-                </form>
+                </form>@endadminRoute
             </div>
         </div>
     </div>
@@ -103,9 +103,9 @@
                                         @endif
                                     </td>
                                     <td class="text-right">
-                                        <a href="{{ route('admin.clinic-apps.show', $app) }}" class="font-weight-bold text-primary">
+                                        @adminRoute('admin.clinic-apps.show')<a href="{{ route('admin.clinic-apps.show', ['clinic_app' => $app, 'clinic_id' => $app->clinic_id]) }}" class="font-weight-bold text-primary">
                                             {{ $app->app_name }}
-                                        </a>
+                                        </a>@endadminRoute
                                         <br><small class="text-muted"><i class="fa fa-hospital-o"></i> {{ $app->clinic ? $app->clinic->name : '-' }} ({{ $app->clinic ? $app->clinic->doctor_name : '' }})</small>
                                     </td>
                                     <td class="text-left font-monospace">
@@ -142,22 +142,23 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <form id="buildForm-{{ $app->id }}" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id]) }}" method="POST" class="d-inline">
+                                        @adminRoute('admin.clinic-apps.trigger-build')<form id="buildForm-{{ $app->clinic_id }}-{{ $app->id }}" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id, 'clinic_id' => $app->clinic_id]) }}" method="POST" class="d-inline">
                                             @csrf
-                                        </form>
-                                        <button type="button" class="btn btn-sm btn-outline-success font-weight-bold open-build-modal" data-id="{{ $app->id }}" data-name="{{ $app->app_name }}" title="{{ __('apps.trigger_build') }}">
-                                            <i class="fa fa-play mr-1"></i> {{ __('apps.build_aab_ipa') }}
+                                            <input type="hidden" name="clinic_id" value="{{ $app->clinic_id }}">
+                                        </form>@endadminRoute
+                                        <button type="button" class="btn btn-sm btn-outline-success font-weight-bold open-build-modal" data-id="{{ $app->clinic_id }}-{{ $app->id }}" data-name="{{ $app->app_name }}" title="{{ __('apps.trigger_build') }}" @if($app->status === 'building') disabled @endif>
+                                            <i class="fa fa-play mr-1"></i> {{ $app->status === 'building' ? __('apps.status_building') : __('apps.build_aab_ipa') }}
                                         </button>
                                     </td>
                                     <td>
                                         <div class="btn-group" role="group">
-                                            <a href="{{ route('admin.clinic-apps.show', $app) }}" class="btn btn-sm btn-info" title="{{ __('apps.details_and_logs') }}">
+                                            @adminRoute('admin.clinic-apps.show')<a href="{{ route('admin.clinic-apps.show', ['clinic_app' => $app, 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-info" title="{{ __('apps.details_and_logs') }}">
                                                 <i class="fa fa-eye"></i>
-                                            </a>
-                                            <a href="{{ route('admin.clinic-apps.edit', $app) }}" class="btn btn-sm btn-warning" title="{{ __('apps.edit_config_branding') }}">
+                                            </a>@endadminRoute
+                                            @adminRoute('admin.clinic-apps.edit')<a href="{{ route('admin.clinic-apps.edit', ['clinic_app' => $app, 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-warning" title="{{ __('apps.edit_config_branding') }}">
                                                 <i class="fa fa-pencil"></i>
-                                            </a>
-                                            <button type="button" class="btn btn-sm btn-dark open-status-modal" data-id="{{ $app->id }}" data-status="{{ $app->status }}" data-play="{{ $app->google_play_url }}" data-appstore="{{ $app->app_store_url }}" data-reason="{{ $app->rejection_reason }}" title="{{ __('apps.update_store_status') }}">
+                                            </a>@endadminRoute
+                                            <button type="button" class="btn btn-sm btn-dark open-status-modal" data-id="{{ $app->id }}" data-clinic-id="{{ $app->clinic_id }}" data-status="{{ $app->status }}" data-play="{{ $app->google_play_url }}" data-appstore="{{ $app->app_store_url }}" data-reason="{{ $app->rejection_reason }}" title="{{ __('apps.update_store_status') }}">
                                                 <i class="fa fa-upload"></i>
                                             </button>
                                         </div>
@@ -274,12 +275,13 @@
 
         $('.open-status-modal').on('click', function() {
             var appId = $(this).data('id');
+            var clinicId = $(this).data('clinic-id');
             var status = $(this).data('status');
             var play = $(this).data('play');
             var appstore = $(this).data('appstore');
             var reason = $(this).data('reason');
 
-            var actionUrl = "{{ route('admin.clinic-apps.update-publishing-status', ':id') }}".replace(':id', appId);
+            var actionUrl = "{{ route('admin.clinic-apps.update-publishing-status', ':id') }}".replace(':id', appId) + '?clinic_id=' + encodeURIComponent(clinicId || '');
             $('#statusForm').attr('action', actionUrl);
 
             $('#status_select').val(status).trigger('change');

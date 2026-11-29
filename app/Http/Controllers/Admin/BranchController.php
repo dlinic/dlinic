@@ -7,6 +7,7 @@ use Modules\Clinic\Http\Requests\BranchRequest;
 use App\Models\Branch;
 use App\Models\Clinic;
 use App\Services\Admin\BranchService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
 
 class BranchController extends Controller
@@ -68,17 +69,20 @@ class BranchController extends Controller
      */
     public function show(Branch $branch)
     {
-        $branch->load([
-            'clinic:id,name,slug',
-            'appointments' => function ($query) {
-                $query->select(['id', 'branch_id', 'patient_id', 'appointment_date', 'start_time', 'end_time', 'status', 'notes'])
-                    ->with(['patient:id,name,phone'])
-                    ->latest('id')
-                    ->limit(50);
-            },
-        ]);
+        $branch->load('clinic:id,name,slug');
 
-        $branch->loadCount(['appointments', 'staff', 'schedules']);
+        app(TenantManager::class)->runForClinicId((int) $branch->clinic_id, function () use ($branch): void {
+            $branch->load([
+                'appointments' => function ($query) {
+                    $query->select(['id', 'branch_id', 'patient_id', 'appointment_date', 'start_time', 'end_time', 'status', 'notes'])
+                        ->with(['patient:id,name,phone'])
+                        ->latest('id')
+                        ->limit(50);
+                },
+            ]);
+
+            $branch->loadCount(['appointments', 'staff', 'schedules']);
+        });
 
         return view('admin.branches.show', compact('branch'));
     }

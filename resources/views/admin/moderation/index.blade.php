@@ -1,16 +1,16 @@
 @extends('layouts.admin.app')
 
-@section('title', 'مركز الرقابة الطبية على المحتوى (Content Moderation Queue)')
+@section('title', __('admin.moderation.title'))
 
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-shield"></i> مركز الرقابة الطبية على المحتوى (Content Moderation)</h1>
-            <p>مراجعة واعتماد أو حظر الفيديوهات الطبية، الستوريز 24 ساعة، وإجابات استشارات Q&A لحماية المنصة طبياً وقانونياً</p>
+            <h1><i class="fa fa-shield"></i> {{ __('admin.moderation.header') }}</h1>
+            <p>{{ __('admin.moderation.subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">الرئيسية</a></li>
-            <li class="breadcrumb-item active">رقابة المحتوى</li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> @adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}">{{ __('admin.moderation.home') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">{{ __('admin.moderation.breadcrumb') }}</li>
         </ul>
     </div>
 
@@ -20,8 +20,8 @@
             <div class="widget-small primary coloured-icon">
                 <i class="icon fa fa-video-camera fa-3x"></i>
                 <div class="info">
-                    <h4>الفيديوهات الطبية</h4>
-                    <p><b>{{ number_format($stats['total_videos']) }}</b> (المحظور: <span class="text-danger">{{ $stats['banned_videos'] }}</span>)</p>
+                    <h4>{{ __('admin.moderation.medical_videos') }}</h4>
+                    <p><b>{{ number_format($stats['total_videos']) }}</b> ({{ __('admin.moderation.banned_label') }} <span class="text-danger">{{ $stats['banned_videos'] }}</span>)</p>
                 </div>
             </div>
         </div>
@@ -29,8 +29,8 @@
             <div class="widget-small info coloured-icon">
                 <i class="icon fa fa-play-circle fa-3x"></i>
                 <div class="info">
-                    <h4>حالات الستوريز (24h)</h4>
-                    <p><b>{{ number_format($stats['total_stories']) }}</b> (المحظور: <span class="text-danger">{{ $stats['banned_stories'] }}</span>)</p>
+                    <h4>{{ __('admin.moderation.stories_24h') }}</h4>
+                    <p><b>{{ number_format($stats['total_stories']) }}</b> ({{ __('admin.moderation.banned_label') }} <span class="text-danger">{{ $stats['banned_stories'] }}</span>)</p>
                 </div>
             </div>
         </div>
@@ -38,8 +38,8 @@
             <div class="widget-small warning coloured-icon">
                 <i class="icon fa fa-question-circle fa-3x"></i>
                 <div class="info">
-                    <h4>استشارات Q&A</h4>
-                    <p><b>{{ number_format($stats['total_qa']) }}</b> (المعلقة/المرفوضة: <span class="text-danger">{{ $stats['banned_qa'] }}</span>)</p>
+                    <h4>{{ __('admin.moderation.qa_consultations') }}</h4>
+                    <p><b>{{ number_format($stats['total_qa']) }}</b> ({{ __('admin.moderation.pending_rejected_label') }} <span class="text-danger">{{ $stats['banned_qa'] }}</span>)</p>
                 </div>
             </div>
         </div>
@@ -51,40 +51,40 @@
             <div class="tile">
                 <ul class="nav nav-tabs user-tabs">
                     <li class="nav-item">
-                        <a class="nav-link {{ $tab === 'videos' ? 'active' : '' }}" href="{{ route('admin.moderation.index', ['tab' => 'videos']) }}">
-                            <i class="fa fa-video-camera"></i> الفيديوهات الطبية ({{ $stats['total_videos'] }})
-                        </a>
+                        @adminRoute('admin.moderation.index')<a class="nav-link {{ $tab === 'videos' ? 'active' : '' }}" href="{{ route('admin.moderation.index', ['tab' => 'videos']) }}">
+                            <i class="fa fa-video-camera"></i> {{ __('admin.moderation.tab_videos', ['count' => $stats['total_videos']]) }}
+                        </a>@endadminRoute
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ $tab === 'stories' ? 'active' : '' }}" href="{{ route('admin.moderation.index', ['tab' => 'stories']) }}">
-                            <i class="fa fa-history"></i> حالات الستوريز 24 ساعة ({{ $stats['total_stories'] }})
-                        </a>
+                        @adminRoute('admin.moderation.index')<a class="nav-link {{ $tab === 'stories' ? 'active' : '' }}" href="{{ route('admin.moderation.index', ['tab' => 'stories']) }}">
+                            <i class="fa fa-history"></i> {{ __('admin.moderation.tab_stories', ['count' => $stats['total_stories']]) }}
+                        </a>@endadminRoute
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ $tab === 'qa' ? 'active' : '' }}" href="{{ route('admin.moderation.index', ['tab' => 'qa']) }}">
-                            <i class="fa fa-comments"></i> استشارات وأجوبة الأطباء Q&A ({{ $stats['total_qa'] }})
-                        </a>
+                        @adminRoute('admin.moderation.index')<a class="nav-link {{ $tab === 'qa' ? 'active' : '' }}" href="{{ route('admin.moderation.index', ['tab' => 'qa']) }}">
+                            <i class="fa fa-comments"></i> {{ __('admin.moderation.tab_qa', ['count' => $stats['total_qa']]) }}
+                        </a>@endadminRoute
                     </li>
                 </ul>
 
                 <div class="tile-body pt-4">
                     <!-- Filters -->
-                    <form method="GET" action="{{ route('admin.moderation.index') }}" class="mb-4">
+                    @adminRoute('admin.moderation.index')<form method="GET" action="{{ route('admin.moderation.index') }}" class="mb-4">
                         <input type="hidden" name="tab" value="{{ $tab }}">
                         <div class="row">
                             <div class="col-md-4 form-group">
-                                <input type="text" name="search" class="form-control" placeholder="بحث بالكلمات أو العنوان..." value="{{ request('search') }}">
+                                <input type="text" name="search" class="form-control" placeholder="{{ __('admin.moderation.search_placeholder') }}" value="{{ request('search') }}">
                             </div>
                             <div class="col-md-3 form-group">
                                 <select name="status" class="form-control">
-                                    <option value="all" {{ request('status') === 'all' ? 'selected' : '' }}>جميع الحالات</option>
-                                    <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>المعتمدة / النشطة فقط</option>
-                                    <option value="banned" {{ request('status') === 'banned' ? 'selected' : '' }}>المحظورة / المرفوضة فقط</option>
+                                    <option value="all" {{ request('status') === 'all' ? 'selected' : '' }}>{{ __('admin.moderation.all_statuses') }}</option>
+                                    <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>{{ __('admin.moderation.approved_only') }}</option>
+                                    <option value="banned" {{ request('status') === 'banned' ? 'selected' : '' }}>{{ __('admin.moderation.banned_only') }}</option>
                                 </select>
                             </div>
                             <div class="col-md-3 form-group">
                                 <select name="clinic_id" class="form-control">
-                                    <option value="">كل العيادات</option>
+                                    <option value="">{{ __('admin.moderation.all_clinics') }}</option>
                                     @foreach($clinics as $clinic)
                                         <option value="{{ $clinic->id }}" {{ request('clinic_id') == $clinic->id ? 'selected' : '' }}>
                                             {{ $clinic->name }}
@@ -93,10 +93,10 @@
                                 </select>
                             </div>
                             <div class="col-md-2 form-group">
-                                <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-filter"></i> فلترة</button>
+                                <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-filter"></i> {{ __('admin.moderation.filter_btn') }}</button>
                             </div>
                         </div>
-                    </form>
+                    </form>@endadminRoute
 
                     <!-- Tab 1: Videos -->
                     @if($tab === 'videos')
@@ -105,13 +105,13 @@
                                 <thead>
                                     <tr>
                                         <th>#</th>
-                                        <th>الفيديو / العنوان</th>
-                                        <th>العيادة والفرع</th>
-                                        <th>المدة</th>
-                                        <th>التفاعل</th>
-                                        <th>حالة الرقابة</th>
-                                        <th>تاريخ الرفع</th>
-                                        <th style="width: 220px;">إجراءات الرقابة</th>
+                                        <th>{{ __('admin.moderation.col_video_title') }}</th>
+                                        <th>{{ __('admin.moderation.col_clinic_branch') }}</th>
+                                        <th>{{ __('admin.moderation.col_duration') }}</th>
+                                        <th>{{ __('admin.moderation.col_engagement') }}</th>
+                                        <th>{{ __('admin.moderation.col_mod_status') }}</th>
+                                        <th>{{ __('admin.moderation.col_uploaded_at') }}</th>
+                                        <th style="width: 220px;">{{ __('admin.moderation.col_actions') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -119,92 +119,95 @@
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>
                                             <td>
-                                                <strong>{{ $video->title ?? 'بدون عنوان' }}</strong>
+                                                <strong>{{ $video->title ?? __('admin.moderation.untitled') }}</strong>
                                                 @if($video->description)
                                                     <p class="small text-muted mb-1">{{ Str::limit($video->description, 50) }}</p>
                                                 @endif
                                                 @if($video->video_url)
                                                     <a href="{{ $video->video_url }}" target="_blank" class="badge badge-primary">
-                                                        <i class="fa fa-play"></i> تشغيل الفيديو
+                                                        <i class="fa fa-play"></i> {{ __('admin.moderation.play_video') }}
                                                     </a>
                                                 @endif
                                             </td>
                                             <td>
-                                                <span class="font-weight-bold">{{ $video->clinic?->name ?? 'عيادة غير محددة' }}</span>
+                                                <span class="font-weight-bold">{{ $video->clinic?->name ?? __('admin.moderation.unspecified_clinic') }}</span>
                                                 @if($video->branch)
-                                                    <span class="d-block small text-muted">فرع: {{ $video->branch->name }}</span>
+                                                    <span class="d-block small text-muted">{{ __('admin.moderation.branch_prefix', ['name' => $video->branch->name]) }}</span>
                                                 @endif
                                             </td>
-                                            <td>{{ $video->duration_seconds ?? 0 }} ثانية</td>
+                                            <td>{{ __('admin.moderation.seconds_unit', ['count' => $video->duration_seconds ?? 0]) }}</td>
                                             <td>
-                                                <span class="small d-block"><i class="fa fa-eye text-primary"></i> {{ $video->views_count }} مشاهدة</span>
-                                                <span class="small d-block"><i class="fa fa-heart text-danger"></i> {{ $video->likes_count }} إعجاب</span>
+                                                <span class="small d-block"><i class="fa fa-eye text-primary"></i> {{ __('admin.moderation.views_count', ['count' => $video->views_count]) }}</span>
+                                                <span class="small d-block"><i class="fa fa-heart text-danger"></i> {{ __('admin.moderation.likes_count', ['count' => $video->likes_count]) }}</span>
                                             </td>
                                             <td>
                                                 @if($video->moderation_status === 'banned')
-                                                    <span class="badge badge-danger">محظور ومخفي</span>
+                                                    <span class="badge badge-danger">{{ __('admin.moderation.banned_hidden') }}</span>
                                                     @if($video->moderation_reason)
-                                                        <span class="d-block small text-danger mt-1">السبب: {{ $video->moderation_reason }}</span>
+                                                        <span class="d-block small text-danger mt-1">{{ __('admin.moderation.reason_prefix', ['reason' => $video->moderation_reason]) }}</span>
                                                     @endif
                                                 @else
-                                                    <span class="badge badge-success">معتمد ونشط</span>
+                                                    <span class="badge badge-success">{{ __('admin.moderation.approved_active') }}</span>
                                                 @endif
                                             </td>
                                             <td dir="ltr" class="text-right">{{ $video->uploaded_at?->format('Y-m-d') }}</td>
                                             <td>
                                                 @if($video->moderation_status === 'banned')
-                                                    <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}" class="d-inline">
+                                                    @can('admin.moderation.approve')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}" class="d-inline">
                                                         @csrf
+                                                        <input type="hidden" name="clinic_id" value="{{ $video->clinic_id }}">
                                                         <input type="hidden" name="action" value="approve">
-                                                        <button type="submit" class="btn btn-sm btn-success" title="اعتماد وإلغاء الحظر">
-                                                            <i class="fa fa-check"></i> اعتماد
+                                                        <button type="submit" class="btn btn-sm btn-success" title="{{ __('admin.moderation.approve_unban_tooltip') }}">
+                                                            <i class="fa fa-check"></i> {{ __('admin.moderation.approve_btn') }}
                                                         </button>
-                                                    </form>
+                                                    </form>@endcan
                                                 @else
-                                                    <button type="button" class="btn btn-sm btn-warning" data-toggle="modal" data-target="#banModal-video-{{ $video->id }}" title="حظر الفيديو">
-                                                        <i class="fa fa-ban"></i> حظر
-                                                    </button>
+                                                    @can('admin.moderation.ban')<button type="button" class="btn btn-sm btn-warning" data-toggle="modal" data-target="#banModal-video-{{ $video->clinic_id }}-{{ $video->id }}" title="{{ __('admin.moderation.ban_video_tooltip') }}">
+                                                        <i class="fa fa-ban"></i> {{ __('admin.moderation.ban_btn') }}
+                                                    </button>@endcan
 
                                                     <!-- Ban Modal -->
-                                                    <div class="modal fade" id="banModal-video-{{ $video->id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                                                    <div class="modal fade" id="banModal-video-{{ $video->clinic_id }}-{{ $video->id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                                         <div class="modal-dialog" role="document">
-                                                            <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}">
+                                                            @can('admin.moderation.ban')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}">
                                                                 @csrf
+                                                                <input type="hidden" name="clinic_id" value="{{ $video->clinic_id }}">
                                                                 <input type="hidden" name="action" value="ban">
                                                                 <div class="modal-content">
                                                                     <div class="modal-header">
-                                                                        <h5 class="modal-title"><i class="fa fa-ban text-danger"></i> حظر الفيديو الطبي</h5>
+                                                                        <h5 class="modal-title"><i class="fa fa-ban text-danger"></i> {{ __('admin.moderation.ban_video_modal_title') }}</h5>
                                                                         <button type="button" class="close" data-dismiss="modal">&times;</button>
                                                                     </div>
                                                                     <div class="modal-body">
-                                                                        <p>أنت على وشك حظر الفيديو: <strong>{{ $video->title }}</strong> ومنع ظهوره للمرضى.</p>
+                                                                        <p>{!! __('admin.moderation.ban_video_confirm_text', ['title' => e($video->title)]) !!}</p>
                                                                         <div class="form-group">
-                                                                            <label class="font-weight-bold">سبب الحظر (سيتم توثيقه في السجل):</label>
-                                                                            <textarea name="reason" class="form-control" rows="3" placeholder="مثال: يحتوي على ادعاءات طبية مضللة أو محتوى غير لائق"></textarea>
+                                                                            <label class="font-weight-bold">{{ __('admin.moderation.ban_reason_documented') }}</label>
+                                                                            <textarea name="reason" class="form-control" rows="3" placeholder="{{ __('admin.moderation.ban_video_placeholder') }}"></textarea>
                                                                         </div>
                                                                     </div>
                                                                     <div class="modal-footer">
-                                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
-                                                                        <button type="submit" class="btn btn-danger">تأكيد الحظر</button>
+                                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('admin.moderation.cancel') }}</button>
+                                                                        <button type="submit" class="btn btn-danger">{{ __('admin.moderation.confirm_ban') }}</button>
                                                                     </div>
                                                                 </div>
-                                                            </form>
+                                                            </form>@endcan
                                                         </div>
                                                     </div>
                                                 @endif
 
-                                                <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}" class="d-inline" onsubmit="return confirm('هل تريد حذف الفيديو نهائياً؟');">
+                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'video', 'id' => $video->id]) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.moderation.delete_video_confirm') }}');">
                                                     @csrf
+                                                    <input type="hidden" name="clinic_id" value="{{ $video->clinic_id }}">
                                                     <input type="hidden" name="action" value="delete">
-                                                    <button type="submit" class="btn btn-sm btn-danger" title="حذف نهائي">
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.moderation.delete_forever_tooltip') }}">
                                                         <i class="fa fa-trash"></i>
                                                     </button>
-                                                </form>
+                                                </form>@endcan
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="8" class="text-center py-4 text-muted">لا توجد أي فيديوهات طبية مطابقة للبحث.</td>
+                                            <td colspan="8" class="text-center py-4 text-muted">{{ __('admin.moderation.no_videos') }}</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -219,13 +222,13 @@
                                 <thead>
                                     <tr>
                                         <th>#</th>
-                                        <th>عنوان الستوري</th>
-                                        <th>العيادة والفرع</th>
-                                        <th>المشاهدات والإعجاب</th>
-                                        <th>الوقت المتبقي</th>
-                                        <th>حالة الرقابة</th>
-                                        <th>تاريخ النشر</th>
-                                        <th style="width: 220px;">إجراءات الرقابة</th>
+                                        <th>{{ __('admin.moderation.col_story_title') }}</th>
+                                        <th>{{ __('admin.moderation.col_clinic_branch') }}</th>
+                                        <th>{{ __('admin.moderation.col_views_likes') }}</th>
+                                        <th>{{ __('admin.moderation.col_remaining_time') }}</th>
+                                        <th>{{ __('admin.moderation.col_mod_status') }}</th>
+                                        <th>{{ __('admin.moderation.col_published_at') }}</th>
+                                        <th style="width: 220px;">{{ __('admin.moderation.col_actions') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -233,15 +236,15 @@
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>
                                             <td>
-                                                <strong>{{ $story->title ?? 'ستوري طبي' }}</strong>
+                                                <strong>{{ $story->title ?? __('admin.moderation.default_story_title') }}</strong>
                                                 @if($story->video_url)
                                                     <a href="{{ $story->video_url }}" target="_blank" class="badge badge-info d-block mt-1">
-                                                        <i class="fa fa-play"></i> معاينة الستوري
+                                                        <i class="fa fa-play"></i> {{ __('admin.moderation.preview_story') }}
                                                     </a>
                                                 @endif
                                             </td>
                                             <td>
-                                                <span class="font-weight-bold">{{ $story->clinic?->name ?? 'عيادة غير محددة' }}</span>
+                                                <span class="font-weight-bold">{{ $story->clinic?->name ?? __('admin.moderation.unspecified_clinic') }}</span>
                                             </td>
                                             <td>
                                                 <span class="small d-block"><i class="fa fa-eye text-primary"></i> {{ $story->views_count }}</span>
@@ -249,75 +252,78 @@
                                             </td>
                                             <td>
                                                 @if($story->is_expired)
-                                                    <span class="badge badge-secondary">منتهية الصلاحية (24h)</span>
+                                                    <span class="badge badge-secondary">{{ __('admin.moderation.expired_24h') }}</span>
                                                 @else
-                                                    <span class="badge badge-warning">متبقي {{ $story->remaining_hours }} ساعة</span>
+                                                    <span class="badge badge-warning">{{ __('admin.moderation.remaining_hours', ['hours' => $story->remaining_hours]) }}</span>
                                                 @endif
                                             </td>
                                             <td>
                                                 @if($story->moderation_status === 'banned')
-                                                    <span class="badge badge-danger">محظور ومخفي</span>
+                                                    <span class="badge badge-danger">{{ __('admin.moderation.banned_hidden') }}</span>
                                                     @if($story->moderation_reason)
-                                                        <span class="d-block small text-danger mt-1">السبب: {{ $story->moderation_reason }}</span>
+                                                        <span class="d-block small text-danger mt-1">{{ __('admin.moderation.reason_prefix', ['reason' => $story->moderation_reason]) }}</span>
                                                     @endif
                                                 @else
-                                                    <span class="badge badge-success">معتمد ونشط</span>
+                                                    <span class="badge badge-success">{{ __('admin.moderation.approved_active') }}</span>
                                                 @endif
                                             </td>
                                             <td dir="ltr" class="text-right">{{ $story->uploaded_at?->format('Y-m-d H:i') }}</td>
                                             <td>
                                                 @if($story->moderation_status === 'banned')
-                                                    <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}" class="d-inline">
+                                                    @can('admin.moderation.approve')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}" class="d-inline">
                                                         @csrf
+                                                        <input type="hidden" name="clinic_id" value="{{ $story->clinic_id }}">
                                                         <input type="hidden" name="action" value="approve">
                                                         <button type="submit" class="btn btn-sm btn-success">
-                                                            <i class="fa fa-check"></i> اعتماد
+                                                            <i class="fa fa-check"></i> {{ __('admin.moderation.approve_btn') }}
                                                         </button>
-                                                    </form>
+                                                    </form>@endcan
                                                 @else
-                                                    <button type="button" class="btn btn-sm btn-warning" data-toggle="modal" data-target="#banModal-story-{{ $story->id }}">
-                                                        <i class="fa fa-ban"></i> حظر
-                                                    </button>
+                                                    @can('admin.moderation.ban')<button type="button" class="btn btn-sm btn-warning" data-toggle="modal" data-target="#banModal-story-{{ $story->clinic_id }}-{{ $story->id }}">
+                                                        <i class="fa fa-ban"></i> {{ __('admin.moderation.ban_btn') }}
+                                                    </button>@endcan
 
-                                                    <div class="modal fade" id="banModal-story-{{ $story->id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                                                    <div class="modal fade" id="banModal-story-{{ $story->clinic_id }}-{{ $story->id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                                         <div class="modal-dialog" role="document">
-                                                            <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}">
+                                                            @can('admin.moderation.ban')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}">
                                                                 @csrf
+                                                                <input type="hidden" name="clinic_id" value="{{ $story->clinic_id }}">
                                                                 <input type="hidden" name="action" value="ban">
                                                                 <div class="modal-content">
                                                                     <div class="modal-header">
-                                                                        <h5 class="modal-title">حظر الستوري الطبي</h5>
+                                                                        <h5 class="modal-title">{{ __('admin.moderation.ban_story_modal_title') }}</h5>
                                                                         <button type="button" class="close" data-dismiss="modal">&times;</button>
                                                                     </div>
                                                                     <div class="modal-body">
-                                                                        <p>أنت على وشك حظر وإخفاء هذا الستوري فوراً.</p>
+                                                                        <p>{{ __('admin.moderation.ban_story_confirm_text') }}</p>
                                                                         <div class="form-group">
-                                                                            <label class="font-weight-bold">سبب الحظر:</label>
-                                                                            <textarea name="reason" class="form-control" rows="3" placeholder="محتوى مضلل أو غير لائق"></textarea>
+                                                                            <label class="font-weight-bold">{{ __('admin.moderation.ban_reason_label') }}</label>
+                                                                            <textarea name="reason" class="form-control" rows="3" placeholder="{{ __('admin.moderation.ban_story_placeholder') }}"></textarea>
                                                                         </div>
                                                                     </div>
                                                                     <div class="modal-footer">
-                                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
-                                                                        <button type="submit" class="btn btn-danger">تأكيد الحظر</button>
+                                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('admin.moderation.cancel') }}</button>
+                                                                        <button type="submit" class="btn btn-danger">{{ __('admin.moderation.confirm_ban') }}</button>
                                                                     </div>
                                                                 </div>
-                                                            </form>
+                                                            </form>@endcan
                                                         </div>
                                                     </div>
                                                 @endif
 
-                                                <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}" class="d-inline" onsubmit="return confirm('هل تريد حذف الستوري نهائياً؟');">
+                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'story', 'id' => $story->id]) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.moderation.delete_story_confirm') }}');">
                                                     @csrf
+                                                    <input type="hidden" name="clinic_id" value="{{ $story->clinic_id }}">
                                                     <input type="hidden" name="action" value="delete">
-                                                    <button type="submit" class="btn btn-sm btn-danger" title="حذف">
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.moderation.delete_tooltip') }}">
                                                         <i class="fa fa-trash"></i>
                                                     </button>
-                                                </form>
+                                                </form>@endcan
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="8" class="text-center py-4 text-muted">لا توجد حالات ستوريز مطابقة للبحث.</td>
+                                            <td colspan="8" class="text-center py-4 text-muted">{{ __('admin.moderation.no_stories') }}</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -332,12 +338,12 @@
                                 <thead>
                                     <tr>
                                         <th>#</th>
-                                        <th>سؤال المريض</th>
-                                        <th>إجابة الطبيب</th>
-                                        <th>العيادة والتصنيف</th>
-                                        <th>حالة النشر</th>
-                                        <th>تاريخ الإرسال</th>
-                                        <th style="width: 220px;">إجراءات الرقابة</th>
+                                        <th>{{ __('admin.moderation.col_patient_question') }}</th>
+                                        <th>{{ __('admin.moderation.col_doctor_answer') }}</th>
+                                        <th>{{ __('admin.moderation.col_clinic_category') }}</th>
+                                        <th>{{ __('admin.moderation.col_publish_status') }}</th>
+                                        <th>{{ __('admin.moderation.col_submitted_at') }}</th>
+                                        <th style="width: 220px;">{{ __('admin.moderation.col_actions') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -356,81 +362,84 @@
                                                         {{ Str::limit($qa->answer, 120) }}
                                                     </div>
                                                 @else
-                                                    <span class="badge badge-secondary">بانتظار إجابة الطبيب</span>
+                                                    <span class="badge badge-secondary">{{ __('admin.moderation.awaiting_doctor_answer') }}</span>
                                                 @endif
                                             </td>
                                             <td>
-                                                <span class="font-weight-bold">{{ $qa->clinic?->name ?? 'عام' }}</span>
+                                                <span class="font-weight-bold">{{ $qa->clinic?->name ?? __('admin.moderation.general_scope') }}</span>
                                                 @if($qa->category)
-                                                    <span class="d-block small text-muted">قسم: {{ $qa->category->name }}</span>
+                                                    <span class="d-block small text-muted">{{ __('admin.moderation.category_prefix', ['name' => $qa->category->name]) }}</span>
                                                 @endif
                                             </td>
                                             <td>
                                                 @if($qa->is_published)
-                                                    <span class="badge badge-success">منشور للجمهور</span>
+                                                    <span class="badge badge-success">{{ __('admin.moderation.published_public') }}</span>
                                                 @elseif($qa->status === 'rejected')
-                                                    <span class="badge badge-danger">مرفوض ومحظور</span>
+                                                    <span class="badge badge-danger">{{ __('admin.moderation.rejected_banned') }}</span>
                                                     @if($qa->moderation_reason)
-                                                        <span class="d-block small text-danger mt-1">السبب: {{ $qa->moderation_reason }}</span>
+                                                        <span class="d-block small text-danger mt-1">{{ __('admin.moderation.reason_prefix', ['reason' => $qa->moderation_reason]) }}</span>
                                                     @endif
                                                 @else
-                                                    <span class="badge badge-warning">معلق / قيد المراجعة</span>
+                                                    <span class="badge badge-warning">{{ __('admin.moderation.pending_review') }}</span>
                                                 @endif
                                             </td>
                                             <td dir="ltr" class="text-right">{{ $qa->created_at?->format('Y-m-d') }}</td>
                                             <td>
                                                 @if(!$qa->is_published)
-                                                    <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline">
+                                                    @can('admin.moderation.approve')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline">
                                                         @csrf
+                                                        <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
                                                         <input type="hidden" name="action" value="approve">
-                                                        <button type="submit" class="btn btn-sm btn-success" title="اعتماد ونشر">
-                                                            <i class="fa fa-check"></i> اعتماد ونشر
+                                                        <button type="submit" class="btn btn-sm btn-success" title="{{ __('admin.moderation.approve_publish_tooltip') }}">
+                                                            <i class="fa fa-check"></i> {{ __('admin.moderation.approve_publish_btn') }}
                                                         </button>
-                                                    </form>
+                                                    </form>@endcan
                                                 @else
-                                                    <button type="button" class="btn btn-sm btn-warning" data-toggle="modal" data-target="#banModal-qa-{{ $qa->id }}" title="حظر وإلغاء النشر">
-                                                        <i class="fa fa-ban"></i> حظر
-                                                    </button>
+                                                    @can('admin.moderation.ban')<button type="button" class="btn btn-sm btn-warning" data-toggle="modal" data-target="#banModal-qa-{{ $qa->clinic_id }}-{{ $qa->id }}" title="{{ __('admin.moderation.ban_unpublish_tooltip') }}">
+                                                        <i class="fa fa-ban"></i> {{ __('admin.moderation.ban_btn') }}
+                                                    </button>@endcan
 
-                                                    <div class="modal fade" id="banModal-qa-{{ $qa->id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                                                    <div class="modal fade" id="banModal-qa-{{ $qa->clinic_id }}-{{ $qa->id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                                         <div class="modal-dialog" role="document">
-                                                            <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}">
+                                                            @can('admin.moderation.ban')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}">
                                                                 @csrf
+                                                                <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
                                                                 <input type="hidden" name="action" value="ban">
                                                                 <div class="modal-content">
                                                                     <div class="modal-header">
-                                                                        <h5 class="modal-title">حظر الاستشارة الطبية</h5>
+                                                                        <h5 class="modal-title">{{ __('admin.moderation.ban_qa_modal_title') }}</h5>
                                                                         <button type="button" class="close" data-dismiss="modal">&times;</button>
                                                                     </div>
                                                                     <div class="modal-body">
-                                                                        <p>أنت على وشك حظر هذه الاستشارة وإلغاء نشرها فوراً.</p>
+                                                                        <p>{{ __('admin.moderation.ban_qa_confirm_text') }}</p>
                                                                         <div class="form-group">
-                                                                            <label class="font-weight-bold">سبب الحظر:</label>
-                                                                            <textarea name="reason" class="form-control" rows="3" placeholder="محتوى مضلل أو تشخيص غير آمن عبر الإنترنت"></textarea>
+                                                                            <label class="font-weight-bold">{{ __('admin.moderation.ban_reason_label') }}</label>
+                                                                            <textarea name="reason" class="form-control" rows="3" placeholder="{{ __('admin.moderation.ban_qa_placeholder') }}"></textarea>
                                                                         </div>
                                                                     </div>
                                                                     <div class="modal-footer">
-                                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
-                                                                        <button type="submit" class="btn btn-danger">تأكيد الحظر</button>
+                                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('admin.moderation.cancel') }}</button>
+                                                                        <button type="submit" class="btn btn-danger">{{ __('admin.moderation.confirm_ban') }}</button>
                                                                     </div>
                                                                 </div>
-                                                            </form>
+                                                            </form>@endcan
                                                         </div>
                                                     </div>
                                                 @endif
 
-                                                <form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline" onsubmit="return confirm('هل تريد حذف هذه الاستشارة نهائياً؟');">
+                                                @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.moderation.delete_qa_confirm') }}');">
                                                     @csrf
+                                                    <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
                                                     <input type="hidden" name="action" value="delete">
-                                                    <button type="submit" class="btn btn-sm btn-danger" title="حذف">
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.moderation.delete_tooltip') }}">
                                                         <i class="fa fa-trash"></i>
                                                     </button>
-                                                </form>
+                                                </form>@endcan
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="7" class="text-center py-4 text-muted">لا توجد استشارات مطابقة للبحث.</td>
+                                            <td colspan="7" class="text-center py-4 text-muted">{{ __('admin.moderation.no_qa') }}</td>
                                         </tr>
                                     @endforelse
                                 </tbody>

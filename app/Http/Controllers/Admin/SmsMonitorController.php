@@ -36,7 +36,7 @@ class SmsMonitorController extends Controller
         $phone = $this->smsMonitorService->blockPhone($request->validated(), auth('web')->id());
 
         return redirect()->route('admin.sms-monitor.index')
-            ->with('success', "تم حظر الرقم ({$phone}) ومنعه من تسجيل الدخول واستخدام الجلسات النشطة.");
+            ->with('success', __('admin.messages.phone_blocked', ['phone' => $phone]));
     }
 
     /**
@@ -47,7 +47,7 @@ class SmsMonitorController extends Controller
         $phone = $this->smsMonitorService->unblockPhone($id);
 
         return redirect()->route('admin.sms-monitor.index')
-            ->with('success', "تم فك الحظر عن الرقم ({$phone}) بنجاح.");
+            ->with('success', __('admin.messages.phone_unblocked', ['phone' => $phone]));
     }
 
 }

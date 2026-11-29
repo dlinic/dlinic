@@ -6,6 +6,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
+use App\Services\ActivityLogService;
+use App\Services\Admin\AdminSecurityAlertService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,103 +25,164 @@ class ClinicPaymentGatewayController extends Controller
     /** Update the Paymob account for one doctor in this clinic. */
     public function update(Request $request, Clinic $clinic): RedirectResponse
     {
-        // 1. Ensure clinic has online-payments feature enabled
-        if (! $clinic->hasFeature('online-payments')) {
-            toastr()->error('لا يمكن تفعيل بوابة الدفع لأن ميزة الدفع الإلكتروني (online-payments) غير مفعلة في باقة هذه العيادة. يرجى تفعيلها أولاً.');
+        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($request, $clinic): RedirectResponse {
+            // 1. Ensure clinic has online-payments feature enabled
+            if (! $clinic->hasFeature('online-payments')) {
+                toastr()->error(__('admin.messages.online_payments_feature_required'));
+
+                return redirect()->back();
+            }
+
+            $allowedModes = app()->isProduction()
+                ? ['sandbox_test', 'production_live']
+                : ['sandbox_test'];
+
+            $validated = $request->validate([
+                'gateway_name' => ['required', 'string', 'in:paymob'],
+                'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],
+                'mode' => ['required', 'string', Rule::in($allowedModes)],
+                'is_active' => ['nullable', 'boolean'],
+                'api_key' => ['nullable', 'string'],
+                'integration_id_card' => ['nullable', 'string'],
+                'integration_id_wallet' => ['nullable', 'string'],
+                'production_integration_id_cash' => ['nullable', 'string'],
+                'iframe_id' => ['nullable', 'string'],
+                'hmac_secret' => ['nullable', 'string'],
+                'sandbox_api_key' => ['nullable', 'string'],
+                'sandbox_secret_key' => ['nullable', 'string', 'max:500'],
+                'sandbox_public_key' => ['nullable', 'string', 'max:500'],
+                'sandbox_integration_id_card' => ['nullable', 'string'],
+                'sandbox_integration_id_wallet' => ['nullable', 'string'],
+                'sandbox_integration_id_cash' => ['nullable', 'string'],
+                'sandbox_iframe_id' => ['nullable', 'string'],
+                'sandbox_hmac_secret' => ['nullable', 'string'],
+                'currency' => ['nullable', 'string', 'max:10'],
+            ]);
+
+            $staffId = (int) $validated['clinic_staff_id'];
+            $doctorExistsInClinic = ClinicStaff::withoutGlobalScopes()
+                ->whereKey($staffId)
+                ->where('clinic_id', $clinic->id)
+                ->where('staff_type', 'doctor')
+                ->exists();
+
+            if (! $doctorExistsInClinic) {
+                abort(422, __('admin.messages.paymob_must_link_doctor'));
+            }
+
+            $gateway = ClinicPaymentGateway::withoutGlobalScopes()->firstOrNew([
+                'clinic_id' => $clinic->id,
+                'clinic_staff_id' => $staffId,
+                'gateway_name' => 'paymob',
+            ]);
+            $oldMode = $gateway->extra_settings['mode'] ?? null;
+            $oldIsActive = (bool) $gateway->is_active;
+
+            $this->persistDoctorPaymobGateway(
+                $gateway,
+                $request,
+                $validated['mode'],
+                $request->boolean('is_active'),
+                $clinic->id,
+                $staffId
+            );
+
+            $changedFields = [];
+            foreach ([
+                'api_key',
+                'hmac_secret',
+                'sandbox_api_key',
+                'sandbox_secret_key',
+                'sandbox_public_key',
+                'sandbox_hmac_secret',
+                'integration_id_card',
+                'integration_id_wallet',
+                'sandbox_integration_id_card',
+                'sandbox_integration_id_wallet',
+            ] as $field) {
+                if ($request->filled($field)) {
+                    $changedFields[] = $field;
+                }
+            }
+            if ($oldMode !== $validated['mode']) {
+                $changedFields[] = 'mode';
+            }
+            if ($oldIsActive !== $request->boolean('is_active')) {
+                $changedFields[] = 'is_active';
+            }
+            $changedFields = array_values(array_unique($changedFields));
+
+            $actor = $request->user('web');
+            app(ActivityLogService::class)->log(
+                clinicId: (int) $clinic->id,
+                action: 'clinic_payment_gateway.updated',
+                description: __('admin.messages.paymob_doctor_audit', ['staff_id' => $staffId, 'clinic' => $clinic->name]),
+                subject: $gateway,
+                causerType: $actor ? get_class($actor) : null,
+                causerId: $actor?->getAuthIdentifier(),
+                result: 'success',
+                metadata: [
+                    'doctor_id' => $staffId,
+                    'mode' => $validated['mode'],
+                    'is_active' => $request->boolean('is_active'),
+                    'changed_fields' => $changedFields,
+                    'ip_address' => $request->ip(),
+                ],
+                oldValues: ['mode' => $oldMode, 'is_active' => $oldIsActive],
+                newValues: ['mode' => $validated['mode'], 'is_active' => $request->boolean('is_active')]
+            );
+
+            app(AdminSecurityAlertService::class)->notifyClinicPaymentGatewayUpdated(
+                actor: $actor,
+                clinic: $clinic,
+                doctorId: $staffId,
+                mode: (string) $validated['mode'],
+                isActive: $request->boolean('is_active'),
+                changedFields: $changedFields,
+                ipAddress: $request->ip()
+            );
+
+            Log::info('Doctor-scoped Paymob Sandbox configuration updated by operator.', [
+                'operator_id' => $request->user()?->getAuthIdentifier(),
+                'clinic_id' => (int) $clinic->id,
+                'doctor_id' => $staffId,
+                'gateway' => 'paymob',
+                'mode' => $validated['mode'],
+                'is_active' => $request->boolean('is_active'),
+            ]);
+
+            toastr()->success(__('admin.messages.paymob_doctor_saved'));
 
             return redirect()->back();
-        }
-
-        $allowedModes = app()->isProduction()
-            ? ['sandbox_test', 'production_live']
-            : ['sandbox_test'];
-
-        $validated = $request->validate([
-            'gateway_name' => ['required', 'string', 'in:paymob'],
-            'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],
-            'mode' => ['required', 'string', Rule::in($allowedModes)],
-            'is_active' => ['nullable', 'boolean'],
-            'api_key' => ['nullable', 'string'],
-            'integration_id_card' => ['nullable', 'string'],
-            'integration_id_wallet' => ['nullable', 'string'],
-            'production_integration_id_cash' => ['nullable', 'string'],
-            'iframe_id' => ['nullable', 'string'],
-            'hmac_secret' => ['nullable', 'string'],
-            'sandbox_api_key' => ['nullable', 'string'],
-            'sandbox_secret_key' => ['nullable', 'string', 'max:500'],
-            'sandbox_public_key' => ['nullable', 'string', 'max:500'],
-            'sandbox_integration_id_card' => ['nullable', 'string'],
-            'sandbox_integration_id_wallet' => ['nullable', 'string'],
-            'sandbox_integration_id_cash' => ['nullable', 'string'],
-            'sandbox_iframe_id' => ['nullable', 'string'],
-            'sandbox_hmac_secret' => ['nullable', 'string'],
-            'currency' => ['nullable', 'string', 'max:10'],
-        ]);
-
-        $staffId = (int) $validated['clinic_staff_id'];
-        $doctorExistsInClinic = ClinicStaff::withoutGlobalScopes()
-            ->whereKey($staffId)
-            ->where('clinic_id', $clinic->id)
-            ->where('staff_type', 'doctor')
-            ->exists();
-
-        if (! $doctorExistsInClinic) {
-            abort(422, 'يجب ربط بيانات Paymob بطبيب تابع لهذه العيادة.');
-        }
-
-        $gateway = ClinicPaymentGateway::withoutGlobalScopes()->firstOrNew([
-            'clinic_id' => $clinic->id,
-            'clinic_staff_id' => $staffId,
-            'gateway_name' => 'paymob',
-        ]);
-        $this->persistDoctorPaymobGateway(
-            $gateway,
-            $request,
-            $validated['mode'],
-            $request->boolean('is_active'),
-            $clinic->id,
-            $staffId
-        );
-
-        Log::info('Doctor-scoped Paymob Sandbox configuration updated by operator.', [
-            'operator_id' => $request->user()?->getAuthIdentifier(),
-            'clinic_id' => (int) $clinic->id,
-            'doctor_id' => $staffId,
-            'gateway' => 'paymob',
-            'mode' => $validated['mode'],
-            'is_active' => $request->boolean('is_active'),
-        ]);
-
-        toastr()->success('تم حفظ إعدادات Paymob الخاصة بالطبيب بنجاح.');
-
-        return redirect()->back();
+        });
     }
 
     /** Test the selected doctor's explicitly configured Paymob account. */
     public function testConnection(Request $request, Clinic $clinic): JsonResponse
     {
-        $validated = $request->validate([
-            'gateway_name' => ['nullable', 'string', 'in:paymob'],
-            'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],
-        ]);
+        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($request, $clinic): JsonResponse {
+            $validated = $request->validate([
+                'gateway_name' => ['nullable', 'string', 'in:paymob'],
+                'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],
+            ]);
 
-        $doctor = ClinicStaff::withoutGlobalScopes()
-            ->whereKey((int) $validated['clinic_staff_id'])
-            ->where('clinic_id', $clinic->id)
-            ->where('staff_type', 'doctor')
-            ->first();
+            $doctor = ClinicStaff::withoutGlobalScopes()
+                ->whereKey((int) $validated['clinic_staff_id'])
+                ->where('clinic_id', $clinic->id)
+                ->where('staff_type', 'doctor')
+                ->first();
 
-        if (! $doctor) {
-            return response()->json(['success' => false, 'message' => 'الطبيب المحدد لا يتبع لهذه العيادة.'], 422);
-        }
+            if (! $doctor) {
+                return response()->json(['success' => false, 'message' => __('admin.messages.doctor_not_in_clinic')], 422);
+            }
 
-        $gatewayConfig = ClinicPaymentGateway::withoutGlobalScopes()
-            ->where('clinic_id', $clinic->id)
-            ->where('clinic_staff_id', $doctor->id)
-            ->where('gateway_name', 'paymob')
-            ->first();
-        if (! $gatewayConfig) {
-            return response()->json(['success' => false, 'message' => 'لم يتم حفظ إعدادات Paymob لهذا الطبيب بعد.'], 404);
+            $gatewayConfig = ClinicPaymentGateway::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('clinic_staff_id', $doctor->id)
+                ->where('gateway_name', 'paymob')
+                ->first();
+            if (! $gatewayConfig) {
+            return response()->json(['success' => false, 'message' => __('admin.messages.paymob_doctor_not_saved')], 404);
         }
 
         $result = $this->paymentManager->forDoctorConfiguration($gatewayConfig)->testConnection();
@@ -171,7 +235,7 @@ class ClinicPaymentGatewayController extends Controller
                 return response()->json([
                     'success' => false,
                     'integration_verified' => false,
-                    'message' => 'حساب Paymob هذا مرتبط بالفعل بطبيب آخر. يجب استخدام حساب تاجر مستقل.',
+                    'message' => __('admin.messages.paymob_account_already_linked'),
                 ], 409);
             }
 
@@ -206,7 +270,7 @@ class ClinicPaymentGatewayController extends Controller
                 return response()->json([
                     'success' => false,
                     'integration_verified' => false,
-                    'message' => 'حساب Paymob هذا مرتبط بالفعل بطبيب آخر. يجب استخدام حساب تاجر مستقل.',
+                    'message' => __('admin.messages.paymob_account_already_linked'),
                 ], 409);
             }
 
@@ -221,6 +285,7 @@ class ClinicPaymentGatewayController extends Controller
         ]);
 
         return response()->json($result, $result['success'] ? 200 : 422);
+        });
     }
 
     private function clinicStaffExistsRule(): \Illuminate\Validation\Rules\Exists
@@ -244,11 +309,11 @@ class ClinicPaymentGatewayController extends Controller
         int $staffId
     ): void {
         if (! in_array($mode, ['sandbox_test', 'production_live'], true)) {
-            abort(422, 'وضع بوابة Paymob غير صالح.');
+            abort(422, __('admin.messages.paymob_invalid_mode'));
         }
 
         if ($mode === 'production_live' && ! app()->isProduction()) {
-            abort(422, 'لا يمكن تفعيل وضع الإنتاج الحقيقي (production_live) خارج بيئة الإنتاج.');
+            abort(422, __('admin.messages.paymob_prod_outside_prod'));
         }
 
         $settings = $gateway->extra_settings ?? [];
@@ -317,7 +382,7 @@ class ClinicPaymentGatewayController extends Controller
         $currentFingerprint = $gateway->currentCredentialFingerprint();
 
         if ($currentFingerprint === null) {
-            abort(503, 'تعذر إنشاء بصمة آمنة لبيانات حساب Paymob.');
+            abort(503, __('admin.messages.paymob_fingerprint_failed'));
         }
 
         if ($previousFingerprint === null || ! hash_equals($previousFingerprint, $currentFingerprint)) {
@@ -330,7 +395,7 @@ class ClinicPaymentGatewayController extends Controller
         }
 
         if ($isActive && ! $gateway->isConfigured()) {
-            abort(422, 'بيانات Paymob الخاصة بهذا الطبيب غير مكتملة لهذا الوضع.');
+            abort(422, __('admin.messages.paymob_incomplete_for_mode'));
         }
 
         $verifiedAt = $gateway->test_verified_at;
@@ -343,7 +408,7 @@ class ClinicPaymentGatewayController extends Controller
             || ! hash_equals($currentFingerprint, $verifiedFingerprint)
             || ! preg_match('/^[a-f0-9]{64}$/', (string) $gateway->verified_merchant_fingerprint)
         )) {
-            abort(422, 'يجب اختبار بيانات Paymob الحالية بنجاح خلال آخر 30 دقيقة قبل تفعيلها.');
+            abort(422, __('admin.messages.paymob_test_within_30m_required'));
         }
 
         $gateway->is_active = $isActive;

@@ -1,23 +1,23 @@
 @extends('layouts.admin.app')
 
-@section('title', 'إدارة إصدارات التطبيق والتحديث الإجباري')
+@section('title', __('admin.app_versions.index_title'))
 
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-code-fork"></i> إدارة إصدارات التطبيق والتحديث الإجباري (Force Update)</h1>
-            <p>التحكم في رقم الإصدار الأدنى والروابط لإلزام تطبيقات الموبايل بالتحديث عند وجود ترقيات حرجة</p>
+            <h1><i class="fa fa-code-fork"></i> {{ __('admin.app_versions.index_header') }}</h1>
+            <p>{{ __('admin.app_versions.index_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">الرئيسية</a></li>
-            <li class="breadcrumb-item active">إصدارات التطبيق</li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> @adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}">{{ __('admin.app_versions.home') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">{{ __('admin.app_versions.breadcrumb') }}</li>
         </ul>
     </div>
 
     <div class="mb-3">
-        <a class="btn btn-primary" href="{{ route('admin.app-versions.create') }}">
-            <i class="fa fa-plus-circle"></i> إضافة قاعدة إصدار جديدة
-        </a>
+        @adminRoute('admin.app-versions.create')<a class="btn btn-primary" href="{{ route('admin.app-versions.create') }}">
+            <i class="fa fa-plus-circle"></i> {{ __('admin.app_versions.add_rule_btn') }}
+        </a>@endadminRoute
     </div>
 
     <div class="row">
@@ -29,14 +29,14 @@
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>نظام التشغيل</th>
-                                    <th>نوع التطبيق</th>
-                                    <th>الإصدار الأدنى المدعوم (Min)</th>
-                                    <th>أحدث إصدار متوفر (Latest)</th>
-                                    <th>التحديث الإجباري (Force Update)</th>
-                                    <th>روابط المتاجر</th>
-                                    <th>الحالة</th>
-                                    <th style="width: 150px;">الإجراءات</th>
+                                    <th>{{ __('admin.app_versions.col_platform') }}</th>
+                                    <th>{{ __('admin.app_versions.col_app_type') }}</th>
+                                    <th>{{ __('admin.app_versions.col_min_version') }}</th>
+                                    <th>{{ __('admin.app_versions.col_latest_version') }}</th>
+                                    <th>{{ __('admin.app_versions.col_force_update') }}</th>
+                                    <th>{{ __('admin.app_versions.col_store_links') }}</th>
+                                    <th>{{ __('admin.app_versions.col_status') }}</th>
+                                    <th style="width: 150px;">{{ __('admin.app_versions.col_actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -49,9 +49,9 @@
                                         <td>
                                             <span class="badge badge-info">
                                                 {{ match($version->app_type) {
-                                                    'patient' => 'تطبيق المريض',
-                                                    'doctor'  => 'تطبيق الطبيب',
-                                                    default   => 'تطبيق موحد / الجميع'
+                                                    'patient' => __('admin.app_versions.type_patient'),
+                                                    'doctor'  => __('admin.app_versions.type_doctor'),
+                                                    default   => __('admin.app_versions.type_unified')
                                                 } }}
                                             </span>
                                         </td>
@@ -62,13 +62,13 @@
                                             <code class="font-weight-bold text-success">{{ $version->latest_version }}</code>
                                         </td>
                                         <td>
-                                            <form method="POST" action="{{ route('admin.app-versions.toggle-force', $version) }}" class="d-inline">
+                                            @adminRoute('admin.app-versions.toggle-force')<form method="POST" action="{{ route('admin.app-versions.toggle-force', $version) }}" class="d-inline">
                                                 @csrf
-                                                <button type="submit" class="btn btn-sm {{ $version->is_force_update ? 'btn-danger' : 'btn-outline-secondary' }}" title="انقر لتغيير الإجبار">
+                                                <button type="submit" class="btn btn-sm {{ $version->is_force_update ? 'btn-danger' : 'btn-outline-secondary' }}" title="{{ __('admin.app_versions.toggle_force_tooltip') }}">
                                                     <i class="fa {{ $version->is_force_update ? 'fa-lock' : 'fa-unlock' }}"></i>
-                                                    {{ $version->is_force_update ? 'إجباري نشط' : 'اختياري' }}
+                                                    {{ $version->is_force_update ? __('admin.app_versions.force_active') : __('admin.app_versions.optional') }}
                                                 </button>
-                                            </form>
+                                            </form>@endadminRoute
                                         </td>
                                         <td>
                                             @if($version->google_play_url)
@@ -86,31 +86,31 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <form method="POST" action="{{ route('admin.app-versions.toggle-active', $version) }}" class="d-inline">
+                                            @adminRoute('admin.app-versions.toggle-active')<form method="POST" action="{{ route('admin.app-versions.toggle-active', $version) }}" class="d-inline">
                                                 @csrf
                                                 <button type="submit" class="badge border-0 {{ $version->is_active ? 'badge-success' : 'badge-danger' }}" style="cursor: pointer;">
-                                                    {{ $version->is_active ? 'مفعل' : 'معطل' }}
+                                                    {{ $version->is_active ? __('admin.app_versions.active') : __('admin.app_versions.inactive') }}
                                                 </button>
-                                            </form>
+                                            </form>@endadminRoute
                                         </td>
                                         <td>
-                                            <a class="btn btn-sm btn-dark" href="{{ route('admin.app-versions.edit', $version) }}" title="تعديل">
+                                            @adminRoute('admin.app-versions.edit')<a class="btn btn-sm btn-dark" href="{{ route('admin.app-versions.edit', $version) }}" title="{{ __('admin.app_versions.edit_tooltip') }}">
                                                 <i class="fa fa-edit"></i>
-                                            </a>
-                                            <form action="{{ route('admin.app-versions.destroy', $version) }}" method="POST" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف قاعدة هذا الإصدار؟');">
+                                            </a>@endadminRoute
+                                            @adminRoute('admin.app-versions.destroy')<form action="{{ route('admin.app-versions.destroy', $version) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('admin.app_versions.delete_confirm') }}');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-danger" title="حذف">
+                                                <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.app_versions.delete_tooltip') }}">
                                                     <i class="fa fa-trash"></i>
                                                 </button>
-                                            </form>
+                                            </form>@endadminRoute
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
                                         <td colspan="9" class="text-center py-4 text-muted">
                                             <i class="fa fa-mobile-phone fa-3x mb-2 d-block"></i>
-                                            لم يتم تعيين أي قواعد لإصدارات التطبيق بعد.
+                                            {{ __('admin.app_versions.empty') }}
                                         </td>
                                     </tr>
                                 @endforelse

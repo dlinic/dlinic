@@ -24,9 +24,9 @@
                                     @if($banner->subtitle)
                                         <p class="text-xs text-white/80 line-clamp-2 leading-relaxed">{{ $banner->subtitle }}</p>
                                     @endif
-                                    @if($banner->link_type !== 'none' && $banner->link_action)
+                                    @if($banner->safe_link_url)
                                         <div class="pt-1">
-                                            <a href="{{ $banner->link_type === 'route' ? (Route::has($banner->link_action) ? route($banner->link_action) : $banner->link_action) : $banner->link_action }}"
+                                            <a href="{{ $banner->safe_link_url }}"
                                                class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 bg-white text-slate-800 rounded-xl shadow-xs hover:bg-slate-50 transition-colors">
                                                 <span>{{ __('mobile.home.explore_offer') }}</span>
                                                 <i class="fa fa-arrow-left text-[10px]"></i>

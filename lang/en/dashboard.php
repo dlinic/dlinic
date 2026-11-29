@@ -73,4 +73,8 @@ return [
     'total_new_clinics'         => 'New Clinics',
     'registered_apps'           => 'Total Apps',
     'clinics'                   => 'Clinics',
+    'no_popular_addon'          => 'None',
+    'authorized_title'          => 'Dashboard',
+    'view_details'              => 'View Details',
+    'select_section_from_sidebar' => 'Select the desired section from the sidebar according to your account permissions.',
 ];

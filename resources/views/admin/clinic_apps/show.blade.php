@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('apps.clinic') }}: <strong>{{ $app->clinic ? $app->clinic->name : '' }}</strong> ({{ $app->clinic ? $app->clinic->doctor_name : '' }})</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.clinic-apps.index')<a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ $app->app_name }}</a></li>
         </ul>
     </div>
@@ -58,15 +58,16 @@
         <div class="col-md-4">
             <div class="tile text-center">
                 <h5 class="text-secondary mb-3"><i class="fa fa-cogs"></i> {{ __('apps.build_factory_col') }}</h5>
-                <form id="showBuildForm" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id]) }}" method="POST" class="d-none">
+                @adminRoute('admin.clinic-apps.trigger-build')<form id="showBuildForm" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id, 'clinic_id' => $app->clinic_id]) }}" method="POST" class="d-none">
                     @csrf
-                </form>
-                <button type="button" class="btn btn-block btn-success btn-lg font-weight-bold py-2 mb-2" id="triggerShowBuildModal">
-                    <i class="fa fa-play mr-1"></i> {{ __('apps.trigger_build') }}
-                </button>
-                <a href="{{ route('admin.clinic-apps.edit', $app) }}" class="btn btn-block btn-outline-warning">
+                    <input type="hidden" name="clinic_id" value="{{ $app->clinic_id }}">
+                </form>@endadminRoute
+                @adminRoute('admin.clinic-apps.trigger-build')<button type="button" class="btn btn-block btn-success btn-lg font-weight-bold py-2 mb-2" id="triggerShowBuildModal" @if($app->status === 'building') disabled @endif>
+                    <i class="fa fa-play mr-1"></i> {{ $app->status === 'building' ? __('apps.status_building') : __('apps.trigger_build') }}
+                </button>@endadminRoute
+                @adminRoute('admin.clinic-apps.edit')<a href="{{ route('admin.clinic-apps.edit', ['clinic_app' => $app, 'clinic_id' => $app->clinic_id]) }}" class="btn btn-block btn-outline-warning">
                     <i class="fa fa-pencil mr-1"></i> {{ __('apps.edit_config') }}
-                </a>
+                </a>@endadminRoute
             </div>
         </div>
     </div>
@@ -184,19 +185,19 @@
         </div>
     </div>
 
-    <!-- Live App Telemetry & Crash Reporting Component -->
+    @can('admin.telemetry.view')<!-- Live App Telemetry & Crash Reporting Component -->
     <div class="row">
         <div class="col-md-12">
             <div class="tile">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h4 class="tile-title text-primary mb-0">
-                        <i class="fa fa-heartbeat text-danger"></i> هوية النسخة الحية وسجلات الأعطال (Live Telemetry & Crashes)
+                        <i class="fa fa-heartbeat text-danger"></i> {{ __('apps.live_telemetry_title') }}
                     </h4>
                     <div>
                         @if($app->last_telemetry_ping_at)
-                            <span class="badge badge-success px-2 py-1"><i class="fa fa-circle text-white mr-1"></i> متصل حديثاً: {{ $app->last_telemetry_ping_at->diffForHumans() }}</span>
+                            <span class="badge badge-success px-2 py-1"><i class="fa fa-circle text-white mr-1"></i> {{ __('apps.recently_connected', ['time' => $app->last_telemetry_ping_at->diffForHumans()]) }}</span>
                         @else
-                            <span class="badge badge-secondary px-2 py-1">لا يوجد اتصال أجهزة بعد</span>
+                            <span class="badge badge-secondary px-2 py-1">{{ __('apps.no_device_connection_yet') }}</span>
                         @endif
                     </div>
                 </div>
@@ -204,19 +205,19 @@
                 <div class="row mb-3">
                     <div class="col-md-3">
                         <div class="border rounded p-3 bg-light text-center">
-                            <span class="text-muted d-block small mb-1">نسخة التطبيق الحالية (Reported)</span>
-                            <span class="h5 font-weight-bold text-dark">{{ $app->last_reported_version ? 'v' . $app->last_reported_version : 'غير محددة' }}</span>
+                            <span class="text-muted d-block small mb-1">{{ __('apps.reported_app_version') }}</span>
+                            <span class="h5 font-weight-bold text-dark">{{ $app->last_reported_version ? 'v' . $app->last_reported_version : __('apps.not_specified') }}</span>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="border rounded p-3 bg-light text-center">
-                            <span class="text-muted d-block small mb-1">رقم البناء المُبلغ عنه (Build ID)</span>
+                            <span class="text-muted d-block small mb-1">{{ __('apps.reported_build_id') }}</span>
                             <span class="h5 font-weight-bold text-primary">{{ $app->last_reported_build_id ? '#' . $app->last_reported_build_id : '-' }}</span>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="border rounded p-3 bg-light text-center">
-                            <span class="text-muted d-block small mb-1">إجمالي تقارير الأعطال (Crashes)</span>
+                            <span class="text-muted d-block small mb-1">{{ __('apps.total_crashes') }}</span>
                             <span class="h5 font-weight-bold {{ ($app->crash_reports_count ?? 0) > 0 ? 'text-danger' : 'text-success' }}">
                                 {{ $app->crash_reports_count ?? 0 }}
                             </span>
@@ -224,29 +225,29 @@
                     </div>
                     <div class="col-md-3">
                         <div class="border rounded p-3 bg-light text-center">
-                            <span class="text-muted d-block small mb-1">حالة مطابقة النسخة مع البناء</span>
+                            <span class="text-muted d-block small mb-1">{{ __('apps.version_match_status') }}</span>
                             @if($app->last_reported_version && $app->last_reported_version === $app->version)
-                                <span class="badge badge-success px-2 py-1"><i class="fa fa-check"></i> متطابقة مع السيرفر</span>
+                                <span class="badge badge-success px-2 py-1"><i class="fa fa-check"></i> {{ __('apps.matches_server') }}</span>
                             @elseif($app->last_reported_version)
-                                <span class="badge badge-warning px-2 py-1"><i class="fa fa-exclamation-triangle"></i> تختلف عن السيرفر (v{{ $app->version }})</span>
+                                <span class="badge badge-warning px-2 py-1"><i class="fa fa-exclamation-triangle"></i> {{ __('apps.differs_from_server', ['version' => $app->version]) }}</span>
                             @else
-                                <span class="badge badge-light border px-2 py-1">بانتظار أول تشغيل</span>
+                                <span class="badge badge-light border px-2 py-1">{{ __('apps.awaiting_first_launch') }}</span>
                             @endif
                         </div>
                     </div>
                 </div>
 
-                <h5 class="text-secondary mt-3 mb-2"><i class="fa fa-bug text-danger"></i> أحدث سجلات الأخطاء المسجلة من التطبيق</h5>
+                <h5 class="text-secondary mt-3 mb-2"><i class="fa fa-bug text-danger"></i> {{ __('apps.latest_app_errors') }}</h5>
                 @if(isset($app->crashLogs) && $app->crashLogs->count() > 0)
                     <div class="table-responsive">
                         <table class="table table-sm table-hover table-bordered mb-0">
                             <thead class="thead-light">
                                 <tr>
-                                    <th style="width: 15%;">التوقيت</th>
-                                    <th style="width: 12%;">النسخة والبناء</th>
-                                    <th style="width: 10%;">المنصة</th>
-                                    <th>رسالة الخطأ</th>
-                                    <th style="width: 10%;">التفاصيل</th>
+                                    <th style="width: 15%;">{{ __('apps.col_timestamp') }}</th>
+                                    <th style="width: 12%;">{{ __('apps.col_version_build') }}</th>
+                                    <th style="width: 10%;">{{ __('apps.col_platform') }}</th>
+                                    <th>{{ __('apps.col_error_message') }}</th>
+                                    <th style="width: 10%;">{{ __('apps.col_details') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -279,14 +280,15 @@
                     </div>
                 @else
                     <div class="alert alert-success py-2 mb-0 small">
-                        <i class="fa fa-check-circle"></i> لا توجد أي بلاغات انهيار أو أخطاء برمجية مسجلة من هذا التطبيق، التطبيق يعمل باستقرار تام.
+                        <i class="fa fa-check-circle"></i> {{ __('apps.no_crashes_recorded') }}
                     </div>
                 @endif
             </div>
         </div>
     </div>
 
-    <!-- Generated Build Artifacts & Downloads -->
+    @endcan
+<!-- Generated Build Artifacts & Downloads -->
     @if($app->build_artifacts)
     <div class="row">
         <div class="col-md-12">
@@ -298,7 +300,7 @@
                             <i class="fa fa-android fa-3x text-success mb-2"></i>
                             <h6 class="font-weight-bold">Android App Bundle (AAB)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.android_aab_desc') }}</small>
-                            <a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab']) }}" class="btn btn-sm btn-success"><i class="fa fa-download"></i> {{ __('apps.download_aab') }}</a>
+                            @adminRoute('admin.clinic-apps.download-artifact')<a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab', 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-success"><i class="fa fa-download"></i> {{ __('apps.download_aab') }}</a>@endadminRoute
                         </div>
                     </div>
 
@@ -307,7 +309,7 @@
                             <i class="fa fa-apple fa-3x text-primary mb-2"></i>
                             <h6 class="font-weight-bold">iOS Package (IPA)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.ios_ipa_desc') }}</small>
-                            <a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa']) }}" class="btn btn-sm btn-primary"><i class="fa fa-download"></i> {{ __('apps.download_ipa') }}</a>
+                            @adminRoute('admin.clinic-apps.download-artifact')<a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa', 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-primary"><i class="fa fa-download"></i> {{ __('apps.download_ipa') }}</a>@endadminRoute
                         </div>
                     </div>
 
@@ -316,7 +318,7 @@
                             <i class="fa fa-code fa-3x text-dark mb-2"></i>
                             <h6 class="font-weight-bold">App Config (JSON)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.app_config_json_desc') }}</small>
-                            <a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json']) }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa fa-external-link"></i> {{ __('apps.download_config') }}</a>
+                            @adminRoute('admin.clinic-apps.download-artifact')<a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json', 'clinic_id' => $app->clinic_id]) }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa fa-external-link"></i> {{ __('apps.download_config') }}</a>@endadminRoute
                         </div>
                     </div>
                 </div>
@@ -343,7 +345,7 @@
             </div>
             <div class="modal-footer justify-content-center">
                 <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
-                <button type="button" class="btn btn-success px-4" id="confirmShowBuildBtn"><i class="fa fa-play mr-1 ml-1"></i> {{ __('apps.confirm_build_submit') }}</button>
+                @adminRoute('admin.clinic-apps.trigger-build')<button type="button" class="btn btn-success px-4" id="confirmShowBuildBtn"><i class="fa fa-play mr-1 ml-1"></i> {{ __('apps.confirm_build_submit') }}</button>@endadminRoute
             </div>
         </div>
     </div>

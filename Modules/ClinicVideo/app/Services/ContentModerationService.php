@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Modules\ClinicVideo\Services;
 
 use App\Models\Clinic;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\ClinicVideo\Models\ClinicVideo;
 use Modules\ClinicVideo\Models\Story;
 use Modules\Patient\Models\QaQuestion;
@@ -14,42 +17,127 @@ class ContentModerationService
 {
     public function listing(string $tab, string $status, ?string $clinicId, ?string $search): array
     {
-        $videoStats = ClinicVideo::query()
-            ->selectRaw("COUNT(*) as total_videos, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_videos")
-            ->first();
-        $storyStats = Story::query()
-            ->selectRaw("COUNT(*) as total_stories, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_stories")
-            ->first();
-        $qaStats = QaQuestion::query()
-            ->selectRaw("COUNT(*) as total_qa, SUM(CASE WHEN status = 'rejected' OR is_published = 0 THEN 1 ELSE 0 END) as banned_qa")
-            ->first();
+        $tenantManager = app(TenantManager::class);
+
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            $videoStats = ClinicVideo::query()
+                ->selectRaw("COUNT(*) as total_videos, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_videos")
+                ->first();
+            $storyStats = Story::query()
+                ->selectRaw("COUNT(*) as total_stories, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_stories")
+                ->first();
+            $qaStats = QaQuestion::query()
+                ->selectRaw("COUNT(*) as total_qa, SUM(CASE WHEN status = 'rejected' OR is_published = 0 THEN 1 ELSE 0 END) as banned_qa")
+                ->first();
+
+            $stats = [
+                'total_videos' => (int) ($videoStats->total_videos ?? 0),
+                'banned_videos' => (int) ($videoStats->banned_videos ?? 0),
+                'total_stories' => (int) ($storyStats->total_stories ?? 0),
+                'banned_stories' => (int) ($storyStats->banned_stories ?? 0),
+                'total_qa' => (int) ($qaStats->total_qa ?? 0),
+                'banned_qa' => (int) ($qaStats->banned_qa ?? 0),
+            ];
+            $clinics = Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']);
+            $items = match ($tab) {
+                'stories' => $this->storiesQuery($status, $clinicId, $search)->paginate(12)->withQueryString(),
+                'qa' => $this->qaQuery($status, $clinicId, $search)->paginate(15)->withQueryString(),
+                default => $this->videosQuery($status, $clinicId, $search)->paginate(12)->withQueryString(),
+            };
+
+            return compact('items', 'tab', 'stats', 'clinics', 'status', 'clinicId', 'search');
+        }
+
+        $clinicsById = Clinic::orderBy('name')->get(['id', 'name', 'status', 'database_name'])->keyBy('id');
+        $clinics = $clinicsById->where('status', 'active')->values();
+        $filterClinicId = $clinicId ? (int) $clinicId : null;
+        $filterDb = $filterClinicId && $clinicsById->has($filterClinicId)
+            ? $clinicsById->get($filterClinicId)->getDatabaseName()
+            : null;
 
         $stats = [
-            'total_videos' => (int) ($videoStats->total_videos ?? 0),
-            'banned_videos' => (int) ($videoStats->banned_videos ?? 0),
-            'total_stories' => (int) ($storyStats->total_stories ?? 0),
-            'banned_stories' => (int) ($storyStats->banned_stories ?? 0),
-            'total_qa' => (int) ($qaStats->total_qa ?? 0),
-            'banned_qa' => (int) ($qaStats->banned_qa ?? 0),
+            'total_videos' => 0,
+            'banned_videos' => 0,
+            'total_stories' => 0,
+            'banned_stories' => 0,
+            'total_qa' => 0,
+            'banned_qa' => 0,
         ];
-        $clinics = Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']);
-        $items = match ($tab) {
-            'stories' => $this->storiesQuery($status, $clinicId, $search)->paginate(12)->withQueryString(),
-            'qa' => $this->qaQuery($status, $clinicId, $search)->paginate(15)->withQueryString(),
-            default => $this->videosQuery($status, $clinicId, $search)->paginate(12)->withQueryString(),
-        };
+        $perPage = $tab === 'qa' ? 15 : 12;
+
+        $items = $tenantManager->paginateAcrossDatabases(
+            queryFactory: function (string $dbName) use ($tab, $status, $clinicId, $search, $filterDb) {
+                if ($filterDb !== null && $dbName !== $filterDb) {
+                    return null;
+                }
+
+                return match ($tab) {
+                    'stories' => $this->storiesQuery($status, $clinicId, $search, false),
+                    'qa' => $this->qaQuery($status, $clinicId, $search, false),
+                    default => $this->videosQuery($status, $clinicId, $search, false),
+                };
+            },
+            perPage: $perPage,
+            orderBy: [['created_at', 'desc'], ['id', 'desc']],
+            hydrator: static function ($row) use ($clinicsById): void {
+                $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
+            },
+            onDatabase: function () use (&$stats): void {
+                $videoStats = ClinicVideo::withoutGlobalScopes()
+                    ->selectRaw("COUNT(*) as total_videos, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_videos")
+                    ->first();
+                $storyStats = Story::withoutGlobalScopes()
+                    ->selectRaw("COUNT(*) as total_stories, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_stories")
+                    ->first();
+                $qaStats = QaQuestion::withoutGlobalScopes()
+                    ->selectRaw("COUNT(*) as total_qa, SUM(CASE WHEN status = 'rejected' OR is_published = 0 THEN 1 ELSE 0 END) as banned_qa")
+                    ->first();
+
+                $stats['total_videos'] += (int) ($videoStats->total_videos ?? 0);
+                $stats['banned_videos'] += (int) ($videoStats->banned_videos ?? 0);
+                $stats['total_stories'] += (int) ($storyStats->total_stories ?? 0);
+                $stats['banned_stories'] += (int) ($storyStats->banned_stories ?? 0);
+                $stats['total_qa'] += (int) ($qaStats->total_qa ?? 0);
+                $stats['banned_qa'] += (int) ($qaStats->banned_qa ?? 0);
+            }
+        );
 
         return compact('items', 'tab', 'stats', 'clinics', 'status', 'clinicId', 'search');
     }
 
-    public function moderate(string $type, int $id, string $action, ?string $reason): string
+    public function moderate(string $type, int $id, string $action, ?string $reason, ?int $clinicId = null): string
     {
-        return match ($type) {
+        $tenantManager = app(TenantManager::class);
+
+        $executeModeration = fn (): string => match ($type) {
             'video' => $this->moderateVideo($id, $action, $reason),
             'story' => $this->moderateStory($id, $action, $reason),
             'qa' => $this->moderateQuestion($id, $action, $reason),
             default => abort(404, 'نوع المحتوى غير صالح.'),
         };
+
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            return $executeModeration();
+        }
+
+        if ($clinicId !== null) {
+            return $tenantManager->runForClinicId($clinicId, $executeModeration);
+        }
+
+        foreach ($tenantManager->getDistinctDatabases() as $dbName) {
+            $exists = $tenantManager->runInDatabase($dbName, fn (): bool => match ($type) {
+                'video' => ClinicVideo::withoutGlobalScopes()->whereKey($id)->exists(),
+                'story' => Story::withoutGlobalScopes()->whereKey($id)->exists(),
+                'qa' => QaQuestion::withoutGlobalScopes()->whereKey($id)->exists(),
+                default => abort(404, 'نوع المحتوى غير صالح.'),
+            });
+
+            if ($exists) {
+                return $tenantManager->runInDatabase($dbName, $executeModeration);
+            }
+        }
+
+        throw new ModelNotFoundException();
     }
 
     private function moderateVideo(int $id, string $action, ?string $reason): string
@@ -89,9 +177,14 @@ class ContentModerationService
         return 'تم اعتماد ونشر الاستشارة الطبية بنجاح.';
     }
 
-    private function videosQuery(string $status, ?string $clinicId, ?string $search): Builder
+    private function videosQuery(string $status, ?string $clinicId, ?string $search, bool $withClinic = true): Builder
     {
-        $query = ClinicVideo::with(['clinic:id,name', 'branch:id,name'])
+        $relations = ['branch:id,name'];
+        if ($withClinic) {
+            $relations[] = 'clinic:id,name';
+        }
+
+        $query = ClinicVideo::withoutGlobalScopes()->with($relations)
             ->select([
                 'id',
                 'clinic_id',
@@ -114,9 +207,10 @@ class ContentModerationService
         return $query;
     }
 
-    private function storiesQuery(string $status, ?string $clinicId, ?string $search): Builder
+    private function storiesQuery(string $status, ?string $clinicId, ?string $search, bool $withClinic = true): Builder
     {
-        $query = Story::with(['clinic:id,name'])
+        $query = Story::withoutGlobalScopes()
+            ->when($withClinic, fn ($q) => $q->with(['clinic:id,name']))
             ->select([
                 'id',
                 'clinic_id',
@@ -137,9 +231,14 @@ class ContentModerationService
         return $query;
     }
 
-    private function qaQuery(string $status, ?string $clinicId, ?string $search): Builder
+    private function qaQuery(string $status, ?string $clinicId, ?string $search, bool $withClinic = true): Builder
     {
-        $query = QaQuestion::with(['clinic:id,name', 'category:id,name'])
+        $relations = ['category:id,name'];
+        if ($withClinic) {
+            $relations[] = 'clinic:id,name';
+        }
+
+        $query = QaQuestion::withoutGlobalScopes()->with($relations)
             ->select([
                 'id',
                 'clinic_id',

@@ -27,7 +27,7 @@ class LoginController extends Controller
 
         if ($result['status'] === 'throttled') {
             $seconds = $result['seconds'];
-            $message = "محاولات دخول كثيرة. حاول مرة أخرى بعد {$seconds} ثانية.";
+            $message = __('admin.messages.login_throttled', ['seconds' => $seconds]);
             toastr()->error($message);
 
             return redirect()->back()
@@ -35,12 +35,16 @@ class LoginController extends Controller
                 ->withErrors(['login' => $message]);
         }
 
-        if ($result['status'] === 'success') {
-            toastr()->success('تم الدخول إلى لوحة التحكم بنجاح');
-            return redirect()->route('admin.dashboard');
+        if ($result['status'] === 'two_factor_required') {
+            return redirect()->route('admin.two-factor.challenge');
         }
 
-        $message = 'بيانات الدخول غير صحيحة أو غير مصرح لك بالدخول.';
+        if ($result['status'] === 'success') {
+            toastr()->success(__('admin.messages.login_success'));
+            return redirect()->route(\App\Support\AdminAccess::landingRoute(auth('web')->user()));
+        }
+
+        $message = __('admin.messages.login_failed');
         toastr()->error($message);
 
         return redirect()->back()
@@ -51,7 +55,7 @@ class LoginController extends Controller
     public function logout(Request $request)
     {
         $this->loginService->logout($request);
-        toastr()->warning('تم الخروج من لوحة التحكم بنجاح');
+        toastr()->warning(__('admin.messages.logout_success'));
         return redirect()->route('admin.login');
     }
 

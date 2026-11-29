@@ -6,6 +6,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\BelongsToTenant;
 use App\Models\Clinic;
 use Modules\Appointment\Models\Appointment;
@@ -23,7 +24,7 @@ class Patient extends Authenticatable
         return \Modules\Patient\Database\Factories\PatientFactory::new();
     }
 
-    use HasApiTokens, HasFactory, Notifiable, BelongsToTenant;
+    use HasApiTokens, HasFactory, Notifiable, BelongsToTenant, SoftDeletes;
 
     protected $table = 'patients';
 

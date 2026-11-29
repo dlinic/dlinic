@@ -8,6 +8,7 @@ use App\Models\Clinic;
 use App\Models\ClinicBilling;
 use App\Models\Package;
 use App\Services\Admin\BillingService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
 
 class BillingController extends Controller
@@ -28,6 +29,7 @@ class BillingController extends Controller
             'search'         => $request->search,
             'clinic_id'      => $request->clinic_id,
             'package_id'     => $request->package_id,
+            'invoice_type'   => $request->invoice_type,
             'billing_cycle'  => $request->billing_cycle,
             'payment_status' => $request->payment_status,
             'from_date'      => $request->from_date,
@@ -57,7 +59,9 @@ class BillingController extends Controller
      */
     public function getClinicPackageDetails($clinic)
     {
-        $clinicModel = $clinic instanceof Clinic ? $clinic : Clinic::findOrFail($clinic);
+        $clinicModel = $clinic instanceof Clinic
+            ? $clinic
+            : Clinic::select(['id', 'name', 'starts_at', 'ends_at', 'database_name'])->findOrFail($clinic);
         $details = $this->billingService->getClinicPackageDetails($clinicModel);
 
         return response()->json([
@@ -86,6 +90,7 @@ class BillingController extends Controller
             'clinic:id,name,doctor_name,doctor_phone,specialty_id',
             'clinic.specialty:id,name',
             'package:id,name',
+            'feature:id,name',
         ]);
 
         return view('admin.subscriptions.invoice', compact('subscription'));
@@ -99,10 +104,10 @@ class BillingController extends Controller
         $subscription->load([
             'clinic:id,name,starts_at,ends_at',
             'package:id,name',
+            'feature:id,name',
         ]);
-        $clinics = Clinic::select(['id', 'name'])->orderBy('name')->get();
 
-        return view('admin.subscriptions.edit', compact('subscription', 'clinics'));
+        return view('admin.subscriptions.edit', compact('subscription'));
     }
 
     /**
@@ -134,7 +139,7 @@ class BillingController extends Controller
     {
         $this->billingService->deleteSubscription($subscription);
 
-        toastr()->success('تم حذف فاتورة الاشتراك بنجاح.');
+        toastr()->success(__('admin.messages.billing_deleted'));
         return redirect()->route('admin.subscriptions.index');
     }
 
@@ -185,22 +190,50 @@ class BillingController extends Controller
         $validated = $request->validate([
             'refund_reason' => ['required', 'string', 'max:500'],
             'refund_amount' => ['nullable', 'numeric', 'min:0.01'],
+            'clinic_id' => ['nullable', 'integer'],
         ]);
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $validated) {
-            /** @var \App\Models\Payment $payment */
-            $payment = \App\Models\Payment::where('id', $id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        $tenantManager = app(TenantManager::class);
+        $clinicId = isset($validated['clinic_id']) && $validated['clinic_id'] !== null ? (int) $validated['clinic_id'] : null;
+
+        $targetDatabase = null;
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            $targetDatabase = $tenantManager->getDefaultTenantDatabaseName();
+        } elseif ($clinicId !== null) {
+            $clinic = Clinic::select(['id', 'database_name'])->findOrFail($clinicId);
+            $targetDatabase = $clinic->getDatabaseName();
+        } else {
+            foreach ($tenantManager->getDistinctDatabases() as $dbName) {
+                $found = $tenantManager->runInDatabase($dbName, fn (): bool => \App\Models\Payment::withoutGlobalScopes()->whereKey($id)->exists());
+                if ($found) {
+                    $targetDatabase = $dbName;
+                    break;
+                }
+            }
+            if ($targetDatabase === null) {
+                throw (new \Illuminate\Database\Eloquent\ModelNotFoundException())->setModel(\App\Models\Payment::class, [$id]);
+            }
+        }
+
+        return $tenantManager->runInDatabase($targetDatabase, function () use ($id, $validated, $clinicId) {
+            $tenantConn = (new \App\Models\Payment())->getConnectionName();
+
+            return \Illuminate\Support\Facades\DB::connection($tenantConn)->transaction(function () use ($id, $validated, $clinicId, $tenantConn) {
+                /** @var \App\Models\Payment $payment */
+                $payment = \App\Models\Payment::withoutGlobalScopes()
+                    ->where('id', $id)
+                    ->when($clinicId !== null, fn ($q) => $q->where('clinic_id', $clinicId))
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
             if ($payment->status === 'refunded') {
                 return redirect()->back()
-                    ->with('error', 'هذه المعاملة تم استردادها مسبقاً.');
+                    ->with('error', __('admin.messages.payment_already_refunded'));
             }
 
             if (! in_array($payment->status, ['paid', 'partially_refunded'], true)) {
                 return redirect()->back()
-                    ->with('error', 'لا يمكن استرداد معاملة غير مكتملة الدفع (حالتها الحالية: '.$payment->status.').');
+                    ->with('error', __('admin.messages.payment_not_completed', ['status' => $payment->status]));
             }
 
             $remainingRefundable = max(0.0, round((float) $payment->amount - (float) ($payment->refunded_amount ?? 0), 2));
@@ -209,15 +242,15 @@ class BillingController extends Controller
                 : $remainingRefundable;
             $reason = $validated['refund_reason'];
             if ($amount <= 0.0 || $amount > $remainingRefundable) {
-                return redirect()->back()->with('error', 'مبلغ الاسترداد يتجاوز الرصيد القابل للاسترداد.');
+                return redirect()->back()->with('error', __('admin.messages.refund_exceeds_balance'));
             }
 
             if ($payment->gateway_name !== 'paymob' || empty($payment->transaction_id)) {
-                return redirect()->back()->with('error', 'لا توجد معاملة Paymob موثقة قابلة للاسترداد تلقائياً.');
+                return redirect()->back()->with('error', __('admin.messages.no_verified_paymob_tx'));
             }
 
             if ($payment->payment_method === 'paymob_cash') {
-                return redirect()->back()->with('error', 'استرداد Paymob Cash/Kiosk يحتاج إجراءً يدويّاً موثقاً؛ لم يتم تسجيل استرداد تلقائي.');
+                return redirect()->back()->with('error', __('admin.messages.paymob_cash_manual_refund'));
             }
 
             $appointment = $payment->appointment_id
@@ -228,7 +261,7 @@ class BillingController extends Controller
                     ->first()
                 : null;
             if (! $appointment) {
-                return redirect()->back()->with('error', 'تعذر مطابقة حساب الطبيب الأصلي وبيانات اعتماده لهذه المعاملة؛ لم يتم تسجيل استرداد.');
+                return redirect()->back()->with('error', __('admin.messages.doctor_credentials_mismatch'));
             }
 
             try {
@@ -244,11 +277,11 @@ class BillingController extends Controller
                     'doctor_id' => (int) $appointment->clinic_staff_id,
                 ]);
 
-                return redirect()->back()->with('error', 'تعذر تأكيد الاسترداد من Paymob؛ لم يتم تحديث حالة المعاملة.');
+                return redirect()->back()->with('error', __('admin.messages.paymob_refund_unconfirmed'));
             }
 
             if (! ($refundResult['success'] ?? false)) {
-                return redirect()->back()->with('error', 'رفضت Paymob الاسترداد أو تعذر تأكيده؛ لم يتم تحديث حالة المعاملة.');
+                return redirect()->back()->with('error', __('admin.messages.paymob_refund_rejected'));
             }
 
             $refundedAmount = round((float) ($payment->refunded_amount ?? 0) + $amount, 2);
@@ -268,20 +301,21 @@ class BillingController extends Controller
                 'status' => $isFullyRefunded && $appointment->status !== 'completed' ? 'cancelled' : $appointment->status,
             ]);
 
-            // Resolve the dispute only after a provider-confirmed full refund.
-            if ($isFullyRefunded && \Illuminate\Support\Facades\Schema::hasTable('patient_disputes') && $payment->appointment_id) {
-                \Illuminate\Support\Facades\DB::table('patient_disputes')
-                    ->where('appointment_id', $payment->appointment_id)
-                    ->where('status', '!=', 'resolved')
-                    ->update([
-                        'status' => 'resolved',
-                        'admin_notes' => 'تم تأكيد الاسترداد من بوابة الدفع وتسوية الشكوى.',
-                        'resolved_at' => now(),
-                    ]);
-            }
+                // Resolve the dispute only after a provider-confirmed full refund.
+                if ($isFullyRefunded && \Illuminate\Support\Facades\Schema::connection($tenantConn)->hasTable('patient_disputes') && $payment->appointment_id) {
+                    \Illuminate\Support\Facades\DB::connection($tenantConn)->table('patient_disputes')
+                        ->where('appointment_id', $payment->appointment_id)
+                        ->where('status', '!=', 'resolved')
+                        ->update([
+                            'status' => 'resolved',
+                            'admin_notes' => __('admin.messages.paymob_refund_notes'),
+                            'resolved_at' => now(),
+                        ]);
+                }
 
-            return redirect()->route('admin.patient-payments.index')
-                ->with('success', "أكدت Paymob استرداد المبلغ ({$amount} ج.م) للمعاملة.");
+                return redirect()->route('admin.patient-payments.index')
+                    ->with('success', __('admin.messages.paymob_refund_success', ['amount' => $amount]));
+            });
         });
     }
 }

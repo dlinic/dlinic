@@ -224,7 +224,7 @@
             <p class="text-muted mb-0" style="font-size: 13px;">{{ __('notifications.subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}"><i class="fa fa-home fa-lg"></i></a></li>
+            <li class="breadcrumb-item">@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"><i class="fa fa-home fa-lg"></i></a>@endadminRoute</li>
             <li class="breadcrumb-item active">{{ __('notifications.breadcrumb') }}</li>
         </ul>
     </div>
@@ -284,23 +284,23 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <!-- Filters Nav -->
                 <div class="btn-group btn-group-toggle flex-wrap" data-toggle="buttons">
-                    <a href="{{ route('admin.notifications.index') }}" 
+                    <a href="{{ route('admin.notifications.index') }}"
                        class="btn btn-sm {{ !request('type') && !request('status') ? 'btn-primary active font-weight-bold' : 'btn-outline-secondary' }}" style="border-radius: 6px; margin: 2px;">
                         {{ __('notifications.all') }} ({{ $stats['total'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['status' => 'unread']) }}" 
+                    <a href="{{ route('admin.notifications.index', ['status' => 'unread']) }}"
                        class="btn btn-sm {{ request('status') === 'unread' ? 'btn-danger active font-weight-bold' : 'btn-outline-danger' }}" style="border-radius: 6px; margin: 2px;">
                         {{ __('notifications.unread') }} ({{ $stats['unread'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_created']) }}" 
+                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_created']) }}"
                        class="btn btn-sm {{ request('type') === 'clinic_created' ? 'btn-success active font-weight-bold' : 'btn-outline-success' }}" style="border-radius: 6px; margin: 2px;">
                         {{ __('notifications.clinics') }} ({{ $stats['clinics'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_app_build']) }}" 
+                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_app_build']) }}"
                        class="btn btn-sm {{ request('type') === 'clinic_app_build' ? 'btn-info active font-weight-bold' : 'btn-outline-info' }}" style="border-radius: 6px; margin: 2px;">
                         {{ __('notifications.apps') }} ({{ $stats['apps'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['type' => 'subscription_alert']) }}" 
+                    <a href="{{ route('admin.notifications.index', ['type' => 'subscription_alert']) }}"
                        class="btn btn-sm {{ request('type') === 'subscription_alert' ? 'btn-warning active font-weight-bold' : 'btn-outline-warning' }}" style="border-radius: 6px; margin: 2px;">
                         {{ __('notifications.subscriptions') }} ({{ $stats['subscriptions'] }})
                     </a>
@@ -429,8 +429,8 @@
                         @if($isUnread)
                             <form action="{{ route('admin.notifications.mark-read', $notification->id) }}" method="POST" class="d-inline-block m-0">
                                 @csrf
-                                <button type="submit" 
-                                        class="btn btn-success btn-action-square" 
+                                <button type="submit"
+                                        class="btn btn-success btn-action-square"
                                         title="{{ __('notifications.mark_as_read') }}">
                                     <i class="fa fa-check"></i>
                                 </button>
@@ -440,8 +440,8 @@
                         <form action="{{ route('admin.notifications.destroy', $notification->id) }}" method="POST" class="delete-form d-inline-block m-0">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" 
-                                    class="btn btn-danger btn-action-square" 
+                            <button type="submit"
+                                    class="btn btn-danger btn-action-square"
                                     title="{{ __('notifications.delete_notification') }}">
                                 <i class="fa fa-trash"></i>
                             </button>

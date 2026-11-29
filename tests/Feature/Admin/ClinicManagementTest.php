@@ -24,7 +24,7 @@ class ClinicManagementTest extends TestCase
         parent::setUp();
 
         // Create an admin user
-        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $this->admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
 
         // Create a specialty
         $this->specialty = Specialty::create([
@@ -164,7 +164,7 @@ class ClinicManagementTest extends TestCase
     }
 
     /**
-     * Test admin can manually change clinic app type with conscious confirmation.
+     * Test admin can promote a workspace clinic one-way to white_label with conscious confirmation.
      */
     public function test_admin_can_manually_change_app_type_with_conscious_confirmation(): void
     {
@@ -175,7 +175,7 @@ class ClinicManagementTest extends TestCase
             'doctor_phone' => '01122223344',
             'name' => 'عيادة فادي التخصصية',
             'primary_color' => '#000000',
-            'app_type' => 'white_label',
+            'app_type' => 'workspace',
             'status' => 'active',
             'slug' => 'fady-clinic',
             'starts_at' => date('Y-m-d'),
@@ -197,8 +197,36 @@ class ClinicManagementTest extends TestCase
 
         $response->assertRedirect();
         $clinic->refresh();
-        $this->assertEquals('workspace', $clinic->app_type);
-        $this->assertNotNull($clinic->workspace_qr_token);
+        $this->assertEquals('white_label', $clinic->app_type);
+    }
+
+    /**
+     * Test admin cannot downgrade a white_label clinic back to workspace.
+     */
+    public function test_admin_cannot_downgrade_white_label_clinic_to_workspace(): void
+    {
+        $clinic = Clinic::create([
+            'user_id' => $this->admin->id,
+            'specialty_id' => $this->specialty->id,
+            'doctor_name' => 'د. سامح نبيل',
+            'doctor_phone' => '01122224466',
+            'name' => 'عيادة سامح التخصصية',
+            'primary_color' => '#000000',
+            'app_type' => 'white_label',
+            'status' => 'active',
+            'slug' => 'sameh-clinic',
+            'starts_at' => date('Y-m-d'),
+            'ends_at' => date('Y-m-d', strtotime('+1 year')),
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('admin.clinics.change-app-type', $clinic), [
+                'confirm_app_type_change' => '1',
+            ]);
+
+        $response->assertSessionHasErrors(['app_type']);
+        $clinic->refresh();
+        $this->assertEquals('white_label', $clinic->app_type);
     }
 
     /**
@@ -213,7 +241,7 @@ class ClinicManagementTest extends TestCase
             'doctor_phone' => '01122225555',
             'name' => 'عيادة شريف التخصصية',
             'primary_color' => '#000000',
-            'app_type' => 'white_label',
+            'app_type' => 'workspace',
             'status' => 'active',
             'slug' => 'sherif-clinic',
             'starts_at' => date('Y-m-d'),
@@ -225,6 +253,6 @@ class ClinicManagementTest extends TestCase
 
         $response->assertSessionHasErrors(['confirm_app_type_change']);
         $clinic->refresh();
-        $this->assertEquals('white_label', $clinic->app_type);
+        $this->assertEquals('workspace', $clinic->app_type);
     }
 }

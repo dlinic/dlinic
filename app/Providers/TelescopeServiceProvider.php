@@ -228,7 +228,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     protected function gate(): void
     {
         Gate::define('viewTelescope', function (?User $user = null): bool {
-            if (! $user instanceof User || ! $user->isSuperAdmin() || $user->is_suspended) {
+            if (! $user instanceof User || ! \App\Support\AdminAccess::isRoot($user)) {
                 return false;
             }
 

@@ -25,7 +25,7 @@ class PlatformMonitorController extends Controller
     {
         $this->platformMonitorService->updateMode($clinicApp, $request->validated()['app_mode']);
 
-        return back()->with('success', 'تم تحديث نمط التطبيق للعيادة.');
+        return back()->with('success', __('admin.messages.app_mode_updated'));
     }
 
     public function modes()

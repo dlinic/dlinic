@@ -42,6 +42,9 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Panel accounts must use the administrator lifecycle safeguards.
+        abort_if($request->user()->isSuperAdmin(), 403, __('admins.cannot_delete_self'));
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);

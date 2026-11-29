@@ -10,13 +10,9 @@
             <h1><i class="fa fa-key"></i> {{ __('permissions.permissions') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.permissions.index') }}">{{ __('permissions.permissions') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item active">@adminRoute('admin.permissions.index')<a href="{{ route('admin.permissions.index') }}">{{ __('permissions.permissions') }}</a>@endadminRoute</li>
         </ul>
-    </div>
-
-    <div class="mb-3">
-        <a class="btn btn-primary btn-sm" href="{{ route('admin.permissions.create') }}"><i class="fa fa-plus"></i> {{ __('permissions.create_new') }}</a>
     </div>
 
     <div class="row">
@@ -24,7 +20,7 @@
             <div class="tile">
                 <div class="tile-body">
                     <!-- Filters and Search -->
-                    <form method="GET" action="{{ route('admin.permissions.index') }}" class="mb-4">
+                    @adminRoute('admin.permissions.index')<form method="GET" action="{{ route('admin.permissions.index') }}" class="mb-4">
                         <div class="row">
                             <div class="col-md-5 form-group">
                                 <input type="text" name="search" class="form-control" placeholder="{{ __('permissions.search') }}" value="{{ request('search') }}">
@@ -40,7 +36,7 @@
                                 <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('permissions.search') }}</button>
                             </div>
                         </div>
-                    </form>
+                    </form>@endadminRoute
 
                     <!-- Permissions Table -->
                     <div class="table-responsive">
@@ -68,10 +64,10 @@
                                     </td>
                                     <td>
                                         <div class="custom-control custom-switch">
-                                            <input type="checkbox" class="custom-control-input toggle-status" 
-                                                   id="statusSwitch-{{ $permission->key }}" 
-                                                   data-key="{{ $permission->key }}" 
-                                                   {{ $permission->is_active ? 'checked' : '' }}>
+                                            @adminRoute('admin.permissions.toggle-status')<input type="checkbox" class="custom-control-input toggle-status"
+                                                   id="statusSwitch-{{ $permission->key }}"
+                                                   data-key="{{ $permission->key }}"
+                                                   {{ $permission->is_active ? 'checked' : '' }}>@endadminRoute
                                             <label class="custom-control-label" for="statusSwitch-{{ $permission->key }}" style="cursor: pointer;">
                                                 <span class="badge {{ $permission->is_active ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $permission->key }}">
                                                     {{ $permission->is_active ? __('permissions.active') : __('permissions.inactive') }}
@@ -80,21 +76,13 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.permissions.show', $permission) }}" title="{{ __('permissions.show') }}">
+                                        @adminRoute('admin.permissions.show')<a class="btn btn-sm btn-info" href="{{ route('admin.permissions.show', $permission) }}" title="{{ __('permissions.show') }}">
                                             <i class="fa fa-eye"></i>
-                                        </a>
+                                        </a>@endadminRoute
 
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.permissions.edit', $permission) }}" title="{{ __('permissions.edit') }}">
+                                        @adminRoute('admin.permissions.edit')<a class="btn btn-sm btn-dark" href="{{ route('admin.permissions.edit', $permission) }}" title="{{ __('permissions.edit') }}">
                                             <i class="fa fa-edit"></i>
-                                        </a>
-
-                                        <form action="{{ route('admin.permissions.destroy', $permission) }}" method="POST" class="delete-form d-inline-block">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('permissions.delete') }}">
-                                                <i class="fa fa-trash"></i>
-                                            </button>
-                                        </form>
+                                        </a>@endadminRoute
                                     </td>
                                 </tr>
                                 @empty

@@ -55,7 +55,7 @@ class AdminBugFixesVerificationTest extends TestCase
             LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create([
+        $this->admin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
             'password' => Hash::make('AdminPass123!'),
@@ -120,7 +120,7 @@ class AdminBugFixesVerificationTest extends TestCase
 
     public function test_bug_2_super_admin_can_reset_another_admins_password_without_old_password_while_self_still_requires_it(): void
     {
-        $otherAdmin = User::factory()->create([
+        $otherAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
             'password' => Hash::make('OldOtherPass123!'),

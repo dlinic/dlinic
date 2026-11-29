@@ -75,8 +75,12 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
 
 // Clinic Profile
 Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
+    // Read: any authenticated user can view clinic profile
     Route::get('/v1/clinic/profile', [ClinicProfileController::class, 'show'])->name('api.v1.clinic.profile.show');
-    Route::post('/v1/clinic/profile', [ClinicProfileController::class, 'update'])->name('api.v1.clinic.profile.update');
+    // Write: requires manage_clinic_settings permission
+    Route::post('/v1/clinic/profile', [ClinicProfileController::class, 'update'])
+        ->middleware('staff.permission:manage_clinic_settings')
+        ->name('api.v1.clinic.profile.update');
 
     // Terms & Conditions (Doctor & Authorized Staff)
     Route::get('/v1/clinic/terms', [ClinicPolicyController::class, 'getTerms'])->name('api.v1.clinic.terms.show');

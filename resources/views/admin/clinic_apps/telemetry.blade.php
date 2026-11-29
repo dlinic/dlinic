@@ -1,36 +1,86 @@
 @extends('layouts.admin.app')
 
 @section('title')
-سجلات الأعطال والقياس عن بُعد (Crash Telemetry)
+{{ __('apps.telemetry_page_title') }}
 @endsection
 
 @section('content')
 <div class="app-title">
     <div>
-        <h1><i class="fa fa-heartbeat text-danger"></i> سجلات الأعطال والقياس عن بُعد (Crash Telemetry)</h1>
-        <p class="text-muted mb-0">متابعة نسخ التطبيقات المُبلغ عنها من الأجهزة الحقيقية وسجلات الأخطاء والانهيارات</p>
+        <h1><i class="fa fa-heartbeat text-danger"></i> {{ __('apps.telemetry_page_title') }}</h1>
+        <p class="text-muted mb-0">{{ __('apps.telemetry_page_subtitle') }}</p>
     </div>
     <div class="d-flex align-items-center" style="gap: 10px;">
-        <form method="POST" action="{{ route('admin.clinic-apps.telemetry.purge') }}" onsubmit="return confirm('هل أنت متأكد من مسح وتصفير كافة سجلات الانهيارات؟ لا يمكن التراجع عن هذا الإجراء.');">
-            @csrf
-            <button type="submit" class="btn btn-outline-danger btn-sm shadow-sm">
-                <i class="fa fa-trash"></i> مسح وتصفير السجلات
-            </button>
-        </form>
+        <button type="button" class="btn btn-outline-danger btn-sm shadow-sm" data-toggle="modal" data-target="#purgeTelemetryModal">
+            <i class="fa fa-trash"></i> {{ __('apps.purge_logs_btn') }}
+        </button>
         <ul class="app-breadcrumb breadcrumb side mb-0">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.clinic-apps.index')<a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">Crash Telemetry</a></li>
         </ul>
     </div>
 </div>
 
+<!-- Password-Protected Telemetry Purge Modal -->
+<div class="modal fade" id="purgeTelemetryModal" tabindex="-1" role="dialog" aria-labelledby="purgeTelemetryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            @adminRoute('admin.clinic-apps.telemetry.purge')<form method="POST" action="{{ route('admin.clinic-apps.telemetry.purge') }}">
+                @csrf
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="purgeTelemetryModalLabel">
+                        <i class="fa fa-shield"></i> {{ __('apps.purge_modal_title') }}
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning small">
+                        <i class="fa fa-exclamation-triangle"></i>
+                        {{ __('apps.purge_warning') }}
+                    </div>
+                    <div class="form-group">
+                        <label for="purge_scope">{{ __('apps.purge_scope_label') }}</label>
+                        <select id="purge_scope" name="scope" class="form-control">
+                            <option value="all" @selected(old('scope', 'all') === 'all')>{{ __('apps.purge_scope_all') }}</option>
+                            <option value="resolved" @selected(old('scope') === 'resolved')>{{ __('apps.purge_scope_resolved') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="purge_password">{{ __('apps.super_admin_password') }} <span class="text-danger">*</span></label>
+                        <input id="purge_password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" required autocomplete="current-password" placeholder="{{ __('apps.password_confirm_placeholder') }}">
+                        @error('password')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">{{ __('apps.cancel') }}</button>
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="fa fa-trash"></i> {{ __('apps.confirm_final_purge') }}
+                    </button>
+                </div>
+            </form>@endadminRoute
+        </div>
+    </div>
+</div>
+
+@if($errors->has('password') || $errors->has('scope'))
+<script>
+    $(function () {
+        $('#purgeTelemetryModal').modal('show');
+    });
+</script>
+@endif
+
 @if(($crashRate ?? 0) > 2.0)
 <div class="alert alert-danger shadow-sm border-0 d-flex align-items-center mb-4" role="alert">
     <i class="fa fa-exclamation-triangle fa-2x mr-3 text-danger"></i>
     <div>
-        <h5 class="alert-heading font-weight-bold mb-1">⚠️ تنبيه حرج: تجاوز نسبة الانهيار المسموح بها (Crash Rate: {{ $crashRate }}%)</h5>
-        <p class="mb-0">نسبة الانهيارات في التطبيقات تجاوزت الحد الآمن (2.0%). يُرجى مراجعة الأخطاء المفتوحة أدناه والتواصل مع الفريق التقني لمعالجة الاستثناءات فوراً.</p>
+        <h5 class="alert-heading font-weight-bold mb-1">{{ __('apps.crash_rate_alert_title', ['rate' => $crashRate]) }}</h5>
+        <p class="mb-0">{{ __('apps.crash_rate_alert_body') }}</p>
     </div>
 </div>
 @endif
@@ -41,7 +91,7 @@
         <div class="widget-small primary coloured-icon">
             <i class="icon fa fa-mobile fa-3x"></i>
             <div class="info">
-                <h4>التطبيقات المتصلة</h4>
+                <h4>{{ __('apps.connected_apps') }}</h4>
                 <p><b>{{ $appsWithTelemetry->count() }}</b></p>
             </div>
         </div>
@@ -50,7 +100,7 @@
         <div class="widget-small danger coloured-icon">
             <i class="icon fa fa-bug fa-3x"></i>
             <div class="info">
-                <h4>إجمالي الأعطال</h4>
+                <h4>{{ __('apps.total_crashes_widget') }}</h4>
                 <p><b>{{ $crashes->total() }}</b></p>
             </div>
         </div>
@@ -59,7 +109,7 @@
         <div class="widget-small warning coloured-icon">
             <i class="icon fa fa-exclamation-triangle fa-3x"></i>
             <div class="info">
-                <h4>أعطال بانتظار الفحص</h4>
+                <h4>{{ __('apps.open_crashes_widget') }}</h4>
                 <p><b>{{ $crashes->where('status', 'open')->count() }}</b></p>
             </div>
         </div>
@@ -68,7 +118,7 @@
         <div class="widget-small {{ ($crashRate ?? 0) > 2.0 ? 'danger' : 'info' }} coloured-icon">
             <i class="icon fa fa-tachometer fa-3x"></i>
             <div class="info">
-                <h4>معدل الانهيار (Crash Rate)</h4>
+                <h4>{{ __('apps.crash_rate_widget') }}</h4>
                 <p><b>{{ number_format($crashRate ?? 0, 1) }}%</b></p>
             </div>
         </div>
@@ -79,19 +129,19 @@
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="tile">
-            <h4 class="tile-title text-primary"><i class="fa fa-signal"></i> حالة إصدارات التطبيقات النشطة على الأجهزة</h4>
+            <h4 class="tile-title text-primary"><i class="fa fa-signal"></i> {{ __('apps.active_apps_versions_title') }}</h4>
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
                     <thead class="thead-light">
                         <tr>
-                            <th>العيادة</th>
-                            <th>اسم التطبيق</th>
-                            <th>إصدار السيرفر</th>
-                            <th>النسخة المُبلّغة</th>
-                            <th>Build ID المُبلّغ</th>
-                            <th>آخر اتصال (Ping)</th>
-                            <th>الأعطال</th>
-                            <th>إجراءات</th>
+                            <th>{{ __('apps.col_clinic') }}</th>
+                            <th>{{ __('apps.col_app_name') }}</th>
+                            <th>{{ __('apps.col_server_version') }}</th>
+                            <th>{{ __('apps.col_reported_version') }}</th>
+                            <th>{{ __('apps.col_reported_build_id') }}</th>
+                            <th>{{ __('apps.col_last_ping') }}</th>
+                            <th>{{ __('apps.col_crashes') }}</th>
+                            <th>{{ __('apps.col_actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -117,7 +167,7 @@
                                     @endif
                                 </td>
                                 <td class="small">
-                                    {{ $app->last_telemetry_ping_at ? $app->last_telemetry_ping_at->diffForHumans() : 'لم يتصل بعد' }}
+                                    {{ $app->last_telemetry_ping_at ? $app->last_telemetry_ping_at->diffForHumans() : __('apps.not_connected_yet') }}
                                 </td>
                                 <td>
                                     <span class="badge {{ ($app->crash_reports_count ?? 0) > 0 ? 'badge-danger' : 'badge-success' }}">
@@ -125,15 +175,15 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <a href="{{ route('admin.clinic-apps.show', $app) }}" class="btn btn-sm btn-outline-primary">
-                                        <i class="fa fa-eye"></i> التفاصيل
-                                    </a>
+                                    @adminRoute('admin.clinic-apps.show')<a href="{{ route('admin.clinic-apps.show', ['clinic_app' => $app, 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fa fa-eye"></i> {{ __('apps.details_btn') }}
+                                    </a>@endadminRoute
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td colspan="8" class="text-center text-muted py-3">
-                                    لا توجد بيانات تيليمتري مسجلة حتى الآن من التطبيقات.
+                                    {{ __('apps.no_telemetry_yet') }}
                                 </td>
                             </tr>
                         @endforelse
@@ -148,18 +198,18 @@
 <div class="row">
     <div class="col-md-12">
         <div class="tile">
-            <h4 class="tile-title text-danger"><i class="fa fa-bug"></i> أحدث سجلات الانهيارات والأخطاء البرمجية (Live Crashes)</h4>
+            <h4 class="tile-title text-danger"><i class="fa fa-bug"></i> {{ __('apps.live_crashes_stream_title') }}</h4>
             <div class="table-responsive">
                 <table class="table table-striped table-bordered table-hover">
                     <thead class="thead-dark">
                         <tr>
-                            <th style="width: 14%;">التوقيت</th>
-                            <th style="width: 15%;">العيادة والتطبيق</th>
-                            <th style="width: 11%;">النسخة والبناء</th>
-                            <th style="width: 10%;">المنصة والمُبلِّغ</th>
-                            <th>رسالة الخطأ</th>
-                            <th style="width: 10%;">الحالة</th>
-                            <th style="width: 12%;">تفاصيل الخطأ</th>
+                            <th style="width: 14%;">{{ __('apps.col_timestamp') }}</th>
+                            <th style="width: 15%;">{{ __('apps.col_clinic_app') }}</th>
+                            <th style="width: 11%;">{{ __('apps.col_version_build') }}</th>
+                            <th style="width: 10%;">{{ __('apps.col_platform_reporter') }}</th>
+                            <th>{{ __('apps.col_error_message') }}</th>
+                            <th style="width: 10%;">{{ __('apps.col_status') }}</th>
+                            <th style="width: 12%;">{{ __('apps.col_error_details') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -181,11 +231,11 @@
                                     @if($reporter)
                                         <div class="mt-1">
                                             @if(($reporter['type'] ?? '') === 'doctor')
-                                                <span class="badge badge-primary" style="font-size: 10px;"><i class="fa fa-user-md"></i> طبيب</span>
+                                                <span class="badge badge-primary" style="font-size: 10px;"><i class="fa fa-user-md"></i> {{ __('apps.reporter_doctor') }}</span>
                                             @elseif(($reporter['type'] ?? '') === 'patient')
-                                                <span class="badge badge-success" style="font-size: 10px;"><i class="fa fa-user"></i> مريض</span>
+                                                <span class="badge badge-success" style="font-size: 10px;"><i class="fa fa-user"></i> {{ __('apps.reporter_patient') }}</span>
                                             @else
-                                                <span class="badge badge-secondary" style="font-size: 10px;">{{ $reporter['type'] ?? 'زائر' }}</span>
+                                                <span class="badge badge-secondary" style="font-size: 10px;">{{ $reporter['type'] ?? __('apps.reporter_guest') }}</span>
                                             @endif
                                         </div>
                                     @endif
@@ -195,16 +245,16 @@
                                 </td>
                                 <td>
                                     @if($crash->status === 'resolved')
-                                        <span class="badge badge-success"><i class="fa fa-check"></i> تم الحل</span>
+                                        <span class="badge badge-success"><i class="fa fa-check"></i> {{ __('apps.status_resolved') }}</span>
                                     @elseif($crash->status === 'investigating')
-                                        <span class="badge badge-warning text-dark"><i class="fa fa-clock-o"></i> قيد الفحص</span>
+                                        <span class="badge badge-warning text-dark"><i class="fa fa-clock-o"></i> {{ __('apps.status_investigating') }}</span>
                                     @else
-                                        <span class="badge badge-danger"><i class="fa fa-exclamation-circle"></i> مفتوح</span>
+                                        <span class="badge badge-danger"><i class="fa fa-exclamation-circle"></i> {{ __('apps.status_open') }}</span>
                                     @endif
                                 </td>
                                 <td>
                                     <button type="button" class="btn btn-xs btn-outline-danger" data-toggle="collapse" data-target="#crashDetail{{ $crash->id }}">
-                                        عرض التفاصيل <i class="fa fa-chevron-down"></i>
+                                        {{ __('apps.view_details_btn') }} <i class="fa fa-chevron-down"></i>
                                     </button>
                                 </td>
                             </tr>
@@ -214,42 +264,42 @@
                                         <div class="card-body p-3">
                                             <div class="row mb-2">
                                                 <div class="col-md-6">
-                                                    <strong class="text-primary"><i class="fa fa-user"></i> هوية صاحب التقرير:</strong>
+                                                    <strong class="text-primary"><i class="fa fa-user"></i> {{ __('apps.reporter_identity') }}</strong>
                                                     @if($reporter)
                                                         <span class="ml-1">
-                                                            <strong>{{ $reporter['name'] ?? 'بدون اسم' }}</strong>
+                                                            <strong>{{ $reporter['name'] ?? __('apps.unnamed') }}</strong>
                                                             @if(!empty($reporter['phone']))
                                                                 <span class="text-muted" dir="ltr">({{ $reporter['phone'] }})</span>
                                                             @endif
-                                                            <span class="badge badge-light border">نوع الحساب: {{ $reporter['type'] ?? 'غير محدد' }}</span>
+                                                            <span class="badge badge-light border">{{ __('apps.account_type_label', ['type' => $reporter['type'] ?? __('apps.not_specified')]) }}</span>
                                                         </span>
                                                     @else
-                                                        <span class="text-muted small ml-1">غير مسجل (Guest / Unauthenticated)</span>
+                                                        <span class="text-muted small ml-1">{{ __('apps.unregistered_guest') }}</span>
                                                     @endif
                                                 </div>
                                                 <div class="col-md-6 d-flex justify-content-end align-items-center" style="gap: 6px;">
-                                                    <span class="small font-weight-bold ml-2">تحديث الحالة:</span>
-                                                    <form method="POST" action="{{ route('admin.clinic-apps.telemetry.status', $crash->id) }}" class="d-inline">
+                                                    <span class="small font-weight-bold ml-2">{{ __('apps.update_status_label') }}</span>
+                                                    @adminRoute('admin.clinic-apps.telemetry.status')<form method="POST" action="{{ route('admin.clinic-apps.telemetry.status', $crash->id) }}" class="d-inline">
                                                         @csrf
                                                         <input type="hidden" name="status" value="open">
-                                                        <button type="submit" class="btn btn-xs {{ $crash->status === 'open' ? 'btn-danger' : 'btn-outline-secondary' }}" {{ $crash->status === 'open' ? 'disabled' : '' }}>مفتوح</button>
-                                                    </form>
-                                                    <form method="POST" action="{{ route('admin.clinic-apps.telemetry.status', $crash->id) }}" class="d-inline">
+                                                        <button type="submit" class="btn btn-xs {{ $crash->status === 'open' ? 'btn-danger' : 'btn-outline-secondary' }}" {{ $crash->status === 'open' ? 'disabled' : '' }}>{{ __('apps.status_open') }}</button>
+                                                    </form>@endadminRoute
+                                                    @adminRoute('admin.clinic-apps.telemetry.status')<form method="POST" action="{{ route('admin.clinic-apps.telemetry.status', $crash->id) }}" class="d-inline">
                                                         @csrf
                                                         <input type="hidden" name="status" value="investigating">
-                                                        <button type="submit" class="btn btn-xs {{ $crash->status === 'investigating' ? 'btn-warning text-dark' : 'btn-outline-secondary' }}" {{ $crash->status === 'investigating' ? 'disabled' : '' }}>قيد الفحص</button>
-                                                    </form>
-                                                    <form method="POST" action="{{ route('admin.clinic-apps.telemetry.status', $crash->id) }}" class="d-inline">
+                                                        <button type="submit" class="btn btn-xs {{ $crash->status === 'investigating' ? 'btn-warning text-dark' : 'btn-outline-secondary' }}" {{ $crash->status === 'investigating' ? 'disabled' : '' }}>{{ __('apps.status_investigating') }}</button>
+                                                    </form>@endadminRoute
+                                                    @adminRoute('admin.clinic-apps.telemetry.status')<form method="POST" action="{{ route('admin.clinic-apps.telemetry.status', $crash->id) }}" class="d-inline">
                                                         @csrf
                                                         <input type="hidden" name="status" value="resolved">
-                                                        <button type="submit" class="btn btn-xs {{ $crash->status === 'resolved' ? 'btn-success' : 'btn-outline-success' }}" {{ $crash->status === 'resolved' ? 'disabled' : '' }}>تم الحل</button>
-                                                    </form>
+                                                        <button type="submit" class="btn btn-xs {{ $crash->status === 'resolved' ? 'btn-success' : 'btn-outline-success' }}" {{ $crash->status === 'resolved' ? 'disabled' : '' }}>{{ __('apps.status_resolved') }}</button>
+                                                    </form>@endadminRoute
                                                 </div>
                                             </div>
 
                                             @if(!empty($crash->device_info))
                                                 <div class="small text-muted mb-2 border-top pt-2">
-                                                    <i class="fa fa-tablet"></i> <strong>معلومات الجهاز والشاشة:</strong>
+                                                    <i class="fa fa-tablet"></i> <strong>{{ __('apps.device_screen_info') }}</strong>
                                                     @if(!empty($crash->device_info['userAgent']))
                                                         <span class="ml-2 font-monospace">{{ Str::limit($crash->device_info['userAgent'], 100) }}</span>
                                                     @endif
@@ -257,7 +307,7 @@
                                                         <span class="badge badge-light border ml-1">{{ $crash->device_info['screenWidth'] }}x{{ $crash->device_info['screenHeight'] }}</span>
                                                     @endif
                                                     @if(!empty($crash->device_info['url']))
-                                                        <div class="mt-1 font-monospace text-primary">المسار: {{ $crash->device_info['url'] }}</div>
+                                                        <div class="mt-1 font-monospace text-primary">{{ __('apps.url_path_label', ['url' => $crash->device_info['url']]) }}</div>
                                                     @endif
                                                 </div>
                                             @endif
@@ -276,7 +326,7 @@
                             <tr>
                                 <td colspan="7" class="text-center text-success py-4">
                                     <i class="fa fa-check-circle fa-2x mb-2 d-block"></i>
-                                    لا توجد أي بلاغات انهيارات مسجلة، جميع التطبيقات تعمل بكفاءة.
+                                    {{ __('apps.no_crashes_all_healthy') }}
                                 </td>
                             </tr>
                         @endforelse

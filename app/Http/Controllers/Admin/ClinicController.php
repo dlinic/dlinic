@@ -15,6 +15,7 @@ use App\Models\Feature;
 use App\Models\Package;
 use App\Models\Specialty;
 use App\Services\Admin\ClinicService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
 
 class ClinicController extends Controller
@@ -87,31 +88,139 @@ class ClinicController extends Controller
     }
 
     /**
-     * Display detailed tabs view for a clinic.
+     * Display detailed tabs view for a clinic with paginated heavy relations.
      */
-    public function show(Clinic $clinic)
+    public function show(Request $request, Clinic $clinic)
     {
         $clinic->load([
             'specialty:id,name',
-            'billings:id,clinic_id,package_id,amount,billing_cycle,starts_at,ends_at,payment_status',
-            'billings.package:id,name',
-            'app:id,clinic_id,app_name,status,android_package_name,ios_bundle_id',
-            'branches:id,clinic_id,name,phone,address,status,google_maps_url',
-            'staff:id,clinic_id,role_id,name,staff_type,phone,email,specialty,is_active',
-            'staff.role:id,name',
-            'patients:id,clinic_id,name,phone,gender,created_at',
-            'appointments:id,clinic_id,patient_id,appointment_date,start_time,type,status',
-            'appointments.patient:id,name',
-            'clinicFeatures:id,clinic_id,feature_id,is_enabled,price',
-            'clinicFeatures.feature:id,name,key',
-            'activityLogs:id,clinic_id,causer_type,causer_id,action,description,created_at',
-            'activityLogs.causer',
         ]);
 
-        $allFeatures = Feature::active()->select(['id', 'name', 'key', 'price'])->get();
-        $packages = Package::active()->select(['id', 'name', 'price'])->get();
+        $tenantData = app(TenantManager::class)->runInDatabase(
+            $clinic->getDatabaseName(),
+            function () use ($clinic, $request): array {
+                $can = fn (string $key): bool => \App\Support\AdminAccess::allows($request->user('web'), $key);
+                $clinic->load([
+                    'app' => fn ($q) => $q->select(['id', 'clinic_id', 'app_name', 'status', 'android_package_name', 'ios_bundle_id'])->when(! $can('admin.clinic-apps.view'), fn ($q) => $q->whereRaw('1 = 0')),
+                    'clinicFeatures' => fn ($q) => $q->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price'])->when(! $can('admin.clinic-features.view'), fn ($q) => $q->whereRaw('1 = 0')),
+                    'clinicFeatures.feature:id,name,key',
+                ]);
 
-        return view('admin.clinics.show', compact('clinic', 'allFeatures', 'packages'));
+                $billings = $can('admin.subscriptions.view')
+                    ? $clinic->billings()
+                    ->select(['id', 'clinic_id', 'package_id', 'feature_id', 'invoice_type', 'amount', 'net_amount', 'billing_cycle', 'starts_at', 'ends_at', 'payment_status'])
+                    ->with(['package:id,name', 'feature:id,name'])
+                    ->latest('id')
+                    ->paginate(15, ['*'], 'billings_page')
+                    ->withQueryString()
+                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+                $activityLogs = $can('admin.clinics.activity')
+                    ? $clinic->activityLogs()
+                    ->select(['id', 'clinic_id', 'causer_type', 'causer_id', 'action', 'description', 'created_at'])
+                    ->with('causer')
+                    ->latest('id')
+                    ->paginate(20, ['*'], 'activity_page')
+                    ->withQueryString()
+                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+                $branchesCount = $can('admin.branches.view') ? $clinic->branches()->count() : 0;
+                $staffCount = $can('admin.clinics.staff') ? $clinic->staff()->count() : 0;
+                $patientsCount = $can('admin.clinics.patients') ? $clinic->patients()->count() : 0;
+                $appointmentsCount = $can('admin.clinics.appointments') ? $clinic->appointments()->count() : 0;
+
+                $branches = $can('admin.branches.view')
+                    ? $clinic->branches()
+                    ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'google_maps_url'])
+                    ->latest('id')
+                    ->paginate(15, ['*'], 'branches_page')
+                    ->withQueryString()
+                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+                $staffMembers = $can('admin.clinics.staff')
+                    ? $clinic->staff()
+                    ->select(['id', 'clinic_id', 'role_id', 'name', 'staff_type', 'phone', 'email', 'specialty', 'is_active'])
+                    ->with('role:id,name')
+                    ->latest('id')
+                    ->paginate(15, ['*'], 'staff_page')
+                    ->withQueryString()
+                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+                $patients = $can('admin.clinics.patients')
+                    ? $clinic->patients()
+                    ->select(['id', 'clinic_id', 'name', 'phone', 'gender', 'created_at'])
+                    ->latest('id')
+                    ->paginate(15, ['*'], 'patients_page')
+                    ->withQueryString()
+                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+                $appointments = $can('admin.clinics.appointments')
+                    ? $clinic->appointments()
+                    ->select(['id', 'clinic_id', 'patient_id', 'appointment_date', 'start_time', 'type', 'status'])
+                    ->with('patient:id,name')
+                    ->orderByDesc('appointment_date')
+                    ->orderByDesc('start_time')
+                    ->paginate(15, ['*'], 'appointments_page')
+                    ->withQueryString()
+                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+
+                $doctorsList = $can('admin.clinic-payment-gateways.view')
+                    ? $clinic->staff()
+                    ->where('staff_type', 'doctor')
+                    ->select(['id', 'clinic_id', 'name', 'specialty'])
+                    ->orderBy('name')
+                    ->get()
+                    : collect();
+
+                $selectedDoctorId = $request->query('doctor_id');
+                if (! $selectedDoctorId || ! $doctorsList->contains('id', (int) $selectedDoctorId)) {
+                    $selectedDoctorId = $doctorsList->first()?->id;
+                }
+
+                $paymobGateway = $selectedDoctorId
+                    ? \Modules\Payment\Models\ClinicPaymentGateway::select([
+                        'id',
+                        'clinic_id',
+                        'clinic_staff_id',
+                        'is_active',
+                        'integration_id_card',
+                        'integration_id_wallet',
+                        'iframe_id',
+                        'extra_settings',
+                    ])
+                        ->where('clinic_id', $clinic->id)
+                        ->where('clinic_staff_id', $selectedDoctorId)
+                        ->where('gateway_name', 'paymob')
+                        ->first()
+                    : null;
+
+                return compact(
+                    'billings',
+                    'activityLogs',
+                    'branchesCount',
+                    'staffCount',
+                    'patientsCount',
+                    'appointmentsCount',
+                    'branches',
+                    'staffMembers',
+                    'patients',
+                    'appointments',
+                    'doctorsList',
+                    'selectedDoctorId',
+                    'paymobGateway'
+                );
+            }
+        );
+
+        $allFeatures = \App\Support\AdminAccess::allows($request->user('web'), 'admin.clinic-features.view')
+            ? Feature::active()->select(['id', 'name', 'key', 'price'])->get() : collect();
+        $packages = \App\Support\AdminAccess::allows($request->user('web'), 'admin.clinics.change-package')
+            ? Package::active()->select(['id', 'name', 'price'])->get() : collect();
+
+        return view('admin.clinics.show', array_merge(
+            compact('clinic', 'allFeatures', 'packages'),
+            $tenantData
+        ));
     }
 
     /**
@@ -119,17 +228,35 @@ class ClinicController extends Controller
      */
     public function edit(Clinic $clinic)
     {
-        $clinic->load([
-            'activeSubscription' => fn ($q) => $q->select([
-                'clinic_billing.id',
-                'clinic_billing.clinic_id',
-                'clinic_billing.package_id',
-            ])->with('package:id,name'),
-        ]);
+        $doctorStaff = null;
+
+        app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, &$doctorStaff): void {
+            $clinic->load([
+                'activeSubscription' => fn ($q) => $q->select([
+                    'clinic_billing.id',
+                    'clinic_billing.clinic_id',
+                    'clinic_billing.package_id',
+                ])->with('package:id,name'),
+            ]);
+
+            $doctorStaff = $clinic->staff()
+                ->select([
+                    'id',
+                    'clinic_id',
+                    'medical_syndicate_number',
+                    'medical_license_number',
+                    'kyc_status',
+                    'syndicate_card_path',
+                    'medical_license_path',
+                    'facility_license_path',
+                ])
+                ->where('staff_type', 'doctor')
+                ->first();
+        });
         $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
         $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
 
-        return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages'));
+        return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages', 'doctorStaff'));
     }
 
     /**
@@ -185,7 +312,7 @@ class ClinicController extends Controller
      */
     public function previewPackageChange(PreviewPackageChangeRequest $request, Clinic $clinic)
     {
-        $package = Package::findOrFail($request->validated('package_id'));
+        $package = Package::select(['id', 'name', 'price'])->findOrFail($request->validated('package_id'));
         $preview = $this->clinicService->previewPackageChange($clinic, $package);
 
         return response()->json([
@@ -203,7 +330,7 @@ class ClinicController extends Controller
     public function changePackage(ChangePackageRequest $request, Clinic $clinic)
     {
         $data = $request->validated();
-        $package = Package::findOrFail($data['package_id']);
+        $package = Package::select(['id', 'name'])->findOrFail($data['package_id']);
         $disableFeatureIds = $data['disable_feature_ids'] ?? [];
 
         $this->clinicService->confirmPackageChange($clinic, $package, $disableFeatureIds);
@@ -211,11 +338,11 @@ class ClinicController extends Controller
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => 'تم تطبيق قالب الباقة الجديدة وتحديث ميزات العيادة بنجاح.',
+                'message' => __('admin.messages.clinic_package_applied'),
             ]);
         }
 
-        toastr()->success('تم تطبيق قالب الباقة الجديدة وتحديث ميزات العيادة بنجاح.');
+        toastr()->success(__('admin.messages.clinic_package_applied'));
         return redirect()->back();
     }
 
@@ -224,39 +351,54 @@ class ClinicController extends Controller
      */
     public function toggleFeature(ToggleClinicFeatureRequest $request, Clinic $clinic, Feature $feature)
     {
-        $clinicFeature = ClinicFeature::firstOrNew([
-            'clinic_id'  => $clinic->id,
-            'feature_id' => $feature->id,
-        ]);
-
         $isEnabled = (bool) $request->is_enabled;
-        $clinicFeature->is_enabled = $isEnabled;
-        $clinicFeature->price = $clinicFeature->price ?? $feature->price;
-        if ($isEnabled) {
-            $clinicFeature->enabled_at = now();
-        } else {
-            $clinicFeature->disabled_at = now();
+
+        try {
+            $clinicFeature = app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $feature, $isEnabled): \Modules\Clinic\Models\ClinicFeature {
+                $existingClinicFeature = \Modules\Clinic\Models\ClinicFeature::select(['id', 'price'])
+                    ->where('clinic_id', $clinic->id)
+                    ->where('feature_id', $feature->id)
+                    ->first();
+
+                $price = $existingClinicFeature ? (float) $existingClinicFeature->price : (float) $feature->price;
+
+                return app(\App\Services\Admin\ClinicFeatureService::class)->toggleClinicFeature([
+                    'clinic_id' => $clinic->id,
+                    'feature_id' => $feature->id,
+                    'is_enabled' => $isEnabled,
+                    'price' => $price,
+                    'notes' => $isEnabled ? null : __('admin.messages.feature_disabled_from_clinic'),
+                ]);
+            });
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($exception->errors())->flatten()->first() ?? __('clinics.alert_error_change'),
+            ], 422);
         }
-        $clinicFeature->save();
 
         return response()->json([
-            'success'    => true,
-            'message'    => __('clinics.feature_status_updated'),
+            'success' => true,
+            'message' => __('clinics.feature_status_updated'),
             'is_enabled' => $clinicFeature->is_enabled,
         ]);
     }
 
     /**
-     * Change clinic app type manually with a conscious confirmation.
+     * Promote a workspace clinic one-way to white-label with conscious confirmation.
      */
     public function changeAppType(ChangeClinicAppTypeRequest $request, Clinic $clinic)
     {
-        $oldType = $clinic->app_type;
-        $newType = $oldType === 'white_label' ? 'workspace' : 'white_label';
+        if ($clinic->app_type === 'white_label') {
+            toastr()->error(__('admin.messages.whitelabel_cannot_downgrade'));
+            return redirect()->back()->withErrors([
+                'app_type' => __('admin.messages.whitelabel_cannot_downgrade'),
+            ]);
+        }
 
-        $this->clinicService->changeAppType($clinic, $newType);
+        $this->clinicService->changeAppType($clinic, 'white_label');
 
-        toastr()->success("تم تغيير نوع تطبيق العيادة بنجاح إلى " . ($newType === 'workspace' ? 'Workspace' : 'White-label'));
+        toastr()->success(__('admin.messages.whitelabel_upgraded_success'));
         return redirect()->back();
     }
 
@@ -266,18 +408,18 @@ class ClinicController extends Controller
     public function regenerateQrToken(Clinic $clinic, \Modules\Clinic\Services\WorkspaceService $workspaceService)
     {
         if ($clinic->app_type !== 'workspace') {
-            toastr()->error('لا يمكن توليد QR إلا لعيادة من نوع Workspace.');
+            toastr()->error(__('admin.messages.qr_workspace_only'));
             return redirect()->back();
         }
 
         if ($clinic->status !== 'active') {
-            toastr()->error('يجب أن تكون العيادة نشطة لتوليد وعرض رمز QR.');
+            toastr()->error(__('admin.messages.qr_active_clinic_only'));
             return redirect()->back();
         }
 
         $workspaceService->regenerateQrToken($clinic);
 
-        toastr()->success('تم إعادة توليد رمز QR وإبطال الرمز القديم بنجاح.');
+        toastr()->success(__('admin.messages.qr_regenerated'));
         return redirect()->back();
     }
 
@@ -287,7 +429,7 @@ class ClinicController extends Controller
     public function updateShortCode(UpdateClinicShortCodeRequest $request, Clinic $clinic)
     {
         if ($clinic->app_type !== 'workspace') {
-            toastr()->error('لا يمكن تعيين كود قصير إلا لعيادة من نوع Workspace.');
+            toastr()->error(__('admin.messages.short_code_workspace_only'));
             return redirect()->back();
         }
 
@@ -307,7 +449,12 @@ class ClinicController extends Controller
      */
     public function resetDoctorPassword(Clinic $clinic)
     {
-        if (! $clinic->doctorOwner()) {
+        $hasDoctor = app(TenantManager::class)->runInDatabase(
+            $clinic->getDatabaseName(),
+            fn (): bool => $clinic->staff()->where('staff_type', 'doctor')->exists()
+        );
+
+        if (! $hasDoctor) {
             toastr()->error(__('clinics.doctor_owner_not_found'));
             return redirect()->back();
         }

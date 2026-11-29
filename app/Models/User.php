@@ -3,23 +3,34 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Spatie\Permission\Traits\HasRoles;
+use App\Traits\BelongsToCentral;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use App\Traits\BelongsToCentral;
+use Illuminate\Support\Facades\Crypt;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements JWTSubject
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, BelongsToCentral;
+    use HasFactory, Notifiable, BelongsToCentral, HasRoles;
+
+    protected $guard_name = 'web';
+
+    protected function getDefaultGuardName(): string
+    {
+        return 'web';
+    }
 
     /**
      * The attributes that are mass assignable.
      *
-     * Sensitive attributes such as is_super_admin, is_suspended, suspended_at,
-     * suspended_reason, email_verified_at, and remember_token are intentionally
-     * excluded to prevent privilege escalation via mass assignment.
+     * Sensitive attributes such as is_super_admin, role assignments,
+     * is_suspended, suspended_at, suspended_reason, two_factor_secret,
+     * two_factor_recovery_codes, two_factor_confirmed_at, email_verified_at,
+     * and remember_token are intentionally excluded to prevent privilege
+     * escalation via mass assignment.
      *
      * @var list<string>
      */
@@ -59,6 +70,8 @@ class User extends Authenticatable implements JWTSubject
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -69,11 +82,12 @@ class User extends Authenticatable implements JWTSubject
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password'          => 'hashed',
-            'is_super_admin'    => 'boolean',
-            'is_suspended'      => 'boolean',
-            'suspended_at'      => 'datetime',
+            'email_verified_at'       => 'datetime',
+            'password'                => 'hashed',
+            'is_super_admin'          => 'boolean',
+            'is_suspended'            => 'boolean',
+            'suspended_at'            => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -83,6 +97,60 @@ class User extends Authenticatable implements JWTSubject
     public function isSuperAdmin(): bool
     {
         return (bool) $this->is_super_admin;
+    }
+
+    public function adminRoleLabel(): string
+    {
+        return $this->roles->pluck('name')->map(fn ($name) => $name === \App\Support\AdminAccess::ROOT_ROLE ? __('admins.super_admin') : $name)->implode('، ') ?: __('admins.no_roles');
+    }
+
+    /**
+     * Check whether TOTP two-factor authentication is active and confirmed.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null
+            && $this->decryptedTwoFactorSecret() !== null;
+    }
+
+    /**
+     * Decrypt the stored TOTP secret failing closed if missing or corrupt.
+     */
+    public function decryptedTwoFactorSecret(): ?string
+    {
+        $raw = $this->attributes['two_factor_secret'] ?? null;
+        if (! is_string($raw) || $raw === '') {
+            return null;
+        }
+
+        try {
+            $decrypted = Crypt::decryptString($raw);
+
+            return $decrypted !== '' ? $decrypted : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Decrypt stored recovery code hashes failing closed if missing or corrupt.
+     *
+     * @return list<string>
+     */
+    public function decryptedRecoveryCodeHashes(): array
+    {
+        $raw = $this->attributes['two_factor_recovery_codes'] ?? null;
+        if (! is_string($raw) || $raw === '') {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode(Crypt::decryptString($raw), true, 512, JSON_THROW_ON_ERROR);
+
+            return is_array($decoded) ? array_values(array_filter($decoded, 'is_string')) : [];
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**

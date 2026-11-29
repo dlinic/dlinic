@@ -7,6 +7,8 @@ use App\Http\Requests\Admin\AdminIndexRequest;
 use App\Http\Requests\Admin\AdminRequest;
 use App\Models\User;
 use App\Services\Admin\SuperAdminManagementService;
+use App\Models\AdminRole;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
@@ -16,18 +18,25 @@ class AdminController extends Controller
     public function index(AdminIndexRequest $request)
     {
         $admins = $this->superAdminManagementService->admins($request->validated());
+        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get();
 
-        return view('admin.admins.index', compact('admins'));
+        return view('admin.admins.index', compact('admins', 'roles'));
     } //end of index
 
     public function create()
     {
-        return view('admin.admins.create');
+        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get();
+
+        return view('admin.admins.create', compact('roles'));
     } //end of create
 
     public function store(AdminRequest $request)
     {
-        $this->superAdminManagementService->create($request->validated());
+        $this->superAdminManagementService->create(
+            $request->validated(),
+            auth('web')->user(),
+            $request->ip()
+        );
 
         Toastr()->success(__('admins.success_add'));
         return redirect()->route('admin.admins.index');
@@ -37,25 +46,36 @@ class AdminController extends Controller
     {
         abort_unless($admin->isSuperAdmin(), 404);
 
-        return view('admin.admins.edit', compact('admin'));
+        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get();
+
+        return view('admin.admins.edit', compact('admin', 'roles'));
     } //end of Ediit
 
     public function update(AdminRequest $request, User $admin)
     {
         abort_unless($admin->isSuperAdmin(), 404);
 
-        $this->superAdminManagementService->update($admin, $request->validated(), auth('web')->user());
+        $this->superAdminManagementService->update(
+            $admin,
+            $request->validated(),
+            auth('web')->user(),
+            $request->ip()
+        );
 
         Toastr()->success(__('admins.success_edit'));
         return redirect()->route('admin.admins.index');
     } //end of update
 
-    public function destroy(User $admin)
+    public function destroy(Request $request, User $admin)
     {
         abort_unless($admin->isSuperAdmin(), 404);
 
         try {
-            $this->superAdminManagementService->delete($admin, auth('web')->user());
+            $this->superAdminManagementService->delete(
+                $admin,
+                auth('web')->user(),
+                $request->ip()
+            );
         } catch (ValidationException $e) {
             $message = $e->validator->errors()->first();
             Toastr()->error($message);

@@ -42,7 +42,7 @@ class PushTemplateController extends Controller
         $this->templateService->update($pushTemplate, $validated, $request->has('is_active'));
 
         return redirect()->route('admin.push-templates.index')
-            ->with('success', 'تم تحديث قالب الإشعار التلقائي بنجاح.');
+            ->with('success', __('admin.messages.push_template_updated'));
     }
 
     /**
@@ -50,9 +50,11 @@ class PushTemplateController extends Controller
      */
     public function toggleStatus(PushNotificationTemplate $pushTemplate): RedirectResponse
     {
-        $statusText = $this->templateService->toggle($pushTemplate) ? 'تفعيل' : 'تعطيل';
+        $statusMessage = $this->templateService->toggle($pushTemplate)
+            ? __('admin.messages.push_template_enabled')
+            : __('admin.messages.push_template_disabled');
 
         return redirect()->back()
-            ->with('success', "تم {$statusText} قالب الإشعار بنجاح.");
+            ->with('success', $statusMessage);
     }
 }

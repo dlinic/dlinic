@@ -62,7 +62,7 @@ class SuperAdminQueryOptimizationTest extends TestCase
             LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $this->admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
 
         $this->specialty = Specialty::create([
             'name' => 'طب الأسنان',
@@ -466,5 +466,105 @@ class SuperAdminQueryOptimizationTest extends TestCase
                 && str_contains($q['query'], 'activity_logs')
         ));
         $this->assertLessThanOrEqual(1, $billingSelectsOnLogs);
+    }
+
+    public function test_secondary_admin_routes_project_columns_and_paginate_relations(): void
+    {
+        $role = \Modules\Clinic\Models\Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'استقبال',
+            'is_default' => false,
+        ]);
+
+        $permission = Permission::create([
+            'name' => 'عرض التقارير',
+            'key' => 'view-reports',
+            'description' => 'صلاحية التقارير',
+            'is_active' => true,
+        ]);
+        $permission->roles()->attach($role->id);
+
+        $doctor = \Modules\Clinic\Models\ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
+            'name' => 'د. عمر حسن',
+            'staff_type' => 'doctor',
+            'phone' => '01012345678',
+            'password' => bcrypt('secret'),
+            'is_active' => true,
+            'kyc_status' => 'approved',
+        ]);
+
+        ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'api_key' => 'secret-live-api-key',
+            'hmac_secret' => 'secret-live-hmac',
+            'currency' => 'EGP',
+        ]);
+
+        // Clinic show should not select secret payment keys into the view payload
+        $clinicShow = $this->actingAs($this->admin, 'web')->get(route('admin.clinics.show', $this->clinic));
+        $clinicShow->assertOk();
+        $gateway = $clinicShow->viewData('paymobGateway');
+        $this->assertNotNull($gateway);
+        $this->assertArrayNotHasKey('api_key', $gateway->getAttributes());
+        $this->assertArrayNotHasKey('hmac_secret', $gateway->getAttributes());
+
+        // Clinic edit preloads projected doctorStaff without falling back to lazy SELECT *
+        $clinicEdit = $this->actingAs($this->admin, 'web')->get(route('admin.clinics.edit', $this->clinic));
+        $clinicEdit->assertOk();
+        $doctorStaff = $clinicEdit->viewData('doctorStaff');
+        $this->assertNotNull($doctorStaff);
+        $this->assertArrayNotHasKey('password', $doctorStaff->getAttributes());
+
+        // ClinicApp edit loads only id, name, doctor_name for clinic relation
+        $appEdit = $this->actingAs($this->admin, 'web')->get(route('admin.clinic-apps.edit', $this->clinicApp));
+        $appEdit->assertOk();
+        $clinicRel = $appEdit->viewData('app')->clinic;
+        $this->assertNotNull($clinicRel);
+        $this->assertArrayNotHasKey('workspace_qr_token', $clinicRel->getAttributes());
+        $this->assertArrayNotHasKey('description', $clinicRel->getAttributes());
+
+        // Billing edit omits unused $clinics collection
+        $billing = ClinicBilling::first();
+        $billingEdit = $this->actingAs($this->admin, 'web')->get(route('admin.subscriptions.edit', $billing));
+        $billingEdit->assertOk();
+        $this->assertArrayNotHasKey('clinics', $billingEdit->getOriginalContent()->getData());
+
+        // Feature, Package, Permission show views paginate relations instead of unbounded load
+        $featureShow = $this->actingAs($this->admin, 'web')->get(route('admin.features.show', $this->feature));
+        $featureShow->assertOk();
+        $this->assertInstanceOf(\Illuminate\Pagination\AbstractPaginator::class, $featureShow->viewData('packages'));
+        $this->assertInstanceOf(\Illuminate\Pagination\AbstractPaginator::class, $featureShow->viewData('clinics'));
+        $this->assertFalse($featureShow->viewData('feature')->relationLoaded('clinics'));
+
+        $packageShow = $this->actingAs($this->admin, 'web')->get(route('admin.packages.show', $this->package));
+        $packageShow->assertOk();
+        $this->assertInstanceOf(\Illuminate\Pagination\AbstractPaginator::class, $packageShow->viewData('billings'));
+        $this->assertFalse($packageShow->viewData('package')->relationLoaded('billings'));
+
+        $permissionShow = $this->actingAs($this->admin, 'web')->get(route('admin.permissions.show', $permission));
+        $permissionShow->assertOk();
+        $this->assertInstanceOf(\Illuminate\Pagination\AbstractPaginator::class, $permissionShow->viewData('roles'));
+        $this->assertFalse($permissionShow->viewData('permission')->relationLoaded('roles'));
+
+        // Notifications index aggregates stats in a single query
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $notifRes = $this->actingAs($this->admin, 'web')->get(route('admin.notifications.index'));
+        $notifQueries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $notifRes->assertOk();
+        $notifSelects = count(array_filter(
+            $notifQueries,
+            static fn (array $q): bool => str_starts_with(strtolower(trim($q['query'])), 'select')
+                && str_contains($q['query'], 'notifications')
+        ));
+        // Paginator count + rows + header unread count + header recent + single stats aggregate = 5 max
+        $this->assertLessThanOrEqual(5, $notifSelects);
     }
 }

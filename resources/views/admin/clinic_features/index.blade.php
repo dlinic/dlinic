@@ -11,7 +11,7 @@
             <p class="text-muted mb-0">{{ __('features.clinic_features_desc') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('features.clinic_feature_flags') }}</a></li>
         </ul>
     </div>
@@ -22,12 +22,12 @@
             <div class="tile p-3">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0 text-secondary"><i class="fa fa-filter"></i> {{ __('clinics.clinic_features_filter_title') }}</h5>
-                    <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#editFeatureFlagModal">
+                    @adminRoute('admin.clinic-features.toggle')<button type="button" class="btn btn-primary" data-toggle="modal" data-target="#editFeatureFlagModal">
                         <i class="fa fa-plus-circle"></i> {{ __('clinics.btn_add_clinic_addon') }}
-                    </button>
+                    </button>@endadminRoute
                 </div>
 
-                <form method="GET" action="{{ route('admin.clinic-features.index') }}" class="row">
+                @adminRoute('admin.clinic-features.index')<form method="GET" action="{{ route('admin.clinic-features.index') }}" class="row">
                     <div class="col-md-3 form-group">
                         <label><strong>{{ __('features.clinic') }}</strong></label>
                         <select name="clinic_id" class="form-control select2" id="filter_clinic_id">
@@ -69,10 +69,10 @@
                     <div class="col-md-2 form-group d-flex align-items-end">
                         <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('clinics.btn_filter') }}</button>
                         @if(!empty($filters))
-                            <a href="{{ route('admin.clinic-features.index') }}" class="btn btn-secondary ml-1" title="{{ __('clinics.btn_reset') }}"><i class="fa fa-undo"></i></a>
+                            @adminRoute('admin.clinic-features.index')<a href="{{ route('admin.clinic-features.index') }}" class="btn btn-secondary ml-1" title="{{ __('clinics.btn_reset') }}"><i class="fa fa-undo"></i></a>@endadminRoute
                         @endif
                     </div>
-                </form>
+                </form>@endadminRoute
             </div>
         </div>
     </div>
@@ -129,7 +129,7 @@
                                         <span class="badge badge-secondary" title="{{ __('features.system_disabled_notice') }}"><i class="fa fa-lock"></i> {{ __('clinics.locked_in_system') }}</span>
                                     @else
                                         <div class="custom-control custom-switch">
-                                            <input type="checkbox" class="custom-control-input quick-matrix-toggle" id="matrixSwitch-{{ $item['feature_id'] }}" data-clinic-id="{{ $selectedClinic->id }}" data-feature-id="{{ $item['feature_id'] }}" data-feature-name="{{ $item['feature_name'] }}" data-clinic-price="{{ $item['clinic_price'] }}" data-notes="{{ $item['notes'] }}" {{ $item['is_enabled'] ? 'checked' : '' }}>
+                                            @adminRoute('admin.clinic-features.toggle')<input type="checkbox" class="custom-control-input quick-matrix-toggle" id="matrixSwitch-{{ $item['feature_id'] }}" data-clinic-id="{{ $selectedClinic->id }}" data-feature-id="{{ $item['feature_id'] }}" data-feature-name="{{ $item['feature_name'] }}" data-clinic-price="{{ $item['clinic_price'] }}" data-notes="{{ $item['notes'] }}" {{ $item['is_enabled'] ? 'checked' : '' }}>@endadminRoute
                                             <label class="custom-control-label font-weight-bold {{ $item['is_enabled'] ? 'text-success' : 'text-danger' }}" for="matrixSwitch-{{ $item['feature_id'] }}">
                                                 {{ $item['is_enabled'] ? __('clinics.feature_enabled_flag') : __('clinics.feature_disabled_flag') }}
                                             </label>
@@ -138,9 +138,9 @@
                                 </td>
                                 <td><small class="text-muted">{{ $item['notes'] ?: '-' }}</small></td>
                                 <td>
-                                    <button type="button" class="btn btn-sm btn-outline-primary edit-matrix-btn" data-clinic-id="{{ $selectedClinic->id }}" data-feature-id="{{ $item['feature_id'] }}" data-is-enabled="{{ $item['is_enabled'] ? 1 : 0 }}" data-price="{{ $item['clinic_price'] }}" data-notes="{{ $item['notes'] }}" title="{{ __('clinics.edit_matrix_tooltip') }}">
+                                    @adminRoute('admin.clinic-features.toggle')<button type="button" class="btn btn-sm btn-outline-primary edit-matrix-btn" data-clinic-id="{{ $selectedClinic->id }}" data-feature-id="{{ $item['feature_id'] }}" data-is-enabled="{{ $item['is_enabled'] ? 1 : 0 }}" data-price="{{ $item['clinic_price'] }}" data-notes="{{ $item['notes'] }}" title="{{ __('clinics.edit_matrix_tooltip') }}">
                                         <i class="fa fa-edit"></i>
-                                    </button>
+                                    </button>@endadminRoute
                                 </td>
                             </tr>
                             @endforeach
@@ -181,9 +181,9 @@
                                     <td>{{ $clinicFeatures->firstItem() + $index }}</td>
                                     <td>
                                         @if($cf->clinic)
-                                            <a href="{{ route('admin.clinic-features.index', ['clinic_id' => $cf->clinic->id]) }}" class="font-weight-bold text-primary">
+                                            @adminRoute('admin.clinic-features.index')<a href="{{ route('admin.clinic-features.index', ['clinic_id' => $cf->clinic->id]) }}" class="font-weight-bold text-primary">
                                                 <i class="fa fa-hospital-o"></i> {{ $cf->clinic->name }}
-                                            </a>
+                                            </a>@endadminRoute
                                         @else
                                             -
                                         @endif
@@ -205,7 +205,7 @@
                                             <span class="badge badge-secondary" title="{{ __('features.system_disabled_notice') }}"><i class="fa fa-lock"></i> {{ __('clinics.locked_in_catalog') }}</span>
                                         @else
                                             <div class="custom-control custom-switch">
-                                                <input type="checkbox" class="custom-control-input quick-table-toggle" id="tableSwitch-{{ $cf->id }}" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-feature-name="{{ $cf->feature ? $cf->feature->name : '' }}" data-clinic-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" {{ $cf->is_enabled ? 'checked' : '' }}>
+                                                @adminRoute('admin.clinic-features.toggle')<input type="checkbox" class="custom-control-input quick-table-toggle" id="tableSwitch-{{ $cf->id }}" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-feature-name="{{ $cf->feature ? $cf->feature->name : '' }}" data-clinic-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" {{ $cf->is_enabled ? 'checked' : '' }}>@endadminRoute
                                                 <label class="custom-control-label font-weight-bold {{ $cf->is_enabled ? 'text-success' : 'text-danger' }}" for="tableSwitch-{{ $cf->id }}">
                                                     {{ $cf->is_enabled ? __('features.enabled') : __('features.disabled') }}
                                                 </label>
@@ -221,9 +221,9 @@
                                     <td><small>{{ $cf->updated_at ? $cf->updated_at->format('Y-m-d H:i') : '-' }}</small></td>
                                     <td><small class="text-muted">{{ $cf->notes ?: '-' }}</small></td>
                                     <td>
-                                        <button type="button" class="btn btn-sm btn-primary edit-matrix-btn" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-is-enabled="{{ $cf->is_enabled ? 1 : 0 }}" data-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" title="{{ __('clinics.edit_flag_tooltip') }}">
+                                        @adminRoute('admin.clinic-features.toggle')<button type="button" class="btn btn-sm btn-primary edit-matrix-btn" data-clinic-id="{{ $cf->clinic_id }}" data-feature-id="{{ $cf->feature_id }}" data-is-enabled="{{ $cf->is_enabled ? 1 : 0 }}" data-price="{{ $cf->price }}" data-notes="{{ $cf->notes }}" title="{{ __('clinics.edit_flag_tooltip') }}">
                                             <i class="fa fa-edit"></i>
-                                        </button>
+                                        </button>@endadminRoute
                                     </td>
                                 </tr>
                                 @endforeach
@@ -248,7 +248,7 @@
 <div class="modal fade" id="editFeatureFlagModal" tabindex="-1" role="dialog" aria-labelledby="editFeatureFlagModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            <form action="{{ route('admin.clinic-features.toggle') }}" method="POST" id="editFeatureFlagForm">
+            @adminRoute('admin.clinic-features.toggle')<form action="{{ route('admin.clinic-features.toggle') }}" method="POST" id="editFeatureFlagForm">
                 @csrf
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title" id="editFeatureFlagModalLabel"><i class="fa fa-flag mr-1 ml-1"></i> {{ __('clinics.modal_add_addon_title') }}</h5>
@@ -301,7 +301,7 @@
                     <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('clinics.modal_cancel') }}</button>
                     <button type="submit" class="btn btn-primary px-4"><i class="fa fa-save mr-1 ml-1"></i> {{ __('clinics.modal_save') }}</button>
                 </div>
-            </form>
+            </form>@endadminRoute
         </div>
     </div>
 </div>
@@ -365,7 +365,7 @@
             $('#modal_price').val(price);
             $('#modal_notes').val(notes);
             $('#modal_feature_id').val(featureId).trigger('change');
-            
+
             updateNotesRequiredState();
 
             $('#editFeatureFlagModal').modal('show');

@@ -39,38 +39,18 @@ class TenantCreateDatabaseCommand extends Command
             return self::FAILURE;
         }
 
-        $dbName = $clinic->getDatabaseName();
+        $dbName = $tenantManager->generateDatabaseNameForClinic($clinic);
         $this->info("Provisioning database '{$dbName}' for clinic '{$clinic->name}'...");
 
         try {
-            if (config('database.default') !== 'sqlite') {
-                DB::connection('central')->statement("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-                $this->info("✓ Database '{$dbName}' created/verified.");
-            }
+            $tenantManager->provisionTenantDatabase($clinic);
+            $this->info("✓ Clinic '{$clinic->name}' database '{$dbName}' is fully ready!");
 
-            // Save database_name if not already saved
-            if ($clinic->database_name !== $dbName) {
-                $clinic->database_name = $dbName;
-                $clinic->save();
-            }
-
-            // Run migrations
-            $this->info("Running migrations on '{$dbName}'...");
-            $tenantManager->switchDatabase($dbName);
-
-            $this->call('migrate', [
-                '--database' => 'tenant',
-                '--path'     => $tenantManager->getTenantMigrationPaths(),
-                '--force'    => true,
-            ]);
-
-            $this->info("✓ Clinic '{$clinic->name}' database is fully ready!");
             return self::SUCCESS;
         } catch (\Throwable $e) {
             $this->error("✗ Error provisioning database: " . $e->getMessage());
+
             return self::FAILURE;
-        } finally {
-            $tenantManager->switchCentral();
         }
     }
 }

@@ -21,7 +21,7 @@ class SuperAdminManagementTest extends TestCase
     {
         parent::setUp();
 
-        $this->actor = User::factory()->create([
+        $this->actor = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);
@@ -108,7 +108,7 @@ class SuperAdminManagementTest extends TestCase
 
     public function test_super_admin_cannot_delete_self_even_when_other_super_admins_exist(): void
     {
-        $otherAdmin = User::factory()->create([
+        $otherAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);
@@ -128,7 +128,7 @@ class SuperAdminManagementTest extends TestCase
         $service = app(SuperAdminManagementService::class);
 
         try {
-            $service->delete($this->actor);
+            $service->delete($this->actor, $this->actor);
             $this->fail('Expected ValidationException when deleting the only super admin.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('admin', $e->errors());
@@ -136,13 +136,13 @@ class SuperAdminManagementTest extends TestCase
 
         $this->assertDatabaseHas('users', ['id' => $this->actor->id]);
 
-        $suspendedAdmin = User::factory()->create([
+        $suspendedAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => true,
         ]);
 
         try {
-            $service->delete($this->actor);
+            $service->delete($this->actor, $this->actor);
             $this->fail('Expected ValidationException when deleting the last active super admin.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('admin', $e->errors());
@@ -160,7 +160,7 @@ class SuperAdminManagementTest extends TestCase
 
     public function test_super_admin_cannot_suspend_self_or_last_active_super_admin(): void
     {
-        $otherAdmin = User::factory()->create([
+        $otherAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);
@@ -237,7 +237,7 @@ class SuperAdminManagementTest extends TestCase
 
     public function test_index_view_hides_delete_button_for_authenticated_super_admin(): void
     {
-        $otherAdmin = User::factory()->create([
+        $otherAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);

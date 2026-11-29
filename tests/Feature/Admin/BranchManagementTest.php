@@ -22,7 +22,7 @@ class BranchManagementTest extends TestCase
         parent::setUp();
 
         // Create an admin user
-        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $this->admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
 
         // Create a specialty and clinic
         $specialty = Specialty::create([

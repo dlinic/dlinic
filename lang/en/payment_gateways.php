@@ -51,4 +51,5 @@ return [
     'leave_blank_to_keep'         => 'For security, stored secrets are never sent to the browser. Leave blank to keep the existing key, or enter a new value to replace it.',
     'api_key_required'            => 'Please enter the API Key before activating the payment gateway.',
     'hmac_secret_required'        => 'Please enter the HMAC Secret before activating the payment gateway.',
+    'integration_id_placeholder'  => 'e.g., 5944069',
 ];

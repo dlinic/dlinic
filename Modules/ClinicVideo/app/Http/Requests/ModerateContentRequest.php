@@ -15,6 +15,7 @@ class ModerateContentRequest extends FormRequest
         return [
             'action' => ['required', 'in:approve,ban,delete'],
             'reason' => ['nullable', 'string', 'max:500'],
+            'clinic_id' => ['nullable', 'integer'],
         ];
     }
 }

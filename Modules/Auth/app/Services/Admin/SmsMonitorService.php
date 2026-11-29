@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Auth\Services\Admin;
 
-use App\Models\Clinic;
-use App\Services\Tenancy\TenantManager;
+use App\Models\User;
+use App\Services\ActivityLogService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Modules\Auth\Jobs\RevokeBlockedPhoneTokensJob;
 use Modules\Auth\Models\BlockedPhone;
 use Modules\Auth\Models\PatientGlobalProfile;
 use Modules\Auth\Models\PatientOtp;
@@ -90,49 +90,105 @@ class SmsMonitorService
 
         $this->revokeSessionsForPhone($phone);
 
+        app(ActivityLogService::class)->log(
+            clinicId: null,
+            action: 'sms_monitor.phone_blocked',
+            description: "تم حظر رقم الهاتف ({$phone}) ومنعه من الـ OTP والوصول.",
+            subject: null,
+            causerType: $actorId ? User::class : null,
+            causerId: $actorId,
+            result: 'success',
+            metadata: [
+                'phone' => $phone,
+                'reason' => $data['reason'] ?? null,
+                'expires_at' => $expiresAt?->toIso8601String(),
+            ]
+        );
+
         return $phone;
     }
 
-    public function unblockPhone(int $id): string
+    public function unblockPhone(int $id, ?int $actorId = null): string
     {
         $blocked = BlockedPhone::findOrFail($id);
         $phone = $blocked->phone;
         $blocked->delete();
+
+        $resolvedActorId = $actorId ?? auth('web')->id();
+        app(ActivityLogService::class)->log(
+            clinicId: null,
+            action: 'sms_monitor.phone_unblocked',
+            description: "تم فك الحظر عن رقم الهاتف ({$phone}).",
+            subject: null,
+            causerType: $resolvedActorId ? User::class : null,
+            causerId: $resolvedActorId,
+            result: 'success',
+            metadata: ['phone' => $phone]
+        );
 
         return $phone;
     }
 
     private function revokeSessionsForPhone(string $phone): void
     {
-        $tenantManager = app(TenantManager::class);
-        $clinics = Clinic::on(config('tenancy.central_connection', 'central'))
-            ->select(['id', 'database_name'])
-            ->get();
+        $globalModel = new PatientGlobalProfile();
+        $globalConn = $globalModel->getConnectionName();
+        $globalIds = PatientGlobalProfile::query()->where('phone', $phone)->pluck('id');
 
-        try {
-            PatientGlobalProfile::on(config('tenancy.central_connection', 'central'))
-                ->where('phone', $phone)->get()->each(fn ($profile) => $profile->tokens()->delete());
+        if ($globalIds->isNotEmpty()) {
+            $globalTypes = array_values(array_unique([
+                $globalModel->getMorphClass(),
+                PatientGlobalProfile::class,
+            ]));
 
-            if (config('tenancy.multi_database', true) && !app()->runningUnitTests()) {
-                foreach ($clinics as $clinic) {
-                    try {
-                        $tenantManager->setTenant($clinic);
-                        $this->revokeTenantTokens($phone);
-                    } catch (\Throwable $e) {
-                        Log::warning('Unable to revoke blocked phone tokens for a tenant.', ['clinic_id' => $clinic->id]);
-                    }
-                }
-            } else {
-                $this->revokeTenantTokens($phone);
-            }
-        } finally {
-            $tenantManager->forget();
+            $globalIds->chunk(500)->each(function ($chunk) use ($globalConn, $globalTypes): void {
+                DB::connection($globalConn)
+                    ->table('personal_access_tokens')
+                    ->whereIn('tokenable_type', $globalTypes)
+                    ->whereIn('tokenable_id', $chunk->all())
+                    ->delete();
+            });
         }
+
+        if (config('tenancy.multi_database', true) && config('database.default') !== 'sqlite' && ! app()->runningUnitTests()) {
+            RevokeBlockedPhoneTokensJob::dispatch($phone);
+
+            return;
+        }
+
+        $this->revokeTenantTokens($phone);
     }
 
-    private function revokeTenantTokens(string $phone): void
+    public function revokeTenantTokens(string $phone): void
     {
-        ClinicStaff::withoutGlobalScopes()->where('phone', $phone)->get()->each(fn ($staff) => $staff->tokens()->delete());
-        Patient::withoutGlobalScopes()->where('phone', $phone)->get()->each(fn ($patient) => $patient->tokens()->delete());
+        $this->deleteTokensForModel(ClinicStaff::class, [ClinicStaff::class, \App\Models\ClinicStaff::class], $phone);
+        $this->deleteTokensForModel(Patient::class, [Patient::class, \App\Models\Patient::class], $phone);
+    }
+
+    /**
+     * Bulk-delete Sanctum tokens for all matching tenant records without loading full models.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $modelClass
+     * @param  array<int, string>  $morphTypes
+     */
+    private function deleteTokensForModel(string $modelClass, array $morphTypes, string $phone): void
+    {
+        $model = new $modelClass();
+        $ids = $modelClass::withoutGlobalScopes()->where('phone', $phone)->pluck('id');
+
+        if ($ids->isEmpty()) {
+            return;
+        }
+
+        $resolvedTypes = array_values(array_unique(array_merge([$model->getMorphClass()], $morphTypes)));
+        $connection = $model->getConnectionName();
+
+        $ids->chunk(500)->each(function ($chunk) use ($connection, $resolvedTypes): void {
+            DB::connection($connection)
+                ->table('personal_access_tokens')
+                ->whereIn('tokenable_type', $resolvedTypes)
+                ->whereIn('tokenable_id', $chunk->all())
+                ->delete();
+        });
     }
 }

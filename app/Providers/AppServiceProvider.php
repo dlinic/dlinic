@@ -48,6 +48,18 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFour();
 
+        \Illuminate\Support\Facades\Gate::before(function ($user, string $ability) {
+            if (! str_starts_with($ability, 'admin.')) {
+                return null;
+            }
+
+            return $user instanceof \App\Models\User
+                && \App\Support\AdminAccess::allows($user, $ability);
+        });
+        \Illuminate\Support\Facades\Blade::if('adminRoute', fn (string $route) =>
+            \App\Support\AdminAccess::routeAllowed(auth('web')->user(), $route));
+
+
         // Preserve existing polymorphic type values while module models use their canonical namespaces.
         Relation::morphMap([
             \App\Models\Patient::class => \Modules\Patient\Models\Patient::class,

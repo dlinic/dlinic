@@ -4,13 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Requests\ClinicAppRequest;
+use Modules\Clinic\Http\Requests\PurgeTelemetryRequest;
 use Modules\Clinic\Http\Requests\UpdateAppBuildPlatformRequest;
 use Modules\Clinic\Http\Requests\UpdateAppPublishingStatusRequest;
 use Modules\Clinic\Http\Requests\UpdateClinicAppCrashStatusRequest;
 use App\Models\Clinic;
 use App\Models\ClinicApp;
+use App\Models\ClinicAppCrashLog;
+use App\Services\ActivityLogService;
 use App\Services\Admin\ClinicAppService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ClinicAppController extends Controller
 {
@@ -42,17 +48,22 @@ class ClinicAppController extends Controller
     public function create(Request $request)
     {
         $selectedClinicId = $request->get('clinic_id');
-        $clinic = $selectedClinicId ? Clinic::find($selectedClinicId) : null;
+        $clinic = $selectedClinicId
+            ? Clinic::select(['id', 'name', 'doctor_name', 'primary_color', 'secondary_color', 'database_name'])->find($selectedClinicId)
+            : null;
 
         if (!$clinic) {
             toastr()->error(__('apps.select_clinic_first'));
             return redirect()->route('admin.clinics.index');
         }
 
-        $existingApp = ClinicApp::where('clinic_id', $clinic->id)->first();
+        $existingApp = app(TenantManager::class)->runInDatabase(
+            $clinic->getDatabaseName(),
+            fn () => ClinicApp::where('clinic_id', $clinic->id)->select(['id', 'clinic_id'])->first()
+        );
         if ($existingApp) {
             toastr()->error(__('apps.already_exists_use_edit'));
-            return redirect()->route('admin.clinic-apps.edit', $existingApp);
+            return redirect()->route('admin.clinic-apps.edit', ['clinic_app' => $existingApp, 'clinic_id' => $clinic->id]);
         }
 
         return view('admin.clinic_apps.create', compact('clinic'));
@@ -63,11 +74,15 @@ class ClinicAppController extends Controller
      */
     public function store(ClinicAppRequest $request)
     {
-        $existingApp = ClinicApp::where('clinic_id', $request->validated('clinic_id'))->first();
+        $clinicId = (int) $request->validated('clinic_id');
+        $existingApp = app(TenantManager::class)->runForClinicId(
+            $clinicId,
+            fn () => ClinicApp::where('clinic_id', $clinicId)->select(['id', 'clinic_id'])->first()
+        );
 
         if ($existingApp) {
             toastr()->error(__('apps.already_exists_use_edit'));
-            return redirect()->route('admin.clinic-apps.edit', $existingApp);
+            return redirect()->route('admin.clinic-apps.edit', ['clinic_app' => $existingApp, 'clinic_id' => $clinicId]);
         }
 
         $iconFile = $request->file('icon');
@@ -85,7 +100,7 @@ class ClinicAppController extends Controller
     public function edit(ClinicApp $clinic_app)
     {
         $app = $clinic_app;
-        $app->load('clinic');
+        $app->load('clinic:id,name,doctor_name');
 
         return view('admin.clinic_apps.edit', compact('app'));
     }
@@ -110,17 +125,21 @@ class ClinicAppController extends Controller
     public function triggerBuild(ClinicApp $clinic_app, UpdateAppBuildPlatformRequest $request)
     {
         $targetPlatform = $request->input('platform', 'both');
-        $this->clinicAppService->triggerBuild($clinic_app, $targetPlatform);
+        $updatedApp = $this->clinicAppService->triggerBuild($clinic_app, $targetPlatform);
+
+        $message = $updatedApp->status === 'building'
+            ? __('apps.build_queued_success')
+            : __('apps.build_started_success');
 
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => __('apps.build_started_success'),
-                'app'     => $clinic_app->fresh(),
+                'message' => $message,
+                'app'     => $updatedApp,
             ]);
         }
 
-        toastr()->success(__('apps.build_started_success'));
+        toastr()->success($message);
         return redirect()->back();
     }
 
@@ -150,16 +169,15 @@ class ClinicAppController extends Controller
     {
         $app = $clinic_app;
         $app->load([
-            'clinic:id,name,slug,doctor_name,app_type,primary_color,secondary_color,logo,description,status',
-            'crashLogs' => fn ($q) => $q->select([
+            'clinic:id,name,slug,doctor_name,app_type,database_name,primary_color,secondary_color,logo,description,status',
+            'crashLogs' => fn ($q) => $q->when(! \App\Support\AdminAccess::allows(auth('web')->user(), 'admin.telemetry.view'), fn ($q) => $q->whereRaw('1 = 0'))->select([
                 'id', 'clinic_app_id', 'app_version', 'build_id', 'platform',
                 'error_message', 'stack_trace', 'created_at',
             ])->latest()->limit(20),
         ]);
 
-        // استخدام نفس مصدر الحقيقة الموجود في 1.5 (ClinicFeatureService) بدل إعادة
-        // حساب شرط "الميزة مفعّلة للعيادة ونشطة على مستوى النظام" مرة أخرى داخل الـ Blade.
-        $activeFeatures = $app->clinic
+        // Load active features from the clinic's active tenant database via ClinicFeatureService
+        $activeFeatures = \App\Support\AdminAccess::allows(auth('web')->user(), 'admin.clinic-features.view') && $app->clinic
             ? app(\App\Services\Admin\ClinicFeatureService::class)->getActiveFeaturesForAppConfig($app->clinic)
             : [];
 
@@ -185,56 +203,164 @@ class ClinicAppController extends Controller
      */
     public function telemetryOverview(Request $request)
     {
+        $tenantManager = app(TenantManager::class);
+
         $crashes = \App\Models\ClinicAppCrashLog::select([
             'id', 'clinic_app_id', 'clinic_id', 'app_version', 'build_id',
             'platform', 'error_message', 'status', 'device_info', 'stack_trace', 'created_at',
         ])
-            ->with(['clinicApp:id,app_name', 'clinic:id,name'])
+            ->with(['clinic:id,name'])
             ->latest()
             ->paginate(15);
 
-        $appsWithTelemetry = ClinicApp::select([
-            'id', 'clinic_id', 'app_name', 'version',
-            'last_reported_version', 'last_reported_build_id',
-            'last_telemetry_ping_at', 'crash_reports_count',
-        ])
-            ->with('clinic:id,name')
-            ->whereNotNull('last_telemetry_ping_at')
-            ->orWhere('crash_reports_count', '>', 0)
-            ->latest('last_telemetry_ping_at')
-            ->get();
+        $clinicsById = Clinic::select(['id', 'name'])->get()->keyBy('id');
+        $appsWithTelemetry = collect();
+        $appsByClinicAndId = [];
+        $pingedAppsCount = 0;
+        $neededAppIds = $crashes->pluck('clinic_app_id')->filter()->unique()->values()->all();
+
+        $tenantManager->forEachDatabase(function () use (&$appsWithTelemetry, &$appsByClinicAndId, &$pingedAppsCount, $clinicsById, $neededAppIds): void {
+            $pingedAppsCount += ClinicApp::withoutGlobalScopes()
+                ->whereNotNull('last_telemetry_ping_at')
+                ->count();
+
+            $dbApps = ClinicApp::withoutGlobalScopes()
+                ->select([
+                    'id', 'clinic_id', 'app_name', 'version',
+                    'last_reported_version', 'last_reported_build_id',
+                    'last_telemetry_ping_at', 'crash_reports_count',
+                ])
+                ->where(function ($q): void {
+                    $q->whereNotNull('last_telemetry_ping_at')
+                        ->orWhere('crash_reports_count', '>', 0);
+                })
+                ->get();
+
+            foreach ($dbApps as $dbApp) {
+                $dbApp->setRelation('clinic', $clinicsById->get($dbApp->clinic_id));
+                $appsWithTelemetry->push($dbApp);
+                $appsByClinicAndId["{$dbApp->clinic_id}:{$dbApp->id}"] = $dbApp;
+            }
+
+            if ($neededAppIds !== []) {
+                ClinicApp::withoutGlobalScopes()
+                    ->select(['id', 'clinic_id', 'app_name'])
+                    ->whereIn('id', $neededAppIds)
+                    ->get()
+                    ->each(function ($app) use (&$appsByClinicAndId): void {
+                        $appsByClinicAndId["{$app->clinic_id}:{$app->id}"] ??= $app;
+                    });
+            }
+        });
+
+        foreach ($crashes as $crash) {
+            $crash->setRelation('clinicApp', $appsByClinicAndId["{$crash->clinic_id}:{$crash->clinic_app_id}"] ?? null);
+        }
+
+        $appsWithTelemetry = $appsWithTelemetry
+            ->sortByDesc('last_telemetry_ping_at')
+            ->values();
 
         $totalCrashes = \App\Models\ClinicAppCrashLog::count();
-        $totalPings = max(1, (int) ClinicApp::whereNotNull('last_telemetry_ping_at')->count() * 50 + $totalCrashes);
+        $totalPings = max(1, $pingedAppsCount * 50 + $totalCrashes);
         $crashRate = round(($totalCrashes / $totalPings) * 100, 2);
 
         return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry', 'crashRate'));
     }
 
     /**
-     * Purge all crash logs and reset crash counters.
+     * Purge crash logs after password confirmation and record an audit log entry.
      */
-    public function purgeTelemetry(Request $request): \Illuminate\Http\RedirectResponse
+    public function purgeTelemetry(PurgeTelemetryRequest $request, ActivityLogService $activityLogService): \Illuminate\Http\RedirectResponse
     {
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_app_crash_logs')) {
-            \App\Models\ClinicAppCrashLog::query()->delete();
-        }
+        $scope = (string) ($request->validated('scope') ?? 'all');
+        $tenantManager = app(TenantManager::class);
 
-        ClinicApp::query()->update(['crash_reports_count' => 0]);
+        $purgedCount = DB::transaction(function () use ($scope, $tenantManager): int {
+            $deleted = 0;
+
+            if (Schema::hasTable('clinic_app_crash_logs')) {
+                $query = ClinicAppCrashLog::query();
+                if ($scope === 'resolved') {
+                    $query->where('status', 'resolved');
+                }
+
+                $deleted = $query->count();
+                $query->delete();
+            }
+
+            if ($scope === 'all') {
+                $tenantManager->forEachDatabase(function (): void {
+                    ClinicApp::withoutGlobalScopes()->update(['crash_reports_count' => 0]);
+                });
+            } elseif (Schema::hasTable('clinic_app_crash_logs')) {
+                $remainingByClinicApp = ClinicAppCrashLog::query()
+                    ->selectRaw('clinic_id, clinic_app_id, COUNT(*) as aggregate_count')
+                    ->whereNotNull('clinic_app_id')
+                    ->groupBy('clinic_id', 'clinic_app_id')
+                    ->get();
+
+                $tenantManager->forEachDatabase(function () use ($remainingByClinicApp): void {
+                    ClinicApp::withoutGlobalScopes()->update(['crash_reports_count' => 0]);
+                    foreach ($remainingByClinicApp as $row) {
+                        ClinicApp::withoutGlobalScopes()
+                            ->whereKey($row->clinic_app_id)
+                            ->when($row->clinic_id, fn ($q) => $q->where('clinic_id', $row->clinic_id))
+                            ->update(['crash_reports_count' => (int) $row->aggregate_count]);
+                    }
+                });
+            }
+
+            return $deleted;
+        });
+
+        $admin = $request->user('web');
+        $activityLogService->log(
+            clinicId: null,
+            action: 'telemetry.purged',
+            description: __('admin.messages.telemetry_purged_audit', ['count' => $purgedCount, 'scope' => $scope]),
+            subject: null,
+            causerType: $admin ? get_class($admin) : null,
+            causerId: $admin?->getKey(),
+            result: 'success',
+            metadata: [
+                'scope' => $scope,
+                'purged_count' => $purgedCount,
+                'ip_address' => $request->ip(),
+            ]
+        );
 
         return redirect()->route('admin.clinic-apps.telemetry')
-            ->with('success', 'تم مسح وتصفير كافة سجلات الانهيارات بنجاح.');
+            ->with('success', $scope === 'resolved'
+                ? __('admin.messages.telemetry_purged_resolved', ['count' => $purgedCount])
+                : __('admin.messages.telemetry_purged_all', ['count' => $purgedCount]));
     }
 
     /**
      * Update crash log triage status (e.g. open, investigating, resolved).
      */
-    public function updateCrashStatus(UpdateClinicAppCrashStatusRequest $request, int $id): \Illuminate\Http\RedirectResponse
+    public function updateCrashStatus(UpdateClinicAppCrashStatusRequest $request, int $id, ActivityLogService $activityLogService): \Illuminate\Http\RedirectResponse
     {
-        $crash = \App\Models\ClinicAppCrashLog::findOrFail($id);
-        $crash->update(['status' => $request->validated('status')]);
+        $crash = \App\Models\ClinicAppCrashLog::select(['id', 'clinic_id', 'status'])->findOrFail($id);
+        $oldStatus = (string) $crash->status;
+        $newStatus = (string) $request->validated('status');
+        $crash->update(['status' => $newStatus]);
+
+        $admin = $request->user('web');
+        $activityLogService->log(
+            clinicId: $crash->clinic_id ? (int) $crash->clinic_id : null,
+            action: 'telemetry.crash_status_updated',
+            description: __('admin.messages.crash_status_audit', ['id' => $crash->id, 'old' => $oldStatus, 'new' => $newStatus]),
+            subject: $crash,
+            causerType: $admin ? get_class($admin) : null,
+            causerId: $admin?->getKey(),
+            result: 'success',
+            metadata: ['ip_address' => $request->ip()],
+            oldValues: ['status' => $oldStatus],
+            newValues: ['status' => $newStatus]
+        );
 
         return redirect()->back()
-            ->with('success', 'تم تحديث حالة تقرير العطل بنجاح.');
+            ->with('success', __('admin.messages.crash_status_updated'));
     }
 }

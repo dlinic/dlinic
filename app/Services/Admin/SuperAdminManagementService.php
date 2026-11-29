@@ -1,142 +1,154 @@
 <?php
 
-declare(strict_types=1);
-
 namespace App\Services\Admin;
 
+use App\Models\AdminRole;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Services\ActivityLogService;
+use App\Support\AdminAccess;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class SuperAdminManagementService
 {
+    public function __construct(
+        private readonly ?ActivityLogService $activityLogService = null,
+        private readonly ?AdminSecurityAlertService $securityAlertService = null,
+    ) {}
+
     public function admins(array $filters)
     {
-        $query = User::select(['id', 'uuid', 'name', 'email', 'phone', 'is_suspended'])
-            ->where('is_super_admin', true);
-
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        if (!empty($filters['status'])) {
-            $query->where('is_suspended', $filters['status'] === 'suspended');
-        }
-
-        return $query->latest('id')->paginate(5)->withQueryString();
+        return User::select(['id', 'uuid', 'name', 'email', 'phone', 'is_super_admin', 'is_suspended', 'two_factor_confirmed_at'])
+            ->where('is_super_admin', true)->with('roles')
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q
+                ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_suspended', $status === 'suspended'))
+            ->when($filters['role'] ?? null, fn ($q, $role) => $q->whereHas('roles', fn ($q) => $q->where('admin_roles.id', $role)->where('guard_name', 'web')))
+            ->latest('id')->paginate(10)->withQueryString();
     }
 
-    public function create(array $data): User
+    public function create(array $data, ?User $actor = null, ?string $ipAddress = null): User
     {
-        return DB::transaction(function () use ($data): User {
-            $admin = new User();
-            $admin->fill([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'phone' => $data['phone'],
-                'password' => Hash::make($data['password']),
-            ]);
-            // Privilege and suspension state are assigned explicitly, never via mass assignment.
+        $actor ??= auth('web')->user();
+        abort_unless(AdminAccess::isRoot($actor), 403);
+        $admin = (new User)->getConnection()->transaction(function () use ($data): User {
+            $admin = new User;
+            $admin->fill(collect($data)->only(['name', 'email', 'phone', 'password'])->all());
             $admin->is_super_admin = true;
             $admin->suspended = (bool) ($data['suspended'] ?? false);
             $admin->save();
+            $admin->syncRoles($this->validatedRoles($data['roles'] ?? []));
 
             return $admin;
         });
+        $this->log('created', $admin, $actor, $ipAddress, [], $this->snapshot($admin));
+        $this->securityAlerts()->notifySuperAdminCreated($admin, $actor, $ipAddress);
+
+        return $admin;
     }
 
-    public function update(User $admin, array $data, ?User $actor = null): User
+    public function update(User $admin, array $data, ?User $actor = null, ?string $ipAddress = null): User
     {
-        return DB::transaction(function () use ($admin, $data, $actor): User {
-            $lockedAdmin = User::whereKey($admin->id)->lockForUpdate()->firstOrFail();
-
-            if (! $lockedAdmin->isSuperAdmin()) {
-                abort(404);
+        $actor ??= auth('web')->user();
+        abort_unless(AdminAccess::isRoot($actor), 403);
+        [$updated, $before] = $admin->getConnection()->transaction(function () use ($admin, $data, $actor): array {
+            AdminRole::where('name', AdminAccess::ROOT_ROLE)->where('guard_name', 'web')->lockForUpdate()->firstOrFail();
+            $target = User::whereKey($admin->id)->lockForUpdate()->firstOrFail();
+            abort_unless($target->isSuperAdmin(), 404);
+            $before = $this->snapshot($target);
+            $roles = $this->validatedRoles($data['roles'] ?? $target->roles->pluck('id')->all());
+            $suspended = array_key_exists('suspended', $data) ? (bool) $data['suspended'] : $target->is_suspended;
+            $keepsRoot = $roles->contains('name', AdminAccess::ROOT_ROLE);
+            if ($actor->is($target) && $suspended) {
+                throw ValidationException::withMessages(['suspended' => __('admins.cannot_suspend_self')]);
             }
-
-            $hasSuspendedInput = array_key_exists('suspended', $data);
-            $wantsSuspended = $hasSuspendedInput && (bool) $data['suspended'];
-
-            if ($wantsSuspended && $actor && $actor->id === $lockedAdmin->id) {
-                throw ValidationException::withMessages([
-                    'suspended' => __('admins.cannot_suspend_self'),
-                ]);
+            if ($actor->is($target) && $target->hasRole(AdminAccess::ROOT_ROLE, 'web') && ! $keepsRoot) {
+                throw ValidationException::withMessages(['roles' => __('admins.cannot_demote_self')]);
             }
-
-            if ($wantsSuspended && ! $lockedAdmin->is_suspended) {
-                $activeSuperAdminsCount = User::where('is_super_admin', true)
-                    ->where('is_suspended', false)
-                    ->lockForUpdate()
-                    ->count();
-
-                if ($activeSuperAdminsCount <= 1) {
-                    throw ValidationException::withMessages([
-                        'suspended' => __('admins.cannot_suspend_last_super_admin'),
-                    ]);
-                }
-            }
-
-            $attributes = [
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'phone' => $data['phone'],
-            ];
-
+            $this->protectLastRoot($target, $suspended || ! $keepsRoot);
+            $target->fill(collect($data)->only(['name', 'email', 'phone'])->all());
             if (! empty($data['password'])) {
-                $attributes['password'] = Hash::make($data['password']);
+                $target->password = Hash::make($data['password']);
             }
+            $target->suspended = $suspended;
+            $target->save();
+            $target->syncRoles($roles);
+            $target->syncPermissions([]);
 
-            $lockedAdmin->fill($attributes);
-
-            if ($hasSuspendedInput) {
-                $lockedAdmin->suspended = (bool) $data['suspended'];
-            }
-
-            $lockedAdmin->save();
-
-            return $lockedAdmin->fresh();
+            return [$target->fresh('roles'), $before];
         });
+        $after = $this->snapshot($updated);
+        $after['password_changed'] = ! empty($data['password']);
+        $this->log('updated', $updated, $actor, $ipAddress, $before, $after);
+        if ($before !== $this->snapshot($updated) || $after['password_changed']) {
+            $this->securityAlerts()->notifySuperAdminModified('updated', $after, $actor, $ipAddress);
+        }
+
+        return $updated;
     }
 
-    public function delete(User $admin, ?User $actor = null): void
+    public function delete(User $admin, ?User $actor = null, ?string $ipAddress = null): void
     {
-        DB::transaction(function () use ($admin, $actor): void {
-            $lockedAdmin = User::whereKey($admin->id)->lockForUpdate()->firstOrFail();
-
-            if (! $lockedAdmin->isSuperAdmin()) {
-                abort(404);
+        $actor ??= auth('web')->user();
+        abort_unless(AdminAccess::isRoot($actor), 403);
+        $before = $admin->getConnection()->transaction(function () use ($admin, $actor): array {
+            AdminRole::where('name', AdminAccess::ROOT_ROLE)->where('guard_name', 'web')->lockForUpdate()->firstOrFail();
+            $target = User::whereKey($admin->id)->lockForUpdate()->firstOrFail();
+            abort_unless($target->isSuperAdmin(), 404);
+            if ($actor->is($target)) {
+                throw ValidationException::withMessages(['admin' => __('admins.cannot_delete_self')]);
             }
+            $this->protectLastRoot($target, true);
+            $before = $this->snapshot($target);
+            $target->delete();
 
-            if ($actor && $actor->id === $lockedAdmin->id) {
-                throw ValidationException::withMessages([
-                    'admin' => __('admins.cannot_delete_self'),
-                ]);
-            }
-
-            $superAdmins = User::where('is_super_admin', true)
-                ->lockForUpdate()
-                ->get(['id', 'is_suspended']);
-
-            if ($superAdmins->count() <= 1) {
-                throw ValidationException::withMessages([
-                    'admin' => __('admins.cannot_delete_last_super_admin'),
-                ]);
-            }
-
-            $activeCount = $superAdmins->where('is_suspended', false)->count();
-            if (! $lockedAdmin->is_suspended && $activeCount <= 1) {
-                throw ValidationException::withMessages([
-                    'admin' => __('admins.cannot_delete_last_super_admin'),
-                ]);
-            }
-
-            $lockedAdmin->delete();
+            return $before;
         });
+        $this->log('deleted', null, $actor, $ipAddress, $before, []);
+        $this->securityAlerts()->notifySuperAdminModified('deleted', $before, $actor, $ipAddress);
+    }
+
+    private function validatedRoles(array $ids)
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $roles = AdminRole::where('guard_name', 'web')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+        if ($roles->count() !== count($ids)) {
+            throw ValidationException::withMessages(['roles' => 'الدور الإداري المحدد غير صالح.']);
+        }
+
+        return $roles;
+    }
+
+    private function protectLastRoot(User $target, bool $losesAccess): void
+    {
+        if (! $losesAccess || ! AdminAccess::isRoot($target)) {
+            return;
+        }
+        $activeRoots = User::where('is_super_admin', true)->where('is_suspended', false)
+            ->role(AdminAccess::ROOT_ROLE, 'web')->lockForUpdate()->get(['users.id']);
+        if ($activeRoots->count() <= 1) {
+            throw ValidationException::withMessages(['admin' => 'لا يمكن حذف أو إيقاف أو سحب دور آخر سوبر أدمن نشط.']);
+        }
+    }
+
+    private function snapshot(User $admin): array
+    {
+        return ['id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'phone' => $admin->phone,
+            'roles' => $admin->getRoleNames()->sort()->values()->all(), 'role_label' => $admin->adminRoleLabel(),
+            'is_suspended' => (bool) $admin->is_suspended];
+    }
+
+    private function log(string $action, ?User $target, User $actor, ?string $ip, array $before, array $after): void
+    {
+        ($this->activityLogService ?? app(ActivityLogService::class))->log(
+            clinicId: null, action: "admin.{$action}", description: 'تغيير حساب إداري أو أدواره.', subject: $target,
+            causerType: get_class($actor), causerId: $actor->id, result: 'success',
+            metadata: ['ip_address' => $ip], oldValues: $before, newValues: $after,
+        );
+    }
+
+    private function securityAlerts(): AdminSecurityAlertService
+    {
+        return $this->securityAlertService ?? app(AdminSecurityAlertService::class);
     }
 }

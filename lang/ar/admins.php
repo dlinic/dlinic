@@ -40,4 +40,12 @@ return [
     'cannot_suspend_self' => 'لا يمكنك إيقاف حسابك الحالي أثناء تسجيل الدخول.',
     'cannot_suspend_last_super_admin' => 'لا يمكن إيقاف آخر مشرف عام نشط في المنصة.',
     'self_suspend_disabled_note' => 'لا يمكن إيقاف الحساب الذي تستخدمه حالياً.',
+    'role' => 'الدور الإداري',
+    'two_factor' => 'التحقق الثنائي (2FA)',
+    'two_factor_enabled' => 'مفعل',
+    'two_factor_disabled' => 'غير مفعل',
+    'cannot_demote_self' => 'لا يمكنك تخفيض دورك الإداري أثناء تسجيل الدخول.',
+    'search_placeholder' => 'ابحث بالاسم أو البريد أو الهاتف...',
+    'super_admin' => 'سوبر أدمن',
+    'no_roles' => 'بدون أدوار',
 ];
