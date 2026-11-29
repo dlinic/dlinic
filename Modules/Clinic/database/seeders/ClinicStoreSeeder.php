@@ -73,7 +73,6 @@ class ClinicStoreSeeder extends Seeder
                         'is_enabled' => true,
                         'price' => 350.00,
                         'enabled_at' => now(),
-                        'configured_at' => now(),
                     ]
                 );
             } elseif (Schema::hasTable('clinic_features')) {
@@ -83,7 +82,6 @@ class ClinicStoreSeeder extends Seeder
                         'is_enabled' => true,
                         'price' => 350.00,
                         'enabled_at' => now(),
-                        'configured_at' => now(),
                     ]
                 );
             }
