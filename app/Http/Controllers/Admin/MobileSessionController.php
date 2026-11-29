@@ -26,12 +26,13 @@ class MobileSessionController extends Controller
     /**
      * Revoke an active session token (Force Remote Logout).
      */
-    public function revoke(int $id): RedirectResponse
+    public function revoke(Request $request, int $id): RedirectResponse
     {
-        $this->sessions->revoke($id);
+        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $this->sessions->revoke($id, $clinicId, auth('web')->id());
 
         return redirect()->route('admin.mobile-sessions.index')
-            ->with('success', 'تم إبطال جلسة الجهاز فوراً (Remote Logout) بنجاح ومنع وصوله للمنصة.');
+            ->with('success', __('admin.messages.session_revoked'));
     }
 
     /**
@@ -40,10 +41,11 @@ class MobileSessionController extends Controller
     public function revokeAllForUser(RevokeAllSessionsRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $clinicId = isset($validated['clinic_id']) && $validated['clinic_id'] !== null ? (int) $validated['clinic_id'] : null;
 
-        $this->sessions->revokeAll($validated['tokenable_type'], (int) $validated['tokenable_id']);
+        $this->sessions->revokeAll($validated['tokenable_type'], (int) $validated['tokenable_id'], $clinicId, auth('web')->id());
 
         return redirect()->route('admin.mobile-sessions.index')
-            ->with('success', 'تم تسجيل الخروج الإجباري وإبطال كافة الأجهزة والجلسات المرتبطة بهذا المستخدم.');
+            ->with('success', __('admin.messages.all_sessions_revoked'));
     }
 }

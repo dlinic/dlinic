@@ -37,7 +37,7 @@ class AdminMobileOperationsTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $this->admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
 
         $this->clinic = Clinic::create([
             'user_id' => $this->admin->id,
@@ -133,14 +133,20 @@ class AdminMobileOperationsTest extends TestCase
         $overviewResponse->assertStatus(200);
         $overviewResponse->assertSee('Fatal Exception in VideoEngine.kt');
 
-        // 5. Admin Purge
+        // 5. Admin Purge (requires password confirmation and logs audit entry)
         $purgeResponse = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.clinic-apps.telemetry.purge'));
+            ->post(route('admin.clinic-apps.telemetry.purge'), [
+                'password' => 'password',
+            ]);
         $purgeResponse->assertRedirect(route('admin.clinic-apps.telemetry'));
 
         $this->assertEquals(0, ClinicAppCrashLog::count());
         $this->clinicApp->refresh();
         $this->assertEquals(0, $this->clinicApp->crash_reports_count);
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'telemetry.purged',
+            'causer_id' => $this->admin->id,
+        ]);
     }
 
     /**

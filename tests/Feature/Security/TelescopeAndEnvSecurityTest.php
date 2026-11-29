@@ -59,7 +59,7 @@ class TelescopeAndEnvSecurityTest extends TestCase
             'is_suspended' => false,
         ]);
 
-        $suspendedSuperAdmin = User::factory()->create([
+        $suspendedSuperAdmin = User::factory()->rootAdmin()->create([
             'email' => 'suspended-admin@example.test',
             'is_super_admin' => true,
             'is_suspended' => true,
@@ -84,13 +84,13 @@ class TelescopeAndEnvSecurityTest extends TestCase
 
     public function test_telescope_allows_active_super_admin_and_respects_optional_email_allowlist(): void
     {
-        $superAdmin = User::factory()->create([
+        $superAdmin = User::factory()->rootAdmin()->create([
             'email' => 'superadmin@dlinic.test',
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);
 
-        $otherSuperAdmin = User::factory()->create([
+        $otherSuperAdmin = User::factory()->rootAdmin()->create([
             'email' => 'other-admin@dlinic.test',
             'is_super_admin' => true,
             'is_suspended' => false,
@@ -119,7 +119,7 @@ class TelescopeAndEnvSecurityTest extends TestCase
 
         $middleware = new Authorize();
         $regularUser = User::factory()->create(['is_super_admin' => false, 'is_suspended' => false]);
-        $superAdmin = User::factory()->create(['is_super_admin' => true, 'is_suspended' => false]);
+        $superAdmin = User::factory()->rootAdmin()->create(['is_super_admin' => true, 'is_suspended' => false]);
 
         $guestRequest = Request::create('/telescope', 'GET');
         $guestRequest->setUserResolver(fn () => null);

@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('branches.create_new') }}
@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('branches.create_branch_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.branches.index') }}">{{ __('branches.branches') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.branches.index')<a href="{{ route('admin.branches.index') }}">{{ __('branches.branches') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('branches.create_new') }}</a></li>
         </ul>
     </div>
@@ -22,7 +22,7 @@
             <div class="tile">
                 <h3 class="tile-title border-bottom pb-2 mb-4"><i class="fa fa-plus-circle"></i> {{ __('branches.branch_info') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.branches.store') }}" method="POST">
+                    @adminRoute('admin.branches.store')<form action="{{ route('admin.branches.store') }}" method="POST">
                         @csrf
 
                         @if(request('redirect_to_clinic'))
@@ -119,9 +119,9 @@
 
                         <div class="tile-footer border-top pt-3 mt-4">
                             <button type="submit" class="btn btn-primary"><i class="fa fa-check-circle"></i> {{ __('branches.save') }}</button>
-                            <a href="{{ route('admin.branches.index') }}" class="btn btn-secondary"><i class="fa fa-times-circle"></i> {{ __('branches.cancel') }}</a>
+                            @adminRoute('admin.branches.index')<a href="{{ route('admin.branches.index') }}" class="btn btn-secondary"><i class="fa fa-times-circle"></i> {{ __('branches.cancel') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>

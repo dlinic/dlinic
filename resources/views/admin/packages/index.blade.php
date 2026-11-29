@@ -10,13 +10,13 @@
             <h1><i class="fa fa-archive"></i> {{ __('packages.packages') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.packages.index') }}">{{ __('packages.packages') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item active">@adminRoute('admin.packages.index')<a href="{{ route('admin.packages.index') }}">{{ __('packages.packages') }}</a>@endadminRoute</li>
         </ul>
     </div>
 
     <div class="mb-3">
-        <a class="btn btn-primary btn-sm" href="{{ route('admin.packages.create') }}"><i class="fa fa-plus"></i> {{ __('packages.create_new') }}</a>
+        @adminRoute('admin.packages.create')<a class="btn btn-primary btn-sm" href="{{ route('admin.packages.create') }}"><i class="fa fa-plus"></i> {{ __('packages.create_new') }}</a>@endadminRoute
     </div>
 
     <div class="row">
@@ -24,7 +24,7 @@
             <div class="tile">
                 <div class="tile-body">
                     <!-- Search & Filter Form -->
-                    <form method="GET" action="{{ route('admin.packages.index') }}" class="mb-4">
+                    @adminRoute('admin.packages.index')<form method="GET" action="{{ route('admin.packages.index') }}" class="mb-4">
                         <div class="row">
                             <div class="col-md-4 form-group">
                                 <input type="text" name="search" class="form-control" placeholder="{{ __('packages.search') }}" value="{{ request('search') }}">
@@ -47,7 +47,7 @@
                                 <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('packages.search_btn') }}</button>
                             </div>
                         </div>
-                    </form>
+                    </form>@endadminRoute
 
                     <!-- Packages Table -->
                     <div class="table-responsive">
@@ -79,10 +79,10 @@
                                     </td>
                                     <td>
                                         <div class="custom-control custom-switch">
-                                            <input type="checkbox" class="custom-control-input toggle-status" 
-                                                   id="statusSwitch-{{ $package->slug }}" 
-                                                   data-slug="{{ $package->slug }}" 
-                                                   {{ $package->is_active ? 'checked' : '' }}>
+                                            @adminRoute('admin.packages.toggle-status')<input type="checkbox" class="custom-control-input toggle-status"
+                                                   id="statusSwitch-{{ $package->slug }}"
+                                                   data-slug="{{ $package->slug }}"
+                                                   {{ $package->is_active ? 'checked' : '' }}>@endadminRoute
                                             <label class="custom-control-label" for="statusSwitch-{{ $package->slug }}" style="cursor: pointer;">
                                                 <span class="badge {{ $package->is_active ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $package->slug }}">
                                                     {{ $package->is_active ? __('packages.active') : __('packages.inactive') }}
@@ -91,21 +91,21 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.packages.show', $package) }}" title="{{ __('packages.show') }}">
+                                        @adminRoute('admin.packages.show')<a class="btn btn-sm btn-info" href="{{ route('admin.packages.show', $package) }}" title="{{ __('packages.show') }}">
                                             <i class="fa fa-eye"></i>
-                                        </a>
+                                        </a>@endadminRoute
 
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.packages.edit', $package) }}" title="{{ __('packages.edit') }}">
+                                        @adminRoute('admin.packages.edit')<a class="btn btn-sm btn-dark" href="{{ route('admin.packages.edit', $package) }}" title="{{ __('packages.edit') }}">
                                             <i class="fa fa-edit"></i>
-                                        </a>
+                                        </a>@endadminRoute
 
-                                        <form action="{{ route('admin.packages.destroy', $package) }}" method="POST" class="delete-form d-inline-block">
+                                        @adminRoute('admin.packages.destroy')<form action="{{ route('admin.packages.destroy', $package) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger" title="{{ __('packages.delete') }}">
                                                 <i class="fa fa-trash"></i>
                                             </button>
-                                        </form>
+                                        </form>@endadminRoute
                                     </td>
                                 </tr>
                                 @empty

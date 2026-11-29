@@ -9,11 +9,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class InAppBannerRequest extends FormRequest
 {
-    private const DANGEROUS_URI_SCHEMES = ['javascript', 'data', 'vbscript', 'file'];
+    private const DANGEROUS_URI_SCHEMES = ['javascript', 'data', 'vbscript', 'file', 'blob', 'about'];
 
     public function authorize(): bool
     {
-        return true;
+        return \App\Support\AdminAccess::routeAllowed($this->user('web'), (string) $this->route()?->getName());
     }
 
     protected function prepareForValidation(): void
@@ -63,8 +63,8 @@ class InAppBannerRequest extends FormRequest
         }
 
         $trimmed = trim($value);
-        if ($this->hasControlCharactersOrDangerousScheme($trimmed)) {
-            $fail('رابط الإجراء يحتوي على بروتوكول غير آمن.');
+        if ($this->hasControlCharactersOrDangerousPayload($trimmed)) {
+            $fail('رابط الإجراء يحتوي على بروتوكول أو محارف غير آمنة.');
 
             return;
         }
@@ -73,6 +73,25 @@ class InAppBannerRequest extends FormRequest
         if ($linkType === 'url') {
             if (! $this->isValidHttpUrl($trimmed)) {
                 $fail('يجب أن يكون رابط الإجراء رابط ويب صالح يبدأ بـ http:// أو https://.');
+            }
+
+            return;
+        }
+
+        if ($linkType === 'route') {
+            if (str_contains($trimmed, ':')
+                || str_contains($trimmed, '..')
+                || str_starts_with($trimmed, '//')
+                || preg_match('/^[A-Za-z0-9._\-\/]+$/', $trimmed) !== 1) {
+                $fail('قيمة المسار الداخلي غير صالحة.');
+            }
+
+            return;
+        }
+
+        if (in_array($linkType, ['doctor', 'service'], true)) {
+            if (preg_match('/^[A-Za-z0-9_\-]+$/', $trimmed) !== 1) {
+                $fail('معرف الوجهة المحدد غير صالح.');
             }
 
             return;
@@ -90,7 +109,7 @@ class InAppBannerRequest extends FormRequest
         }
 
         $trimmed = trim($value);
-        if ($this->hasControlCharactersOrDangerousScheme($trimmed)
+        if ($this->hasControlCharactersOrDangerousPayload($trimmed)
             || str_contains($trimmed, '..')
             || str_contains($trimmed, '\\')
             || str_starts_with($trimmed, '//')) {
@@ -112,16 +131,25 @@ class InAppBannerRequest extends FormRequest
         }
     }
 
-    private function hasControlCharactersOrDangerousScheme(string $value): bool
+    private function hasControlCharactersOrDangerousPayload(string $value): bool
     {
-        if (preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+        if (preg_match('/[\x00-\x1F\x7F\'"<>`]/', $value) === 1) {
             return true;
         }
 
-        $normalized = strtolower(preg_replace('/[\s\x00-\x1F]+/', '', $value) ?? '');
-        foreach (self::DANGEROUS_URI_SCHEMES as $scheme) {
-            if (str_starts_with($normalized, $scheme.':')) {
-                return true;
+        $candidates = [
+            $value,
+            rawurldecode($value),
+            html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            rawurldecode(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+        ];
+
+        foreach ($candidates as $candidate) {
+            $normalized = strtolower(preg_replace('/[\s\x00-\x1F]+/', '', $candidate) ?? '');
+            foreach (self::DANGEROUS_URI_SCHEMES as $scheme) {
+                if (str_starts_with($normalized, $scheme . ':')) {
+                    return true;
+                }
             }
         }
 
@@ -130,12 +158,30 @@ class InAppBannerRequest extends FormRequest
 
     private function isValidHttpUrl(string $value): bool
     {
+        if (preg_match('/[\s\'"<>`]/', $value) === 1) {
+            return false;
+        }
+
         if (filter_var($value, FILTER_VALIDATE_URL) === false) {
             return false;
         }
 
-        $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+        $parts = parse_url($value);
+        if (! is_array($parts)) {
+            return false;
+        }
 
-        return in_array($scheme, ['http', 'https'], true);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = (string) ($parts['host'] ?? '');
+
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return false;
+        }
+
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        return true;
     }
 }

@@ -28,6 +28,12 @@ class DashboardController extends Controller
      */
     public function index(Request $request)
     {
+        if (! \App\Support\AdminAccess::isRoot($request->user('web'))) {
+            $cards = $this->dashboardService->getAuthorizedCards($request->user('web'));
+
+            return view('admin.dashboard.authorized', compact('cards'));
+        }
+
         $forceRefresh = $request->has('refresh');
         
         $stats = $this->dashboardService->getStats($forceRefresh);

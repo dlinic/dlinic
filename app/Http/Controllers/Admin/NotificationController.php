@@ -25,16 +25,26 @@ class NotificationController extends Controller
 
         $notifications = $this->notificationService->getPaginated($user, $filters, 15);
 
+        $driver = $user->notifications()->getConnection()->getDriverName();
+        $typeExpr = $driver === 'sqlite'
+            ? "json_extract(data, '$.type')"
+            : "JSON_UNQUOTE(JSON_EXTRACT(data, '$.type'))";
+
         $baseStats = $user->notifications()
-            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) as unread')
+            ->selectRaw(
+                "COUNT(*) as total, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) as unread, "
+                . "SUM(CASE WHEN {$typeExpr} = 'clinic_created' THEN 1 ELSE 0 END) as clinics_count, "
+                . "SUM(CASE WHEN {$typeExpr} = 'clinic_app_build' THEN 1 ELSE 0 END) as apps_count, "
+                . "SUM(CASE WHEN {$typeExpr} = 'subscription_alert' THEN 1 ELSE 0 END) as subscriptions_count"
+            )
             ->first();
 
         $stats = [
             'total'         => (int) ($baseStats->total ?? 0),
             'unread'        => (int) ($baseStats->unread ?? 0),
-            'clinics'       => $user->notifications()->where('data->type', 'clinic_created')->count(),
-            'apps'          => $user->notifications()->where('data->type', 'clinic_app_build')->count(),
-            'subscriptions' => $user->notifications()->where('data->type', 'subscription_alert')->count(),
+            'clinics'       => (int) ($baseStats->clinics_count ?? 0),
+            'apps'          => (int) ($baseStats->apps_count ?? 0),
+            'subscriptions' => (int) ($baseStats->subscriptions_count ?? 0),
         ];
 
         return view('admin.notifications.index', compact('notifications', 'filters', 'stats'));
@@ -55,7 +65,7 @@ class NotificationController extends Controller
         $recentNotifications = $this->notificationService->getRecent($user, 7)->map(function ($n) use ($request) {
             return [
                 'id'         => $n->id,
-                'title'      => $n->data['title'] ?? 'إشعار إداري',
+                'title'      => $n->data['title'] ?? __('admin.messages.notif_default_title'),
                 'message'    => $n->data['message'] ?? '',
                 'url'        => route('admin.notifications.mark-read', $n->id),
                 'target_url' => $this->resolveSafeRedirectUrl($request, $n->data['url'] ?? null),
@@ -85,7 +95,7 @@ class NotificationController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success'      => true,
-                'message'      => 'تم تحديد الإشعار كمقروء.',
+                'message'      => __('admin.messages.notif_marked_read'),
                 'redirect_url' => $targetUrl,
             ]);
         }
@@ -167,11 +177,11 @@ class NotificationController extends Controller
             return response()->json([
                 'success' => true,
                 'count'   => $count,
-                'message' => 'تم تحديد جميع الإشعارات كمقروءة.',
+                'message' => __('admin.messages.notif_all_marked_read'),
             ]);
         }
 
-        toastr()->success("تم تحديد {$count} إشعار كمقروء.");
+        toastr()->success(__('admin.messages.notif_count_marked_read', ['count' => $count]));
         return redirect()->back();
     }
 
@@ -186,11 +196,11 @@ class NotificationController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => $deleted,
-                'message' => 'تم حذف الإشعار بنجاح.',
+                'message' => __('admin.messages.notif_deleted'),
             ]);
         }
 
-        toastr()->success('تم حذف الإشعار بنجاح.');
+        toastr()->success(__('admin.messages.notif_deleted'));
         return redirect()->back();
     }
 
@@ -202,7 +212,7 @@ class NotificationController extends Controller
         $user = auth('web')->user();
         $count = $this->notificationService->clearAllRead($user);
 
-        toastr()->success("تم مسح {$count} إشعار مقروء بنجاح.");
+        toastr()->success(__('admin.messages.notif_read_cleared', ['count' => $count]));
         return redirect()->back();
     }
 }

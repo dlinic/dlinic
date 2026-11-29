@@ -24,7 +24,7 @@ class MedicationRefillRequest extends Model
 
     public function patient()
     {
-        return $this->belongsTo(\Modules\Patient\Models\Patient::class);
+        return $this->belongsTo(\Modules\Patient\Models\Patient::class)->withTrashed();
     }
 
     public function reviewedBy()

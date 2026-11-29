@@ -11,7 +11,7 @@
         <p class="text-muted mb-0 small">{{ __('dashboard.dashboard_desc') }}</p>
     </div>
     <ul class="app-breadcrumb breadcrumb d-flex align-items-center">
-        <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}"><span class="material-symbols-outlined sm">home</span></a></li>
+        <li class="breadcrumb-item">@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"><span class="material-symbols-outlined sm">home</span></a>@endadminRoute</li>
         <li class="breadcrumb-item active">{{ __('dashboard.title') }}</li>
     </ul>
 </div>
@@ -428,10 +428,10 @@
                     <span class="material-symbols-outlined">warning</span>
                     {{ __('dashboard.overdue_clinics_list') }}
                 </h3>
-                <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.subscriptions.index') }}">
+                @adminRoute('admin.subscriptions.index')<a class="btn btn-sm btn-outline-danger" href="{{ route('admin.subscriptions.index') }}">
                     <span class="material-symbols-outlined sm">list</span>
                     {{ __('dashboard.view_all') }}
-                </a>
+                </a>@endadminRoute
             </div>
             <div class="tile-body">
                 @if(count($stats['overdue_clinics_list']) > 0)
@@ -455,10 +455,10 @@
                                     <span class="badge badge-danger p-1">{{ $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '-' }}</span>
                                 </td>
                                 <td>
-                                    <a href="{{ route('admin.subscriptions.index') }}" class="btn btn-sm btn-outline-success">
+                                    @adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}" class="btn btn-sm btn-outline-success">
                                         <span class="material-symbols-outlined sm">refresh</span>
                                         {{ __('dashboard.renew') }}
-                                    </a>
+                                    </a>@endadminRoute
                                 </td>
                             </tr>
                             @endforeach

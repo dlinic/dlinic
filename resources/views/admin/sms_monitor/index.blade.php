@@ -1,16 +1,16 @@
 @extends('layouts.admin.app')
 
-@section('title', 'مراقبة استهلاك الـ SMS ومكافحة هجمات الـ OTP')
+@section('title', __('admin.sms_monitor.title'))
 
 @section('content')
     <div class="app-title">
         <div>
-            <h1><i class="fa fa-envelope-o"></i> مراقبة بوابة الرسائل (SMS & OTP Monitor)</h1>
-            <p>متابعة رصيد بوابات الإرسال ومعدل استهلاك رسائل التحقق (OTP) وحظر الأرقام المشبوهة (Anti-Spam Guard)</p>
+            <h1><i class="fa fa-envelope-o"></i> {{ __('admin.sms_monitor.header') }}</h1>
+            <p>{{ __('admin.sms_monitor.subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">الرئيسية</a></li>
-            <li class="breadcrumb-item active">مراقبة الـ SMS</li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> @adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}">{{ __('admin.sms_monitor.home') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">{{ __('admin.sms_monitor.breadcrumb') }}</li>
         </ul>
     </div>
 
@@ -20,8 +20,8 @@
             <div class="widget-small {{ $twilioConfigured ? 'primary' : 'danger' }} coloured-icon">
                 <i class="icon fa fa-commenting fa-3x"></i>
                 <div class="info">
-                    <h4>بوابة Twilio SMS</h4>
-                    <p><b>{{ $twilioConfigured ? 'متصل وجاهز' : 'غير متصل / ناقص' }}</b></p>
+                    <h4>{{ __('admin.sms_monitor.twilio_gateway') }}</h4>
+                    <p><b>{{ $twilioConfigured ? __('admin.sms_monitor.twilio_connected') : __('admin.sms_monitor.twilio_disconnected') }}</b></p>
                 </div>
             </div>
         </div>
@@ -29,8 +29,8 @@
             <div class="widget-small {{ $ultramsgConfigured ? 'success' : 'warning' }} coloured-icon">
                 <i class="icon fa fa-whatsapp fa-3x"></i>
                 <div class="info">
-                    <h4>بوابة WhatsApp OTP</h4>
-                    <p><b>{{ $ultramsgConfigured ? 'مفعلة' : 'قيد الإعداد' }}</b></p>
+                    <h4>{{ __('admin.sms_monitor.whatsapp_gateway') }}</h4>
+                    <p><b>{{ $ultramsgConfigured ? __('admin.sms_monitor.whatsapp_active') : __('admin.sms_monitor.whatsapp_pending') }}</b></p>
                 </div>
             </div>
         </div>
@@ -38,7 +38,7 @@
             <div class="widget-small info coloured-icon">
                 <i class="icon fa fa-calendar-check-o fa-3x"></i>
                 <div class="info">
-                    <h4>رسائل OTP اليوم</h4>
+                    <h4>{{ __('admin.sms_monitor.today_otps') }}</h4>
                     <p><b>{{ number_format($todayOtps) }}</b></p>
                 </div>
             </div>
@@ -47,7 +47,7 @@
             <div class="widget-small warning coloured-icon">
                 <i class="icon fa fa-shield fa-3x"></i>
                 <div class="info">
-                    <h4>نسبة نجاح التحقق</h4>
+                    <h4>{{ __('admin.sms_monitor.success_rate') }}</h4>
                     <p><b>{{ $successRate }}%</b></p>
                 </div>
             </div>
@@ -59,18 +59,18 @@
         <div class="col-md-7">
             <div class="tile">
                 <div class="tile-title-w-btn d-flex justify-content-between align-items-center mb-3">
-                    <h3 class="title text-danger"><i class="fa fa-exclamation-triangle"></i> الأرقام ذات المحاولات المتكررة (خلال 24 ساعة)</h3>
-                    <span class="badge badge-warning">≥ 3 محاولات</span>
+                    <h3 class="title text-danger"><i class="fa fa-exclamation-triangle"></i> {{ __('admin.sms_monitor.suspicious_title') }}</h3>
+                    <span class="badge badge-warning">{{ __('admin.sms_monitor.attempts_threshold') }}</span>
                 </div>
                 <div class="tile-body">
                     <div class="table-responsive">
                         <table class="table table-hover table-bordered table-sm">
                             <thead class="thead-light">
                                 <tr>
-                                    <th>رقم الجوال</th>
-                                    <th>عدد المحاولات</th>
-                                    <th>آخر محاولة</th>
-                                    <th>الحالة / إجراء سريع</th>
+                                    <th>{{ __('admin.sms_monitor.col_phone') }}</th>
+                                    <th>{{ __('admin.sms_monitor.col_attempts') }}</th>
+                                    <th>{{ __('admin.sms_monitor.col_last_attempt') }}</th>
+                                    <th>{{ __('admin.sms_monitor.col_status_action') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -85,29 +85,29 @@
                                         <td><code dir="ltr">{{ $item->phone }}</code></td>
                                         <td>
                                             <span class="badge {{ $item->attempts_count >= 5 ? 'badge-danger' : 'badge-warning' }}">
-                                                {{ $item->attempts_count }} طلبات
+                                                {{ __('admin.sms_monitor.requests_count', ['count' => $item->attempts_count]) }}
                                             </span>
                                         </td>
                                         <td><small>{{ \Carbon\Carbon::parse($item->last_attempt_at)->diffForHumans() }}</small></td>
                                         <td>
                                             @if($isAlreadyBlocked)
-                                                <span class="badge badge-secondary"><i class="fa fa-ban"></i> محظور بالفعل</span>
+                                                <span class="badge badge-secondary"><i class="fa fa-ban"></i> {{ __('admin.sms_monitor.already_blocked') }}</span>
                                             @else
-                                                <form method="POST" action="{{ route('admin.sms-monitor.block') }}" class="d-inline">
+                                                @adminRoute('admin.sms-monitor.block')<form method="POST" action="{{ route('admin.sms-monitor.block') }}" class="d-inline">
                                                     @csrf
                                                     <input type="hidden" name="phone" value="{{ $item->phone }}">
-                                                    <input type="hidden" name="reason" value="تجاوز عدد المحاولات المسموح به ({{ $item->attempts_count }} محاولة)">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="حظر فوري لهذا الرقم">
-                                                        <i class="fa fa-ban"></i> حظر الرقم
+                                                    <input type="hidden" name="reason" value="{{ __('admin.sms_monitor.auto_block_reason', ['count' => $item->attempts_count]) }}">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ __('admin.sms_monitor.block_tooltip') }}">
+                                                        <i class="fa fa-ban"></i> {{ __('admin.sms_monitor.block_btn') }}
                                                     </button>
-                                                </form>
+                                                </form>@endadminRoute
                                             @endif
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
                                         <td colspan="4" class="text-center text-muted p-3">
-                                            <i class="fa fa-check-circle text-success mr-1"></i> لا توجد أرقام مشبوهة حالياً، معدل الطلبات طبيعي.
+                                            <i class="fa fa-check-circle text-success mr-1"></i> {{ __('admin.sms_monitor.no_suspicious') }}
                                         </td>
                                     </tr>
                                 @endforelse
@@ -121,24 +121,24 @@
         <!-- Manual Block Form & Statistics -->
         <div class="col-md-5">
             <div class="tile">
-                <h3 class="tile-title text-primary"><i class="fa fa-ban"></i> حظر رقم هاتف يدوياً (Anti-Spam)</h3>
+                <h3 class="tile-title text-primary"><i class="fa fa-ban"></i> {{ __('admin.sms_monitor.manual_block_title') }}</h3>
                 <div class="tile-body">
-                    <form method="POST" action="{{ route('admin.sms-monitor.block') }}">
+                    @adminRoute('admin.sms-monitor.block')<form method="POST" action="{{ route('admin.sms-monitor.block') }}">
                         @csrf
                         <div class="form-group">
-                            <label class="control-label font-weight-bold">رقم الهاتف المراد حظره <span class="text-danger">*</span></label>
-                            <input type="text" name="phone" class="form-control" placeholder="مثال: 01012345678 أو +201..." required dir="ltr">
+                            <label class="control-label font-weight-bold">{{ __('admin.sms_monitor.phone_to_block') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="phone" class="form-control" placeholder="{{ __('admin.sms_monitor.phone_placeholder') }}" required dir="ltr">
                         </div>
                         <div class="form-group">
-                            <label class="control-label font-weight-bold">سبب الحظر <span class="text-danger">*</span></label>
-                            <input type="text" name="reason" class="form-control" placeholder="مثال: هجوم تخمين OTP، رسائل غير مصرح بها..." required>
+                            <label class="control-label font-weight-bold">{{ __('admin.sms_monitor.block_reason') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="reason" class="form-control" placeholder="{{ __('admin.sms_monitor.reason_placeholder') }}" required>
                         </div>
                         <div class="form-group">
-                            <label class="control-label font-weight-bold">مدة الحظر (بالأيام)</label>
-                            <input type="number" name="expiry_days" class="form-control" placeholder="اتركه فارغاً للحظر الدائم" min="1">
+                            <label class="control-label font-weight-bold">{{ __('admin.sms_monitor.block_duration') }}</label>
+                            <input type="number" name="expiry_days" class="form-control" placeholder="{{ __('admin.sms_monitor.duration_placeholder') }}" min="1">
                         </div>
-                        <button type="submit" class="btn btn-danger btn-block"><i class="fa fa-lock"></i> إدراج الرقم في القائمة السوداء</button>
-                    </form>
+                        <button type="submit" class="btn btn-danger btn-block"><i class="fa fa-lock"></i> {{ __('admin.sms_monitor.blacklist_submit') }}</button>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>
@@ -146,18 +146,18 @@
 
     <!-- Blocked Numbers Blacklist Table -->
     <div class="tile mt-3">
-        <h3 class="tile-title"><i class="fa fa-list"></i> قائمة الأرقام المحظورة حالياً (Blacklisted Phone Numbers)</h3>
+        <h3 class="tile-title"><i class="fa fa-list"></i> {{ __('admin.sms_monitor.blacklist_title') }}</h3>
         <div class="tile-body">
             <div class="table-responsive">
                 <table class="table table-hover table-bordered table-sm">
                     <thead class="thead-light">
                         <tr>
                             <th>#</th>
-                            <th>رقم الجوال المحظور</th>
-                            <th>سبب الحظر</th>
-                            <th>تاريخ الحظر</th>
-                            <th>انتهاء الحظر</th>
-                            <th>إلغاء الحظر</th>
+                            <th>{{ __('admin.sms_monitor.col_blocked_phone') }}</th>
+                            <th>{{ __('admin.sms_monitor.col_reason') }}</th>
+                            <th>{{ __('admin.sms_monitor.col_blocked_at') }}</th>
+                            <th>{{ __('admin.sms_monitor.col_expires_at') }}</th>
+                            <th>{{ __('admin.sms_monitor.col_unblock') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -171,22 +171,22 @@
                                     @if($blocked->expires_at)
                                         <small>{{ $blocked->expires_at->format('Y-m-d H:i') }}</small>
                                     @else
-                                        <span class="badge badge-dark">حظر دائم</span>
+                                        <span class="badge badge-dark">{{ __('admin.sms_monitor.permanent_block') }}</span>
                                     @endif
                                 </td>
                                 <td>
-                                    <form method="POST" action="{{ route('admin.sms-monitor.unblock', $blocked->id) }}" onsubmit="return confirm('تأكيد رفع الحظر عن هذا الرقم؟');">
+                                    @adminRoute('admin.sms-monitor.unblock')<form method="POST" action="{{ route('admin.sms-monitor.unblock', $blocked->id) }}" onsubmit="return confirm('{{ __('admin.sms_monitor.unblock_confirm') }}');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-success">
-                                            <i class="fa fa-unlock"></i> فك الحظر
+                                            <i class="fa fa-unlock"></i> {{ __('admin.sms_monitor.unblock_btn') }}
                                         </button>
-                                    </form>
+                                    </form>@endadminRoute
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-muted p-3">لا توجد أرقام محظورة حالياً في القائمة السوداء.</td>
+                                <td colspan="6" class="text-center text-muted p-3">{{ __('admin.sms_monitor.no_blocked_phones') }}</td>
                             </tr>
                         @endforelse
                     </tbody>

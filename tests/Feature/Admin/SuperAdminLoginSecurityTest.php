@@ -32,7 +32,7 @@ class SuperAdminLoginSecurityTest extends TestCase
 
     public function test_guest_can_view_admin_login_page_and_super_admin_can_login_with_email_or_phone(): void
     {
-        $admin = User::factory()->create([
+        $admin = User::factory()->rootAdmin()->create([
             'email' => 'superadmin@example.test',
             'phone' => '01099887766',
             'password' => Hash::make('StrongPass123!'),
@@ -74,14 +74,14 @@ class SuperAdminLoginSecurityTest extends TestCase
             'is_suspended' => false,
         ]);
 
-        $suspendedAdmin = User::factory()->create([
+        $suspendedAdmin = User::factory()->rootAdmin()->create([
             'email' => 'suspended@example.test',
             'password' => Hash::make('ValidPass123!'),
             'is_super_admin' => true,
             'is_suspended' => true,
         ]);
 
-        $activeAdmin = User::factory()->create([
+        $activeAdmin = User::factory()->rootAdmin()->create([
             'email' => 'active@example.test',
             'password' => Hash::make('ValidPass123!'),
             'is_super_admin' => true,
@@ -110,7 +110,7 @@ class SuperAdminLoginSecurityTest extends TestCase
 
     public function test_login_regenerates_session_and_logout_invalidates_session_and_regenerates_token(): void
     {
-        $admin = User::factory()->create([
+        $admin = User::factory()->rootAdmin()->create([
             'email' => 'session.admin@example.test',
             'password' => Hash::make('SessionPass123!'),
             'is_super_admin' => true,
@@ -152,7 +152,7 @@ class SuperAdminLoginSecurityTest extends TestCase
             'is_suspended' => false,
         ]);
 
-        $admin = User::factory()->create([
+        $admin = User::factory()->rootAdmin()->create([
             'email' => 'target.admin@example.test',
             'password' => Hash::make('TargetPass123!'),
             'is_super_admin' => true,
@@ -256,7 +256,7 @@ class SuperAdminLoginSecurityTest extends TestCase
 
     public function test_guest_middleware_redirects_authenticated_users_away_from_admin_login_routes(): void
     {
-        $admin = User::factory()->create([
+        $admin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);

@@ -61,7 +61,11 @@ class PlatformBroadcastController extends Controller
 
         $tokensCount = $this->broadcastService->store($validated, auth('web')->id(), $request->ip(), $request->userAgent());
 
-        toastr()->success("تم إرسال البث اللحظي بنجاح إلى {$tokensCount} جهاز.");
+        $message = $tokensCount > 0
+            ? __('admin.messages.broadcast_scheduled_tokens', ['count' => $tokensCount])
+            : __('admin.messages.broadcast_scheduled_bg');
+
+        toastr()->success($message);
 
         return redirect()->route('admin.platform-broadcasts.index');
     }

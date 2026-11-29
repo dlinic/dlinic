@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('subscriptions.patient_payments_desc') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('subscriptions.patient_payments') }}</a></li>
         </ul>
     </div>
@@ -20,7 +20,7 @@
     <!-- Filters Section -->
     <div class="tile mb-4">
         <div class="tile-body">
-            <form method="GET" action="{{ route('admin.patient-payments.index') }}">
+            @adminRoute('admin.patient-payments.index')<form method="GET" action="{{ route('admin.patient-payments.index') }}">
                 <div class="row">
                     <div class="col-md-4 form-group mb-md-0">
                         <label>{{ __('subscriptions.search_label') }}</label>
@@ -47,10 +47,10 @@
                     </div>
                     <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>
-                        <a href="{{ route('admin.patient-payments.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>
+                        @adminRoute('admin.patient-payments.index')<a href="{{ route('admin.patient-payments.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>@endadminRoute
                     </div>
                 </div>
-            </form>
+            </form>@endadminRoute
         </div>
     </div>
 
@@ -71,7 +71,7 @@
                                     <th>{{ __('subscriptions.paid_amount_label') }}</th>
                                     <th>{{ __('subscriptions.transaction_status_label') }}</th>
                                     <th>{{ __('subscriptions.transaction_date_label') }}</th>
-                                    <th>الإجراءات وتسوية الاسترداد</th>
+                                    <th>{{ __('subscriptions.refund_actions_col') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -100,13 +100,13 @@
                                     <td class="font-weight-bold text-success">{{ number_format($payment->amount, 2) }} {{ __('clinics.egp') }}</td>
                                     <td>
                                         @if($payment->status === 'paid')
-                                            <span class="badge badge-success">مدفوع (PAID)</span>
+                                            <span class="badge badge-success">{{ __('subscriptions.status_paid_badge') }}</span>
                                         @elseif($payment->status === 'refunded')
-                                            <span class="badge badge-secondary" title="{{ $payment->refund_reason ?? 'تم الاسترداد' }}">
-                                                <i class="fa fa-undo"></i> مسترد (REFUNDED)
+                                            <span class="badge badge-secondary" title="{{ $payment->refund_reason ?? __('subscriptions.refunded_default_title') }}">
+                                                <i class="fa fa-undo"></i> {{ __('subscriptions.status_refunded_badge') }}
                                             </span>
                                         @elseif($payment->status === 'pending')
-                                            <span class="badge badge-warning">معلق (PENDING)</span>
+                                            <span class="badge badge-warning">{{ __('subscriptions.status_pending_badge') }}</span>
                                         @else
                                             <span class="badge badge-danger">{{ strtoupper($payment->status) }}</span>
                                         @endif
@@ -114,18 +114,19 @@
                                     <td><small>{{ $payment->created_at ? $payment->created_at->format('Y-m-d H:i') : '-' }}</small></td>
                                     <td>
                                         @if($payment->status === 'paid')
-                                            <button type="button" class="btn btn-sm btn-outline-danger" data-toggle="modal" data-target="#refundModal{{ $payment->id }}">
-                                                <i class="fa fa-undo"></i> استرداد المبلغ
+                                            <button type="button" class="btn btn-sm btn-outline-danger" data-toggle="modal" data-target="#refundModal{{ $payment->clinic_id }}_{{ $payment->id }}">
+                                                <i class="fa fa-undo"></i> {{ __('subscriptions.refund_btn') }}
                                             </button>
 
                                             <!-- Refund Modal -->
-                                            <div class="modal fade" id="refundModal{{ $payment->id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                                            <div class="modal fade" id="refundModal{{ $payment->clinic_id }}_{{ $payment->id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                                 <div class="modal-dialog" role="document">
                                                     <div class="modal-content text-right">
-                                                        <form method="POST" action="{{ route('admin.patient-payments.refund', $payment->id) }}">
+                                                        @adminRoute('admin.patient-payments.refund')<form method="POST" action="{{ route('admin.patient-payments.refund', ['payment' => $payment->id, 'clinic_id' => $payment->clinic_id]) }}">
                                                             @csrf
+                                                            <input type="hidden" name="clinic_id" value="{{ $payment->clinic_id }}">
                                                             <div class="modal-header bg-danger text-white">
-                                                                <h5 class="modal-title"><i class="fa fa-undo"></i> استرداد الدفعة لحساب المريض</h5>
+                                                                <h5 class="modal-title"><i class="fa fa-undo"></i> {{ __('subscriptions.refund_modal_title') }}</h5>
                                                                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                                                                     <span aria-hidden="true">&times;</span>
                                                                 </button>
@@ -133,35 +134,35 @@
                                                             <div class="modal-body">
                                                                 <div class="alert alert-warning small">
                                                                     <i class="fa fa-info-circle mr-1"></i>
-                                                                    سيتم إرجاع المبلغ لحساب المريض في Paymob، وتحديث حالة المعاملة والموعد المرتبط تلقائياً.
+                                                                    {{ __('subscriptions.refund_modal_warning') }}
                                                                 </div>
 
                                                                 <div class="form-group">
-                                                                    <label class="control-label font-weight-bold">المبلغ المدفوع أصلاً:</label>
-                                                                    <div class="form-control-plaintext font-weight-bold text-success">{{ number_format($payment->amount, 2) }} ج.م</div>
+                                                                    <label class="control-label font-weight-bold">{{ __('subscriptions.original_paid_amount') }}</label>
+                                                                    <div class="form-control-plaintext font-weight-bold text-success">{{ number_format($payment->amount, 2) }} {{ __('clinics.egp') }}</div>
                                                                 </div>
 
                                                                 <div class="form-group">
-                                                                    <label class="control-label font-weight-bold">مبلغ الاسترداد (ج.م) <span class="text-danger">*</span></label>
+                                                                    <label class="control-label font-weight-bold">{{ __('subscriptions.refund_amount_label') }} <span class="text-danger">*</span></label>
                                                                     <input type="number" step="0.01" max="{{ $payment->amount }}" name="refund_amount" class="form-control" value="{{ $payment->amount }}" required>
                                                                 </div>
 
                                                                 <div class="form-group">
-                                                                    <label class="control-label font-weight-bold">سبب الاسترداد (إلغاء كشف / شكوى مريض) <span class="text-danger">*</span></label>
-                                                                    <textarea name="refund_reason" rows="3" class="form-control" placeholder="يرجى كتابة سبب استرداد المبلغ..." required></textarea>
+                                                                    <label class="control-label font-weight-bold">{{ __('subscriptions.refund_reason_label') }} <span class="text-danger">*</span></label>
+                                                                    <textarea name="refund_reason" rows="3" class="form-control" placeholder="{{ __('subscriptions.refund_reason_placeholder') }}" required></textarea>
                                                                 </div>
                                                             </div>
                                                             <div class="modal-footer">
-                                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
-                                                                <button type="submit" class="btn btn-danger"><i class="fa fa-check"></i> تأكيد تنفيذ الاسترداد</button>
+                                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('subscriptions.cancel') }}</button>
+                                                                <button type="submit" class="btn btn-danger"><i class="fa fa-check"></i> {{ __('subscriptions.confirm_refund_btn') }}</button>
                                                             </div>
-                                                        </form>
+                                                        </form>@endadminRoute
                                                     </div>
                                                 </div>
                                             </div>
                                         @elseif($payment->status === 'refunded')
                                             <span class="text-muted small">
-                                                <i class="fa fa-check-circle text-success"></i> تم الاسترداد
+                                                <i class="fa fa-check-circle text-success"></i> {{ __('subscriptions.refunded_done') }}
                                                 @if($payment->refund_reason)
                                                     <div class="text-secondary font-italic" style="font-size: 11px;">({{ Str::limit($payment->refund_reason, 25) }})</div>
                                                 @endif

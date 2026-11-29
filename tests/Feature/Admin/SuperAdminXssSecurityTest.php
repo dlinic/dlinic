@@ -52,7 +52,7 @@ class SuperAdminXssSecurityTest extends TestCase
             LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create([
+        $this->admin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);

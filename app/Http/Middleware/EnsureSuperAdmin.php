@@ -58,6 +58,33 @@ class EnsureSuperAdmin
             ]);
         }
 
+        if ($user->hasTwoFactorEnabled()) {
+            $verifiedUserId = $request->hasSession()
+                ? (int) $request->session()->get('admin_2fa_verified_user_id', 0)
+                : 0;
+
+            if ($verifiedUserId !== (int) $user->id) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'مطلوب التحقق الثنائي (2FA) لإتمام الدخول.',
+                    ], 403);
+                }
+
+                auth()->guard('web')->logout();
+                if ($request->hasSession()) {
+                    $request->session()->regenerateToken();
+                    $request->session()->put('admin_2fa_pending', [
+                        'user_id' => (int) $user->id,
+                        'remember' => false,
+                        'expires_at' => now()->addMinutes(10)->timestamp,
+                    ]);
+                }
+
+                return redirect()->route('admin.two-factor.challenge');
+            }
+        }
+
         return $next($request);
     }
 }

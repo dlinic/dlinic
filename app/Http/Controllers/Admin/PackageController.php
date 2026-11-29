@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Modules\Clinic\Http\Requests\PackageRequest;
+use App\Models\Clinic;
 use App\Models\Feature;
 use App\Models\Package;
 use App\Services\Admin\PackageService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Modules\Payment\Models\ClinicBilling;
 
 class PackageController extends Controller
 {
@@ -60,10 +63,53 @@ class PackageController extends Controller
     {
         $package->load([
             'features:id,name,key,is_active',
-            'billings:id,clinic_id,package_id,starts_at,ends_at',
-            'billings.clinic:id,name,doctor_name',
         ]);
-        return view('admin.packages.show', compact('package'));
+
+        $tenantManager = app(TenantManager::class);
+
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            $package->loadCount('billings');
+            $billingsCount = (int) $package->billings_count;
+            $billings = $package->billings()
+                ->select(['id', 'clinic_id', 'package_id', 'starts_at', 'ends_at'])
+                ->with('clinic:id,name,doctor_name')
+                ->latest('id')
+                ->paginate(15, ['*'], 'billings_page')
+                ->withQueryString();
+        } else {
+            $clinicsById = Clinic::select(['id', 'name', 'doctor_name'])->get()->keyBy('id');
+            $collected = collect();
+
+            $tenantManager->forEachDatabase(function () use ($package, $clinicsById, &$collected): void {
+                $rows = ClinicBilling::withoutGlobalScopes()
+                    ->select(['id', 'clinic_id', 'package_id', 'starts_at', 'ends_at'])
+                    ->where('package_id', $package->id)
+                    ->latest('id')
+                    ->get();
+
+                foreach ($rows as $row) {
+                    $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
+                    $collected->push($row);
+                }
+            });
+
+            $sorted = $collected->sortByDesc('id')->values();
+            $billingsCount = $sorted->count();
+            $perPage = 15;
+            $page = LengthAwarePaginator::resolveCurrentPage('billings_page');
+            $billings = (new LengthAwarePaginator(
+                $sorted->slice(($page - 1) * $perPage, $perPage)->values(),
+                $billingsCount,
+                $perPage,
+                $page,
+                [
+                    'path' => LengthAwarePaginator::resolveCurrentPath(),
+                    'pageName' => 'billings_page',
+                ]
+            ))->withQueryString();
+        }
+
+        return view('admin.packages.show', compact('package', 'billings', 'billingsCount'));
     }
 
     /**

@@ -10,8 +10,8 @@
             <h1><i class="fa fa-hospital-o"></i> {{ __('clinics.clinics') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.clinics.index') }}">{{ __('clinics.clinics') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}">{{ __('clinics.clinics') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('clinics.edit') }}</a></li>
         </ul>
     </div>
@@ -25,7 +25,7 @@
             <div class="tile">
                 <h3 class="tile-title">{{ __('clinics.edit_clinic') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.clinics.update', $clinic) }}" method="POST" enctype="multipart/form-data">
+                    @adminRoute('admin.clinics.update')<form action="{{ route('admin.clinics.update', $clinic) }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
 
@@ -59,19 +59,19 @@
 
                         <!-- Section 1.1: Doctor Practice License & Facility KYC -->
                         @php
-                            $doctorStaff = $clinic->doctorOwner();
+                            $doctorStaff = $doctorStaff ?? $clinic->doctorOwner();
                         @endphp
                         <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
-                            <h5 class="text-secondary mb-0"><i class="fa fa-id-card"></i> تراخيص مزاولة المهنة والمنشأة الطبية (Doctor KYC & Licensing)</h5>
+                            <h5 class="text-secondary mb-0"><i class="fa fa-id-card"></i> {{ __('clinics.kyc_section_title') }}</h5>
                             @if($doctorStaff)
-                                <a href="{{ route('admin.doctor-kyc.show', $doctorStaff->id) }}" class="btn btn-sm btn-outline-info" target="_blank">
-                                    <i class="fa fa-external-link"></i> فتح ملف التدقيق الشامل (KYC Dossier)
-                                </a>
+                                @adminRoute('admin.doctor-kyc.show')<a href="{{ route('admin.doctor-kyc.show', ['doctor' => $doctorStaff->id, 'clinic_id' => $clinic->id]) }}" class="btn btn-sm btn-outline-info" target="_blank">
+                                    <i class="fa fa-external-link"></i> {{ __('clinics.open_kyc_dossier') }}
+                                </a>@endadminRoute
                             @endif
                         </div>
                         <div class="row">
                             <div class="col-md-4 form-group">
-                                <label for="medical_syndicate_number" class="control-label"><strong>رقم قيد نقابة الأطباء</strong></label>
+                                <label for="medical_syndicate_number" class="control-label"><strong>{{ __('clinics.syndicate_number_label') }}</strong></label>
                                 <input class="form-control @error('medical_syndicate_number') is-invalid @enderror" id="medical_syndicate_number" name="medical_syndicate_number" type="text" value="{{ old('medical_syndicate_number', $doctorStaff?->medical_syndicate_number) }}">
                                 @error('medical_syndicate_number')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -79,7 +79,7 @@
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label for="medical_license_number" class="control-label"><strong>رقم ترخيص مزاولة المهنة</strong></label>
+                                <label for="medical_license_number" class="control-label"><strong>{{ __('clinics.license_number_label') }}</strong></label>
                                 <input class="form-control @error('medical_license_number') is-invalid @enderror" id="medical_license_number" name="medical_license_number" type="text" value="{{ old('medical_license_number', $doctorStaff?->medical_license_number) }}">
                                 @error('medical_license_number')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -87,11 +87,11 @@
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label for="kyc_status" class="control-label"><strong>حالة اعتماد الترخيص</strong></label>
+                                <label for="kyc_status" class="control-label"><strong>{{ __('clinics.kyc_status_label') }}</strong></label>
                                 <select class="form-control @error('kyc_status') is-invalid @enderror" id="kyc_status" name="kyc_status">
-                                    <option value="pending" {{ old('kyc_status', $doctorStaff?->kyc_status) === 'pending' ? 'selected' : '' }}>بانتظار المراجعة والتدقيق (Pending)</option>
-                                    <option value="approved" {{ old('kyc_status', $doctorStaff?->kyc_status ?? 'approved') === 'approved' ? 'selected' : '' }}>معتمد ومفعل (Approved)</option>
-                                    <option value="rejected" {{ old('kyc_status', $doctorStaff?->kyc_status) === 'rejected' ? 'selected' : '' }}>مرفوض (Rejected)</option>
+                                    <option value="pending" {{ old('kyc_status', $doctorStaff?->kyc_status) === 'pending' ? 'selected' : '' }}>{{ __('clinics.kyc_pending_option') }}</option>
+                                    <option value="approved" {{ old('kyc_status', $doctorStaff?->kyc_status ?? 'approved') === 'approved' ? 'selected' : '' }}>{{ __('clinics.kyc_approved_short') }}</option>
+                                    <option value="rejected" {{ old('kyc_status', $doctorStaff?->kyc_status) === 'rejected' ? 'selected' : '' }}>{{ __('clinics.kyc_rejected_option') }}</option>
                                 </select>
                                 @error('kyc_status')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -99,10 +99,10 @@
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label for="syndicate_card" class="control-label"><strong>بطاقة النقابة</strong></label>
+                                <label for="syndicate_card" class="control-label"><strong>{{ __('clinics.syndicate_card_short') }}</strong></label>
                                 <input class="form-control-file @error('syndicate_card') is-invalid @enderror" id="syndicate_card" name="syndicate_card" type="file" accept="image/*,.pdf">
                                 @if($doctorStaff?->syndicate_card_path)
-                                    <div class="mt-1"><a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'syndicate']) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
+                                    <div class="mt-1">@adminRoute('admin.doctor-kyc.document')<a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'syndicate', 'clinic_id' => $clinic->id]) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> {{ __('clinics.preview_uploaded_doc') }}</a>@endadminRoute</div>
                                 @endif
                                 @error('syndicate_card')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
@@ -110,10 +110,10 @@
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label for="medical_license" class="control-label"><strong>ترخيص مزاولة المهنة</strong></label>
+                                <label for="medical_license" class="control-label"><strong>{{ __('clinics.medical_license_short') }}</strong></label>
                                 <input class="form-control-file @error('medical_license') is-invalid @enderror" id="medical_license" name="medical_license" type="file" accept="image/*,.pdf">
                                 @if($doctorStaff?->medical_license_path)
-                                    <div class="mt-1"><a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'license']) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
+                                    <div class="mt-1">@adminRoute('admin.doctor-kyc.document')<a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'license', 'clinic_id' => $clinic->id]) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> {{ __('clinics.preview_uploaded_doc') }}</a>@endadminRoute</div>
                                 @endif
                                 @error('medical_license')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
@@ -121,10 +121,10 @@
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label for="facility_license" class="control-label"><strong>ترخيص المنشأة الطبية</strong></label>
+                                <label for="facility_license" class="control-label"><strong>{{ __('clinics.facility_license_short') }}</strong></label>
                                 <input class="form-control-file @error('facility_license') is-invalid @enderror" id="facility_license" name="facility_license" type="file" accept="image/*,.pdf">
                                 @if($doctorStaff?->facility_license_path)
-                                    <div class="mt-1"><a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'facility']) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> استعراض المستند المرفوع</a></div>
+                                    <div class="mt-1">@adminRoute('admin.doctor-kyc.document')<a href="{{ route('admin.doctor-kyc.document', ['doctor' => $doctorStaff->id, 'type' => 'facility', 'clinic_id' => $clinic->id]) }}" target="_blank" rel="noopener" class="small text-primary"><i class="fa fa-eye"></i> {{ __('clinics.preview_uploaded_doc') }}</a>@endadminRoute</div>
                                 @endif
                                 @error('facility_license')
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
@@ -252,9 +252,9 @@
 
                         <div class="tile-footer mt-4">
                             <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('clinics.save') }}</button>
-                            <a class="btn btn-secondary" href="{{ route('admin.clinics.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('clinics.cancel') }}</a>
+                            @adminRoute('admin.clinics.index')<a class="btn btn-secondary" href="{{ route('admin.clinics.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('clinics.cancel') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>

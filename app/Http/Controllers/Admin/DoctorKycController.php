@@ -27,9 +27,10 @@ class DoctorKycController extends Controller
     /**
      * Display detailed verification dossier for a specific doctor.
      */
-    public function show(int $id): View
+    public function show(Request $request, int $id): View
     {
-        $doctor = $this->kyc->find($id);
+        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $doctor = $this->kyc->find($id, $clinicId);
 
         return view('admin.doctor_kyc.show', compact('doctor'));
     }
@@ -37,12 +38,13 @@ class DoctorKycController extends Controller
     /**
      * Approve doctor verification and grant practice authorization.
      */
-    public function approve(int $id): RedirectResponse
+    public function approve(Request $request, int $id): RedirectResponse
     {
-        $doctor = $this->kyc->approve($id, auth('web')->id());
+        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $doctor = $this->kyc->approve($id, auth('web')->id(), $clinicId);
 
         return redirect()->route('admin.doctor-kyc.index')
-            ->with('success', "تم اعتماد ترخيص الطبيب ({$doctor->name}) بنجاح وتفعيل حسابه على الموبايل.");
+            ->with('success', __('admin.messages.kyc_approved', ['name' => $doctor->name]));
     }
 
     /**
@@ -50,10 +52,11 @@ class DoctorKycController extends Controller
      */
     public function reject(RejectDoctorKycRequest $request, int $id): RedirectResponse
     {
-        $doctor = $this->kyc->reject($id, (string) $request->validated('reason'), auth('web')->id());
+        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $doctor = $this->kyc->reject($id, (string) $request->validated('reason'), auth('web')->id(), $clinicId);
 
         return redirect()->route('admin.doctor-kyc.index')
-            ->with('warning', "تم رفض اعتماد ترخيص الطبيب ({$doctor->name}) وتدوين سبب الرفض بنجاح.");
+            ->with('warning', __('admin.messages.kyc_rejected', ['name' => $doctor->name]));
     }
 
     /**
@@ -61,7 +64,8 @@ class DoctorKycController extends Controller
      */
     public function document(Request $request, int $doctor, string $type): StreamedResponse
     {
-        $document = $this->kyc->resolveDocument($doctor, $type);
+        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $document = $this->kyc->resolveDocument($doctor, $type, $clinicId);
         $inline = $document['inline_safe'] && ! $request->boolean('download');
         $contentType = $document['inline_safe'] ? $document['mime_type'] : 'application/octet-stream';
         $disposition = $inline ? 'inline' : 'attachment';

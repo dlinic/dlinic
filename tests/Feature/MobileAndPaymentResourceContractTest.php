@@ -114,7 +114,7 @@ class MobileAndPaymentResourceContractTest extends TestCase
 
     public function test_health_payment_and_mobile_endpoints_serialize_expected_resource_contracts(): void
     {
-        $admin = User::factory()->create(['is_super_admin' => true]);
+        $admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
         $specialty = Specialty::create(['name' => 'باطنة', 'is_active' => true]);
         $clinic = Clinic::create([
             'user_id' => $admin->id,
@@ -253,7 +253,7 @@ class MobileAndPaymentResourceContractTest extends TestCase
 
     public function test_mobile_auth_session_endpoint_serializes_via_resource_and_sets_cookie(): void
     {
-        $admin = User::factory()->create(['is_super_admin' => true]);
+        $admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
         $specialty = Specialty::create(['name' => 'باطنة', 'is_active' => true]);
         $clinic = Clinic::create([
             'user_id' => $admin->id,
@@ -318,7 +318,7 @@ class MobileAndPaymentResourceContractTest extends TestCase
             );
         }
 
-        $admin = User::factory()->create(['is_super_admin' => true]);
+        $admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
         $specialty = Specialty::create(['name' => 'أطفال', 'is_active' => true]);
         $clinic = Clinic::create([
             'user_id' => $admin->id,

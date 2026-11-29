@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('packages.edit_package') }} - {{ $package->name }}
@@ -10,8 +10,8 @@
             <h1><i class="fa fa-archive"></i> {{ __('packages.packages') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.packages.index') }}">{{ __('packages.packages') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.packages.index')<a href="{{ route('admin.packages.index') }}">{{ __('packages.packages') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('packages.edit') }}</a></li>
         </ul>
     </div>
@@ -21,7 +21,7 @@
             <div class="tile">
                 <h3 class="tile-title">{{ __('packages.edit_package') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.packages.update', $package) }}" method="POST">
+                    @adminRoute('admin.packages.update')<form action="{{ route('admin.packages.update', $package) }}" method="POST">
                         @csrf
                         @method('PUT')
 
@@ -117,9 +117,9 @@
 
                         <div class="tile-footer">
                             <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('packages.save') }}</button>
-                            <a class="btn btn-secondary" href="{{ route('admin.packages.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('packages.cancel') }}</a>
+                            @adminRoute('admin.packages.index')<a class="btn btn-secondary" href="{{ route('admin.packages.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('packages.cancel') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>

@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('specialties.create_new') }}
@@ -10,9 +10,9 @@
             <h1><i class="fa fa-stethoscope"></i> {{ __('specialties.specialties') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.specialties.index') }}">{{ __('specialties.specialties') }}</a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.specialties.create') }}">{{ __('specialties.create_new') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.specialties.index')<a href="{{ route('admin.specialties.index') }}">{{ __('specialties.specialties') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">@adminRoute('admin.specialties.create')<a href="{{ route('admin.specialties.create') }}">{{ __('specialties.create_new') }}</a>@endadminRoute</li>
         </ul>
     </div>
 
@@ -21,7 +21,7 @@
             <div class="tile">
                 <h3 class="tile-title">{{ __('specialties.create_new') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.specialties.store') }}" method="POST">
+                    @adminRoute('admin.specialties.store')<form action="{{ route('admin.specialties.store') }}" method="POST">
                         @csrf
 
                         <div class="form-group">
@@ -61,9 +61,9 @@
 
                         <div class="tile-footer">
                             <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('specialties.save') }}</button>
-                            <a class="btn btn-secondary" href="{{ route('admin.specialties.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('specialties.cancel') }}</a>
+                            @adminRoute('admin.specialties.index')<a class="btn btn-secondary" href="{{ route('admin.specialties.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('specialties.cancel') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>

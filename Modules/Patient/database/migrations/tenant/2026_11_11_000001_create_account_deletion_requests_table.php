@@ -18,6 +18,7 @@ return new class extends Migration
                 $table->string('status', 24)->default('pending')->index();
                 $table->text('legal_hold_reason')->nullable();
                 $table->text('admin_note')->nullable();
+
                 $table->unsignedBigInteger('reviewed_by')->nullable()->index();
                 $table->timestamp('reviewed_at')->nullable();
                 $table->timestamps();

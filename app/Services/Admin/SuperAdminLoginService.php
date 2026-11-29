@@ -62,11 +62,27 @@ class SuperAdminLoginService
             return ['status' => 'failed'];
         }
 
+        if ($user->hasTwoFactorEnabled()) {
+            RateLimiter::clear($accountIpKey);
+
+            if ($resolvedRequest && $resolvedRequest->hasSession()) {
+                $resolvedRequest->session()->regenerate();
+                $resolvedRequest->session()->put('admin_2fa_pending', [
+                    'user_id' => (int) $user->id,
+                    'remember' => $remember,
+                    'expires_at' => now()->addMinutes(10)->timestamp,
+                ]);
+            }
+
+            return ['status' => 'two_factor_required'];
+        }
+
         if (auth()->guard('web')->attempt([$loginType => $normalizedLogin, 'password' => $password], $remember)) {
             RateLimiter::clear($accountIpKey);
 
             if ($resolvedRequest && $resolvedRequest->hasSession()) {
                 $resolvedRequest->session()->regenerate();
+                $resolvedRequest->session()->forget(['admin_2fa_pending', 'admin_2fa_verified_user_id']);
             }
 
             return ['status' => 'success'];
@@ -85,6 +101,11 @@ class SuperAdminLoginService
         auth()->guard('web')->logout();
 
         if ($resolvedRequest && $resolvedRequest->hasSession()) {
+            $resolvedRequest->session()->forget([
+                'admin_2fa_pending',
+                'admin_2fa_verified_user_id',
+                'admin_2fa_setup_secret',
+            ]);
             $resolvedRequest->session()->invalidate();
             $resolvedRequest->session()->regenerateToken();
         }

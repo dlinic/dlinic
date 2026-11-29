@@ -81,4 +81,12 @@ class Feature extends Model
     {
         return $this->hasMany(ClinicFeature::class);
     }
+
+    /**
+     * Relationship: Feature has many ClinicBilling add-on invoices.
+     */
+    public function billings()
+    {
+        return $this->hasMany(\Modules\Payment\Models\ClinicBilling::class, 'feature_id');
+    }
 }

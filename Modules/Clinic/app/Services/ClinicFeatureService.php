@@ -7,7 +7,9 @@ use Modules\Payment\Models\ClinicBilling;
 use Modules\Clinic\Models\ClinicFeature;
 use Modules\Clinic\Models\Feature;
 use App\Services\ActivityLogService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -55,40 +57,103 @@ class ClinicFeatureService
      */
     public function getPaginatedClinicFeatures(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = ClinicFeature::query()
-            ->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price', 'notes', 'updated_at'])
-            ->with([
-                'clinic:id,name,doctor_name',
-                'feature:id,name,key,price,is_active',
-            ]);
+        $tenantManager = app(TenantManager::class);
 
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            $query = ClinicFeature::query()
+                ->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price', 'notes', 'updated_at'])
+                ->with([
+                    'clinic:id,name,doctor_name',
+                    'feature:id,name,key,price,is_active',
+                ]);
+
+            if (! empty($filters['search'])) {
+                $search = $filters['search'];
+                $query->where(function ($q) use ($search) {
+                    $q->whereHas('clinic', function ($cq) use ($search) {
+                        $cq->where('name', 'like', "%{$search}%")
+                            ->orWhere('doctor_name', 'like', "%{$search}%");
+                    })->orWhereHas('feature', function ($fq) use ($search) {
+                        $fq->where('name', 'like', "%{$search}%")
+                            ->orWhere('key', 'like', "%{$search}%");
+                    });
+                });
+            }
+
+            if (! empty($filters['clinic_id'])) {
+                $query->where('clinic_id', $filters['clinic_id']);
+            }
+
+            if (! empty($filters['feature_id'])) {
+                $query->where('feature_id', $filters['feature_id']);
+            }
+
+            if (isset($filters['is_enabled']) && $filters['is_enabled'] !== '') {
+                $isEnabled = $filters['is_enabled'] == '1' || $filters['is_enabled'] === 'active';
+                $query->where('is_enabled', $isEnabled);
+            }
+
+            return $query->latest('updated_at')->paginate($perPage)->withQueryString();
+        }
+
+        $targetDatabases = null;
+        if (! empty($filters['clinic_id'])) {
+            $targetClinic = Clinic::select(['id', 'database_name'])->find((int) $filters['clinic_id']);
+            $targetDatabases = $targetClinic ? [$targetClinic->getDatabaseName()] : [];
+        }
+
+        $matchingClinicIds = null;
+        $matchingFeatureIds = null;
         if (! empty($filters['search'])) {
             $search = $filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('clinic', function ($cq) use ($search) {
-                    $cq->where('name', 'like', "%{$search}%")
-                        ->orWhere('doctor_name', 'like', "%{$search}%");
-                })->orWhereHas('feature', function ($fq) use ($search) {
-                    $fq->where('name', 'like', "%{$search}%")
-                        ->orWhere('key', 'like', "%{$search}%");
-                });
-            });
+            $matchingClinicIds = Clinic::query()
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('doctor_name', 'like', "%{$search}%")
+                ->pluck('id')
+                ->all();
+            $matchingFeatureIds = Feature::query()
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('key', 'like', "%{$search}%")
+                ->pluck('id')
+                ->all();
         }
 
-        if (! empty($filters['clinic_id'])) {
-            $query->where('clinic_id', $filters['clinic_id']);
-        }
+        $clinicsById = Clinic::select(['id', 'name', 'doctor_name'])->get()->keyBy('id');
+        $featuresById = Feature::select(['id', 'name', 'key', 'price', 'is_active'])->get()->keyBy('id');
 
-        if (! empty($filters['feature_id'])) {
-            $query->where('feature_id', $filters['feature_id']);
-        }
+        return $tenantManager->paginateAcrossDatabases(
+            queryFactory: function () use ($filters, $matchingClinicIds, $matchingFeatureIds) {
+                $query = ClinicFeature::withoutGlobalScopes()
+                    ->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price', 'notes', 'updated_at']);
 
-        if (isset($filters['is_enabled']) && $filters['is_enabled'] !== '') {
-            $isEnabled = $filters['is_enabled'] == '1' || $filters['is_enabled'] === 'active';
-            $query->where('is_enabled', $isEnabled);
-        }
+                if ($matchingClinicIds !== null && $matchingFeatureIds !== null) {
+                    $query->where(function ($q) use ($matchingClinicIds, $matchingFeatureIds): void {
+                        $q->whereIn('clinic_id', $matchingClinicIds ?: [0])
+                            ->orWhereIn('feature_id', $matchingFeatureIds ?: [0]);
+                    });
+                }
 
-        return $query->latest('updated_at')->paginate($perPage)->withQueryString();
+                if (! empty($filters['clinic_id'])) {
+                    $query->where('clinic_id', (int) $filters['clinic_id']);
+                }
+                if (! empty($filters['feature_id'])) {
+                    $query->where('feature_id', (int) $filters['feature_id']);
+                }
+                if (isset($filters['is_enabled']) && $filters['is_enabled'] !== '') {
+                    $isEnabled = $filters['is_enabled'] == '1' || $filters['is_enabled'] === 'active';
+                    $query->where('is_enabled', $isEnabled);
+                }
+
+                return $query;
+            },
+            perPage: $perPage,
+            databases: $targetDatabases,
+            orderBy: [['updated_at', 'desc'], ['id', 'desc']],
+            hydrator: static function (ClinicFeature $row) use ($clinicsById, $featuresById): void {
+                $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
+                $row->setRelation('feature', $featuresById->get($row->feature_id));
+            }
+        );
     }
 
     /**
@@ -103,10 +168,14 @@ class ClinicFeatureService
             $systemFeatures = Feature::select(['id', 'name', 'key', 'description', 'price_type', 'price', 'is_active'])
                 ->orderBy('name')
                 ->get();
-            $clinicFeaturesMap = ClinicFeature::select(['id', 'feature_id', 'is_enabled', 'price', 'enabled_at', 'disabled_at', 'notes'])
-                ->where('clinic_id', $clinic->id)
-                ->get()
-                ->keyBy('feature_id');
+            $clinicFeaturesMap = app(TenantManager::class)->runInDatabase(
+                $clinic->getDatabaseName(),
+                fn () => ClinicFeature::withoutGlobalScopes()
+                    ->select(['id', 'feature_id', 'is_enabled', 'price', 'enabled_at', 'disabled_at', 'notes'])
+                    ->where('clinic_id', $clinic->id)
+                    ->get()
+                    ->keyBy('feature_id')
+            );
 
             $matrix = [];
             foreach ($systemFeatures as $feature) {
@@ -141,86 +210,150 @@ class ClinicFeatureService
      */
     public function toggleClinicFeature(array $data): ClinicFeature
     {
-        return DB::transaction(function () use ($data) {
-            $clinic = Clinic::findOrFail($data['clinic_id']);
-            $feature = Feature::findOrFail($data['feature_id']);
+        $clinic = Clinic::select(['id', 'name', 'slug', 'database_name'])->findOrFail($data['clinic_id']);
+        $feature = Feature::select(['id', 'name', 'key', 'price', 'price_type', 'is_active'])->findOrFail($data['feature_id']);
+        $targetIsEnabled = (bool) $data['is_enabled'];
 
-            $targetIsEnabled = (bool) $data['is_enabled'];
+        // Business Rule Validation: Cannot enable a feature disabled system-wide in catalog (1.1.2)
+        if ($targetIsEnabled && ! $feature->is_active) {
+            throw ValidationException::withMessages([
+                'feature_id' => "لا يمكن تفعيل هذه الميزة ('{$feature->name}') للعيادة لأنها معطّلة على مستوى النظام بالكامل في كتالوج الميزات (1.1.2).",
+            ]);
+        }
 
-            // Business Rule Validation: Cannot enable a feature disabled system-wide in catalog (1.1.2)
-            if ($targetIsEnabled && ! $feature->is_active) {
-                throw ValidationException::withMessages([
-                    'feature_id' => "لا يمكن تفعيل هذه الميزة ('{$feature->name}') للعيادة لأنها معطّلة على مستوى النظام بالكامل في كتالوج الميزات (1.1.2).",
-                ]);
-            }
+        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $feature, $data, $targetIsEnabled): ClinicFeature {
+            $tenantConn = (new ClinicFeature())->getConnectionName();
 
-            // Determine custom or default price
-            $price = isset($data['price']) && $data['price'] !== '' && $data['price'] !== null
-                ? (float) $data['price']
-                : (float) $feature->price;
+            return DB::connection($tenantConn)->transaction(function () use ($clinic, $feature, $data, $targetIsEnabled): ClinicFeature {
+                // Determine custom or default price
+                $price = isset($data['price']) && $data['price'] !== '' && $data['price'] !== null
+                    ? (float) $data['price']
+                    : (float) $feature->price;
 
-            $notes = ! empty($data['notes']) ? trim($data['notes']) : null;
+                $notes = ! empty($data['notes']) ? trim($data['notes']) : null;
 
-            // Existing record check
-            $existingClinicFeature = ClinicFeature::where('clinic_id', $clinic->id)
-                ->where('feature_id', $feature->id)
-                ->first();
+                // Existing record check with row lock to prevent concurrent duplicate add-on invoicing
+                $existingClinicFeature = ClinicFeature::where('clinic_id', $clinic->id)
+                    ->where('feature_id', $feature->id)
+                    ->lockForUpdate()
+                    ->first();
 
-            $oldStatusText = $existingClinicFeature
-                ? ($existingClinicFeature->is_enabled ? 'مفعّلة' : 'معطّلة')
-                : 'غير موجودة';
+                $wasAlreadyEnabled = $existingClinicFeature ? (bool) $existingClinicFeature->is_enabled : false;
 
-            $newStatusText = $targetIsEnabled ? 'مفعّلة' : 'معطّلة';
+                $oldStatusText = $existingClinicFeature
+                    ? ($existingClinicFeature->is_enabled ? 'مفعّلة' : 'معطّلة')
+                    : 'غير موجودة';
 
-            $updateData = [
-                'is_enabled' => $targetIsEnabled,
-                'price' => $price,
-                'notes' => $notes,
-            ];
+                $newStatusText = $targetIsEnabled ? 'مفعّلة' : 'معطّلة';
 
-            if ($targetIsEnabled) {
-                $updateData['enabled_at'] = now();
-                $updateData['disabled_at'] = null;
-            } else {
-                $updateData['disabled_at'] = now();
-            }
+                $updateData = [
+                    'is_enabled' => $targetIsEnabled,
+                    'price' => $price,
+                    'notes' => $notes,
+                ];
 
-            $clinicFeature = ClinicFeature::updateOrCreate(
-                [
-                    'clinic_id' => $clinic->id,
-                    'feature_id' => $feature->id,
-                ],
-                $updateData
-            );
+                if ($targetIsEnabled) {
+                    $updateData['enabled_at'] = now();
+                    $updateData['disabled_at'] = null;
+                } else {
+                    $updateData['disabled_at'] = now();
+                }
 
-            // Business Rule: One-time payment features automatically create an addon invoice in clinic_billing
-            if ($targetIsEnabled && $feature->price_type === 'one_time' && $price > 0) {
-                ClinicBilling::create([
-                    'clinic_id' => $clinic->id,
-                    'package_id' => $clinic->package_id ?? 1,
-                    'amount' => $price,
-                    'billing_cycle' => 'monthly',
-                    'starts_at' => now(),
-                    'ends_at' => now()->addYear(),
-                    'auto_renew' => false,
-                    'payment_status' => 'pending',
-                ]);
-            }
+                $clinicFeature = ClinicFeature::updateOrCreate(
+                    [
+                        'clinic_id' => $clinic->id,
+                        'feature_id' => $feature->id,
+                    ],
+                    $updateData
+                );
 
-            // Log Activity (Who, When, Clinic, Feature, Old -> New Status, Price, Notes)
-            $logAction = $targetIsEnabled ? 'enable_clinic_feature' : 'disable_clinic_feature';
-            $logDescription = "تم تغيير حالة الميزة '{$feature->name}' للعيادة '{$clinic->name}' من [{$oldStatusText}] إلى [{$newStatusText}]. (السعر: {$price} ج.م".($notes ? " - السبب/الملاحظات: {$notes}" : '').').';
+                // Business Rule: One-time add-on features create a single invoice if not already included or invoiced
+                if ($targetIsEnabled) {
+                    $this->issueOneTimeAddonInvoiceIfEligible($clinic, $feature, $price, $wasAlreadyEnabled);
+                }
 
-            // Log activity via Service
-            $this->activityLogService->log(
-                $clinic->id,
-                $logAction,
-                $logDescription,
-                $clinicFeature
-            );
+                // Log Activity (Who, When, Clinic, Feature, Old -> New Status, Price, Notes)
+                $logAction = $targetIsEnabled ? 'enable_clinic_feature' : 'disable_clinic_feature';
+                $logDescription = "تم تغيير حالة الميزة '{$feature->name}' للعيادة '{$clinic->name}' من [{$oldStatusText}] إلى [{$newStatusText}]. (السعر: {$price} ج.م".($notes ? " - السبب/الملاحظات: {$notes}" : '').').';
 
-            return $clinicFeature;
+                // Log activity via Service
+                $this->activityLogService->log(
+                    $clinic->id,
+                    $logAction,
+                    $logDescription,
+                    $clinicFeature
+                );
+
+                return $clinicFeature;
+            });
         });
+    }
+
+    /**
+     * Issue a single one-time add-on invoice for a clinic feature when eligible.
+     * Prevents duplicate billing across re-activations and excludes features already included in the clinic's package.
+     */
+    public function issueOneTimeAddonInvoiceIfEligible(
+        Clinic $clinic,
+        Feature $feature,
+        float $price,
+        bool $wasAlreadyEnabled = false
+    ): ?ClinicBilling {
+        if ($feature->price_type !== 'one_time' || $price <= 0) {
+            return null;
+        }
+
+        $currentPackage = $clinic->currentPackage();
+        if ($currentPackage && $currentPackage->features()->where('features.id', $feature->id)->exists()) {
+            return null;
+        }
+
+        $existingInvoice = ClinicBilling::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->where('feature_id', $feature->id)
+            ->where('invoice_type', ClinicBilling::TYPE_ADDON)
+            ->whereIn('payment_status', ['paid', 'pending'])
+            ->lockForUpdate()
+            ->first();
+
+        if ($existingInvoice) {
+            if (
+                $existingInvoice->payment_status === 'pending'
+                && (float) $existingInvoice->discount_percent === 0.0
+                && (float) $existingInvoice->discount_amount === 0.0
+                && round((float) $existingInvoice->amount, 2) !== round($price, 2)
+            ) {
+                $existingInvoice->update([
+                    'amount' => $price,
+                    'gross_amount' => $price,
+                    'net_amount' => $price,
+                ]);
+            }
+
+            return null;
+        }
+
+        if ($wasAlreadyEnabled) {
+            return null;
+        }
+
+        return ClinicBilling::create([
+            'clinic_id' => $clinic->id,
+            'package_id' => null,
+            'feature_id' => $feature->id,
+            'invoice_type' => ClinicBilling::TYPE_ADDON,
+            'amount' => $price,
+            'billing_cycle' => ClinicBilling::CYCLE_ONE_TIME,
+            'starts_at' => now()->toDateString(),
+            'ends_at' => null,
+            'auto_renew' => false,
+            'months_count' => 0,
+            'discount_percent' => 0,
+            'discount_amount' => 0,
+            'gross_amount' => $price,
+            'net_amount' => $price,
+            'payment_status' => 'pending',
+        ]);
     }
 
     /**
@@ -233,34 +366,36 @@ class ClinicFeatureService
         $cacheKey = "clinic_{$clinic->id}_active_features";
 
         return Cache::remember($cacheKey, 600, function () use ($clinic) {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_features') || ! \Illuminate\Support\Facades\Schema::hasTable('features')) {
-                return [];
-            }
-
-            try {
-                $clinicFeatures = ClinicFeature::where('clinic_id', $clinic->id)
-                    ->where('is_enabled', true)
-                    ->whereHas('feature', function ($q) {
-                        $q->where('is_active', true);
-                    })
-                    ->with('feature')
-                    ->get();
-
-                $configMap = [];
-                foreach ($clinicFeatures as $cf) {
-                    if ($cf->feature) {
-                        $configMap[$cf->feature->key] = [
-                            'enabled' => true,
-                            'name' => $cf->feature->name,
-                            'price_type' => $cf->feature->price_type,
-                        ];
-                    }
+            return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): array {
+                if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_features') || ! \Illuminate\Support\Facades\Schema::hasTable('features')) {
+                    return [];
                 }
 
-                return $configMap;
-            } catch (\Throwable $e) {
-                return [];
-            }
+                try {
+                    $activeFeatureIds = Feature::where('is_active', true)->pluck('id', 'id');
+                    $clinicFeatures = ClinicFeature::withoutGlobalScopes()
+                        ->where('clinic_id', $clinic->id)
+                        ->where('is_enabled', true)
+                        ->whereIn('feature_id', $activeFeatureIds->keys())
+                        ->with('feature')
+                        ->get();
+
+                    $configMap = [];
+                    foreach ($clinicFeatures as $cf) {
+                        if ($cf->feature) {
+                            $configMap[$cf->feature->key] = [
+                                'enabled' => true,
+                                'name' => $cf->feature->name,
+                                'price_type' => $cf->feature->price_type,
+                            ];
+                        }
+                    }
+
+                    return $configMap;
+                } catch (\Throwable $e) {
+                    return [];
+                }
+            });
         });
     }
 
@@ -281,14 +416,19 @@ class ClinicFeatureService
 
         return Cache::remember($cacheKey, 600, function () use ($clinic, $multiLanguageEnabled) {
             $activeFeatures = $this->getActiveFeaturesForAppConfig($clinic);
-            $appConfig = null;
-            try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
-                    $appConfig = $clinic->app;
+            $appConfig = app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic) {
+                try {
+                    if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+                        return \Modules\Clinic\Models\ClinicApp::withoutGlobalScopes()
+                            ->where('clinic_id', $clinic->id)
+                            ->first();
+                    }
+                } catch (\Throwable $e) {
+                    return null;
                 }
-            } catch (\Throwable $e) {
-                $appConfig = null;
-            }
+
+                return null;
+            });
 
             return [
                 'success' => true,
@@ -337,19 +477,22 @@ class ClinicFeatureService
     {
         $query = Clinic::query()->where('status', 'active');
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
-            $query->with('app');
-        }
-
+        $clinic = null;
         if ($clinicId !== null) {
-            return $query->where('id', $clinicId)->first();
+            $clinic = $query->where('id', $clinicId)->first();
+        } elseif ($slug !== null && $slug !== '') {
+            $clinic = $query->where('slug', $slug)->first();
         }
 
-        if ($slug !== null && $slug !== '') {
-            return $query->where('slug', $slug)->first();
+        if ($clinic) {
+            app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): void {
+                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+                    $clinic->load('app');
+                }
+            });
         }
 
-        return null;
+        return $clinic;
     }
 
     /**

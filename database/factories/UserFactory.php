@@ -33,6 +33,15 @@ class UserFactory extends Factory
         ];
     }
 
+    public function rootAdmin(): static
+    {
+        return $this->state(fn () => ['is_super_admin' => true])
+            ->afterCreating(function (\App\Models\User $user): void {
+                $root = app(\App\Services\Admin\AdminPermissionSetupService::class)->syncCatalog();
+                $user->assignRole($root);
+            });
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

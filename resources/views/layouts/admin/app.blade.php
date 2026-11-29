@@ -10,11 +10,11 @@
     <title>@hasSection('title') @yield('title') | {{ __('auth.app_name') }} @else {{ __('auth.app_name') }} - Care Closer To You @endif</title>
 
     <!-- Meta & Open Graph -->
-    <meta name="description" content="Dlinic - Care Closer To You | المنصة السحابية المتكاملة لإدارة العيادات الطبية والمنظومة الصحية">
+    <meta name="description" content="{{ __('admin.meta_description') }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Dlinic Platform">
     <meta property="og:title" content="Dlinic - Care Closer To You">
-    <meta property="og:description" content="المنصة السحابية المتكاملة لإدارة العيادات الطبية والمنظومة الصحية">
+    <meta property="og:description" content="{{ __('admin.meta_description') }}">
     <meta property="og:image" content="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}">
 
     <!-- Dlinic Favicon Suite -->

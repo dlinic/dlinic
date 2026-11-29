@@ -799,7 +799,7 @@ class PaymentWebhookController extends Controller
 
             $billing->update(['payment_status' => 'paid']);
             $clinic = Clinic::withoutGlobalScopes()->find($billing->clinic_id);
-            if ($clinic && $billing->ends_at) {
+            if ($clinic && ! $billing->isAddon() && $billing->ends_at) {
                 $clinic->update([
                     'ends_at' => $billing->ends_at,
                     'status' => 'active',

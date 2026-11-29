@@ -33,7 +33,9 @@ class ClinicFeatureController extends Controller
         $selectedClinic = null;
         $clinicMatrix = [];
         if ($request->filled('clinic_id')) {
-            $selectedClinic = Clinic::select(['id', 'name', 'doctor_name'])->find($request->clinic_id);
+            $selectedClinicId = (int) $request->clinic_id;
+            $selectedClinic = $clinics->firstWhere('id', $selectedClinicId)
+                ?? Clinic::select(['id', 'name', 'doctor_name'])->find($selectedClinicId);
             if ($selectedClinic) {
                 $clinicMatrix = $this->clinicFeatureService->getClinicFeaturesMatrix($selectedClinic);
             }

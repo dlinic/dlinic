@@ -112,7 +112,7 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
 | Doctor & Staff Telehealth Q&A Management APIs
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth:sanctum', 'ensure.clinic.token'])
+Route::middleware(['auth:sanctum', 'ensure.clinic.token', 'staff.permission:manage_chat,manage_clinic_settings'])
     ->prefix('v1/staff/qa')->name('staff.qa.')->group(function () {
         Route::get('/pending', [StaffQaController::class, 'pending'])->name('pending');
         Route::get('/faqs', [StaffQaController::class, 'faqs'])->name('faqs');

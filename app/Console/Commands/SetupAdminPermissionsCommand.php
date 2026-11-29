@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\User;
+use App\Services\Admin\AdminPermissionSetupService;
+use Illuminate\Console\Command;
+
+class SetupAdminPermissionsCommand extends Command
+{
+    protected $signature = 'admin:permissions-setup
+        {--initialize : Assign the initial root accounts on a fresh installation only}
+        {--check : Check the two initial root accounts without changing data}';
+
+    protected $description = 'Synchronize the panel permission catalog without resetting administrator roles';
+
+    public function handle(AdminPermissionSetupService $setup): int
+    {
+        if ($this->option('check')) {
+            $users = User::whereIn('email', AdminPermissionSetupService::INITIAL_ROOT_EMAILS)->get();
+            $valid = true;
+            foreach (AdminPermissionSetupService::INITIAL_ROOT_EMAILS as $email) {
+                $user = $users->firstWhere('email', $email);
+                $active = $user && $user->isSuperAdmin() && ! $user->is_suspended;
+                $this->line($email.': '.($active ? 'active administrator' : 'missing, suspended, or not a panel administrator'));
+                $valid = $valid && $active;
+            }
+            return $valid ? self::SUCCESS : self::FAILURE;
+        }
+
+        if ($this->option('initialize')) {
+            $connection = (new User)->getConnection();
+            if ($connection->table('admin_model_has_roles')->exists()) {
+                $this->error('Initial roles are already assigned. Run without --initialize to preserve assignments.');
+                return self::FAILURE;
+            }
+            $setup->initialize();
+        } else {
+            $setup->syncCatalog();
+        }
+
+        $this->info('Admin permissions synchronized.');
+        return self::SUCCESS;
+    }
+}

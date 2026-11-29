@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('apps.edit_config') }} - {{ $app->app_name }}
@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('apps.edit_config') }}: <strong>{{ $app->clinic ? $app->clinic->name : '' }}</strong></p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.clinic-apps.index')<a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('apps.edit_config') }}</a></li>
         </ul>
     </div>
@@ -22,7 +22,7 @@
             <div class="tile">
                 <h3 class="tile-title"><i class="fa fa-cog"></i> {{ __('apps.edit_config_branding') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.clinic-apps.update', $app) }}" method="POST" enctype="multipart/form-data">
+                    @adminRoute('admin.clinic-apps.update')<form action="{{ route('admin.clinic-apps.update', ['clinic_app' => $app, 'clinic_id' => $app->clinic_id]) }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
 
@@ -158,9 +158,9 @@
 
                         <div class="tile-footer">
                             <button type="submit" class="btn btn-primary px-4"><i class="fa fa-save"></i> {{ __('apps.save_and_update') }}</button>
-                            <a href="{{ route('admin.clinic-apps.index') }}" class="btn btn-secondary px-4 mr-2">{{ __('apps.cancel') }}</a>
+                            @adminRoute('admin.clinic-apps.index')<a href="{{ route('admin.clinic-apps.index') }}" class="btn btn-secondary px-4 mr-2">{{ __('apps.cancel') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>

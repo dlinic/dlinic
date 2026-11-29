@@ -5,13 +5,37 @@ declare(strict_types=1);
 namespace Modules\Notification\Services;
 
 use App\Models\Clinic;
+use App\Services\Tenancy\TenantManager;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Modules\Clinic\Models\ClinicStaff;
+use Modules\Notification\Jobs\RefreshPlatformBroadcastTokenCountsJob;
+use Modules\Notification\Jobs\SendPlatformBroadcastJob;
 use Modules\Notification\Models\DeviceToken;
 use Modules\Notification\Models\PlatformBroadcast;
 use Modules\Patient\Models\Patient;
 
 class PlatformBroadcastService
 {
+    /**
+     * @var list<class-string>
+     */
+    private const PATIENT_TYPES = [
+        Patient::class,
+        \App\Models\Patient::class,
+    ];
+
+    /**
+     * @var list<class-string>
+     */
+    private const STAFF_TYPES = [
+        ClinicStaff::class,
+        \App\Models\ClinicStaff::class,
+    ];
+
+    public const TOKEN_COUNTS_CACHE_KEY = 'admin_platform_broadcast_token_counts_v1';
+
     public function __construct(protected PushNotificationService $pushService) {}
 
     public function listingData(array $filters): array
@@ -54,17 +78,85 @@ class PlatformBroadcastService
     }
 
     /**
-     * Consolidate device token counts into a single aggregate query.
+     * Return cached device token counts by role in multi-database mode, dispatching
+     * a background refresh on cache miss instead of scanning every tenant database
+     * inside the HTTP request.
      *
      * @return array{all: int, patients: int, doctors: int}
      */
     private function getTokenCountsByRole(): array
     {
-        $patientTypes = [Patient::class, \App\Models\Patient::class];
-        $staffTypes = [ClinicStaff::class, \App\Models\ClinicStaff::class];
+        $tenantManager = app(TenantManager::class);
+
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            return $this->queryActiveDatabaseTokenCounts();
+        }
+
+        $cached = Cache::get(self::TOKEN_COUNTS_CACHE_KEY);
+        if (is_array($cached)) {
+            return [
+                'all' => (int) ($cached['all'] ?? 0),
+                'patients' => (int) ($cached['patients'] ?? 0),
+                'doctors' => (int) ($cached['doctors'] ?? 0),
+            ];
+        }
+
+        RefreshPlatformBroadcastTokenCountsJob::dispatch();
+
+        $populated = Cache::get(self::TOKEN_COUNTS_CACHE_KEY);
+        if (is_array($populated)) {
+            return [
+                'all' => (int) ($populated['all'] ?? 0),
+                'patients' => (int) ($populated['patients'] ?? 0),
+                'doctors' => (int) ($populated['doctors'] ?? 0),
+            ];
+        }
+
+        return ['all' => 0, 'patients' => 0, 'doctors' => 0];
+    }
+
+    /**
+     * Refresh and cache cross-tenant device token counts for broadcast screens.
+     *
+     * @return array{all: int, patients: int, doctors: int}
+     */
+    public function refreshTokenCountsSnapshot(): array
+    {
+        $tenantManager = app(TenantManager::class);
+
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            $totals = $this->queryActiveDatabaseTokenCounts();
+            Cache::put(self::TOKEN_COUNTS_CACHE_KEY, $totals, now()->addHours(24));
+
+            return $totals;
+        }
+
+        $totals = ['all' => 0, 'patients' => 0, 'doctors' => 0];
+
+        $tenantManager->forEachDatabase(function () use (&$totals): void {
+            $counts = $this->queryActiveDatabaseTokenCounts();
+            $totals['all'] += $counts['all'];
+            $totals['patients'] += $counts['patients'];
+            $totals['doctors'] += $counts['doctors'];
+        });
+
+        Cache::put(self::TOKEN_COUNTS_CACHE_KEY, $totals, now()->addHours(24));
+
+        return $totals;
+    }
+
+    /**
+     * Consolidate device token counts for the active database into a single aggregate query.
+     *
+     * @return array{all: int, patients: int, doctors: int}
+     */
+    private function queryActiveDatabaseTokenCounts(): array
+    {
+        $patientTypes = self::PATIENT_TYPES;
+        $staffTypes = self::STAFF_TYPES;
 
         $row = DeviceToken::query()
-            ->selectRaw('COUNT(*) as total_all')
+            ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?, ?, ?) THEN 1 ELSE 0 END) as total_all', array_merge($patientTypes, $staffTypes))
             ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as total_patients', $patientTypes)
             ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as total_staff', $staffTypes)
             ->first();
@@ -81,36 +173,28 @@ class PlatformBroadcastService
         $audience = $data['target_audience'];
         $platform = $data['platform'];
         $clinicId = ! empty($data['clinic_id']) ? (int) $data['clinic_id'] : null;
-        $tokensQuery = DeviceToken::query();
 
-        if ($audience === 'patients') {
-            $tokensQuery->whereIn('tokenable_type', [Patient::class, \Modules\Patient\Models\Patient::class]);
-        } elseif ($audience === 'doctors') {
-            $tokensQuery->whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class]);
-        } elseif ($audience === 'clinic' && $clinicId) {
-            $patientIds = Patient::where('clinic_id', $clinicId)->pluck('id');
-            $staffIds = ClinicStaff::where('clinic_id', $clinicId)->pluck('id');
-            $tokensQuery->where(function ($q) use ($patientIds, $staffIds) {
-                $q->where(fn ($sub) => $sub->whereIn('tokenable_type', [Patient::class, \Modules\Patient\Models\Patient::class])->whereIn('tokenable_id', $patientIds))
-                    ->orWhere(fn ($sub) => $sub->whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])->whereIn('tokenable_id', $staffIds));
-            });
+        $isMultiDb = app(TenantManager::class)->isMultiDatabaseEnabled();
+
+        if (! $isMultiDb) {
+            $count = $this->countTargetTokens($audience, $platform, $clinicId);
+        } elseif ($clinicId) {
+            $clinic = Clinic::find($clinicId);
+            $count = $clinic
+                ? (int) app(TenantManager::class)->runInDatabase(
+                    $clinic->getDatabaseName(),
+                    fn (): int => $this->countTargetTokens($audience, $platform, $clinicId)
+                )
+                : 0;
+        } else {
+            // Avoid iterating every tenant database inside the admin HTTP request;
+            // SendPlatformBroadcastJob will calculate and persist the deduplicated count.
+            $count = 0;
         }
 
-        if ($platform !== 'all') {
-            $tokensQuery->where('platform', $platform);
-        }
+        $shouldQueue = $count > 0 || ($isMultiDb && $clinicId === null);
 
-        $tokens = $tokensQuery->pluck('token')->filter()->unique()->values()->toArray();
-        $count = count($tokens);
-        if ($count > 0) {
-            $this->pushService->send($tokens, $data['title'], $data['message'], [
-                'type' => 'platform_broadcast',
-                'target_audience' => $audience,
-                'created_at' => now()->toIso8601String(),
-            ]);
-        }
-
-        PlatformBroadcast::create([
+        $broadcast = PlatformBroadcast::create([
             'user_id' => $adminId,
             'title' => $data['title'],
             'message' => $data['message'],
@@ -118,10 +202,100 @@ class PlatformBroadcastService
             'clinic_id' => $clinicId,
             'platform' => $platform,
             'tokens_count' => $count,
-            'status' => 'completed',
-            'metadata' => ['sender_ip' => $ip, 'user_agent' => $userAgent],
+            'status' => $shouldQueue ? 'queued' : 'completed',
+            'metadata' => [
+                'sender_ip' => $ip,
+                'user_agent' => $userAgent,
+                'queued_at' => now()->toIso8601String(),
+            ],
         ]);
 
-        return $count;
+        if ($shouldQueue) {
+            SendPlatformBroadcastJob::dispatch($broadcast->id);
+        }
+
+        return (int) ($broadcast->fresh()?->tokens_count ?? $count);
+    }
+
+    /**
+     * Build the scoped DeviceToken query without loading token rows into memory.
+     */
+    public function buildTargetTokensQuery(string $audience, string $platform, ?int $clinicId = null): Builder
+    {
+        $patientTypes = self::PATIENT_TYPES;
+        $staffTypes = self::STAFF_TYPES;
+
+        $tokensQuery = DeviceToken::query();
+
+        if ($audience === 'patients') {
+            $tokensQuery->whereIn('tokenable_type', $patientTypes);
+        } elseif ($audience === 'doctors') {
+            $tokensQuery->whereIn('tokenable_type', $staffTypes);
+        } elseif ($audience === 'clinic' && $clinicId) {
+            $patientSubquery = Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->select('id');
+            $staffSubquery = ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinicId)->select('id');
+
+            $tokensQuery->where(function (Builder $q) use ($patientTypes, $staffTypes, $patientSubquery, $staffSubquery): void {
+                $q->where(fn (Builder $sub) => $sub->whereIn('tokenable_type', $patientTypes)->whereIn('tokenable_id', $patientSubquery))
+                    ->orWhere(fn (Builder $sub) => $sub->whereIn('tokenable_type', $staffTypes)->whereIn('tokenable_id', $staffSubquery));
+            });
+        } else {
+            $tokensQuery->whereIn('tokenable_type', array_merge($patientTypes, $staffTypes));
+        }
+
+        if ($platform !== 'all') {
+            $tokensQuery->where('platform', $platform);
+        }
+
+        return $tokensQuery;
+    }
+
+    /**
+     * Atomically record a completed or failed batch and finalize status when all batches finish.
+     */
+    public function recordBatchOutcome(int $broadcastId, bool $succeeded): void
+    {
+        $model = new PlatformBroadcast();
+        $connection = $model->getConnectionName();
+
+        DB::connection($connection)->transaction(function () use ($broadcastId, $succeeded): void {
+            /** @var PlatformBroadcast|null $locked */
+            $locked = PlatformBroadcast::lockForUpdate()->find($broadcastId);
+            if (! $locked) {
+                return;
+            }
+
+            $metadata = $locked->metadata ?? [];
+            if ($succeeded) {
+                $metadata['completed_batches'] = (int) ($metadata['completed_batches'] ?? 0) + 1;
+            } else {
+                $metadata['failed_batches'] = (int) ($metadata['failed_batches'] ?? 0) + 1;
+            }
+
+            $locked->metadata = $metadata;
+
+            if (isset($metadata['total_batches'])) {
+                $total = (int) $metadata['total_batches'];
+                $completed = (int) ($metadata['completed_batches'] ?? 0);
+                $failed = (int) ($metadata['failed_batches'] ?? 0);
+
+                if (($completed + $failed) >= $total) {
+                    $locked->status = $failed === 0
+                        ? 'completed'
+                        : ($completed === 0 ? 'failed' : 'partially_failed');
+                }
+            }
+
+            $locked->save();
+        });
+    }
+
+    private function countTargetTokens(string $audience, string $platform, ?int $clinicId = null): int
+    {
+        return (int) $this->buildTargetTokensQuery($audience, $platform, $clinicId)
+            ->whereNotNull('token')
+            ->where('token', '!=', '')
+            ->distinct()
+            ->count('token');
     }
 }

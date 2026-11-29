@@ -46,7 +46,7 @@ class InAppBannerController extends Controller
         $this->bannerService->store($validated, $request->file('image'), $request->boolean('is_active'));
 
         return redirect()->route('admin.banners.index')
-            ->with('success', 'تم إنشاء بنر الصفحة الرئيسية بنجاح.');
+            ->with('success', __('admin.messages.banner_created'));
     }
 
     /**
@@ -69,7 +69,7 @@ class InAppBannerController extends Controller
         $this->bannerService->update($banner, $validated, $request->file('image'), $request->boolean('is_active'));
 
         return redirect()->route('admin.banners.index')
-            ->with('success', 'تم تحديث بيانات البنر بنجاح.');
+            ->with('success', __('admin.messages.banner_updated'));
     }
 
     /**
@@ -80,7 +80,7 @@ class InAppBannerController extends Controller
         $this->bannerService->delete($banner);
 
         return redirect()->route('admin.banners.index')
-            ->with('success', 'تم حذف البنر بنجاح.');
+            ->with('success', __('admin.messages.banner_deleted'));
     }
 
     /**
@@ -88,9 +88,11 @@ class InAppBannerController extends Controller
      */
     public function toggleStatus(InAppBanner $banner): RedirectResponse
     {
-        $statusText = $this->bannerService->toggle($banner) ? 'تفعيل' : 'تعطيل';
+        $statusMessage = $this->bannerService->toggle($banner)
+            ? __('admin.messages.banner_enabled')
+            : __('admin.messages.banner_disabled');
 
         return redirect()->back()
-            ->with('success', "تم {$statusText} البنر بنجاح.");
+            ->with('success', $statusMessage);
     }
 }

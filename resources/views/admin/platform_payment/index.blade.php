@@ -11,8 +11,8 @@
         <p class="text-muted mb-0">{{ __('payment_gateways.header_subtitle') }}</p>
     </div>
     <ul class="app-breadcrumb breadcrumb side">
-        <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> <a href="{{ route('admin.dashboard') }}">{{ __('payment_gateways.breadcrumb_home') }}</a></li>
-        <li class="breadcrumb-item"><a href="{{ route('admin.subscriptions.index') }}">{{ __('payment_gateways.breadcrumb_subscriptions') }}</a></li>
+        <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i> @adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}">{{ __('payment_gateways.breadcrumb_home') }}</a>@endadminRoute</li>
+        <li class="breadcrumb-item">@adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}">{{ __('payment_gateways.breadcrumb_subscriptions') }}</a>@endadminRoute</li>
         <li class="breadcrumb-item active"><a href="#">{{ __('payment_gateways.breadcrumb_platform_gateway') }}</a></li>
     </ul>
 </div>
@@ -73,8 +73,8 @@
             <h3 class="tile-title border-bottom pb-2">
                 <i class="fa fa-cogs text-primary"></i> {{ __('payment_gateways.credentials_section_title') }}
             </h3>
-            
-            <form action="{{ route('admin.platform-payment.update') }}" method="POST">
+
+            @adminRoute('admin.platform-payment.update')<form action="{{ route('admin.platform-payment.update') }}" method="POST">
                 @csrf
 
                 <!-- Active Toggle & Mode -->
@@ -137,7 +137,7 @@
                         <label class="font-weight-bold" for="integration_id_card">
                             {{ __('payment_gateways.integration_id_card_label') }} <span class="text-danger">*</span>
                         </label>
-                        <input type="text" class="form-control font-mono" id="integration_id_card" name="integration_id_card" value="{{ old('integration_id_card', $gateway->integration_id_card) }}" placeholder="مثال: 5944069" required dir="ltr">
+                        <input type="text" class="form-control font-mono" id="integration_id_card" name="integration_id_card" value="{{ old('integration_id_card', $gateway->integration_id_card) }}" placeholder="{{ __('payment_gateways.integration_id_placeholder') }}" required dir="ltr">
                         <small class="form-text text-muted">{{ __('payment_gateways.integration_id_card_desc') }}</small>
                     </div>
 
@@ -146,7 +146,7 @@
                         <label class="font-weight-bold" for="integration_id_wallet">
                             {{ __('payment_gateways.integration_id_wallet_label') }}
                         </label>
-                        <input type="text" class="form-control font-mono" id="integration_id_wallet" name="integration_id_wallet" value="{{ old('integration_id_wallet', $gateway->integration_id_wallet) }}" placeholder="مثال: 5944069" dir="ltr">
+                        <input type="text" class="form-control font-mono" id="integration_id_wallet" name="integration_id_wallet" value="{{ old('integration_id_wallet', $gateway->integration_id_wallet) }}" placeholder="{{ __('payment_gateways.integration_id_placeholder') }}" dir="ltr">
                         <small class="form-text text-muted">{{ __('payment_gateways.integration_id_wallet_desc') }}</small>
                     </div>
                 </div>
@@ -206,11 +206,11 @@
                         <i class="fa fa-save"></i> {{ __('payment_gateways.save_settings') }}
                     </button>
 
-                    <button type="button" id="btn-test-platform-connection" class="btn btn-outline-info font-weight-bold">
+                    @adminRoute('admin.platform-payment.test')<button type="button" id="btn-test-platform-connection" class="btn btn-outline-info font-weight-bold">
                         <i class="fa fa-bolt"></i> {{ __('payment_gateways.test_connection') }}
-                    </button>
+                    </button>@endadminRoute
                 </div>
-            </form>
+            </form>@endadminRoute
         </div>
     </div>
 

@@ -106,4 +106,42 @@ class InAppBanner extends Model
 
         return asset('storage/' . ltrim($path, '/'));
     }
+
+    /**
+     * Resolve a safe action URL for rendering in mobile web views.
+     */
+    public function getSafeLinkUrlAttribute(): ?string
+    {
+        $type = (string) ($this->link_type ?? 'none');
+        $action = trim((string) ($this->link_action ?? ''));
+
+        if ($type === 'none' || $action === '' || preg_match('/[\x00-\x1F\x7F\'"<>`]/', $action) === 1) {
+            return null;
+        }
+
+        if ($type === 'route') {
+            if (\Illuminate\Support\Facades\Route::has($action)) {
+                return route($action);
+            }
+
+            if (preg_match('/^[A-Za-z0-9._\-\/]+$/', $action) === 1 && ! str_contains($action, '..') && ! str_starts_with($action, '//')) {
+                return '/' . ltrim($action, '/');
+            }
+
+            return null;
+        }
+
+        if ($type === 'url') {
+            $scheme = strtolower((string) parse_url($action, PHP_URL_SCHEME));
+            $host = (string) parse_url($action, PHP_URL_HOST);
+
+            return in_array($scheme, ['http', 'https'], true)
+                && $host !== ''
+                && filter_var($action, FILTER_VALIDATE_URL) !== false
+                ? $action
+                : null;
+        }
+
+        return null;
+    }
 }

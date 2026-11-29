@@ -35,6 +35,6 @@ class AccountDeletionRequestController extends Controller
         $data = $request->validated();
         $this->requests->review($deletionRequest, $data['action'], $data['note'] ?? null, auth('web')->id());
 
-        return back()->with('success', 'تم تحديث طلب الحذف.');
+        return back()->with('success', __('admin.messages.account_deletion_updated'));
     }
 }

@@ -81,13 +81,16 @@ class MobileNotificationApiService
             ]);
         }
 
+        $patientTypes = [Patient::class, \App\Models\Patient::class];
+        $staffTypes = [ClinicStaff::class, \App\Models\ClinicStaff::class];
+
         $tokens = DeviceToken::query()
-            ->where(function ($query) use ($patients, $staff): void {
+            ->where(function ($query) use ($patients, $staff, $patientTypes, $staffTypes): void {
                 if ($patients->isNotEmpty()) {
-                    $query->orWhere(fn ($sub) => $sub->where('tokenable_type', (new Patient())->getMorphClass())->whereIn('tokenable_id', $patients->modelKeys()));
+                    $query->orWhere(fn ($sub) => $sub->whereIn('tokenable_type', $patientTypes)->whereIn('tokenable_id', $patients->modelKeys()));
                 }
                 if ($staff->isNotEmpty()) {
-                    $query->orWhere(fn ($sub) => $sub->where('tokenable_type', (new ClinicStaff())->getMorphClass())->whereIn('tokenable_id', $staff->modelKeys()));
+                    $query->orWhere(fn ($sub) => $sub->whereIn('tokenable_type', $staffTypes)->whereIn('tokenable_id', $staff->modelKeys()));
                 }
             })
             ->pluck('token')

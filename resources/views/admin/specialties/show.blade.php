@@ -10,9 +10,9 @@
             <h1><i class="fa fa-stethoscope"></i> {{ __('specialties.specialties') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.specialties.index') }}">{{ __('specialties.specialties') }}</a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.specialties.show', $specialty) }}">{{ __('specialties.show_details') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.specialties.index')<a href="{{ route('admin.specialties.index') }}">{{ __('specialties.specialties') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">@adminRoute('admin.specialties.show')<a href="{{ route('admin.specialties.show', $specialty) }}">{{ __('specialties.show_details') }}</a>@endadminRoute</li>
         </ul>
     </div>
 
@@ -22,8 +22,8 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h3 class="tile-title mb-0">{{ __('specialties.show_details') }}</h3>
                     <div>
-                        <a href="{{ route('admin.specialties.edit', $specialty) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('specialties.edit') }}</a>
-                        <a href="{{ route('admin.specialties.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('specialties.cancel') }}</a>
+                        @adminRoute('admin.specialties.edit')<a href="{{ route('admin.specialties.edit', $specialty) }}" class="btn btn-dark btn-sm"><i class="fa fa-edit"></i> {{ __('specialties.edit') }}</a>@endadminRoute
+                        @adminRoute('admin.specialties.index')<a href="{{ route('admin.specialties.index') }}" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-left"></i> {{ __('specialties.cancel') }}</a>@endadminRoute
                     </div>
                 </div>
 

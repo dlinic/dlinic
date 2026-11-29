@@ -2,6 +2,8 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\User;
+use App\Models\AdminRole;
+use App\Support\AdminAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -14,7 +16,7 @@ class AdminRequest extends FormRequest
     public function authorize(): bool
     {
         $actor = $this->user();
-        if (! $actor || ! $actor->isSuperAdmin()) {
+        if (! $actor || ! AdminAccess::isRoot($actor)) {
             return false;
         }
 
@@ -31,6 +33,10 @@ class AdminRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if (($this->isMethod('post') || $this->exists('roles'))
+            && ($this->input('roles') === null || $this->input('roles') === '')) {
+            $this->merge(['roles' => []]);
+        }
         if (! $this->has('suspended') && $this->has('suspend')) {
             $this->merge([
                 'suspended' => $this->input('suspend'),
@@ -50,12 +56,14 @@ class AdminRequest extends FormRequest
         $isEditingSelf = $admin instanceof User && $this->user()?->id === $admin->id;
 
         return [
-            'name'         => ['required', 'string', 'max:91'],
-            'email'        => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($adminId)],
-            'password'     => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
-            'old_password' => [$isEditingSelf && $this->filled('password') ? 'required' : 'nullable'],
-            'phone'        => ['required', 'regex:/^01[0-9]{9}$/'],
-            'suspended'    => ['boolean'],
+            'name'                => ['required', 'string', 'max:91'],
+            'email'               => ['required', 'email', 'max:100', Rule::unique(User::class, 'email')->ignore($adminId)],
+            'password'            => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
+            'old_password'        => [$isEditingSelf && $this->filled('password') ? 'required' : 'nullable'],
+            'phone'               => ['required', 'regex:/^01[0-9]{9}$/'],
+            'suspended'           => ['boolean'],
+            'roles' => [$this->isMethod('post') ? 'present' : 'sometimes', 'array'],
+            'roles.*' => ['integer', 'distinct', Rule::exists(AdminRole::class, 'id')->where('guard_name', 'web')],
         ];
     }
 

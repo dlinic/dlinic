@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('permissions.edit_permission') }} - {{ $permission->name }}
@@ -10,8 +10,8 @@
             <h1><i class="fa fa-key"></i> {{ __('permissions.permissions') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.permissions.index') }}">{{ __('permissions.permissions') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.permissions.index')<a href="{{ route('admin.permissions.index') }}">{{ __('permissions.permissions') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('permissions.edit') }}</a></li>
         </ul>
     </div>
@@ -21,7 +21,7 @@
             <div class="tile">
                 <h3 class="tile-title">{{ __('permissions.edit_permission') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.permissions.update', $permission) }}" method="POST">
+                    @adminRoute('admin.permissions.update')<form action="{{ route('admin.permissions.update', $permission) }}" method="POST">
                         @csrf
                         @method('PUT')
 
@@ -70,9 +70,9 @@
 
                         <div class="tile-footer">
                             <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('permissions.save') }}</button>
-                            <a class="btn btn-secondary" href="{{ route('admin.permissions.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('permissions.cancel') }}</a>
+                            @adminRoute('admin.permissions.index')<a class="btn btn-secondary" href="{{ route('admin.permissions.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('permissions.cancel') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>

@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('clinics.index_clinic_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.clinics.index') }}">{{ __('clinics.clinics') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item active">@adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}">{{ __('clinics.clinics') }}</a>@endadminRoute</li>
         </ul>
     </div>
 
@@ -23,9 +23,9 @@
                 @foreach($expiringContracts as $item)
                     <li class="mb-1">
                         {!! __('clinics.contract_expiring_msg', ['clinic' => e($item['clinic']->name), 'doctor' => e($item['clinic']->doctor_name), 'days' => $item['days_remaining'], 'date' => $item['clinic']->ends_at->format('Y-m-d')]) !!}
-                        <a href="{{ route('admin.clinics.edit', $item['clinic']) }}" class="badge badge-danger p-1 text-white font-weight-bold ml-2">
+                        @adminRoute('admin.clinics.edit')<a href="{{ route('admin.clinics.edit', $item['clinic']) }}" class="badge badge-danger p-1 text-white font-weight-bold ml-2">
                             <i class="fa fa-edit"></i> {{ __('clinics.renew_contract_now') }}
-                        </a>
+                        </a>@endadminRoute
                     </li>
                 @endforeach
             </ul>
@@ -36,7 +36,7 @@
     @endif
 
     <div class="mb-3">
-        <a class="btn btn-primary btn-sm" href="{{ route('admin.clinics.create') }}"><i class="fa fa-plus"></i> {{ __('clinics.create_new') }}</a>
+        @adminRoute('admin.clinics.create')<a class="btn btn-primary btn-sm" href="{{ route('admin.clinics.create') }}"><i class="fa fa-plus"></i> {{ __('clinics.create_new') }}</a>@endadminRoute
     </div>
 
     @include('admin.clinics.partials.doctor_credentials_alert')
@@ -44,7 +44,7 @@
     <!-- Filters Section -->
     <div class="tile mb-4">
         <div class="tile-body">
-            <form method="GET" action="{{ route('admin.clinics.index') }}">
+            @adminRoute('admin.clinics.index')<form method="GET" action="{{ route('admin.clinics.index') }}">
                 <div class="row">
                     <div class="col-md-2 form-group">
                         <label><strong>{{ __('clinics.search') }}</strong></label>
@@ -92,10 +92,10 @@
                 <div class="row">
                     <div class="col-md-12 d-flex justify-content-end" style="gap: 6px;">
                         <button type="submit" class="btn btn-primary btn-sm px-4"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
-                        <a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> {{ __('clinics.reset_btn') }}</a>
+                        @adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> {{ __('clinics.reset_btn') }}</a>@endadminRoute
                     </div>
                 </div>
-            </form>
+            </form>@endadminRoute
         </div>
     </div>
 
@@ -158,10 +158,10 @@
                                     </td>
                                     <td>
                                         <div class="custom-control custom-switch">
-                                            <input type="checkbox" class="custom-control-input toggle-status" 
-                                                   id="statusSwitch-{{ $clinic->slug }}" 
-                                                   data-slug="{{ $clinic->slug }}" 
-                                                   {{ $clinic->status === 'active' ? 'checked' : '' }}>
+                                            @adminRoute('admin.clinics.toggle-status')<input type="checkbox" class="custom-control-input toggle-status"
+                                                   id="statusSwitch-{{ $clinic->slug }}"
+                                                   data-slug="{{ $clinic->slug }}"
+                                                   {{ $clinic->status === 'active' ? 'checked' : '' }}>@endadminRoute
                                             <label class="custom-control-label" for="statusSwitch-{{ $clinic->slug }}" style="cursor: pointer;">
                                                 <span class="badge {{ $clinic->status === 'active' ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $clinic->slug }}">
                                                     {{ $clinic->status === 'active' ? __('clinics.active') : __('clinics.suspended') }}
@@ -189,19 +189,19 @@
                                     </td>
                                     <td class="text-center">
                                         <div class="table-actions">
-                                            <a class="btn btn-sm btn-info" href="{{ route('admin.clinics.show', $clinic) }}" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>
-                                            <a class="btn btn-sm btn-dark" href="{{ route('admin.clinics.edit', $clinic) }}" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>
-                                            
-                                            <!-- Package Change Trigger Button -->
-                                            <button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="{{ __('clinics.btn_package') }}">
-                                                <i class="fa fa-cubes"></i>
-                                            </button>
+                                            @adminRoute('admin.clinics.show')<a class="btn btn-sm btn-info" href="{{ route('admin.clinics.show', $clinic) }}" title="{{ __('clinics.show') }}"><i class="fa fa-eye"></i></a>@endadminRoute
+                                            @adminRoute('admin.clinics.edit')<a class="btn btn-sm btn-dark" href="{{ route('admin.clinics.edit', $clinic) }}" title="{{ __('clinics.edit') }}"><i class="fa fa-edit"></i></a>@endadminRoute
 
-                                            <form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form d-inline-block m-0">
+                                            <!-- Package Change Trigger Button -->
+                                            @adminRoute('admin.clinics.change-package')<button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="{{ __('clinics.btn_package') }}">
+                                                <i class="fa fa-cubes"></i>
+                                            </button>@endadminRoute
+
+                                            @adminRoute('admin.clinics.destroy')<form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form d-inline-block m-0">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-danger" title="{{ __('clinics.delete') }}"><i class="fa fa-trash"></i></button>
-                                            </form>
+                                            </form>@endadminRoute
                                         </div>
                                     </td>
                                 </tr>
@@ -266,15 +266,15 @@
 
         $('.toggle-status').on('click', function(e) {
             e.preventDefault(); // Prevent direct switch toggling
-            
+
             targetSwitch = $(this);
             targetSlug = targetSwitch.data('slug');
             let isCurrentChecked = targetSwitch.prop('checked');
-            
+
             // Note: Since preventDefault was called, the switch visually represents the NEXT state on click.
             // Let's deduce targetStatus:
             targetStatus = isCurrentChecked ? 'active' : 'suspended';
-            
+
             if (targetStatus === 'suspended') {
                 // Show warning modal
                 $('#statusConfirmModal').modal('show');

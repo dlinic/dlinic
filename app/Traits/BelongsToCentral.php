@@ -14,7 +14,7 @@ trait BelongsToCentral
 {
     public function getConnectionName(): ?string
     {
-        if (app()->runningUnitTests()) {
+        if (app()->runningUnitTests() && ! config('tenancy.simulate_multi_database_in_tests', false)) {
             return null;
         }
 

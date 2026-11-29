@@ -37,7 +37,8 @@ class ContentModerationController extends Controller
     public function updateStatus(ModerateContentRequest $request, string $type, int $id): JsonResponse|RedirectResponse
     {
         $data = $request->validated();
-        $message = $this->moderation->moderate($type, $id, $data['action'], $data['reason'] ?? null);
+        $clinicId = isset($data['clinic_id']) && $data['clinic_id'] !== null ? (int) $data['clinic_id'] : null;
+        $message = $this->moderation->moderate($type, $id, $data['action'], $data['reason'] ?? null, $clinicId);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([

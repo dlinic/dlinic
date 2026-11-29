@@ -22,7 +22,7 @@ class AppVersionManagementTest extends TestCase
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
         ]);
 
-        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $this->admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
     }
 
     public function test_guest_cannot_access_app_versions(): void

@@ -73,4 +73,8 @@ return [
     'total_new_clinics'         => 'عيادة جديدة',
     'registered_apps'           => 'تطبيق مسجل',
     'clinics'                   => 'عيادات',
+    'no_popular_addon'          => 'لا يوجد',
+    'authorized_title'          => 'لوحة المعلومات',
+    'view_details'              => 'عرض التفاصيل',
+    'select_section_from_sidebar' => 'اختار القسم المطلوب من القائمة الجانبية حسب صلاحيات حسابك.',
 ];

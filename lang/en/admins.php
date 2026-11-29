@@ -40,4 +40,12 @@ return [
     'cannot_suspend_self' => 'You cannot suspend your currently authenticated account.',
     'cannot_suspend_last_super_admin' => 'Cannot suspend the last active super admin on the platform.',
     'self_suspend_disabled_note' => 'You cannot suspend the account you are currently logged in with.',
+    'role' => 'Admin Role',
+    'two_factor' => 'Two-Factor Auth (2FA)',
+    'two_factor_enabled' => 'Enabled',
+    'two_factor_disabled' => 'Not Enabled',
+    'cannot_demote_self' => 'You cannot demote your own system administrator role while logged in.',
+    'search_placeholder' => 'Search by name, email, or phone...',
+    'super_admin' => 'Super Admin',
+    'no_roles' => 'No Roles',
 ];

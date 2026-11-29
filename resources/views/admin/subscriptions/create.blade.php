@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('subscriptions.create_new') }}
@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('subscriptions.create_invoice_desc') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a>@endadminRoute</li>
             <li class="breadcrumb-item active"><a href="#">{{ __('subscriptions.create_new') }}</a></li>
         </ul>
     </div>
@@ -22,7 +22,7 @@
             <div class="tile">
                 <h3 class="tile-title"><i class="fa fa-file-text-o"></i> {{ __('subscriptions.add_invoice_title') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.subscriptions.store') }}" method="POST" id="subscriptionForm">
+                    @adminRoute('admin.subscriptions.store')<form action="{{ route('admin.subscriptions.store') }}" method="POST" id="subscriptionForm">
                         @csrf
 
                         <!-- Section 1: Clinic Selection & Package Auto-Fetch -->
@@ -173,9 +173,9 @@
 
                         <div class="tile-footer mt-4">
                             <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('subscriptions.save_invoice') }}</button>
-                            <a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('subscriptions.reset') }}</a>
+                            @adminRoute('admin.subscriptions.index')<a class="btn btn-secondary" href="{{ route('admin.subscriptions.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('subscriptions.reset') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>
@@ -299,19 +299,25 @@
                         if (Array.isArray(d.active_features) && d.active_features.length > 0) {
                             var includedLabel = @json(__('subscriptions.included_in_package'));
                             var addonTemplate = @json(__('subscriptions.addon_label', ['price' => ':price']));
+                            var oneTimeTemplate = @json(__('subscriptions.one_time_addon_label', ['price' => ':price']));
 
                             $.each(d.active_features, function(i, feat) {
                                 var isIncluded = Boolean(feat && feat.is_included_in_package);
+                                var isOneTime = Boolean(feat && feat.is_one_time);
                                 var $badge = $('<span>', {
                                     class: isIncluded
                                         ? 'badge badge-light border text-dark p-2 mr-1 mb-1'
-                                        : 'badge badge-warning text-dark p-2 mr-1 mb-1'
+                                        : (isOneTime
+                                            ? 'badge badge-info text-white p-2 mr-1 mb-1'
+                                            : 'badge badge-warning text-dark p-2 mr-1 mb-1')
                                 }).css('font-size', '12px');
 
                                 var $icon = $('<i>', {
                                     class: isIncluded
                                         ? 'fa fa-check text-success'
-                                        : 'fa fa-plus-circle text-danger'
+                                        : (isOneTime
+                                            ? 'fa fa-puzzle-piece text-white'
+                                            : 'fa fa-plus-circle text-danger')
                                 });
 
                                 $badge.append($icon);
@@ -319,6 +325,9 @@
 
                                 if (isIncluded) {
                                     $badge.append($('<small class="text-muted">').text('(' + includedLabel + ')'));
+                                } else if (isOneTime) {
+                                    var oneTimePrice = Number((feat && feat.price) || 0).toFixed(2);
+                                    $badge.append($('<small>').text('(' + oneTimeTemplate.replace(':price', oneTimePrice) + ')'));
                                 } else {
                                     var priceValue = Number((feat && feat.price) || 0).toFixed(2);
                                     var addonText = addonTemplate.replace(':price', priceValue);

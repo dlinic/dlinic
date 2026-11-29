@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin.app')
+@extends('layouts.admin.app')
 
 @section('title')
 {{ __('features.edit') }}
@@ -10,9 +10,9 @@
             <h1><i class="fa fa-cubes"></i> {{ __('features.features') }}</h1>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.features.index') }}">{{ __('features.features') }}</a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.features.edit', $feature) }}">{{ __('features.edit') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item">@adminRoute('admin.features.index')<a href="{{ route('admin.features.index') }}">{{ __('features.features') }}</a>@endadminRoute</li>
+            <li class="breadcrumb-item active">@adminRoute('admin.features.edit')<a href="{{ route('admin.features.edit', $feature) }}">{{ __('features.edit') }}</a>@endadminRoute</li>
         </ul>
     </div>
 
@@ -21,7 +21,7 @@
             <div class="tile">
                 <h3 class="tile-title">{{ __('features.edit') }}</h3>
                 <div class="tile-body">
-                    <form action="{{ route('admin.features.update', $feature) }}" method="POST">
+                    @adminRoute('admin.features.update')<form action="{{ route('admin.features.update', $feature) }}" method="POST">
                         @csrf
                         @method('PUT')
 
@@ -99,9 +99,9 @@
 
                         <div class="tile-footer">
                             <button class="btn btn-primary" type="submit"><i class="fa fa-fw fa-lg fa-check-circle"></i> {{ __('features.save') }}</button>
-                            <a class="btn btn-secondary" href="{{ route('admin.features.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('features.cancel') }}</a>
+                            @adminRoute('admin.features.index')<a class="btn btn-secondary" href="{{ route('admin.features.index') }}"><i class="fa fa-fw fa-lg fa-times-circle"></i> {{ __('features.cancel') }}</a>@endadminRoute
                         </div>
-                    </form>
+                    </form>@endadminRoute
                 </div>
             </div>
         </div>

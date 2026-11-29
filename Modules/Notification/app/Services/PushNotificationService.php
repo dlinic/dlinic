@@ -11,6 +11,8 @@ use Modules\Chat\Models\ChatMessage;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Patient\Models\Patient;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -102,7 +104,7 @@ class PushNotificationService
 
         $allSuccessful = true;
 
-        foreach ($tokens as $token) {
+        $buildPayload = static function (string $token) use ($title, $body, $formattedData): array {
             $payload = [
                 'message' => [
                     'token' => $token,
@@ -117,33 +119,20 @@ class PushNotificationService
                 $payload['message']['data'] = $formattedData;
             }
 
+            return $payload;
+        };
+
+        if (count($tokens) === 1) {
+            $token = $tokens[0];
             try {
                 $response = Http::withHeaders([
                     'Authorization' => "Bearer {$accessToken}",
                     'Content-Type' => 'application/json',
-                ])->post($endpoint, $payload);
+                ])->timeout(10)->post($endpoint, $buildPayload($token));
 
                 if ($response->failed()) {
                     $allSuccessful = false;
-                    $responseBody = $response->json();
-
-                    Log::warning('[PushNotification] FCM v1 send failed for token', [
-                        'status' => $response->status(),
-                        'provider_status' => $responseBody['error']['status'] ?? null,
-                        'provider_error_code' => $responseBody['error']['details'][0]['errorCode'] ?? null,
-                        'masked_token' => $this->maskToken($token),
-                    ]);
-
-                    // Clean up unregistered or invalid tokens automatically
-                    $errorCode = $responseBody['error']['details'][0]['errorCode'] ?? null;
-                    $status = $responseBody['error']['status'] ?? null;
-
-                    if ($errorCode === 'UNREGISTERED' || $status === 'NOT_FOUND' || $response->status() === 404) {
-                        DeviceToken::where('token', $token)->delete();
-                        Log::info('[PushNotification] Removed an unregistered device token.', [
-                            'masked_token' => $this->maskToken($token),
-                        ]);
-                    }
+                    $this->handleFcmV1FailedResponse($token, $response);
                 }
             } catch (\Throwable $e) {
                 $allSuccessful = false;
@@ -151,9 +140,76 @@ class PushNotificationService
                     'exception' => $e,
                 ]);
             }
+
+            return $allSuccessful;
+        }
+
+        foreach (array_chunk($tokens, 25) as $tokenChunk) {
+            try {
+                $responses = Http::pool(function (Pool $pool) use ($tokenChunk, $endpoint, $accessToken, $buildPayload): void {
+                    foreach ($tokenChunk as $idx => $token) {
+                        $pool->as((string) $idx)
+                            ->withHeaders([
+                                'Authorization' => "Bearer {$accessToken}",
+                                'Content-Type' => 'application/json',
+                            ])
+                            ->timeout(10)
+                            ->post($endpoint, $buildPayload($token));
+                    }
+                });
+
+                foreach ($tokenChunk as $idx => $token) {
+                    $response = $responses[(string) $idx] ?? null;
+
+                    if ($response instanceof \Throwable) {
+                        $allSuccessful = false;
+                        Log::error('[PushNotification] FCM v1 pooled dispatch exception: '.$response->getMessage(), [
+                            'masked_token' => $this->maskToken($token),
+                        ]);
+                        continue;
+                    }
+
+                    if ($response instanceof Response && $response->failed()) {
+                        $allSuccessful = false;
+                        $this->handleFcmV1FailedResponse($token, $response);
+                    } elseif (! $response instanceof Response) {
+                        $allSuccessful = false;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $allSuccessful = false;
+                Log::error('[PushNotification] FCM v1 pool exception: '.$e->getMessage(), [
+                    'exception' => $e,
+                ]);
+            }
         }
 
         return $allSuccessful;
+    }
+
+    /**
+     * Log FCM v1 error details and prune permanently unregistered device tokens.
+     */
+    protected function handleFcmV1FailedResponse(string $token, Response $response): void
+    {
+        $responseBody = $response->json();
+
+        Log::warning('[PushNotification] FCM v1 send failed for token', [
+            'status' => $response->status(),
+            'provider_status' => $responseBody['error']['status'] ?? null,
+            'provider_error_code' => $responseBody['error']['details'][0]['errorCode'] ?? null,
+            'masked_token' => $this->maskToken($token),
+        ]);
+
+        $errorCode = $responseBody['error']['details'][0]['errorCode'] ?? null;
+        $status = $responseBody['error']['status'] ?? null;
+
+        if ($errorCode === 'UNREGISTERED' || $status === 'NOT_FOUND' || $response->status() === 404) {
+            DeviceToken::where('token', $token)->delete();
+            Log::info('[PushNotification] Removed an unregistered device token.', [
+                'masked_token' => $this->maskToken($token),
+            ]);
+        }
     }
 
     /**
@@ -166,37 +222,39 @@ class PushNotificationService
         array $data,
         string $serverKey
     ): bool {
-        try {
-            $response = Http::withHeaders([
-                'Authorization' => "key={$serverKey}",
-                'Content-Type' => 'application/json',
-            ])->post(self::FCM_LEGACY_ENDPOINT, [
-                'registration_ids' => $tokens,
-                'notification' => [
-                    'title' => $title,
-                    'body' => $body,
-                    'sound' => 'default',
-                ],
-                'data' => $data,
-            ]);
+        $allSuccessful = true;
 
-            if ($response->failed()) {
-                Log::warning('[PushNotification] FCM Legacy request failed', [
-                    'status' => $response->status(),
-                    'provider_status' => $response->json('error') ?? null,
+        foreach (array_chunk($tokens, 500) as $tokenChunk) {
+            try {
+                $response = Http::withHeaders([
+                    'Authorization' => "key={$serverKey}",
+                    'Content-Type' => 'application/json',
+                ])->timeout(10)->post(self::FCM_LEGACY_ENDPOINT, [
+                    'registration_ids' => $tokenChunk,
+                    'notification' => [
+                        'title' => $title,
+                        'body' => $body,
+                        'sound' => 'default',
+                    ],
+                    'data' => $data,
                 ]);
 
-                return false;
+                if ($response->failed()) {
+                    $allSuccessful = false;
+                    Log::warning('[PushNotification] FCM Legacy request failed', [
+                        'status' => $response->status(),
+                        'provider_status' => $response->json('error') ?? null,
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                $allSuccessful = false;
+                Log::error('[PushNotification] FCM Legacy dispatch error: '.$e->getMessage(), [
+                    'exception' => $e,
+                ]);
             }
-
-            return true;
-        } catch (\Throwable $e) {
-            Log::error('[PushNotification] FCM Legacy dispatch error: '.$e->getMessage(), [
-                'exception' => $e,
-            ]);
-
-            return false;
         }
+
+        return $allSuccessful;
     }
 
     /**

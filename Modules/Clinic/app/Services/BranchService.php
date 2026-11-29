@@ -2,9 +2,12 @@
 
 namespace Modules\Clinic\Services;
 
+use App\Models\Clinic;
 use Modules\Clinic\Models\Branch;
 use App\Services\ActivityLogService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 
 class BranchService
 {
@@ -24,29 +27,74 @@ class BranchService
      */
     public function getPaginated(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
-        $query = Branch::query()
-            ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'created_at', 'updated_at'])
-            ->with(['clinic:id,name,slug'])
-            ->withCount('appointments');
+        $tenantManager = app(TenantManager::class);
 
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%");
-            });
+        if (! $tenantManager->isMultiDatabaseEnabled()) {
+            $query = Branch::query()
+                ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'created_at', 'updated_at'])
+                ->with(['clinic:id,name,slug'])
+                ->withCount('appointments');
+
+            if (! empty($filters['search'])) {
+                $search = $filters['search'];
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('phone', 'like', "%{$search}%")
+                      ->orWhere('address', 'like', "%{$search}%");
+                });
+            }
+
+            if (! empty($filters['status'])) {
+                $query->where('status', $filters['status']);
+            }
+
+            if (! empty($filters['clinic_id'])) {
+                $query->where('clinic_id', $filters['clinic_id']);
+            }
+
+            return $query->latest('id')->paginate($perPage)->withQueryString();
         }
 
-        if (!empty($filters['status'])) {
-            $query->where('status', $filters['status']);
+        $targetDatabases = null;
+        if (! empty($filters['clinic_id'])) {
+            $targetClinic = Clinic::select(['id', 'database_name'])->find((int) $filters['clinic_id']);
+            $targetDatabases = $targetClinic ? [$targetClinic->getDatabaseName()] : [];
         }
 
-        if (!empty($filters['clinic_id'])) {
-            $query->where('clinic_id', $filters['clinic_id']);
-        }
+        $clinicsById = Clinic::select(['id', 'name', 'slug'])->get()->keyBy('id');
 
-        return $query->latest('id')->paginate($perPage)->withQueryString();
+        return $tenantManager->paginateAcrossDatabases(
+            queryFactory: function () use ($filters) {
+                $query = Branch::withoutGlobalScopes()
+                    ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'created_at', 'updated_at'])
+                    ->withCount('appointments');
+
+                if (! empty($filters['search'])) {
+                    $search = $filters['search'];
+                    $query->where(function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%")
+                          ->orWhere('phone', 'like', "%{$search}%")
+                          ->orWhere('address', 'like', "%{$search}%");
+                    });
+                }
+
+                if (! empty($filters['status'])) {
+                    $query->where('status', $filters['status']);
+                }
+
+                if (! empty($filters['clinic_id'])) {
+                    $query->where('clinic_id', (int) $filters['clinic_id']);
+                }
+
+                return $query;
+            },
+            perPage: $perPage,
+            databases: $targetDatabases,
+            orderBy: [['created_at', 'desc'], ['id', 'desc']],
+            hydrator: static function (Branch $branch) use ($clinicsById): void {
+                $branch->setRelation('clinic', $clinicsById->get($branch->clinic_id));
+            }
+        );
     }
 
     /**
@@ -57,16 +105,18 @@ class BranchService
      */
     public function store(array $data): Branch
     {
-        $branch = Branch::create($data);
+        return app(TenantManager::class)->runForClinicId((int) $data['clinic_id'], function () use ($data): Branch {
+            $branch = Branch::create($data);
 
-        $this->activityLogService->log(
-            $branch->clinic_id,
-            'create_branch',
-            "تم إنشاء الفرع '{$branch->name}' للعيادة بنجاح بواسطة Master Admin.",
-            $branch
-        );
+            $this->activityLogService->log(
+                $branch->clinic_id,
+                'create_branch',
+                "تم إنشاء الفرع '{$branch->name}' للعيادة بنجاح بواسطة Master Admin.",
+                $branch
+            );
 
-        return $branch;
+            return $branch;
+        });
     }
 
     /**
@@ -78,21 +128,23 @@ class BranchService
      */
     public function update(Branch $branch, array $data): Branch
     {
-        $oldStatus = $branch->status;
-        $branch->update($data);
+        return app(TenantManager::class)->runForClinicId((int) $branch->clinic_id, function () use ($branch, $data): Branch {
+            $oldStatus = $branch->status;
+            $branch->update($data);
 
-        $this->activityLogService->log(
-            $branch->clinic_id,
-            'update_branch',
-            "تم تحديث بيانات الفرع '{$branch->name}' بواسطة Master Admin.",
-            $branch
-        );
+            $this->activityLogService->log(
+                $branch->clinic_id,
+                'update_branch',
+                "تم تحديث بيانات الفرع '{$branch->name}' بواسطة Master Admin.",
+                $branch
+            );
 
-        if ($oldStatus === 'active' && isset($data['status']) && $data['status'] === 'inactive') {
-            $this->notifyPatientsForDeactivatedBranch($branch);
-        }
+            if ($oldStatus === 'active' && isset($data['status']) && $data['status'] === 'inactive') {
+                $this->notifyPatientsForDeactivatedBranch($branch);
+            }
 
-        return $branch;
+            return $branch;
+        });
     }
 
     /**
@@ -104,21 +156,23 @@ class BranchService
      */
     public function toggleStatus(Branch $branch, string $status): Branch
     {
-        $oldStatus = $branch->status;
-        $branch->update(['status' => $status]);
+        return app(TenantManager::class)->runForClinicId((int) $branch->clinic_id, function () use ($branch, $status): Branch {
+            $oldStatus = $branch->status;
+            $branch->update(['status' => $status]);
 
-        $this->activityLogService->log(
-            $branch->clinic_id,
-            'toggle_branch_status',
-            "تم تغيير حالة الفرع '{$branch->name}' إلى '{$status}'.",
-            $branch
-        );
+            $this->activityLogService->log(
+                $branch->clinic_id,
+                'toggle_branch_status',
+                "تم تغيير حالة الفرع '{$branch->name}' إلى '{$status}'.",
+                $branch
+            );
 
-        if ($oldStatus === 'active' && $status === 'inactive') {
-            $this->notifyPatientsForDeactivatedBranch($branch);
-        }
+            if ($oldStatus === 'active' && $status === 'inactive') {
+                $this->notifyPatientsForDeactivatedBranch($branch);
+            }
 
-        return $branch;
+            return $branch;
+        });
     }
 
     /**
@@ -220,17 +274,19 @@ class BranchService
      */
     public function delete(Branch $branch): bool
     {
-        if ($branch->appointments()->count() > 0 || $branch->staff()->count() > 0) {
-            return false;
-        }
+        return app(TenantManager::class)->runForClinicId((int) $branch->clinic_id, function () use ($branch): bool {
+            if ($branch->appointments()->count() > 0 || $branch->staff()->count() > 0) {
+                return false;
+            }
 
-        $this->activityLogService->log(
-            $branch->clinic_id,
-            'delete_branch',
-            "تم حذف الفرع '{$branch->name}' بواسطة Master Admin.",
-            $branch
-        );
+            $this->activityLogService->log(
+                $branch->clinic_id,
+                'delete_branch',
+                "تم حذف الفرع '{$branch->name}' بواسطة Master Admin.",
+                $branch
+            );
 
-        return (bool) $branch->delete();
+            return (bool) $branch->delete();
+        });
     }
 }

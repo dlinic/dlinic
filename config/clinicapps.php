@@ -25,6 +25,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Real Build Queue & Isolation Settings
+    |--------------------------------------------------------------------------
+    */
+    'build_queue' => env('CLINIC_APPS_BUILD_QUEUE', 'builds'),
+    'build_queue_connection' => env('CLINIC_APPS_BUILD_QUEUE_CONNECTION'),
+    'platform_build_timeout' => (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 1800),
+    'build_project_path' => env('CLINIC_APPS_BUILD_PROJECT_PATH'),
+    'allow_parallel_builds' => (bool) env('CLINIC_APPS_ALLOW_PARALLEL_BUILDS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Multi-Language (i18n) Support Feature Flag
     |--------------------------------------------------------------------------
     |

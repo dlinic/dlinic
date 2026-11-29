@@ -27,4 +27,5 @@ Schedule::command('appointments:cancel-expired-payments')->everyFiveMinutes();
 Schedule::command('appointments:send-payment-reminders')->everyFifteenMinutes();
 Schedule::command('appointments:send-attendance-reminders')->hourly();
 Schedule::command('payments:reconcile')->everyFifteenMinutes();
+Schedule::command('admin:refresh-dashboard-metrics')->everyFiveMinutes();
 

@@ -11,19 +11,19 @@
             <p class="text-muted mb-0 small">{{ __('branches.index_branch_subtitle') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}"><span class="material-symbols-outlined sm">home</span></a></li>
+            <li class="breadcrumb-item">@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"><span class="material-symbols-outlined sm">home</span></a>@endadminRoute</li>
             <li class="breadcrumb-item active">{{ __('branches.branches') }}</li>
         </ul>
     </div>
 
     <div class="mb-3">
-        <a class="btn btn-primary btn-sm" href="{{ route('admin.branches.create') }}"><span class="material-symbols-outlined sm">add</span> {{ __('branches.create_new') }}</a>
+        @adminRoute('admin.branches.create')<a class="btn btn-primary btn-sm" href="{{ route('admin.branches.create') }}"><span class="material-symbols-outlined sm">add</span> {{ __('branches.create_new') }}</a>@endadminRoute
     </div>
 
     <!-- Filters Section -->
     <div class="tile mb-4">
         <div class="tile-body">
-            <form method="GET" action="{{ route('admin.branches.index') }}">
+            @adminRoute('admin.branches.index')<form method="GET" action="{{ route('admin.branches.index') }}">
                 <div class="row align-items-end">
                     <div class="col-md-4 form-group mb-md-0">
                         <label>{{ __('branches.search_label') }}</label>
@@ -48,10 +48,10 @@
                     </div>
                     <div class="col-md-3 form-group mb-0 d-flex align-items-end" style="gap: 8px;">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><span class="material-symbols-outlined sm">search</span> {{ __('branches.search') }}</button>
-                        <a href="{{ route('admin.branches.index') }}" class="btn btn-secondary btn-sm flex-fill"><span class="material-symbols-outlined sm">refresh</span> {{ __('branches.reset') }}</a>
+                        @adminRoute('admin.branches.index')<a href="{{ route('admin.branches.index') }}" class="btn btn-secondary btn-sm flex-fill"><span class="material-symbols-outlined sm">refresh</span> {{ __('branches.reset') }}</a>@endadminRoute
                     </div>
                 </div>
-            </form>
+            </form>@endadminRoute
         </div>
     </div>
 
@@ -81,15 +81,15 @@
                                 <tr>
                                     <td><strong>#{{ $branch->id }}</strong></td>
                                     <td>
-                                        <a href="{{ route('admin.branches.show', $branch) }}" class="font-weight-bold text-dark">
+                                        @adminRoute('admin.branches.show')<a href="{{ route('admin.branches.show', ['branch' => $branch, 'clinic_id' => $branch->clinic_id]) }}" class="font-weight-bold text-dark">
                                             {{ $branch->name }}
-                                        </a>
+                                        </a>@endadminRoute
                                     </td>
                                     <td>
                                         @if($branch->clinic)
-                                            <a href="{{ route('admin.clinics.show', $branch->clinic) }}" class="badge badge-info p-2" style="font-size: 13px;">
+                                            @adminRoute('admin.clinics.show')<a href="{{ route('admin.clinics.show', $branch->clinic) }}" class="badge badge-info p-2" style="font-size: 13px;">
                                                 <i class="fa fa-hospital-o"></i> {{ $branch->clinic->name }}
-                                            </a>
+                                            </a>@endadminRoute
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
@@ -104,12 +104,13 @@
                                     <td><small class="text-secondary">{{ Str::limit($branch->address, 40) }}</small></td>
                                     <td>
                                         <div class="custom-control custom-switch">
-                                            <input type="checkbox" class="custom-control-input toggle-status" 
-                                                   id="statusSwitch-{{ $branch->id }}" 
-                                                   data-id="{{ $branch->id }}" 
-                                                   {{ $branch->status === 'active' ? 'checked' : '' }}>
-                                            <label class="custom-control-label" for="statusSwitch-{{ $branch->id }}" style="cursor: pointer;">
-                                                <span class="badge {{ $branch->status === 'active' ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $branch->id }}">
+                                            @adminRoute('admin.branches.toggle-status')<input type="checkbox" class="custom-control-input toggle-status"
+                                                   id="statusSwitch-{{ $branch->clinic_id }}-{{ $branch->id }}"
+                                                   data-id="{{ $branch->id }}"
+                                                   data-clinic-id="{{ $branch->clinic_id }}"
+                                                   {{ $branch->status === 'active' ? 'checked' : '' }}>@endadminRoute
+                                            <label class="custom-control-label" for="statusSwitch-{{ $branch->clinic_id }}-{{ $branch->id }}" style="cursor: pointer;">
+                                                <span class="badge {{ $branch->status === 'active' ? 'badge-success' : 'badge-danger' }}" id="statusBadge-{{ $branch->clinic_id }}-{{ $branch->id }}">
                                                     {{ $branch->status === 'active' ? __('branches.active') : __('branches.inactive') }}
                                                 </span>
                                             </label>
@@ -123,21 +124,22 @@
                                     <td><small>{{ $branch->created_at ? $branch->created_at->format('Y-m-d') : '-' }}</small></td>
                                     <td><small>{{ $branch->updated_at ? $branch->updated_at->format('Y-m-d') : '-' }}</small></td>
                                     <td>
-                                        <a class="btn btn-sm btn-info" href="{{ route('admin.branches.show', $branch) }}" title="{{ __('branches.show') }}">
+                                        @adminRoute('admin.branches.show')<a class="btn btn-sm btn-info" href="{{ route('admin.branches.show', ['branch' => $branch, 'clinic_id' => $branch->clinic_id]) }}" title="{{ __('branches.show') }}">
                                             <i class="fa fa-eye"></i>
-                                        </a>
+                                        </a>@endadminRoute
 
-                                        <a class="btn btn-sm btn-dark" href="{{ route('admin.branches.edit', $branch) }}" title="{{ __('branches.edit') }}">
+                                        @adminRoute('admin.branches.edit')<a class="btn btn-sm btn-dark" href="{{ route('admin.branches.edit', ['branch' => $branch, 'clinic_id' => $branch->clinic_id]) }}" title="{{ __('branches.edit') }}">
                                             <i class="fa fa-edit"></i>
-                                        </a>
+                                        </a>@endadminRoute
 
-                                        <form action="{{ route('admin.branches.destroy', $branch) }}" method="POST" class="delete-form d-inline-block">
+                                        @adminRoute('admin.branches.destroy')<form action="{{ route('admin.branches.destroy', ['branch' => $branch, 'clinic_id' => $branch->clinic_id]) }}" method="POST" class="delete-form d-inline-block">
                                             @csrf
                                             @method('DELETE')
+                                            <input type="hidden" name="clinic_id" value="{{ $branch->clinic_id }}">
                                             <button type="submit" class="btn btn-sm btn-danger" title="{{ __('branches.delete') }}">
                                                 <i class="fa fa-trash"></i>
                                             </button>
-                                        </form>
+                                        </form>@endadminRoute
                                     </td>
                                 </tr>
                                 @empty
@@ -165,7 +167,7 @@
         <div class="modal-content">
             <div class="modal-header text-white" id="statusModalHeader">
                 <h5 class="modal-title" id="branchStatusConfirmModalLabel">
-                    <i class="fa fa-exclamation-triangle"></i> 
+                    <i class="fa fa-exclamation-triangle"></i>
                     <span id="statusModalTitle"></span>
                 </h5>
                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
@@ -198,18 +200,20 @@
         // Status Toggle Confirmation
         let targetSwitch = null;
         let targetId = null;
+        let targetClinicId = null;
         let targetStatus = null;
 
         $('.toggle-status').on('click', function(e) {
             e.preventDefault(); // Prevent direct switch toggling
-            
+
             targetSwitch = $(this);
             targetId = targetSwitch.data('id');
+            targetClinicId = targetSwitch.data('clinic-id');
             let isCurrentChecked = targetSwitch.prop('checked');
-            
+
             // Deduce targetStatus:
             targetStatus = isCurrentChecked ? 'active' : 'inactive';
-            
+
             if (targetStatus === 'inactive') {
                 // Setup modal for deactivation
                 $('#statusModalHeader').removeClass('bg-success').addClass('bg-danger');
@@ -227,7 +231,7 @@
                 $('#statusModalWarningContainer').hide();
                 $('#confirmBranchStatusChangeBtn').removeClass('btn-danger').addClass('btn-success').text("{{ __('branches.confirm_enable_btn') }}");
             }
-            
+
             $('#branchStatusConfirmModal').modal('show');
         });
 
@@ -240,13 +244,14 @@
             if (!targetSwitch || !targetId || !targetStatus) return;
 
             var url = "{{ route('admin.branches.toggle-status', ':id') }}".replace(':id', targetId);
-            var badge = $('#statusBadge-' + targetId);
+            var badge = $('#statusBadge-' + targetClinicId + '-' + targetId);
 
             $.ajax({
                 type: "POST",
                 url: url,
                 data: {
                     _token: "{{ csrf_token() }}",
+                    clinic_id: targetClinicId,
                     status: targetStatus
                 },
                 success: function(data) {

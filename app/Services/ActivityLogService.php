@@ -27,7 +27,9 @@ class ActivityLogService
         ?string $causerType = null,
         ?int $causerId = null,
         ?string $result = null,
-        array $metadata = []
+        array $metadata = [],
+        array $oldValues = [],
+        array $newValues = []
     ): ActivityLog {
         // Resolve causer from authenticated user if not provided
         if (is_null($causerType) && is_null($causerId)) {
@@ -40,7 +42,11 @@ class ActivityLogService
 
         $description = (string) $this->redact($description);
         $metadata = (array) $this->redact($metadata);
-        if ($result !== null) $description = trim($description.' ['.$result.']');
+        $oldValues = $oldValues !== [] ? (array) $this->redact($oldValues) : null;
+        $newValues = $newValues !== [] ? (array) $this->redact($newValues) : null;
+        if ($result !== null) {
+            $description = trim($description.' ['.$result.']');
+        }
 
         return ActivityLog::create([
             'clinic_id'    => $clinicId,
@@ -50,18 +56,37 @@ class ActivityLogService
             'subject_id'   => $subject ? $subject->id : null,
             'action'       => $action,
             'description'  => $description,
-            'metadata' => $metadata,
+            'old_values'   => $oldValues,
+            'new_values'   => $newValues,
+            'metadata'     => $metadata,
         ]);
     }
 
     public function redact(mixed $value): mixed
     {
-        $blocked = ['password', 'otp', 'token', 'authorization', 'bearer', 'qr_token', 'recovery_url', 'reset_token'];
+        $blocked = [
+            'password',
+            'otp',
+            'token',
+            'authorization',
+            'bearer',
+            'qr_token',
+            'recovery_url',
+            'reset_token',
+            'api_key',
+            'hmac_secret',
+            'secret_key',
+            'two_factor_secret',
+            'two_factor_recovery_codes',
+            'recovery_codes',
+            'secret',
+        ];
         if (is_array($value)) {
             $out = [];
             foreach ($value as $key => $item) {
                 $keyString = strtolower((string) $key);
-                $out[$key] = in_array($keyString, $blocked, true) || Str::contains($keyString, ['password', 'otp', 'token'])
+                $out[$key] = in_array($keyString, $blocked, true)
+                    || Str::contains($keyString, ['password', 'otp', 'token', 'secret', 'api_key', 'hmac'])
                     ? '[REDACTED]' : $this->redact($item);
             }
             return $out;

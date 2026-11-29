@@ -11,8 +11,8 @@
             <p class="text-muted mb-0">{{ __('subscriptions.subscriptions_desc') }}</p>
         </div>
         <ul class="app-breadcrumb breadcrumb side">
-            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i><a href="{{ route('admin.dashboard') }}"></a></li>
-            <li class="breadcrumb-item active"><a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a></li>
+            <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
+            <li class="breadcrumb-item active">@adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}">{{ __('subscriptions.subscriptions') }}</a>@endadminRoute</li>
         </ul>
     </div>
 
@@ -24,9 +24,9 @@
                     <ul class="mb-0 pr-3 mt-2" style="list-style-type: arabic-indic;">
                         @foreach($expiringClinics as $item)
                             <li class="mb-1">
-                                {{ __('subscriptions.clinic_name_label') }} <strong>{{ $item['clinic']->name }}</strong> 
+                                {{ __('subscriptions.clinic_name_label') }} <strong>{{ $item['clinic']->name }}</strong>
                                 @if($item['last_billing'])
-                                    ({{ __('subscriptions.last_invoice_ended_at') }} <code class="font-weight-bold">{{ $item['last_billing']->ends_at->format('Y-m-d') }}</code> - 
+                                    ({{ __('subscriptions.last_invoice_ended_at') }} <code class="font-weight-bold">{{ $item['last_billing']->ends_at->format('Y-m-d') }}</code> -
                                     @if($item['days_remaining'] < 0)
                                         <span class="text-danger font-weight-bold">{{ __('subscriptions.expired_since_days', ['days' => abs($item['days_remaining'])]) }}</span>
                                     @elseif($item['days_remaining'] == 0)
@@ -38,9 +38,9 @@
                                     (<span class="text-danger font-weight-bold">{{ __('subscriptions.no_previous_invoices') }}</span>)
                                 @endif
                                 &nbsp;&nbsp;
-                                <a href="{{ route('admin.subscriptions.create', ['clinic_id' => $item['clinic']->id]) }}" class="badge badge-primary p-2">
+                                @adminRoute('admin.subscriptions.create')<a href="{{ route('admin.subscriptions.create', ['clinic_id' => $item['clinic']->id]) }}" class="badge badge-primary p-2">
                                     <i class="fa fa-plus-circle"></i> {{ __('subscriptions.issue_new_invoice') }}
-                                </a>
+                                </a>@endadminRoute
                             </li>
                         @endforeach
                     </ul>
@@ -50,14 +50,14 @@
     @endif
 
     <div class="mb-3 d-flex justify-content-between align-items-center">
-        <a class="btn btn-primary btn-sm" href="{{ route('admin.subscriptions.create') }}"><i class="fa fa-plus"></i> {{ __('subscriptions.create_new') }}</a>
-        <a class="btn btn-outline-info btn-sm" href="{{ route('admin.patient-payments.index') }}"><i class="fa fa-money"></i> {{ __('subscriptions.patient_payments') }}</a>
+        @adminRoute('admin.subscriptions.create')<a class="btn btn-primary btn-sm" href="{{ route('admin.subscriptions.create') }}"><i class="fa fa-plus"></i> {{ __('subscriptions.create_new') }}</a>@endadminRoute
+        @adminRoute('admin.patient-payments.index')<a class="btn btn-outline-info btn-sm" href="{{ route('admin.patient-payments.index') }}"><i class="fa fa-money"></i> {{ __('subscriptions.patient_payments') }}</a>@endadminRoute
     </div>
 
     <!-- Filters Section -->
     <div class="tile mb-4">
         <div class="tile-body">
-            <form method="GET" action="{{ route('admin.subscriptions.index') }}">
+            @adminRoute('admin.subscriptions.index')<form method="GET" action="{{ route('admin.subscriptions.index') }}">
                 <div class="row">
                     <div class="col-md-3 form-group">
                         <label>{{ __('subscriptions.search_label') }}</label>
@@ -106,10 +106,10 @@
                     </div>
                     <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>
-                        <a href="{{ route('admin.subscriptions.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>
+                        @adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>@endadminRoute
                     </div>
                 </div>
-            </form>
+            </form>@endadminRoute
         </div>
     </div>
 
@@ -142,30 +142,46 @@
                                     <td><strong>#INV-{{ str_pad($sub->id, 5, '0', STR_PAD_LEFT) }}</strong></td>
                                     <td>
                                         @if($sub->clinic)
-                                            <a href="{{ route('admin.clinics.show', $sub->clinic) }}" class="font-weight-bold text-dark">
+                                            @adminRoute('admin.clinics.show')<a href="{{ route('admin.clinics.show', $sub->clinic) }}" class="font-weight-bold text-dark">
                                                 <i class="fa fa-hospital-o text-primary"></i> {{ $sub->clinic->name }}
-                                            </a>
+                                            </a>@endadminRoute
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
                                     </td>
                                     <td>
-                                        <span class="badge badge-info p-2" style="font-size: 13px;">
-                                            {{ $sub->package ? $sub->package->name : '-' }}
-                                        </span>
+                                        @if($sub->isAddon())
+                                            <span class="badge badge-warning p-2" style="font-size: 13px;">
+                                                <i class="fa fa-puzzle-piece"></i> {{ $sub->feature ? $sub->feature->name : __('subscriptions.addon_feature') }}
+                                            </span>
+                                        @else
+                                            <span class="badge badge-info p-2" style="font-size: 13px;">
+                                                {{ $sub->package ? $sub->package->name : '-' }}
+                                            </span>
+                                        @endif
                                     </td>
-                                    <td class="text-center font-weight-bold">{{ $sub->months_count }} {{ $sub->months_count > 1 ? __('subscriptions.months_plural') : __('subscriptions.month_singular') }}</td>
+                                    <td class="text-center font-weight-bold">
+                                        @if($sub->isAddon())
+                                            <span class="badge badge-light border">{{ __('subscriptions.one_time') }}</span>
+                                        @else
+                                            {{ $sub->months_count }} {{ $sub->months_count > 1 ? __('subscriptions.months_plural') : __('subscriptions.month_singular') }}
+                                        @endif
+                                    </td>
                                     <td><small>{{ $sub->starts_at ? $sub->starts_at->format('Y-m-d') : '-' }}</small></td>
                                     <td>
                                         @php
                                              $isExpired = $sub->ends_at && $sub->ends_at->isPast();
                                         @endphp
-                                        <small class="{{ $isExpired ? 'text-danger font-weight-bold' : '' }}">
-                                            {{ $sub->ends_at ? $sub->ends_at->format('Y-m-d') : '-' }}
-                                            @if($isExpired) ({{ __('subscriptions.expired_label') }}) @endif
-                                        </small>
+                                        @if($sub->isAddon() && !$sub->ends_at)
+                                            <small class="text-muted">{{ __('subscriptions.permanent') }}</small>
+                                        @else
+                                            <small class="{{ $isExpired ? 'text-danger font-weight-bold' : '' }}">
+                                                {{ $sub->ends_at ? $sub->ends_at->format('Y-m-d') : '-' }}
+                                                @if($isExpired) ({{ __('subscriptions.expired_label') }}) @endif
+                                            </small>
+                                        @endif
                                     </td>
-                                    <td><strong>{{ number_format($sub->gross_amount > 0 ? $sub->gross_amount : $sub->amount * $sub->months_count, 2) }}</strong> {{ __('clinics.egp') }}</td>
+                                    <td><strong>{{ number_format($sub->gross_amount > 0 ? $sub->gross_amount : ($sub->isAddon() ? $sub->amount : $sub->amount * $sub->months_count), 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td>
                                         @if($sub->discount_percent > 0)
                                             <span class="badge badge-warning">{{ $sub->discount_percent }}%</span>
@@ -175,9 +191,9 @@
                                             <span class="text-muted small">{{ __('subscriptions.no_discount') }}</span>
                                         @endif
                                     </td>
-                                    <td class="text-success font-weight-bold"><strong>{{ number_format($sub->net_amount > 0 ? $sub->net_amount : $sub->amount, 2) }}</strong> {{ __('clinics.egp') }}</td>
+                                    <td class="text-success font-weight-bold"><strong>{{ number_format(($sub->net_amount > 0 || $sub->discount_amount > 0 || $sub->discount_percent > 0) ? $sub->net_amount : $sub->amount, 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td class="text-center">
-                                        <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}">
+                                        <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}" data-clinic-id="{{ $sub->clinic_id }}">
                                             <option value="paid" {{ $sub->payment_status === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
                                             <option value="pending" {{ $sub->payment_status === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
                                             <option value="failed" {{ $sub->payment_status === 'failed' ? 'selected' : '' }}>{{ __('subscriptions.failed') }}</option>
@@ -187,27 +203,31 @@
                                     <td><small>{{ $sub->created_at ? $sub->created_at->format('Y-m-d') : '-' }}</small></td>
                                     <td class="text-center">
                                         <div class="table-actions">
-                                            <a class="btn btn-sm btn-info" href="{{ route('admin.subscriptions.invoice', $sub) }}" title="{{ __('subscriptions.show_invoice') }}" target="_blank">
+                                            @adminRoute('admin.subscriptions.invoice')<a class="btn btn-sm btn-info" href="{{ route('admin.subscriptions.invoice', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" title="{{ __('subscriptions.show_invoice') }}" target="_blank">
                                                 <i class="fa fa-print"></i>
-                                            </a>
+                                            </a>@endadminRoute
 
-                                            <a class="btn btn-sm btn-dark" href="{{ route('admin.subscriptions.edit', $sub) }}" title="{{ __('subscriptions.edit') }}">
+                                            @adminRoute('admin.subscriptions.edit')<a class="btn btn-sm btn-dark" href="{{ route('admin.subscriptions.edit', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" title="{{ __('subscriptions.edit') }}">
                                                 <i class="fa fa-edit"></i>
-                                            </a>
+                                            </a>@endadminRoute
 
-                                            <button type="button" class="btn btn-sm btn-success open-renew-modal" data-id="{{ $sub->id }}" data-clinic="{{ $sub->clinic ? $sub->clinic->name : '' }}" title="{{ __('subscriptions.renew') }}">
-                                                <i class="fa fa-refresh"></i>
-                                            </button>
-                                            
-                                            <form id="renewForm-{{ $sub->id }}" action="{{ route('admin.subscriptions.renew', $sub) }}" method="POST" class="d-none">
-                                                @csrf
-                                            </form>
+                                            @if(!$sub->isAddon())
+                                                <button type="button" class="btn btn-sm btn-success open-renew-modal" data-id="{{ $sub->clinic_id }}-{{ $sub->id }}" data-clinic="{{ $sub->clinic ? $sub->clinic->name : '' }}" title="{{ __('subscriptions.renew') }}">
+                                                    <i class="fa fa-refresh"></i>
+                                                </button>
 
-                                            <form action="{{ route('admin.subscriptions.destroy', $sub) }}" method="POST" class="delete-form d-inline-block m-0">
+                                                @adminRoute('admin.subscriptions.renew')<form id="renewForm-{{ $sub->clinic_id }}-{{ $sub->id }}" action="{{ route('admin.subscriptions.renew', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="d-none">
+                                                    @csrf
+                                                    <input type="hidden" name="clinic_id" value="{{ $sub->clinic_id }}">
+                                                </form>@endadminRoute
+                                            @endif
+
+                                            @adminRoute('admin.subscriptions.destroy')<form action="{{ route('admin.subscriptions.destroy', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="delete-form d-inline-block m-0">
                                                 @csrf
                                                 @method('DELETE')
+                                                <input type="hidden" name="clinic_id" value="{{ $sub->clinic_id }}">
                                                 <button type="submit" class="btn btn-sm btn-danger" title="{{ __('subscriptions.delete_invoice') }}"><i class="fa fa-trash"></i></button>
-                                            </form>
+                                            </form>@endadminRoute
                                         </div>
                                     </td>
                                 </tr>
@@ -275,6 +295,7 @@
         $('.status-select').on('change', function() {
             var status = $(this).val();
             var subscriptionId = $(this).data('id');
+            var clinicId = $(this).data('clinic-id');
             var url = "{{ route('admin.subscriptions.update-status', ':id') }}".replace(':id', subscriptionId);
             var selectObj = $(this);
 
@@ -283,6 +304,7 @@
                 url: url,
                 data: {
                     _token: "{{ csrf_token() }}",
+                    clinic_id: clinicId,
                     payment_status: status
                 },
                 success: function(data) {

@@ -30,7 +30,7 @@ class DoctorOnboardingPasswordSecurityTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::factory()->create(['is_super_admin' => true]);
+        $this->admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
 
         $this->specialty = Specialty::create([
             'name'      => 'طب الأطفال',

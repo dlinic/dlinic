@@ -106,7 +106,7 @@ class TenantAndMaintenanceSecurityTest extends TestCase
 
     public function test_suspended_super_admin_web_user_cannot_enable_central_bypass(): void
     {
-        $suspendedAdmin = User::factory()->create([
+        $suspendedAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => true,
         ]);
@@ -131,7 +131,7 @@ class TenantAndMaintenanceSecurityTest extends TestCase
 
     public function test_active_super_admin_gets_central_bypass_and_state_does_not_bleed_to_regular_user(): void
     {
-        $superAdmin = User::factory()->create([
+        $superAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);
@@ -173,11 +173,11 @@ class TenantAndMaintenanceSecurityTest extends TestCase
             'is_super_admin' => false,
             'is_suspended' => false,
         ]);
-        $suspendedAdmin = User::factory()->create([
+        $suspendedAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => true,
         ]);
-        $activeAdmin = User::factory()->create([
+        $activeAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);
@@ -253,7 +253,7 @@ class TenantAndMaintenanceSecurityTest extends TestCase
 
     public function test_maintenance_settings_reject_weak_or_default_bypass_keys_and_allow_empty_or_strong_keys(): void
     {
-        $superAdmin = User::factory()->create([
+        $superAdmin = User::factory()->rootAdmin()->create([
             'is_super_admin' => true,
             'is_suspended' => false,
         ]);
