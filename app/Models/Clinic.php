@@ -153,6 +153,14 @@ class Clinic extends Model
     }
 
     /**
+     * Relationship: Clinic has many doctor-scoped payment gateway configs.
+     */
+    public function paymentGateways()
+    {
+        return $this->hasMany(ClinicPaymentGateway::class);
+    }
+
+    /**
      * Relationship: Clinic has many ClinicCoupons.
      */
     public function coupons()

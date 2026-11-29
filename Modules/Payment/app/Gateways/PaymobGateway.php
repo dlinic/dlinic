@@ -732,7 +732,7 @@ class PaymobGateway implements PaymentGatewayInterface
             return ['success' => false, 'message' => $creds['error']];
         }
 
-        if (! empty($this->credentials['doctor_account_id'])) {
+        if (! empty($this->credentials['doctor_account_id']) && $resolvedMode === 'sandbox_test') {
             return $this->testDoctorSandboxIntegrations($creds);
         }
 

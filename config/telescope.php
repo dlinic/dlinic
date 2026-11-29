@@ -16,7 +16,19 @@ return [
     |
     */
 
-    'enabled' => env('TELESCOPE_ENABLED', true),
+    'enabled' => env('TELESCOPE_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Allowed Super Admin Emails
+    |--------------------------------------------------------------------------
+    |
+    | Optional comma-separated list of super-admin emails allowed to access
+    | Telescope. When empty, any active super-admin user is permitted.
+    |
+    */
+
+    'allowed_emails' => env('TELESCOPE_ALLOWED_EMAILS', ''),
 
     /*
     |--------------------------------------------------------------------------

@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminIndexRequest;
 use App\Http\Requests\Admin\AdminRequest;
-use App\Services\Admin\SuperAdminManagementService;
 use App\Models\User;
+use App\Services\Admin\SuperAdminManagementService;
+use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
@@ -34,16 +35,16 @@ class AdminController extends Controller
 
     public function edit(User $admin)
     {
-
+        abort_unless($admin->isSuperAdmin(), 404);
 
         return view('admin.admins.edit', compact('admin'));
     } //end of Ediit
 
     public function update(AdminRequest $request, User $admin)
     {
+        abort_unless($admin->isSuperAdmin(), 404);
 
-        //password
-        $this->superAdminManagementService->update($admin, $request->validated());
+        $this->superAdminManagementService->update($admin, $request->validated(), auth('web')->user());
 
         Toastr()->success(__('admins.success_edit'));
         return redirect()->route('admin.admins.index');
@@ -51,8 +52,17 @@ class AdminController extends Controller
 
     public function destroy(User $admin)
     {
+        abort_unless($admin->isSuperAdmin(), 404);
 
-        $this->superAdminManagementService->delete($admin);
+        try {
+            $this->superAdminManagementService->delete($admin, auth('web')->user());
+        } catch (ValidationException $e) {
+            $message = $e->validator->errors()->first();
+            Toastr()->error($message);
+
+            return redirect()->route('admin.admins.index')->withErrors($e->errors());
+        }
+
         Toastr()->success(__('admins.success_delete'));
         return redirect()->route('admin.admins.index');
     } //end of destroy

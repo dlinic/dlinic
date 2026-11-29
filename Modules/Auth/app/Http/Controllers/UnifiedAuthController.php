@@ -7,6 +7,7 @@ namespace Modules\Auth\Http\Controllers;
 use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
 
 use App\Http\Controllers\Controller;
+use Modules\Auth\Http\Requests\ChangePasswordRequest;
 use Modules\Auth\Http\Requests\CheckPhoneRequest;
 use Modules\Auth\Http\Requests\CompletePatientProfileRequest;
 use Modules\Auth\Http\Requests\ForgotPasswordRequest;
@@ -344,6 +345,30 @@ class UnifiedAuthController extends Controller
             $request->validated('locale'),
             $request->validated('theme_mode')
         );
+
+        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
+    }
+
+    /**
+     * Change password for the authenticated user (including first-login forced password change).
+     *
+     * POST /api/v1/auth/change-password
+     */
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $result = $this->authService->changePassword(
+            $request->user(),
+            (string) $request->validated('current_password'),
+            (string) $request->validated('password')
+        );
+
+        if (! ($result['success'] ?? false)) {
+            return $this->moduleApiResponse($result, $result['status_code'] ?? 422);
+        }
+
+        if (($result['guard'] ?? null) === 'staff' && ! empty($result['token'])) {
+            return (new AuthLoginResource($result))->response()->setStatusCode(200);
+        }
 
         return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }

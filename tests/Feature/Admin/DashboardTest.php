@@ -80,12 +80,12 @@ class DashboardTest extends TestCase
 
     public function test_failed_login_throttle_does_not_permanently_suspend_super_admin(): void
     {
-        $key = 'admin-login:'.strtolower($this->admin->email);
-        RateLimiter::hit($key, 120);
-        RateLimiter::hit($key, 120);
-        RateLimiter::hit($key, 120);
-        RateLimiter::hit($key, 120);
-        RateLimiter::hit($key, 120);
+        $key = 'admin-login:'.strtolower($this->admin->email).'|127.0.0.1';
+        RateLimiter::hit($key, 300);
+        RateLimiter::hit($key, 300);
+        RateLimiter::hit($key, 300);
+        RateLimiter::hit($key, 300);
+        RateLimiter::hit($key, 300);
 
         $this->from(route('admin.login'))
             ->post(route('admin.post.login'), ['login' => $this->admin->email, 'password' => 'wrong'])

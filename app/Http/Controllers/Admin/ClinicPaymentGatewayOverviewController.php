@@ -23,7 +23,7 @@ class ClinicPaymentGatewayOverviewController extends Controller
 
         $query = Clinic::select(['id', 'slug', 'name', 'doctor_name', 'doctor_phone'])
             ->with([
-                'paymentGateway:id,clinic_id,gateway_name,is_active,api_key,integration_id_card,integration_id_wallet,hmac_secret,currency,extra_settings',
+                'paymentGateways:id,clinic_id,clinic_staff_id,gateway_name,is_active,api_key,integration_id_card,integration_id_wallet,hmac_secret,currency,extra_settings',
             ])
             ->withExists(['clinicFeatures as has_online_payments' => function ($q) {
                 $q->where('is_enabled', true)
@@ -41,36 +41,38 @@ class ClinicPaymentGatewayOverviewController extends Controller
         }
 
         if ($gatewayFilter === 'paymob') {
-            $query->whereHas('paymentGateway', function ($q) use ($gatewayFilter) {
+            $query->whereHas('paymentGateways', function ($q) use ($gatewayFilter) {
                 $q->where('gateway_name', $gatewayFilter);
             });
         }
 
         if ($statusFilter === 'active') {
-            $query->whereHas('paymentGateway', function ($q) {
+            $query->whereHas('paymentGateways', function ($q) {
                 $q->where('is_active', true);
             });
         } elseif ($statusFilter === 'inactive') {
-            $query->whereHas('paymentGateway', function ($q) {
-                $q->where('is_active', false);
-            });
+            $query->whereHas('paymentGateways')
+                ->whereDoesntHave('paymentGateways', function ($q) {
+                    $q->where('is_active', true);
+                });
         } elseif ($statusFilter === 'not_configured') {
-            $query->whereDoesntHave('paymentGateway');
+            $query->whereDoesntHave('paymentGateways');
         }
 
         $clinics = $query->paginate(15)->withQueryString();
 
-        // Calculate statistics for the overview cards in minimal aggregate queries
+        // Calculate statistics across all clinic & doctor-scoped gateways in minimal aggregate queries
         $totalClinics = Clinic::count();
-        $gatewayStats = ClinicPaymentGateway::whereNull('clinic_staff_id')
+        $gatewayStats = ClinicPaymentGateway::withoutGlobalScopes()
             ->selectRaw('COUNT(*) as total_gateways')
+            ->selectRaw('COUNT(DISTINCT clinic_id) as configured_clinics')
             ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_gateways')
             ->selectRaw("SUM(CASE WHEN gateway_name = 'paymob' AND is_active = 1 THEN 1 ELSE 0 END) as paymob_sub_accounts")
             ->first();
-        $totalGateways = (int) ($gatewayStats->total_gateways ?? 0);
+        $configuredClinics = (int) ($gatewayStats->configured_clinics ?? 0);
         $activeGateways = (int) ($gatewayStats->active_gateways ?? 0);
         $paymobSubAccounts = (int) ($gatewayStats->paymob_sub_accounts ?? 0);
-        $unconfiguredCount = max(0, $totalClinics - $totalGateways);
+        $unconfiguredCount = max(0, $totalClinics - $configuredClinics);
 
         return view('admin.clinic_gateways.index', compact(
             'clinics',

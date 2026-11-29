@@ -139,9 +139,7 @@ class ClinicProfileController extends Controller
                 }
 
                 // Invalidate cached config
-                Cache::forget("api_clinic_app_config_{$clinic->id}");
-                Cache::forget("clinic_{$clinic->id}_features_matrix");
-                Cache::forget("clinic_{$clinic->id}_active_features");
+                \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
             }
 
             $clinic->save();

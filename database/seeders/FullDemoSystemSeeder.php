@@ -46,10 +46,8 @@ class FullDemoSystemSeeder extends Seeder
         if (Schema::hasColumn('users', 'is_suspended')) {
             $adminData['is_suspended'] = false;
         }
-        $superAdmin = User::updateOrCreate(
-            ['email' => 'admin@myclinic.test'],
-            $adminData
-        );
+        $superAdmin = User::firstOrNew(['email' => 'admin@myclinic.test']);
+        $superAdmin->forceFill($adminData)->save();
 
         // 2. Specialties
         $specs = [

@@ -52,12 +52,13 @@ class NotificationController extends Controller
         }
 
         $unreadCount = $this->notificationService->getUnreadCount($user);
-        $recentNotifications = $this->notificationService->getRecent($user, 7)->map(function ($n) {
+        $recentNotifications = $this->notificationService->getRecent($user, 7)->map(function ($n) use ($request) {
             return [
                 'id'         => $n->id,
                 'title'      => $n->data['title'] ?? 'إشعار إداري',
                 'message'    => $n->data['message'] ?? '',
-                'url'        => route('admin.notifications.read', $n->id),
+                'url'        => route('admin.notifications.mark-read', $n->id),
+                'target_url' => $this->resolveSafeRedirectUrl($request, $n->data['url'] ?? null),
                 'icon'       => $n->data['icon'] ?? 'notifications',
                 'color'      => $n->data['color'] ?? 'primary',
                 'type'       => $n->data['type'] ?? 'general',
@@ -73,22 +74,85 @@ class NotificationController extends Controller
     }
 
     /**
-     * Mark a notification as read and redirect to target URL if requested.
+     * Mark a notification as read and redirect to a validated internal target URL.
      */
     public function markAsRead(Request $request, string $id): RedirectResponse|JsonResponse
     {
         $user = auth('web')->user();
         $notification = $this->notificationService->markAsRead($user, $id);
+        $targetUrl = $this->resolveSafeRedirectUrl($request, $notification?->data['url'] ?? null);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
-                'success' => true,
-                'message' => 'تم تحديد الإشعار كمقروء.',
+                'success'      => true,
+                'message'      => 'تم تحديد الإشعار كمقروء.',
+                'redirect_url' => $targetUrl,
             ]);
         }
 
-        $targetUrl = $notification?->data['url'] ?? route('admin.notifications.index');
         return redirect()->to($targetUrl);
+    }
+
+    /**
+     * Resolve a safe internal redirect URL to prevent open redirect attacks.
+     */
+    protected function resolveSafeRedirectUrl(Request $request, mixed $targetUrl): string
+    {
+        $fallback = route('admin.notifications.index');
+
+        if (!is_string($targetUrl)) {
+            return $fallback;
+        }
+
+        $targetUrl = trim($targetUrl);
+
+        // Reject empty values, control characters, and backslashes (e.g. /\evil.com)
+        if ($targetUrl === '' || preg_match('/[\x00-\x1F\x7F\\\\]/', $targetUrl) === 1) {
+            return $fallback;
+        }
+
+        // Allow local relative paths starting with a single '/' (reject protocol-relative '//')
+        if (str_starts_with($targetUrl, '/')) {
+            return str_starts_with($targetUrl, '//') ? $fallback : $targetUrl;
+        }
+
+        $parts = parse_url($targetUrl);
+        if ($parts === false || isset($parts['user']) || isset($parts['pass'])) {
+            return $fallback;
+        }
+
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = strtolower($parts['host'] ?? '');
+
+        if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return $fallback;
+        }
+
+        $targetPort = $parts['port'] ?? null;
+        $requestHost = strtolower($request->getHost());
+        $requestPort = $request->getPort();
+
+        if ($host === $requestHost) {
+            if ($targetPort !== null && $requestPort !== null && (int) $targetPort !== (int) $requestPort) {
+                return $fallback;
+            }
+
+            return $targetUrl;
+        }
+
+        $appUrlParts = parse_url((string) config('app.url'));
+        $appHost = is_array($appUrlParts) ? strtolower($appUrlParts['host'] ?? '') : '';
+        $appPort = is_array($appUrlParts) ? ($appUrlParts['port'] ?? null) : null;
+
+        if ($appHost !== '' && $host === $appHost) {
+            if ($targetPort !== null && $appPort !== null && (int) $targetPort !== (int) $appPort) {
+                return $fallback;
+            }
+
+            return $targetUrl;
+        }
+
+        return $fallback;
     }
 
     /**

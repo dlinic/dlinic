@@ -33,6 +33,24 @@ class ClinicFeatureService
     }
 
     /**
+     * Invalidate all cached feature matrices and mobile app config payloads for a clinic.
+     */
+    public static function forgetClinicCaches(int $clinicId, ?string $slug = null): void
+    {
+        Cache::forget("clinic_{$clinicId}_features_matrix");
+        Cache::forget("clinic_{$clinicId}_active_features");
+        Cache::forget("api_clinic_app_config_{$clinicId}");
+        Cache::forget("api_clinic_app_config_{$clinicId}_0");
+        Cache::forget("api_clinic_app_config_{$clinicId}_1");
+
+        if (! empty($slug)) {
+            Cache::forget("api_clinic_app_config_slug_{$slug}");
+        }
+
+        Cache::forget('admin_dashboard_stats_v5');
+    }
+
+    /**
      * Get paginated clinic feature flags with filters.
      */
     public function getPaginatedClinicFeatures(array $filters = [], int $perPage = 10): LengthAwarePaginator

@@ -69,10 +69,15 @@ class PaymentManager
     /** Return an exact doctor-owned account for the restricted operator connection test, even while inactive. */
     public function forDoctorConfiguration(ClinicPaymentGateway $config): PaymentGatewayInterface
     {
+        $extra = $config->extra_settings ?? [];
+        $mode = strtolower(trim((string) ($extra['mode'] ?? $extra['environment'] ?? '')));
+        $isSupportedConfigured = $config->isSandboxConfigured()
+            || (app()->isProduction() && in_array($mode, ['live', 'production', 'production_live'], true) && $config->isConfigured());
+
         if ($config->gateway_name !== 'paymob'
             || empty($config->clinic_id)
             || empty($config->clinic_staff_id)
-            || ! $config->isSandboxConfigured()) {
+            || ! $isSupportedConfigured) {
             return $this->unconfiguredPaymobGateway();
         }
 

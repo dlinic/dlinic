@@ -34,6 +34,7 @@ class ClinicStaff extends Authenticatable
     protected $attributes = [
         'is_active' => true,
         'kyc_status' => 'approved',
+        'must_change_password' => false,
     ];
 
     protected $fillable = [
@@ -51,6 +52,8 @@ class ClinicStaff extends Authenticatable
         'phone',
         'email',
         'password',
+        'must_change_password',
+        'password_changed_at',
         'is_active',
         'last_login_at',
         'locale',
@@ -73,8 +76,10 @@ class ClinicStaff extends Authenticatable
 
     protected $casts = [
         'is_active' => 'boolean',
+        'must_change_password' => 'boolean',
         'experience_years' => 'integer',
         'last_login_at' => 'datetime',
+        'password_changed_at' => 'datetime',
         'password' => 'hashed',
     ];
 

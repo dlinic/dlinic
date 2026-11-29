@@ -19,8 +19,16 @@ class UpdateMaintenanceModeRequest extends FormRequest
             'mobile_maintenance_mode' => ['nullable', 'boolean'],
             'mobile_maintenance_message' => ['required', 'string', 'max:1000'],
             'mobile_maintenance_bypass_ips' => ['nullable', 'string', 'max:500'],
-            'mobile_maintenance_bypass_key' => ['nullable', 'string', 'max:100'],
+            'mobile_maintenance_bypass_key' => ['nullable', 'string', 'min:16', 'max:100', 'not_in:clinic-ops-team'],
             'mobile_maintenance_end_time' => ['nullable', 'string', 'max:50'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'mobile_maintenance_bypass_key.min' => 'يجب أن يتكون مفتاح التجاوز السري من 16 حرفاً على الأقل عند إدخاله.',
+            'mobile_maintenance_bypass_key.not_in' => 'لا يمكن استخدام المفتاح الافتراضي غير الآمن كمفتاح تجاوز.',
         ];
     }
 }

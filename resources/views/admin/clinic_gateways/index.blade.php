@@ -99,12 +99,18 @@
                 <tbody>
                     @forelse($clinics as $clinic)
                         @php
-                            $gateway = $clinic->paymentGateway;
+                            $gateways = $clinic->paymentGateways ?? collect();
+                            $gateway = $gateways->first(fn ($gw) => $gw->is_active && $gw->isConfigured())
+                                ?? $gateways->first(fn ($gw) => $gw->is_active)
+                                ?? $gateways->first(fn ($gw) => $gw->isConfigured())
+                                ?? $gateways->first();
+                            $activeDoctorsCount = $gateways->where('is_active', true)->count();
+                            $totalDoctorsGatewaysCount = $gateways->count();
                             $hasFeature = isset($clinic->has_online_payments)
                                 ? (bool) $clinic->has_online_payments
                                 : $clinic->hasFeature('online-payments');
                             $isConfigured = $gateway && $gateway->isConfigured();
-                            $isActive = $gateway && $gateway->is_active;
+                            $isActive = $activeDoctorsCount > 0;
                         @endphp
                         <tr>
                             <td>{{ $loop->iteration + ($clinics->currentPage() - 1) * $clinics->perPage() }}</td>
@@ -131,12 +137,17 @@
                             <td>
                                 @if($isConfigured && $isActive)
                                     <span class="badge badge-success"><i class="fa fa-check-circle"></i> جاهز ونشط</span>
+                                @elseif($isActive)
+                                    <span class="badge badge-success"><i class="fa fa-check-circle"></i> نشط</span>
                                 @elseif($isConfigured && !$isActive)
                                     <span class="badge badge-warning"><i class="fa fa-pause-circle"></i> مكتمل ولكن معطل</span>
                                 @elseif($gateway && !$isConfigured)
                                     <span class="badge badge-danger"><i class="fa fa-exclamation-circle"></i> بيانات الربط ناقصة</span>
                                 @else
                                     <span class="badge badge-light border">غير مدخل</span>
+                                @endif
+                                @if($totalDoctorsGatewaysCount > 1)
+                                    <div class="text-muted small mt-1">{{ $activeDoctorsCount }} / {{ $totalDoctorsGatewaysCount }} حساب نشط</div>
                                 @endif
                             </td>
                             <td>

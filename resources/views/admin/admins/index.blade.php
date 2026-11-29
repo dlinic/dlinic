@@ -47,6 +47,11 @@
     <!-- Data Table Section -->
     <div class="row">
         <div class="col-md-12">
+            @if ($errors->has('admin'))
+                <div class="alert alert-danger" role="alert">
+                    {{ $errors->first('admin') }}
+                </div>
+            @endif
             <div class="tile">
                 <div class="tile-body">
                     <div class="table-responsive">
@@ -65,7 +70,12 @@
                                 @forelse ($admins as $admin)
                                 <tr>
                                     <td>{{ $loop->iteration + ($admins->currentPage() - 1) * $admins->perPage() }}</td>
-                                    <td><strong>{{ $admin->name }}</strong></td>
+                                    <td>
+                                        <strong>{{ $admin->name }}</strong>
+                                        @if (auth('web')->id() === $admin->id)
+                                            <span class="badge badge-info ms-1">{{ __('admins.current_account') }}</span>
+                                        @endif
+                                    </td>
                                     <td>{{ $admin->email }}</td>
                                     <td>{{ $admin->phone }}</td>
                                     <td>
@@ -78,13 +88,15 @@
                                             <i class="fa fa-edit"></i>
                                         </a>
 
-                                        <form action="{{ route('admin.admins.destroy', $admin) }}" method="POST" class="delete-form d-inline-block">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admins.delete') }}">
-                                                <i class="fa fa-trash"></i>
-                                            </button>
-                                        </form>
+                                        @if (auth('web')->id() !== $admin->id)
+                                            <form action="{{ route('admin.admins.destroy', $admin) }}" method="POST" class="delete-form d-inline-block">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admins.delete') }}">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endif
                                     </td>
                                 </tr>
                                 @empty

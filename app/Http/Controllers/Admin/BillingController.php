@@ -36,8 +36,9 @@ class BillingController extends Controller
 
         $clinics = Clinic::select(['id', 'name'])->orderBy('name')->get();
         $packages = Package::active()->select(['id', 'name'])->get();
+        $expiringClinics = $this->billingService->getExpiringSubscriptions();
 
-        return view('admin.subscriptions.index', compact('subscriptions', 'clinics', 'packages'));
+        return view('admin.subscriptions.index', compact('subscriptions', 'clinics', 'packages', 'expiringClinics'));
     }
 
     /**

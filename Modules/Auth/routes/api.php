@@ -32,6 +32,8 @@ Route::prefix('v1/auth')->group(function () {
 
     // Authenticated Endpoints (Sanctum only)
     Route::middleware(['auth:sanctum'])->group(function () {
+        Route::post('/change-password', [UnifiedAuthController::class, 'changePassword'])
+            ->middleware('throttle:auth-login');
         Route::match(['post', 'patch', 'put'], '/user-preferences', [UnifiedAuthController::class, 'updatePreferences']);
         Route::post('/workspace/join', [UnifiedAuthController::class, 'joinWorkspaceClinic']);
         Route::post('/logout', [UnifiedAuthController::class, 'logout']);

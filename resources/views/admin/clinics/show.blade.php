@@ -177,6 +177,7 @@
 
                 <!-- Tab 3: Staff -->
                 <div class="tab-pane fade" id="staff" role="tabpanel">
+                    @include('admin.clinics.partials.doctor_credentials_alert')
                     <h5 class="text-primary mb-3"><i class="fa fa-users"></i> {{ __('clinics.staff_list') }}</h5>
                     <table class="table table-hover table-bordered">
                         <thead>
@@ -188,6 +189,7 @@
                                 <th>{{ __('clinics.doctor_email') }}</th>
                                 <th>{{ __('clinics.staff_role') }}</th>
                                 <th>{{ __('clinics.status') }}</th>
+                                <th>{{ __('clinics.actions') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -208,9 +210,21 @@
                                         {{ $member->is_active ? __('clinics.active') : __('clinics.suspended') }}
                                     </span>
                                 </td>
+                                <td>
+                                    @if($member->staff_type === 'doctor')
+                                        <form method="POST" action="{{ route('admin.clinics.reset-doctor-password', $clinic) }}" class="d-inline" onsubmit="return confirm('{{ __('clinics.confirm_reset_doctor_password') }}');">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">
+                                                <i class="fa fa-key"></i> {{ __('clinics.reset_doctor_password_btn') }}
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </td>
                             </tr>
                             @empty
-                            <tr><td colspan="7" class="text-center text-muted">{{ __('clinics.no_staff') }}</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted">{{ __('clinics.no_staff') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -384,7 +398,7 @@
                                         <h5><i class="fa fa-info-circle"></i> {{ __('clinics.guide_title') }}</h5>
                                         <ul class="mb-0 pr-3 mt-2" style="list-style-type: arabic-indic;">
                                             <li>{{ __('clinics.guide_step_1') }}</li>
-                                            <li>{!! __('clinics.guide_step_2', ['code' => $clinic->workspace_short_code]) !!}</li>
+                                            <li>{!! __('clinics.guide_step_2', ['code' => e($clinic->workspace_short_code)]) !!}</li>
                                             <li>{{ __('clinics.guide_step_3') }}</li>
                                         </ul>
                                     </div>
@@ -543,12 +557,29 @@
                             ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
                             : null;
                         $paymobExtra = $paymobGateway?->extra_settings ?? [];
+                        $paymobMode = (string) ($paymobExtra['mode'] ?? 'sandbox_test');
+                        $isProductionLiveMode = $paymobMode === 'production_live';
                         $paymobCallbackUrls = collect([
-                            'card' => ['label' => 'Card', 'setting' => 'sandbox_integration_id_card'],
-                            'wallet' => ['label' => 'Wallet', 'setting' => 'sandbox_integration_id_wallet'],
-                            'cash' => ['label' => 'Cash', 'setting' => 'sandbox_integration_id_cash'],
-                        ])->map(function (array $channel) use ($paymobExtra, $clinic) {
-                            $integrationId = $paymobExtra[$channel['setting']] ?? null;
+                            'card' => [
+                                'label' => 'Card',
+                                'integration_id' => $isProductionLiveMode
+                                    ? ($paymobGateway?->integration_id_card)
+                                    : ($paymobExtra['sandbox_integration_id_card'] ?? null),
+                            ],
+                            'wallet' => [
+                                'label' => 'Wallet',
+                                'integration_id' => $isProductionLiveMode
+                                    ? ($paymobGateway?->integration_id_wallet)
+                                    : ($paymobExtra['sandbox_integration_id_wallet'] ?? null),
+                            ],
+                            'cash' => [
+                                'label' => 'Cash',
+                                'integration_id' => $isProductionLiveMode
+                                    ? ($paymobExtra['production_integration_id_cash'] ?? null)
+                                    : ($paymobExtra['sandbox_integration_id_cash'] ?? null),
+                            ],
+                        ])->map(function (array $channel) use ($clinic) {
+                            $integrationId = $channel['integration_id'];
                             if ((! is_string($integrationId) && ! is_int($integrationId)) || ! ctype_digit((string) $integrationId)) {
                                 return null;
                             }
@@ -746,6 +777,9 @@
                                                     <select name="mode" id="paymob_mode" class="form-control" required>
                                                         <option value="">اختر البيئة صراحةً</option>
                                                         <option value="sandbox_test" @selected(($paymobExtra['mode'] ?? '') === 'sandbox_test')>Sandbox لدى Paymob</option>
+                                                        @if(app()->isProduction())
+                                                            <option value="production_live" @selected(($paymobExtra['mode'] ?? '') === 'production_live')>الإنتاج الحقيقي (Production Live)</option>
+                                                        @endif
                                                     </select>
                                                 </div>
 
@@ -758,15 +792,15 @@
                                                                 <span class="flip-indecator" data-toggle-on="{{ __('clinics.enabled_label') }}" data-toggle-off="{{ __('clinics.disabled_label') }}"></span>
                                                             </label>
                                                         </div>
-                                                        <small class="form-text text-muted">يبدأ الحساب متوقفاً؛ اختبر بيانات Sandbox أولاً، ثم فعّله. أي تعديل على بيانات الربط يلغي اعتماد الاختبار.</small>
+                                                        <small class="form-text text-muted">يبدأ الحساب متوقفاً؛ اختبر بيانات Paymob أولاً، ثم فعّله. أي تعديل على بيانات الربط يلغي اعتماد الاختبار.</small>
                                                     </div>
                                                 </div>
 
                                                 <div class="alert alert-info py-2">
-                                                    إصدار Android الجاري اعتماده يقبل حسابات Paymob Sandbox المنفصلة لكل طبيب فقط. تُحفظ المفاتيح على الخادم مشفّرة ولا تُرسل إلى التطبيق.
+                                                    {{ app()->isProduction() ? 'تُحفظ مفاتيح Sandbox و Production منفصلة ومشفّرة على الخادم ولا تُرسل إلى التطبيق.' : 'خارج بيئة الإنتاج يُسمح باستخدام حسابات Paymob Sandbox المنفصلة لكل طبيب فقط. تُحفظ المفاتيح على الخادم مشفّرة ولا تُرسل إلى التطبيق.' }}
                                                 </div>
 
-                                                <details class="border rounded p-3 mb-3">
+                                                <details id="paymob_sandbox_details" class="border rounded p-3 mb-3" @if(($paymobExtra['mode'] ?? 'sandbox_test') === 'sandbox_test') open @endif>
                                                     <summary class="font-weight-bold">بيانات Sandbox المنفصلة لهذا الطبيب</summary>
                                                     <div class="row mt-3">
                                                          <div class="col-md-6 form-group">
@@ -800,6 +834,38 @@
                                                         </div>
                                                     </div>
                                                 </details>
+
+                                                @if(app()->isProduction())
+                                                <details id="paymob_production_details" class="border rounded p-3 mb-3" @if(($paymobExtra['mode'] ?? '') === 'production_live') open @endif>
+                                                    <summary class="font-weight-bold text-danger">بيانات الإنتاج الحقيقي (Production Live) لهذا الطبيب</summary>
+                                                    <div class="row mt-3">
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Live API Key</label>
+                                                            <input type="password" name="api_key" class="form-control" autocomplete="new-password" placeholder="مفتاح محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                        </div>
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Live HMAC Secret</label>
+                                                            <input type="password" name="hmac_secret" class="form-control" autocomplete="new-password" placeholder="سر محفوظ؛ اتركه فارغاً للاحتفاظ">
+                                                        </div>
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Live Card Integration ID</label>
+                                                            <input type="text" name="integration_id_card" class="form-control" value="{{ $paymobGateway?->integration_id_card ?? '' }}">
+                                                        </div>
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Live Wallet Integration ID</label>
+                                                            <input type="text" name="integration_id_wallet" class="form-control" value="{{ $paymobGateway?->integration_id_wallet ?? '' }}">
+                                                        </div>
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Live Cash Integration ID</label>
+                                                            <input type="text" name="production_integration_id_cash" class="form-control" value="{{ $paymobExtra['production_integration_id_cash'] ?? '' }}">
+                                                        </div>
+                                                        <div class="col-md-6 form-group">
+                                                            <label>Live iFrame ID</label>
+                                                            <input type="text" name="iframe_id" class="form-control" value="{{ $paymobGateway?->iframe_id ?? '' }}">
+                                                        </div>
+                                                    </div>
+                                                </details>
+                                                @endif
 
                                                 <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                                                     <button type="button" id="btn-test-paymob-connection" class="btn btn-outline-info">
@@ -865,85 +931,7 @@
         </div>
     </div>
 
-    <!-- Package Change Preview Modal -->
-    <div class="modal fade" id="packageChangeModal" tabindex="-1" role="dialog" aria-labelledby="packageChangeModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header bg-warning text-dark">
-                    <h5 class="modal-title" id="packageChangeModalLabel"><i class="fa fa-cubes"></i> {{ __('clinics.change_package_title') }}<span id="modalClinicName"></span></h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <form id="packageChangeForm">
-                        @csrf
-                        <input type="hidden" id="modalClinicSlug" name="clinic_slug">
-
-                        <div class="form-group">
-                            <label for="selectNewPackage" class="font-weight-bold">{{ __('clinics.select_new_package') }}</label>
-                            <select id="selectNewPackage" name="package_id" class="form-control" required>
-                                <option value="">{{ __('clinics.select_new_package_placeholder') }}</option>
-                                @foreach($packages as $package)
-                                    <option value="{{ $package->id }}">{{ $package->name }} ({{ number_format($package->price, 2) }} {{ __('clinics.egp') }})</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <!-- Spinner Loader -->
-                        <div id="previewLoader" class="text-center my-4 d-none">
-                            <i class="fa fa-spinner fa-spin fa-2x text-warning"></i>
-                            <p class="text-muted mt-2">{{ __('clinics.analyzing_package_diff') }}</p>
-                        </div>
-
-                        <!-- Preview Container -->
-                        <div id="previewContainer" class="d-none">
-                            <div class="alert alert-info py-2 small">
-                                <i class="fa fa-info-circle"></i> {{ __('clinics.package_invoice_warning') }}
-                            </div>
-
-                            <!-- 1. Features To Be Activated -->
-                            <div class="card mb-3 border-success">
-                                <div class="card-header bg-success text-white font-weight-bold py-2">
-                                    <i class="fa fa-plus-circle"></i> {{ __('clinics.new_features_activation') }}
-                                </div>
-                                <div class="card-body py-2">
-                                    <ul id="toBeActivatedList" class="mb-0 text-success font-weight-bold pl-3"></ul>
-                                </div>
-                            </div>
-
-                            <!-- 2. Features Remaining Active -->
-                            <div class="card mb-3 border-info">
-                                <div class="card-header bg-info text-white font-weight-bold py-2">
-                                    <i class="fa fa-check-circle"></i> {{ __('clinics.existing_features_retained') }}
-                                </div>
-                                <div class="card-body py-2">
-                                    <ul id="toRemainActiveList" class="mb-0 text-info pl-3"></ul>
-                                </div>
-                            </div>
-
-                            <!-- 3. Candidate Features for Disabling -->
-                            <div class="card mb-3 border-danger">
-                                <div class="card-header bg-danger text-white font-weight-bold py-2">
-                                    <i class="fa fa-exclamation-triangle"></i> {{ __('clinics.features_candidate_for_deactivation') }}
-                                </div>
-                                <div class="card-body py-2">
-                                    <p class="small text-muted mb-2">{{ __('clinics.addons_retained_warning') }}</p>
-                                    <div id="candidatesForDisablingContainer"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('clinics.cancel') }}</button>
-                    <button type="button" id="confirmPackageChangeBtn" class="btn btn-warning font-weight-bold" disabled>
-                        <i class="fa fa-check"></i> {{ __('clinics.confirm_apply_package') }}
-                    </button>
-                </div>
-                </div>
-            </div>
-        </div>
+@include('admin.clinics.partials.package_change_modal')
     @endsection
 
 @push('scripts')
@@ -989,134 +977,15 @@
             });
         });
 
-        var currentClinicSlug = '';
-
-        // Open Package Modal
-        $('.open-package-modal').on('click', function() {
-            currentClinicSlug = $(this).data('slug');
-            var clinicName = $(this).data('name');
-
-            $('#modalClinicSlug').val(currentClinicSlug);
-            $('#modalClinicName').text(clinicName);
-            $('#selectNewPackage').val('');
-            $('#previewContainer').addClass('d-none');
-            $('#confirmPackageChangeBtn').prop('disabled', true);
-
-            $('#packageChangeModal').modal('show');
-        });
-
-        // Package Selection Changed -> Preview Diff via AJAX
-        $('#selectNewPackage').on('change', function() {
-            var packageId = $(this).val();
-            if (!packageId) {
-                $('#previewContainer').addClass('d-none');
-                $('#confirmPackageChangeBtn').prop('disabled', true);
-                return;
+        $('#paymob_mode').on('change', function() {
+            var mode = $(this).val();
+            if (mode === 'production_live') {
+                $('#paymob_sandbox_details').prop('open', false);
+                $('#paymob_production_details').prop('open', true);
+            } else if (mode === 'sandbox_test') {
+                $('#paymob_production_details').prop('open', false);
+                $('#paymob_sandbox_details').prop('open', true);
             }
-
-            $('#previewLoader').removeClass('d-none');
-            $('#previewContainer').addClass('d-none');
-
-            var previewUrl = "{{ route('admin.clinics.preview-package-change', ':slug') }}".replace(':slug', currentClinicSlug);
-
-            $.ajax({
-                type: "POST",
-                url: previewUrl,
-                data: {
-                    _token: "{{ csrf_token() }}",
-                    package_id: packageId
-                },
-                success: function(res) {
-                    $('#previewLoader').addClass('d-none');
-                    if (res.success) {
-                        // Render 1. To be activated
-                        var activeHtml = '';
-                        if (res.to_be_activated.length > 0) {
-                            $.each(res.to_be_activated, function(i, feat) {
-                                activeHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
-                            });
-                        } else {
-                            activeHtml = '<li class="text-muted font-weight-normal">{{ __('clinics.no_new_features_added') }}</li>';
-                        }
-                        $('#toBeActivatedList').html(activeHtml);
-
-                        // Render 2. To remain active
-                        var remainHtml = '';
-                        if (res.to_remain_active.length > 0) {
-                            $.each(res.to_remain_active, function(i, feat) {
-                                remainHtml += '<li>' + feat.name + ' (<code>' + feat.key + '</code>)</li>';
-                            });
-                        } else {
-                            remainHtml = '<li class="text-muted">{{ __('clinics.no_common_features') }}</li>';
-                        }
-                        $('#toRemainActiveList').html(remainHtml);
-
-                        // Render 3. Candidates for disabling with checkboxes
-                        var disableHtml = '';
-                        if (res.candidates_for_disabling.length > 0) {
-                            $.each(res.candidates_for_disabling, function(i, feat) {
-                                disableHtml += '<div class="custom-control custom-checkbox mb-1">' +
-                                    '<input type="checkbox" class="custom-control-input disable-feat-checkbox" id="disableFeat-' + feat.id + '" name="disable_feature_ids[]" value="' + feat.id + '" checked>' +
-                                    '<label class="custom-control-label font-weight-bold text-danger" for="disableFeat-' + feat.id + '" style="cursor:pointer;">' +
-                                        feat.name + ' (<code>' + feat.key + '</code>) - <span class="text-secondary small">{{ __('clinics.check_to_disable_addon') }}</span>' +
-                                    '</label>' +
-                                '</div>';
-                            });
-                        } else {
-                            disableHtml = '<p class="text-success mb-0 font-weight-bold"><i class="fa fa-check"></i> {{ __('clinics.no_candidate_features_deactivation') }}</p>';
-                        }
-                        $('#candidatesForDisablingContainer').html(disableHtml);
-
-                        $('#previewContainer').removeClass('d-none');
-                        $('#confirmPackageChangeBtn').prop('disabled', false);
-                    }
-                },
-                error: function() {
-                    $('#previewLoader').addClass('d-none');
-                    if (typeof toastr !== "undefined") {
-                        toastr.error("{{ __('clinics.package_preview_error') }}");
-                    }
-                }
-            });
-        });
-
-        // Confirm Package Change
-        $('#confirmPackageChangeBtn').on('click', function() {
-            var packageId = $('#selectNewPackage').val();
-            if (!packageId) return;
-
-            var disableFeatureIds = [];
-            $('.disable-feat-checkbox:checked').each(function() {
-                disableFeatureIds.push($(this).val());
-            });
-
-            var confirmUrl = "{{ route('admin.clinics.change-package', ':slug') }}".replace(':slug', currentClinicSlug);
-
-            $.ajax({
-                type: "POST",
-                url: confirmUrl,
-                data: {
-                    _token: "{{ csrf_token() }}",
-                    package_id: packageId,
-                    disable_feature_ids: disableFeatureIds
-                },
-                success: function(res) {
-                    if (res.success) {
-                        $('#packageChangeModal').modal('hide');
-                        if (typeof toastr !== "undefined") {
-                            toastr.success(res.message);
-                        }
-                        setTimeout(function() {
-                            location.reload();
-                        }, 1000);
-                    }
-                },
-                error: function() {
-                    if (typeof toastr !== "undefined") {
-                        toastr.error("{{ __('clinics.package_change_error') }}");
-                    }
-                }
-            });
         });
 
         $('#btn-test-paymob-connection').on('click', function() {
@@ -1150,14 +1019,40 @@
     });
 
     function printQr() {
+        var qrContainer = document.getElementById('qr-container');
+        if (!qrContainer) return;
+
         var win = window.open('', '_blank');
-        win.document.write('<html><head><title>' + {!! json_encode(__('clinics.print_qr_title')) !!} + {!! json_encode($clinic->name) !!} + '<\/title>');
-        win.document.write('<style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;} svg{width:350px;height:350px;} h2{margin-top:20px; text-align:center;}<\/style><\/head><body>');
-        win.document.write(document.getElementById('qr-container').innerHTML);
-        win.document.write('<h2>' + {!! json_encode($clinic->name) !!} + '<\/h2>');
-        win.document.write('<p style="text-align:center;color:#666;">' + {!! json_encode(__('clinics.print_qr_footer')) !!} + '<\/p>');
-        win.document.write('<\/body><\/html>');
-        win.document.close();
+        if (!win) return;
+
+        var doc = win.document;
+        var qrTitle = @json(__('clinics.print_qr_title'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        var clinicName = @json($clinic->name, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        var qrFooter = @json(__('clinics.print_qr_footer'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        doc.title = qrTitle + clinicName;
+
+        var style = doc.createElement('style');
+        style.textContent = 'body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;margin:0;} svg{width:350px;height:350px;} h2{margin-top:20px; text-align:center;}';
+        doc.head.appendChild(style);
+
+        while (doc.body.firstChild) {
+            doc.body.removeChild(doc.body.firstChild);
+        }
+        Array.prototype.forEach.call(qrContainer.childNodes, function(node) {
+            doc.body.appendChild(doc.importNode(node, true));
+        });
+
+        var heading = doc.createElement('h2');
+        heading.textContent = clinicName;
+        doc.body.appendChild(heading);
+
+        var footer = doc.createElement('p');
+        footer.style.textAlign = 'center';
+        footer.style.color = '#666';
+        footer.textContent = qrFooter;
+        doc.body.appendChild(footer);
+
         win.focus();
         setTimeout(function() {
             win.print();

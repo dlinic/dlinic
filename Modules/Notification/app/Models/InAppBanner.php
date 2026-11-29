@@ -91,10 +91,19 @@ class InAppBanner extends Model
             return asset('images/default-banner.png');
         }
 
-        if (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://')) {
-            return $this->image_path;
+        $path = trim((string) $this->image_path);
+        if (str_contains($path, '..') || str_contains($path, '\\') || str_starts_with($path, '//')) {
+            return asset('images/default-banner.png');
         }
 
-        return asset('storage/' . ltrim($this->image_path, '/'));
+        if (str_contains($path, ':')) {
+            $scheme = strtolower((string) parse_url($path, PHP_URL_SCHEME));
+
+            return in_array($scheme, ['http', 'https'], true) && filter_var($path, FILTER_VALIDATE_URL) !== false
+                ? $path
+                : asset('images/default-banner.png');
+        }
+
+        return asset('storage/' . ltrim($path, '/'));
     }
 }

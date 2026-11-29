@@ -68,25 +68,35 @@ class PlatformSetting extends Model
      */
     public static function isBypassed(Request $request): bool
     {
-        // 1. Secret bypass key header or query param
-        $bypassKey = self::get('mobile_maintenance_bypass_key');
-        if (! empty($bypassKey)) {
-            if ($request->header('X-Maintenance-Bypass') === $bypassKey || $request->query('bypass_key') === $bypassKey) {
+        // 1. Secret bypass key via HTTP header only (never accept query string parameters)
+        $rawBypassKey = self::get('mobile_maintenance_bypass_key');
+        $bypassKey = is_string($rawBypassKey) ? trim($rawBypassKey) : '';
+        $providedKey = $request->header('X-Maintenance-Bypass');
+
+        if ($bypassKey !== '' && $bypassKey !== 'clinic-ops-team' && is_string($providedKey) && $providedKey !== '') {
+            if (hash_equals($bypassKey, $providedKey)) {
                 return true;
             }
         }
 
         // 2. Client IP whitelist
         $bypassIps = self::get('mobile_maintenance_bypass_ips', '');
-        if (! empty($bypassIps)) {
-            $ips = array_map('trim', explode(',', $bypassIps));
-            if (in_array($request->ip(), $ips, true)) {
+        $clientIp = $request->ip();
+        if (! empty($bypassIps) && is_string($clientIp) && $clientIp !== '') {
+            $ips = array_filter(array_map('trim', explode(',', (string) $bypassIps)));
+            if (in_array($clientIp, $ips, true)) {
                 return true;
             }
         }
 
-        // 3. Authenticated admin team bypass
-        if (auth('web')->check()) {
+        // 3. Authenticated, active Super Admin bypass only
+        try {
+            $webUser = auth('web')->user();
+        } catch (\Throwable) {
+            $webUser = null;
+        }
+
+        if ($webUser instanceof User && $webUser->isSuperAdmin() && ! $webUser->is_suspended) {
             return true;
         }
 

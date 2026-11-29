@@ -197,6 +197,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by('payment-init:'.$actor.':'.$appointment.':'.($request->ip() ?: 'unknown'));
         });
 
+        RateLimiter::for('admin-login', function (Request $request) {
+            $ip = $request->ip() ?: '127.0.0.1';
+
+            return Limit::perMinute(20)->by('admin-login-route:'.$ip);
+        });
+
         // ── NativePHP Android Configuration Sync Hooks ──
         Event::listen(CommandStarting::class, function (CommandStarting $event) {
             if (in_array($event->command, ['native:run', 'native:build'], true)) {

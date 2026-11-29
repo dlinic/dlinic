@@ -112,6 +112,9 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     // 10_NewPasswordScreen (Set New Password)
     Route::view('/new-password', 'mobile.auth.new-password')->name('new-password');
 
+    // 10b_ForceChangePasswordScreen (Mandatory First-Login Password Change)
+    Route::view('/force-change-password', 'mobile.auth.force-change-password')->name('force-change-password');
+
     // 11_CompleteMedicalProfileScreen (Medical Profile Setup)
     Route::view('/complete-profile', 'mobile.auth.complete-profile')->name('complete-profile');
 

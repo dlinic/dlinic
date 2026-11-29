@@ -30,6 +30,9 @@ class AuthLoginResource extends JsonResource
             ? ($this->resource['user']?->staff_type ?? 'doctor')
             : 'patient';
 
+        $mustChangePassword = (bool) ($this->resource['must_change_password']
+            ?? ($this->resource['guard'] === 'staff' ? ($this->resource['user']?->must_change_password ?? false) : false));
+
         return [
             'success' => true,
             'message' => $this->resource['message'],
@@ -37,6 +40,7 @@ class AuthLoginResource extends JsonResource
             'role' => $role,
             'clinic_id' => $this->resource['clinic_id'] ?? $this->resource['user']?->clinic_id,
             'token' => $this->resource['token'],
+            'must_change_password' => $mustChangePassword,
             'is_new_patient' => $this->resource['is_new_patient'] ?? false,
             'user' => $userResource,
         ];

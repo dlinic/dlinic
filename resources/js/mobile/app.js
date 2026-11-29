@@ -29,6 +29,7 @@ import {
     syncDeviceTokenOnAuth
 } from './services/notificationManager.js';
 import { initLoginPage } from './pages/loginPage.js';
+import { initForceChangePasswordPage } from './pages/forceChangePasswordPage.js';
 import { initRegisterPage } from './pages/registerPage.js';
 import { initGatewayPage } from './pages/gatewayPage.js';
 import { initWorkspaceSelectorPage } from './pages/workspaceSelectorPage.js';
@@ -40,6 +41,8 @@ function routeCurrentPage() {
     const path = window.location.pathname;
     if (path.includes('/login') && !path.includes('/login-otp')) {
         initLoginPage();
+    } else if (path.includes('/force-change-password')) {
+        initForceChangePasswordPage();
     } else if (path.includes('/register')) {
         initRegisterPage();
     } else if (path.includes('/choose-doctor')) {

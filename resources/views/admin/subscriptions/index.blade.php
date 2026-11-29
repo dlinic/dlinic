@@ -16,12 +16,7 @@
         </ul>
     </div>
 
-    @inject('billingService', 'App\Services\Admin\BillingService')
-    @php
-        $expiringClinics = $billingService->checkExpiringSubscriptions();
-    @endphp
-
-    @if(count($expiringClinics) > 0)
+    @if(!empty($expiringClinics))
         <div class="row">
             <div class="col-md-12">
                 <div class="alert alert-warning border-warning shadow-sm">
@@ -147,7 +142,7 @@
                                     <td><strong>#INV-{{ str_pad($sub->id, 5, '0', STR_PAD_LEFT) }}</strong></td>
                                     <td>
                                         @if($sub->clinic)
-                                            <a href="{{ route('admin.clinics.show', $sub->clinic_id) }}" class="font-weight-bold text-dark">
+                                            <a href="{{ route('admin.clinics.show', $sub->clinic) }}" class="font-weight-bold text-dark">
                                                 <i class="fa fa-hospital-o text-primary"></i> {{ $sub->clinic->name }}
                                             </a>
                                         @else

@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class PlatformPaymentGatewayController extends Controller
@@ -30,8 +31,19 @@ class PlatformPaymentGatewayController extends Controller
         );
 
         $webhookUrl = url('/api/v1/billing/paymob/webhook');
+        $hasApiKey = $gateway->hasApiKey();
+        $hasHmacSecret = $gateway->hasHmacSecret();
+        $maskedApiKey = $gateway->maskedApiKey();
+        $maskedHmacSecret = $gateway->maskedHmacSecret();
 
-        return view('admin.platform_payment.index', compact('gateway', 'webhookUrl'));
+        return view('admin.platform_payment.index', compact(
+            'gateway',
+            'webhookUrl',
+            'hasApiKey',
+            'hasHmacSecret',
+            'maskedApiKey',
+            'maskedHmacSecret'
+        ));
     }
 
     /**
@@ -39,7 +51,7 @@ class PlatformPaymentGatewayController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'is_active'             => ['nullable', 'boolean'],
             'mode'                  => ['required', 'string', 'in:test,live'],
             'api_key'               => ['nullable', 'string'],
@@ -50,13 +62,54 @@ class PlatformPaymentGatewayController extends Controller
             'currency'              => ['nullable', 'string', 'max:10'],
         ]);
 
-        $validated['is_active'] = $request->boolean('is_active');
-        $validated['currency']  = $request->input('currency') ?: 'EGP';
+        if ($validator->fails()) {
+            return redirect()->back()
+                ->withErrors($validator)
+                ->withInput($request->except(['api_key', 'hmac_secret']));
+        }
 
-        PlatformPaymentGateway::updateOrCreate(
-            ['gateway_name' => 'paymob'],
-            $validated
-        );
+        $validated = $validator->validated();
+        $gateway = PlatformPaymentGateway::firstOrNew(['gateway_name' => 'paymob']);
+
+        $isActive = $request->boolean('is_active');
+        $apiKeyInput = trim((string) ($validated['api_key'] ?? ''));
+        $hmacInput = trim((string) ($validated['hmac_secret'] ?? ''));
+
+        // Preserve stored encrypted secrets when fields are left blank.
+        if ($apiKeyInput !== '') {
+            $gateway->api_key = $apiKeyInput;
+        }
+
+        if ($hmacInput !== '') {
+            $gateway->hmac_secret = $hmacInput;
+        }
+
+        $gateway->gateway_name = 'paymob';
+        $gateway->is_active = $isActive;
+        $gateway->mode = $validated['mode'];
+        $gateway->currency = trim((string) ($validated['currency'] ?? '')) ?: ($gateway->currency ?: 'EGP');
+
+        foreach (['integration_id_card', 'integration_id_wallet', 'iframe_id'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $gateway->{$field} = $validated[$field];
+            }
+        }
+
+        $missingErrors = [];
+        if ($isActive && empty($gateway->api_key)) {
+            $missingErrors['api_key'] = __('payment_gateways.api_key_required');
+        }
+        if ($isActive && empty($gateway->hmac_secret)) {
+            $missingErrors['hmac_secret'] = __('payment_gateways.hmac_secret_required');
+        }
+
+        if ($missingErrors !== []) {
+            return redirect()->back()
+                ->withErrors($missingErrors)
+                ->withInput($request->except(['api_key', 'hmac_secret']));
+        }
+
+        $gateway->save();
 
         toastr()->success('تم حفظ وتحديث إعدادات بوابة Paymob الخاصة باشتراكات المنصة بنجاح.');
 
@@ -68,10 +121,10 @@ class PlatformPaymentGatewayController extends Controller
      */
     public function testConnection(Request $request): JsonResponse
     {
-        $apiKey = $request->input('api_key');
-        if (empty($apiKey)) {
+        $apiKey = trim((string) $request->input('api_key', ''));
+        if ($apiKey === '') {
             $gateway = PlatformPaymentGateway::where('gateway_name', 'paymob')->first();
-            $apiKey = $gateway?->api_key;
+            $apiKey = (string) ($gateway?->api_key ?? '');
         }
 
         if (empty($apiKey)) {

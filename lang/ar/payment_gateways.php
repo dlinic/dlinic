@@ -45,4 +45,10 @@ return [
     'b2c_desc'                    => 'الأموال التي يدفعها المريض لكشف العيادة تذهب إلى حساب Paymob المستقل الخاص بكل دكتور في عيادته.',
     'testing_connection'          => 'جاري فحص الاتصال مع Paymob...',
     'connection_error'            => 'تعذر الاتصال بسيرفر Paymob.',
+    'secret_configured_badge'     => 'محفوظ: :masked',
+    'secret_not_configured_badge' => 'غير محفوظ',
+    'secret_keep_existing_placeholder' => 'محفوظ حالياً (:masked) — اتركه فارغاً للإبقاء عليه أو أدخل قيمة جديدة',
+    'leave_blank_to_keep'         => 'لأسباب أمنية لا يُعرض المفتاح المحفوظ. اترك الحقل فارغاً للإبقاء على المفتاح الحالي، أو أدخل مفتاحاً جديداً لاستبداله.',
+    'api_key_required'            => 'يرجى إدخال مفتاح API Key قبل تفعيل بوابة الدفع.',
+    'hmac_secret_required'        => 'يرجى إدخال مفتاح HMAC Secret قبل تفعيل بوابة الدفع.',
 ];

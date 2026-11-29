@@ -17,9 +17,20 @@ class User extends Authenticatable implements JWTSubject
     /**
      * The attributes that are mass assignable.
      *
+     * Sensitive attributes such as is_super_admin, is_suspended, suspended_at,
+     * suspended_reason, email_verified_at, and remember_token are intentionally
+     * excluded to prevent privilege escalation via mass assignment.
+     *
      * @var list<string>
      */
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'name',
+        'email',
+        'phone',
+        'password',
+        'locale',
+        'theme_mode',
+    ];
 
     /**
      * Get the route key for the model (uses uuid instead of ID).

@@ -116,9 +116,7 @@ class ClinicAppService
             ]);
 
             // Clear related caches
-            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_{$clinic->id}");
-            \Illuminate\Support\Facades\Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
-            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats_v3');
+            ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
             // Log activity
             // ملحوظة: causer_type + causer_id هما المصدر الوحيد لتحديد من قام

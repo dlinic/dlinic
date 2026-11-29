@@ -162,11 +162,17 @@
 
             // Check if computed dates fall within clinic overall subscription range
             if (clinicEndsAtStr && calcEndStr && calcEndStr > clinicEndsAtStr) {
-                var warningMsg = "{{ __('subscriptions.warning_end_date_exceeded', ['calc' => ':calc', 'end' => ':end']) }}".replace(':calc', calcEndStr).replace(':end', clinicEndsAtStr);
-                $('#clinicDateRangeWarning').removeClass('d-none').html('<i class="fa fa-exclamation-triangle"></i> ' + warningMsg);
+                var warningMsg = @json(__('subscriptions.warning_end_date_exceeded', ['calc' => ':calc', 'end' => ':end'])).replace(':calc', calcEndStr).replace(':end', clinicEndsAtStr);
+                $('#clinicDateRangeWarning')
+                    .removeClass('d-none')
+                    .empty()
+                    .append($('<i class="fa fa-exclamation-triangle"></i>'), document.createTextNode(' ' + warningMsg));
             } else if (clinicStartsAtStr && startsAtStr && startsAtStr < clinicStartsAtStr) {
-                var warningMsg = "{{ __('subscriptions.warning_start_date_precedes', ['starts' => ':starts', 'start' => ':start']) }}".replace(':starts', startsAtStr).replace(':start', clinicStartsAtStr);
-                $('#clinicDateRangeWarning').removeClass('d-none').html('<i class="fa fa-exclamation-triangle"></i> ' + warningMsg);
+                var warningMsg = @json(__('subscriptions.warning_start_date_precedes', ['starts' => ':starts', 'start' => ':start'])).replace(':starts', startsAtStr).replace(':start', clinicStartsAtStr);
+                $('#clinicDateRangeWarning')
+                    .removeClass('d-none')
+                    .empty()
+                    .append($('<i class="fa fa-exclamation-triangle"></i>'), document.createTextNode(' ' + warningMsg));
             } else {
                 $('#clinicDateRangeWarning').addClass('d-none');
             }

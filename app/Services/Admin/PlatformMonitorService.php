@@ -46,12 +46,24 @@ class PlatformMonitorService
         $calls = VideoCall::withoutGlobalScopes();
         $active = (clone $calls)->where('status', 'ongoing')->count();
         $month = (clone $calls)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
-        $minutes = (clone $month)->whereNotNull('ended_at')
-            ->selectRaw('COALESCE(SUM(TIMESTAMPDIFF(MINUTE, started_at, ended_at)), 0) as total')
-            ->value('total') ?? 0;
-        $monthlyByClinic = (clone $month)->whereNotNull('ended_at')->select('clinic_id')
-            ->selectRaw('COUNT(*) as calls_count, COALESCE(SUM(TIMESTAMPDIFF(MINUTE, started_at, ended_at)), 0) as minutes')
-            ->groupBy('clinic_id')->get()->keyBy('clinic_id');
+        $driver = (new VideoCall())->getConnection()->getDriverName();
+        $diffMinutesExpr = match ($driver) {
+            'sqlite' => "CAST((strftime('%s', ended_at) - strftime('%s', started_at)) / 60 AS INTEGER)",
+            'pgsql' => 'FLOOR(EXTRACT(EPOCH FROM (ended_at - started_at)) / 60)',
+            default => 'TIMESTAMPDIFF(MINUTE, started_at, ended_at)',
+        };
+        $completedThisMonth = (clone $month)
+            ->whereNotNull('started_at')
+            ->whereNotNull('ended_at');
+        $minutes = (int) ((clone $completedThisMonth)
+            ->selectRaw("COALESCE(SUM({$diffMinutesExpr}), 0) as total")
+            ->value('total') ?? 0);
+        $monthlyByClinic = (clone $completedThisMonth)
+            ->select('clinic_id')
+            ->selectRaw("COUNT(*) as calls_count, COALESCE(SUM({$diffMinutesExpr}), 0) as minutes")
+            ->groupBy('clinic_id')
+            ->get()
+            ->keyBy('clinic_id');
         $clinics = Clinic::orderBy('name')->get(['id', 'name']);
         $recentCalls = (clone $calls)->with('clinic:id,name')
             ->select(['id', 'clinic_id', 'patient_name', 'status', 'started_at', 'ended_at', 'created_at'])

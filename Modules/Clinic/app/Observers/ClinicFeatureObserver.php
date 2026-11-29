@@ -3,7 +3,7 @@
 namespace Modules\Clinic\Observers;
 
 use Modules\Clinic\Models\ClinicFeature;
-use Illuminate\Support\Facades\Cache;
+use Modules\Clinic\Services\ClinicFeatureService;
 
 class ClinicFeatureObserver
 {
@@ -28,17 +28,9 @@ class ClinicFeatureObserver
      */
     protected function clearCache(ClinicFeature $clinicFeature): void
     {
-        $clinicId = $clinicFeature->clinic_id;
+        $clinicId = (int) $clinicFeature->clinic_id;
+        $slug = $clinicFeature->clinic?->slug;
 
-        Cache::forget("clinic_{$clinicId}_features_matrix");
-        Cache::forget("clinic_{$clinicId}_active_features");
-        Cache::forget("api_clinic_app_config_{$clinicId}");
-
-        $clinic = $clinicFeature->clinic;
-        if ($clinic && !empty($clinic->slug)) {
-            Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
-        }
-
-        Cache::forget('admin_dashboard_stats_v5');
+        ClinicFeatureService::forgetClinicCaches($clinicId, $slug);
     }
 }

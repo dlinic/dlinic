@@ -107,11 +107,34 @@
                             </span>
                         </div>
                         @if($doctor->syndicate_card_path)
+                            @php
+                                $syndicateDocUrl = route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']);
+                                $syndicateDownloadUrl = route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'download' => 1]);
+                                $syndicateIsPdf = str_ends_with(strtolower($doctor->syndicate_card_path), '.pdf');
+                            @endphp
                             <div class="text-center p-2 bg-white rounded border">
-                                <a href="{{ asset('storage/' . $doctor->syndicate_card_path) }}" target="_blank">
-                                    <img src="{{ asset('storage/' . $doctor->syndicate_card_path) }}" alt="Syndicate Card" style="max-height: 220px; max-width: 100%; object-fit: contain;">
-                                </a>
-                                <div class="mt-1"><small class="text-muted"><i class="fa fa-search-plus"></i> انقر للتكبير</small></div>
+                                @if($syndicateIsPdf)
+                                    <div class="py-4">
+                                        <i class="fa fa-file-pdf-o fa-3x text-danger mb-2"></i>
+                                        <div>
+                                            <a href="{{ $syndicateDocUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                                <i class="fa fa-external-link"></i> فتح ملف PDF
+                                            </a>
+                                            <a href="{{ $syndicateDownloadUrl }}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fa fa-download"></i> تحميل
+                                            </a>
+                                        </div>
+                                    </div>
+                                @else
+                                    <a href="{{ $syndicateDocUrl }}" target="_blank" rel="noopener">
+                                        <img src="{{ $syndicateDocUrl }}" alt="Syndicate Card" style="max-height: 220px; max-width: 100%; object-fit: contain;">
+                                    </a>
+                                    <div class="mt-1">
+                                        <small class="text-muted"><i class="fa fa-search-plus"></i> انقر للتكبير</small>
+                                        <span class="mx-1 text-muted">|</span>
+                                        <a href="{{ $syndicateDownloadUrl }}" class="small text-secondary"><i class="fa fa-download"></i> تحميل</a>
+                                    </div>
+                                @endif
                             </div>
                         @else
                             <div class="alert alert-secondary text-center mb-0 small">
@@ -131,11 +154,34 @@
                             </span>
                         </div>
                         @if($doctor->medical_license_path)
+                            @php
+                                $licenseDocUrl = route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license']);
+                                $licenseDownloadUrl = route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license', 'download' => 1]);
+                                $licenseIsPdf = str_ends_with(strtolower($doctor->medical_license_path), '.pdf');
+                            @endphp
                             <div class="text-center p-2 bg-white rounded border">
-                                <a href="{{ asset('storage/' . $doctor->medical_license_path) }}" target="_blank">
-                                    <img src="{{ asset('storage/' . $doctor->medical_license_path) }}" alt="Medical License" style="max-height: 220px; max-width: 100%; object-fit: contain;">
-                                </a>
-                                <div class="mt-1"><small class="text-muted"><i class="fa fa-search-plus"></i> انقر للتكبير</small></div>
+                                @if($licenseIsPdf)
+                                    <div class="py-4">
+                                        <i class="fa fa-file-pdf-o fa-3x text-danger mb-2"></i>
+                                        <div>
+                                            <a href="{{ $licenseDocUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                                <i class="fa fa-external-link"></i> فتح ملف PDF
+                                            </a>
+                                            <a href="{{ $licenseDownloadUrl }}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fa fa-download"></i> تحميل
+                                            </a>
+                                        </div>
+                                    </div>
+                                @else
+                                    <a href="{{ $licenseDocUrl }}" target="_blank" rel="noopener">
+                                        <img src="{{ $licenseDocUrl }}" alt="Medical License" style="max-height: 220px; max-width: 100%; object-fit: contain;">
+                                    </a>
+                                    <div class="mt-1">
+                                        <small class="text-muted"><i class="fa fa-search-plus"></i> انقر للتكبير</small>
+                                        <span class="mx-1 text-muted">|</span>
+                                        <a href="{{ $licenseDownloadUrl }}" class="small text-secondary"><i class="fa fa-download"></i> تحميل</a>
+                                    </div>
+                                @endif
                             </div>
                         @else
                             <div class="alert alert-secondary text-center mb-0 small">
@@ -152,11 +198,34 @@
                             </h5>
                         </div>
                         @if($doctor->facility_license_path)
+                            @php
+                                $facilityDocUrl = route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility']);
+                                $facilityDownloadUrl = route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility', 'download' => 1]);
+                                $facilityIsPdf = str_ends_with(strtolower($doctor->facility_license_path), '.pdf');
+                            @endphp
                             <div class="text-center p-2 bg-white rounded border">
-                                <a href="{{ asset('storage/' . $doctor->facility_license_path) }}" target="_blank">
-                                    <img src="{{ asset('storage/' . $doctor->facility_license_path) }}" alt="Facility License" style="max-height: 220px; max-width: 100%; object-fit: contain;">
-                                </a>
-                                <div class="mt-1"><small class="text-muted"><i class="fa fa-search-plus"></i> انقر للتكبير</small></div>
+                                @if($facilityIsPdf)
+                                    <div class="py-4">
+                                        <i class="fa fa-file-pdf-o fa-3x text-danger mb-2"></i>
+                                        <div>
+                                            <a href="{{ $facilityDocUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                                <i class="fa fa-external-link"></i> فتح ملف PDF
+                                            </a>
+                                            <a href="{{ $facilityDownloadUrl }}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fa fa-download"></i> تحميل
+                                            </a>
+                                        </div>
+                                    </div>
+                                @else
+                                    <a href="{{ $facilityDocUrl }}" target="_blank" rel="noopener">
+                                        <img src="{{ $facilityDocUrl }}" alt="Facility License" style="max-height: 220px; max-width: 100%; object-fit: contain;">
+                                    </a>
+                                    <div class="mt-1">
+                                        <small class="text-muted"><i class="fa fa-search-plus"></i> انقر للتكبير</small>
+                                        <span class="mx-1 text-muted">|</span>
+                                        <a href="{{ $facilityDownloadUrl }}" class="small text-secondary"><i class="fa fa-download"></i> تحميل</a>
+                                    </div>
+                                @endif
                             </div>
                         @else
                             <div class="alert alert-secondary text-center mb-0 small">

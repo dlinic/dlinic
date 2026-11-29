@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Requests\Admin;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,29 @@ class AdminRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        $actor = $this->user();
+        if (! $actor || ! $actor->isSuperAdmin()) {
+            return false;
+        }
+
+        $target = $this->route('admin');
+        if ($target instanceof User && ! $target->isSuperAdmin()) {
+            abort(404);
+        }
+
         return true;
+    }
+
+    /**
+     * Normalize legacy "suspend" input name to "suspended".
+     */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('suspended') && $this->has('suspend')) {
+            $this->merge([
+                'suspended' => $this->input('suspend'),
+            ]);
+        }
     }
 
     /**
@@ -24,12 +47,13 @@ class AdminRequest extends FormRequest
     {
         $admin = $this->route('admin');
         $adminId = $admin ? $admin->id : null;
+        $isEditingSelf = $admin instanceof User && $this->user()?->id === $admin->id;
 
         return [
             'name'         => ['required', 'string', 'max:91'],
             'email'        => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($adminId)],
             'password'     => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
-            'old_password' => [$admin && $this->filled('password') ? 'required' : 'nullable'],
+            'old_password' => [$isEditingSelf && $this->filled('password') ? 'required' : 'nullable'],
             'phone'        => ['required', 'regex:/^01[0-9]{9}$/'],
             'suspended'    => ['boolean'],
         ];
@@ -40,8 +64,9 @@ class AdminRequest extends FormRequest
         $validator->after(function ($validator) {
             if ($this->filled('password')) {
                 $admin = $this->route('admin');
+                $isEditingSelf = $admin instanceof User && $this->user()?->id === $admin->id;
 
-                if ($admin && ! Hash::check($this->input('old_password'), $admin->password)) {
+                if ($isEditingSelf && ! Hash::check((string) $this->input('old_password'), $admin->password)) {
                     $validator->errors()->add('old_password', 'كلمة المرور القديمة غير صحيحة.');
                 }
             }

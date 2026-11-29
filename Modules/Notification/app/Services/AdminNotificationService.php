@@ -34,7 +34,9 @@ class AdminNotificationService
         array $extra = [],
         int|User|null $except = null
     ): void {
-        $query = User::query();
+        $query = User::query()
+            ->where('is_super_admin', true)
+            ->where('is_suspended', false);
 
         $excludeId = $except instanceof User ? $except->id : $except;
         if ($excludeId) {

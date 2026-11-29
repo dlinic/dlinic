@@ -87,7 +87,7 @@
                                     </td>
                                     <td>
                                         @if($branch->clinic)
-                                            <a href="{{ route('admin.clinics.show', $branch->clinic_id) }}" class="badge badge-info p-2" style="font-size: 13px;">
+                                            <a href="{{ route('admin.clinics.show', $branch->clinic) }}" class="badge badge-info p-2" style="font-size: 13px;">
                                                 <i class="fa fa-hospital-o"></i> {{ $branch->clinic->name }}
                                             </a>
                                         @else

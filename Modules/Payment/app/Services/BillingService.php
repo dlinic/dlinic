@@ -420,16 +420,16 @@ class BillingService
     }
 
     /**
-     * Check expiring or expired clinic subscriptions for daily reminder notifications.
+     * Read-only lookup of active clinics whose subscriptions are expired or expiring within 7 days (safe for GET requests).
      *
      * @return array
      */
-    public function checkExpiringSubscriptions(): array
+    public function getExpiringSubscriptions(): array
     {
         $thresholdDate = now()->addDays(7);
         $expiringClinics = [];
 
-        $clinics = Clinic::select(['id', 'name'])
+        $clinics = Clinic::select(['id', 'slug', 'name'])
             ->where('status', 'active')
             ->get();
 
@@ -443,12 +443,6 @@ class BillingService
             ->groupBy('clinic_id')
             ->pluck('max_ends_at', 'clinic_id');
 
-        $loggedClinicIds = ActivityLog::whereIn('clinic_id', $clinicIds)
-            ->where('action', 'daily_subscription_expiry_reminder')
-            ->whereDate('created_at', now()->toDateString())
-            ->pluck('clinic_id')
-            ->flip();
-
         foreach ($clinics as $clinic) {
             $maxEndsAt = $latestBillingEndDates->get($clinic->id);
             $lastBilling = $maxEndsAt ? (object) ['ends_at' => Carbon::parse($maxEndsAt)] : null;
@@ -461,28 +455,56 @@ class BillingService
                     'days_remaining'     => $lastBilling ? now()->diffInDays($lastBilling->ends_at, false) : 0,
                     'needs_new_invoice'  => true,
                 ];
+            }
+        }
 
-                if (! $loggedClinicIds->has($clinic->id)) {
-                    $this->activityLogService->log(
-                        $clinic->id,
-                        'daily_subscription_expiry_reminder',
-                        "تنبيه يومي: اقتراب/انتهاء اشتراك العيادة '{$clinic->name}' دون تسجيل فاتورة تغطي الفترة التالية.",
-                        $clinic,
-                        'System',
-                        0
-                    );
+        return $expiringClinics;
+    }
 
-                    // Notify Admins
-                    try {
-                        $days = $lastBilling ? (int) now()->diffInDays($lastBilling->ends_at, false) : 0;
-                        if ($days <= 0) {
-                            app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpired($clinic);
-                        } else {
-                            app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpiring($clinic, $days);
-                        }
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify subscription expiry: ' . $e->getMessage());
+    /**
+     * Check expiring or expired clinic subscriptions for daily reminder notifications (writes logs and notifications).
+     *
+     * @return array
+     */
+    public function checkExpiringSubscriptions(): array
+    {
+        $expiringClinics = $this->getExpiringSubscriptions();
+
+        if ($expiringClinics === []) {
+            return [];
+        }
+
+        $clinicIds = collect($expiringClinics)->pluck('clinic.id');
+        $loggedClinicIds = ActivityLog::whereIn('clinic_id', $clinicIds)
+            ->where('action', 'daily_subscription_expiry_reminder')
+            ->whereDate('created_at', now()->toDateString())
+            ->pluck('clinic_id')
+            ->flip();
+
+        foreach ($expiringClinics as $item) {
+            $clinic = $item['clinic'];
+            $lastBilling = $item['last_billing'];
+
+            if (! $loggedClinicIds->has($clinic->id)) {
+                $this->activityLogService->log(
+                    $clinic->id,
+                    'daily_subscription_expiry_reminder',
+                    "تنبيه يومي: اقتراب/انتهاء اشتراك العيادة '{$clinic->name}' دون تسجيل فاتورة تغطي الفترة التالية.",
+                    $clinic,
+                    'System',
+                    0
+                );
+
+                // Notify Admins
+                try {
+                    $days = $lastBilling ? (int) now()->diffInDays($lastBilling->ends_at, false) : 0;
+                    if ($days <= 0) {
+                        app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpired($clinic);
+                    } else {
+                        app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpiring($clinic, $days);
                     }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify subscription expiry: ' . $e->getMessage());
                 }
             }
         }

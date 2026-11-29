@@ -55,6 +55,7 @@ export default defineConfig({
       'resources/js/mobile/pages/registerPage.js',
       'resources/js/mobile/pages/forgotPasswordPage.js',
       'resources/js/mobile/pages/newPasswordPage.js',
+      'resources/js/mobile/pages/forceChangePasswordPage.js',
       'resources/js/mobile/pages/completeProfilePage.js',
       'resources/js/mobile/pages/servicesPage.js',
       'resources/js/mobile/pages/authWelcomePage.js',
