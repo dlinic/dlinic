@@ -33,11 +33,11 @@ class AdminSecurityAlertService
         $details = [
             "البوابة: {$gatewayName}",
             "الوضع: {$mode}",
-            'الحالة: ' . ($isActive ? 'مفعلة' : 'معطلة'),
+            'الحالة: '.($isActive ? 'مفعلة' : 'معطلة'),
             "الحقول المعدلة: {$fieldsText}",
             "المنفذ: {$actorLabel}",
-            'عنوان IP: ' . ($ipAddress ?: 'غير متوفر'),
-            'التوقيت: ' . now()->format('Y-m-d H:i:s'),
+            'عنوان IP: '.($ipAddress ?: 'غير متوفر'),
+            'التوقيت: '.now()->format('Y-m-d H:i:s'),
         ];
 
         $this->dispatchToSystemAdmins(
@@ -81,11 +81,11 @@ class AdminSecurityAlertService
             "العيادة: {$clinic->name} (#{$clinic->id})",
             "معرف الطبيب: #{$doctorId}",
             "الوضع: {$mode}",
-            'الحالة: ' . ($isActive ? 'مفعلة' : 'معطلة'),
+            'الحالة: '.($isActive ? 'مفعلة' : 'معطلة'),
             "الحقول المعدلة: {$fieldsText}",
             "المنفذ: {$actorLabel}",
-            'عنوان IP: ' . ($ipAddress ?: 'غير متوفر'),
-            'التوقيت: ' . now()->format('Y-m-d H:i:s'),
+            'عنوان IP: '.($ipAddress ?: 'غير متوفر'),
+            'التوقيت: '.now()->format('Y-m-d H:i:s'),
         ];
 
         $this->dispatchToSystemAdmins(
@@ -121,10 +121,10 @@ class AdminSecurityAlertService
             "المشرف الجديد: {$newAdmin->name} ({$newAdmin->email})",
             "رقم الهاتف: {$newAdmin->phone}",
             "الدور المعين: {$roleLabel}",
-            'الحالة: ' . ($newAdmin->is_suspended ? 'موقوف' : 'نشط'),
+            'الحالة: '.($newAdmin->is_suspended ? 'موقوف' : 'نشط'),
             "تمت الإضافة بواسطة: {$actorLabel}",
-            'عنوان IP: ' . ($ipAddress ?: 'غير متوفر'),
-            'التوقيت: ' . now()->format('Y-m-d H:i:s'),
+            'عنوان IP: '.($ipAddress ?: 'غير متوفر'),
+            'التوقيت: '.now()->format('Y-m-d H:i:s'),
         ];
 
         $this->dispatchToSystemAdmins(
@@ -164,10 +164,10 @@ class AdminSecurityAlertService
 
         $details = [
             "المشرف المستهدف: {$targetSummary['name']} ({$targetSummary['email']})",
-            'الدور: ' . ($targetSummary['role_label'] ?? 'غير محدد'),
+            'الدور: '.($targetSummary['role_label'] ?? 'غير محدد'),
             "المنفذ: {$actorLabel}",
-            'عنوان IP: ' . ($ipAddress ?: 'غير متوفر'),
-            'التوقيت: ' . now()->format('Y-m-d H:i:s'),
+            'عنوان IP: '.($ipAddress ?: 'غير متوفر'),
+            'التوقيت: '.now()->format('Y-m-d H:i:s'),
         ];
 
         $this->dispatchToSystemAdmins(
@@ -200,8 +200,8 @@ class AdminSecurityAlertService
 
         $details = [
             "الحساب: {$targetAdmin->name} ({$targetAdmin->email})",
-            'عنوان IP: ' . ($ipAddress ?: 'غير متوفر'),
-            'التوقيت: ' . now()->format('Y-m-d H:i:s'),
+            'عنوان IP: '.($ipAddress ?: 'غير متوفر'),
+            'التوقيت: '.now()->format('Y-m-d H:i:s'),
         ];
 
         $notification = new AdminSecurityAlertNotification(
@@ -224,6 +224,26 @@ class AdminSecurityAlertService
             ->values();
 
         $this->dispatchToRecipients($recipients, $notification);
+    }
+
+    public function notifyTwoFactorRecoveryRequired(User $targetAdmin, ?string $ipAddress = null): void
+    {
+        $notification = new AdminSecurityAlertNotification(
+            title: 'يلزم استرداد المصادقة الثنائية (2FA)',
+            message: 'تم منع الوصول للحساب لتعذر قراءة بيانات 2FA. اتبع دليل الاسترداد docs/admin-two-factor-recovery.md مع إبقاء التحقق الثنائي مفعلاً.',
+            eventType: 'two_factor_recovery_required',
+            details: [
+                "الحساب: {$targetAdmin->name} ({$targetAdmin->email})",
+                'عنوان IP: '.($ipAddress ?: 'غير متوفر'),
+                'التوقيت: '.now()->format('Y-m-d H:i:s'),
+            ],
+            extra: ['admin_id' => $targetAdmin->id, 'ip_address' => $ipAddress],
+        );
+
+        $this->dispatchToRecipients(
+            $this->activeSystemAdmins()->push($targetAdmin)->unique('id')->values(),
+            $notification,
+        );
     }
 
     private function dispatchToSystemAdmins(AdminSecurityAlertNotification $notification): void
@@ -256,7 +276,7 @@ class AdminSecurityAlertService
         try {
             Notification::send($recipients, $notification);
         } catch (\Throwable $e) {
-            Log::warning('Admin security alert notification failed: ' . $e->getMessage(), [
+            Log::warning('Admin security alert notification failed: '.$e->getMessage(), [
                 'event_type' => $notification->eventType,
             ]);
         }

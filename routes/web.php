@@ -24,9 +24,9 @@ Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index']
 
 Route::get('/dashboard', function () {
     return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth', 'auth.session', 'verified'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -56,7 +56,7 @@ Route::group([
 
     Route::prefix('admin')
         ->as('admin.')
-        ->middleware(['auth:web', 'super.admin', 'admin.permission'])
+        ->middleware(['auth:web', 'auth.session', 'super.admin', 'admin.permission'])
         ->group(function () {
             Route::get('/dashboard', [DashboardController::class, 'index'])
                 ->name('dashboard');
@@ -66,6 +66,9 @@ Route::group([
             Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
             // profile & personal two-factor security
+            Route::get('/sessions', [\App\Http\Controllers\Admin\SessionController::class, 'index'])->name('sessions.index');
+            Route::post('/sessions/end-others', [\App\Http\Controllers\Admin\SessionController::class, 'others'])->middleware('throttle:6,1')->name('sessions.others');
+            Route::delete('/sessions/{session}', [\App\Http\Controllers\Admin\SessionController::class, 'destroy'])->middleware('throttle:6,1')->whereUuid('session')->name('sessions.destroy');
             Route::get('/profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
             Route::put('/profile', [AdminProfileController::class, 'update'])->name('profile.update');
             Route::post('/profile/two-factor/prepare', [AdminProfileController::class, 'prepareTwoFactor'])->name('profile.two-factor.prepare');
@@ -127,6 +130,7 @@ Route::group([
                 Route::match(['put', 'patch'], 'clinics/{clinic}', [ClinicController::class, 'update'])->name('clinics.update');
                 Route::delete('clinics/{clinic}', [ClinicController::class, 'destroy'])->name('clinics.destroy');
                 Route::post('clinics/toggle-status/{clinic}', [ClinicController::class, 'toggleStatus'])->name('clinics.toggle-status');
+                Route::post('clinics/archive/{clinic}', [ClinicController::class, 'archive'])->name('clinics.archive');
                 Route::post('clinics/{clinic}/toggle-feature/{feature}', [ClinicController::class, 'toggleFeature'])->name('clinics.toggle-feature');
                 Route::post('clinics/{clinic}/preview-package-change', [ClinicController::class, 'previewPackageChange'])->name('clinics.preview-package-change');
                 Route::post('clinics/{clinic}/change-package', [ClinicController::class, 'changePackage'])->name('clinics.change-package');
@@ -173,6 +177,7 @@ Route::group([
                 Route::get('subscriptions/clinic-package-details/{clinic:id}', [BillingController::class, 'getClinicPackageDetails'])->name('subscriptions.clinic-package-details');
                 Route::post('subscriptions/renew/{subscription}', [BillingController::class, 'renew'])->name('subscriptions.renew');
                 Route::post('subscriptions/update-status/{subscription}', [BillingController::class, 'updateStatus'])->name('subscriptions.update-status');
+                Route::post('subscriptions/{subscription}/refund', [BillingController::class, 'refundSubscription'])->name('subscriptions.refund');
                 Route::get('subscriptions/{subscription}/invoice', [BillingController::class, 'invoice'])->name('subscriptions.invoice');
                 Route::resource('subscriptions', BillingController::class)->except(['show']);
 
@@ -280,6 +285,14 @@ Route::group([
             Route::group([], function () {
                 Route::get('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'index'])->name('maintenance.index');
                 Route::post('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'update'])->name('maintenance.update');
+            });
+
+            // Cloudflare R2, Media Compression & Ephemeral Chat Storage Settings
+            Route::group([], function () {
+                Route::get('storage', [\App\Http\Controllers\Admin\MediaStorageController::class, 'index'])->name('storage.index');
+                Route::post('storage', [\App\Http\Controllers\Admin\MediaStorageController::class, 'update'])->name('storage.update');
+                Route::post('storage/test', [\App\Http\Controllers\Admin\MediaStorageController::class, 'testConnection'])->name('storage.test');
+                Route::post('storage/cleanup', [\App\Http\Controllers\Admin\MediaStorageController::class, 'runCleanup'])->name('storage.cleanup');
             });
 
             // Medical Content Moderation Queue

@@ -311,7 +311,16 @@ class ClinicStaff extends Authenticatable
     public function getAvatarUrlAttribute(): string
     {
         if (! empty($this->avatar) && ! str_contains($this->avatar, 'default-doctor.svg')) {
-            return str_starts_with($this->avatar, 'http') ? $this->avatar : asset(ltrim($this->avatar, '/'));
+            if (str_starts_with($this->avatar, 'http')) {
+                return $this->avatar;
+            }
+            $cleanPath = ltrim($this->avatar, '/');
+            $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+            if ($storageConfig->publicDisk() === 'r2_public' && ! \Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
+                return (string) $storageConfig->publicUrl($cleanPath, 'r2_public');
+            }
+
+            return asset($cleanPath);
         }
 
         if ($this->staff_type === 'doctor') {

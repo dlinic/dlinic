@@ -584,8 +584,8 @@ class BookingFlowService
                 'recent_history' => $recentHistory,
                 'is_today' => $isToday,
                 'is_future' => $isFuture,
-                'appointment_date_formatted' => $dateFormattedArabic,
-                'appointment_time_formatted' => $timeFormattedArabic,
+                'appointment_date_formatted' => $dateFormattedLocalized,
+                'appointment_time_formatted' => $timeFormattedLocalized,
             ];
         }
 

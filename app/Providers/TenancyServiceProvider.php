@@ -20,6 +20,7 @@ class TenancyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(\App\Services\Tenancy\ClinicOperationLock::class);
         // Register TenantManager as a singleton (one instance per request lifecycle)
         $this->app->singleton(TenantManager::class, function () {
             return new TenantManager();

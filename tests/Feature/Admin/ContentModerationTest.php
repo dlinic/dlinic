@@ -51,11 +51,12 @@ class ContentModerationTest extends TestCase
     public function test_guest_cannot_access_content_moderation(): void
     {
         $response = $this->get('/admin/moderation');
-        $response->assertRedirect('/login');
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_admin_can_view_content_moderation_queue_tabs(): void
     {
+        app()->setLocale('ar');
         $response = $this->actingAs($this->admin, 'web')->get('/admin/moderation');
 
         $response->assertStatus(200);
@@ -79,6 +80,7 @@ class ContentModerationTest extends TestCase
         // 1. Ban the video
         $response = $this->actingAs($this->admin, 'web')
             ->post("/admin/moderation/video/{$video->id}/status", [
+                'clinic_id' => $this->clinic->id,
                 'action' => 'ban',
                 'reason' => 'محتوى مخالف للشروط الطبية',
             ]);
@@ -94,6 +96,7 @@ class ContentModerationTest extends TestCase
         // 2. Unban/Approve the video
         $this->actingAs($this->admin, 'web')
             ->post("/admin/moderation/video/{$video->id}/status", [
+                'clinic_id' => $this->clinic->id,
                 'action' => 'approve',
             ]);
 
@@ -120,6 +123,7 @@ class ContentModerationTest extends TestCase
         // 1. Ban story
         $response = $this->actingAs($this->admin, 'web')
             ->post("/admin/moderation/story/{$story->id}/status", [
+                'clinic_id' => $this->clinic->id,
                 'action' => 'ban',
                 'reason' => 'ستوري مضلل',
             ]);
@@ -134,6 +138,7 @@ class ContentModerationTest extends TestCase
         // 2. Approve story
         $this->actingAs($this->admin, 'web')
             ->post("/admin/moderation/story/{$story->id}/status", [
+                'clinic_id' => $this->clinic->id,
                 'action' => 'approve',
             ]);
 
@@ -153,6 +158,7 @@ class ContentModerationTest extends TestCase
         // 1. Ban/Reject inappropriate answer
         $response = $this->actingAs($this->admin, 'web')
             ->post("/admin/moderation/qa/{$qa->id}/status", [
+                'clinic_id' => $this->clinic->id,
                 'action' => 'ban',
                 'reason' => 'إجابة غير دقيقة وتشكل خطراً على المريض',
             ]);
@@ -165,6 +171,7 @@ class ContentModerationTest extends TestCase
         // 2. Approve Q&A
         $this->actingAs($this->admin, 'web')
             ->post("/admin/moderation/qa/{$qa->id}/status", [
+                'clinic_id' => $this->clinic->id,
                 'action' => 'approve',
             ]);
 
@@ -183,6 +190,7 @@ class ContentModerationTest extends TestCase
 
         $this->actingAs($this->admin, 'web')
             ->post("/admin/moderation/video/{$video->id}/status", [
+                'clinic_id' => $this->clinic->id,
                 'action' => 'delete',
             ]);
 

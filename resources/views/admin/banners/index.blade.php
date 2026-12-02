@@ -25,11 +25,11 @@
         <div class="tile-body">
             @adminRoute('admin.banners.index')<form method="GET" action="{{ route('admin.banners.index') }}">
                 <div class="row">
-                    <div class="col-md-4 form-group mb-md-0">
+                    <div class="col-12 col-md-6 col-xl-4 form-group mb-xl-0">
                         <label>{{ __('admin.banners.search_label') }}</label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('admin.banners.search_placeholder') }}" value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-3 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('admin.banners.clinic_label') }}</label>
                         <select name="clinic_id" class="form-control form-control-sm">
                             <option value="">{{ __('admin.banners.all_clinics') }}</option>
@@ -38,7 +38,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-3 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('admin.banners.status_label') }}</label>
                         <select name="status" class="form-control form-control-sm">
                             <option value="">{{ __('admin.banners.all_statuses') }}</option>
@@ -46,7 +46,7 @@
                             <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('admin.banners.inactive_only') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                    <div class="col-12 col-xl-2 form-group mb-0 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('admin.banners.filter_btn') }}</button>
                         @adminRoute('admin.banners.index')<a href="{{ route('admin.banners.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('admin.banners.reset_btn') }}</a>@endadminRoute
                     </div>

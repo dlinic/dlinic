@@ -50,11 +50,11 @@
         <div class="tile-body">
             @adminRoute('admin.doctor-kyc.index')<form method="GET" action="{{ route('admin.doctor-kyc.index') }}">
                 <div class="row">
-                    <div class="col-md-4 form-group mb-md-0">
+                    <div class="col-12 col-md-6 col-xl-4 form-group mb-xl-0">
                         <label>{{ __('admin.doctor_kyc.search_label') }}</label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('admin.doctor_kyc.search_placeholder') }}" value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-3 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('admin.doctor_kyc.clinic_label') }}</label>
                         <select name="clinic_id" class="form-control form-control-sm">
                             <option value="">{{ __('admin.doctor_kyc.all_clinics') }}</option>
@@ -63,7 +63,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-3 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('admin.doctor_kyc.status_label') }}</label>
                         <select name="status" class="form-control form-control-sm">
                             <option value="">{{ __('admin.doctor_kyc.all_statuses') }}</option>
@@ -72,7 +72,7 @@
                             <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>{{ __('admin.doctor_kyc.status_rejected') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                    <div class="col-12 col-xl-2 form-group mb-0 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('admin.doctor_kyc.filter_btn') }}</button>
                         @adminRoute('admin.doctor-kyc.index')<a href="{{ route('admin.doctor-kyc.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('admin.doctor_kyc.reset_btn') }}</a>@endadminRoute
                     </div>

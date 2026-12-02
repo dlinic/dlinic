@@ -316,13 +316,13 @@ class AdminMobileOperationsTest extends TestCase
 
         // 2. Admin views Doctor Dossier
         $showResponse = $this->actingAs($this->admin, 'web')
-            ->get(route('admin.doctor-kyc.show', $doctor->id));
+            ->get(route('admin.doctor-kyc.show', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]));
         $showResponse->assertStatus(200);
         $showResponse->assertSee('SYN-998811');
 
         // 3. Admin Approves Doctor KYC
         $approveResponse = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.doctor-kyc.approve', $doctor->id));
+            ->post(route('admin.doctor-kyc.approve', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]));
         $approveResponse->assertRedirect(route('admin.doctor-kyc.index'));
 
         $doctor->refresh();
@@ -337,7 +337,7 @@ class AdminMobileOperationsTest extends TestCase
 
         // 4. Admin Rejects with Reason
         $rejectResponse = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.doctor-kyc.reject', $doctor->id), [
+            ->post(route('admin.doctor-kyc.reject', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]), [
                 'reason' => 'صورة بطاقة النقابة غير واضحة ويجب إعادة رفعها',
             ]);
         $rejectResponse->assertRedirect(route('admin.doctor-kyc.index'));
@@ -416,7 +416,7 @@ class AdminMobileOperationsTest extends TestCase
 
         // 2. Admin Revokes Single Session
         $revokeResponse = $this->actingAs($this->admin, 'web')
-            ->delete(route('admin.mobile-sessions.destroy', $tokenId));
+            ->delete(route('admin.mobile-sessions.destroy', ['id' => $tokenId, 'clinic_id' => $this->clinic->id]));
         $revokeResponse->assertRedirect(route('admin.mobile-sessions.index'));
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $tokenId]);
     }
@@ -564,7 +564,7 @@ class AdminMobileOperationsTest extends TestCase
             ->get(route('admin.patient-payments.index'));
         $tableResponse->assertStatus(200);
         $tableResponse->assertSee('TXN-PAYMOB-887766');
-        $tableResponse->assertSee('استرداد المبلغ');
+        $tableResponse->assertSee(__('subscriptions.refund_btn'));
 
         // A provider rejection must leave all local financial and dispute state unchanged.
         Http::preventStrayRequests();
@@ -578,13 +578,13 @@ class AdminMobileOperationsTest extends TestCase
 
                 return $refundCalls === 1
                     ? Http::response(['success' => false], 422)
-                    : Http::response(['success' => true, 'id' => 'REFUND-887766'], 200);
+                    : Http::response(\Tests\Support\PaymobRefundFixture::succeeded($request->data(), 'REFUND-887766'), 200);
             }
 
             return Http::response([], 404);
         });
         $rejected = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.patient-payments.refund', $payment->id), [
+            ->post(route('admin.patient-payments.refund', ['payment' => $payment->id, 'clinic_id' => $payment->clinic_id]), [
                 'refund_reason' => 'تم قبول طلب الإلغاء لظرف طارئ وإرجاع المبلغ للبطاقة',
                 'refund_amount' => 350.00,
             ]);
@@ -594,7 +594,7 @@ class AdminMobileOperationsTest extends TestCase
         $this->assertSame('open', DB::table('patient_disputes')->where('id', $disputeId)->value('status'));
 
         $overLimit = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.patient-payments.refund', $payment->id), [
+            ->post(route('admin.patient-payments.refund', ['payment' => $payment->id, 'clinic_id' => $payment->clinic_id]), [
                 'refund_reason' => 'مبلغ أعلى من المتبقي',
                 'refund_amount' => 351.00,
             ]);
@@ -603,7 +603,7 @@ class AdminMobileOperationsTest extends TestCase
 
         // 2. Admin triggers Refund using the doctor-owned provider account.
         $refundResponse = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.patient-payments.refund', $payment->id), [
+            ->post(route('admin.patient-payments.refund', ['payment' => $payment->id, 'clinic_id' => $payment->clinic_id]), [
                 'refund_reason' => 'تم قبول طلب الإلغاء لظرف طارئ وإرجاع المبلغ للبطاقة',
                 'refund_amount' => 350.00,
             ]);
@@ -642,7 +642,7 @@ class AdminMobileOperationsTest extends TestCase
             'paid_at' => now(),
         ]);
         $cashRefund = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.patient-payments.refund', $cashPayment->id), [
+            ->post(route('admin.patient-payments.refund', ['payment' => $cashPayment->id, 'clinic_id' => $cashPayment->clinic_id]), [
                 'refund_reason' => 'Kiosk يحتاج استرداداً يدوياً',
                 'refund_amount' => 350.00,
             ]);

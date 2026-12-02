@@ -7,7 +7,6 @@ namespace Modules\ClinicVideo\Services;
 use App\Models\Clinic;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\ClinicVideo\Models\ClinicVideo;
 use Modules\ClinicVideo\Models\Story;
@@ -110,40 +109,22 @@ class ContentModerationService
         $tenantManager = app(TenantManager::class);
 
         $executeModeration = fn (): string => match ($type) {
-            'video' => $this->moderateVideo($id, $action, $reason),
-            'story' => $this->moderateStory($id, $action, $reason),
-            'qa' => $this->moderateQuestion($id, $action, $reason),
+            'video' => $this->moderateVideo($id, $action, $reason, $clinicId),
+            'story' => $this->moderateStory($id, $action, $reason, $clinicId),
+            'qa' => $this->moderateQuestion($id, $action, $reason, $clinicId),
             default => abort(404, 'نوع المحتوى غير صالح.'),
         };
 
-        if (! $tenantManager->isMultiDatabaseEnabled()) {
-            return $executeModeration();
-        }
-
-        if ($clinicId !== null) {
-            return $tenantManager->runForClinicId($clinicId, $executeModeration);
-        }
-
-        foreach ($tenantManager->getDistinctDatabases() as $dbName) {
-            $exists = $tenantManager->runInDatabase($dbName, fn (): bool => match ($type) {
-                'video' => ClinicVideo::withoutGlobalScopes()->whereKey($id)->exists(),
-                'story' => Story::withoutGlobalScopes()->whereKey($id)->exists(),
-                'qa' => QaQuestion::withoutGlobalScopes()->whereKey($id)->exists(),
-                default => abort(404, 'نوع المحتوى غير صالح.'),
-            });
-
-            if ($exists) {
-                return $tenantManager->runInDatabase($dbName, $executeModeration);
-            }
-        }
-
-        throw new ModelNotFoundException();
+        return $tenantManager->runForRequiredClinic($clinicId, $executeModeration);
     }
 
-    private function moderateVideo(int $id, string $action, ?string $reason): string
+    private function moderateVideo(int $id, string $action, ?string $reason, int $clinicId): string
     {
-        $video = ClinicVideo::findOrFail($id);
+        $video = ClinicVideo::withoutGlobalScopes()->where('clinic_id', $clinicId)->findOrFail($id);
         if ($action === 'delete') {
+            if (! empty($video->video_path)) {
+                app(ClinicVideoService::class)->deleteVideoFile((string) $video->video_path);
+            }
             $video->delete();
             return 'تم حذف الفيديو الطبي نهائياً.';
         }
@@ -151,10 +132,13 @@ class ContentModerationService
         return $action === 'ban' ? 'تم حظر الفيديو وإخفاؤه عن المرضى بنجاح.' : 'تم اعتماد الفيديو الطبي بنجاح.';
     }
 
-    private function moderateStory(int $id, string $action, ?string $reason): string
+    private function moderateStory(int $id, string $action, ?string $reason, int $clinicId): string
     {
-        $story = Story::findOrFail($id);
+        $story = Story::withoutGlobalScopes()->where('clinic_id', $clinicId)->findOrFail($id);
         if ($action === 'delete') {
+            if (! empty($story->video_path)) {
+                app(StoryService::class)->deleteStoryFile((string) $story->video_path);
+            }
             $story->delete();
             return 'تم حذف الستوري بنجاح.';
         }
@@ -162,9 +146,9 @@ class ContentModerationService
         return $action === 'ban' ? 'تم حظر الستوري وإخفاؤه عن التطبيق.' : 'تم اعتماد الستوري بنجاح.';
     }
 
-    private function moderateQuestion(int $id, string $action, ?string $reason): string
+    private function moderateQuestion(int $id, string $action, ?string $reason, int $clinicId): string
     {
-        $question = QaQuestion::findOrFail($id);
+        $question = QaQuestion::withoutGlobalScopes()->where('clinic_id', $clinicId)->findOrFail($id);
         if ($action === 'delete') {
             $question->delete();
             return 'تم حذف الاستشارة بنجاح.';

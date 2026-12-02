@@ -35,6 +35,7 @@ class BuildClinicAppJob implements ShouldQueue
         public ?int $clinicId = null,
         public ?int $causerId = null,
         public ?string $causerType = null,
+        public int $rescheduleAttempt = 0,
     ) {
         $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800));
         $multiplier = $this->targetPlatform === 'both' ? 2 : 1;
@@ -51,6 +52,7 @@ class BuildClinicAppJob implements ShouldQueue
             $this->clinicId,
             $this->causerId,
             $this->causerType,
+            $this->rescheduleAttempt,
         );
     }
 

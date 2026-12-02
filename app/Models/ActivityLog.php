@@ -31,6 +31,17 @@ class ActivityLog extends Model
         'metadata' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new \LogicException('Audit log records are immutable and cannot be modified.');
+        });
+
+        static::deleting(function (): void {
+            throw new \LogicException('Audit log records are immutable and cannot be deleted.');
+        });
+    }
+
     /**
      * Relationship: Polymorphic causer of the action (User or ClinicStaff).
      */

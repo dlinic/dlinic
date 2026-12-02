@@ -67,7 +67,8 @@
         <x-mobile.telehealth.chat.image-viewer-modal />
     </div>
 
-    <!-- 🔹 9. سكريبت التفاعل اللحظي والصوتي المتقدم بنمط ماسنجر -->
+    @include('mobile.partials.chat-media-cache')
+
     <script>
         (function () {
             let mediaRecorder = null;
@@ -323,24 +324,41 @@
                 }
 
                 const chatAttachmentDataCache = new Map();
-                async function getChatAttachmentDataUrl(url) {
+                async function getChatAttachmentDataUrl(url, meta = {}) {
                     if (!url) throw new Error(CHAT_I18N.fileUrlUnavailable);
                     if (url.startsWith('data:') || url.startsWith('blob:')) return url;
                     if (chatAttachmentDataCache.has(url)) return chatAttachmentDataCache.get(url);
 
-                    const request = (async () => {
-                        const safeUrl = new URL(url, window.location.href);
-                        safeUrl.searchParams.set('format', 'json');
-                        const response = await fetch(safeUrl.toString(), {
+                    const msgId = meta.messageId || window.MyClinicChatMedia?.extractMessageId(url);
+                    const rowEl = meta.row || (msgId ? document.getElementById(`patient-msg-${msgId}`) : null);
+                    const sender = meta.sender || rowEl?.dataset?.chatSender || '';
+                    const isPurged = meta.isPurged ?? (rowEl?.dataset?.chatPurged === 'true');
+                    const isRecipient = sender !== '' && sender !== 'patient';
+                    const confirmUrl = msgId ? `/mobile/telehealth/chat/attachments/${encodeURIComponent(msgId)}/confirm-download` : null;
+
+                    const request = window.MyClinicChatMedia
+                        ? window.MyClinicChatMedia.fetchAndCache({
+                            url,
+                            messageId: msgId,
                             headers: getChatHeaders(),
                             credentials: 'same-origin',
-                        });
-                        const data = await response.json().catch(() => ({}));
-                        if (!response.ok || !data.success || !data.data_url) {
-                            throw new Error(data.message || CHAT_I18N.attachmentLoadFailed);
-                        }
-                        return data.data_url;
-                    })();
+                            confirmUrl,
+                            isRecipient,
+                            isPurged,
+                        })
+                        : (async () => {
+                            const safeUrl = new URL(url, window.location.href);
+                            safeUrl.searchParams.set('format', 'json');
+                            const response = await fetch(safeUrl.toString(), {
+                                headers: getChatHeaders(),
+                                credentials: 'same-origin',
+                            });
+                            const data = await response.json().catch(() => ({}));
+                            if (!response.ok || !data.success || !data.data_url) {
+                                throw new Error(data.message || CHAT_I18N.attachmentLoadFailed);
+                            }
+                            return data.data_url;
+                        })();
 
                     chatAttachmentDataCache.set(url, request);
                     try {
@@ -1300,8 +1318,11 @@
                         }));
 
                         if (uiMessages.length > 0) {
-                            uiMessages.forEach(msg => {
+                            uiMessages.forEach((msg, idx) => {
                                 if (msg.id && msg.id > lastMessageId) lastMessageId = msg.id;
+                                if (msg.id && filesToSend[idx] && window.MyClinicChatMedia) {
+                                    window.MyClinicChatMedia.cacheLocalFile(msg.id, filesToSend[idx], msg.attachment_url);
+                                }
                                 appendMessage(msg);
                             });
                         } else {
@@ -1366,6 +1387,9 @@
                     const isPatient = !fromClinic && message.sender !== 'clinic' && message.sender !== 'staff' && message.sender !== 'doctor';
                     const row = document.createElement('div');
                     if (message.id) row.id = `patient-msg-${message.id}`;
+                    row.dataset.chatMessageId = message.id ? String(message.id) : '';
+                    row.dataset.chatSender = isPatient ? 'patient' : 'clinic';
+                    row.dataset.chatPurged = message.attachment_purged ? 'true' : 'false';
                     if (message.is_optimistic && message.filename) {
                         row.dataset.optimisticFilename = message.filename;
                     }
@@ -1662,7 +1686,8 @@
                                             filename: data.message.file_name,
                                             filesize: data.message.file_size,
                                             duration: data.message.duration,
-                                            attachment_url: data.message.attachment_path ? '/mobile/telehealth/chat/attachments/' + data.message.id + '?inline=1' : null,
+                                            attachment_url: data.message.attachment_url ? '/mobile/telehealth/chat/attachments/' + data.message.id + '?inline=1' : null,
+                                            attachment_purged: Boolean(data.message.attachment_purged),
                                             time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
                                         }, true);
                                     }

@@ -39,6 +39,12 @@ class LoginController extends Controller
             return redirect()->route('admin.two-factor.challenge');
         }
 
+        if ($result['status'] === 'two_factor_recovery_required') {
+            return redirect()->route('admin.login')->withErrors([
+                'login' => __('admin.messages.two_factor_recovery_required'),
+            ]);
+        }
+
         if ($result['status'] === 'success') {
             toastr()->success(__('admin.messages.login_success'));
             return redirect()->route(\App\Support\AdminAccess::landingRoute(auth('web')->user()));

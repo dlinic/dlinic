@@ -6,7 +6,9 @@ use App\Models\Clinic;
 use Modules\Clinic\Models\ClinicApp;
 use App\Models\User;
 use App\Notifications\Admin\AdminSystemNotification;
+use App\Support\AdminAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -20,7 +22,117 @@ use Illuminate\Support\Facades\Notification;
 class AdminNotificationService
 {
     /**
-     * Send a notification to Admin users (optionally excluding a specific admin).
+     * Map each notification type to the Spatie permission required to receive/view it.
+     *
+     * @var array<string, string>
+     */
+    private const TYPE_PERMISSION_MAP = [
+        'clinic_created'     => 'admin.clinics.view',
+        'clinic_app_build'   => 'admin.clinic-apps.view',
+        'subscription_alert' => 'admin.subscriptions.view',
+        'general'            => 'admin.dashboard.view',
+    ];
+
+    /**
+     * Resolve the required Spatie permission for a notification type or payload.
+     */
+    public function requiredPermissionFor(string $type, array $extra = [], ?string $explicitPermission = null): ?string
+    {
+        if (is_string($explicitPermission) && $explicitPermission !== '') {
+            return $explicitPermission;
+        }
+
+        if (is_string($extra['required_permission'] ?? null) && $extra['required_permission'] !== '') {
+            return $extra['required_permission'];
+        }
+
+        return self::TYPE_PERMISSION_MAP[$type] ?? null;
+    }
+
+    /**
+     * Determine whether an admin user is authorized (via Spatie roles) to view a notification type.
+     */
+    public function userCanViewNotificationType(
+        User $user,
+        string $type,
+        array $extra = [],
+        ?string $explicitPermission = null
+    ): bool {
+        if (! $user->isSuperAdmin() || $user->is_suspended) {
+            return false;
+        }
+
+        $permission = $this->requiredPermissionFor($type, $extra, $explicitPermission);
+        if ($permission === null) {
+            return AdminAccess::isRoot($user);
+        }
+
+        return AdminAccess::allows($user, $permission);
+    }
+
+    /**
+     * Return the list of notification types currently authorized for the given admin user.
+     *
+     * @return array<int, string>
+     */
+    public function allowedTypesForUser(User $user): array
+    {
+        if (! $user->isSuperAdmin() || $user->is_suspended) {
+            return [];
+        }
+
+        $allowed = [];
+        foreach (self::TYPE_PERMISSION_MAP as $type => $permission) {
+            if (AdminAccess::allows($user, $permission)) {
+                $allowed[] = $type;
+            }
+        }
+
+        return $allowed;
+    }
+
+    /**
+     * Build a notification query strictly filtered to types the user is currently permitted to view.
+     */
+    public function authorizedNotificationsQuery(User $user, bool $unreadOnly = false): MorphMany
+    {
+        $query = $unreadOnly ? $user->unreadNotifications() : $user->notifications();
+        $allowedTypes = $this->allowedTypesForUser($user);
+
+        if ($allowedTypes === [] && ! AdminAccess::isRoot($user)) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if (! AdminAccess::isRoot($user)) {
+            $driver = $query->getConnection()->getDriverName();
+            $typeExpr = $driver === 'sqlite'
+                ? "json_extract(data, '$.type')"
+                : "JSON_UNQUOTE(JSON_EXTRACT(data, '$.type'))";
+            $permExpr = $driver === 'sqlite'
+                ? "json_extract(data, '$.required_permission')"
+                : "JSON_UNQUOTE(JSON_EXTRACT(data, '$.required_permission'))";
+
+            $placeholders = implode(', ', array_fill(0, count($allowedTypes), '?'));
+            $query->whereRaw("{$typeExpr} IN ({$placeholders})", $allowedTypes);
+
+            $allowedPermissions = array_values(array_filter(
+                array_keys(config('admin_permissions.permissions', [])),
+                fn (string $perm): bool => AdminAccess::allows($user, $perm)
+            ));
+
+            if ($allowedPermissions === []) {
+                $query->whereRaw("{$permExpr} IS NULL");
+            } else {
+                $permPlaceholders = implode(', ', array_fill(0, count($allowedPermissions), '?'));
+                $query->whereRaw("({$permExpr} IS NULL OR {$permExpr} IN ({$permPlaceholders}))", $allowedPermissions);
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * Send a notification to Admin users permitted to view its content (optionally excluding a specific admin).
      *
      * @param int|User|null $except Admin ID or User instance to exclude (e.g. current actor)
      */
@@ -32,9 +144,16 @@ class AdminNotificationService
         string $color = 'primary',
         string $type = 'general',
         array $extra = [],
-        int|User|null $except = null
+        int|User|null $except = null,
+        ?string $requiredPermission = null
     ): void {
+        $resolvedPermission = $this->requiredPermissionFor($type, $extra, $requiredPermission);
+        if ($resolvedPermission !== null && ! isset($extra['required_permission'])) {
+            $extra['required_permission'] = $resolvedPermission;
+        }
+
         $query = User::query()
+            ->with('roles.permissions')
             ->where('is_super_admin', true)
             ->where('is_suspended', false);
 
@@ -43,7 +162,10 @@ class AdminNotificationService
             $query->where('id', '!=', $excludeId);
         }
 
-        $admins = $query->select(['id', 'name', 'email'])->get();
+        $admins = $query->select(['id', 'name', 'email', 'is_super_admin', 'is_suspended'])
+            ->get()
+            ->filter(fn (User $admin): bool => $this->userCanViewNotificationType($admin, $type, $extra, $resolvedPermission))
+            ->values();
 
         if ($admins->isEmpty()) {
             return;
@@ -180,27 +302,64 @@ class AdminNotificationService
     }
 
     /**
-     * Get unread notifications count for a user.
+     * Get unread notifications count for a user (filtered by current Spatie permissions).
      */
     public function getUnreadCount(User $user): int
     {
-        return $user->unreadNotifications()->count();
+        return $this->authorizedNotificationsQuery($user, true)->count();
     }
 
     /**
-     * Get recent notifications for navbar dropdown.
+     * Get recent notifications for navbar dropdown (filtered by current Spatie permissions).
      */
     public function getRecent(User $user, int $limit = 5): Collection
     {
-        return $user->notifications()->select(['id', 'data', 'read_at', 'created_at'])->take($limit)->get();
+        return $this->authorizedNotificationsQuery($user)
+            ->select(['id', 'data', 'read_at', 'created_at'])
+            ->take($limit)
+            ->get();
     }
 
     /**
-     * Get paginated notifications with optional filtering.
+     * Get aggregated notification stats for a user (filtered by current Spatie permissions).
+     *
+     * @return array{total: int, unread: int, clinics: int, apps: int, subscriptions: int}
+     */
+    public function getStats(User $user): array
+    {
+        $query = $this->authorizedNotificationsQuery($user);
+        $driver = $query->getConnection()->getDriverName();
+        $typeExpr = $driver === 'sqlite'
+            ? "json_extract(data, '$.type')"
+            : "JSON_UNQUOTE(JSON_EXTRACT(data, '$.type'))";
+
+        // The relation's latest() order is invalid for totals in strict SQL.
+        $baseStats = $query
+            ->reorder()
+            ->selectRaw(
+                "COUNT(*) as total, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) as unread, "
+                . "SUM(CASE WHEN {$typeExpr} = 'clinic_created' THEN 1 ELSE 0 END) as clinics_count, "
+                . "SUM(CASE WHEN {$typeExpr} = 'clinic_app_build' THEN 1 ELSE 0 END) as apps_count, "
+                . "SUM(CASE WHEN {$typeExpr} = 'subscription_alert' THEN 1 ELSE 0 END) as subscriptions_count"
+            )
+            ->first();
+
+        return [
+            'total'         => (int) ($baseStats->total ?? 0),
+            'unread'        => (int) ($baseStats->unread ?? 0),
+            'clinics'       => (int) ($baseStats->clinics_count ?? 0),
+            'apps'          => (int) ($baseStats->apps_count ?? 0),
+            'subscriptions' => (int) ($baseStats->subscriptions_count ?? 0),
+        ];
+    }
+
+    /**
+     * Get paginated notifications with optional filtering (filtered by current Spatie permissions).
      */
     public function getPaginated(User $user, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = $user->notifications()->select(['id', 'data', 'read_at', 'created_at']);
+        $query = $this->authorizedNotificationsQuery($user)
+            ->select(['id', 'data', 'read_at', 'created_at']);
 
         // Filter by read status
         if (!empty($filters['status'])) {
@@ -221,11 +380,13 @@ class AdminNotificationService
     }
 
     /**
-     * Mark a specific notification as read.
+     * Mark a specific notification as read (only if user is still permitted to view it).
      */
     public function markAsRead(User $user, string $notificationId): ?DatabaseNotification
     {
-        $notification = $user->notifications()->where('id', $notificationId)->first();
+        $notification = $this->authorizedNotificationsQuery($user)
+            ->where('id', $notificationId)
+            ->first();
 
         if ($notification && is_null($notification->read_at)) {
             $notification->markAsRead();
@@ -235,11 +396,12 @@ class AdminNotificationService
     }
 
     /**
-     * Mark all notifications as read for a user.
+     * Mark all authorized notifications as read for a user.
      */
     public function markAllAsRead(User $user): int
     {
-        return $user->unreadNotifications()->update(['read_at' => now()]);
+        return $this->authorizedNotificationsQuery($user, true)
+            ->update(['read_at' => now()]);
     }
 
     /**

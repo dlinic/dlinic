@@ -22,11 +22,11 @@
         <div class="tile-body">
             @adminRoute('admin.patient-payments.index')<form method="GET" action="{{ route('admin.patient-payments.index') }}">
                 <div class="row">
-                    <div class="col-md-4 form-group mb-md-0">
+                    <div class="col-12 col-md-6 col-xl-4 form-group mb-xl-0">
                         <label>{{ __('subscriptions.search_label') }}</label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('subscriptions.patient_payments_search_placeholder') }}" value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-3 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('subscriptions.clinic') }}</label>
                         <select name="clinic_id" class="form-control form-control-sm">
                             <option value="">{{ __('subscriptions.all_clinics') }}</option>
@@ -35,7 +35,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-3 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('subscriptions.payment_status') }}</label>
                         <select name="status" class="form-control form-control-sm">
                             <option value="">{{ __('subscriptions.all_statuses') }}</option>
@@ -45,7 +45,7 @@
                             <option value="refunded" {{ request('status') === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                    <div class="col-12 col-xl-2 form-group mb-0 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>
                         @adminRoute('admin.patient-payments.index')<a href="{{ route('admin.patient-payments.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>@endadminRoute
                     </div>
@@ -105,6 +105,8 @@
                                             <span class="badge badge-secondary" title="{{ $payment->refund_reason ?? __('subscriptions.refunded_default_title') }}">
                                                 <i class="fa fa-undo"></i> {{ __('subscriptions.status_refunded_badge') }}
                                             </span>
+                                        @elseif($payment->status === 'refund_verifying')
+                                            <span class="badge badge-info"><i class="fa fa-spinner"></i> جارٍ التحقق</span>
                                         @elseif($payment->status === 'pending')
                                             <span class="badge badge-warning">{{ __('subscriptions.status_pending_badge') }}</span>
                                         @else

@@ -65,7 +65,7 @@ class PlatformBroadcastManagementTest extends TestCase
     public function test_guest_cannot_access_platform_broadcasts(): void
     {
         $response = $this->get('/admin/platform-broadcasts');
-        $response->assertRedirect('/login');
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_admin_can_view_platform_broadcasts_index_and_stats(): void
@@ -74,7 +74,7 @@ class PlatformBroadcastManagementTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewIs('admin.broadcasts.index');
-        $response->assertSee('البث اللحظي العام');
+        $response->assertSee(__('admin.broadcasts.index_header'));
     }
 
     public function test_admin_can_view_create_broadcast_page(): void
@@ -83,7 +83,7 @@ class PlatformBroadcastManagementTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewIs('admin.broadcasts.create');
-        $response->assertSee('إرسال بث لحظي عام');
+        $response->assertSee(__('admin.broadcasts.create_header'));
     }
 
     public function test_admin_can_send_broadcast_to_all_users(): void

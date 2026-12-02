@@ -1588,53 +1588,61 @@ class AppointmentService
             }
 
             if ($refundDue > 0 && $refundType === 'gateway' && $payment && ! empty($payment->transaction_id)) {
-                DB::afterCommit(function () use ($clinicId, $appointment, $payment, $refundDue, $targetGateway, $paidAmountBeforeReschedule) {
+                DB::afterCommit(function () use ($clinicId, $appointment, $payment, $refundDue, $targetGateway, $paidAmountBeforeReschedule, $actingUser) {
                     $clinic = Clinic::find($clinicId);
                     try {
                         if (! $clinic) {
                             throw new \RuntimeException('Clinic configuration was not found.');
                         }
-                        $doctor = ClinicStaff::withoutGlobalScopes()
-                            ->whereKey($appointment->clinic_staff_id)
-                            ->where('clinic_id', $clinicId)
-                            ->where('staff_type', 'doctor')
-                            ->first();
-                        if (! $doctor) {
-                            throw new \RuntimeException('تعذر تحديد الطبيب صاحب حساب Paymob لهذا الاسترداد.');
+
+                        $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
+                            paymentId: (int) $payment->id,
+                            clinicId: $clinicId,
+                            amount: (float) $refundDue,
+                            reason: 'استرداد فرق السعر لتعديل الخدمة أو الفرع',
+                            contextType: 'reschedule_price_diff',
+                            initiatedBy: $actingUser instanceof \Illuminate\Database\Eloquent\Model ? $actingUser : null,
+                            requireAppointment: true,
+                            allowDoctorFallback: true
+                        );
+
+                        if ($result['success'] ?? false) {
+                            return;
                         }
-                        $gateway = app(PaymentManager::class)->forDoctor($doctor, $targetGateway);
-                        $result = $gateway->refundPayment($payment->transaction_id, $refundDue, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
-                        if (! ($result['success'] ?? false)) {
-                            throw new \RuntimeException($result['message'] ?? 'Gateway rejected the refund.');
+
+                        if ($result['outcome_unknown'] ?? false) {
+                            \Illuminate\Support\Facades\Log::warning('Gateway price diff refund outcome unknown; payment kept in refund_verifying.', [
+                                'appointment_id' => $appointment->id,
+                                'payment_id' => $payment->id,
+                            ]);
+
+                            return;
                         }
-                        $totalRefunded = min((float) $payment->amount, round((float) $payment->refunded_amount + $refundDue, 2));
-                        $payment->update([
-                            'refunded_amount' => $totalRefunded,
-                            'refund_reason' => 'استرداد فرق السعر لتعديل الخدمة أو الفرع',
-                            'refund_type' => $totalRefunded >= (float) $payment->amount - 0.01 ? 'full' : 'partial',
-                            'refunded_at' => now(),
-                            'status' => $totalRefunded >= (float) $payment->amount - 0.01 ? 'refunded' : 'partially_refunded',
-                        ]);
+
+                        throw new \RuntimeException($result['message'] ?? 'Gateway rejected the refund.');
                     } catch (\Throwable $e) {
-                        $response = is_array($payment->gateway_response) ? $payment->gateway_response : [];
-                        $response['pending_price_difference_refund'] = [
-                            'amount' => $refundDue,
-                            'gateway' => $targetGateway,
-                            'transaction_id' => $payment->transaction_id,
-                            'appointment_id' => $appointment->id,
-                            'error' => $e->getMessage(),
-                            'recorded_at' => now()->toIso8601String(),
-                        ];
-                        $payment->update([
-                            'gateway_response' => $response,
-                            'refund_reason' => 'استرداد فرق السعر معلق: '.$e->getMessage(),
-                            'refund_type' => 'partial_pending',
-                        ]);
-                        $appointment->update([
-                            'paid_amount' => $paidAmountBeforeReschedule,
-                            'payment_status' => 'paid',
-                            'remaining_amount' => 0,
-                        ]);
+                        $freshPayment = Payment::withoutGlobalScopes()->whereKey($payment->id)->first();
+                        if ($freshPayment && $freshPayment->status !== \Modules\Payment\Services\PaymentStateMachine::STATUS_REFUND_VERIFYING) {
+                            $response = is_array($freshPayment->gateway_response) ? $freshPayment->gateway_response : [];
+                            $response['pending_price_difference_refund'] = [
+                                'amount' => $refundDue,
+                                'gateway' => $targetGateway,
+                                'transaction_id' => $freshPayment->transaction_id,
+                                'appointment_id' => $appointment->id,
+                                'error' => $e->getMessage(),
+                                'recorded_at' => now()->toIso8601String(),
+                            ];
+                            $freshPayment->update([
+                                'gateway_response' => $response,
+                                'refund_reason' => 'استرداد فرق السعر معلق: '.$e->getMessage(),
+                                'refund_type' => 'partial_pending',
+                            ]);
+                            $appointment->update([
+                                'paid_amount' => $paidAmountBeforeReschedule,
+                                'payment_status' => 'paid',
+                                'remaining_amount' => 0,
+                            ]);
+                        }
                         \Illuminate\Support\Facades\Log::error('Gateway price diff refund error on reschedule.', [
                             'exception' => get_class($e),
                             'appointment_id' => $appointment->id,
@@ -3450,7 +3458,6 @@ class AppointmentService
                     \Illuminate\Support\Facades\Log::warning('[AttendanceReminder] 24h push failed:', ['id' => $apt->id, 'error' => $e->getMessage()]);
                 }
 
-                $this->dispatchWhatsAppAttendanceReminder($apt, 24);
                 $sent24hCount++;
             }
         }
@@ -3482,7 +3489,6 @@ class AppointmentService
                     \Illuminate\Support\Facades\Log::warning('[AttendanceReminder] 2h push failed:', ['id' => $apt->id, 'error' => $e->getMessage()]);
                 }
 
-                $this->dispatchWhatsAppAttendanceReminder($apt, 2);
                 $sent2hCount++;
             }
         }
@@ -3492,33 +3498,6 @@ class AppointmentService
             'reminders_2h_sent' => $sent2hCount,
             'total_sent' => $sent24hCount + $sent2hCount,
         ];
-    }
-
-    /**
-     * Send WhatsApp attendance reminder if service is available.
-     */
-    protected function dispatchWhatsAppAttendanceReminder(Appointment $appointment, int $hoursAhead = 24): void
-    {
-        $phone = $appointment->patient?->phone;
-        if (! $phone || ! class_exists(\Modules\Auth\Services\OtpSenderService::class)) {
-            return;
-        }
-
-        try {
-            $clinicName = $appointment->clinic?->name ?? 'العيادة';
-            $doctorName = $appointment->doctor?->name ?? $appointment->clinic?->doctor_name ?? 'طبيب العيادة';
-            $date = is_string($appointment->appointment_date) ? $appointment->appointment_date : $appointment->appointment_date?->format('Y-m-d');
-            $time = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '';
-            $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
-
-            $message = $hoursAhead <= 3
-                ? "تذكير: موعد كشفك اليوم في {$clinicName} مع {$doctorName} الساعة {$timeArabic}. نرجو الحضور قبل الموعد بـ 15 دقيقة."
-                : "تذكير بموعد الكشف: نذكرك بموعدك غداً ({$date}) الساعة {$timeArabic} في {$clinicName} مع {$doctorName}. للتأكيد أو إعادة الجدولة يرجى استخدام تطبيق العيادة.";
-
-            app(\Modules\Auth\Services\OtpSenderService::class)->send($phone, $message, 'whatsapp');
-        } catch (\Throwable) {
-            // Fail silent for external WhatsApp integration
-        }
     }
 
     /**
@@ -3750,7 +3729,93 @@ class AppointmentService
      */
     public function refundAppointment(int $appointmentId, $actingUser, ?string $refundType = 'gateway', ?string $reason = null): array
     {
-        return DB::transaction(function () use ($appointmentId, $actingUser, $reason) {
+        $preCheck = DB::transaction(function () use ($appointmentId, $actingUser) {
+            $appointment = Appointment::with(['branch', 'doctor', 'patient'])
+                ->whereKey($appointmentId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $appointment) {
+                return ['error' => $this->error(404, 'الموعد المحدد غير موجود.')];
+            }
+
+            if (! $actingUser instanceof ClinicStaff || (int) $appointment->clinic_id !== (int) $actingUser->clinic_id) {
+                return ['error' => $this->error(403, 'الموعد لا يتبع لعيادتك أو هذا الإجراء متاح للطاقم الطبي فقط.')];
+            }
+
+            if ($appointment->status === 'completed') {
+                return ['error' => $this->error(422, 'لا يمكن إلغاء أو استرداد موعد مكتمل بالفعل.')];
+            }
+
+            if ($appointment->payment_status === 'refunded') {
+                return ['error' => $this->error(422, 'تم استرداد هذا الموعد مسبقاً.')];
+            }
+
+            if (! in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
+                return ['error' => $this->error(400, 'لا يمكن استرداد موعد لم يتم سداده.')];
+            }
+
+            $paidAmount = (float) $appointment->paid_amount;
+            if ($paidAmount <= 0.0) {
+                return ['error' => $this->error(400, 'المبلغ المسدد يساوي صفر.')];
+            }
+
+            $isOnline = $this->isOnlinePaymentMethod($appointment->payment_method);
+            $paymentId = null;
+
+            if ($isOnline) {
+                $payment = Payment::where('appointment_id', $appointment->id)
+                    ->whereIn('status', ['paid', 'partially_refunded', \Modules\Payment\Services\PaymentStateMachine::STATUS_REFUND_VERIFYING])
+                    ->whereNotNull('transaction_id')
+                    ->latest('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $payment || empty($payment->transaction_id)) {
+                    return ['error' => $this->error(422, 'تعذر العثور على رقم المعاملة البنكية للاسترداد عبر بوابة الدفع.')];
+                }
+
+                $paymentId = (int) $payment->id;
+            }
+
+            return [
+                'error' => null,
+                'appointment_id' => (int) $appointment->id,
+                'clinic_id' => (int) $appointment->clinic_id,
+                'payment_method' => $appointment->payment_method,
+                'paid_amount' => $paidAmount,
+                'is_online' => $isOnline,
+                'payment_id' => $paymentId,
+            ];
+        });
+
+        if ($preCheck['error'] !== null) {
+            return $preCheck['error'];
+        }
+
+        $isOnline = (bool) $preCheck['is_online'];
+        $paidAmount = (float) $preCheck['paid_amount'];
+
+        if ($isOnline) {
+            $refundResult = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
+                paymentId: (int) $preCheck['payment_id'],
+                clinicId: (int) $preCheck['clinic_id'],
+                amount: $paidAmount,
+                reason: $reason ?: 'تم استرداد المبلغ وإلغاء الموعد.',
+                contextType: 'appointment_refund',
+                initiatedBy: $actingUser,
+                requireAppointment: true
+            );
+
+            if (! ($refundResult['success'] ?? false)) {
+                return $this->error(
+                    (int) ($refundResult['status_code'] ?? 422),
+                    $refundResult['message'] ?? 'فشلت عملية الاسترداد عبر بوابة الدفع.'
+                );
+            }
+        }
+
+        return DB::transaction(function () use ($appointmentId, $actingUser, $reason, $isOnline, $paidAmount) {
             $appointment = Appointment::with(['branch', 'doctor', 'patient'])
                 ->whereKey($appointmentId)
                 ->lockForUpdate()
@@ -3758,55 +3823,6 @@ class AppointmentService
 
             if (! $appointment) {
                 return $this->error(404, 'الموعد المحدد غير موجود.');
-            }
-
-            if (! $actingUser instanceof ClinicStaff || (int) $appointment->clinic_id !== (int) $actingUser->clinic_id) {
-                return $this->error(403, 'الموعد لا يتبع لعيادتك أو هذا الإجراء متاح للطاقم الطبي فقط.');
-            }
-
-            if ($appointment->status === 'completed') {
-                return $this->error(422, 'لا يمكن إلغاء أو استرداد موعد مكتمل بالفعل.');
-            }
-
-            if ($appointment->payment_status === 'refunded') {
-                return $this->error(422, 'تم استرداد هذا الموعد مسبقاً.');
-            }
-
-            if (! in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
-                return $this->error(400, 'لا يمكن استرداد موعد لم يتم سداده.');
-            }
-
-            $paidAmount = (float) $appointment->paid_amount;
-            if ($paidAmount <= 0.0) {
-                return $this->error(400, 'المبلغ المسدد يساوي صفر.');
-            }
-
-            $isOnline = $this->isOnlinePaymentMethod($appointment->payment_method);
-
-            if ($isOnline) {
-                $payment = Payment::where('appointment_id', $appointment->id)
-                    ->where('status', 'paid')
-                    ->whereNotNull('transaction_id')
-                    ->latest()
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $payment || empty($payment->transaction_id)) {
-                    return $this->error(422, 'تعذر العثور على رقم المعاملة البنكية للاسترداد عبر بوابة الدفع.');
-                }
-
-                try {
-                    $gateway = app(PaymentManager::class)->forCapturedDoctorPayment($payment, $appointment);
-                } catch (\InvalidArgumentException $exception) {
-                    return $this->error(422, $exception->getMessage());
-                }
-                $refundResult = $gateway->refundPayment($payment->transaction_id, $paidAmount, $reason);
-
-                if (! $refundResult['success']) {
-                    return $this->error(422, $refundResult['message'] ?? 'فشلت عملية الاسترداد عبر بوابة الدفع.');
-                }
-
-                $payment->update(['status' => 'refunded']);
             }
 
             $fromStatus = $appointment->status;
@@ -3837,11 +3853,9 @@ class AppointmentService
     }
 
     /**
-     * Request an online refund and update the local payment only after the
-     * provider confirms success. Appointment cancellation must not claim that
-     * money was returned when the gateway call failed or no transaction exists.
+     * Request an online refund via the two-phase persistent refund service.
      *
-     * @return array{success: bool, message?: string}
+     * @return array{success: bool, outcome_unknown?: bool, message?: string}
      */
     private function attemptOnlineRefund(Appointment $appointment, float $amount, string $reason): array
     {
@@ -3850,7 +3864,7 @@ class AppointmentService
         }
 
         $payment = Payment::where('appointment_id', $appointment->id)
-            ->whereIn('status', ['paid', 'completed', 'success'])
+            ->whereIn('status', ['paid', 'completed', 'success', 'partially_refunded', \Modules\Payment\Services\PaymentStateMachine::STATUS_REFUND_VERIFYING])
             ->whereNotNull('transaction_id')
             ->latest('id')
             ->first();
@@ -3859,41 +3873,24 @@ class AppointmentService
             return ['success' => false, 'message' => 'لا توجد معاملة إلكترونية قابلة للاسترداد.'];
         }
 
-        try {
-            $gateway = app(PaymentManager::class)->forCapturedDoctorPayment($payment, $appointment);
+        $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
+            paymentId: (int) $payment->id,
+            clinicId: (int) $appointment->clinic_id,
+            amount: $amount,
+            reason: $reason,
+            contextType: 'appointment_cancel_reject',
+            requireAppointment: true
+        );
 
-            $refundResult = $gateway->refundPayment($payment->transaction_id, $amount, $reason);
-
-            if (! ($refundResult['success'] ?? false)) {
-                return ['success' => false, 'message' => $refundResult['message'] ?? 'فشل تنفيذ طلب الاسترداد لدى بوابة الدفع.'];
-            }
-
-            $refundedAmount = min(
-                (float) $payment->amount,
-                round((float) ($payment->refunded_amount ?? 0.0) + $amount, 2)
-            );
-            $isFullyRefunded = $refundedAmount >= ((float) $payment->amount - 0.01);
-
-            $payment->update([
-                'status' => $isFullyRefunded ? 'refunded' : 'partially_refunded',
-                'refunded_amount' => $refundedAmount,
-                'refund_reason' => $reason,
-                'refund_type' => $isFullyRefunded ? 'full' : 'partial',
-                'refunded_at' => now(),
-            ]);
-
+        if ($result['success'] ?? false) {
             return ['success' => true];
-        } catch (\InvalidArgumentException $e) {
-            return ['success' => false, 'message' => $e->getMessage()];
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Gateway refund error', [
-                'exception' => get_class($e),
-                'appointment_id' => $appointment->id,
-                'payment_id' => $payment->id,
-            ]);
-
-            return ['success' => false, 'message' => 'تعذر الاتصال ببوابة الدفع لتنفيذ الاسترداد.'];
         }
+
+        return [
+            'success' => false,
+            'outcome_unknown' => $result['outcome_unknown'] ?? false,
+            'message' => $result['message'] ?? 'تعذر الاتصال ببوابة الدفع لتنفيذ الاسترداد.',
+        ];
     }
 
     /**

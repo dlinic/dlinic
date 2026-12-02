@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
+use App\Services\Admin\SuperAdminLoginService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -37,11 +39,43 @@ class LoginRequest extends FormRequest
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): string
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $user = User::where('email', $this->string('email')->toString())->first();
+
+        if ($user?->isSuperAdmin()) {
+            $result = app(SuperAdminLoginService::class)->login(
+                (string) $this->input('email'),
+                (string) $this->input('password'),
+                $this->boolean('remember'),
+                $this->ip(),
+                $this,
+            );
+
+            if (in_array($result['status'], ['success', 'two_factor_required'], true)) {
+                RateLimiter::clear($this->throttleKey());
+
+                return $result['status'];
+            }
+
+            RateLimiter::hit($this->throttleKey());
+
+            if ($result['status'] === 'two_factor_recovery_required') {
+                throw ValidationException::withMessages([
+                    'email' => __('admin.messages.two_factor_recovery_required'),
+                ]);
+            }
+
+            throw ValidationException::withMessages([
+                'email' => $result['status'] === 'throttled'
+                    ? __('admin.messages.login_throttled', ['seconds' => $result['seconds']])
+                    : trans('auth.failed'),
+            ]);
+        }
+
+        if (! Auth::guard('web')->attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -50,6 +84,9 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        $this->session()->forget(['admin_2fa_pending', 'admin_2fa_verified_user_id', 'admin_2fa_verified_version', 'admin_2fa_setup_secret']);
+
+        return 'success';
     }
 
     /**

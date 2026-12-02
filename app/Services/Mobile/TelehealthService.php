@@ -138,6 +138,8 @@ class TelehealthService
                             'filesize' => $msg->file_size,
                             'duration' => $msg->duration,
                             'attachment_url' => $attachmentUrl,
+                            'attachment_available' => (bool) $msg->attachment_available,
+                            'attachment_purged' => (bool) $msg->attachment_purged,
                             'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
                         ];
                     }

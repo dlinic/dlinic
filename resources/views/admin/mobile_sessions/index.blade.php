@@ -139,6 +139,7 @@
                                 </td>
                                 <td>
                                     <div class="btn-group" role="group">
+                                        @if($token->user && $token->clinic_id)
                                         @adminRoute('admin.mobile-sessions.destroy')<form method="POST" action="{{ route('admin.mobile-sessions.destroy', ['id' => $token->id, 'clinic_id' => $token->clinic_id]) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.mobile_sessions.revoke_confirm') }}');">
                                             @csrf
                                             @method('DELETE')
@@ -148,7 +149,6 @@
                                             </button>
                                         </form>@endadminRoute
 
-                                        @if($token->user)
                                             @adminRoute('admin.mobile-sessions.revoke-all')<form method="POST" action="{{ route('admin.mobile-sessions.revoke-all') }}" class="d-inline ml-1" onsubmit="return confirm('{{ __('admin.mobile_sessions.revoke_all_confirm') }}');">
                                                 @csrf
                                                 <input type="hidden" name="tokenable_type" value="{{ $token->tokenable_type }}">

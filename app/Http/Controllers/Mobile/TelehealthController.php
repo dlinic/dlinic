@@ -363,19 +363,7 @@ class TelehealthController extends Controller
                         return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.attachment_type_unsupported')], 422);
                     }
 
-                    $storedFileName = \Illuminate\Support\Str::random(40).'.'.$extension;
-                    $attachmentPath = $folder.'/'.$storedFileName;
-                    \Illuminate\Support\Facades\Storage::disk('public')->put($attachmentPath, $decodedData);
-                    \Illuminate\Support\Facades\Storage::disk('local')->put($attachmentPath, $decodedData);
-
                     $fileName = basename(trim((string) ($item['name'] ?: $origName)));
-                    $fileSize = $item['size'];
-                    if (! $fileSize) {
-                        $bytes = strlen($decodedData);
-                        $fileSize = $bytes >= 1048576
-                            ? round($bytes / 1048576, 1).' MB'
-                            : round($bytes / 1024, 1).' KB';
-                    }
 
                     // Attach message caption to the first attachment only
                     $caption = ($index === 0) ? $messageText : null;
@@ -383,10 +371,10 @@ class TelehealthController extends Controller
                     $result = $chatService->sendMessage($conversation, $patient, [
                         'message' => $caption,
                         'type' => $msgType,
-                        'attachment' => null,
-                        'attachment_path' => $attachmentPath,
+                        'attachment_bytes' => $decodedData,
+                        'attachment_mime' => $mimeType,
                         'file_name' => $fileName,
-                        'file_size' => $fileSize,
+                        'file_size' => $item['size'] ?? null,
                         'duration' => $validated['duration'] ?? null,
                     ]);
                     $saved = $result['data'];
@@ -402,6 +390,8 @@ class TelehealthController extends Controller
                         'filesize' => $saved->file_size,
                         'duration' => $saved->duration,
                         'attachment_url' => $attachmentUrl,
+                        'attachment_available' => (bool) $saved->attachment_available,
+                        'attachment_purged' => (bool) $saved->attachment_purged,
                         'time' => $saved->created_at?->translatedFormat('h:i A'),
                     ];
                 }
@@ -433,9 +423,13 @@ class TelehealthController extends Controller
                     'filesize' => $saved->file_size,
                     'duration' => $saved->duration,
                     'attachment_url' => $attachmentUrl,
+                    'attachment_available' => (bool) $saved->attachment_available,
+                    'attachment_purged' => (bool) $saved->attachment_purged,
                     'time' => $saved->created_at?->translatedFormat('h:i A'),
                 ];
             }
+        } catch (\InvalidArgumentException $e) {
+            return $this->mobileApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Patient chat DB dispatch failed: '.$e->getMessage());
 
@@ -523,6 +517,8 @@ class TelehealthController extends Controller
                 'filesize' => $msg->file_size,
                 'duration' => $msg->duration,
                 'attachment_url' => $attachmentUrl,
+                'attachment_available' => (bool) $msg->attachment_available,
+                'attachment_purged' => (bool) $msg->attachment_purged,
                 'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
             ];
         })->values()->all();
@@ -550,28 +546,71 @@ class TelehealthController extends Controller
                 ->where('patient_id', $patient->id))
             ->firstOrFail();
 
-        $disk = \Illuminate\Support\Facades\Storage::disk('local')->exists($message->attachment_path) ? 'local' : 'public';
+        if ($message->attachment_purged_at !== null) {
+            return $this->mobileApiResponse([
+                'success' => false,
+                'purged' => true,
+                'message' => 'تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.',
+            ], 410);
+        }
+
+        $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+        $compression = app(\App\Services\Storage\MediaCompressionService::class);
+        $storageConfig->applyRuntimeConfig();
+        $disk = $storageConfig->resolveDiskForPath($message->storage_disk, $message->attachment_path, true);
         abort_unless(\Illuminate\Support\Facades\Storage::disk($disk)->exists($message->attachment_path), 404);
         $fileName = preg_replace('/[\r\n"]/', '', basename((string) ($message->file_name ?? basename($message->attachment_path))));
         $mimeType = \Illuminate\Support\Facades\Storage::disk($disk)->mimeType($message->attachment_path) ?: 'application/octet-stream';
+        $safeInline = $compression->isSafeInlineMime($mimeType);
+        $servedMime = $safeInline ? $mimeType : 'application/octet-stream';
+
         if ($request->query('format') === 'json') {
             $content = \Illuminate\Support\Facades\Storage::disk($disk)->get($message->attachment_path);
 
             return $this->mobileApiResponse([
                 'success' => true,
                 'filename' => $fileName,
-                'mime_type' => $mimeType,
-                'data_url' => 'data:'.$mimeType.';base64,'.base64_encode($content),
+                'mime_type' => $servedMime,
+                'data_url' => 'data:'.$servedMime.';base64,'.base64_encode($content),
             ])->header('Cache-Control', 'private, no-store');
         }
-        $disposition = $request->boolean('inline') ? 'inline' : 'attachment';
+        $disposition = ($safeInline && $request->boolean('inline')) ? 'inline' : 'attachment';
 
         return \Illuminate\Support\Facades\Storage::disk($disk)->response(
             $message->attachment_path,
             $fileName,
-            ['Content-Type' => $mimeType],
+            [
+                'Content-Type' => $servedMime,
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ],
             $disposition
         );
+    }
+
+    public function confirmChatAttachmentDownload(\Illuminate\Http\Request $request, int $messageId): \Illuminate\Http\JsonResponse
+    {
+        $patient = auth('patient')->user() ?? $request->user();
+        if (! $this->isPatient($patient)) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.login_patient_account_required')], 401);
+        }
+        $clinic = $this->telehealthService->resolveClinic();
+        if (! $clinic) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.no_linked_clinic_account')], 422);
+        }
+
+        $message = \App\Models\ChatMessage::query()
+            ->with('conversation')
+            ->whereKey($messageId)
+            ->whereHas('conversation', fn ($query) => $query
+                ->where('clinic_id', $clinic->id)
+                ->where('patient_id', $patient->id))
+            ->firstOrFail();
+
+        $chatService = app(\Modules\Chat\Services\ChatService::class);
+        $result = $chatService->confirmAttachmentDownload($message->conversation, $messageId, $patient);
+
+        return $this->mobileApiResponse($result, (int) ($result['status_code'] ?? 200));
     }
 
     /**

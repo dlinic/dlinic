@@ -11,7 +11,6 @@ use Modules\VideoCall\Services\ClinicVideoSettingsService;
 use Modules\VideoCall\Services\WebRtcSignalingService;
 use App\Services\Payment\PaymobService;
 use App\Services\PushNotificationService;
-use App\Services\OtpSenderService;
 use Tests\TestCase;
 
 class VideoCallBookingTest extends TestCase
@@ -27,15 +26,13 @@ class VideoCallBookingTest extends TestCase
         $signalingService = $this->createMock(WebRtcSignalingService::class);
         $paymobService = $this->createMock(PaymobService::class);
         $pushNotification = $this->createMock(PushNotificationService::class);
-        $otpSender = $this->createMock(OtpSenderService::class);
 
         $this->bookingService = new VideoCallBookingService(
             $scheduleService,
             $settingsService,
             $signalingService,
             $paymobService,
-            $pushNotification,
-            $otpSender
+            $pushNotification
         );
     }
 

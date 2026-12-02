@@ -25,7 +25,7 @@ class ClinicPaymentGatewayController extends Controller
     /** Update the Paymob account for one doctor in this clinic. */
     public function update(Request $request, Clinic $clinic): RedirectResponse
     {
-        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($request, $clinic): RedirectResponse {
+        return app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, function () use ($request, $clinic): RedirectResponse {
             // 1. Ensure clinic has online-payments feature enabled
             if (! $clinic->hasFeature('online-payments')) {
                 toastr()->error(__('admin.messages.online_payments_feature_required'));
@@ -160,7 +160,7 @@ class ClinicPaymentGatewayController extends Controller
     /** Test the selected doctor's explicitly configured Paymob account. */
     public function testConnection(Request $request, Clinic $clinic): JsonResponse
     {
-        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($request, $clinic): JsonResponse {
+        return app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, function () use ($request, $clinic): JsonResponse {
             $validated = $request->validate([
                 'gateway_name' => ['nullable', 'string', 'in:paymob'],
                 'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],

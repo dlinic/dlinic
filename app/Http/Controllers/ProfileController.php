@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\ActivityLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,8 +15,12 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request): View|RedirectResponse
     {
+        if ($request->user()->isSuperAdmin()) {
+            return Redirect::route('admin.profile.edit');
+        }
+
         return view('profile.edit', [
             'user' => $request->user(),
         ]);
@@ -26,13 +31,33 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $validated = $request->validated();
+        $trackedFields = array_keys($validated);
+        $oldValues = $user->only($trackedFields);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user->fill($validated);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
+
+        app(ActivityLogService::class)->log(
+            clinicId: null,
+            action: 'user.profile.updated',
+            description: "User profile updated for {$user->email}",
+            subject: $user,
+            causerType: get_class($user),
+            causerId: $user->id,
+            result: 'success',
+            metadata: [
+                'email_verification_reset' => $user->wasChanged('email'),
+            ],
+            oldValues: $oldValues,
+            newValues: $user->only($trackedFields),
+        );
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -50,6 +75,19 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $oldValues = $user->only(['id', 'name', 'email']);
+
+        app(ActivityLogService::class)->log(
+            clinicId: null,
+            action: 'user.account.deleted',
+            description: "User account deleted for {$user->email}",
+            subject: $user,
+            causerType: get_class($user),
+            causerId: $user->id,
+            result: 'success',
+            oldValues: $oldValues,
+            newValues: [],
+        );
 
         Auth::logout();
 

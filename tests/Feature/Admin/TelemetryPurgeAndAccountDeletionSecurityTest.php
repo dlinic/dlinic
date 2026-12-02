@@ -316,8 +316,8 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         $indexResponse = $this->actingAs($this->admin, 'web')
             ->get(route('admin.account-deletion-requests.index'));
         $indexResponse->assertOk();
-        $indexResponse->assertSee('مغلق (تم التنفيذ)');
-        $indexResponse->assertSee('مغلق (مرفوض)');
+        $indexResponse->assertSee(__('admin.account_deletion.closed_completed'));
+        $indexResponse->assertSee(__('admin.account_deletion.closed_rejected'));
     }
 
     public function test_account_deletion_is_blocked_when_patient_has_active_appointment_pending_payment_or_dispute(): void

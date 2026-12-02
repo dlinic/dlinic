@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ClinicRecordRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,9 +27,9 @@ class MobileSessionController extends Controller
     /**
      * Revoke an active session token (Force Remote Logout).
      */
-    public function revoke(Request $request, int $id): RedirectResponse
+    public function revoke(ClinicRecordRequest $request, int $id): RedirectResponse
     {
-        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $clinicId = (int) $request->validated('clinic_id');
         $this->sessions->revoke($id, $clinicId, auth('web')->id());
 
         return redirect()->route('admin.mobile-sessions.index')

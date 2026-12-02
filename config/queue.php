@@ -36,7 +36,7 @@ return [
 
         'database' => [
             'driver' => 'database',
-            'connection' => env('DB_QUEUE_CONNECTION'),
+            'connection' => env('DB_QUEUE_CONNECTION', env('TENANCY_CENTRAL_CONNECTION', 'central')),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
@@ -45,10 +45,13 @@ return [
 
         'database_builds' => [
             'driver' => 'database',
-            'connection' => env('DB_QUEUE_CONNECTION'),
+            'connection' => env('DB_QUEUE_CONNECTION', env('TENANCY_CENTRAL_CONNECTION', 'central')),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('CLINIC_APPS_BUILD_QUEUE', 'builds'),
-            'retry_after' => (int) env('DB_BUILDS_QUEUE_RETRY_AFTER', 4200),
+            'retry_after' => max(
+                (int) env('DB_BUILDS_QUEUE_RETRY_AFTER', 4200),
+                (max(60, (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 1800)) * 2) + 600
+            ),
             'after_commit' => false,
         ],
 

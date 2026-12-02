@@ -1288,43 +1288,128 @@ class DoctorAdminHubController extends Controller
         $staff = $this->adminHubService->getActiveChatStaff();
         abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
 
+        $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->findOrFail($conversationId);
+        abort_unless($this->canStaffAccessChatAttachmentConversation($staff, $conversation), 403);
+
         $message = \App\Models\ChatMessage::query()
             ->whereKey($messageId)
-            ->where('chat_conversation_id', $conversationId)
+            ->where('chat_conversation_id', $conversation->id)
             ->whereIn('type', ['voice', 'attachment', 'video'])
             ->whereNotNull('attachment_path')
-            ->whereHas('conversation', fn ($query) => $query->where('clinic_id', $clinic->id))
             ->firstOrFail();
 
-        if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($message->attachment_path)
-            && \Illuminate\Support\Facades\Storage::disk('local')->exists($message->attachment_path)) {
-            \Illuminate\Support\Facades\Storage::disk('public')->put(
-                $message->attachment_path,
-                \Illuminate\Support\Facades\Storage::disk('local')->get($message->attachment_path)
-            );
+        if ($message->attachment_purged_at !== null) {
+            return $this->mobileApiResponse([
+                'success' => false,
+                'purged' => true,
+                'message' => 'تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.',
+            ], 410);
         }
 
-        abort_unless(\Illuminate\Support\Facades\Storage::disk('public')->exists($message->attachment_path), 404);
+        $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+        $compression = app(\App\Services\Storage\MediaCompressionService::class);
+        $storageConfig->applyRuntimeConfig();
+        $disk = $storageConfig->resolveDiskForPath($message->storage_disk, $message->attachment_path, true);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk($disk)->exists($message->attachment_path), 404);
         $fileName = preg_replace('/[\r\n"]/', '', basename((string) ($message->file_name ?? basename($message->attachment_path))));
-        $mimeType = \Illuminate\Support\Facades\Storage::disk('public')->mimeType($message->attachment_path) ?: 'application/octet-stream';
+        $mimeType = \Illuminate\Support\Facades\Storage::disk($disk)->mimeType($message->attachment_path) ?: 'application/octet-stream';
+        $safeInline = $compression->isSafeInlineMime($mimeType);
+        $servedMime = $safeInline ? $mimeType : 'application/octet-stream';
 
         if ($request->query('format') === 'json') {
-            $content = \Illuminate\Support\Facades\Storage::disk('public')->get($message->attachment_path);
+            $content = \Illuminate\Support\Facades\Storage::disk($disk)->get($message->attachment_path);
 
             return $this->mobileApiResponse([
                 'success' => true,
                 'filename' => $fileName,
-                'mime_type' => $mimeType,
-                'data_url' => 'data:'.$mimeType.';base64,'.base64_encode($content),
+                'mime_type' => $servedMime,
+                'data_url' => 'data:'.$servedMime.';base64,'.base64_encode($content),
             ])->header('Cache-Control', 'private, no-store');
         }
 
-        return \Illuminate\Support\Facades\Storage::disk('public')->response(
+        return \Illuminate\Support\Facades\Storage::disk($disk)->response(
             $message->attachment_path,
             $fileName,
-            ['Content-Type' => $mimeType],
-            $request->boolean('inline') ? 'inline' : 'attachment'
+            [
+                'Content-Type' => $servedMime,
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ],
+            ($safeInline && $request->boolean('inline')) ? 'inline' : 'attachment'
         );
+    }
+
+    public function confirmChatAttachmentDownload(\Illuminate\Http\Request $request, int $conversationId, int $messageId): \Illuminate\Http\JsonResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $staff = $this->adminHubService->getActiveChatStaff();
+        abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
+
+        $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->findOrFail($conversationId);
+
+        $chatService = app(\Modules\Chat\Services\ChatService::class);
+        if (! $this->canStaffAccessChatAttachmentConversation($staff, $conversation)
+            || ! $chatService->canAccess($conversation, $staff)) {
+            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح بالوصول إلى هذه المحادثة.'], 403);
+        }
+
+        $result = $chatService->confirmAttachmentDownload($conversation, $messageId, $staff);
+
+        return $this->mobileApiResponse($result, (int) ($result['status_code'] ?? 200));
+    }
+
+    public function saveChatAttachmentToMedical(\Illuminate\Http\Request $request, int $conversationId, int $messageId): \Illuminate\Http\JsonResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $staff = $this->adminHubService->getActiveChatStaff();
+        abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
+
+        $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->findOrFail($conversationId);
+        if (! $this->canStaffAccessChatAttachmentConversation($staff, $conversation)) {
+            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح بالوصول إلى هذه المحادثة.'], 403);
+        }
+
+        $validated = $request->validate([
+            'record_type' => ['nullable', 'string', 'in:lab_report,prescription'],
+            'title' => ['nullable', 'string', 'max:150'],
+            'lab_name' => ['nullable', 'string', 'max:150'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'fallback_file' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,pdf'],
+        ]);
+
+        $chatService = app(\Modules\Chat\Services\ChatService::class);
+        $result = $chatService->saveAttachmentToMedicalRecord(
+            $conversation,
+            $messageId,
+            $staff,
+            $validated,
+            $request->file('fallback_file')
+        );
+
+        return $this->mobileApiResponse($result, (int) ($result['status_code'] ?? 200));
+    }
+
+    private function canStaffAccessChatAttachmentConversation(\App\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool
+    {
+        if ((int) $conversation->clinic_id !== (int) $staff->clinic_id) {
+            return false;
+        }
+
+        if ($staff->staff_type === 'doctor') {
+            if ($conversation->clinic_staff_id) {
+                return (int) $conversation->clinic_staff_id === (int) $staff->id;
+            }
+
+            return $this->adminHubService->canStaffAccessConversation($staff, $conversation);
+        }
+
+        return $this->adminHubService->canStaffAccessConversation($staff, $conversation);
     }
 
     public function storeProduct(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse

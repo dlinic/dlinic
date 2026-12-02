@@ -46,18 +46,18 @@ class VideoConsultationScreenTest extends TestCase
         $response->assertSee('الاستشارات الطبية المتخصصة');
 
         // 2. Neutral connection state
-        $response->assertSee('لا توجد مكالمة فيديو مرتبطة بموعد مؤكد.');
-        $response->assertSee('اتصال مشفر (P2P)');
+        $response->assertSee('authorized: false', false)->assertSee('roomId: null', false);
+        $response->assertSee('p2pEncrypted: '.json_encode(__('mobile.telehealth.video.p2p_encrypted')), false);
 
         // 3. Header & PiP
         $response->assertSee('أنت');
         $response->assertSee(route('mobile.telehealth.chat'));
 
         // No camera/microphone controls are rendered without an authorized room.
-        $response->assertDontSee('id="toggleMicBtn"');
-        $response->assertDontSee('id="toggleCamBtn"');
-        $response->assertDontSee('id="endCallBtn"');
-        $response->assertSee('لا يمكن تشغيل الكاميرا قبل وجود موعد فيديو مؤكد.');
+        foreach (['toggleMicBtn', 'toggleCamBtn', 'endCallBtn', 'lobbyToggleMicBtn', 'lobbyToggleCamBtn', 'lobbyFlipCamBtn', 'lobbyJoinBtn'] as $control) {
+            $response->assertDontSee('id="'.$control.'"', false);
+        }
+        $response->assertSee(__('mobile.telehealth.video.book_online_btn'));
 
         // 5. End call modal
         $response->assertSee('إنهاء مكالمة الاستشارة المرئية');

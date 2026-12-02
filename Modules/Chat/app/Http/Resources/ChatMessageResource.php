@@ -31,10 +31,15 @@ class ChatMessageResource extends JsonResource
             'message' => $this->message,
             // Protected endpoint; only an authorized conversation participant can download it.
             'attachment_url' => $this->attachment_url,
-            // اسم الملف الأصلي (مثال: Analysis_2026.pdf)
+            'attachment_available' => (bool) $this->attachment_available,
+            'attachment_purged' => (bool) $this->attachment_purged,
+            'saved_lab_report_id' => $this->saved_lab_report_id,
+            'saved_prescription_id' => $this->saved_prescription_id,
+            // Original file name (e.g. Analysis_2026.pdf)
             'file_name' => $this->file_name,
-            // حجم الملف بصيغة مقروءة (مثال: 1.5 MB)
+            // Human-readable file size (e.g. 1.5 MB)
             'file_size' => $this->file_size,
+            'file_size_bytes' => $this->file_size_bytes,
             // مدة التسجيل الصوتي بالثواني (مثال: 14 ثانية)
             'duration' => $this->duration,
             // هل قرأ الطرف الآخر الرسالة

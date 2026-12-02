@@ -129,9 +129,9 @@ class VideoCallApiTest extends TestCase
     /**
      * Test: Get clinic video settings.
      */
-    public function test_can_get_clinic_video_settings(): void
+    public function test_staff_can_get_clinic_video_settings(): void
     {
-        Sanctum::actingAs($this->patient, ['*']);
+        Sanctum::actingAs($this->doctor, ['*']);
 
         $response = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
             ->getJson('/api/v1/video-calls/settings');
@@ -140,6 +140,15 @@ class VideoCallApiTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.booking_mode', 'require_approval')
             ->assertJsonPath('data.consultation_fee', 250);
+    }
+
+    public function test_patient_cannot_read_or_change_staff_video_settings(): void
+    {
+        Sanctum::actingAs($this->patient, ['*']);
+        $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/video-calls/settings')->assertForbidden()->assertJsonPath('error_code', 'STAFF_ONLY');
+        $this->postJson('/api/v1/video-calls/settings', ['consultation_fee' => 1])->assertForbidden();
+        $this->assertSame(250.0, (float) ClinicVideoSetting::where('clinic_id', $this->clinic->id)->value('consultation_fee'));
     }
 
     /**

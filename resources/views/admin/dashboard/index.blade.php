@@ -16,9 +16,36 @@
     </ul>
 </div>
 
+@php
+    $snapshotMeta = $stats['snapshot_meta'] ?? [];
+    $snapshotAvailable = (bool) ($snapshotMeta['is_available'] ?? true);
+    $snapshotStatus = (string) ($snapshotMeta['status'] ?? 'complete');
+    $snapshotUpdatedAt = $snapshotMeta['updated_at'] ?? null;
+    $dbTotal = (int) ($snapshotMeta['databases_total'] ?? 0);
+    $dbSucceeded = (int) ($snapshotMeta['databases_succeeded'] ?? 0);
+    $dbFailed = (int) ($snapshotMeta['databases_failed'] ?? 0);
+    $unavailableLabel = 'غير متاح';
+@endphp
+
 <!-- Header Controls -->
-<div class="row mb-4">
-    <div class="col-md-12 d-flex justify-content-end">
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8 mb-2 mb-md-0">
+        <div class="d-flex flex-wrap align-items-center gap-2 small">
+            @if($snapshotStatus === 'complete')
+                <span class="badge badge-success px-2 py-1">مكتمل ({{ $dbSucceeded }}/{{ $dbTotal }})</span>
+            @elseif($snapshotStatus === 'partial')
+                <span class="badge badge-warning px-2 py-1">تغطية جزئية (ناجحة: {{ $dbSucceeded }} / متعذّرة: {{ $dbFailed }})</span>
+            @elseif($snapshotStatus === 'pending')
+                <span class="badge badge-info px-2 py-1">جارٍ تحديث الإحصاءات في الخلفية...</span>
+            @else
+                <span class="badge badge-danger px-2 py-1">غير متاح (متعذّرة: {{ $dbFailed }}/{{ $dbTotal }})</span>
+            @endif
+            <span class="text-muted">
+                آخر تحديث: {{ $snapshotUpdatedAt ? \Carbon\Carbon::parse($snapshotUpdatedAt)->format('Y-m-d H:i:s') : $unavailableLabel }}
+            </span>
+        </div>
+    </div>
+    <div class="col-md-4 d-flex justify-content-start justify-content-md-end">
         <a href="?refresh=1" class="btn btn-outline-primary">
             <span class="material-symbols-outlined sm">refresh</span> {{ __('dashboard.refresh') }}
         </a>
@@ -71,8 +98,12 @@
                     <div class="kpi-card__info">
                         <div class="kpi-card__title">{{ __('dashboard.monthly_revenue') }}</div>
                         <div class="kpi-card__value">
-                            {{ number_format($stats['revenues']['monthly'], 2) }}
-                            <span class="kpi-card__unit">{{ __('dashboard.currency') }}</span>
+                            @if($snapshotAvailable)
+                                {{ number_format($stats['revenues']['monthly'], 2) }}
+                                <span class="kpi-card__unit">{{ __('dashboard.currency') }}</span>
+                            @else
+                                <span class="text-muted">{{ $unavailableLabel }}</span>
+                            @endif
                         </div>
                     </div>
                     <div class="kpi-card__icon">
@@ -86,7 +117,10 @@
                     {{ now()->translatedFormat('F') }}
                 </span>
                 <span class="text-muted small">
-                    {{ __('dashboard.total_revenue') }}: <strong class="text-dark">{{ number_format($stats['revenues']['total'], 0) }} {{ __('dashboard.currency') }}</strong>
+                    {{ __('dashboard.total_revenue') }}:
+                    <strong class="text-dark">
+                        {{ $snapshotAvailable ? number_format($stats['revenues']['total'], 0) . ' ' . __('dashboard.currency') : $unavailableLabel }}
+                    </strong>
                 </span>
             </div>
         </div>
@@ -99,7 +133,7 @@
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
                         <div class="kpi-card__title">{{ __('dashboard.total_staff') }}</div>
-                        <div class="kpi-card__value">{{ $stats['users_and_staff']['total_staff'] + $stats['users_and_staff']['patients'] }}</div>
+                        <div class="kpi-card__value">{{ $snapshotAvailable ? ($stats['users_and_staff']['total_staff'] + $stats['users_and_staff']['patients']) : $unavailableLabel }}</div>
                     </div>
                     <div class="kpi-card__icon">
                         <span class="material-symbols-outlined">group</span>
@@ -109,15 +143,15 @@
             <div class="kpi-card__footer">
                 <span class="kpi-pill primary" title="{{ __('dashboard.doctors') }}">
                     <span class="kpi-pill-dot"></span>
-                    {{ $stats['users_and_staff']['doctors'] }} {{ __('dashboard.doctors') }}
+                    {{ $snapshotAvailable ? $stats['users_and_staff']['doctors'] : $unavailableLabel }} {{ __('dashboard.doctors') }}
                 </span>
                 <span class="kpi-pill info" title="{{ __('dashboard.secretaries') }}">
                     <span class="kpi-pill-dot"></span>
-                    {{ $stats['users_and_staff']['secretaries'] }} {{ __('dashboard.secretaries') }}
+                    {{ $snapshotAvailable ? $stats['users_and_staff']['secretaries'] : $unavailableLabel }} {{ __('dashboard.secretaries') }}
                 </span>
                 <span class="kpi-pill secondary" title="{{ __('dashboard.patients') }}">
                     <span class="kpi-pill-dot"></span>
-                    {{ $stats['users_and_staff']['patients'] }} {{ __('dashboard.patients') }}
+                    {{ $snapshotAvailable ? $stats['users_and_staff']['patients'] : $unavailableLabel }} {{ __('dashboard.patients') }}
                 </span>
             </div>
         </div>
@@ -130,7 +164,7 @@
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
                         <div class="kpi-card__title">{{ __('dashboard.mobile_apps') }}</div>
-                        <div class="kpi-card__value">{{ $stats['apps']['total'] }}</div>
+                        <div class="kpi-card__value">{{ $snapshotAvailable ? $stats['apps']['total'] : $unavailableLabel }}</div>
                     </div>
                     <div class="kpi-card__icon">
                         <span class="material-symbols-outlined">smartphone</span>
@@ -140,7 +174,7 @@
             <div class="kpi-card__footer">
                 <span class="kpi-pill teal">
                     <span class="material-symbols-outlined">rocket_launch</span>
-                    {{ $stats['apps']['published'] }} {{ __('dashboard.published_apps') }}
+                    {{ $snapshotAvailable ? $stats['apps']['published'] : $unavailableLabel }} {{ __('dashboard.published_apps') }}
                 </span>
                 <span class="kpi-pill secondary">
                     <span class="material-symbols-outlined">build</span>
@@ -296,8 +330,8 @@
             </div>
 
             <!-- Canvas Container -->
-            <div class="chart-canvas-wrapper" style="position: relative; height: 310px; max-height: 310px; width: 100%; overflow: hidden;">
-                <canvas id="mainAnalyticsChart" style="max-height: 310px; width: 100%; display: block;"></canvas>
+            <div class="chart-canvas-wrapper">
+                <canvas id="mainAnalyticsChart"></canvas>
             </div>
         </div>
     </div>
@@ -313,7 +347,7 @@
         $rejectedCount = $stats['apps']['rejected'] ?? 0;
     @endphp
     <div class="col-12 col-lg-4 mb-4">
-        <div class="chart-card h-100 mb-0 d-flex flex-column justify-content-between" style="overflow: hidden;">
+        <div class="chart-card h-100 mb-0 d-flex flex-column justify-content-between">
             <div>
                 <div class="chart-card__header">
                     <div class="chart-card__title-group">
@@ -331,8 +365,8 @@
                 </div>
 
                 <!-- Donut Chart with Center Hero Value -->
-                <div class="donut-chart-wrapper" style="position: relative; height: 200px; max-height: 200px; width: 100%; overflow: hidden;">
-                    <canvas id="appStatusChart" style="max-height: 200px; max-width: 100%; display: block;"></canvas>
+                <div class="donut-chart-wrapper">
+                    <canvas id="appStatusChart"></canvas>
                     <div class="donut-center-badge">
                         <div class="donut-center-value">{{ $totalApps }}</div>
                         <div class="donut-center-label">{{ __('dashboard.mobile_apps') }}</div>
@@ -421,9 +455,9 @@
 <!-- Details Data Tables Section Row 4 -->
 <div class="row mt-2">
     <!-- Overdue Clinics Table -->
-    <div class="col-md-6 mb-4">
+    <div class="col-12 col-xl-6 mb-4">
         <div class="tile shadow-sm mb-0">
-            <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <h3 class="tile-title text-danger mb-0">
                     <span class="material-symbols-outlined">warning</span>
                     {{ __('dashboard.overdue_clinics_list') }}
@@ -437,11 +471,11 @@
                 @if(count($stats['overdue_clinics_list']) > 0)
                 <div class="table-responsive">
                     <table class="table table-hover table-striped">
-                        <thead>
-                            <tr style="background: #FEF2F2;">
-                                <th style="color: #991B1B; font-weight: 700; border-bottom: 2px solid #FECACA !important;">{{ __('dashboard.clinic') }}</th>
-                                <th style="color: #991B1B; font-weight: 700; border-bottom: 2px solid #FECACA !important;">{{ __('dashboard.expiry_date') }}</th>
-                                <th class="text-center" style="color: #991B1B; font-weight: 700; width: 120px; border-bottom: 2px solid #FECACA !important;">{{ __('dashboard.action') }}</th>
+                        <thead class="table-danger">
+                            <tr>
+                                <th>{{ __('dashboard.clinic') }}</th>
+                                <th>{{ __('dashboard.expiry_date') }}</th>
+                                <th class="text-center">{{ __('dashboard.action') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -476,9 +510,9 @@
     </div>
 
     <!-- Recent Activity Logs Table -->
-    <div class="col-md-6 mb-4">
+    <div class="col-12 col-xl-6 mb-4">
         <div class="tile shadow-sm mb-0">
-            <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <h3 class="tile-title text-info mb-0">
                     <span class="material-symbols-outlined">history</span>
                     {{ __('dashboard.recent_activities') }}

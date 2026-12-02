@@ -17,7 +17,9 @@ return new class extends Migration
             return;
         }
 
-        app(AdminPermissionSetupService::class)->initialize();
+        $setup = app(AdminPermissionSetupService::class);
+        $setup->snapshotLegacyAssignments();
+        $setup->initialize();
         if ($schema->hasIndex('users', 'users_admin_role_index')) {
             $schema->table('users', fn (Blueprint $table) => $table->dropIndex('users_admin_role_index'));
         }
@@ -30,6 +32,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Old assignments were deliberately discarded. Never reconstruct implicit full access.
+        app(AdminPermissionSetupService::class)->restoreLegacyAssignments();
     }
 };

@@ -21,7 +21,10 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use App\Support\AdminAccess;
+use Illuminate\Support\Arr;
 
 class ClinicService
 {
@@ -228,13 +231,16 @@ class ClinicService
      */
     public function store(array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
     {
+        $this->authorizePermission('admin.clinics.create');
+        $this->authorizeKycStatus($data['kyc_status'] ?? 'pending');
+
         $this->lastGeneratedDoctorPassword = null;
         $this->lastTemporaryPasswordDispatched = false;
         $temporaryPassword = $this->generateTemporaryPassword();
         $tenantManager = app(TenantManager::class);
 
         if ($logoFile) {
-            $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos');
+            $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo');
         }
 
         $package = Package::with('features')->find($data['package_id']);
@@ -256,15 +262,17 @@ class ClinicService
         // Create central clinic record first; DDL provisioning cannot sit inside a central/tenant DB transaction.
         $clinic = Clinic::create($data);
 
+        $stagedKycPaths = [];
+
         try {
             if (($clinic->app_type ?? 'white_label') === 'white_label' && $tenantManager->isMultiDatabaseEnabled()) {
                 $tenantManager->provisionTenantDatabase($clinic);
             }
 
-            $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword): void {
+            $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths): void {
                 $tenantConn = (new ClinicStaff())->getConnectionName();
 
-                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword): void {
+                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths): void {
                     // Fetch Package (used ONLY as a preset template to activate initial feature flags)
                     if ($package && $package->features) {
                         foreach ($package->features as $feature) {
@@ -302,9 +310,13 @@ class ClinicService
                     $kycPaths = [];
                     foreach (self::KYC_DOCUMENT_MAP as $fileKey => $meta) {
                         $uploadedFile = $kycFiles[$fileKey] ?? null;
-                        $kycPaths[$meta['column']] = $uploadedFile instanceof UploadedFile
-                            ? $this->fileUploadService->uploadPrivate($uploadedFile, $meta['folder'])
-                            : null;
+                        if ($uploadedFile instanceof UploadedFile) {
+                            $uploadedPath = $this->fileUploadService->uploadPrivate($uploadedFile, $meta['folder']);
+                            $kycPaths[$meta['column']] = $uploadedPath;
+                            $stagedKycPaths[] = $uploadedPath;
+                        } else {
+                            $kycPaths[$meta['column']] = null;
+                        }
                     }
 
                     $kycStatus = $data['kyc_status'] ?? 'pending';
@@ -345,6 +357,9 @@ class ClinicService
             if ($clinic->logo) {
                 $this->fileUploadService->delete($clinic->logo);
             }
+            foreach ($stagedKycPaths as $kycPath) {
+                $this->fileUploadService->deletePrivate($kycPath);
+            }
             $clinic->delete();
 
             throw $e;
@@ -364,7 +379,8 @@ class ClinicService
                 (string) $clinic->doctor_phone,
                 (string) $clinic->name,
                 (string) $clinic->doctor_name,
-                $temporaryPassword
+                $temporaryPassword,
+                'sms'
             );
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('[ClinicService] Failed to dispatch temporary doctor password.');
@@ -416,7 +432,8 @@ class ClinicService
                 (string) $doctorStaff->phone,
                 (string) $clinic->name,
                 (string) $doctorStaff->name,
-                $temporaryPassword
+                $temporaryPassword,
+                'sms'
             );
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('[ClinicService] Failed to dispatch reset temporary doctor password.');
@@ -430,7 +447,16 @@ class ClinicService
     }
 
     /**
-     * Update clinic data, doctor details, or visual identity.
+     * Update clinic data, doctor details, and billing dates using a documented
+     * staged saga with compensating rollback and deferred old-file cleanup.
+     *
+     * Stages:
+     *  0. Pre-flight authorization & validation (no DB or filesystem mutations).
+     *  1. Stage replacement files (upload new files while keeping existing files intact).
+     *  2. Persist central Clinic record in a central DB transaction (snapshot prior state).
+     *  3. Persist tenant ClinicStaff, ClinicBilling, and ActivityLog in a tenant DB transaction.
+     *     On failure, compensate Stage 2 (restore central snapshot) and Stage 1 (delete staged files).
+     *  4. Post-commit cleanup: delete superseded old files only after all DB stages succeed.
      *
      * @param Clinic $clinic
      * @param array $data
@@ -440,90 +466,357 @@ class ClinicService
      */
     public function update(Clinic $clinic, array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
     {
-        if ($logoFile) {
-            if ($clinic->logo) {
-                $this->fileUploadService->delete($clinic->logo);
-            }
-            $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos');
+        return app(\App\Services\Tenancy\ClinicOperationLock::class)->run(
+            (int) $clinic->id,
+            fn () => $this->updateWithOperationLock($clinic, $data, $logoFile, $kycFiles)
+        );
+    }
+
+    private function updateWithOperationLock(Clinic $clinic, array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
+    {
+        // Stage 0: Pre-flight authorization & validation (zero DB or file mutations).
+        $this->authorizePermission('admin.clinics.update');
+
+        // Keep KYC, package changes and tenant routing out of clinic mass assignment.
+        $clinicData = Arr::only($data, [
+            'doctor_name', 'doctor_phone', 'doctor_email', 'name', 'specialty_id',
+            'description', 'primary_color', 'secondary_color', 'status', 'starts_at', 'ends_at',
+        ]);
+
+        $persistedClinic = Clinic::query()->findOrFail($clinic->getKey());
+        $proposedClinic = clone $persistedClinic;
+        $proposedClinic->fill($clinicData);
+
+        if ($proposedClinic->isDirty('status')) {
+            $this->authorizePermission('admin.clinics.toggle-status');
         }
 
-        $clinic->update($data);
+        // Unchanged form dates must never resync a separately edited invoice.
+        $billingDates = Arr::only($proposedClinic->getDirty(), ['starts_at', 'ends_at']);
+        if ($billingDates !== []) {
+            $this->authorizePermission('admin.subscriptions.update');
+        }
 
-        app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $kycFiles): void {
-            $tenantConn = (new ClinicStaff())->getConnectionName();
+        $tenantManager = app(TenantManager::class);
+        $hasDoctor = $tenantManager->runForRequiredClinic((int) $persistedClinic->id, function () use ($persistedClinic, $data, $billingDates): bool {
+            $doctorStaff = $persistedClinic->staff()->where('staff_type', 'doctor')->first();
+            $kycStatus = $data['kyc_status'] ?? null;
+            $kycChanged = $doctorStaff && $kycStatus !== null && $kycStatus !== ''
+                && $kycStatus !== $doctorStaff->kyc_status;
 
-            DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles): void {
-                // Update Doctor Owner Staff Member
-                $doctorStaff = $clinic->doctorOwner();
-                if ($doctorStaff) {
-                    $doctorUpdates = [
-                        'name'  => $data['doctor_name'],
-                        'phone' => $data['doctor_phone'],
-                        'email' => $data['doctor_email'] ?? $doctorStaff->email,
-                    ];
+            if ($kycChanged) {
+                $this->authorizeKycStatus($kycStatus, true);
+            }
 
-                    if (array_key_exists('medical_syndicate_number', $data)) {
-                        $doctorUpdates['medical_syndicate_number'] = $data['medical_syndicate_number'];
-                    }
-                    if (array_key_exists('medical_license_number', $data)) {
-                        $doctorUpdates['medical_license_number'] = $data['medical_license_number'];
-                    }
-                    if (! empty($data['kyc_status'])) {
-                        $doctorUpdates['kyc_status'] = $data['kyc_status'];
-                        if ($data['kyc_status'] === 'approved') {
-                            $doctorUpdates['is_active'] = true;
-                            $doctorUpdates['kyc_verified_at'] = now();
-                            $doctorUpdates['kyc_verified_by'] = auth('web')->id();
-                        } elseif ($data['kyc_status'] === 'rejected') {
-                            $doctorUpdates['is_active'] = false;
-                        }
-                    }
-
-                    foreach (self::KYC_DOCUMENT_MAP as $fileKey => $meta) {
-                        $uploadedFile = $kycFiles[$fileKey] ?? null;
-                        if (! $uploadedFile instanceof UploadedFile) {
-                            continue;
-                        }
-
-                        $column = $meta['column'];
-                        if ($doctorStaff->{$column}) {
-                            $this->fileUploadService->deletePrivate($doctorStaff->{$column});
-                        }
-                        $doctorUpdates[$column] = $this->fileUploadService->uploadPrivate($uploadedFile, $meta['folder']);
-                    }
-
-                    $doctorStaff->update($doctorUpdates);
-                }
-
-                // Update active subscription dates if updated
-                $activeBilling = $clinic->activeSubscription;
+            if ($billingDates !== []) {
+                $activeBilling = $persistedClinic->activeSubscription()->first();
                 if ($activeBilling) {
-                    $billingUpdate = [];
-                    if (! empty($data['starts_at'])) {
-                        $billingUpdate['starts_at'] = $data['starts_at'];
-                    }
-                    if (! empty($data['ends_at'])) {
-                        $billingUpdate['ends_at'] = $data['ends_at'];
-                    }
-                    if (! empty($data['package_id'])) {
-                        $billingUpdate['package_id'] = $data['package_id'];
-                    }
-                    if (! empty($billingUpdate)) {
-                        $activeBilling->update($billingUpdate);
+                    $activeBilling->fill($billingDates);
+                    if ($activeBilling->starts_at && $activeBilling->ends_at
+                        && $activeBilling->ends_at->lt($activeBilling->starts_at)) {
+                        throw ValidationException::withMessages([
+                            'ends_at' => 'تاريخ نهاية فاتورة الاشتراك لا يمكن أن يسبق تاريخ بدايتها.',
+                        ]);
                     }
                 }
+            }
 
-                // Log activity
-                $this->activityLogService->log(
-                    $clinic->id,
-                    'update_clinic',
-                    "تم تحديث بيانات العيادة '{$clinic->name}' والطبيب المالك بواسطة Master Admin.",
-                    $clinic
-                );
-            });
+            return (bool) $doctorStaff;
         });
 
-        return $clinic;
+        // Stage 1: Upload replacement files first; keep all previous files intact until full completion.
+        $stagedFiles = [];
+        $oldFilesToDelete = [];
+        $stagedDoctorFileUpdates = [];
+
+        try {
+            if ($logoFile instanceof UploadedFile) {
+                $newLogoPath = $this->fileUploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id);
+                $stagedFiles[] = ['type' => 'public', 'path' => $newLogoPath];
+                $clinicData['logo'] = $newLogoPath;
+            }
+
+            if ($hasDoctor) {
+                foreach (self::KYC_DOCUMENT_MAP as $fileKey => $meta) {
+                    $uploadedFile = $kycFiles[$fileKey] ?? null;
+                    if (! $uploadedFile instanceof UploadedFile) {
+                        continue;
+                    }
+
+                    $newDocPath = $this->fileUploadService->uploadPrivate($uploadedFile, $meta['folder']);
+                    $stagedFiles[] = ['type' => 'private', 'path' => $newDocPath];
+                    $stagedDoctorFileUpdates[$meta['column']] = $newDocPath;
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->cleanupStagedFiles($stagedFiles);
+            throw $e;
+        }
+
+        // Stage 2: Persist central Clinic record and snapshot its prior state for compensation.
+        $centralSnapshot = null;
+        $centralConn = $persistedClinic->getConnectionName();
+        $centralTable = $persistedClinic->getTable();
+        $centralKeyName = $persistedClinic->getKeyName();
+        $centralKey = $persistedClinic->getKey();
+
+        try {
+            $updatedClinic = DB::connection($centralConn)->transaction(function () use (
+                $centralKey,
+                $clinicData,
+                $logoFile,
+                &$centralSnapshot,
+                &$billingDates,
+                &$oldFilesToDelete
+            ): Clinic {
+                $lockedClinic = Clinic::query()->lockForUpdate()->findOrFail($centralKey);
+                $proposed = clone $lockedClinic;
+                $proposed->fill($clinicData);
+
+                if ($proposed->isDirty('status')) {
+                    $this->authorizePermission('admin.clinics.toggle-status');
+                }
+
+                $billingDates = Arr::only($proposed->getDirty(), ['starts_at', 'ends_at']);
+                if ($billingDates !== []) {
+                    $this->authorizePermission('admin.subscriptions.update');
+                }
+
+                $snapshotColumns = array_values(array_unique(array_merge(
+                    array_keys($clinicData),
+                    ['logo', 'updated_at']
+                )));
+                $centralSnapshot = Arr::only($lockedClinic->getAttributes(), $snapshotColumns);
+
+                if ($logoFile instanceof UploadedFile && $lockedClinic->logo) {
+                    $oldFilesToDelete[] = ['type' => 'public', 'path' => $lockedClinic->logo];
+                }
+
+                $lockedClinic->update($clinicData);
+
+                return $lockedClinic->fresh();
+            });
+        } catch (\Throwable $e) {
+            $this->cleanupStagedFiles($stagedFiles);
+            throw $e;
+        }
+
+        // Stage 3: Persist tenant ClinicStaff, ClinicBilling, and ActivityLog; compensate central & staged files on failure.
+        try {
+            $tenantManager->runForRequiredClinic((int) $updatedClinic->id, function () use (
+                $updatedClinic,
+                $data,
+                $billingDates,
+                $stagedDoctorFileUpdates,
+                &$oldFilesToDelete
+            ): void {
+                $tenantConn = (new ClinicStaff)->getConnectionName();
+
+                DB::connection($tenantConn)->transaction(function () use (
+                    $updatedClinic,
+                    $data,
+                    $billingDates,
+                    $stagedDoctorFileUpdates,
+                    &$oldFilesToDelete
+                ): void {
+                    $doctorStaff = $updatedClinic->staff()->where('staff_type', 'doctor')->lockForUpdate()->first();
+                    $kycStatus = $data['kyc_status'] ?? null;
+                    $kycChanged = $doctorStaff && $kycStatus !== null && $kycStatus !== ''
+                        && $kycStatus !== $doctorStaff->kyc_status;
+
+                    if ($kycChanged) {
+                        $this->authorizeKycStatus($kycStatus, true);
+                    }
+
+                    $activeBilling = null;
+                    if ($billingDates !== []) {
+                        $activeBilling = $updatedClinic->activeSubscription()->lockForUpdate()->first();
+                        if ($activeBilling) {
+                            $billingService = app(\Modules\Payment\Services\BillingService::class);
+                            $billingService->assertInvoiceCanBeEdited($activeBilling);
+                            $activeBilling->fill($billingDates);
+                            if ($activeBilling->starts_at && $activeBilling->ends_at
+                                && $activeBilling->ends_at->lt($activeBilling->starts_at)) {
+                                throw ValidationException::withMessages([
+                                    'ends_at' => 'تاريخ نهاية فاتورة الاشتراك لا يمكن أن يسبق تاريخ بدايتها.',
+                                ]);
+                            }
+                            if ($activeBilling->starts_at && $activeBilling->ends_at) {
+                                $billingService->assertNoSubscriptionPeriodOverlap(
+                                    (int) $updatedClinic->id,
+                                    Carbon::parse($activeBilling->starts_at),
+                                    Carbon::parse($activeBilling->ends_at),
+                                    (int) $activeBilling->id
+                                );
+                            }
+                        }
+                    }
+
+                    if ($doctorStaff) {
+                        $doctorUpdates = $stagedDoctorFileUpdates;
+                        foreach (['doctor_name' => 'name', 'doctor_phone' => 'phone'] as $key => $column) {
+                            if (array_key_exists($key, $data)) {
+                                $doctorUpdates[$column] = $data[$key];
+                            }
+                        }
+                        if (isset($data['doctor_email'])) {
+                            $doctorUpdates['email'] = $data['doctor_email'];
+                        }
+                        if (array_key_exists('medical_syndicate_number', $data)) {
+                            $doctorUpdates['medical_syndicate_number'] = $data['medical_syndicate_number'];
+                        }
+                        if (array_key_exists('medical_license_number', $data)) {
+                            $doctorUpdates['medical_license_number'] = $data['medical_license_number'];
+                        }
+                        if ($kycChanged) {
+                            $doctorUpdates['kyc_status'] = $kycStatus;
+                            $doctorUpdates['is_active'] = $kycStatus === 'approved';
+                            $doctorUpdates['kyc_verified_at'] = $kycStatus === 'pending' ? null : now();
+                            $doctorUpdates['kyc_verified_by'] = $kycStatus === 'pending' ? null : auth('web')->id();
+                        }
+
+                        foreach (array_keys($stagedDoctorFileUpdates) as $column) {
+                            if ($doctorStaff->{$column}) {
+                                $oldFilesToDelete[] = ['type' => 'private', 'path' => $doctorStaff->{$column}];
+                            }
+                        }
+
+                        $doctorStaff->update($doctorUpdates);
+                    }
+
+                    if ($activeBilling && $activeBilling->isDirty()) {
+                        $activeBilling->save();
+                    }
+
+                    $this->activityLogService->log(
+                        $updatedClinic->id,
+                        'update_clinic',
+                        "تم تحديث بيانات العيادة '{$updatedClinic->name}' والطبيب المالك بواسطة Master Admin.",
+                        $updatedClinic
+                    );
+                });
+            });
+        } catch (\Throwable $e) {
+            $compensated = false;
+            if (is_array($centralSnapshot) && $centralSnapshot !== []) {
+                try {
+                    $compensated = DB::connection($centralConn)->transaction(function () use (
+                        $centralConn,
+                        $centralTable,
+                        $centralKeyName,
+                        $centralKey,
+                        $centralSnapshot,
+                        $updatedClinic
+                    ): bool {
+                        $current = DB::connection($centralConn)
+                            ->table($centralTable)
+                            ->where($centralKeyName, $centralKey)->lockForUpdate()->first();
+                        if (! $current) {
+                            return true;
+                        }
+                        $restore = [];
+                        $independentChange = false;
+                        foreach ($centralSnapshot as $column => $previousValue) {
+                            if ($current->{$column} === $updatedClinic->getRawOriginal($column)) {
+                                $restore[$column] = $previousValue;
+                            } elseif ($column !== 'updated_at') {
+                                $independentChange = true;
+                            }
+                        }
+                        if ($independentChange) {
+                            unset($restore['updated_at']);
+                        }
+                        if ($restore !== []) {
+                            DB::connection($centralConn)->table($centralTable)->where($centralKeyName, $centralKey)->update($restore);
+                        }
+
+                        return true;
+                    });
+                } catch (\Throwable $compensationException) {
+                    Log::critical('[ClinicService] Failed to compensate central clinic update after tenant failure.', [
+                        'clinic_id'          => $centralKey,
+                        'original_error'     => $e->getMessage(),
+                        'compensation_error' => $compensationException->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($compensated) {
+                $currentLogo = Clinic::query()->whereKey($centralKey)->value('logo');
+                $this->cleanupStagedFiles(array_values(array_filter($stagedFiles,
+                    static fn (array $file): bool => $file['type'] !== 'public' || $file['path'] !== $currentLogo
+                )));
+            }
+
+            throw $e;
+        }
+
+        // Stage 4: Delete superseded old files only after both central and tenant commits succeed.
+        $stagedPaths = array_column($stagedFiles, 'path');
+        foreach ($oldFilesToDelete as $oldFile) {
+            if (in_array($oldFile['path'], $stagedPaths, true)) {
+                continue;
+            }
+
+            try {
+                if ($oldFile['type'] === 'public') {
+                    $this->fileUploadService->delete($oldFile['path']);
+                } else {
+                    $this->fileUploadService->deletePrivate($oldFile['path']);
+                }
+            } catch (\Throwable $cleanupException) {
+                Log::warning('[ClinicService] Failed to delete superseded clinic file after commit.', [
+                    'clinic_id' => $centralKey,
+                    'path'      => $oldFile['path'],
+                    'error'     => $cleanupException->getMessage(),
+                ]);
+            }
+        }
+
+        return $updatedClinic;
+    }
+
+    /**
+     * Delete newly uploaded files when an update stage fails before completion.
+     *
+     * @param array<int, array{type: string, path: string}> $stagedFiles
+     */
+    private function cleanupStagedFiles(array $stagedFiles): void
+    {
+        foreach ($stagedFiles as $file) {
+            try {
+                if (($file['type'] ?? 'public') === 'private') {
+                    $this->fileUploadService->deletePrivate($file['path']);
+                } else {
+                    $this->fileUploadService->delete($file['path']);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('[ClinicService] Failed to clean up staged file during rollback.', [
+                    'path'  => $file['path'] ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    private function authorizePermission(string $permission): void
+    {
+        abort_unless(AdminAccess::allows(auth('web')->user(), $permission),
+            403, 'ليس لديك الصلاحية اللازمة لتنفيذ هذا الإجراء.');
+    }
+
+    private function authorizeKycStatus(string $status, bool $updating = false): void
+    {
+        if (! in_array($status, ['pending', 'approved', 'rejected'], true)) {
+            throw ValidationException::withMessages(['kyc_status' => 'حالة اعتماد الطبيب غير صحيحة.']);
+        }
+
+        if ($status === 'approved') {
+            $this->authorizePermission('admin.doctor-kyc.approve');
+        } elseif ($status === 'rejected' || $updating) {
+            // Returning to pending revokes practice authorization too.
+            $this->authorizePermission('admin.doctor-kyc.reject');
+        }
     }
 
     /**
@@ -663,9 +956,21 @@ class ClinicService
      */
     public function toggleStatus(Clinic $clinic, string $status): Clinic
     {
-        $clinic->update(['status' => $status]);
+        return app(\App\Services\Tenancy\ClinicOperationLock::class)->run(
+            (int) $clinic->id, fn () => $this->toggleStatusWithOperationLock($clinic->fresh(), $status)
+        );
+    }
 
-        app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $status): void {
+    private function toggleStatusWithOperationLock(Clinic $clinic, string $status): Clinic
+    {
+        $updates = ['status' => $status];
+        if ($status === 'active') {
+            $updates['archived_at'] = null;
+        }
+
+        $clinic->update($updates);
+
+        app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, function () use ($clinic, $status): void {
             $this->activityLogService->log(
                 $clinic->id,
                 'toggle_clinic_status',
@@ -674,7 +979,158 @@ class ClinicService
             );
         });
 
+        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+
         return $clinic;
+    }
+
+    /**
+     * Archive and suspend a clinic as the primary safe alternative to hard deletion.
+     */
+    public function archive(Clinic $clinic): Clinic
+    {
+        return app(\App\Services\Tenancy\ClinicOperationLock::class)->run(
+            (int) $clinic->id, fn () => $this->archiveWithOperationLock($clinic->fresh())
+        );
+    }
+
+    private function archiveWithOperationLock(Clinic $clinic): Clinic
+    {
+        $clinic->update([
+            'status' => 'suspended',
+            'archived_at' => $clinic->archived_at ?? now(),
+        ]);
+
+        app(TenantManager::class)->runForRequiredClinic((int) $clinic->id, function () use ($clinic): void {
+            $this->activityLogService->log(
+                $clinic->id,
+                'archive_clinic',
+                "تمت أرشفة وإيقاف العيادة '{$clinic->name}' مع الحفاظ على جميع السجلات المالية والتاريخية.",
+                $clinic
+            );
+        });
+
+        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+
+        return $clinic;
+    }
+
+    /**
+     * Delete clinic if no operational, financial, or historical data exists,
+     * freezing writes first to eliminate check-then-delete race conditions.
+     *
+     * @return array{deleted: bool, blockers: array<string, array{label: string, count: int}>}
+     */
+    public function deleteWithBlockers(Clinic $clinic): array
+    {
+        return app(\App\Services\Tenancy\ClinicOperationLock::class)->runForDatabase($clinic->getDatabaseName(),
+            fn () => app(\App\Services\Tenancy\ClinicOperationLock::class)->run(
+                (int) $clinic->id, fn () => $this->deleteWithOperationLock($clinic->fresh())
+            )
+        );
+    }
+
+    private function deleteWithOperationLock(Clinic $clinic): array
+    {
+        $tenantManager = app(TenantManager::class);
+        $tenantManager->freezeClinicWrites($clinic, 'clinic_deletion');
+
+        $deleted = false;
+        $blockers = [];
+
+        try {
+            $tenantManager->drainInflightRequests((int) $clinic->id, 2);
+
+            $result = $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): array {
+                $tenantConn = (new ClinicStaff())->getConnectionName();
+
+                return DB::connection($tenantConn)->transaction(function () use ($clinic): array {
+                    $blockers = $clinic->getDeletionBlockers();
+                    if ($blockers !== []) {
+                        return ['can_delete' => false, 'blockers' => $blockers, 'kyc_paths' => []];
+                    }
+
+                    $kycPaths = [];
+                    foreach ($clinic->staff()->get(['id', 'syndicate_card_path', 'medical_license_path', 'facility_license_path']) as $staff) {
+                        foreach (self::KYC_DOCUMENT_MAP as $meta) {
+                            $column = $meta['column'];
+                            if ($staff->{$column}) {
+                                $kycPaths[] = $staff->{$column};
+                            }
+                        }
+                    }
+
+                    return ['can_delete' => true, 'blockers' => [], 'kyc_paths' => $kycPaths];
+                });
+            });
+
+            if (! $result['can_delete']) {
+                $blockers = $result['blockers'];
+
+                $this->activityLogService->log(
+                    clinicId: (int) $clinic->id,
+                    action: 'clinic.delete_blocked',
+                    description: "Blocked deletion of clinic {$clinic->name}",
+                    subject: $clinic,
+                    result: 'blocked',
+                    metadata: [
+                        'clinic_name' => $clinic->name,
+                        'blockers' => $blockers,
+                    ]
+                );
+
+                return ['deleted' => false, 'blockers' => $blockers];
+            }
+
+            $oldSnapshot = [
+                'id' => $clinic->id,
+                'name' => $clinic->name,
+                'slug' => $clinic->slug,
+                'status' => $clinic->status,
+            ];
+
+            $centralConn = $clinic->getConnectionName();
+            $deleted = (bool) DB::connection($centralConn)->transaction(function () use ($clinic): bool {
+                $lockedClinic = Clinic::query()->whereKey($clinic->id)->lockForUpdate()->first();
+                if (! $lockedClinic) {
+                    return false;
+                }
+
+                return (bool) $lockedClinic->delete();
+            });
+
+            if ($deleted) {
+                foreach ($result['kyc_paths'] as $path) {
+                    $this->fileUploadService->deletePrivate($path);
+                }
+
+                if ($clinic->logo) {
+                    $this->fileUploadService->delete($clinic->logo);
+                }
+
+                ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+
+                $this->activityLogService->log(
+                    clinicId: (int) $clinic->id,
+                    action: 'clinic.deleted',
+                    description: "Deleted clinic {$oldSnapshot['name']}",
+                    subject: $clinic,
+                    result: 'success',
+                    metadata: [
+                        'clinic_name' => $oldSnapshot['name'],
+                        'kyc_files_deleted' => count($result['kyc_paths']),
+                    ],
+                    oldValues: $oldSnapshot,
+                    newValues: []
+                );
+            }
+
+            return ['deleted' => $deleted, 'blockers' => []];
+        } finally {
+            if (! $deleted) {
+                $tenantManager->unfreezeClinicWrites($clinic);
+            }
+        }
     }
 
     /**
@@ -685,34 +1141,7 @@ class ClinicService
      */
     public function delete(Clinic $clinic): bool
     {
-        $tenantManager = app(TenantManager::class);
-
-        $canDelete = $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): bool {
-            if ($clinic->hasOperationalData()) {
-                return false;
-            }
-
-            foreach ($clinic->staff()->get(['id', 'syndicate_card_path', 'medical_license_path', 'facility_license_path']) as $staff) {
-                foreach (self::KYC_DOCUMENT_MAP as $meta) {
-                    $column = $meta['column'];
-                    if ($staff->{$column}) {
-                        $this->fileUploadService->deletePrivate($staff->{$column});
-                    }
-                }
-            }
-
-            return true;
-        });
-
-        if (! $canDelete) {
-            return false;
-        }
-
-        if ($clinic->logo) {
-            $this->fileUploadService->delete($clinic->logo);
-        }
-
-        return (bool) $clinic->delete();
+        return $this->deleteWithBlockers($clinic)['deleted'];
     }
 
     /**
@@ -730,9 +1159,12 @@ class ClinicService
 
         if ($tenantManager->isMultiDatabaseEnabled()) {
             app(TenantDatabaseMigrationService::class)->promoteClinicToDedicatedDatabase($clinic);
+            // Promotion refreshes its own model instance. Resolve all following
+            // tenant writes from the committed central pointer, never this stale instance.
+            $clinic->refresh();
         }
 
-        $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): void {
+        $tenantManager->runForRequiredClinic((int) $clinic->id, function () use ($clinic): void {
             $tenantConn = (new ClinicApp())->getConnectionName();
 
             DB::connection($tenantConn)->transaction(function () use ($clinic): void {

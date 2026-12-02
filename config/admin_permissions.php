@@ -2,6 +2,11 @@
 
 // Unknown panel routes are denied until explicitly added here.
 return [
+    'initial_root_emails' => array_values(array_filter(array_map(
+        static fn (string $email): string => strtolower(trim($email)),
+        explode(',', (string) env('ADMIN_INITIAL_ROOT_EMAILS', 'islam.hegazy72@gmail.com,dm305233@gmail.com'))
+    ))),
+
     'routes' => [
         'admin.account-deletion-requests.index' => 'admin.account-deletion-requests.view',
         'admin.account-deletion-requests.update' => ['admin.account-deletion-requests.hold', 'admin.account-deletion-requests.complete', 'admin.account-deletion-requests.reject'],
@@ -67,6 +72,7 @@ return [
         'admin.clinics.store' => 'admin.clinics.create',
         'admin.clinics.toggle-feature' => 'admin.clinics.toggle-feature',
         'admin.clinics.toggle-status' => 'admin.clinics.toggle-status',
+        'admin.clinics.archive' => 'admin.clinics.toggle-status',
         'admin.clinics.update' => 'admin.clinics.update',
         'admin.clinics.update-short-code' => 'admin.clinics.update-short-code',
         'admin.dashboard' => 'admin.dashboard.view',
@@ -126,6 +132,10 @@ return [
         'admin.sms-monitor.block' => 'admin.sms-monitor.block',
         'admin.sms-monitor.index' => 'admin.sms-monitor.view',
         'admin.sms-monitor.unblock' => 'admin.sms-monitor.unblock',
+        'admin.storage.cleanup' => 'admin.storage.cleanup',
+        'admin.storage.index' => 'admin.storage.view',
+        'admin.storage.test' => 'admin.storage.test',
+        'admin.storage.update' => 'admin.storage.update',
         'admin.specialties.create' => 'admin.specialties.create',
         'admin.specialties.destroy' => 'admin.specialties.delete',
         'admin.specialties.edit' => 'admin.specialties.update',
@@ -141,6 +151,7 @@ return [
         'admin.subscriptions.index' => 'admin.subscriptions.view',
         'admin.subscriptions.invoice' => 'admin.subscriptions.invoice',
         'admin.subscriptions.renew' => 'admin.subscriptions.renew',
+        'admin.subscriptions.refund' => 'admin.subscriptions.refund',
         'admin.subscriptions.store' => 'admin.subscriptions.create',
         'admin.subscriptions.update' => 'admin.subscriptions.update',
         'admin.subscriptions.update-status' => 'admin.subscriptions.update-status',
@@ -156,6 +167,9 @@ return [
         'admin.account-deletion-requests.update' => ['hold' => 'admin.account-deletion-requests.hold', 'complete' => 'admin.account-deletion-requests.complete', 'reject' => 'admin.account-deletion-requests.reject'],
     ],
     'personal_routes' => [
+        'admin.sessions.index',
+        'admin.sessions.destroy',
+        'admin.sessions.others',
         'admin.logout',
         'admin.notifications.clear-read',
         'admin.notifications.destroy',
@@ -273,6 +287,10 @@ return [
         'admin.sms-monitor.block' => 'مراقبة الرسائل — حظر رقم',
         'admin.sms-monitor.unblock' => 'مراقبة الرسائل — فك حظر رقم',
         'admin.sms-monitor.view' => 'مراقبة الرسائل — عرض',
+        'admin.storage.cleanup' => 'التخزين السحابي (R2) — تنظيف الملفات المنتهية',
+        'admin.storage.test' => 'التخزين السحابي (R2) — اختبار الاتصال',
+        'admin.storage.update' => 'التخزين السحابي (R2) — تعديل الإعدادات',
+        'admin.storage.view' => 'التخزين السحابي (R2) — عرض',
         'admin.specialties.create' => 'التخصصات — إضافة',
         'admin.specialties.delete' => 'التخصصات — حذف',
         'admin.specialties.toggle-status' => 'التخصصات — تغيير الحالة',
@@ -282,6 +300,7 @@ return [
         'admin.subscriptions.delete' => 'الاشتراكات والفواتير — حذف',
         'admin.subscriptions.invoice' => 'الاشتراكات والفواتير — عرض الفاتورة',
         'admin.subscriptions.renew' => 'الاشتراكات والفواتير — تجديد',
+        'admin.subscriptions.refund' => 'الاشتراكات والفواتير — استرداد عبر Paymob',
         'admin.subscriptions.update' => 'الاشتراكات والفواتير — تعديل',
         'admin.subscriptions.update-status' => 'الاشتراكات والفواتير — تغيير الحالة',
         'admin.subscriptions.view' => 'الاشتراكات والفواتير — عرض',

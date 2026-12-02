@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\AdminSessionSecurity;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
@@ -41,7 +43,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         $this->gate();
 
         Telescope::auth(static function ($request): bool {
-            return Gate::forUser($request->user())->check('viewTelescope');
+            return Gate::forUser($request->user('web'))->check('viewTelescope', [$request]);
         });
     }
 
@@ -50,7 +52,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails(): void
     {
-        Telescope::hideRequestParameters([
+        $requestParameters = [
             '_token',
             'password',
             'password_confirmation',
@@ -87,9 +89,10 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             'payment_token',
             'cvv',
             'card_number',
-        ]);
+        ];
+        Telescope::hideRequestParameters(array_values(array_diff($requestParameters, Telescope::$hiddenRequestParameters)));
 
-        Telescope::hideResponseParameters([
+        $responseParameters = [
             'token',
             'access_token',
             'refresh_token',
@@ -112,7 +115,8 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             'data.refresh_token',
             'data.api_key',
             'data.hmac_secret',
-        ]);
+        ];
+        Telescope::hideResponseParameters(array_values(array_diff($responseParameters, Telescope::$hiddenResponseParameters)));
 
         Telescope::hideRequestHeaders([
             'authorization',
@@ -227,8 +231,9 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function gate(): void
     {
-        Gate::define('viewTelescope', function (?User $user = null): bool {
-            if (! $user instanceof User || ! \App\Support\AdminAccess::isRoot($user)) {
+        Gate::define('viewTelescope', function (?User $user = null, ?Request $request = null): bool {
+            if (! $user instanceof User || ! \App\Support\AdminAccess::isRoot($user)
+                || ! AdminSessionSecurity::hasVerifiedTwoFactor($user, $request ?? request())) {
                 return false;
             }
 

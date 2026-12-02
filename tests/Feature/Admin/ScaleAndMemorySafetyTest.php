@@ -385,7 +385,7 @@ class ScaleAndMemorySafetyTest extends TestCase
             'phone' => '01066665555',
         ]);
 
-        // Create 230 unique tokens across multiple chunks (200 + 30)
+        // Create 230 unique tokens across five bounded delivery chunks.
         for ($i = 1; $i <= 230; $i++) {
             DeviceToken::create([
                 'tokenable_type' => Patient::class,
@@ -410,11 +410,19 @@ class ScaleAndMemorySafetyTest extends TestCase
         $broadcast->refresh();
         $this->assertSame('completed', $broadcast->status);
         $this->assertSame(230, $broadcast->tokens_count);
-        $this->assertSame(2, $broadcast->metadata['total_batches'] ?? null);
-        $this->assertSame(2, $broadcast->metadata['completed_batches'] ?? null);
+        $this->assertSame(5, $broadcast->metadata['total_batches'] ?? null);
+        $this->assertSame(5, $broadcast->metadata['completed_batches'] ?? null);
         $this->assertSame(0, $broadcast->metadata['failed_batches'] ?? null);
 
         Http::assertSentCount(230);
+
+        // Removing a token changes subsequent chunk boundaries. Retrying the
+        // coordinator must still use the persisted recipient outbox and never resend.
+        DeviceToken::where('token', 'fcm_token_1')->delete();
+        $broadcast->update(['status' => 'processing']);
+        app()->call([new SendPlatformBroadcastJob($broadcast->id), 'handle']);
+        Http::assertSentCount(230);
+        $this->assertSame(5, $broadcast->fresh()->metadata['total_batches']);
     }
 
     public function test_platform_broadcast_chunk_job_tracks_partial_and_full_failures(): void

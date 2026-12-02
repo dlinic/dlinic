@@ -318,7 +318,7 @@ class ClinicAppService
         $this->notifyAdminsSafely($state['app'], $state['app']->status);
 
         if ($state['dispatch_real_build']) {
-            $buildConnection = config('clinicapps.build_queue_connection');
+            $buildConnection = $this->resolveBuildQueueConnection();
             $job = (new BuildClinicAppJob(
                 (int) $state['app']->id,
                 (int) $state['build_number'],
@@ -330,7 +330,7 @@ class ClinicAppService
             ))->onQueue((string) config('clinicapps.build_queue', 'builds'));
 
             if (! empty($buildConnection)) {
-                $job->onConnection((string) $buildConnection);
+                $job->onConnection($buildConnection);
             }
 
             app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch($job);
@@ -340,6 +340,31 @@ class ClinicAppService
             $targetDb,
             fn (): ClinicApp => $state['app']->fresh() ?? $state['app']
         );
+    }
+
+    /**
+     * Resolve the queue connection for long-running app builds consistently.
+     */
+    public function resolveBuildQueueConnection(): ?string
+    {
+        $configured = config('clinicapps.build_queue_connection');
+        if (! empty($configured)) {
+            return (string) $configured;
+        }
+
+        if (config('queue.default') === 'database' && config('queue.connections.database_builds')) {
+            return 'database_builds';
+        }
+
+        return null;
+    }
+
+    /**
+     * Build the clinic-scoped cache lock key for a build session.
+     */
+    public function buildSessionLockKey(int $clinicId, int $clinicAppId): string
+    {
+        return "clinic_app_build_session:clinic:{$clinicId}:app:{$clinicAppId}";
     }
 
     /**
@@ -353,6 +378,7 @@ class ClinicAppService
         ?int $clinicId = null,
         ?int $causerId = null,
         ?string $causerType = null,
+        int $rescheduleAttempt = 0,
     ): void {
         $this->withTenantContext($clinicId, function () use (
             $clinicAppId,
@@ -361,7 +387,8 @@ class ClinicAppService
             $configJsonPayload,
             $clinicId,
             $causerId,
-            $causerType
+            $causerType,
+            $rescheduleAttempt
         ): void {
             $app = ClinicApp::withoutGlobalScopes()->with('clinic')->find($clinicAppId);
             if (! $app) {
@@ -374,12 +401,59 @@ class ClinicAppService
                 app(\App\Services\Tenancy\TenantManager::class)->setTenant($app->clinic);
             }
 
+            $resolvedClinicId = (int) ($clinicId ?? $app->clinic_id ?? 0);
             $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800));
             $lockTtl = ($platformTimeout * ($targetPlatform === 'both' ? 2 : 1)) + 300;
-            $appLock = Cache::lock("clinic_app_build_session:{$app->id}", $lockTtl);
+            $appLock = Cache::lock($this->buildSessionLockKey($resolvedClinicId, (int) $app->id), $lockTtl);
 
             if (! $appLock->get()) {
-                Log::warning("BuildClinicAppJob: Skipped overlapping build for ClinicApp [{$app->id}] build #{$buildNumber}.");
+                if ((int) $app->build_number !== $buildNumber) {
+                    Log::info("BuildClinicAppJob: Stale overlapping build #{$buildNumber} skipped because current build_number is {$app->build_number}.");
+
+                    return;
+                }
+
+                $maxReschedules = 12;
+                $buildConnection = $this->resolveBuildQueueConnection();
+                $effectiveConnection = $buildConnection ?? (string) config('queue.default', 'sync');
+                $isSync = $effectiveConnection === 'sync'
+                    && ! (\Illuminate\Support\Facades\Queue::getFacadeRoot() instanceof \Illuminate\Support\Testing\Fakes\QueueFake);
+
+                if (! $isSync && $rescheduleAttempt < $maxReschedules) {
+                    $delaySeconds = 30;
+                    $nextAttempt = $rescheduleAttempt + 1;
+                    $rescheduledJob = (new BuildClinicAppJob(
+                        $clinicAppId,
+                        $buildNumber,
+                        $targetPlatform,
+                        $configJsonPayload,
+                        $resolvedClinicId ?: null,
+                        $causerId,
+                        $causerType,
+                        $nextAttempt,
+                    ))->onQueue((string) config('clinicapps.build_queue', 'builds'))
+                        ->delay(now()->addSeconds($delaySeconds));
+
+                    if (! empty($buildConnection)) {
+                        $rescheduledJob->onConnection($buildConnection);
+                    }
+
+                    app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch($rescheduledJob);
+
+                    Log::warning("BuildClinicAppJob: Lock conflict for Clinic [{$resolvedClinicId}] App [{$app->id}] build #{$buildNumber}; rescheduled attempt {$nextAttempt}/{$maxReschedules}.");
+
+                    return;
+                }
+
+                Log::error("BuildClinicAppJob: Lock conflict for Clinic [{$resolvedClinicId}] App [{$app->id}] build #{$buildNumber} could not be rescheduled (attempt {$rescheduleAttempt}).");
+                $this->handleQueuedBuildFailure(
+                    $clinicAppId,
+                    $buildNumber,
+                    new \RuntimeException('تعذر بدء البناء بسبب تعارض قفل جلسة البناء وتجاوز الحد الأقصى لإعادة الجدولة.'),
+                    $resolvedClinicId ?: null,
+                    $causerId,
+                    $causerType,
+                );
 
                 return;
             }

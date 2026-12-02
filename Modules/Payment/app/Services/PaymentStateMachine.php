@@ -22,6 +22,8 @@ class PaymentStateMachine
 
     public const STATUS_PARTIALLY_REFUNDED = 'partially_refunded';
 
+    public const STATUS_REFUND_VERIFYING = 'refund_verifying';
+
     public const STATUS_REFUNDED = 'refunded';
 
     public const STATUS_DISPUTED = 'disputed';
@@ -59,13 +61,22 @@ class PaymentStateMachine
         ],
         self::STATUS_PAID => [
             self::STATUS_PARTIALLY_REFUNDED,
+            self::STATUS_REFUND_VERIFYING,
             self::STATUS_REFUNDED,
             self::STATUS_DISPUTED,
             self::STATUS_PAID, // Idempotent same-state
         ],
         self::STATUS_PARTIALLY_REFUNDED => [
             self::STATUS_PARTIALLY_REFUNDED,
+            self::STATUS_REFUND_VERIFYING,
             self::STATUS_REFUNDED,
+            self::STATUS_DISPUTED,
+        ],
+        self::STATUS_REFUND_VERIFYING => [
+            self::STATUS_PAID,
+            self::STATUS_PARTIALLY_REFUNDED,
+            self::STATUS_REFUNDED,
+            self::STATUS_REFUND_VERIFYING,
             self::STATUS_DISPUTED,
         ],
         self::STATUS_REFUNDED => [

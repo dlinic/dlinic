@@ -56,8 +56,17 @@ class User extends Authenticatable implements JWTSubject
         parent::boot();
 
         static::creating(function ($user) {
+            $user->security_version = \Illuminate\Support\Str::random(64);
             if (empty($user->uuid)) {
                 $user->uuid = (string) \Illuminate\Support\Str::uuid();
+            }
+        });
+
+        static::updating(function (User $user) {
+            if ($user->isDirty(['password', 'is_suspended', 'is_super_admin', 'two_factor_secret', 'two_factor_confirmed_at'])) {
+                // Persist revocation atomically with the sensitive attributes.
+                $user->security_version = \Illuminate\Support\Str::random(64);
+                $user->remember_token = \Illuminate\Support\Str::random(60);
             }
         });
     }
@@ -68,6 +77,7 @@ class User extends Authenticatable implements JWTSubject
      * @var list<string>
      */
     protected $hidden = [
+        'security_version',
         'password',
         'remember_token',
         'two_factor_secret',
@@ -109,8 +119,13 @@ class User extends Authenticatable implements JWTSubject
      */
     public function hasTwoFactorEnabled(): bool
     {
-        return $this->two_factor_confirmed_at !== null
-            && $this->decryptedTwoFactorSecret() !== null;
+        // Confirmation records enrollment; unreadable credentials must never disable it.
+        return ($this->attributes['two_factor_confirmed_at'] ?? null) !== null;
+    }
+
+    public function requiresTwoFactorRecovery(): bool
+    {
+        return $this->hasTwoFactorEnabled() && $this->decryptedTwoFactorSecret() === null;
     }
 
     /**
@@ -126,7 +141,7 @@ class User extends Authenticatable implements JWTSubject
         try {
             $decrypted = Crypt::decryptString($raw);
 
-            return $decrypted !== '' ? $decrypted : null;
+            return preg_match('/\A[A-Z2-7]{2,}\z/i', $decrypted) === 1 ? $decrypted : null;
         } catch (\Throwable) {
             return null;
         }

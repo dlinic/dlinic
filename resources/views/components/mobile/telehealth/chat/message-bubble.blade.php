@@ -25,7 +25,10 @@
     ==============================================================================
 --}}
 <div class="flex items-end {{ $isPatient ? 'justify-start ms-auto' : 'justify-end me-auto' }} gap-2 max-w-[88%] select-none animate-fadeIn"
-     id="patient-msg-{{ $msg['id'] ?? uniqid() }}">
+     id="patient-msg-{{ $msg['id'] ?? uniqid() }}"
+     data-chat-message-id="{{ $msg['id'] ?? '' }}"
+     data-chat-sender="{{ $msg['sender'] ?? 'clinic' }}"
+     data-chat-purged="{{ !empty($msg['attachment_purged']) ? 'true' : 'false' }}">
 
     @if (! $isPatient)
         <!-- صورة العيادة/الطبيب بجوار الرسالة الواردة -->

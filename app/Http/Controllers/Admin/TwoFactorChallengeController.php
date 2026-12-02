@@ -15,6 +15,7 @@ use Illuminate\View\View;
 class TwoFactorChallengeController extends Controller
 {
     private const MAX_ATTEMPTS = 5;
+
     private const LOCKOUT_SECONDS = 300;
 
     public function __construct(
@@ -27,6 +28,10 @@ class TwoFactorChallengeController extends Controller
         if (! $user) {
             return redirect()->route('admin.login')
                 ->withErrors(['login' => __('admin.messages.two_factor_session_expired')]);
+        }
+
+        if ($user->requiresTwoFactorRecovery()) {
+            return $this->recoveryRequired($request, $user);
         }
 
         return view('admin.auth.two_factor_challenge', [
@@ -42,13 +47,17 @@ class TwoFactorChallengeController extends Controller
                 ->withErrors(['login' => __('admin.messages.two_factor_session_expired')]);
         }
 
+        if ($user->requiresTwoFactorRecovery()) {
+            return $this->recoveryRequired($request, $user);
+        }
+
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:32'],
         ], [
             'code.required' => __('admin.messages.two_factor_code_required'),
         ]);
 
-        $rateKey = "admin-2fa:{$user->id}|" . ($request->ip() ?: '127.0.0.1');
+        $rateKey = "admin-2fa:{$user->id}|".($request->ip() ?: '127.0.0.1');
         if (RateLimiter::tooManyAttempts($rateKey, self::MAX_ATTEMPTS)) {
             $seconds = RateLimiter::availableIn($rateKey);
             $message = __('admin.messages.two_factor_throttled', ['seconds' => $seconds]);
@@ -72,11 +81,20 @@ class TwoFactorChallengeController extends Controller
 
         auth()->guard('web')->login($user, $remember);
         $request->session()->regenerate();
-        $request->session()->put('admin_2fa_verified_user_id', (int) $user->id);
+        \App\Support\AdminSessionSecurity::markTwoFactorVerified($user, $request);
 
         toastr()->success(__('admin.messages.two_factor_verified'));
 
         return redirect()->route(\App\Support\AdminAccess::landingRoute(auth('web')->user()));
+    }
+
+    private function recoveryRequired(Request $request, User $user): RedirectResponse
+    {
+        $this->twoFactorService->beginRecovery($user, $request);
+
+        return redirect()->route('admin.login')->withErrors([
+            'login' => __('admin.messages.two_factor_recovery_required'),
+        ]);
     }
 
     private function resolvePendingUser(Request $request): ?User
@@ -94,7 +112,9 @@ class TwoFactorChallengeController extends Controller
         }
 
         $user = User::find((int) $pending['user_id']);
-        if (! $user || ! $user->isSuperAdmin() || $user->is_suspended || ! $user->hasTwoFactorEnabled()) {
+        if (! $user || ! $user->isSuperAdmin() || $user->is_suspended || ! $user->hasTwoFactorEnabled()
+            || ! is_string($pending['security_version'] ?? null)
+            || ! hash_equals((string) $user->security_version, $pending['security_version'])) {
             $request->session()->forget('admin_2fa_pending');
 
             return null;

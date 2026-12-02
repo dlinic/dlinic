@@ -1457,7 +1457,10 @@ HTML;
                 $uploaded = app(\App\Services\FileService::class)->upload(
                     file: $uploadedFile,
                     directory: "prescriptions/{$clinicId}/{$patientId}",
-                    disk: 'local'
+                    disk: 'local',
+                    compressionProfile: 'medical',
+                    ledgerCategory: 'medical',
+                    clinicId: $clinicId
                 );
                 $filePath = $uploaded['file_path'];
                 $fileName = $uploaded['file_name'];
@@ -1924,23 +1927,26 @@ HTML;
 
     public function updateClinicProfileData(Clinic $clinic, array $data, $logoFile = null, $doctorPhotoFile = null): Clinic
     {
-        if ($logoFile) {
-            $uploadService = app(FileUploadService::class);
-            if ($clinic->logo) {
-                $uploadService->delete($clinic->logo);
-            }
-            $clinic->logo = $uploadService->upload($logoFile, 'clinics/logos');
-        }
+        $uploadService = app(FileUploadService::class);
+        $oldLogoPath = null;
+        $newLogoPath = null;
+        $oldAvatarPath = null;
+        $newAvatarPath = null;
 
-        $activeDoctor = $this->getActiveDoctor();
-        if ($doctorPhotoFile && $activeDoctor) {
-            $uploadService = app(FileUploadService::class);
-            if ($activeDoctor->avatar) {
-                $uploadService->delete($activeDoctor->avatar);
+        try {
+            if ($logoFile) {
+                $oldLogoPath = $clinic->logo;
+                $newLogoPath = $uploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id);
+                $clinic->logo = $newLogoPath;
             }
-            $activeDoctor->avatar = $uploadService->upload($doctorPhotoFile, 'doctors/avatars');
-            $activeDoctor->save();
-        }
+
+            $activeDoctor = $this->getActiveDoctor();
+            if ($doctorPhotoFile && $activeDoctor) {
+                $oldAvatarPath = $activeDoctor->avatar;
+                $newAvatarPath = $uploadService->upload($doctorPhotoFile, 'doctors/avatars', 'public', 'avatar', 'clinic_photo', (int) $clinic->id);
+                $activeDoctor->avatar = $newAvatarPath;
+                $activeDoctor->save();
+            }
 
         $identityChanged = false;
         if (isset($data['name']) && $data['name'] !== $clinic->name) {
@@ -2040,7 +2046,24 @@ HTML;
             );
         }
 
-        $clinic->save();
+            $clinic->save();
+        } catch (\Throwable $e) {
+            if ($newLogoPath) {
+                $uploadService->delete($newLogoPath);
+            }
+            if ($newAvatarPath) {
+                $uploadService->delete($newAvatarPath);
+            }
+
+            throw $e;
+        }
+
+        if ($oldLogoPath && $oldLogoPath !== $newLogoPath) {
+            $uploadService->delete($oldLogoPath);
+        }
+        if ($oldAvatarPath && $oldAvatarPath !== $newAvatarPath) {
+            $uploadService->delete($oldAvatarPath);
+        }
 
         return $clinic;
     }
@@ -2835,163 +2858,57 @@ HTML;
             return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بالوصول إلى معاملات هذه العيادة.'];
         }
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($paymentId, $reason, $amount, $staff, $clinic) {
-            /** @var \App\Models\Payment|null $payment */
-            $payment = \App\Models\Payment::withoutGlobalScopes()
-                ->where('id', $paymentId)
-                ->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($clinic) {
-                    $q->where('clinic_id', $clinic->id)
-                        ->orWhere(function (\Illuminate\Database\Eloquent\Builder $sub) use ($clinic) {
-                            $sub->whereNull('clinic_id')
-                                ->where(function (\Illuminate\Database\Eloquent\Builder $sub2) use ($clinic) {
-                                    $sub2->whereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $aq) => $aq->where('clinic_id', $clinic->id))
-                                        ->orWhereHas('patient', fn (\Illuminate\Database\Eloquent\Builder $pq) => $pq->where('clinic_id', $clinic->id));
-                                });
-                        });
-                })
-                ->when(
+        $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
+            paymentId: $paymentId,
+            clinicId: (int) $clinic->id,
+            amount: $amount,
+            reason: $reason,
+            contextType: 'doctor_admin_refund',
+            initiatedBy: $staff,
+            collectedBy: (string) $staff->id,
+            requireAppointment: true,
+            paymentQueryScope: function (\Illuminate\Database\Eloquent\Builder $query) use ($staff, $clinic): void {
+                $query->when(
                     $staff->staff_type === 'doctor' || $staff->branch_id || $staff->branches()->exists(),
-                    fn ($query) => $query->whereHas('appointment', fn ($appointments) => $this->scopeAppointmentsForActor($appointments, $staff, (int) $clinic->id))
-                )
-                ->lockForUpdate()
-                ->first();
+                    fn ($q) => $q->whereHas('appointment', fn ($appointments) => $this->scopeAppointmentsForActor($appointments, $staff, (int) $clinic->id))
+                );
+            }
+        );
 
-            if (! $payment) {
+        if (! ($result['success'] ?? false)) {
+            $statusCode = (int) ($result['status_code'] ?? 422);
+            if ($statusCode === 404) {
                 return ['success' => false, 'status_code' => 404, 'message' => 'معاملة الدفع غير موجودة أو لا تخص هذه العيادة.'];
             }
 
-            if ($payment->status === 'refunded') {
-                return ['success' => false, 'status_code' => 422, 'message' => 'هذه المعاملة تم استردادها بالكامل مسبقاً.'];
-            }
-
-            if (! in_array($payment->status, ['paid', 'completed', 'success', 'partially_refunded'], true)) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن استرداد معاملة غير مكتملة الدفع (حالتها الحالية: '.$payment->status.').'];
-            }
-
-            $currentRefunded = (float) ($payment->refunded_amount ?? 0);
-            $maxRefundable = max(0, round((float) $payment->amount - $currentRefunded, 2));
-
-            $refundAmount = $amount !== null ? (float) $amount : $maxRefundable;
-            if ($refundAmount <= 0) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'المبلغ المطلوب استرداده غير صالح.'];
-            }
-
-            if ($refundAmount > $maxRefundable) {
-                return ['success' => false, 'status_code' => 422, 'message' => "المبلغ المطلوب ({$refundAmount}) يتجاوز المبلغ المتبقي القابل للاسترداد ({$maxRefundable})."];
-            }
-
-            // 1. Process a refund only through the exact doctor's Paymob account.
-            $gatewayName = strtolower((string) ($payment->gateway_name ?: 'paymob'));
-            if ($gatewayName === 'cash') {
-                return ['success' => false, 'status_code' => 422, 'message' => 'معاملة الدفع النقدي لا تُسترد عبر بوابة إلكترونية.'];
-            }
-            if ($gatewayName !== 'paymob' || empty($payment->transaction_id)) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'لا توجد معاملة Paymob صالحة للاسترداد.'];
-            }
-            if ($payment->payment_method === 'paymob_cash') {
-                return ['success' => false, 'status_code' => 422, 'message' => 'قناة Paymob Cash/Kiosk لا تدعم الاسترداد الآلي.'];
-            }
-
-            $appointment = $payment->appointment;
-            $doctorStaff = $appointment?->clinic_staff_id
-                ? \App\Models\ClinicStaff::withoutGlobalScopes()
-                    ->whereKey($appointment->clinic_staff_id)
-                    ->where('clinic_id', $clinic->id)
-                    ->where('staff_type', 'doctor')
-                    ->first()
-                : null;
-            if (! $appointment
-                || (int) $appointment->clinic_id !== (int) $clinic->id
-                || ! $doctorStaff instanceof \App\Models\ClinicStaff
-                || (int) $doctorStaff->clinic_id !== (int) $clinic->id
-                || strtolower((string) $doctorStaff->staff_type) !== 'doctor') {
-                return ['success' => false, 'status_code' => 422, 'message' => 'لا يوجد طبيب صالح مرتبط بمعاملة الدفع.'];
-            }
-
-            try {
-                /** @var \Modules\Payment\Services\PaymentManager $paymentManager */
-                $paymentManager = app(\Modules\Payment\Services\PaymentManager::class);
-                $gateway = $paymentManager->forCapturedDoctorPayment($payment, $appointment);
-                $gatewayResponse = $gateway->refundPayment((string) $payment->transaction_id, (float) $refundAmount, $reason);
-
-                if (! ($gatewayResponse['success'] ?? false)) {
-                    \Illuminate\Support\Facades\Log::warning('Doctor-admin Paymob refund rejected; local payment state unchanged.', [
-                        'payment_id' => $payment->id,
-                        'transaction_id' => $payment->transaction_id,
-                    ]);
-
-                    return [
-                        'success' => false,
-                        'status_code' => 422,
-                        'message' => $gatewayResponse['message'] ?? 'رفضت بوابة Paymob طلب الاسترداد.',
-                    ];
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Paymob refund exception in doctor-admin.', [
-                    'payment_id' => $payment->id,
-                    'exception' => get_class($e),
-                ]);
-
-                return ['success' => false, 'status_code' => 422, 'message' => 'تعذر تنفيذ الاسترداد عبر Paymob.'];
-            }
-
-            // 2. Update Payment Record
-            $newRefundedTotal = round($currentRefunded + $refundAmount, 2);
-            $isFullyRefunded = $newRefundedTotal >= ((float) $payment->amount - 0.01);
-
-            $payment->update([
-                'status' => $isFullyRefunded ? 'refunded' : 'partially_refunded',
-                'refunded_amount' => $newRefundedTotal,
-                'refund_reason' => $reason,
-                'refund_type' => $isFullyRefunded ? 'full' : 'partial',
-                'refunded_at' => now(),
-                'collected_by' => $staff->name ?? (string) $staff->id,
-            ]);
-
-            // 3. Update Linked Appointment Status
-            if ($payment->appointment_id && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
-                $appointment = \App\Models\Appointment::where('id', $payment->appointment_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($appointment) {
-                    $newPaidAmount = max(0, round((float) ($appointment->paid_amount ?? $payment->amount) - $refundAmount, 2));
-                    $appointment->update([
-                        'payment_status' => $isFullyRefunded ? 'refunded' : 'partial_paid',
-                        'paid_amount' => $newPaidAmount,
-                        'status' => in_array($appointment->status, ['completed'], true) ? $appointment->status : 'cancelled',
-                        'rejection_reason' => in_array($appointment->status, ['completed'], true) ? $appointment->rejection_reason : ($reason ?: 'تم استرداد المبلغ وإلغاء الحجز.'),
-                    ]);
-                }
-            }
-
-            // 4. Resolve Linked Patient Disputes
-            if (\Illuminate\Support\Facades\Schema::hasTable('patient_disputes') && $payment->appointment_id) {
-                \Illuminate\Support\Facades\DB::table('patient_disputes')
-                    ->where('appointment_id', $payment->appointment_id)
-                    ->where('status', '!=', 'resolved')
-                    ->update([
-                        'status' => 'resolved',
-                        'admin_notes' => "تم قبول شكوى المريض واسترداد المبلغ ({$refundAmount} ج.م) لحسابه على Paymob بنجاح.",
-                        'resolved_at' => now(),
-                        'resolved_by' => $staff->id,
-                    ]);
-            }
-
-            $this->logAction('payment.refunded', "Refunded payment #{$payment->id} ({$refundAmount} EGP) with reason: {$reason}", $payment);
-
             return [
-                'success' => true,
-                'status_code' => 200,
-                'message' => "تم استرداد المبلغ ({$refundAmount} ج.م) بنجاح لحساب المريض على Paymob وتسوية المعاملة.",
-                'data' => [
-                    'payment_id' => $payment->id,
-                    'status' => $payment->status,
-                    'refunded_amount' => $newRefundedTotal,
-                    'is_full' => $isFullyRefunded,
-                ],
+                'success' => false,
+                'status_code' => $statusCode,
+                'outcome_unknown' => $result['outcome_unknown'] ?? false,
+                'message' => $result['message'] ?? 'تعذر تنفيذ الاسترداد عبر Paymob.',
             ];
-        });
+        }
+
+        /** @var \Modules\Payment\Models\Payment $payment */
+        $payment = $result['payment'];
+        $refundAmount = (float) ($result['refund_amount'] ?? 0);
+        $newRefundedTotal = (float) ($result['refunded_amount'] ?? 0);
+        $isFullyRefunded = (bool) ($result['is_fully_refunded'] ?? false);
+
+        $this->logAction('payment.refunded', "Refunded payment #{$payment->id} ({$refundAmount} EGP) with reason: {$reason}", $payment);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => "تم استرداد المبلغ ({$refundAmount} ج.م) بنجاح لحساب المريض على Paymob وتسوية المعاملة.",
+            'data' => [
+                'payment_id' => $payment->id,
+                'status' => $payment->status,
+                'refunded_amount' => $newRefundedTotal,
+                'is_full' => $isFullyRefunded,
+                'provider_refund_id' => $result['provider_refund_id'] ?? null,
+            ],
+        ];
     }
 
     /**
@@ -4050,8 +3967,14 @@ HTML;
                 }
             });
         } catch (\Throwable $exception) {
+            $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
             foreach ($savedAttachmentPaths as $path) {
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+                foreach (array_unique([$storageConfig->privateDisk(), 'local']) as $disk) {
+                    try {
+                        \Illuminate\Support\Facades\Storage::disk($disk)->delete($path);
+                    } catch (\Throwable) {
+                    }
+                }
             }
             if (! $exception instanceof \InvalidArgumentException) {
                 report($exception);
@@ -4183,8 +4106,17 @@ HTML;
             'attachment_url' => $message->attachment_path
                 ? route('mobile.doctor-admin.chat.attachment', [$message->chat_conversation_id, $message->id, 'inline' => 1])
                 : null,
+            'attachment_available' => (bool) $message->attachment_available,
+            'attachment_purged' => (bool) $message->attachment_purged,
+            'saved_lab_report_id' => $message->saved_lab_report_id,
+            'saved_prescription_id' => $message->saved_prescription_id,
             'time' => $message->created_at?->translatedFormat('h:i A'),
         ])->values()->all();
+    }
+
+    public function canStaffAccessConversation(\App\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool
+    {
+        return $this->staffCanAccessChat($staff, $conversation);
     }
 
     private function staffCanAccessChat(\App\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool

@@ -39,6 +39,7 @@ class ClinicBilling extends Model
         'package_id',
         'feature_id',
         'invoice_type',
+        'renewed_from_billing_id',
         'amount',
         'billing_cycle',
         'starts_at',
@@ -50,12 +51,23 @@ class ClinicBilling extends Model
         'gross_amount',
         'net_amount',
         'payment_status',
+        'payment_reference',
+        'paymob_transaction_id',
+        'refunded_amount',
+        'refund_reason',
+        'refunded_at',
+        'refund_reference',
+        'collection_reason',
+        'collected_by',
+        'collected_at',
     ];
 
     protected $casts = [
         'feature_id' => 'integer',
+        'renewed_from_billing_id' => 'integer',
         'months_count' => 'integer',
         'amount' => 'decimal:2',
+        'refunded_amount' => 'decimal:2',
         'discount_percent' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'gross_amount' => 'decimal:2',
@@ -63,6 +75,9 @@ class ClinicBilling extends Model
         'starts_at' => 'date',
         'ends_at' => 'date',
         'auto_renew' => 'boolean',
+        'collected_by' => 'integer',
+        'collected_at' => 'datetime',
+        'refunded_at' => 'datetime',
     ];
 
     /**
@@ -115,5 +130,29 @@ class ClinicBilling extends Model
     public function feature()
     {
         return $this->belongsTo(Feature::class);
+    }
+
+    /**
+     * Relationship: Source invoice from which this renewal was created.
+     */
+    public function renewedFrom()
+    {
+        return $this->belongsTo(self::class, 'renewed_from_billing_id');
+    }
+
+    /**
+     * Relationship: Renewal invoice created from this invoice.
+     */
+    public function renewal()
+    {
+        return $this->hasOne(self::class, 'renewed_from_billing_id');
+    }
+
+    /**
+     * Relationship: Admin user who recorded manual collection.
+     */
+    public function collector()
+    {
+        return $this->belongsTo(\App\Models\User::class, 'collected_by');
     }
 }

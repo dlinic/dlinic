@@ -156,7 +156,7 @@ class DashboardMobileIntegrationTest extends TestCase
 
         $response->assertStatus(200)
             ->assertViewIs('admin.clinic_gateways.index')
-            ->assertSee('إعدادات Paymob للأطباء')
+            ->assertSee(__('admin.clinic_gateways.header'))
             ->assertSee($this->clinic->name);
     }
 

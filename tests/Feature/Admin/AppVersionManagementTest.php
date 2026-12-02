@@ -28,7 +28,7 @@ class AppVersionManagementTest extends TestCase
     public function test_guest_cannot_access_app_versions(): void
     {
         $response = $this->get('/admin/app-versions');
-        $response->assertRedirect('/login');
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_admin_can_view_app_versions_index(): void

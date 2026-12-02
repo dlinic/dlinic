@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Traits\BelongsToCentral;
 
 class PlatformSetting extends Model
@@ -45,11 +47,79 @@ class PlatformSetting extends Model
     }
 
     /**
-     * Check if global mobile maintenance mode is active.
+     * Check if global mobile maintenance mode is active (respecting scheduled end time).
      */
     public static function isMaintenanceMode(): bool
     {
-        return self::get('mobile_maintenance_mode', '0') === '1';
+        if (self::get('mobile_maintenance_mode', '0') !== '1') {
+            return false;
+        }
+
+        $endsAt = self::getMaintenanceEndsAt();
+        if ($endsAt !== null && now()->greaterThanOrEqualTo($endsAt)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Resolve the explicit or parseable scheduled maintenance end timestamp.
+     */
+    public static function getMaintenanceEndsAt(): ?Carbon
+    {
+        $explicit = trim((string) self::get('mobile_maintenance_ends_at', ''));
+        if ($explicit !== '') {
+            try {
+                return Carbon::parse($explicit);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        $displayEndTime = trim((string) self::get('mobile_maintenance_end_time', ''));
+        if ($displayEndTime !== '' && preg_match('/\d{4}-\d{2}-\d{2}/', $displayEndTime) === 1) {
+            try {
+                return Carbon::parse($displayEndTime);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Check whether the separate migration/operational write-lock is active.
+     */
+    public static function isWriteLocked(): bool
+    {
+        if ((bool) config('app.migration_write_lock', false)) {
+            return true;
+        }
+
+        return self::get('platform_write_lock', '0') === '1';
+    }
+
+    /**
+     * Retrieve the active write-lock reason.
+     */
+    public static function getWriteLockReason(): string
+    {
+        return (string) self::get('platform_write_lock_reason', 'migration');
+    }
+
+    /**
+     * Atomically toggle the migration/operational write-lock.
+     */
+    public static function setWriteLock(bool $locked, string $reason = 'migration'): void
+    {
+        $conn = (new self())->getConnectionName();
+        DB::connection($conn)->transaction(function () use ($locked, $reason): void {
+            self::set('platform_write_lock', $locked);
+            self::set('platform_write_lock_reason', $locked ? $reason : '');
+            self::set('platform_write_lock_updated_at', now()->toIso8601String());
+        });
     }
 
     /**

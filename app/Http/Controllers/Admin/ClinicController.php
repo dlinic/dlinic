@@ -277,19 +277,41 @@ class ClinicController extends Controller
     }
 
     /**
-     * Delete clinic if no operational data exists.
+     * Delete clinic if no operational, financial, or historical data exists.
      */
     public function destroy(Clinic $clinic)
     {
-        $deleted = $this->clinicService->delete($clinic);
+        $result = $this->clinicService->deleteWithBlockers($clinic);
 
-        if (!$deleted) {
-            toastr()->error(__('clinics.cannot_delete_has_data'));
-            return redirect()->route('admin.clinics.index');
+        if (! $result['deleted']) {
+            $blockersList = collect($result['blockers'] ?? [])
+                ->map(fn (array $b): string => "{$b['label']} ({$b['count']})")
+                ->implode('، ');
+
+            $message = $blockersList !== ''
+                ? __('clinics.cannot_delete_has_data_details', ['blockers' => $blockersList])
+                : __('clinics.cannot_delete_has_data');
+
+            toastr()->error($message);
+
+            return redirect()->route('admin.clinics.index')
+                ->with('clinic_deletion_blockers', $result['blockers'] ?? []);
         }
 
         toastr()->success(__('clinics.success_delete'));
         return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Archive and suspend a clinic as the primary safe alternative to deletion.
+     */
+    public function archive(Clinic $clinic)
+    {
+        $this->clinicService->archive($clinic);
+
+        toastr()->success(__('clinics.success_archive'));
+
+        return redirect()->back();
     }
 
     /**

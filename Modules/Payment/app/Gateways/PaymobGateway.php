@@ -692,6 +692,8 @@ class PaymobGateway implements PaymentGatewayInterface
             isVoided: $this->parseBooleanFlag($data['is_voided'] ?? null),
             isRefunded: $this->parseBooleanFlag($data['is_refunded'] ?? null),
             errorOccurred: $errorOccurred,
+            isRefund: $this->parseBooleanFlag($data['is_refund'] ?? null),
+            isVoid: $this->parseBooleanFlag($data['is_void'] ?? null),
         );
     }
 
@@ -980,50 +982,145 @@ class PaymobGateway implements PaymentGatewayInterface
     {
         $resolvedMode = $this->resolveMode();
         if ($resolvedMode === null) {
-            return ['success' => false, 'message' => 'وضع بوابة Paymob غير محدد أو غير صالح.'];
+            return [
+                'success' => false,
+                'outcome' => 'failed',
+                'outcome_unknown' => false,
+                'message' => 'وضع بوابة Paymob غير محدد أو غير صالح.',
+            ];
         }
 
         $creds = $this->resolveActiveCredentials();
         if (! $creds['valid']) {
-            return ['success' => false, 'message' => $creds['error']];
+            return [
+                'success' => false,
+                'outcome' => 'failed',
+                'outcome_unknown' => false,
+                'message' => $creds['error'],
+            ];
         }
 
+        $refundRequestSent = false;
+
         try {
-            $authResponse = Http::timeout(10)->withoutRedirecting()->post("{$this->baseUrl}/auth/tokens", [
+            $authResponse = Http::timeout(10)->connectTimeout(5)->withoutRedirecting()->post("{$this->baseUrl}/auth/tokens", [
                 'api_key' => $creds['api_key'],
             ]);
 
-            if (! $authResponse->successful()) {
-                return ['success' => false, 'message' => 'فشل التوثيق لدى Paymob أثناء طلب الاسترداد.'];
+            $token = $authResponse->json('token');
+            if (! $authResponse->successful() || ! is_string($token) || trim($token) === '') {
+                return [
+                    'success' => false,
+                    'outcome' => 'failed',
+                    'outcome_unknown' => false,
+                    'message' => 'فشل التوثيق لدى Paymob أثناء طلب الاسترداد.',
+                ];
             }
 
-            $token = $authResponse->json('token');
-
-            $refundResponse = Http::timeout(10)->withoutRedirecting()->post("{$this->baseUrl}/acceptance/void_refund/refund", [
+            $refundRequestSent = true;
+            $refundResponse = Http::timeout(10)->connectTimeout(5)->withoutRedirecting()->post("{$this->baseUrl}/acceptance/void_refund/refund", [
                 'auth_token' => $token,
                 'transaction_id' => $transactionId,
                 'amount_cents' => (int) round($amount * 100),
             ]);
 
-            if ($refundResponse->successful() && ($refundResponse->json('success') === true || ! empty($refundResponse->json('id')))) {
+            $json = $refundResponse->json();
+            $raw = is_array($json) ? $json : [];
+
+            if ($refundResponse->successful()) {
+                $refundId = $refundResponse->json('id');
+                $providerRefundId = (is_string($refundId) || is_int($refundId)) && trim((string) $refundId) !== ''
+                    ? trim((string) $refundId)
+                    : null;
+
+                $success = $this->parseBooleanFlag($raw['success'] ?? null);
+                $pending = $this->parseBooleanFlag($raw['pending'] ?? null);
+                $error = $this->parseBooleanFlag($raw['error_occured'] ?? null);
+
+                // Missing flags or an unrelated child are not financial evidence.
+                if ($success === true && $pending === false && $error === false
+                    && $providerRefundId !== null && $providerRefundId !== $transactionId
+                    && $this->refundResponseMatchesRequest($raw, $transactionId, (int) round($amount * 100))) {
+                    return [
+                        'success' => true,
+                        'outcome' => 'succeeded',
+                        'outcome_unknown' => false,
+                        'transaction_id' => $providerRefundId,
+                        'provider_refund_id' => $providerRefundId,
+                        'raw' => $raw,
+                        'message' => 'تم استرداد المبلغ بنجاح عبر Paymob.',
+                    ];
+                }
+
+                if ($success === false && $pending === false) {
+                    return [
+                        'success' => false,
+                        'outcome' => 'failed',
+                        'outcome_unknown' => false,
+                        'raw' => $raw,
+                        'message' => 'فشل استرداد المبلغ عبر بوابة الدفع.',
+                    ];
+                }
+
                 return [
-                    'success' => true,
-                    'transaction_id' => (string) ($refundResponse->json('id') ?? $transactionId),
-                    'message' => 'تم استرداد المبلغ بنجاح عبر Paymob.',
+                    'success' => false,
+                    'outcome' => 'unknown',
+                    'outcome_unknown' => true,
+                    'raw' => $raw,
+                    'message' => 'استجابة Paymob لطلب الاسترداد غير حاسمة؛ العملية قيد التحقق.',
+                ];
+            }
+
+            $status = $refundResponse->status();
+            if ($status >= 400 && $status < 500 && ! in_array($status, [408, 429], true)) {
+                return [
+                    'success' => false,
+                    'outcome' => 'failed',
+                    'outcome_unknown' => false,
+                    'raw' => $raw,
+                    'message' => 'فشل استرداد المبلغ عبر بوابة الدفع.',
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => 'فشل استرداد المبلغ عبر بوابة الدفع.',
+                'outcome' => 'unknown',
+                'outcome_unknown' => true,
+                'raw' => $raw,
+                'message' => 'تعذر تأكيد نتيجة الاسترداد من Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.',
             ];
         } catch (\Throwable $e) {
             Log::error('Paymob refund exception', [
                 'exception' => get_class($e),
+                'request_sent' => $refundRequestSent,
             ]);
 
-            return ['success' => false, 'message' => 'حدث خطأ أثناء الاتصال ببوابة الدفع.'];
+            return [
+                'success' => false,
+                'outcome' => $refundRequestSent ? 'unknown' : 'failed',
+                'outcome_unknown' => $refundRequestSent,
+                'message' => $refundRequestSent
+                    ? 'تعذر تأكيد نتيجة الاسترداد لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.'
+                    : 'حدث خطأ أثناء الاتصال ببوابة الدفع قبل إرسال الاسترداد.',
+            ];
         }
+    }
+
+    private function refundResponseMatchesRequest(array $data, string $transactionId, int $amountCents): bool
+    {
+        $parent = $data['parent_transaction'] ?? null;
+        if (is_array($parent)) {
+            $parent = $parent['id'] ?? null;
+        }
+        $amount = $data['amount_cents'] ?? null;
+        $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
+        $expectedCurrency = strtoupper(trim((string) ($this->credentials['currency'] ?? 'EGP')));
+
+        return (is_string($parent) || is_int($parent)) && (string) $parent === $transactionId
+            && (is_int($amount) || (is_string($amount) && ctype_digit($amount)))
+            && (int) $amount === $amountCents && $amountCents > 0
+            && preg_match('/^[A-Z]{3}$/', $currency) === 1 && $currency === $expectedCurrency
+            && $this->parseBooleanFlag($data['is_refund'] ?? null) === true;
     }
 
     public function inquireTransactionByMerchantOrderId(string $merchantOrderId): ?array

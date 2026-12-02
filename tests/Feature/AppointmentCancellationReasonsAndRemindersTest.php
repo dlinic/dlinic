@@ -297,7 +297,12 @@ class AppointmentCancellationReasonsAndRemindersTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        // First execution: should send both reminders
+        // First execution: should send both reminders without dispatching WhatsApp/SMS
+        $this->mock(\Modules\Auth\Services\OtpSenderService::class, function ($mock) {
+            $mock->shouldNotReceive('send');
+            $mock->shouldNotReceive('sendMessage');
+        });
+
         $result = $this->appointmentService->sendUpcomingAppointmentReminders($this->clinic->id);
 
         $this->assertSame(1, $result['reminders_24h_sent']);

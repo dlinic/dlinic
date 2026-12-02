@@ -127,6 +127,14 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
+        'audit' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => env('LOG_AUDIT_LEVEL', 'info'),
+            'days' => (int) env('LOG_AUDIT_DAYS', 365),
+            'replace_placeholders' => true,
+        ],
+
     ],
 
 ];

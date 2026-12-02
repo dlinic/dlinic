@@ -256,7 +256,10 @@ class PatientSubScreensController extends Controller
         $uploaded = $fileService->upload(
             file: $request->file('file'),
             directory: "lab_reports/{$clinicId}/{$patient->id}",
-            disk: 'local'
+            disk: 'local',
+            compressionProfile: 'medical',
+            ledgerCategory: 'medical',
+            clinicId: (int) $clinicId
         );
 
         $report = \Modules\Patient\Models\LabReport::create([
@@ -324,7 +327,10 @@ class PatientSubScreensController extends Controller
         $uploaded = $fileService->upload(
             file: $request->file('file'),
             directory: "prescriptions/{$clinicId}/{$patient->id}",
-            disk: 'local'
+            disk: 'local',
+            compressionProfile: 'medical',
+            ledgerCategory: 'medical',
+            clinicId: (int) $clinicId
         );
 
         $prescription = \Modules\Patient\Models\Prescription::create([

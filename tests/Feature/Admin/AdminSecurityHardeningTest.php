@@ -109,7 +109,7 @@ class AdminSecurityHardeningTest extends TestCase
         ]);
 
         $this->actingAs($this->systemAdmin, 'web')
-            ->post(route('admin.doctor-kyc.approve', $doctor->id))
+            ->post(route('admin.doctor-kyc.approve', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]))
             ->assertRedirect(route('admin.doctor-kyc.index'));
 
         $this->assertDatabaseHas('activity_logs', [
@@ -120,7 +120,7 @@ class AdminSecurityHardeningTest extends TestCase
         ]);
 
         $this->actingAs($this->systemAdmin, 'web')
-            ->post(route('admin.doctor-kyc.reject', $doctor->id), [
+            ->post(route('admin.doctor-kyc.reject', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]), [
                 'reason' => 'يرجى إعادة رفع الترخيص بوضوح أكبر.',
             ])
             ->assertRedirect(route('admin.doctor-kyc.index'));
@@ -260,34 +260,34 @@ class AdminSecurityHardeningTest extends TestCase
 
         foreach ([$secretary, $nurse] as $staff) {
             try {
-                $kycService->find($staff->id);
+                $kycService->find($staff->id, $staff->clinic_id);
                 $this->fail('Expected ModelNotFoundException for non-doctor find.');
             } catch (ModelNotFoundException) {
             }
 
             try {
-                $kycService->approve($staff->id, $this->systemAdmin->id);
+                $kycService->approve($staff->id, $this->systemAdmin->id, $staff->clinic_id);
                 $this->fail('Expected ModelNotFoundException for non-doctor approve.');
             } catch (ModelNotFoundException) {
             }
 
             try {
-                $kycService->reject($staff->id, 'invalid', $this->systemAdmin->id);
+                $kycService->reject($staff->id, 'invalid', $this->systemAdmin->id, $staff->clinic_id);
                 $this->fail('Expected ModelNotFoundException for non-doctor reject.');
             } catch (ModelNotFoundException) {
             }
         }
 
         $this->actingAs($this->systemAdmin, 'web')
-            ->get(route('admin.doctor-kyc.show', $secretary->id))
+            ->get(route('admin.doctor-kyc.show', ['doctor' => $secretary->id, 'clinic_id' => $secretary->clinic_id]))
             ->assertNotFound();
 
         $this->actingAs($this->systemAdmin, 'web')
-            ->post(route('admin.doctor-kyc.approve', $secretary->id))
+            ->post(route('admin.doctor-kyc.approve', ['doctor' => $secretary->id, 'clinic_id' => $secretary->clinic_id]))
             ->assertNotFound();
 
         $this->actingAs($this->systemAdmin, 'web')
-            ->post(route('admin.doctor-kyc.reject', $nurse->id), ['reason' => 'رفض غير صالح لطاقم غير طبيب'])
+            ->post(route('admin.doctor-kyc.reject', ['doctor' => $nurse->id, 'clinic_id' => $nurse->clinic_id]), ['reason' => 'رفض غير صالح لطاقم غير طبيب'])
             ->assertNotFound();
 
         $this->assertSame('pending', $secretary->fresh()->kyc_status);

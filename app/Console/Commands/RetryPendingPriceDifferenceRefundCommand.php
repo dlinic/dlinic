@@ -74,7 +74,8 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
 
             $claimed = DB::transaction(function () use ($paymentId) {
                 $locked = Payment::withoutGlobalScopes()->whereKey($paymentId)->lockForUpdate()->first();
-                if (! $locked || $locked->refund_type !== 'partial_pending') {
+                if (! $locked || $locked->refund_type !== 'partial_pending'
+                    || $locked->status === \Modules\Payment\Services\PaymentStateMachine::STATUS_REFUND_VERIFYING) {
                     return false;
                 }
                 $locked->update(['refund_type' => 'partial_retry_processing']);
@@ -82,49 +83,37 @@ class RetryPendingPriceDifferenceRefundCommand extends Command
                 return true;
             });
             if (! $claimed) {
-                $this->error('This refund is no longer pending or another retry is already running.');
+                $this->error('This refund is no longer pending, is currently verifying, or another retry is already running.');
 
                 return self::FAILURE;
             }
             $payment->refresh();
 
-            $gateway = $paymentManager->forDoctor($doctor, $gatewayName);
-            $result = $gateway->refundPayment($transactionId, $amount, 'استرداد فرق السعر لتعديل الخدمة أو الفرع');
+            $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
+                paymentId: (int) $payment->id,
+                clinicId: $clinicId,
+                amount: $amount,
+                reason: 'استرداد فرق السعر لتعديل الخدمة أو الفرع',
+                contextType: 'reschedule_price_diff',
+                requireAppointment: true,
+                allowDoctorFallback: true
+            );
+
             if (! ($result['success'] ?? false)) {
-                $pending['error'] = $result['message'] ?? 'The provider rejected the retry.';
-                $pending['last_attempt_at'] = now()->toIso8601String();
-                $response = (array) ($payment->gateway_response ?? []);
-                $response['pending_price_difference_refund'] = $pending;
-                $payment->update([
-                    'gateway_response' => $response,
-                    'refund_type' => 'partial_pending',
-                ]);
-                $this->error($pending['error']);
+                $payment->refresh();
+                if ($payment->status !== \Modules\Payment\Services\PaymentStateMachine::STATUS_REFUND_VERIFYING) {
+                    $pending['error'] = $result['message'] ?? 'The provider rejected the retry.';
+                    $pending['last_attempt_at'] = now()->toIso8601String();
+                    $response = (array) ($payment->gateway_response ?? []);
+                    $response['pending_price_difference_refund'] = $pending;
+                    $payment->update([
+                        'gateway_response' => $response,
+                        'refund_type' => 'partial_pending',
+                    ]);
+                }
+                $this->error($result['message'] ?? 'The provider rejected the retry.');
 
                 return self::FAILURE;
-            }
-
-            $refundedAmount = min(
-                (float) $payment->amount,
-                round((float) ($payment->refunded_amount ?? 0) + $amount, 2)
-            );
-            $fullyRefunded = $refundedAmount >= (float) $payment->amount - 0.01;
-            $response = (array) ($payment->gateway_response ?? []);
-            unset($response['pending_price_difference_refund']);
-            $payment->update([
-                'gateway_response' => $response,
-                'refunded_amount' => $refundedAmount,
-                'refund_reason' => 'استرداد فرق السعر لتعديل الخدمة أو الفرع',
-                'refund_type' => $fullyRefunded ? 'full' : 'partial',
-                'refunded_at' => now(),
-                'status' => $fullyRefunded ? 'refunded' : 'partially_refunded',
-            ]);
-            if ($appointment) {
-                $appointment->update([
-                    'paid_amount' => max(0, round((float) $appointment->paid_amount - $amount, 2)),
-                    'payment_status' => 'paid',
-                    'remaining_amount' => 0,
-                ]);
             }
 
             $this->info("Refund retry succeeded for payment {$paymentId}: {$amount}.");

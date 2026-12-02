@@ -45,9 +45,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
         \App\Console\Commands\ReconcilePendingPaymentsCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\ProtectClinicRequestWrites::class);
+        $middleware->web(append: [\App\Http\Middleware\EnsureUserSession::class, \App\Http\Middleware\EnsureAdminSession::class]);
+
         // Register IdentifyTenant to run on every request (global)
         $middleware->append(\App\Http\Middleware\IdentifyTenant::class);
         $middleware->append(\App\Http\Middleware\EnforceMobilePlatformPolicies::class);
+        $middleware->append(\App\Http\Middleware\RejectWritesDuringMigration::class);
 
         $middleware->encryptCookies(except: [
             'myclinic_preferences_configured',
@@ -57,6 +61,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'mobile_locale',
             'active_clinic_id',
         ]);
+
+        $middleware->redirectGuestsTo(fn (\Illuminate\Http\Request $request) => route($request->routeIs('admin.*') ? 'admin.login' : 'login'));
 
         $middleware->redirectUsersTo(function (\Illuminate\Http\Request $request) {
             $user = $request->user('web');

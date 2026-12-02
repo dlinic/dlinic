@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Modules\Payment\Http\Requests\BillingRequest;
+use Modules\Payment\Http\Requests\RenewSubscriptionRequest;
 use App\Models\Clinic;
 use App\Models\ClinicBilling;
 use App\Models\Package;
@@ -122,13 +123,21 @@ class BillingController extends Controller
     }
 
     /**
-     * Renew an existing clinic subscription.
+     * Renew an existing clinic subscription (either pending renewal request or confirmed manual collection).
      */
-    public function renew(ClinicBilling $subscription)
+    public function renew(RenewSubscriptionRequest $request, ClinicBilling $subscription)
     {
-        $this->billingService->renewSubscription($subscription);
+        $renewal = $this->billingService->renewSubscription(
+            $subscription,
+            $request->validated(),
+            $request->user()
+        );
 
-        toastr()->success(__('subscriptions.success_renew'));
+        $message = $renewal->payment_status === 'paid'
+            ? __('subscriptions.success_renew_manual_paid')
+            : __('subscriptions.success_renew_requested');
+
+        toastr()->success($message);
         return redirect()->route('admin.subscriptions.index');
     }
 
@@ -152,6 +161,24 @@ class BillingController extends Controller
             'payment_status' => 'required|in:pending,paid,failed,refunded',
         ]);
 
+        if ($request->payment_status === 'refunded' && ! empty($subscription->paymob_transaction_id)) {
+            $message = 'يجب تنفيذ استرداد فواتير Paymob من زر الاسترداد المخصص وليس بتغيير الحالة يدوياً.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $message], 422);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
+        if ($subscription->payment_status === 'refund_verifying') {
+            $message = 'هذه الفاتورة في حالة جارٍ التحقق من الاسترداد ولا يمكن تعديل حالتها يدوياً.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $message], 409);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
         $updated = $this->billingService->updatePaymentStatus($subscription, $request->payment_status);
 
         if ($request->ajax()) {
@@ -164,6 +191,57 @@ class BillingController extends Controller
 
         toastr()->success(__('subscriptions.status_updated'));
         return redirect()->back();
+    }
+
+    /**
+     * Refund a clinic subscription/addon invoice back to the doctor via Platform Paymob.
+     */
+    public function refundSubscription(Request $request, ClinicBilling $subscription)
+    {
+        $validated = $request->validate([
+            'refund_reason' => ['required', 'string', 'max:500'],
+            'refund_amount' => ['nullable', 'numeric', 'min:0.01'],
+            'clinic_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $clinicId = (int) ($validated['clinic_id'] ?? $subscription->clinic_id);
+        $tenantManager = app(TenantManager::class);
+
+        $result = $tenantManager->runForRequiredClinic($clinicId, function () use ($request, $subscription, $clinicId, $validated) {
+            $refundAmount = array_key_exists('refund_amount', $validated) && $validated['refund_amount'] !== null
+                ? (float) $validated['refund_amount']
+                : null;
+
+            return app(\Modules\Payment\Services\PlatformBillingRefundService::class)->executeRefund(
+                billingId: (int) $subscription->id,
+                clinicId: $clinicId,
+                amount: $refundAmount,
+                reason: $validated['refund_reason'],
+                initiatedBy: $request->user(),
+                connectionName: $subscription->getConnectionName()
+            );
+        });
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => (bool) ($result['success'] ?? false),
+                'outcome_unknown' => (bool) ($result['outcome_unknown'] ?? false),
+                'message' => $result['message'] ?? '',
+                'data' => ($result['success'] ?? false) ? [
+                    'billing_id' => $subscription->id,
+                    'payment_status' => $result['billing']->payment_status ?? null,
+                    'refunded_amount' => $result['refunded_amount'] ?? null,
+                    'provider_refund_id' => $result['provider_refund_id'] ?? null,
+                ] : null,
+            ], (int) ($result['status_code'] ?? 200));
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return redirect()->back()->with('error', $result['message'] ?? __('admin.messages.paymob_refund_unconfirmed'));
+        }
+
+        return redirect()->route('admin.subscriptions.index')
+            ->with('success', $result['message']);
     }
 
     /**
@@ -190,132 +268,90 @@ class BillingController extends Controller
         $validated = $request->validate([
             'refund_reason' => ['required', 'string', 'max:500'],
             'refund_amount' => ['nullable', 'numeric', 'min:0.01'],
-            'clinic_id' => ['nullable', 'integer'],
+            'clinic_id' => ['required', 'integer', 'min:1'],
         ]);
 
         $tenantManager = app(TenantManager::class);
-        $clinicId = isset($validated['clinic_id']) && $validated['clinic_id'] !== null ? (int) $validated['clinic_id'] : null;
+        $clinicId = (int) $validated['clinic_id'];
 
-        $targetDatabase = null;
-        if (! $tenantManager->isMultiDatabaseEnabled()) {
-            $targetDatabase = $tenantManager->getDefaultTenantDatabaseName();
-        } elseif ($clinicId !== null) {
-            $clinic = Clinic::select(['id', 'database_name'])->findOrFail($clinicId);
-            $targetDatabase = $clinic->getDatabaseName();
-        } else {
-            foreach ($tenantManager->getDistinctDatabases() as $dbName) {
-                $found = $tenantManager->runInDatabase($dbName, fn (): bool => \App\Models\Payment::withoutGlobalScopes()->whereKey($id)->exists());
-                if ($found) {
-                    $targetDatabase = $dbName;
-                    break;
-                }
-            }
-            if ($targetDatabase === null) {
-                throw (new \Illuminate\Database\Eloquent\ModelNotFoundException())->setModel(\App\Models\Payment::class, [$id]);
-            }
-        }
-
-        return $tenantManager->runInDatabase($targetDatabase, function () use ($id, $validated, $clinicId) {
+        return $tenantManager->runForRequiredClinic($clinicId, function () use ($request, $id, $validated, $clinicId) {
             $tenantConn = (new \App\Models\Payment())->getConnectionName();
+            $beforePayment = \App\Models\Payment::on($tenantConn)
+                ->withoutGlobalScopes()
+                ->select(['id', 'status', 'amount', 'refunded_amount'])
+                ->find($id);
 
-            return \Illuminate\Support\Facades\DB::connection($tenantConn)->transaction(function () use ($id, $validated, $clinicId, $tenantConn) {
-                /** @var \App\Models\Payment $payment */
-                $payment = \App\Models\Payment::withoutGlobalScopes()
-                    ->where('id', $id)
-                    ->when($clinicId !== null, fn ($q) => $q->where('clinic_id', $clinicId))
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-            if ($payment->status === 'refunded') {
-                return redirect()->back()
-                    ->with('error', __('admin.messages.payment_already_refunded'));
-            }
-
-            if (! in_array($payment->status, ['paid', 'partially_refunded'], true)) {
-                return redirect()->back()
-                    ->with('error', __('admin.messages.payment_not_completed', ['status' => $payment->status]));
-            }
-
-            $remainingRefundable = max(0.0, round((float) $payment->amount - (float) ($payment->refunded_amount ?? 0), 2));
-            $amount = array_key_exists('refund_amount', $validated)
+            $refundAmount = array_key_exists('refund_amount', $validated) && $validated['refund_amount'] !== null
                 ? (float) $validated['refund_amount']
-                : $remainingRefundable;
-            $reason = $validated['refund_reason'];
-            if ($amount <= 0.0 || $amount > $remainingRefundable) {
-                return redirect()->back()->with('error', __('admin.messages.refund_exceeds_balance'));
-            }
-
-            if ($payment->gateway_name !== 'paymob' || empty($payment->transaction_id)) {
-                return redirect()->back()->with('error', __('admin.messages.no_verified_paymob_tx'));
-            }
-
-            if ($payment->payment_method === 'paymob_cash') {
-                return redirect()->back()->with('error', __('admin.messages.paymob_cash_manual_refund'));
-            }
-
-            $appointment = $payment->appointment_id
-                ? \Modules\Appointment\Models\Appointment::withoutGlobalScopes()
-                    ->where('id', $payment->appointment_id)
-                    ->where('clinic_id', $payment->clinic_id)
-                    ->lockForUpdate()
-                    ->first()
                 : null;
-            if (! $appointment) {
-                return redirect()->back()->with('error', __('admin.messages.doctor_credentials_mismatch'));
-            }
 
-            try {
-                /** @var \Modules\Payment\Services\PaymentManager $paymentManager */
-                $paymentManager = app(\Modules\Payment\Services\PaymentManager::class);
-                $gateway = $paymentManager->forCapturedDoctorPayment($payment, $appointment);
-                $refundResult = $gateway->refundPayment((string) $payment->transaction_id, $amount, $reason);
-            } catch (\Throwable $exception) {
-                \Illuminate\Support\Facades\Log::warning('Doctor-scoped Paymob refund failed.', [
-                    'exception' => get_class($exception),
-                    'payment_id' => (int) $payment->id,
-                    'clinic_id' => (int) $payment->clinic_id,
-                    'doctor_id' => (int) $appointment->clinic_staff_id,
-                ]);
+            $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
+                paymentId: $id,
+                clinicId: $clinicId,
+                amount: $refundAmount,
+                reason: $validated['refund_reason'],
+                contextType: 'admin_refund',
+                initiatedBy: $request->user(),
+                connectionName: $tenantConn,
+                requireAppointment: true
+            );
 
-                return redirect()->back()->with('error', __('admin.messages.paymob_refund_unconfirmed'));
-            }
+            $providerConfirmed = ($result['success'] ?? false) && empty($result['outcome_unknown']);
+            $auditResult = $providerConfirmed
+                ? 'confirmed'
+                : (! empty($result['outcome_unknown']) ? 'verifying' : 'failed');
 
-            if (! ($refundResult['success'] ?? false)) {
-                return redirect()->back()->with('error', __('admin.messages.paymob_refund_rejected'));
-            }
+            app(\App\Services\ActivityLogService::class)->log(
+                clinicId: $clinicId,
+                action: 'patient_payment.refund',
+                description: "Patient payment #{$id} refund attempt",
+                subject: $result['payment'] ?? $beforePayment,
+                causerType: $request->user() ? get_class($request->user()) : null,
+                causerId: $request->user()?->id,
+                result: $auditResult,
+                metadata: [
+                    'payment_id' => $id,
+                    'clinic_id' => $clinicId,
+                    'refund_reason' => $validated['refund_reason'],
+                    'requested_amount' => $refundAmount,
+                    'provider_confirmed' => $providerConfirmed,
+                    'provider_refund_id' => $result['provider_refund_id'] ?? null,
+                    'outcome' => $result['outcome'] ?? null,
+                    'error_code' => $result['error_code'] ?? null,
+                ],
+                oldValues: $beforePayment ? [
+                    'status' => $beforePayment->status,
+                    'refunded_amount' => (float) ($beforePayment->refunded_amount ?? 0),
+                ] : [],
+                newValues: [
+                    'status' => $result['payment']->status ?? $beforePayment?->status,
+                    'refunded_amount' => $result['refunded_amount'] ?? ($beforePayment ? (float) ($beforePayment->refunded_amount ?? 0) : null),
+                    'refund_amount' => $result['refund_amount'] ?? $refundAmount,
+                ]
+            );
 
-            $refundedAmount = round((float) ($payment->refunded_amount ?? 0) + $amount, 2);
-            $isFullyRefunded = $refundedAmount >= ((float) $payment->amount - 0.01);
-            $payment->update([
-                'status' => $isFullyRefunded ? 'refunded' : 'partially_refunded',
-                'refunded_amount' => min((float) $payment->amount, $refundedAmount),
-                'refund_reason' => $reason,
-                'refund_type' => $isFullyRefunded ? 'full' : 'partial',
-                'refunded_at' => now(),
-            ]);
-
-            $appointment->update([
-                'payment_status' => $isFullyRefunded ? 'refunded' : 'partial_paid',
-                'paid_amount' => max(0.0, round((float) $appointment->paid_amount - $amount, 2)),
-                'remaining_amount' => round((float) $appointment->remaining_amount + $amount, 2),
-                'status' => $isFullyRefunded && $appointment->status !== 'completed' ? 'cancelled' : $appointment->status,
-            ]);
-
-                // Resolve the dispute only after a provider-confirmed full refund.
-                if ($isFullyRefunded && \Illuminate\Support\Facades\Schema::connection($tenantConn)->hasTable('patient_disputes') && $payment->appointment_id) {
-                    \Illuminate\Support\Facades\DB::connection($tenantConn)->table('patient_disputes')
-                        ->where('appointment_id', $payment->appointment_id)
-                        ->where('status', '!=', 'resolved')
-                        ->update([
-                            'status' => 'resolved',
-                            'admin_notes' => __('admin.messages.paymob_refund_notes'),
-                            'resolved_at' => now(),
-                        ]);
+            if (! ($result['success'] ?? false)) {
+                $errorCode = $result['error_code'] ?? '';
+                if ($errorCode === 'not_found') {
+                    abort(404);
                 }
 
-                return redirect()->route('admin.patient-payments.index')
-                    ->with('success', __('admin.messages.paymob_refund_success', ['amount' => $amount]));
-            });
+                $errorMessage = match ($errorCode) {
+                    'already_refunded' => __('admin.messages.payment_already_refunded'),
+                    'invalid_status' => __('admin.messages.payment_not_completed', ['status' => $result['current_status'] ?? '']),
+                    'exceeds_balance' => __('admin.messages.refund_exceeds_balance'),
+                    'no_verified_paymob_tx', 'cash_gateway' => __('admin.messages.no_verified_paymob_tx'),
+                    'paymob_cash_manual' => __('admin.messages.paymob_cash_manual_refund'),
+                    'missing_appointment', 'doctor_credentials_mismatch' => __('admin.messages.doctor_credentials_mismatch'),
+                    'paymob_refund_rejected' => __('admin.messages.paymob_refund_rejected'),
+                    default => __('admin.messages.paymob_refund_unconfirmed'),
+                };
+
+                return redirect()->back()->with('error', $errorMessage);
+            }
+
+            return redirect()->route('admin.patient-payments.index')
+                ->with('success', __('admin.messages.paymob_refund_success', ['amount' => $result['refund_amount']]));
         });
     }
 }

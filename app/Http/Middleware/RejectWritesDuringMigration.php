@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Models\PlatformSetting;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class RejectWritesDuringMigration
+{
+    /**
+     * Block mutating HTTP requests when the platform migration write-lock is active.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+            return $next($request);
+        }
+
+        if ($request->is('admin/maintenance*') || $request->is('admin/logout') || $request->is('logout') || $request->is('up')) {
+            return $next($request);
+        }
+
+        if (! PlatformSetting::isWriteLocked()) {
+            return $next($request);
+        }
+
+        $reason = PlatformSetting::getWriteLockReason();
+        $message = 'النظام في وضع قفل الكتابة مؤقتاً أثناء أعمال الترحيل. يرجى المحاولة بعد قليل.';
+
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json([
+                'success' => false,
+                'code' => 'PLATFORM_WRITE_LOCKED',
+                'reason' => $reason,
+                'message' => $message,
+            ], 503);
+        }
+
+        return response()->view('mobile.maintenance', [
+            'maintenanceMessage' => $message,
+            'endTime' => PlatformSetting::get('mobile_maintenance_end_time'),
+        ], 503);
+    }
+}

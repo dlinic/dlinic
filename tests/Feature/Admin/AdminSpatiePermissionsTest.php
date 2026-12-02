@@ -151,7 +151,7 @@ class AdminSpatiePermissionsTest extends TestCase
     {
         $user = $this->operator();
         $this->assertSame('admin.access', AdminAccess::landingRoute($user));
-        $this->actingAs($user, 'web')->get(route('admin.access'))->assertOk()->assertSee('لم يتم تعيين أدوار');
+        $this->actingAs($user, 'web')->get(route('admin.access'))->assertOk()->assertSee(__('admin.access.no_roles'));
         $this->get(route('admin.dashboard'))->assertForbidden();
         $root = User::factory()->rootAdmin()->create(['is_suspended' => true]);
         $this->actingAs($root, 'web')->getJson(route('admin.admins.index'))->assertForbidden();
@@ -163,7 +163,7 @@ class AdminSpatiePermissionsTest extends TestCase
     {
         $root = User::factory()->rootAdmin()->create();
         $rootRole = AdminRole::findByName(AdminAccess::ROOT_ROLE, 'web');
-        $this->actingAs($root, 'web')->get(route('admin.roles.index'))->assertOk()->assertSee('دور محمي');
+        $this->actingAs($root, 'web')->get(route('admin.roles.index'))->assertOk()->assertSee(__('admin.roles.full_access_protected'));
         $this->get(route('admin.roles.create'))->assertOk();
         $this->put(route('admin.roles.update', $rootRole), ['name' => 'hacked'])->assertForbidden();
         $this->delete(route('admin.roles.destroy', $rootRole))->assertForbidden();

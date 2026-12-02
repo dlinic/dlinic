@@ -18,6 +18,10 @@
 
     @php
         $activeBilling = $clinic->activeSubscription;
+        $canApproveDoctor = \App\Support\AdminAccess::allows(auth('web')->user(), 'admin.doctor-kyc.approve');
+        $canRejectDoctor = \App\Support\AdminAccess::allows(auth('web')->user(), 'admin.doctor-kyc.reject');
+        $canChangeStatus = \App\Support\AdminAccess::allows(auth('web')->user(), 'admin.clinics.toggle-status');
+        $canUpdateSubscription = \App\Support\AdminAccess::allows(auth('web')->user(), 'admin.subscriptions.update');
     @endphp
 
     <div class="row">
@@ -88,10 +92,16 @@
 
                             <div class="col-md-4 form-group">
                                 <label for="kyc_status" class="control-label"><strong>{{ __('clinics.kyc_status_label') }}</strong></label>
-                                <select class="form-control @error('kyc_status') is-invalid @enderror" id="kyc_status" name="kyc_status">
+                                <select class="form-control @error('kyc_status') is-invalid @enderror" id="kyc_status" name="kyc_status" @disabled(! $canApproveDoctor && ! $canRejectDoctor)>
+                                    @if($canRejectDoctor || ($doctorStaff?->kyc_status ?? 'pending') === 'pending')
                                     <option value="pending" {{ old('kyc_status', $doctorStaff?->kyc_status) === 'pending' ? 'selected' : '' }}>{{ __('clinics.kyc_pending_option') }}</option>
-                                    <option value="approved" {{ old('kyc_status', $doctorStaff?->kyc_status ?? 'approved') === 'approved' ? 'selected' : '' }}>{{ __('clinics.kyc_approved_short') }}</option>
+                                    @endif
+                                    @if($canApproveDoctor || $doctorStaff?->kyc_status === 'approved')
+                                    <option value="approved" {{ old('kyc_status', $doctorStaff?->kyc_status) === 'approved' ? 'selected' : '' }}>{{ __('clinics.kyc_approved_short') }}</option>
+                                    @endif
+                                    @if($canRejectDoctor || $doctorStaff?->kyc_status === 'rejected')
                                     <option value="rejected" {{ old('kyc_status', $doctorStaff?->kyc_status) === 'rejected' ? 'selected' : '' }}>{{ __('clinics.kyc_rejected_option') }}</option>
+                                    @endif
                                 </select>
                                 @error('kyc_status')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -223,7 +233,7 @@
 
                             <div class="col-md-2 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('clinics.starts_at') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : date('Y-m-d')) }}" required>
+                                <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : date('Y-m-d')) }}" @readonly(! $canUpdateSubscription) required>
                                 @error('starts_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -231,7 +241,7 @@
 
                             <div class="col-md-2 form-group">
                                 <label for="ends_at" class="control-label"><strong>{{ __('clinics.ends_at') }} <span class="text-danger">*</span></strong></label>
-                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '') }}" required>
+                                <input class="form-control @error('ends_at') is-invalid @enderror" id="ends_at" name="ends_at" type="date" value="{{ old('ends_at', $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : '') }}" @readonly(! $canUpdateSubscription) required>
                                 <small class="text-muted">{{ __('clinics.contract_end_note') }}</small>
                                 @error('ends_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -240,7 +250,10 @@
 
                             <div class="col-md-2 form-group">
                                 <label for="status" class="control-label"><strong>{{ __('clinics.status') }} <span class="text-danger">*</span></strong></label>
-                                <select class="form-control @error('status') is-invalid @enderror" id="status" name="status" required>
+                                @unless($canChangeStatus)
+                                <input type="hidden" name="status" value="{{ $clinic->status }}">
+                                @endunless
+                                <select class="form-control @error('status') is-invalid @enderror" id="status" name="status" @disabled(! $canChangeStatus) required>
                                     <option value="active" {{ old('status', $clinic->status) === 'active' ? 'selected' : '' }}>{{ __('clinics.active') }}</option>
                                     <option value="suspended" {{ old('status', $clinic->status) === 'suspended' ? 'selected' : '' }}>{{ __('clinics.suspended') }}</option>
                                 </select>

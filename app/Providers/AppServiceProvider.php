@@ -48,6 +48,13 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFour();
 
+        // Bind dynamic Cloudflare R2 disk settings configured by Super Admin.
+        try {
+            app(\App\Services\Storage\StorageConfigService::class)->applyRuntimeConfig();
+        } catch (\Throwable) {
+            // Do not block application boot if storage settings table is not ready yet.
+        }
+
         \Illuminate\Support\Facades\Gate::before(function ($user, string $ability) {
             if (! str_starts_with($ability, 'admin.')) {
                 return null;
@@ -56,9 +63,7 @@ class AppServiceProvider extends ServiceProvider
             return $user instanceof \App\Models\User
                 && \App\Support\AdminAccess::allows($user, $ability);
         });
-        \Illuminate\Support\Facades\Blade::if('adminRoute', fn (string $route) =>
-            \App\Support\AdminAccess::routeAllowed(auth('web')->user(), $route));
-
+        \Illuminate\Support\Facades\Blade::if('adminRoute', fn (string $route) => \App\Support\AdminAccess::routeAllowed(auth('web')->user(), $route));
 
         // Preserve existing polymorphic type values while module models use their canonical namespaces.
         Relation::morphMap([
@@ -215,22 +220,73 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by('admin-login-route:'.$ip);
         });
 
+        RateLimiter::for('password-reset', function (Request $request) {
+            $ip = $request->ip() ?: '127.0.0.1';
+            $email = strtolower(trim((string) $request->input('email', '')));
+            $emailHash = $email !== '' ? sha1($email) : 'none';
+
+            $onLimit = function (Request $req, array $headers) use ($ip, $emailHash) {
+                \Illuminate\Support\Facades\Log::warning('security.password_reset.rate_limited', [
+                    'ip' => $ip,
+                    'email_hash' => $emailHash,
+                    'user_agent' => $req->userAgent(),
+                    'retry_after' => $headers['Retry-After'] ?? null,
+                ]);
+
+                if ($req->expectsJson()) {
+                    return response()->json([
+                        'message' => __('passwords.throttled'),
+                    ], 429, $headers);
+                }
+
+                return back()
+                    ->withInput($req->only('email'))
+                    ->withErrors(['email' => __('passwords.throttled')])
+                    ->withHeaders($headers);
+            };
+
+            return [
+                Limit::perMinute(3)->by('pw-reset:email:'.$emailHash)->response($onLimit),
+                Limit::perMinute(10)->by('pw-reset:ip:'.$ip)->response($onLimit),
+            ];
+        });
+
+        // ── Platform Migration Write-Lock Guard for Background Jobs ──
+        \Illuminate\Support\Facades\Queue::before(function (\Illuminate\Queue\Events\JobProcessing $event): void {
+            if (\App\Models\PlatformSetting::isWriteLocked()) {
+                throw new \RuntimeException(sprintf(
+                    'Background job [%s] aborted because platform migration write-lock is active (%s).',
+                    $event->job->resolveName(),
+                    \App\Models\PlatformSetting::getWriteLockReason()
+                ));
+            }
+        });
+
         // ── NativePHP Android Configuration Sync Hooks ──
         Event::listen(CommandStarting::class, function (CommandStarting $event) {
-            if (in_array($event->command, ['native:run', 'native:build'], true)) {
-                Artisan::call('native:sync-android-config');
+            if (in_array($event->command, ['native:run', 'native:build', 'native:package'], true)
+                && \App\Support\NativeAndroidCommandGuard::targetsAndroid($event->input)) {
+                if (Artisan::call('native:sync-android-config') !== 0
+                    || Artisan::call('native:sync-android-config', ['--check' => true]) !== 0) {
+                    throw new \RuntimeException('NativePHP Android security synchronization failed; build/run aborted.');
+                }
             }
         });
 
         Event::listen(CommandFinished::class, function (CommandFinished $event) {
-            if (in_array($event->command, ['native:install', 'native:run', 'native:build'], true) && $event->exitCode === 0) {
-                Artisan::call('native:sync-android-config');
+            if (in_array($event->command, ['native:install', 'native:run', 'native:build', 'native:package'], true)
+                && $event->exitCode === 0
+                && \App\Support\NativeAndroidCommandGuard::targetsAndroid($event->input)) {
+                if (Artisan::call('native:sync-android-config') !== 0
+                    || Artisan::call('native:sync-android-config', ['--check' => true]) !== 0) {
+                    throw new \RuntimeException('NativePHP Android security verification failed after the native command.');
+                }
             }
         });
 
         // ── NativePHP Persistent Runtime Request Isolation ──
         if (class_exists(\Native\Mobile\Runtime::class)) {
-            \Native\Mobile\Runtime::onReset(function ($app) {
+            \Native\Mobile\Runtime::onReset(static function ($app) {
                 if ($app->bound('auth')) {
                     $auth = $app->make('auth');
                     if (method_exists($auth, 'forgetGuards')) {

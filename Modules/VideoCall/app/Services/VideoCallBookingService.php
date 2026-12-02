@@ -7,7 +7,6 @@ namespace Modules\VideoCall\Services;
 use App\Models\Clinic;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Patient\Models\Patient;
-use Modules\Auth\Services\OtpSenderService;
 use Modules\Payment\Services\PaymobService;
 use Modules\Notification\Services\PushNotificationService;
 use Carbon\Carbon;
@@ -22,8 +21,7 @@ class VideoCallBookingService
         protected ClinicVideoSettingsService $settingsService,
         protected WebRtcSignalingService $signalingService,
         protected PaymobService $paymobService,
-        protected PushNotificationService $pushNotification,
-        protected OtpSenderService $otpSender
+        protected PushNotificationService $pushNotification
     ) {}
 
     /**
@@ -484,7 +482,7 @@ class VideoCallBookingService
      */
     public function cancelBooking(int $videoCallId, string $cancelledByType, int $cancelledById, string $reason): array
     {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $cancelledByType, $cancelledById, $reason) {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($videoCallId, $reason) {
             $videoCall = VideoCall::where('id', $videoCallId)->lockForUpdate()->first();
             if (!$videoCall) {
                 return ['success' => false, 'message' => 'الموعد غير موجود.', 'status_code' => 404];
