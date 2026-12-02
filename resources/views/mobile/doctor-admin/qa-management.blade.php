@@ -63,6 +63,13 @@
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold text-clinic-text block">إجابتك الطبية المعتمدة للمريض:</label>
                             <textarea id="reply-{{ $q['id'] }}" rows="4" class="w-full bg-clinic-card border border-clinic-border/80 rounded-2xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed text-right resize-none shadow-2xs">{{ $q['suggested_answer'] }}</textarea>
+                            @if ($bilingualContentEnabled ?? false)
+                                <label for="reply-en-{{ $q['id'] }}" class="text-[10px] font-bold text-clinic-muted flex items-center justify-between pt-1">
+                                    <span>الإجابة بالإنجليزية</span>
+                                    <span class="text-[9px] font-normal">اختياري — English</span>
+                                </label>
+                                <textarea id="reply-en-{{ $q['id'] }}" dir="ltr" rows="3" maxlength="2000" placeholder="English answer (optional)" class="w-full bg-clinic-card border border-clinic-border/80 rounded-2xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed resize-none shadow-2xs">{{ $q['suggested_answer_en'] ?? '' }}</textarea>
+                            @endif
                         </div>
 
                         <!-- Publish to FAQ Toggle & Action Button -->
@@ -133,7 +140,7 @@
                                 </div>
 
                                 <div class="flex items-center gap-2">
-                                    <button type="button" onclick="openEditAnswerModal('{{ $faq['raw_id'] ?? $faq['id'] }}', @js($faq['question']), @js($faq['answer']))" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">
+                                    <button type="button" onclick="openEditAnswerModal('{{ $faq['raw_id'] ?? $faq['id'] }}', @js($faq['question']), @js($faq['answer']), @js($faq['answer_en'] ?? ''))" class="text-[9px] font-bold text-clinic-primary hover:underline cursor-pointer">
                                         تعديل
                                     </button>
                                     <span class="text-clinic-muted">•</span>
@@ -176,6 +183,16 @@
                         <textarea id="edit-faq-answer" rows="5" placeholder="اكتب التعديل على الإجابة هنا..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed resize-none"></textarea>
                         <input type="hidden" id="edit-faq-id" value="" />
                     </div>
+
+                    @if ($bilingualContentEnabled ?? false)
+                        <div>
+                            <label for="edit-faq-answer-en" class="block text-[10px] font-bold text-clinic-muted mb-1 flex items-center justify-between">
+                                <span>الإجابة بالإنجليزية</span>
+                                <span class="text-[9px] font-normal">اختياري — English</span>
+                            </label>
+                            <textarea id="edit-faq-answer-en" dir="ltr" rows="4" maxlength="2000" placeholder="English answer (optional)" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed resize-none"></textarea>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
@@ -229,6 +246,8 @@
             const card = document.getElementById('card-' + id);
             const textarea = document.getElementById('reply-' + id);
             const answer = textarea ? textarea.value.trim() : '';
+            const answerEnEl = document.getElementById('reply-en-' + id);
+            const answerEn = answerEnEl ? answerEnEl.value.trim() : undefined;
             const publishInput = document.getElementById('publish-' + id) || card?.querySelector('.qa-publish-toggle');
             const publish = publishInput ? publishInput.checked : false;
 
@@ -251,7 +270,7 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': token || ''
                     },
-                    body: JSON.stringify({ answer, publish })
+                    body: JSON.stringify({ answer, publish, ...(answerEn !== undefined ? { answer_en: answerEn } : {}) })
                 });
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.message || 'تعذر حفظ الرد.');
@@ -264,14 +283,16 @@
         };
 
         // 🔹 تعديل إجابة السؤال الطبي الشائع (Edit Answer)
-        window.openEditAnswerModal = function (id, question, answer) {
+        window.openEditAnswerModal = function (id, question, answer, answerEn) {
             const modal = document.getElementById('edit-answer-modal');
             if (!modal) return;
             const qEl = document.getElementById('edit-faq-question');
             const aEl = document.getElementById('edit-faq-answer');
+            const aEnEl = document.getElementById('edit-faq-answer-en');
             const idEl = document.getElementById('edit-faq-id');
             if (qEl) qEl.textContent = question;
             if (aEl) aEl.value = answer;
+            if (aEnEl) aEnEl.value = answerEn || '';
             if (idEl) idEl.value = id;
 
             const modalBody = modal.querySelector('div');
@@ -293,6 +314,8 @@
         window.submitEditAnswer = async function () {
             const id = document.getElementById('edit-faq-id')?.value;
             const answer = document.getElementById('edit-faq-answer')?.value?.trim();
+            const answerEnEl = document.getElementById('edit-faq-answer-en');
+            const answerEn = answerEnEl ? answerEnEl.value.trim() : undefined;
             if (!answer) {
                 if (window.showToast) window.showToast('يرجى كتابة نص الإجابة قبل الحفظ.', 'warning');
                 return;
@@ -308,7 +331,7 @@
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': token || ''
                     },
-                    body: JSON.stringify({ answer })
+                    body: JSON.stringify({ answer, ...(answerEn !== undefined ? { answer_en: answerEn } : {}) })
                 });
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تعديل الإجابة.');

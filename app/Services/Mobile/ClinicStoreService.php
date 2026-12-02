@@ -31,7 +31,7 @@ class ClinicStoreService
     }
 
     /** @return array<int, array<string, mixed>> */
-    public function getClinicProducts(?int $clinicId = null): array
+    public function getClinicProducts(?int $clinicId = null, ?string $search = null): array
     {
         $clinic = $this->resolveClinic($clinicId);
 
@@ -39,7 +39,16 @@ class ClinicStoreService
             return [];
         }
 
-        return StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('is_visible', true)->orderBy('name')->get()
+        $query = StoreProduct::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->where('is_visible', true);
+
+        $term = is_string($search) ? trim($search) : '';
+        if ($term !== '') {
+            $query->searchLocalized($term, ['name', 'category', 'description']);
+        }
+
+        return $query->orderBy('name')->get()
             ->map(fn (StoreProduct $product) => $this->formatProduct($product))
             ->values()->all();
     }
@@ -48,14 +57,15 @@ class ClinicStoreService
     {
         $clinic = $this->resolveClinic($clinicId);
         session(['active_clinic_id' => $clinic->id]);
-        $products = $this->getClinicProducts($clinic->id);
+        $search = request()->query('search') ?? request()->query('q');
+        $products = $this->getClinicProducts($clinic->id, is_string($search) ? $search : null);
         $categories = collect($products)->pluck('category')->unique()->values()->all();
         array_unshift($categories, __('mobile.backend.common.all_count', ['count' => count($products)]));
 
         return [
             'clinic' => $clinic,
-            'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
+            'clinic_name' => $clinic->localized('name'),
+            'doctor_name' => $clinic->localized('doctor_name') ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'cart_count' => collect($this->getCartItems((int) $clinic->id))->sum('quantity'),
             'categories' => $categories,
             'products' => $products,
@@ -80,8 +90,8 @@ class ClinicStoreService
 
         return array_merge($formatted, [
             'clinic' => $clinic,
-            'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
+            'clinic_name' => $clinic->localized('name'),
+            'doctor_name' => $clinic->localized('doctor_name') ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'is_favorite' => $patient && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('clinic_store_favorites') && StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->where('product_id', $product->id)->exists(),
             'reviews' => $reviews->map(fn (StoreReview $review) => [
                 'rating' => $review->rating,
@@ -104,7 +114,7 @@ class ClinicStoreService
         return StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinicId)->where('is_visible', true)->whereIn('id', array_keys($cart))->get()
             ->map(fn (StoreProduct $product) => [
                 'id' => $product->id,
-                'name' => $product->name,
+                'name' => $product->localized('name'),
                 'price' => (float) $product->price,
                 'quantity' => min(20, max(1, (int) ($cart[$product->id] ?? 1))),
                 'available_stock' => (int) $product->stock,
@@ -149,8 +159,8 @@ class ClinicStoreService
 
         return [
             'clinic' => $clinic,
-            'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
+            'clinic_name' => $clinic->localized('name'),
+            'doctor_name' => $clinic->localized('doctor_name') ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => 0,
@@ -202,6 +212,7 @@ class ClinicStoreService
                     'order_id' => $order->id,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
+                    'product_name_en' => $product->name_en,
                     'unit_price' => $product->price,
                     'quantity' => $quantity,
                     'line_total' => (float) $product->price * $quantity,
@@ -301,7 +312,7 @@ class ClinicStoreService
                 ->map(fn (StoreOrder $order) => $this->formatOrder($order, $clinic))->all()
             : [];
 
-        return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'), 'orders' => $orders];
+        return ['clinic' => $clinic, 'clinic_name' => $clinic->localized('name'), 'doctor_name' => $clinic->localized('doctor_name') ?: __('mobile.backend.common.clinic_doctor_fallback'), 'orders' => $orders];
     }
 
     public function getWishlistReviewsData(?int $clinicId = null): array
@@ -309,7 +320,7 @@ class ClinicStoreService
         $clinic = $this->resolveClinic($clinicId);
         $patient = $this->currentPatient();
         if (! $patient) {
-            return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'), 'wishlist' => [], 'my_reviews' => []];
+            return ['clinic' => $clinic, 'clinic_name' => $clinic->localized('name'), 'doctor_name' => $clinic->localized('doctor_name') ?: __('mobile.backend.common.clinic_doctor_fallback'), 'wishlist' => [], 'my_reviews' => []];
         }
         $wishlist = StoreFavorite::where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->get()
             ->map(fn (StoreFavorite $favorite) => $favorite->product()->where('is_visible', true)->first())
@@ -317,13 +328,13 @@ class ClinicStoreService
         $reviews = StoreReview::with('product')->where('clinic_id', $clinic->id)->where('patient_id', $patient->id)->latest()->get()
             ->map(fn (StoreReview $review) => [
                 'product_id' => $review->product_id,
-                'product_name' => $review->product?->name ?? __('mobile.backend.store.deleted_product'),
+                'product_name' => $review->product?->localized('name') ?? __('mobile.backend.store.deleted_product'),
                 'rating' => $review->rating,
                 'comment' => $review->comment,
                 'date' => $review->created_at?->translatedFormat('d F Y'),
             ])->all();
 
-        return ['clinic' => $clinic, 'clinic_name' => $clinic->name, 'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'), 'wishlist' => $wishlist, 'my_reviews' => $reviews];
+        return ['clinic' => $clinic, 'clinic_name' => $clinic->localized('name'), 'doctor_name' => $clinic->localized('doctor_name') ?: __('mobile.backend.common.clinic_doctor_fallback'), 'wishlist' => $wishlist, 'my_reviews' => $reviews];
     }
 
     public function toggleFavorite(int $productId, ?int $clinicId = null): bool
@@ -365,11 +376,13 @@ class ClinicStoreService
         $count = (clone $reviewQuery)->count();
         $rating = $count ? round((float) (clone $reviewQuery)->avg('rating'), 1) : null;
 
+        $features = $product->localized('features');
+
         return [
             'id' => (int) $product->id,
-            'name' => $product->name,
-            'category' => $product->category,
-            'description' => $product->description,
+            'name' => $product->localized('name'),
+            'category' => $product->localized('category'),
+            'description' => $product->localized('description'),
             'price' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $product->price, 2, '.', '')]),
             'price_num' => (float) $product->price,
             'original_price' => null,
@@ -380,7 +393,7 @@ class ClinicStoreService
             'doctor_recommendation' => null,
             'in_stock' => (int) $product->stock > 0,
             'stock' => (int) $product->stock,
-            'features' => is_array($product->features) ? $product->features : [],
+            'features' => is_array($features) ? $features : [],
         ];
     }
 
@@ -452,12 +465,12 @@ class ClinicStoreService
             'order_id' => $order->order_number,
             'clinic' => $clinic,
             'clinic_id' => $clinic->id,
-            'clinic_name' => $clinic->name,
-            'doctor_name' => $clinic->doctor_name ?: __('mobile.backend.common.clinic_doctor_fallback'),
+            'clinic_name' => $clinic->localized('name'),
+            'doctor_name' => $clinic->localized('doctor_name') ?: __('mobile.backend.common.clinic_doctor_fallback'),
             'date' => $order->created_at?->translatedFormat('d F Y'),
             'created_at' => $order->created_at?->toDateTimeString(),
             'items_count' => $order->items->sum('quantity'),
-            'items' => $order->items->map(fn (StoreOrderItem $item) => ['id' => $item->product_id, 'name' => $item->product_name, 'price' => (float) $item->unit_price, 'quantity' => $item->quantity, 'image' => $item->product?->image])->all(),
+            'items' => $order->items->map(fn (StoreOrderItem $item) => ['id' => $item->product_id, 'name' => $item->localized('product_name'), 'price' => (float) $item->unit_price, 'quantity' => $item->quantity, 'image' => $item->product?->image])->all(),
             'total' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $order->total, 2)]),
             'total_num' => (float) $order->total,
             'subtotal' => (float) $order->subtotal,

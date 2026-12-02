@@ -54,6 +54,7 @@ class CategoryManagementService
         $category = Category::create([
             'clinic_id' => $clinicId,
             'name'      => $data['name'],
+            'name_en'   => \App\Support\LocalizationSanitizer::nullableString($data['name_en'] ?? null),
         ]);
 
         return [
@@ -81,7 +82,7 @@ class CategoryManagementService
                 if ($onlyActiveServices !== null) {
                     $q->where('is_active', $onlyActiveServices);
                 }
-                $q->with('branch:id,name')->orderBy('id', 'desc');
+                $q->with('branch:id,name,name_en')->orderBy('id', 'desc');
             }]);
         }
 
@@ -103,9 +104,15 @@ class CategoryManagementService
             ];
         }
 
-        $category->update([
+        $updateData = [
             'name' => $data['name'] ?? $category->name,
-        ]);
+        ];
+
+        if (array_key_exists('name_en', $data)) {
+            $updateData['name_en'] = \App\Support\LocalizationSanitizer::nullableString($data['name_en']);
+        }
+
+        $category->update($updateData);
 
         return [
             'success'     => true,
@@ -135,7 +142,7 @@ class CategoryManagementService
         // التحقق من وجود خدمات مرتبطة بهذا التصنيف
         $linkedServices = Service::where('category_id', $id)
             ->where('clinic_id', $clinicId)
-            ->get(['id', 'title']);
+            ->get(['id', 'title', 'title_en']);
 
         if ($linkedServices->isNotEmpty()) {
             return [
@@ -145,7 +152,9 @@ class CategoryManagementService
                 'services_count' => $linkedServices->count(),
                 'services'       => $linkedServices->map(fn($service) => [
                     'id'   => $service->id,
-                    'name' => $service->title,
+                    'name' => method_exists($service, 'localized') && app()->getLocale() === 'en'
+                        ? $service->localized('title')
+                        : $service->title,
                 ])->values()->all(),
             ];
         }
@@ -167,7 +176,7 @@ class CategoryManagementService
         ?bool $onlyActiveServices,
         ?string $branchId
     ): void {
-        $query->with('branch:id,name');
+        $query->with('branch:id,name,name_en');
 
         if ($onlyActiveServices !== null) {
             $query->where('is_active', $onlyActiveServices);

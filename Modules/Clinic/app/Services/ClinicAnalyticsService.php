@@ -55,7 +55,7 @@ class ClinicAnalyticsService
             $apptQuery->whereBetween('appointment_date', [$startDate->toDateString(), $endDate->toDateString()]);
         }
 
-        $allPeriodAppointments = $apptQuery->with(['service', 'branch:id,name'])->get();
+        $allPeriodAppointments = $apptQuery->with(['service', 'branch:id,name,name_en'])->get();
         $totalAppointments = $allPeriodAppointments->count();
 
         // 4. Operational KPIs & Status Counts

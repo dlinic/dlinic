@@ -2009,27 +2009,27 @@ class AppointmentService
             'إبراز رمز QR المرفق أو كود الحجز لموظف الاستقبال عند الحضور لمقر العيادة.',
             'في حال الرغبة في إعادة جدولة الموعد أو إلغائه، يرجى القيام بذلك قبل الموعد بساعتين على الأقل.',
         ];
-        if ($service && ! empty($service->instructions)) {
-            array_unshift($instructionsList, $service->instructions);
+        if ($service && ! empty($service->localized('instructions'))) {
+            array_unshift($instructionsList, $service->localized('instructions'));
         }
 
         // Doctor details (الطبيب المعالج)
         $doctor = $appointment->doctor;
-        $doctorSpecialty = $doctor?->specialty
-            ?? $appointment->branch?->clinic?->specialty?->name
+        $doctorSpecialty = $doctor?->localized('specialty')
+            ?? $appointment->branch?->clinic?->specialty?->localized('name')
             ?? 'استشاري التخصص';
 
         $certificates = $doctor?->certificates ? $doctor->certificates->map(fn ($c) => [
             'id' => $c->id,
-            'name' => $c->name,
-            'institution' => $c->institution,
+            'name' => $c->localized('name'),
+            'institution' => $c->localized('institution'),
             'year' => $c->year,
         ])->values()->all() : [];
 
         $awards = $doctor?->awards ? $doctor->awards->map(fn ($a) => [
             'id' => $a->id,
-            'title' => $a->title,
-            'organization' => $a->organization,
+            'title' => $a->localized('title'),
+            'organization' => $a->localized('organization'),
             'year' => $a->year,
         ])->values()->all() : [];
 
@@ -2133,37 +2133,37 @@ class AppointmentService
             // 4. Consultation & Service Details (تفاصيل الكشف والخدمة)
             'service' => [
                 'id' => $service?->id ?? $appointment->service_id,
-                'title' => $service?->title ?? 'كشف واستشارة طبية',
-                'name' => $service?->title ?? 'كشف واستشارة طبية',
+                'title' => $service?->localized('title') ?? 'كشف واستشارة طبية',
+                'name' => $service?->localized('title') ?? 'كشف واستشارة طبية',
                 'category_id' => $service?->category_id,
-                'category_name' => $category?->name ?? $doctorSpecialty,
-                'description' => $service?->description,
+                'category_name' => $category?->localized('name') ?? $doctorSpecialty,
+                'description' => $service?->localized('description'),
                 'price' => $servicePrice,
                 'formatted_price' => number_format($servicePrice, 2).' ج.م',
-                'estimated_duration' => $service?->estimated_duration ?? "{$durationMinutes} دقيقة",
-                'instructions' => $service?->instructions,
+                'estimated_duration' => $service?->localized('estimated_duration') ?? "{$durationMinutes} دقيقة",
+                'instructions' => $service?->localized('instructions'),
                 'is_active' => $service?->is_active ?? true,
             ],
-            'service_name' => $service?->title ?? 'كشف واستشارة طبية',
+            'service_name' => $service?->localized('title') ?? 'كشف واستشارة طبية',
             'service_price' => $servicePrice,
             'formatted_service_price' => number_format($servicePrice, 2).' ج.م',
 
             // 5. Doctor Details (الطبيب المعالج)
             'doctor' => [
                 'id' => $doctor?->id ?? $appointment->clinic_staff_id,
-                'name' => $doctor?->name ?? 'د. الطبيب المعالج',
-                'title' => $doctor?->title ?? 'طبيب استشاري',
+                'name' => $doctor?->localized('name') ?? 'د. الطبيب المعالج',
+                'title' => $doctor?->localized('title') ?? 'طبيب استشاري',
                 'specialty' => $doctorSpecialty,
                 'experience_years' => $doctor?->experience_years,
-                'bio' => $doctor?->bio,
+                'bio' => $doctor?->localized('bio'),
                 'avatar_url' => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
                 'phone' => $doctor?->phone,
-                'featured_certificate' => $doctor?->featured_certificate,
+                'featured_certificate' => $doctor?->localized('featured_certificate'),
                 'certificates' => $certificates,
                 'awards' => $awards,
             ],
-            'doctor_name' => $doctor?->name ?? 'د. الطبيب المعالج',
-            'doctor_title' => $doctor?->title ?? 'طبيب استشاري',
+            'doctor_name' => $doctor?->localized('name') ?? 'د. الطبيب المعالج',
+            'doctor_title' => $doctor?->localized('title') ?? 'طبيب استشاري',
             'doctor_specialty' => $doctorSpecialty,
             'doctor_avatar' => $doctor?->avatar_url ?? 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200&auto=format&fit=crop&q=80',
 
@@ -2185,29 +2185,29 @@ class AppointmentService
             // 7. Branch & Clinic / Location (الفرع والعيادة ومقر الكشف)
             'branch' => [
                 'id' => $branch?->id ?? $appointment->branch_id,
-                'name' => $branch?->name ?? 'فرع العيادة الرئيسي',
-                'address' => $branch?->address ?? 'مقر العيادة',
+                'name' => $branch?->localized('name') ?? 'فرع العيادة الرئيسي',
+                'address' => $branch?->localized('address') ?? 'مقر العيادة',
                 'phone' => $branch?->phone,
-                'google_maps_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q='.urlencode(($branch?->name ?? '').' '.($branch?->address ?? '')),
+                'google_maps_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q='.urlencode(($branch?->localized('name') ?? '').' '.($branch?->localized('address') ?? '')),
                 'latitude' => $branch?->latitude !== null ? (float) $branch->latitude : null,
                 'longitude' => $branch?->longitude !== null ? (float) $branch->longitude : null,
             ],
-            'branch_name' => $branch?->name ?? 'فرع العيادة الرئيسي',
-            'branch_address' => $branch?->address ?? 'مقر العيادة',
+            'branch_name' => $branch?->localized('name') ?? 'فرع العيادة الرئيسي',
+            'branch_address' => $branch?->localized('address') ?? 'مقر العيادة',
             'branch_phone' => $branch?->phone,
-            'map_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q='.urlencode(($branch?->name ?? '').' '.($branch?->address ?? '')),
+            'map_url' => $branch?->google_maps_url ?? 'https://maps.google.com/?q='.urlencode(($branch?->localized('name') ?? '').' '.($branch?->localized('address') ?? '')),
 
             'clinic' => [
                 'id' => $clinic?->id ?? $appointment->clinic_id,
-                'name' => $clinic?->name ?? 'العيادة التخصصية',
-                'doctor_name' => $clinic?->doctor_name,
+                'name' => $clinic?->localized('name') ?? 'العيادة التخصصية',
+                'doctor_name' => $clinic?->localized('doctor_name'),
                 'phone' => $clinic?->doctor_phone,
                 'email' => $clinic?->doctor_email,
                 'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
-                'specialty' => $clinic?->specialty?->name,
+                'specialty' => $clinic?->specialty?->localized('name'),
                 'primary_color' => $clinic?->primary_color ?? '#1e3a8a',
             ],
-            'clinic_name' => $clinic?->name ?? 'العيادة التخصصية',
+            'clinic_name' => $clinic?->localized('name') ?? 'العيادة التخصصية',
 
             // 8. Payment & Financial Details (المدفوعات والمحاسبة والرسوم)
             'payment' => [
@@ -2367,18 +2367,18 @@ class AppointmentService
             'booking_code' => $appointment->booking_code,
             'patient_name' => $appointment->patient?->name,
             'patient_phone' => $appointment->patient?->phone,
-            'doctor_name' => $appointment->doctor?->name ?? 'غير محدد',
-            'doctor_specialty' => $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: ($appointment->branch?->clinic?->specialty?->name ?? 'استشاري أول طب الأطفال وحديثي الولادة')),
+            'doctor_name' => $appointment->doctor?->localized('name') ?? 'غير محدد',
+            'doctor_specialty' => $appointment->doctor?->localized('title') ?: ($appointment->doctor?->localized('specialty') ?: ($appointment->branch?->clinic?->specialty?->localized('name') ?? 'استشاري أول طب الأطفال وحديثي الولادة')),
             'avatar' => $appointment->doctor?->avatar_url,
-            'branch_name' => $isOnlineConsultation ? 'استشارة فيديو عن بُعد (عبر التطبيق)' : ($appointment->branch?->name ?? 'الفرع الرئيسي'),
+            'branch_name' => $isOnlineConsultation ? 'استشارة فيديو عن بُعد (عبر التطبيق)' : ($appointment->branch?->localized('name') ?? 'الفرع الرئيسي'),
             'service' => $appointment->service ? [
                 'id' => $appointment->service->id,
-                'title' => $appointment->service->title,
+                'title' => $appointment->service->localized('title'),
                 'price' => $appointment->service->price,
                 'is_active' => $appointment->service->is_active,
             ] : null,
             'service_id' => $appointment->service_id,
-            'service_name' => $appointment->service?->title,
+            'service_name' => $appointment->service?->localized('title'),
             'service_price' => $appointment->service?->price,
             'appointment_date' => $dateStr,
             'date' => $dateStr,
@@ -2400,7 +2400,7 @@ class AppointmentService
             'is_followup' => (bool) $appointment->is_followup,
             'payment_deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
             'notes' => $appointment->notes,
-            'preparation_instructions' => $appointment->clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'preparation_instructions' => $appointment->clinic?->appointmentSetting?->localized('preparation_instructions') ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
             'rejection_reason' => $appointment->rejection_reason,
             'queue_number' => $queueNumber,
             'queue_status' => $appointment->queue_status ?? 'waiting',

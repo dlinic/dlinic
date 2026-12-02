@@ -71,7 +71,7 @@
                                 <select name="doctor_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary">
                                     <option value="">{{ __('mobile.booking.waitlist_any_doctor') }}</option>
                                     @foreach($data['doctors'] as $doc)
-                                        <option value="{{ $doc->id }}">{{ $doc->name }}</option>
+                                        <option value="{{ $doc->id }}">{{ $doc->localized('name') }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -83,7 +83,7 @@
                                 <select name="service_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary">
                                     <option value="">{{ __('mobile.booking.waitlist_general_visit') }}</option>
                                     @foreach($data['services'] as $svc)
-                                        <option value="{{ $svc->id }}">{{ $svc->name }} ({{ number_format((float) $svc->price, 0) }} {{ __('mobile.common.egp') }})</option>
+                                        <option value="{{ $svc->id }}">{{ $svc->localized('title') }} ({{ number_format((float) $svc->price, 0) }} {{ __('mobile.common.egp') }})</option>
                                     @endforeach
                                 </select>
                             </div>

@@ -55,7 +55,14 @@ class StaffQaController extends Controller
         if (! $question) return $this->respond($request, ['success' => false, 'message' => 'السؤال غير موجود أو تمت الإجابة عليه مسبقاً.'], 404);
 
         $publish = $request->boolean('publish', true);
-        $question = $this->qaService->reply($question, $request->validated('answer'), $publish, $request->user()?->id);
+        $validated = $request->validated();
+        $question = $this->qaService->reply(
+            $question,
+            $validated['answer'],
+            $publish,
+            $request->user()?->id,
+            \Illuminate\Support\Arr::only($validated, ['answer_en', 'doctor_note_en', 'tags_en'])
+        );
 
         return $this->respond($request, [
             'success' => true,
@@ -95,7 +102,12 @@ class StaffQaController extends Controller
         if ($error = $this->authorizeStaff($request)) return $error;
         $question = $this->qaService->find($id, $this->getClinicId($request));
         if (! $question) return $this->respond($request, ['success' => false, 'message' => 'السؤال غير موجود.'], 404);
-        $question = $this->qaService->updateAnswer($question, $request->validated('answer'));
+        $validated = $request->validated();
+        $question = $this->qaService->updateAnswer(
+            $question,
+            $validated['answer'],
+            \Illuminate\Support\Arr::only($validated, ['answer_en', 'doctor_note_en', 'tags_en'])
+        );
         return $this->respond($request, ['success' => true, 'message' => 'تم تعديل الإجابة الطبية بنجاح.', 'data' => new QaQuestionResource($question)]);
     }
 

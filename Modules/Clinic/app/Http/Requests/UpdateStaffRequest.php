@@ -47,6 +47,10 @@ class UpdateStaffRequest extends FormRequest
 
         return [
             'name' => "{$sometimes}required|string|max:255",
+            'name_en' => 'nullable|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'specialty_en' => 'nullable|string|max:255',
+            'bio_en' => 'nullable|string|max:2000',
             'phone' => [
                 "{$sometimes}required",
                 'string',

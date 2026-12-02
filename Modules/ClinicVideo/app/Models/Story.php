@@ -8,6 +8,7 @@ use Modules\Clinic\Models\Branch;
 use App\Models\Clinic;
 use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,7 +22,7 @@ class Story extends Model
         return \Modules\ClinicVideo\Database\Factories\StoryFactory::new();
     }
 
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'stories';
 
@@ -29,6 +30,7 @@ class Story extends Model
         'clinic_id',
         'branch_id',
         'title',
+        'title_en',
         'video_path',
         'duration_seconds',
         'views_count',
@@ -38,6 +40,13 @@ class Story extends Model
         'moderation_status',
         'moderation_reason',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['title'];
 
     protected $casts = [
         'duration_seconds' => 'integer',

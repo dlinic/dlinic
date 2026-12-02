@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\InAppBanner;
+use App\Support\LocalizationSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -41,7 +42,7 @@ class InAppBannerController extends Controller
      */
     public function store(InAppBannerRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
+        $validated = $this->localizedPayload($request->validated());
 
         $this->bannerService->store($validated, $request->file('image'), $request->boolean('is_active'));
 
@@ -64,7 +65,7 @@ class InAppBannerController extends Controller
      */
     public function update(InAppBannerRequest $request, InAppBanner $banner): RedirectResponse
     {
-        $validated = $request->validated();
+        $validated = $this->localizedPayload($request->validated());
 
         $this->bannerService->update($banner, $validated, $request->file('image'), $request->boolean('is_active'));
 
@@ -94,5 +95,22 @@ class InAppBannerController extends Controller
 
         return redirect()->back()
             ->with('success', $statusMessage);
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['title_en', 'subtitle_en', 'badge_text_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

@@ -21,6 +21,10 @@ class AppVersionService
                 'is_force_update',
                 'google_play_url',
                 'app_store_url',
+                'update_title',
+                'update_title_en',
+                'update_message',
+                'update_message_en',
                 'is_active',
                 'created_at',
             ])

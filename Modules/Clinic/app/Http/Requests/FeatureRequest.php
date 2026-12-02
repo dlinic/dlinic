@@ -22,8 +22,10 @@ class FeatureRequest extends FormRequest
 
         return [
             'name'        => ['required', 'string', 'max:255'],
+            'name_en'     => ['nullable', 'string', 'max:255'],
             'key'         => ['required', 'string', 'max:100', 'alpha_dash', Rule::unique('features', 'key')->ignore($featureId)],
             'description' => ['nullable', 'string','max:1000'],
+            'description_en' => ['nullable', 'string', 'max:1000'],
             'price'       => ['required', 'numeric', 'min:0'],
             'price_type'  => ['required', Rule::in(['monthly', 'one_time'])],
             'is_active'   => ['nullable', 'boolean'],

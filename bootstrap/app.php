@@ -47,6 +47,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(\App\Http\Middleware\ProtectClinicRequestWrites::class);
         $middleware->web(append: [\App\Http\Middleware\EnsureUserSession::class, \App\Http\Middleware\EnsureAdminSession::class]);
+        $middleware->api(prepend: [\App\Http\Middleware\SetApiLocale::class]);
 
         // Register IdentifyTenant to run on every request (global)
         $middleware->append(\App\Http\Middleware\IdentifyTenant::class);

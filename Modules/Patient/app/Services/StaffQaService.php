@@ -44,15 +44,18 @@ class StaffQaService
             ->first();
     }
 
-    public function reply(QaQuestion $question, string $answer, bool $publish, ?int $staffId): QaQuestion
+    public function reply(QaQuestion $question, string $answer, bool $publish, ?int $staffId, array $extra = []): QaQuestion
     {
-        $question->update([
+        $updates = [
             'answer' => $answer,
             'status' => 'answered',
             'is_published' => $publish,
             'published_at' => $publish ? now() : null,
             'doctor_id' => $staffId ?? $question->doctor_id,
-        ]);
+        ];
+        $updates += $this->localizedUpdatePayload($extra);
+
+        $question->update($updates);
         $question->refresh();
 
         if ($question->patient_id) {
@@ -83,9 +86,14 @@ class StaffQaService
         $faq = QaQuestion::create([
             'clinic_id' => $clinicId,
             'doctor_id' => $staffId,
-            'category_id' => $data['category_id'],
+            'category_id' => $data['category_id'] ?? null,
             'question' => $data['question'],
+            'question_en' => \App\Support\LocalizationSanitizer::nullableString($data['question_en'] ?? null),
+            'details_en' => \App\Support\LocalizationSanitizer::nullableString($data['details_en'] ?? null),
             'answer' => $data['answer'],
+            'answer_en' => \App\Support\LocalizationSanitizer::nullableString($data['answer_en'] ?? null),
+            'doctor_note_en' => \App\Support\LocalizationSanitizer::nullableString($data['doctor_note_en'] ?? null),
+            'tags_en' => $this->normalizeLocalizedList($data['tags_en'] ?? null),
             'status' => 'answered',
             'is_published' => true,
             'is_anonymous' => true,
@@ -115,10 +123,54 @@ class StaffQaService
         return $question->fresh();
     }
 
-    public function updateAnswer(QaQuestion $question, string $answer): QaQuestion
+    public function updateAnswer(QaQuestion $question, string $answer, array $extra = []): QaQuestion
     {
-        $question->update(['answer' => $answer]);
+        $updates = ['answer' => $answer] + $this->localizedUpdatePayload($extra);
+        $question->update($updates);
 
         return $question->fresh(['patient', 'category']);
+    }
+
+    /**
+     * Build a non-destructive update payload for optional localized QA fields.
+     *
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function localizedUpdatePayload(array $extra): array
+    {
+        $payload = [];
+
+        foreach (['answer_en', 'doctor_note_en'] as $key) {
+            if (array_key_exists($key, $extra)) {
+                $payload[$key] = \App\Support\LocalizationSanitizer::nullableString(
+                    is_scalar($extra[$key]) ? (string) $extra[$key] : null
+                );
+            }
+        }
+
+        if (array_key_exists('tags_en', $extra)) {
+            $payload['tags_en'] = $this->normalizeLocalizedList($extra['tags_en']);
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Normalize an optional localized list from an array or newline-separated string.
+     *
+     * @return array<int|string, mixed>|null
+     */
+    private function normalizeLocalizedList(mixed $value): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_string($value)) {
+            $value = preg_split('/\R+/u', $value) ?: [];
+        }
+
+        return is_array($value) ? \App\Support\LocalizationSanitizer::nullableArray($value) : null;
     }
 }

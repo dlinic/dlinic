@@ -43,6 +43,10 @@ class StoreStaffRequest extends FormRequest
 
         return [
             'name' => 'required|string|max:255',
+            'name_en' => 'nullable|string|max:255',
+            'title_en' => 'nullable|string|max:255',
+            'specialty_en' => 'nullable|string|max:255',
+            'bio_en' => 'nullable|string|max:2000',
             'phone' => [
                 'required',
                 'string',

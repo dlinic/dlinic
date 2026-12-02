@@ -3,6 +3,7 @@
 namespace Modules\Clinic\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
@@ -14,15 +15,23 @@ class Role extends Model
         return \Modules\Clinic\Database\Factories\RoleFactory::new();
     }
 
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'roles';
 
     protected $fillable = [
         'clinic_id',
         'name',
+        'name_en',
         'is_default',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name'];
 
     protected $casts = [
         'is_default' => 'boolean',

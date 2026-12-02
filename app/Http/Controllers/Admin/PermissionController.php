@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\LocalizationSanitizer;
 use Modules\Clinic\Http\Requests\PermissionRequest;
 use Modules\Clinic\Http\Requests\UpdatePermissionStatusRequest;
 use App\Models\Permission;
@@ -61,7 +62,7 @@ class PermissionController extends Controller
      */
     public function update(PermissionRequest $request, Permission $permission)
     {
-        $this->permissionService->update($permission, $request->validated());
+        $this->permissionService->update($permission, $this->localizedPayload($request->validated()));
 
         toastr()->success(__('permissions.success_edit'));
         return redirect()->route('admin.permissions.index');
@@ -81,5 +82,22 @@ class PermissionController extends Controller
             'message'   => __('permissions.status_updated'),
             'is_active' => $updatedPermission->is_active,
         ]);
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['name_en', 'description_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

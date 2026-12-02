@@ -27,7 +27,9 @@ class PackageRequest extends FormRequest
     {
         return [
             'name'          => ['required', 'string', 'max:255'],
+            'name_en'       => ['nullable', 'string', 'max:255'],
             'description'   => ['nullable', 'string', 'max:1000'],
+            'description_en' => ['nullable', 'string', 'max:1000'],
             'price'         => ['required', 'numeric', 'min:0'],
             'billing_cycle' => ['required', Rule::in(['monthly', 'yearly'])],
             'is_active'     => ['nullable', 'boolean'],

@@ -14,7 +14,9 @@ class StorePlatformBroadcastRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:191'],
+            'title_en' => ['nullable', 'string', 'max:191'],
             'message' => ['required', 'string', 'max:1000'],
+            'message_en' => ['nullable', 'string', 'max:1000'],
             'target_audience' => ['required', 'in:all,patients,doctors,clinic'],
             'clinic_id' => ['nullable', 'required_if:target_audience,clinic', 'exists:clinics,id'],
             'platform' => ['required', 'in:all,android,ios'],

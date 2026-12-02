@@ -42,12 +42,15 @@ class ClinicProfileResource extends JsonResource
     {
         return [
             'id'                 => $clinic->id,
-            'name'               => $clinic->name,
+            'name'               => $clinic->localized('name'),
+            'name_en'            => $clinic->name_en,
             'slug'               => $clinic->slug,
-            'doctor_name'        => $clinic->doctor_name,
+            'doctor_name'        => $clinic->localized('doctor_name'),
+            'doctor_name_en'     => $clinic->doctor_name_en,
             'doctor_phone'       => $clinic->doctor_phone,
             'doctor_email'       => $clinic->doctor_email,
-            'description'        => $clinic->description,
+            'description'        => $clinic->localized('description'),
+            'description_en'     => $clinic->description_en,
             'logo'               => $clinic->logo,
             'logo_url'           => $clinic->logo_url ? (str_starts_with($clinic->logo_url, 'http') ? $clinic->logo_url : url($clinic->logo_url)) : null,
             'primary_color'      => $clinic->primary_color,
@@ -115,11 +118,13 @@ class ClinicProfileResource extends JsonResource
             }
 
             $features[] = [
-                'id'          => $feature->id,
-                'name'        => $feature->name,
-                'key'         => $feature->key,
-                'is_enabled'  => (bool) $cf->is_enabled,
-                'description' => $feature->description,
+                'id'             => $feature->id,
+                'name'           => $feature->localized('name'),
+                'name_en'        => $feature->name_en,
+                'key'            => $feature->key,
+                'is_enabled'     => (bool) $cf->is_enabled,
+                'description'    => $feature->localized('description'),
+                'description_en' => $feature->description_en,
             ];
         }
 

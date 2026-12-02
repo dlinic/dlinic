@@ -47,6 +47,7 @@ class StoreRoleRequest extends FormRequest
                     ->where('clinic_id', $clinicId)
                     ->ignore($this->route('id')),
             ],
+            'name_en' => ['nullable', 'string', 'max:255'],
             'permissions' => 'required|array|min:1',
             'permissions.*' => [
                 'required',

@@ -25,7 +25,9 @@ class UpdateClinicPolicyRequest extends FormRequest
     {
         return [
             'title'   => ['nullable', 'string', 'max:255'],
+            'title_en' => ['nullable', 'string', 'max:255'],
             'content' => ['required', 'string'],
+            'content_en' => ['nullable', 'string'],
         ];
     }
 

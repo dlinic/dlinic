@@ -3,6 +3,7 @@
 namespace Modules\Clinic\Models;
 
 use App\Traits\BelongsToCentral;
+use App\Traits\HasLocalizedAttributes;
 use App\Models\Clinic;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,18 +15,27 @@ class Feature extends Model
         return \Modules\Clinic\Database\Factories\FeatureFactory::new();
     }
 
-    use HasFactory, BelongsToCentral;
+    use HasFactory, BelongsToCentral, HasLocalizedAttributes;
 
     protected $table = 'features';
 
     protected $fillable = [
         'name',
+        'name_en',
         'key',
         'description',
+        'description_en',
         'price',
         'price_type',
         'is_active',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name', 'description'];
 
     protected $casts = [
         'price' => 'decimal:2',

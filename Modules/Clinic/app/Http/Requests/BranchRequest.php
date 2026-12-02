@@ -24,8 +24,10 @@ class BranchRequest extends FormRequest
         return [
             'clinic_id'       => ['required', 'exists:clinics,id'],
             'name'            => ['required', 'string', 'max:255'],
+            'name_en'         => ['nullable', 'string', 'max:255'],
             'phone'           => ['nullable', 'string', 'max:50'],
             'address'         => ['required', 'string'],
+            'address_en'      => ['nullable', 'string', 'max:1000'],
             'google_maps_url' => ['nullable', 'url', 'max:500'],
             'latitude'        => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
             'longitude'       => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],

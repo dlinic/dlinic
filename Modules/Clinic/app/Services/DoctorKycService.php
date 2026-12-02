@@ -42,7 +42,7 @@ class DoctorKycService
                     'id', 'clinic_id', 'name', 'phone', 'title', 'specialty',
                     'medical_syndicate_number', 'medical_license_number', 'kyc_status', 'created_at',
                 ])
-                ->with(['clinic:id,name'])
+                ->with(['clinic:id,name,name_en'])
                 ->where('staff_type', 'doctor')
                 ->latest('id');
             if (! empty($filters['status'])) {
@@ -146,7 +146,7 @@ class DoctorKycService
             return ClinicStaff::withoutGlobalScopes()
                 ->where('staff_type', 'doctor')
                 ->where('clinic_id', $clinicId)
-                ->with(['clinic:id,name'])
+                ->with(['clinic:id,name,name_en'])
                 ->findOrFail($doctorId);
         });
     }

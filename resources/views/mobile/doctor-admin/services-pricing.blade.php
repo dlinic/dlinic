@@ -238,6 +238,15 @@
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
                         <input type="text" id="add_title" name="title" required placeholder="مثال: كشف استشاري تخصصي / جلسة فحص وتشخيص شامل" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="add_title_en" class="text-[10px] font-black text-clinic-muted block">
+                                    اسم الخدمة الطبية
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="add_title_en" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -253,6 +262,15 @@
                                 <input type="text" id="add_estimated_duration" name="estimated_duration" placeholder="مثال: 30 دقيقة / 45 دقيقة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
                                 <span class="material-symbols-outlined absolute left-2 top-2 text-clinic-muted text-base pointer-events-none">schedule</span>
                             </div>
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="add_estimated_duration_en" class="text-[10px] font-black text-clinic-muted block">
+                                        المدة التقديرية للكشف
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <input type="text" id="add_estimated_duration_en" name="estimated_duration_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -284,12 +302,30 @@
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">وصف الخدمة الطبية</label>
                         <textarea id="add_description" name="description" rows="2" placeholder="أدخل تفاصيل ومحتوى الخدمة وما تشمله من فحوصات طبية..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="add_description_en" class="text-[10px] font-black text-clinic-muted block">
+                                    وصف الخدمة الطبية
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <textarea id="add_description_en" name="description_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- تعليمات وإرشادات المريض --}}
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">تعليمات وإرشادات المريض قبل الخدمة</label>
                         <textarea id="add_instructions" name="instructions" rows="2" placeholder="مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، الحضور قبل الموعد بـ 15 دقيقة..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="add_instructions_en" class="text-[10px] font-black text-clinic-muted block">
+                                    تعليمات وإرشادات المريض
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <textarea id="add_instructions_en" name="instructions_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="flex items-center gap-2 pt-1">
@@ -334,6 +370,15 @@
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
                         <input type="text" id="edit_title" name="title" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="edit_title_en" class="text-[10px] font-black text-clinic-muted block">
+                                    اسم الخدمة الطبية
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="edit_title_en" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -349,6 +394,15 @@
                                 <input type="text" id="edit_estimated_duration" name="estimated_duration" placeholder="مثال: 30 دقيقة / 45 دقيقة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
                                 <span class="material-symbols-outlined absolute left-2 top-2 text-clinic-muted text-base pointer-events-none">schedule</span>
                             </div>
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="edit_estimated_duration_en" class="text-[10px] font-black text-clinic-muted block">
+                                        المدة التقديرية للكشف
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <input type="text" id="edit_estimated_duration_en" name="estimated_duration_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -380,12 +434,30 @@
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">وصف الخدمة الطبية</label>
                         <textarea id="edit_description" name="description" rows="2" placeholder="أدخل تفاصيل ومحتوى الخدمة الطبية..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="edit_description_en" class="text-[10px] font-black text-clinic-muted block">
+                                    وصف الخدمة الطبية
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <textarea id="edit_description_en" name="description_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- تعليمات وإرشادات المريض --}}
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">تعليمات وإرشادات المريض قبل الخدمة</label>
                         <textarea id="edit_instructions" name="instructions" rows="2" placeholder="مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، إلخ..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="edit_instructions_en" class="text-[10px] font-black text-clinic-muted block">
+                                    تعليمات وإرشادات المريض
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <textarea id="edit_instructions_en" name="instructions_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="flex items-center gap-2 pt-1">
@@ -831,12 +903,16 @@
             errorBox.innerHTML = '';
 
             const title = document.getElementById('add_title').value.trim();
+            const titleEn = document.getElementById('add_title_en')?.value.trim() || null;
             const price = parseFloat(document.getElementById('add_price').value);
             const categoryId = document.getElementById('add_category_id').value;
             const branchId = document.getElementById('add_branch_id').value;
             const estimatedDuration = document.getElementById('add_estimated_duration').value.trim();
+            const estimatedDurationEn = document.getElementById('add_estimated_duration_en')?.value.trim() || null;
             const description = document.getElementById('add_description').value.trim();
+            const descriptionEn = document.getElementById('add_description_en')?.value.trim() || null;
             const instructions = document.getElementById('add_instructions').value.trim();
+            const instructionsEn = document.getElementById('add_instructions_en')?.value.trim() || null;
             const isActive = document.getElementById('add_is_active').checked;
 
             if (!title) {
@@ -850,12 +926,16 @@
 
             const payload = {
                 title: title,
+                title_en: titleEn,
                 price: price,
                 category_id: categoryId ? parseInt(categoryId) : null,
                 branch_id: branchId ? parseInt(branchId) : null,
                 estimated_duration: estimatedDuration || null,
+                estimated_duration_en: estimatedDurationEn,
                 description: description || null,
+                description_en: descriptionEn,
                 instructions: instructions || null,
+                instructions_en: instructionsEn,
                 is_active: isActive
             };
 
@@ -925,12 +1005,16 @@
 
             const serviceId = document.getElementById('edit_service_id').value;
             const title = document.getElementById('edit_title').value.trim();
+            const titleEn = document.getElementById('edit_title_en')?.value.trim() || null;
             const price = parseFloat(document.getElementById('edit_price').value);
             const categoryId = document.getElementById('edit_category_id').value;
             const branchId = document.getElementById('edit_branch_id').value;
             const estimatedDuration = document.getElementById('edit_estimated_duration').value.trim();
+            const estimatedDurationEn = document.getElementById('edit_estimated_duration_en')?.value.trim() || null;
             const description = document.getElementById('edit_description').value.trim();
+            const descriptionEn = document.getElementById('edit_description_en')?.value.trim() || null;
             const instructions = document.getElementById('edit_instructions').value.trim();
+            const instructionsEn = document.getElementById('edit_instructions_en')?.value.trim() || null;
             const isActive = document.getElementById('edit_is_active').checked;
 
             if (!serviceId) return;
@@ -946,12 +1030,16 @@
 
             const payload = {
                 title: title,
+                title_en: titleEn,
                 price: price,
                 category_id: categoryId ? parseInt(categoryId) : null,
                 branch_id: branchId ? parseInt(branchId) : null,
                 estimated_duration: estimatedDuration || null,
+                estimated_duration_en: estimatedDurationEn,
                 description: description || null,
+                description_en: descriptionEn,
                 instructions: instructions || null,
+                instructions_en: instructionsEn,
                 is_active: isActive
             };
 
@@ -1142,6 +1230,11 @@
             errorBox.classList.add('hidden');
             errorBox.innerHTML = '';
 
+            ['add_title_en', 'add_estimated_duration_en', 'add_description_en', 'add_instructions_en'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
             const modal = document.getElementById('add-service-modal');
             modal.classList.remove('opacity-0', 'pointer-events-none');
             modal.classList.add('opacity-100');
@@ -1173,12 +1266,21 @@
                 srv.estimated_duration,
                 srv.description,
                 srv.instructions,
-                srv.is_active
+                srv.is_active,
+                srv.title_en,
+                srv.estimated_duration_en,
+                srv.description_en,
+                srv.instructions_en
             );
         }
 
         function prepareEditModalFromElement(el) {
             const id = el.getAttribute('data-id');
+            if (id && loadedServices.some(s => String(s.id) === String(id))) {
+                openEditModalById(id);
+                return;
+            }
+
             const title = el.getAttribute('data-title');
             const price = parseFloat(el.getAttribute('data-price') || 0);
             const branchId = el.getAttribute('data-branch-id');
@@ -1191,7 +1293,7 @@
             openEditModal(id, title, price, branchId, categoryId, estimatedDuration, description, instructions, isActive);
         }
 
-        function openEditModal(id, title, price, branchId, categoryId, estimatedDuration, description, instructions, isActive) {
+        function openEditModal(id, title, price, branchId, categoryId, estimatedDuration, description, instructions, isActive, titleEn, estimatedDurationEn, descriptionEn, instructionsEn) {
             populateCategoryDropdowns();
             populateBranchDropdowns(branchId);
             const form = document.getElementById('edit-service-form');
@@ -1204,6 +1306,14 @@
             document.getElementById('edit_estimated_duration').value = estimatedDuration || '';
             document.getElementById('edit_description').value = description || '';
             document.getElementById('edit_instructions').value = instructions || '';
+            const editTitleEn = document.getElementById('edit_title_en');
+            if (editTitleEn) editTitleEn.value = titleEn || '';
+            const editEstimatedDurationEn = document.getElementById('edit_estimated_duration_en');
+            if (editEstimatedDurationEn) editEstimatedDurationEn.value = estimatedDurationEn || '';
+            const editDescriptionEn = document.getElementById('edit_description_en');
+            if (editDescriptionEn) editDescriptionEn.value = descriptionEn || '';
+            const editInstructionsEn = document.getElementById('edit_instructions_en');
+            if (editInstructionsEn) editInstructionsEn.value = instructionsEn || '';
             document.getElementById('edit_is_active').checked = Boolean(isActive);
 
             const errorBox = document.getElementById('edit-modal-errors');

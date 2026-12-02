@@ -24,7 +24,8 @@ class VideoCategoryResource extends JsonResource
         return [
             'id'           => $this->id,
             'clinic_id'    => $this->clinic_id,
-            'name'         => $this->name,
+            'name'         => $this->localized('name'),
+            'name_en'      => $this->name_en,
             'videos_count' => (int) $videosCount,
             'videos'       => ClinicVideoResource::collection($this->whenLoaded('videos')),
         ];

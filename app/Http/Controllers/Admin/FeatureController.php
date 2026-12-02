@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\LocalizationSanitizer;
 use Modules\Clinic\Http\Requests\FeatureRequest;
 use App\Models\Feature;
 use App\Services\Admin\FeatureService;
@@ -46,7 +47,7 @@ class FeatureController extends Controller
      */
     public function store(FeatureRequest $request)
     {
-        $this->featureService->store($request->validated());
+        $this->featureService->store($this->localizedPayload($request->validated()));
 
         toastr()->success(__('features.success_add'));
         return redirect()->route('admin.features.index');
@@ -126,7 +127,7 @@ class FeatureController extends Controller
      */
     public function update(FeatureRequest $request, Feature $feature)
     {
-        $this->featureService->update($feature, $request->validated());
+        $this->featureService->update($feature, $this->localizedPayload($request->validated()));
 
         toastr()->success(__('features.success_edit'));
         return redirect()->route('admin.features.index');
@@ -160,5 +161,22 @@ class FeatureController extends Controller
             'message'   => __('admin.messages.feature_status_changed'),
             'is_active' => $updatedFeature->is_active,
         ]);
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['name_en', 'description_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

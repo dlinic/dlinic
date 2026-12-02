@@ -3,6 +3,7 @@
 namespace Modules\Clinic\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
@@ -14,13 +15,14 @@ class ClinicApp extends Model
         return \Modules\Clinic\Database\Factories\ClinicAppFactory::new();
     }
 
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'clinic_apps';
 
     protected $fillable = [
         'clinic_id',
         'app_name',
+        'app_name_en',
         'app_mode',
         'icon',
         'splash_screen',
@@ -31,7 +33,9 @@ class ClinicApp extends Model
         'version',
         'build_number',
         'store_description',
+        'store_description_en',
         'store_keywords',
+        'store_keywords_en',
         'status',
         'google_play_url',
         'app_store_url',
@@ -43,6 +47,13 @@ class ClinicApp extends Model
         'last_telemetry_ping_at',
         'crash_reports_count',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['app_name', 'store_description', 'store_keywords'];
 
     protected $casts = [
         'build_number'           => 'integer',

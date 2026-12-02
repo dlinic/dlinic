@@ -32,7 +32,9 @@ class PermissionRequest extends FormRequest
                                 ? ['nullable', 'string', 'max:255']
                                 : ['required', 'string', 'max:255', 'alpha_dash', 'unique:permissions,key'],
             'name'        => ['required', 'string', 'max:255'],
+            'name_en'     => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'description_en' => ['nullable', 'string', 'max:1000'],
             'feature_id'  => ['nullable', 'integer', 'exists:features,id'],
             'is_active'   => ['nullable', 'boolean'],
         ];

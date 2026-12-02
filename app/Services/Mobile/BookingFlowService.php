@@ -40,8 +40,8 @@ class BookingFlowService
             : null;
         $degrees = $doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_certificates')
             ? $doctor->certificates()->orderByDesc('year')->get()->map(fn ($certificate) => [
-                'title' => $certificate->name,
-                'institution' => $certificate->institution,
+                'title' => $certificate->localized('name'),
+                'institution' => $certificate->localized('institution'),
                 'year' => $certificate->year,
                 'icon' => 'school',
                 'color' => 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
@@ -49,26 +49,32 @@ class BookingFlowService
             : [];
         $awards = $doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_awards')
             ? $doctor->awards()->orderByDesc('year')->get()->map(fn ($award) => [
-                'title' => $award->title,
-                'giver' => $award->organization,
+                'title' => $award->localized('title'),
+                'giver' => $award->localized('organization'),
                 'year' => $award->year,
             ])->values()->all()
             : [];
 
         $memberships = [];
-        if ($doctor && ! empty($doctor->memberships)) {
-            $memberships = array_values(array_filter(array_map('trim', preg_split('/[\r\n,،]+/u', (string) $doctor->memberships))));
+        $localizedMemberships = $doctor?->localized('memberships');
+        if (is_array($localizedMemberships)) {
+            $memberships = array_values(array_filter(array_map(
+                static fn ($membership): string => is_string($membership) ? trim($membership) : '',
+                $localizedMemberships
+            )));
+        } elseif (is_string($localizedMemberships) && trim($localizedMemberships) !== '') {
+            $memberships = array_values(array_filter(array_map('trim', preg_split('/[\r\n,،]+/u', $localizedMemberships))));
         }
 
         return [
             'clinic_id' => $clinic?->id,
-            'clinic_name' => $clinic?->name,
-            'doctor_name' => $doctor?->name,
-            'doctor_title' => $doctor?->title ?: $doctor?->specialty,
+            'clinic_name' => $clinic?->localized('name'),
+            'doctor_name' => $doctor?->localized('name'),
+            'doctor_title' => $doctor?->localized('title') ?: $doctor?->localized('specialty'),
             'avatar' => $doctor?->avatar_url,
             'experience_years' => $doctor?->experience_years,
-            'featured_certificate' => $doctor?->featured_certificate,
-            'bio' => $doctor?->bio,
+            'featured_certificate' => $doctor?->localized('featured_certificate'),
+            'bio' => $doctor?->localized('bio'),
             'memberships' => $memberships,
             'degrees' => $degrees,
             'awards' => $awards,
@@ -94,7 +100,7 @@ class BookingFlowService
                 ->get()
                 ->map(fn ($story) => [
                     'id' => $story->id,
-                    'title' => $story->title ?: __('mobile.backend.booking.clinic_video_default'),
+                    'title' => $story->localized('title') ?: __('mobile.backend.booking.clinic_video_default'),
                     'video_url' => $story->video_url,
                     'duration' => gmdate('i:s', (int) $story->duration_seconds),
                     'views' => (int) $story->views_count,
@@ -104,10 +110,10 @@ class BookingFlowService
             : [];
 
         return [
-            'clinic_name' => $clinic?->name,
+            'clinic_name' => $clinic?->localized('name'),
             'clinic_id' => $clinic?->id,
-            'doctor_name' => $doctor?->name,
-            'doctor_title' => $doctor?->title ?: $doctor?->specialty,
+            'doctor_name' => $doctor?->localized('name'),
+            'doctor_title' => $doctor?->localized('title') ?: $doctor?->localized('specialty'),
             'doctor_avatar' => $doctor?->avatar_url,
             'stories' => $stories,
         ];
@@ -176,11 +182,11 @@ class BookingFlowService
                 'appointment_id' => $appointment->id,
                 'booking_code' => $appointment->booking_code,
                 'appointment' => [
-                    'doctor_name' => $appointment->doctor?->name ?? $doctor?->name ?? $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
-                    'service' => $appointment->service?->title ?? $appointment->service?->name ?? $service?->title ?? $service?->name ?? __('mobile.backend.booking.consult_visit_default'),
+                    'doctor_name' => $appointment->doctor?->localized('name') ?? $doctor?->localized('name') ?? $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
+                    'service' => $appointment->service?->localized('title') ?? $service?->localized('title') ?? __('mobile.backend.booking.consult_visit_default'),
                     'date' => $date,
                     'time' => $timeLocalized,
-                    'branch' => ($appointment->branch?->name ?? $branch?->name ?? __('mobile.backend.common.clinic_branch_fallback')).($branch?->address ? ' - '.$branch->address : ''),
+                    'branch' => ($appointment->branch?->localized('name') ?? $branch?->localized('name') ?? __('mobile.backend.common.clinic_branch_fallback')).($branch?->localized('address') ? ' - '.$branch->localized('address') : ''),
                 ],
                 'pricing' => [
                     'consultation_fee' => (int) $fee,
@@ -233,11 +239,11 @@ class BookingFlowService
             $time = date('h:i A', strtotime($appointment->start_time));
             $timeLocalized = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], $time);
 
-            $docName = $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback');
-            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: __('mobile.backend.common.medical_specialty_fallback'));
-            $serviceTitle = $appointment->service?->title ?? $appointment->service?->name ?? __('mobile.backend.common.medical_service_fallback');
-            $branchName = $appointment->branch?->name ?? __('mobile.backend.common.not_specified');
-            $branchAddress = $appointment->branch?->address;
+            $docName = $appointment->doctor?->localized('name') ?? __('mobile.backend.common.clinic_doctor_fallback');
+            $docSpecialty = $appointment->doctor?->localized('title') ?: ($appointment->doctor?->localized('specialty') ?: __('mobile.backend.common.medical_specialty_fallback'));
+            $serviceTitle = $appointment->service?->localized('title') ?? __('mobile.backend.common.medical_service_fallback');
+            $branchName = $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified');
+            $branchAddress = $appointment->branch?->localized('address');
             $branchDisplay = $branchName.' - '.$branchAddress;
             $feeFormatted = $appointment->paid_amount
                 ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->paid_amount, 0)])
@@ -315,11 +321,11 @@ class BookingFlowService
             };
 
             $docAvatar = $appointment->doctor?->avatar_url;
-            $docName = $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback');
-            $docSpecialty = $appointment->doctor?->title ?: ($appointment->doctor?->specialty ?: __('mobile.backend.common.medical_specialty_fallback'));
-            $serviceTitle = $appointment->service?->title ?? $appointment->service?->name ?? __('mobile.backend.common.medical_service_fallback');
-            $branchName = $appointment->branch?->name ?? __('mobile.backend.common.not_specified');
-            $branchAddress = $appointment->branch?->address;
+            $docName = $appointment->doctor?->localized('name') ?? __('mobile.backend.common.clinic_doctor_fallback');
+            $docSpecialty = $appointment->doctor?->localized('title') ?: ($appointment->doctor?->localized('specialty') ?: __('mobile.backend.common.medical_specialty_fallback'));
+            $serviceTitle = $appointment->service?->localized('title') ?? __('mobile.backend.common.medical_service_fallback');
+            $branchName = $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified');
+            $branchAddress = $appointment->branch?->localized('address');
             $branchPhone = $appointment->branch?->phone;
             $feeFormatted = $appointment->paid_amount
                 ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->paid_amount, 0)])
@@ -408,11 +414,11 @@ class BookingFlowService
         $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
 
         if ($appointment) {
-            $docName = $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback');
-            $room = $appointment->branch?->name
+            $docName = $appointment->doctor?->localized('name') ?? __('mobile.backend.common.clinic_doctor_fallback');
+            $room = $appointment->branch?->localized('name')
                 ? __('mobile.backend.booking.clinic_room_prefix', [
-                    'title' => $appointment->service?->title ?: __('mobile.backend.booking.exam_default'),
-                    'branch' => $appointment->branch->name,
+                    'title' => $appointment->service?->localized('title') ?: __('mobile.backend.booking.exam_default'),
+                    'branch' => $appointment->branch->localized('name'),
                 ])
                 : __('mobile.backend.common.not_specified');
 
@@ -636,7 +642,7 @@ class BookingFlowService
                 return [
                     'registered' => true,
                     'waitlist_id' => $waitlistEntry->id,
-                    'doctor_name' => $doctor?->name ?? $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
+                    'doctor_name' => $doctor?->localized('name') ?? $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
                     'requested_date' => $waitlistEntry->preferred_date->translatedFormat('l d F Y'),
                     'waitlist_position' => max(1, $position),
                     'status' => $waitlistEntry->status === 'notified' ? __('mobile.backend.booking.vacant_slot_found') : __('mobile.backend.booking.on_smart_waitlist'),
@@ -646,14 +652,14 @@ class BookingFlowService
         }
 
         $clinic = $targetClinicId ? \App\Models\Clinic::find($targetClinicId) : \App\Models\Clinic::first();
-        $doctors = $clinic ? $clinic->staff()->where('staff_type', 'doctor')->get(['id', 'name']) : collect();
-        $services = $clinic ? $clinic->services()->where('is_active', true)->get(['id', 'name', 'price']) : collect();
+        $doctors = $clinic ? $clinic->staff()->where('staff_type', 'doctor')->get(['id', 'name', 'name_en']) : collect();
+        $services = $clinic ? $clinic->services()->where('is_active', true)->get(['id', 'title', 'title_en', 'price']) : collect();
 
         return [
             'registered' => false,
             'waitlist_id' => null,
             'clinic_id' => $clinic?->id,
-            'doctor_name' => $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
+            'doctor_name' => $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
             'requested_date' => null,
             'waitlist_position' => null,
             'status' => __('mobile.backend.booking.not_on_waitlist'),
@@ -682,11 +688,11 @@ class BookingFlowService
                 'appointment' => [
                     'id' => $code,
                     'raw_id' => $appointment->id,
-                    'doctor_name' => $appointment->doctor?->name ?? __('mobile.backend.common.clinic_doctor_fallback'),
-                    'service' => $appointment->service?->title ?? $appointment->service?->name ?? __('mobile.backend.common.medical_service_fallback'),
+                    'doctor_name' => $appointment->doctor?->localized('name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
+                    'service' => $appointment->service?->localized('title') ?? __('mobile.backend.common.medical_service_fallback'),
                     'date' => $date,
                     'time' => $timeLocalized,
-                    'branch' => $appointment->branch?->name ?? __('mobile.backend.common.not_specified'),
+                    'branch' => $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified'),
                     'branch_id' => $appointment->branch_id,
                 ],
                 'policy' => __('mobile.backend.booking.reschedule_policy'),

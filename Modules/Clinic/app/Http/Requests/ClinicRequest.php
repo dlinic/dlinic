@@ -30,11 +30,14 @@ class ClinicRequest extends FormRequest
 
         $rules = [
             'doctor_name'     => ['required', 'string', 'max:255'],
+            'doctor_name_en'  => ['nullable', 'string', 'max:255'],
             'doctor_phone'    => ['required', 'string', 'max:20', Rule::unique(Clinic::class, 'doctor_phone')->ignore($clinicId)],
             'doctor_email'    => ['nullable', 'email', 'max:255'],
             'name'            => ['required', 'string', 'max:255'],
+            'name_en'         => ['nullable', 'string', 'max:255'],
             'specialty_id'     => ['required', Rule::exists(Specialty::class, 'id')],
             'description'     => ['nullable', 'string', 'max:2000'],
+            'description_en'  => ['nullable', 'string', 'max:2000'],
             'logo'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:min_width=100,min_height=100,max_width=3000,max_height=3000'],
             'primary_color'   => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],

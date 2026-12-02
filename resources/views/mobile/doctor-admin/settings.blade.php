@@ -113,6 +113,57 @@
                     </div>
                 </div>
 
+                <!-- Bilingual Content Support Card -->
+                <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3" id="clinic-bilingual-content-card">
+                    <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[18px]">translate</span>
+                            </span>
+                            <div>
+                                <h4 class="text-xs font-black text-clinic-text">دعم المحتوى باللغتين (عربي / إنجليزي)</h4>
+                                <span class="text-[9px] text-clinic-muted font-bold block">تفعيل حقول إدخال اختيارية باللغة الإنجليزية لبيانات العيادة والمحتوى</span>
+                            </div>
+                        </div>
+
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="hidden" name="bilingual_content_enabled" value="0" />
+                            <input type="checkbox"
+                                   id="doctor-bilingual-content-toggle"
+                                   name="bilingual_content_enabled"
+                                   value="1"
+                                   {{ !empty($data['bilingual_content_enabled']) ? 'checked' : '' }}
+                                   class="sr-only peer" />
+                            <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:start-auto peer-checked:end-[2px] peer-checked:bg-indigo-500"></div>
+                        </label>
+                    </div>
+
+                    <p class="text-[10px] text-clinic-muted font-bold leading-relaxed">
+                        تظل الترجمة الإنجليزية اختيارية بالكامل. عند ترك أي حقل إنجليزي فارغاً، يظهر النص العربي تلقائياً للمرضى.
+                    </p>
+
+                    @if (!empty($data['bilingual_content_enabled']) && empty($data['multi_language_enabled']))
+                        <div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-[10px] font-bold text-amber-700 dark:text-amber-400 leading-relaxed" id="bilingual-content-platform-notice">
+                            وضع الإدخال ثنائي اللغة مُفعل — يمكنك إدخال الترجمة الإنجليزية وحفظها الآن، وسيظهر للمرضى فور تفعيل تعدد اللغات على مستوى المنصة.
+                        </div>
+                    @endif
+
+                    @if (!empty($data['bilingual_content_enabled']))
+                        <div class="space-y-1 pt-1" id="bilingual-vacation-message-en-wrapper">
+                            <label for="doctor-vacation-message-en" class="text-[10px] font-black text-clinic-muted block">
+                                رسالة الإجازة بالإنجليزية <span class="text-clinic-primary">(اختياري — English)</span>
+                            </label>
+                            <textarea id="doctor-vacation-message-en"
+                                      name="vacation_message_en"
+                                      rows="2"
+                                      dir="ltr"
+                                      placeholder="Example: The clinic is temporarily closed. For emergencies, please contact the nearest medical center."
+                                      class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('vacation_message_en', $data['vacation_message_en'] ?? '') }}</textarea>
+                            <p class="text-[9px] text-clinic-muted font-bold">يُترك فارغاً لاستخدام النص العربي تلقائياً.</p>
+                        </div>
+                    @endif
+                </div>
+
                 <!-- 🌟 2. قواعد وإعدادات المواعيد والكشف (Appointment & Booking Settings) -->
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3" id="clinic-appointment-settings-card">
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">

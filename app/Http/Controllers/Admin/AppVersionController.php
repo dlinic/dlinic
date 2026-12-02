@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppVersion;
+use App\Support\LocalizationSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class AppVersionController extends Controller
      */
     public function store(AppVersionRequest $request): RedirectResponse
     {
-        $this->versions->store($request->validated());
+        $this->versions->store($this->localizedPayload($request->validated()));
 
         toastr()->success(__('admin.messages.app_version_added'));
 
@@ -57,7 +58,7 @@ class AppVersionController extends Controller
      */
     public function update(AppVersionRequest $request, AppVersion $appVersion): RedirectResponse
     {
-        $this->versions->update($appVersion, $request->validated());
+        $this->versions->update($appVersion, $this->localizedPayload($request->validated()));
 
         toastr()->success(__('admin.messages.app_version_updated'));
 
@@ -112,5 +113,22 @@ class AppVersionController extends Controller
         toastr()->success(__('admin.messages.app_version_deleted'));
 
         return redirect()->route('admin.app-versions.index');
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['update_title_en', 'update_message_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

@@ -1,12 +1,14 @@
 <x-mobile.layout :activeTab="'home'" :hideBottomNav="true">
     @php
         $doc = $doctor ?? null;
-        $cleanDoctorName = $doc?->name ? preg_replace('/^(دكتور|د\.|Dr\.)\s+/u', '', $doc->name) : null;
+        $localizedDoctorName = $doc?->localized('name');
+        $localizedClinicName = ($clinic ?? null)?->localized('name');
+        $cleanDoctorName = $localizedDoctorName ? preg_replace('/^(دكتور|د\.|Dr\.)\s+/u', '', $localizedDoctorName) : null;
         $doctorFallbackTitle = __('mobile.doctor_profile.fallback_title');
         $doctorDisplayTitle = $cleanDoctorName ? __('mobile.doctor_profile.doctor_prefix_short') . $cleanDoctorName : $doctorFallbackTitle;
     @endphp
     <x-slot:title>
-        {{ $doctorDisplayTitle }}@if (($clinic ?? null)?->name) - {{ $clinic->name }}@endif
+        {{ $doctorDisplayTitle }}@if ($localizedClinicName) - {{ $localizedClinicName }}@endif
     </x-slot:title>
 
     @if (! ($doctor ?? null) || ! ($clinic ?? null))
@@ -33,19 +35,19 @@
                 </div>
                 <div class="flex h-64 items-end justify-center overflow-hidden bg-clinic-primary-soft">
                     <img src="{{ $doctor->avatar_url }}"
-                         alt="{{ $doctor->name }}"
+                         alt="{{ $localizedDoctorName }}"
                          class="h-full w-full object-cover object-top">
                 </div>
             </header>
 
             <section class="relative -mt-5 rounded-t-[28px] border-t border-clinic-border bg-clinic-card px-5 pb-5 pt-5">
-                <h1 class="text-xl font-black text-clinic-text">{{ $doctorDisplayTitle !== $doctorFallbackTitle ? $doctorDisplayTitle : $doctor->name }}</h1>
-                @if ($doctor->specialty || $doctor->title)
+                <h1 class="text-xl font-black text-clinic-text">{{ $doctorDisplayTitle !== $doctorFallbackTitle ? $doctorDisplayTitle : $localizedDoctorName }}</h1>
+                @if ($doctor->localized('specialty') || $doctor->localized('title'))
                     <p class="mt-1 text-sm font-semibold text-clinic-muted">
-                        {{ collect([$doctor->title, $doctor->specialty])->filter()->implode(' · ') }}
+                        {{ collect([$doctor->localized('title'), $doctor->localized('specialty')])->filter()->implode(' · ') }}
                     </p>
                 @endif
-                <p class="mt-1 text-xs text-clinic-muted">{{ $clinic->name }}</p>
+                <p class="mt-1 text-xs text-clinic-muted">{{ $localizedClinicName }}</p>
 
                 <div class="mt-4 flex flex-wrap gap-2">
                     @if ($doctor->experience_years)
@@ -53,9 +55,9 @@
                             {{ __('mobile.doctor_profile.experience_years', ['years' => $doctor->experience_years]) }}
                         </span>
                     @endif
-                    @if ($doctor->featured_certificate)
+                    @if ($doctor->localized('featured_certificate'))
                         <span class="rounded-full border border-clinic-border bg-clinic-bg-subtle px-3 py-1.5 text-xs text-clinic-text">
-                            {{ $doctor->featured_certificate }}
+                            {{ $doctor->localized('featured_certificate') }}
                         </span>
                     @endif
                     @if ($branches->isNotEmpty())
@@ -66,10 +68,10 @@
                 </div>
             </section>
 
-            @if ($doctor->bio)
+            @if ($doctor->localized('bio'))
                 <section class="mx-4 mt-3 rounded-2xl border border-clinic-border bg-clinic-card p-4">
                     <h2 class="text-sm font-black text-clinic-text">{{ __('mobile.doctor_profile.about_heading') }}</h2>
-                    <p class="mt-2 whitespace-pre-line text-xs leading-relaxed text-clinic-muted">{{ $doctor->bio }}</p>
+                    <p class="mt-2 whitespace-pre-line text-xs leading-relaxed text-clinic-muted">{{ $doctor->localized('bio') }}</p>
                 </section>
             @endif
 
@@ -129,9 +131,9 @@
                     <div class="mt-3 space-y-2">
                         @foreach ($branches as $branch)
                             <article class="rounded-xl border border-clinic-border bg-clinic-bg-subtle p-3">
-                                <h3 class="text-xs font-bold text-clinic-text">{{ $branch->name }}</h3>
-                                @if ($branch->address)
-                                    <p class="mt-1 text-[11px] text-clinic-muted">{{ $branch->address }}</p>
+                                <h3 class="text-xs font-bold text-clinic-text">{{ $branch->localized('name') }}</h3>
+                                @if ($branch->localized('address'))
+                                    <p class="mt-1 text-[11px] text-clinic-muted">{{ $branch->localized('address') }}</p>
                                 @endif
                                 @if ($branch->phone)
                                     <a href="tel:{{ $branch->phone }}" class="mt-2 inline-block text-[11px] font-semibold text-clinic-primary" dir="ltr">

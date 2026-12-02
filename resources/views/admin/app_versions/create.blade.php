@@ -108,10 +108,28 @@
                         </div>
 
                         <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_title_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                            <input type="text" name="update_title_en" class="form-control @error('update_title_en') is-invalid @enderror"
+                                   value="{{ old('update_title_en') }}" placeholder="English update title" dir="ltr" maxlength="191">
+                            @error('update_title_en')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_message_label') }}</label>
                             <textarea name="update_message" rows="3" class="form-control @error('update_message') is-invalid @enderror"
                                       placeholder="{{ __('admin.app_versions.update_message_placeholder') }}">{{ old('update_message', __('admin.app_versions.update_message_default')) }}</textarea>
                             @error('update_message')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_message_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                            <textarea name="update_message_en" rows="3" class="form-control @error('update_message_en') is-invalid @enderror"
+                                      placeholder="English update message" dir="ltr" maxlength="1000">{{ old('update_message_en') }}</textarea>
+                            @error('update_message_en')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>

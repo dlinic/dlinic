@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Appointment\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use App\Models\Clinic;
 
 class Category extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     /**
      * @var list<string>
@@ -22,7 +23,15 @@ class Category extends Model
     protected $fillable = [
         'clinic_id',
         'name',
+        'name_en',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name'];
 
     /**
      * العيادة المالكة للتصنيف.

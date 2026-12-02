@@ -21,7 +21,8 @@ class CategoryResource extends JsonResource
         return [
             'id'             => $this->id,
             'clinic_id'      => $this->clinic_id,
-            'name'           => $this->name,
+            'name'           => $this->localized('name'),
+            'name_en'        => $this->name_en,
             'services_count' => $this->services_count ?? ($this->relationLoaded('services') ? $this->services->count() : 0),
             'services'       => ServiceResource::collection($this->whenLoaded('services')),
             'created_at'     => $this->created_at?->format('Y-m-d H:i:s'),

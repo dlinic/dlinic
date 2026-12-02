@@ -238,6 +238,15 @@
                             <input type="text" id="branch-name-input" name="name" required placeholder="مثال: فرع مدينة نصر (شارع عباس العقاد)" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
                             <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px]">business</span>
                         </div>
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="branch-name-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    اسم الفرع
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="branch-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <!-- 2. رقم تليفون الفرع -->
@@ -260,6 +269,15 @@
                             <textarea id="branch-address-input" name="address" rows="2" required placeholder="مثال: شارع النصر، أمام جراند مول، الدور الرابع، عيادة 402" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9 resize-none"></textarea>
                             <span class="material-symbols-outlined absolute right-2.5 top-2.5 text-clinic-muted text-[18px]">location_on</span>
                         </div>
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="branch-address-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    العنوان بالتفصيل
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <textarea id="branch-address-en-input" name="address_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- 4. رابط خرائط جوجل -->
@@ -414,6 +432,15 @@
                             <input type="text" id="exception-reason-input" name="reason" placeholder="مثال: حضور مؤتمر طبي، إجازة رسمية، ظرف طارئ..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
                             <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px]">info</span>
                         </div>
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="exception-reason-input-en" class="text-[10px] font-black text-clinic-muted block">
+                                    سبب الاستثناء / الإجازة
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="exception-reason-input-en" name="reason_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <!-- أزرار الحفظ والإلغاء -->
@@ -747,8 +774,10 @@
                 e.preventDefault();
 
                 const nameInput = document.getElementById('branch-name-input');
+                const nameEnInput = document.getElementById('branch-name-en-input');
                 const phoneInput = document.getElementById('branch-phone-input');
                 const addressInput = document.getElementById('branch-address-input');
+                const addressEnInput = document.getElementById('branch-address-en-input');
                 const mapsUrlInput = document.getElementById('branch-maps-url-input');
                 const latInput = document.getElementById('branch-lat-input');
                 const lngInput = document.getElementById('branch-lng-input');
@@ -774,8 +803,10 @@
                 try {
                     const payload = {
                         name: name,
+                        name_en: nameEnInput ? nameEnInput.value.trim() || null : null,
                         phone: phone,
                         address: address,
+                        address_en: addressEnInput ? addressEnInput.value.trim() || null : null,
                         google_maps_url: mapsUrl || null,
                         latitude: lat ? parseFloat(lat) : null,
                         longitude: lng ? parseFloat(lng) : null,
@@ -936,6 +967,7 @@
                 const endTimeInput = document.getElementById('exception-end-time');
                 const capacityInput = document.getElementById('exception-capacity');
                 const reasonInput = document.getElementById('exception-reason-input');
+                const reasonEnInput = document.getElementById('exception-reason-input-en');
                 const submitBtn = document.getElementById('submit-exception-btn');
 
                 let branchId = branchSelect ? branchSelect.value : '';
@@ -971,6 +1003,7 @@
                         end_time: !isClosed ? endTime : null,
                         capacity: !isClosed ? capacity : null,
                         reason: reason || null,
+                        reason_en: reasonEnInput ? reasonEnInput.value.trim() || null : null,
                     };
 
                     const response = await fetch('/api/v1/schedules/exceptions', {

@@ -6,13 +6,14 @@ namespace Modules\Appointment\Models;
 
 use App\Models\Clinic;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Appointment\Enums\DepositType;
 
 class ClinicAppointmentSetting extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'clinic_appointment_settings';
 
@@ -29,9 +30,18 @@ class ClinicAppointmentSetting extends Model
         'cancellation_refund_days',
         'cancellation_refund_hours',
         'preparation_instructions',
+        'preparation_instructions_en',
         'vacation_mode',
         'vacation_message',
+        'vacation_message_en',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['vacation_message', 'preparation_instructions'];
 
     protected $casts = [
         'is_time_slot_enabled'      => 'boolean',
@@ -45,6 +55,7 @@ class ClinicAppointmentSetting extends Model
         'cancellation_refund_days'  => 'integer',
         'cancellation_refund_hours' => 'integer',
         'preparation_instructions'  => 'array',
+        'preparation_instructions_en' => 'array',
         'vacation_mode'             => 'boolean',
     ];
 

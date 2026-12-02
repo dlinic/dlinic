@@ -37,13 +37,20 @@ class ClinicStaffResource extends JsonResource
         return [
             'id'               => $this->id,
             'clinic_id'        => $this->clinic_id,
-            'name'             => $this->name,
+            'name'             => $this->localized('name'),
+            'name_en'          => $this->name_en,
+            'title'            => $this->localized('title'),
+            'title_en'         => $this->title_en,
+            'specialty'        => $this->localized('specialty'),
+            'specialty_en'     => $this->specialty_en,
+            'bio'              => $this->localized('bio'),
+            'bio_en'           => $this->bio_en,
             'phone'            => $this->phone,
             'email'            => $this->email,
             'staff_type'       => $this->staff_type,
             'staff_type_label' => $this->staffTypeLabel(),
             'role_id'          => $this->role_id,
-            'role_name'        => $this->role?->name,
+            'role_name'        => $this->role && method_exists($this->role, 'localized') ? $this->role->localized('name') : $this->role?->name,
             'permissions'          => $this->resolvePermissions(),
             'is_active'            => (bool) $this->is_active,
             'must_change_password' => (bool) $this->must_change_password,
@@ -116,7 +123,11 @@ class ClinicStaffResource extends JsonResource
         }
 
         return $this->branches
-            ->map(fn ($b) => ['id' => $b->id, 'name' => $b->name])
+            ->map(fn ($b) => [
+                'id'      => $b->id,
+                'name'    => method_exists($b, 'localized') ? $b->localized('name') : $b->name,
+                'name_en' => $b->name_en ?? null,
+            ])
             ->values()
             ->toArray();
     }

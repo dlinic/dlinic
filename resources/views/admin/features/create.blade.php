@@ -46,6 +46,16 @@
                             </div>
                         </div>
 
+                        <div class="form-group">
+                            <label for="name_en" class="control-label"><strong>{{ __('features.name') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                            <input class="form-control @error('name_en') is-invalid @enderror" id="name_en" name="name_en" type="text" dir="ltr" value="{{ old('name_en') }}" placeholder="English name">
+                            @error('name_en')
+                            <span class="invalid-feedback" role="alert">
+                                <strong>{{ $message }}</strong>
+                            </span>
+                            @enderror
+                        </div>
+
                         <div class="row">
                             <div class="col-md-6 form-group">
                                 <label for="price" class="control-label"><strong>{{ __('features.price') }} <span class="text-danger">*</span></strong></label>
@@ -75,6 +85,16 @@
                             <label for="description" class="control-label"><strong>{{ __('features.description') }}</strong></label>
                             <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4" placeholder="{{ __('features.description') }}">{{ old('description') }}</textarea>
                             @error('description')
+                            <span class="invalid-feedback" role="alert">
+                                <strong>{{ $message }}</strong>
+                            </span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description_en" class="control-label"><strong>{{ __('features.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                            <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="4" dir="ltr" placeholder="English description">{{ old('description_en') }}</textarea>
+                            @error('description_en')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
                             </span>

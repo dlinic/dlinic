@@ -14,9 +14,9 @@ class MobileBannerResource extends JsonResource
         return [
             'id'               => $this->id,
             'clinic_id'        => $this->clinic_id,
-            'title'            => $this->title,
-            'subtitle'         => $this->subtitle,
-            'badge_text'       => $this->badge_text,
+            'title'            => $this->localized('title'),
+            'subtitle'         => $this->localized('subtitle'),
+            'badge_text'       => $this->localized('badge_text'),
             'image_url'        => $this->image_url,
             'link_type'        => $this->link_type,
             'link_action'      => $this->link_action,

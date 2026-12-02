@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\LocalizationSanitizer;
 use Modules\Clinic\Http\Requests\PackageRequest;
 use App\Models\Clinic;
 use App\Models\Feature;
@@ -50,7 +51,7 @@ class PackageController extends Controller
      */
     public function store(PackageRequest $request)
     {
-        $this->packageService->store($request->validated());
+        $this->packageService->store($this->localizedPayload($request->validated()));
 
         toastr()->success(__('packages.success_add'));
         return redirect()->route('admin.packages.index');
@@ -127,7 +128,7 @@ class PackageController extends Controller
      */
     public function update(PackageRequest $request, Package $package)
     {
-        $this->packageService->update($package, $request->validated());
+        $this->packageService->update($package, $this->localizedPayload($request->validated()));
 
         toastr()->success(__('packages.success_edit'));
         return redirect()->route('admin.packages.index');
@@ -161,5 +162,22 @@ class PackageController extends Controller
             'message'   => __('packages.status_updated'),
             'is_active' => $updatedPackage->is_active,
         ]);
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['name_en', 'description_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

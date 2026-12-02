@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'home'">
-    <x-slot:title>{{ $clinic?->name ?? __('mobile.common.home') }}</x-slot:title>
+    <x-slot:title>{{ $clinic_name ?? $clinic?->localized('name') ?? __('mobile.common.home') }}</x-slot:title>
 
     <!-- 1. Unified Dynamic Header -->
     <x-mobile.header />
@@ -12,21 +12,21 @@
                 <div class="flex overflow-x-auto snap-x snap-mandatory hide-scrollbar gap-3 pb-1">
                     @foreach($banners as $banner)
                         <div class="snap-center shrink-0 w-full relative overflow-hidden rounded-3xl p-4 transition-transform active:scale-[0.99]"
-                             style="background-color: {{ $banner->background_color ?? '#10b981' }}; min-height: 120px;">
+                             style="background-color: {{ $banner['background_color'] ?? '#10b981' }}; min-height: 120px;">
                             <div class="flex items-center justify-between gap-3 text-white">
                                 <div class="space-y-1.5 flex-1 z-10">
-                                    @if($banner->badge_text)
+                                    @if($banner['badge_text'] ?? null)
                                         <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-white">
-                                            {{ $banner->badge_text }}
+                                            {{ $banner['badge_text'] }}
                                         </span>
                                     @endif
-                                    <h3 class="text-base font-bold leading-tight">{{ $banner->title }}</h3>
-                                    @if($banner->subtitle)
-                                        <p class="text-xs text-white/80 line-clamp-2 leading-relaxed">{{ $banner->subtitle }}</p>
+                                    <h3 class="text-base font-bold leading-tight">{{ $banner['title'] ?? '' }}</h3>
+                                    @if($banner['subtitle'] ?? null)
+                                        <p class="text-xs text-white/80 line-clamp-2 leading-relaxed">{{ $banner['subtitle'] }}</p>
                                     @endif
-                                    @if($banner->safe_link_url)
+                                    @if($banner['safe_link_url'] ?? null)
                                         <div class="pt-1">
-                                            <a href="{{ $banner->safe_link_url }}"
+                                            <a href="{{ $banner['safe_link_url'] }}"
                                                class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 bg-white text-slate-800 rounded-xl shadow-xs hover:bg-slate-50 transition-colors">
                                                 <span>{{ __('mobile.home.explore_offer') }}</span>
                                                 <i class="fa fa-arrow-left text-[10px]"></i>
@@ -34,9 +34,9 @@
                                         </div>
                                     @endif
                                 </div>
-                                @if($banner->image_path)
+                                @if($banner['image_path'] ?? null)
                                     <div class="w-24 h-24 shrink-0 rounded-2xl overflow-hidden bg-white/10 flex items-center justify-center">
-                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" class="w-full h-full object-cover">
+                                        <img src="{{ $banner['image_url'] ?? '' }}" alt="{{ $banner['title'] ?? '' }}" class="w-full h-full object-cover">
                                     </div>
                                 @endif
                             </div>
@@ -63,7 +63,7 @@
 
         <!-- 🔹 4. Direct Clinical Services Grid -->
         <x-mobile.home.quick-actions
-            :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? __('mobile.common.clinic_label'))"
+            :doctorName="$doctor_name ?? $clinic?->localized('doctor_name') ?: ($clinic_name ?? $clinic?->localized('name') ?? __('mobile.common.clinic_label'))"
             :prescriptionCount="$prescriptionCountUnavailable ? __('mobile.home.data_unavailable') : $prescriptionCount"
             :labReportCount="$labReportCountUnavailable ? __('mobile.home.data_unavailable') : $labReportCount"
             :prescriptionCountUnavailable="$prescriptionCountUnavailable"
@@ -76,7 +76,7 @@
         <!-- 🔹 5. Upcoming Appointment Spotlight or Interactive Empty State -->
         @if ($upcomingAppointment)
             <x-mobile.home.upcoming-appointment 
-                :doctorName="$clinic?->doctor_name ?: __('mobile.common.clinic_label')"
+                :doctorName="$doctor_name ?? $clinic?->localized('doctor_name') ?: __('mobile.common.clinic_label')"
                 :upcomingMonth="$upcomingAppointment['month']"
                 :upcomingDate="$upcomingAppointment['date']"
                 :upcomingType="$upcomingAppointment['type']"
@@ -138,8 +138,8 @@
         @endif
 
         <!-- 🔹 7. Clinic Branches & Working Hours -->
-        <x-mobile.home.clinic-branches 
-            :doctorName="$clinic?->doctor_name ?: ($clinic?->name ?? __('mobile.common.clinic_label'))" 
+        <x-mobile.home.clinic-branches
+            :doctorName="$doctor_name ?? $clinic?->localized('doctor_name') ?: ($clinic_name ?? $clinic?->localized('name') ?? __('mobile.common.clinic_label'))"
             :branches="$branches"
             :branchesUnavailable="$branchesUnavailable"
             :branchSchedulesUnavailable="$branchSchedulesUnavailable"

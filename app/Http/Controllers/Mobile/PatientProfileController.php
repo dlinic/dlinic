@@ -25,4 +25,14 @@ class PatientProfileController extends Controller
 
         return view('mobile.profile.index', compact('profile'));
     }
+
+    /**
+     * Display the localized clinic terms, consent and privacy screen.
+     */
+    public function terms(\Illuminate\Http\Request $request): View
+    {
+        $data = $this->profileService->getClinicPolicies($request);
+
+        return view('mobile.profile.terms', compact('data'));
+    }
 }

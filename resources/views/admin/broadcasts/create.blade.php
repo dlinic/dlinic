@@ -33,6 +33,15 @@
                             @enderror
                         </div>
 
+                        <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.broadcasts.title_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                            <input type="text" name="title_en" class="form-control @error('title_en') is-invalid @enderror"
+                                   value="{{ old('title_en') }}" placeholder="English title" dir="ltr" maxlength="191">
+                            @error('title_en')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
                         <!-- Message -->
                         <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.broadcasts.message_label') }} <span class="text-danger">*</span></label>
@@ -42,6 +51,15 @@
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                             <small class="form-text text-muted">{{ __('admin.broadcasts.message_hint') }}</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.broadcasts.message_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                            <textarea name="message_en" rows="4" class="form-control @error('message_en') is-invalid @enderror"
+                                      placeholder="English message" dir="ltr" maxlength="1000">{{ old('message_en') }}</textarea>
+                            @error('message_en')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                         </div>
 
                         <div class="row">

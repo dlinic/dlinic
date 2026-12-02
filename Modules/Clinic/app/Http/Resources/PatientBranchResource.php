@@ -27,8 +27,8 @@ class PatientBranchResource extends JsonResource
 
         return [
             'id'                    => $this->id,
-            'name'                  => $this->name,
-            'address'               => $this->address,
+            'name'                  => $this->localized('name'),
+            'address'               => $this->localized('address'),
             'phone'                 => $this->phone,
             'google_maps_url'       => $this->google_maps_url,
             'latitude'              => $this->latitude !== null ? (float) $this->latitude : null,

@@ -131,6 +131,15 @@
                                        value="{{ old('title', $data['doctor']['title']) }}" 
                                        placeholder="استشاري أول جراحة القلب" 
                                        class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                                @if ($bilingualContentEnabled ?? false)
+                                    <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                        <label for="doc-title-input-en" class="text-[10px] font-black text-clinic-muted block">
+                                            اللقب الطبي / الدرجة العلمية
+                                            <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                        </label>
+                                        <input type="text" id="doc-title-input-en" name="title_en" value="{{ old('title_en', $data['doctor']['title_en'] ?? '') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                    </div>
+                                @endif
                             </div>
 
                             <div class="space-y-1">
@@ -149,6 +158,15 @@
                                        value="{{ old('specialty', $data['doctor']['specialty']) }}" 
                                        placeholder="أمراض القلب التداخلية والقسطرة" 
                                        class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                                @if ($bilingualContentEnabled ?? false)
+                                    <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                        <label for="doc-specialty-input-en" class="text-[10px] font-black text-clinic-muted block">
+                                            التخصص الدقيق
+                                            <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                        </label>
+                                        <input type="text" id="doc-specialty-input-en" name="specialty_en" value="{{ old('specialty_en', $data['doctor']['specialty_en'] ?? '') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                    </div>
+                                @endif
                             </div>
 
                             <div class="space-y-1">
@@ -157,6 +175,15 @@
                                        value="{{ old('featured_certificate', $data['doctor']['featured_certificate']) }}" 
                                        placeholder="الزمالة الملكية البريطانية لأمراض القلب (FRCP)" 
                                        class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                                @if ($bilingualContentEnabled ?? false)
+                                    <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                        <label for="doc-feat-input-en" class="text-[10px] font-black text-clinic-muted block">
+                                            الشهادة أو الزمالة البارزة
+                                            <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                        </label>
+                                        <input type="text" id="doc-feat-input-en" name="featured_certificate_en" value="{{ old('featured_certificate_en', $data['doctor']['featured_certificate_en'] ?? '') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                    </div>
+                                @endif
                             </div>
                         </div>
 
@@ -169,6 +196,15 @@
                             <textarea id="doc-memberships-input" name="memberships" rows="3" 
                                       placeholder="عضو نقابة الأطباء المصرية&#10;عضو الجمعية الأوروبية لأمراض القلب (ESC)&#10;زميل الكلية الأمريكية لأمراض القلب (FACC)"
                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('memberships', $data['doctor']['memberships']) }}</textarea>
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="doc-memberships-input-en" class="text-[10px] font-black text-clinic-muted block">
+                                        العضويات والزمالات المهنية
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <textarea id="doc-memberships-input-en" name="memberships_en" rows="3" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('memberships_en', $data['doctor']['memberships_en'] ?? '') }}</textarea>
+                                </div>
+                            @endif
                         </div>
 
                         {{-- النبذة التعريفية والسيرة المهنية --}}
@@ -177,6 +213,15 @@
                             <textarea id="doc-bio-input" name="bio" rows="3" 
                                       placeholder="اكتب نبذة مختصرة عن مسيرتك الطبية وخبراتك السريرية..."
                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('bio', $data['doctor']['bio']) }}</textarea>
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="doc-bio-input-en" class="text-[10px] font-black text-clinic-muted block">
+                                        النبذة التعريفية والسيرة المهنية
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <textarea id="doc-bio-input-en" name="bio_en" rows="3" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('bio_en', $data['doctor']['bio_en'] ?? '') }}</textarea>
+                                </div>
+                            @endif
                         </div>
 
                         <div class="pt-2">
@@ -311,12 +356,30 @@
                         <label class="text-[10px] font-black text-clinic-muted block">اسم الشهادة أو الدرجة العلمية:</label>
                         <input type="text" name="name" required placeholder="مثال: ماجستير أمراض القلب والأوعية الدموية" 
                                class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label class="text-[10px] font-black text-clinic-muted block">
+                                    اسم الشهادة أو الدرجة العلمية
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <div class="space-y-1">
                         <label class="text-[10px] font-black text-clinic-muted block">الجامعة أو الجهة المانحة:</label>
                         <input type="text" name="institution" required placeholder="مثال: جامعة عين شمس" 
                                class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label class="text-[10px] font-black text-clinic-muted block">
+                                    الجامعة أو الجهة المانحة
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" name="institution_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <div class="space-y-1">
@@ -356,12 +419,30 @@
                         <label class="text-[10px] font-black text-clinic-muted block">مسمى الجائزة أو وسام التكريم:</label>
                         <input type="text" name="title" required placeholder="مثال: وسام التميز في جراحة القلب" 
                                class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label class="text-[10px] font-black text-clinic-muted block">
+                                    مسمى الجائزة أو وسام التكريم
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <div class="space-y-1">
                         <label class="text-[10px] font-black text-clinic-muted block">المؤسسة أو الجمعية المانحة:</label>
                         <input type="text" name="organization" required placeholder="مثال: الجمعية المصرية لأمراض القلب" 
                                class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label class="text-[10px] font-black text-clinic-muted block">
+                                    المؤسسة أو الجمعية المانحة
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" name="organization_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                        @endif
                     </div>
 
                     <div class="space-y-1">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\LocalizationSanitizer;
 use Modules\Clinic\Http\Requests\SpecialtyRequest;
 use App\Models\Specialty;
 use App\Services\Admin\SpecialtyService;
@@ -49,7 +50,7 @@ class SpecialtyController extends Controller
      */
     public function store(SpecialtyRequest $request)
     {
-        $this->specialtyService->store($request->validated());
+        $this->specialtyService->store($this->localizedPayload($request->validated()));
 
         Toastr()->success(__('specialties.success_add'));
         return redirect()->route('admin.specialties.index');
@@ -76,7 +77,7 @@ class SpecialtyController extends Controller
      */
     public function update(SpecialtyRequest $request, Specialty $specialty)
     {
-        $this->specialtyService->update($specialty, $request->validated());
+        $this->specialtyService->update($specialty, $this->localizedPayload($request->validated()));
 
         Toastr()->success(__('specialties.success_edit'));
         return redirect()->route('admin.specialties.index');
@@ -110,5 +111,22 @@ class SpecialtyController extends Controller
             'message' => __('admin.messages.specialty_status_changed'),
             'is_active' => $updatedSpecialty->is_active,
         ]);
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['name_en', 'description_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }
