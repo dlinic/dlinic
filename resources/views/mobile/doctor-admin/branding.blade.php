@@ -142,7 +142,38 @@
                 <div>
                     <label class="text-[10px] font-black text-clinic-muted block mb-1">الشعار والوصف الترويجي (Slogan)</label>
                     <input type="text" id="clinic-tagline-input" value="{{ $data['tagline'] }}" placeholder="مثال: رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+
+                    @if ($bilingualContentEnabled ?? false)
+                        <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                            <label for="clinic-tagline-en" class="text-[10px] font-black text-clinic-muted block">
+                                الشعار والوصف الترويجي
+                                <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                            </label>
+                            <input type="text" id="clinic-tagline-en" name="tagline_en" value="{{ $data['tagline_en'] ?? '' }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                        </div>
+                    @endif
                 </div>
+
+                @if ($bilingualContentEnabled ?? false)
+                    <div class="space-y-2 pt-2 border-t border-clinic-border/50">
+                        <span class="text-[9.5px] font-black text-clinic-muted block">بيانات المتاجر والتطبيق (اختياري — English)</span>
+
+                        <div class="space-y-1">
+                            <label for="branding-app-name-en" class="text-[10px] font-black text-clinic-muted block">اسم التطبيق على المتاجر <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span></label>
+                            <input type="text" id="branding-app-name-en" name="app_name_en" value="{{ $data['app_name_en'] ?? '' }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text text-start focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <div class="space-y-1">
+                            <label for="branding-store-description-en" class="text-[10px] font-black text-clinic-muted block">وصف التطبيق على المتاجر <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span></label>
+                            <textarea id="branding-store-description-en" name="store_description_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ $data['store_description_en'] ?? '' }}</textarea>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label for="branding-store-keywords-en" class="text-[10px] font-black text-clinic-muted block">كلمات مفتاحية للمتاجر <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span></label>
+                            <input type="text" id="branding-store-keywords-en" name="store_keywords_en" value="{{ $data['store_keywords_en'] ?? '' }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text text-start focus:outline-none focus:border-clinic-primary" />
+                        </div>
+                    </div>
+                @endif
 
                 <!-- 🌟 رفع الشعار الحقيقي والتفاعلي -->
                 <div>
@@ -206,6 +237,10 @@
             const btnText = document.getElementById('save-btn-text');
             const name = document.getElementById('clinic-name-input')?.value?.trim();
             const tagline = document.getElementById('clinic-tagline-input')?.value?.trim();
+            const taglineEn = document.getElementById('clinic-tagline-en')?.value?.trim() || '';
+            const appNameEn = document.getElementById('branding-app-name-en')?.value?.trim() || '';
+            const storeDescriptionEn = document.getElementById('branding-store-description-en')?.value?.trim() || '';
+            const storeKeywordsEn = document.getElementById('branding-store-keywords-en')?.value?.trim() || '';
             const primaryColor = document.getElementById('primary-color-hex')?.value?.trim() || '#0875D1';
             const secondaryColor = document.getElementById('secondary-color-hex')?.value?.trim() || '#00A6B5';
 
@@ -218,6 +253,10 @@
             const formData = new FormData();
             formData.append('clinic_name', name);
             formData.append('tagline', tagline);
+            formData.append('tagline_en', taglineEn);
+            formData.append('app_name_en', appNameEn);
+            formData.append('store_description_en', storeDescriptionEn);
+            formData.append('store_keywords_en', storeKeywordsEn);
             formData.append('primary_color', primaryColor);
             formData.append('secondary_color', secondaryColor);
 

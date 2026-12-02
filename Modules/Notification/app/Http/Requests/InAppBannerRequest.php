@@ -28,8 +28,11 @@ class InAppBannerRequest extends FormRequest
         return [
             'clinic_id' => ['nullable', 'exists:clinics,id'],
             'title' => ['required', 'string', 'max:255'],
+            'title_en' => ['nullable', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:500'],
+            'subtitle_en' => ['nullable', 'string', 'max:500'],
             'badge_text' => ['nullable', 'string', 'max:50'],
+            'badge_text_en' => ['nullable', 'string', 'max:50'],
             'image' => ['nullable', 'image', 'max:4096'],
             'image_path' => [
                 'nullable',

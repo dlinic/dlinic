@@ -33,7 +33,7 @@ class BookingService
                     return [
                         'is_vacation' => true,
                         'is_on_vacation' => true,
-                        'message' => $setting->vacation_message ?: __('mobile.backend.booking.clinic_vacation_default'),
+                        'message' => $setting->localized('vacation_message') ?: __('mobile.backend.booking.clinic_vacation_default'),
                     ];
                 }
             }
@@ -45,7 +45,7 @@ class BookingService
                 return [
                     'is_vacation' => true,
                     'is_on_vacation' => true,
-                    'message' => $cachedSettings['vacation_message'] ?? __('mobile.backend.booking.clinic_vacation_default'),
+                    'message' => $this->localizedCachedMessage($cachedSettings),
                 ];
             }
         } catch (\Throwable) {}
@@ -92,10 +92,10 @@ class BookingService
 
                     return [
                         'id' => (string) $b->id,
-                        'name' => $b->name,
+                        'name' => $b->localized('name'),
                         'city' => $city,
-                        'tag' => $b->name,
-                        'address' => $b->address,
+                        'tag' => $b->localized('name'),
+                        'address' => $b->localized('address'),
                         'icon' => $index === 0 ? 'apartment' : ($index === 1 ? 'domain' : 'location_city'),
                         'phone' => $b->phone,
                         'landline' => $b->phone,
@@ -144,28 +144,30 @@ class BookingService
             $dbServices = \App\Models\Service::on($serviceConn)
                 ->where('clinic_id', $clinicId)
                 ->where('is_active', true)
-                ->with('category:id,name')
+                ->with(['category' => fn ($query) => $query->select(['id', 'name', 'name_en'])])
                 ->orderBy('id', 'asc')
                 ->get();
 
             if ($dbServices->isNotEmpty()) {
                 return $dbServices->map(function ($s, $index) {
+                    $instructions = $s->localized('instructions');
+
                     return [
                         'id' => (string) $s->id,
                         'slug' => 'service-'.$s->id,
-                        'title' => $s->title,
-                        'description' => $s->description,
-                        'instructions' => $s->instructions
-                            ? array_values(array_filter(preg_split('/\\R/u', (string) $s->instructions) ?: []))
+                        'title' => $s->localized('title'),
+                        'description' => $s->localized('description'),
+                        'instructions' => $instructions
+                            ? array_values(array_filter(preg_split('/\\R/u', (string) $instructions) ?: []))
                             : [],
-                        'duration' => $s->estimated_duration,
+                        'duration' => $s->localized('estimated_duration'),
                         'price' => (float) $s->price,
                         'price_formatted' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $s->price)]),
                         'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'medical_services'),
                         'badge' => null,
                         'type' => 'primary',
                         'is_active' => (bool) $s->is_active,
-                        'category' => $s->category?->name ?? 'consultations',
+                        'category' => $s->category?->localized('name') ?? 'consultations',
                         'category_id' => $s->category_id,
                     ];
                 })->toArray();
@@ -339,7 +341,7 @@ class BookingService
             } elseif (! $isWithinWindow) {
                 $statusText = __('mobile.backend.booking.outside_booking_window');
             } elseif ($isExceptionClosed) {
-                $statusText = $exceptions->get($dateStr)->reason ?? __('mobile.backend.booking.exceptional_holiday');
+                $statusText = $exceptions->get($dateStr)->localized('reason') ?? __('mobile.backend.booking.exceptional_holiday');
             } elseif (! $isRegularWorkDay) {
                 $statusText = __('mobile.backend.booking.weekly_off');
             } else {
@@ -781,5 +783,26 @@ class BookingService
             'status' => 'confirmed',
             'created_at' => Carbon::now()->toDateTimeString(),
         ];
+    }
+
+    /**
+     * Resolve a cached vacation message without bypassing the active locale.
+     *
+     * @param  array<string, mixed>  $cachedSettings
+     */
+    private function localizedCachedMessage(array $cachedSettings): string
+    {
+        if (app()->getLocale() === 'en') {
+            $english = $cachedSettings['vacation_message_en'] ?? null;
+            if (is_string($english) && trim($english) !== '') {
+                return trim($english);
+            }
+        }
+
+        $arabic = $cachedSettings['vacation_message'] ?? null;
+
+        return is_string($arabic) && trim($arabic) !== ''
+            ? $arabic
+            : __('mobile.backend.booking.clinic_vacation_default');
     }
 }

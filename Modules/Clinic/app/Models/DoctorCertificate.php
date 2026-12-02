@@ -3,6 +3,7 @@
 namespace Modules\Clinic\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Clinic;
@@ -10,7 +11,7 @@ use Modules\Clinic\Models\ClinicStaff;
 
 class DoctorCertificate extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'doctor_certificates';
 
@@ -18,9 +19,18 @@ class DoctorCertificate extends Model
         'clinic_id',
         'clinic_staff_id',
         'name',
+        'name_en',
         'institution',
+        'institution_en',
         'year',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name', 'institution'];
 
     protected $casts = [
         'year' => 'integer',

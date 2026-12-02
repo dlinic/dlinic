@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Appointment\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use App\Models\Clinic;
 
 class Service extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     /**
      * @var list<string>
@@ -24,12 +25,23 @@ class Service extends Model
         'branch_id',
         'category_id',
         'title',
+        'title_en',
         'price',
         'estimated_duration',
+        'estimated_duration_en',
         'description',
+        'description_en',
         'instructions',
+        'instructions_en',
         'is_active',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['title', 'estimated_duration', 'description', 'instructions'];
 
     /**
      * @var array<string, string>

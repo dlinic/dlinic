@@ -163,6 +163,43 @@
                                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                     </div>
 
+                    @if ($bilingualContentEnabled ?? false)
+                        <div class="space-y-2 rounded-2xl border border-dashed border-clinic-border/70 p-2.5 bg-clinic-bg-subtle/40">
+                            <div class="space-y-1">
+                                <label for="diet-category-en" class="text-[10px] font-black text-clinic-muted flex items-center justify-between">
+                                    <span>تصنيف التوجيه بالإنجليزية</span>
+                                    <span class="text-[9px] font-normal">اختياري — English</span>
+                                </label>
+                                <input type="text" id="diet-category-en" name="category_en" dir="ltr" maxlength="100" placeholder="English category"
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-start text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                            <div class="space-y-1">
+                                <label for="diet-title-en" class="text-[10px] font-black text-clinic-muted flex items-center justify-between">
+                                    <span>عنوان التوجيه بالإنجليزية</span>
+                                    <span class="text-[9px] font-normal">اختياري — English</span>
+                                </label>
+                                <input type="text" id="diet-title-en" name="title_en" dir="ltr" maxlength="255" placeholder="English title"
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-start text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                            <div class="space-y-1">
+                                <label for="diet-summary-en" class="text-[10px] font-black text-clinic-muted flex items-center justify-between">
+                                    <span>الملخص بالإنجليزية</span>
+                                    <span class="text-[9px] font-normal">اختياري — English</span>
+                                </label>
+                                <input type="text" id="diet-summary-en" name="summary_en" dir="ltr" maxlength="1000" placeholder="English summary"
+                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-start text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+                            <div class="space-y-1">
+                                <label for="diet-tips-en" class="text-[10px] font-black text-clinic-muted flex items-center justify-between">
+                                    <span>عناصر الالتزام بالإنجليزية (كل سطر = بند)</span>
+                                    <span class="text-[9px] font-normal">اختياري — English</span>
+                                </label>
+                                <textarea id="diet-tips-en" name="tips_en" dir="ltr" rows="3" placeholder="One item per line"
+                                          class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        </div>
+                    @endif
+
                     <div class="pt-2">
                         <button type="submit" 
                                 class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 px-4 rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 active:scale-98 cursor-pointer">

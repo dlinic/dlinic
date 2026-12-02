@@ -207,6 +207,16 @@
                     </label>
                     <input type="text" id="role-name-input" placeholder="مثال: سكرتارية واستقبال، تمريض ورعاية، محاسب عيادة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                     <span class="text-[9.5px] text-clinic-muted block">يجب أن يكون اسم الدور فريداً داخل عيادتك.</span>
+
+                    @if ($bilingualContentEnabled ?? false)
+                        <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                            <label for="role-name-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                اسم الدور الوظيفي
+                                <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                            </label>
+                            <input type="text" id="role-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                        </div>
+                    @endif
                 </div>
 
                 <!-- Permissions Multi-Select Section -->
@@ -676,6 +686,8 @@
             window.openAddRoleModal = function () {
                 document.getElementById('role-form-id').value = '';
                 document.getElementById('role-name-input').value = '';
+                const roleNameEnInput = document.getElementById('role-name-en-input');
+                if (roleNameEnInput) roleNameEnInput.value = '';
                 document.getElementById('role-modal-title').textContent = 'إضافة دور جديد';
                 document.getElementById('role-modal-subtitle').textContent = 'حدد اسم الدور ومجموعة الصلاحيات الممنوحة';
                 document.getElementById('role-modal-icon').textContent = 'add_moderator';
@@ -702,6 +714,8 @@
 
                 document.getElementById('role-form-id').value = role.id;
                 document.getElementById('role-name-input').value = role.name || '';
+                const roleNameEnInput = document.getElementById('role-name-en-input');
+                if (roleNameEnInput) roleNameEnInput.value = role.name_en || '';
                 document.getElementById('role-modal-title').textContent = `تعديل دور: ${role.name}`;
                 document.getElementById('role-modal-subtitle').textContent = 'تعديل اسم الدور والصلاحيات الممنوحة له';
                 document.getElementById('role-modal-icon').textContent = 'edit';
@@ -727,6 +741,7 @@
             window.submitRoleForm = async function () {
                 const roleId = document.getElementById('role-form-id')?.value;
                 const nameInput = document.getElementById('role-name-input');
+                const roleNameEnInput = document.getElementById('role-name-en-input');
                 const submitBtn = document.getElementById('submit-role-btn');
                 const name = nameInput ? nameInput.value.trim() : '';
 
@@ -743,6 +758,7 @@
 
                 const payload = {
                     name: name,
+                    name_en: roleNameEnInput ? roleNameEnInput.value.trim() || null : null,
                     permissions: Array.from(selectedPermissionKeys)
                 };
 

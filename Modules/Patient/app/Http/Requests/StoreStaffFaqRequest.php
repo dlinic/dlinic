@@ -10,7 +10,12 @@ class StoreStaffFaqRequest extends PatientApiRequest
     {
         return [
             'question' => ['required', 'string', 'max:500'],
+            'question_en' => ['nullable', 'string', 'max:500'],
             'answer' => ['required', 'string', 'max:2000'],
+            'answer_en' => ['nullable', 'string', 'max:2000'],
+            'details_en' => ['nullable', 'string', 'max:2000'],
+            'doctor_note_en' => ['nullable', 'string', 'max:2000'],
+            'tags_en' => ['nullable'],
             'category_id' => ['nullable', 'integer'],
         ];
     }

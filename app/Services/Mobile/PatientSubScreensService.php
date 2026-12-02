@@ -40,9 +40,9 @@ class PatientSubScreensService
             $clinic = $clinicId ? Clinic::whereKey($clinicId)->where('status', 'active')->first() : null;
         }
 
-        $doctorName = $clinic?->doctor_name ?: __('mobile.backend.common.not_specified');
-        $specialty = $clinic?->specialty?->name ?: __('mobile.backend.common.not_specified');
-        $clinicName = $clinic?->name ?: __('mobile.backend.common.not_specified');
+        $doctorName = $clinic?->localized('doctor_name') ?: __('mobile.backend.common.not_specified');
+        $specialty = $clinic?->specialty?->localized('name') ?: __('mobile.backend.common.not_specified');
+        $clinicName = $clinic?->localized('name') ?: __('mobile.backend.common.not_specified');
 
         return [$patient, $clinic, $doctorName, $specialty, $clinicName];
     }
@@ -57,7 +57,7 @@ class PatientSubScreensService
         }
 
         return [
-            'clinic_name' => $clinic?->name,
+            'clinic_name' => $clinic?->localized('name'),
             'name' => $patient?->name ?? '',
             'phone' => $patient?->phone ?? '',
             'email' => $patient?->email ?? $patient?->globalProfile?->email ?? '',
@@ -85,8 +85,8 @@ class PatientSubScreensService
         $count = count($allergies) + count($diseases) + count($surgeries) + count($familyHistory);
 
         return [
-            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.not_specified'),
-            'doctor_name' => $clinic?->doctor_name ?: __('mobile.backend.common.not_specified'),
+            'clinic_name' => $clinic?->localized('name') ?? __('mobile.backend.common.not_specified'),
+            'doctor_name' => $clinic?->localized('doctor_name') ?: __('mobile.backend.common.not_specified'),
             'patient' => [
                 'name' => $patient?->name ?? '',
                 'file_number' => $patient?->id ? '#'.str_pad((string) $patient->id, 4, '0', STR_PAD_LEFT) : __('mobile.backend.common.not_available'),
@@ -213,7 +213,9 @@ class PatientSubScreensService
     {
         [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
         $notes = is_array($patient?->notes) ? $patient->notes : [];
-        $instructions = is_array($notes['care_instructions'] ?? null) ? $notes['care_instructions'] : [];
+        $instructions = is_array($notes['care_instructions'] ?? null)
+            ? array_values(array_map(fn ($instruction) => $this->localizeCareInstruction($instruction), $notes['care_instructions']))
+            : [];
         $categories = [__('mobile.backend.common.all')];
         if (! empty($instructions)) {
             $cats = array_values(array_unique(array_filter(array_column($instructions, 'category'))));
@@ -255,7 +257,7 @@ class PatientSubScreensService
             : [];
 
         return [
-            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.clinic_fallback'),
+            'clinic_name' => $clinic?->localized('name') ?? __('mobile.backend.common.clinic_fallback'),
             'summary' => [
                 'total_members' => count($dependents),
                 'upcoming_appointments' => 0,
@@ -303,7 +305,7 @@ class PatientSubScreensService
         [$patient, $clinic] = $this->resolveContext($request);
 
         return [
-            'clinic_name' => $clinic?->name ?? __('mobile.backend.common.clinic_fallback'),
+            'clinic_name' => $clinic?->localized('name') ?? __('mobile.backend.common.clinic_fallback'),
             // Saved cards must come from Paymob's token vault; profile notes are not a vault.
             'cards' => [],
             'wallets' => [],
@@ -355,6 +357,39 @@ class PatientSubScreensService
             'categories_guide' => [],
             'doctor_advice' => [],
         ];
+    }
+
+    /**
+     * Resolve English care-instruction fields, falling back to the Arabic base values.
+     *
+     * @return mixed
+     */
+    private function localizeCareInstruction(mixed $instruction): mixed
+    {
+        if (! is_array($instruction) || app()->getLocale() !== 'en') {
+            return $instruction;
+        }
+
+        foreach (['title', 'summary', 'description', 'category'] as $attribute) {
+            $english = $instruction[$attribute.'_en'] ?? null;
+            if (is_string($english) && trim($english) !== '') {
+                $instruction[$attribute] = trim($english);
+            }
+        }
+
+        $englishTips = $instruction['tips_en'] ?? null;
+        if (is_array($englishTips) && $englishTips !== []) {
+            $tips = array_values(array_filter(
+                $englishTips,
+                static fn ($tip): bool => is_string($tip) && trim($tip) !== ''
+            ));
+
+            if ($tips !== []) {
+                $instruction['tips'] = $tips;
+            }
+        }
+
+        return $instruction;
     }
 
     /** @return array<int, array<string, mixed>> */

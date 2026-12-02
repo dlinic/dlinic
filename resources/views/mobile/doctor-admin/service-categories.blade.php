@@ -140,6 +140,16 @@
                         <span class="text-[10px] text-clinic-muted font-normal">الحقل: name</span>
                     </label>
                     <input type="text" id="category-name-input" name="name" required maxlength="255" placeholder="مثال: كشوفات عامة، جراحات صغرى، استشارات أونلاين..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+
+                    @if ($bilingualContentEnabled ?? false)
+                        <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                            <label for="category-name-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                اسم التصنيف
+                                <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                            </label>
+                            <input type="text" id="category-name-en-input" name="name_en" dir="ltr" maxlength="255" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                        </div>
+                    @endif
                 </div>
 
                 <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 text-[10px] text-clinic-muted flex items-center gap-1.5 leading-relaxed">
@@ -393,6 +403,8 @@
             window.openAddCategoryModal = function () {
                 document.getElementById('category-form-id').value = '';
                 document.getElementById('category-name-input').value = '';
+                const categoryNameEnInput = document.getElementById('category-name-en-input');
+                if (categoryNameEnInput) categoryNameEnInput.value = '';
                 document.getElementById('category-modal-title').textContent = 'إضافة تصنيف خدمة جديد';
                 document.getElementById('category-modal-subtitle').textContent = 'أدخل اسم التصنيف في جدول categories';
                 document.getElementById('category-modal-icon').textContent = 'add_circle';
@@ -411,6 +423,8 @@
 
                 document.getElementById('category-form-id').value = cat.id;
                 document.getElementById('category-name-input').value = cat.name || '';
+                const categoryNameEnInput = document.getElementById('category-name-en-input');
+                if (categoryNameEnInput) categoryNameEnInput.value = cat.name_en || '';
                 document.getElementById('category-modal-title').textContent = `تعديل تصنيف: ${cat.name}`;
                 document.getElementById('category-modal-subtitle').textContent = 'تعديل اسم التصنيف الحالي في جدول categories';
                 document.getElementById('category-modal-icon').textContent = 'edit';
@@ -428,6 +442,7 @@
             window.submitCategoryForm = async function () {
                 const catId = document.getElementById('category-form-id')?.value;
                 const nameInput = document.getElementById('category-name-input');
+                const nameEnInput = document.getElementById('category-name-en-input');
                 const submitBtn = document.getElementById('submit-category-btn');
                 const name = nameInput ? nameInput.value.trim() : '';
 
@@ -437,7 +452,10 @@
                     return;
                 }
 
-                const payload = { name: name };
+                const payload = {
+                    name: name,
+                    name_en: nameEnInput ? nameEnInput.value.trim() || null : null
+                };
                 const isEdit = !!catId;
                 const url = isEdit ? `/api/v1/clinic-service-categories/${catId}` : '/api/v1/clinic-service-categories';
                 const method = isEdit ? 'PUT' : 'POST';

@@ -27,7 +27,8 @@ class ScheduleExceptionResource extends JsonResource
             'start_time'      => $this->start_time,
             'end_time'        => $this->end_time,
             'capacity'        => $this->capacity !== null ? (int) $this->capacity : null,
-            'reason'          => $this->reason,
+            'reason'          => $this->localized('reason'),
+            'reason_en'       => $this->reason_en,
         ];
     }
 }

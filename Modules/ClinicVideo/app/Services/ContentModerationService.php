@@ -163,9 +163,9 @@ class ContentModerationService
 
     private function videosQuery(string $status, ?string $clinicId, ?string $search, bool $withClinic = true): Builder
     {
-        $relations = ['branch:id,name'];
+        $relations = ['branch:id,name,name_en'];
         if ($withClinic) {
-            $relations[] = 'clinic:id,name';
+            $relations[] = 'clinic:id,name,name_en';
         }
 
         $query = ClinicVideo::withoutGlobalScopes()->with($relations)
@@ -174,7 +174,9 @@ class ContentModerationService
                 'clinic_id',
                 'branch_id',
                 'title',
+                'title_en',
                 'description',
+                'description_en',
                 'video_path',
                 'duration_seconds',
                 'views_count',
@@ -187,18 +189,22 @@ class ContentModerationService
             ->latest();
         if (in_array($status, ['approved', 'banned'], true)) $query->where('moderation_status', $status);
         if ($clinicId) $query->where('clinic_id', $clinicId);
-        if ($search) $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%"));
+        if ($search) $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")
+            ->orWhere('title_en', 'like', "%{$search}%")
+            ->orWhere('description', 'like', "%{$search}%")
+            ->orWhere('description_en', 'like', "%{$search}%"));
         return $query;
     }
 
     private function storiesQuery(string $status, ?string $clinicId, ?string $search, bool $withClinic = true): Builder
     {
         $query = Story::withoutGlobalScopes()
-            ->when($withClinic, fn ($q) => $q->with(['clinic:id,name']))
+            ->when($withClinic, fn ($q) => $q->with(['clinic:id,name,name_en']))
             ->select([
                 'id',
                 'clinic_id',
                 'title',
+                'title_en',
                 'video_path',
                 'views_count',
                 'likes_count',
@@ -211,15 +217,15 @@ class ContentModerationService
             ->latest();
         if (in_array($status, ['approved', 'banned'], true)) $query->where('moderation_status', $status);
         if ($clinicId) $query->where('clinic_id', $clinicId);
-        if ($search) $query->where('title', 'like', "%{$search}%");
+        if ($search) $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")->orWhere('title_en', 'like', "%{$search}%"));
         return $query;
     }
 
     private function qaQuery(string $status, ?string $clinicId, ?string $search, bool $withClinic = true): Builder
     {
-        $relations = ['category:id,name'];
+        $relations = ['category:id,name,name_en'];
         if ($withClinic) {
-            $relations[] = 'clinic:id,name';
+            $relations[] = 'clinic:id,name,name_en';
         }
 
         $query = QaQuestion::withoutGlobalScopes()->with($relations)
@@ -228,8 +234,11 @@ class ContentModerationService
                 'clinic_id',
                 'category_id',
                 'question',
+                'question_en',
                 'details',
+                'details_en',
                 'answer',
+                'answer_en',
                 'is_published',
                 'status',
                 'moderation_reason',
@@ -239,7 +248,10 @@ class ContentModerationService
         if ($status === 'approved') $query->where('is_published', true);
         elseif ($status === 'banned') $query->where(fn ($q) => $q->where('is_published', false)->orWhere('status', 'rejected'));
         if ($clinicId) $query->where('clinic_id', $clinicId);
-        if ($search) $query->where(fn ($q) => $q->where('question', 'like', "%{$search}%")->orWhere('answer', 'like', "%{$search}%"));
+        if ($search) $query->where(fn ($q) => $q->where('question', 'like', "%{$search}%")
+            ->orWhere('question_en', 'like', "%{$search}%")
+            ->orWhere('answer', 'like', "%{$search}%")
+            ->orWhere('answer_en', 'like', "%{$search}%"));
         return $query;
     }
 }

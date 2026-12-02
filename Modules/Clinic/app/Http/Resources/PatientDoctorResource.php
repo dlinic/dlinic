@@ -22,15 +22,15 @@ class PatientDoctorResource extends JsonResource
 
         return [
             'id'                   => $doctor->id,
-            'name'                 => $doctor->name,
+            'name'                 => $doctor->localized('name'),
             'avatar'               => $doctor->avatar_url,
-            'title'                => $doctor->title,
-            'specialty'            => $doctor->specialty,
+            'title'                => $doctor->localized('title'),
+            'specialty'            => $doctor->localized('specialty'),
             'experience_years'     => $doctor->experience_years,
-            'featured_certificate' => $doctor->featured_certificate,
+            'featured_certificate' => $doctor->localized('featured_certificate'),
             'is_verified'          => $doctor->kyc_status === 'approved',
             'verification_status'  => $doctor->kyc_status ?? 'pending',
-            'bio'                  => $doctor->bio,
+            'bio'                  => $doctor->localized('bio'),
             'is_available_now'     => (bool) ($availability['is_available_now'] ?? false),
             'availability_status'  => $availability['availability_status'] ?? 'unknown',
             'availability_label'   => $availability['status_label'] ?? '',
@@ -42,8 +42,8 @@ class PatientDoctorResource extends JsonResource
             'certificates'         => collect($certificates)->map(function ($cert) {
                 return [
                     'id'          => $cert->id,
-                    'name'        => $cert->name,
-                    'institution' => $cert->institution,
+                    'name'        => method_exists($cert, 'localized') ? $cert->localized('name') : $cert->name,
+                    'institution' => method_exists($cert, 'localized') ? $cert->localized('institution') : $cert->institution,
                     'year'        => (int) $cert->year,
                 ];
             })->values()->all(),

@@ -130,6 +130,10 @@ class StaffManagementService
                 'role_id'    => $data['role_id'],
                 'staff_type' => $data['staff_type'],
                 'name'       => trim($data['name']),
+                'name_en'    => \App\Support\LocalizationSanitizer::nullableString($data['name_en'] ?? null),
+                'title_en'   => \App\Support\LocalizationSanitizer::nullableString($data['title_en'] ?? null),
+                'specialty_en' => \App\Support\LocalizationSanitizer::nullableString($data['specialty_en'] ?? null),
+                'bio_en'     => \App\Support\LocalizationSanitizer::nullableString($data['bio_en'] ?? null),
                 'phone'      => trim($data['phone']),
                 'email'      => !empty($data['email']) ? trim($data['email']) : null,
                 'password'   => $data['password'],
@@ -230,6 +234,14 @@ class StaffManagementService
             }
             if (!empty($data['password'])) {
                 $updateData['password'] = $data['password'];
+            }
+
+            foreach (['name_en', 'title_en', 'specialty_en', 'bio_en'] as $englishField) {
+                if (array_key_exists($englishField, $data)) {
+                    $updateData[$englishField] = \App\Support\LocalizationSanitizer::nullableString(
+                        is_scalar($data[$englishField]) ? (string) $data[$englishField] : null
+                    );
+                }
             }
 
             if (!empty($updateData)) {
@@ -439,6 +451,6 @@ class StaffManagementService
         return Branch::where('clinic_id', $doctor->clinic_id)
             ->where('status', 'active')
             ->orderBy('id', 'asc')
-            ->get(['id', 'name', 'phone', 'address', 'google_maps_url', 'latitude', 'longitude', 'status']);
+            ->get(['id', 'name', 'name_en', 'phone', 'address', 'address_en', 'google_maps_url', 'latitude', 'longitude', 'status']);
     }
 }

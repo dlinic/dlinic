@@ -18,8 +18,8 @@ class WorkspaceClinicResource extends JsonResource
     {
         return [
             'id'            => $this->id,
-            'name'          => $this->name,
-            'doctor_name'   => $this->doctor_name,
+            'name'          => method_exists($this, 'localized') ? $this->localized('name') : $this->name,
+            'doctor_name'   => method_exists($this, 'localized') ? $this->localized('doctor_name') : $this->doctor_name,
             'logo_url'      => $this->logo ? asset('storage/' . $this->logo) : null,
             'primary_color' => $this->primary_color,
         ];

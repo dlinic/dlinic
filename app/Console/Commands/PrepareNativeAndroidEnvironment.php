@@ -19,10 +19,14 @@ class PrepareNativeAndroidEnvironment extends Command
             ['migrate', ['--force' => true]],
             ['migrate', ['--force' => true, '--path' => 'database/migrations/tenant']],
             ['migrate', ['--force' => true, '--path' => 'Modules/Clinic/database/migrations/tenant']],
+            ['migrate', ['--force' => true, '--path' => 'Modules/Appointment/database/migrations/tenant']],
+            ['migrate', ['--force' => true, '--path' => 'Modules/ClinicVideo/database/migrations/tenant']],
             ['migrate', ['--force' => true, '--path' => 'Modules/Notification/database/migrations/tenant']],
             ['migrate', ['--force' => true, '--path' => 'Modules/Patient/database/migrations/tenant']],
             ['migrate', ['--force' => true, '--path' => 'Modules/VideoCall/database/migrations/tenant']],
             ['migrate', ['--force' => true, '--path' => 'Modules/Chat/database/migrations/tenant']],
+            ['migrate', ['--force' => true, '--path' => 'Modules/Auth/database/migrations/tenant']],
+            ['migrate', ['--force' => true, '--path' => 'Modules/Payment/database/migrations/tenant']],
             // Freeze Android-specific settings so later persistent boots skip
             // reparsing all framework and package configuration files.
             ['config:cache', []],

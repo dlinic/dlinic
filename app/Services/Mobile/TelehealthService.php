@@ -63,7 +63,7 @@ class TelehealthService
      */
     public function resolveDoctorName(?Clinic $clinic): string
     {
-        return $clinic?->doctor_name
+        return $clinic?->localized('doctor_name')
             ?? $clinic?->doctorOwner()?->user?->name
             ?? $clinic?->user?->name
             ?? __('mobile.backend.common.clinic_doctor_fallback');
@@ -166,19 +166,21 @@ class TelehealthService
                 'date' => \Illuminate\Support\Carbon::parse($upcomingAppointment->appointment_date)->translatedFormat('l d F'),
                 'doctor' => $doctorName,
             ])
-            : __('mobile.backend.telehealth.clinic_chat_prefix', ['clinic' => $clinic->name]);
+            : __('mobile.backend.telehealth.clinic_chat_prefix', ['clinic' => $clinic->localized('name')]);
 
         $detailsUrl = $upcomingAppointment
             ? route('mobile.booking.appointment-details', ['appointment_id' => $upcomingAppointment->id, 'return_url' => '/mobile/telehealth/chat'])
             : '#';
 
-        $specialty = is_object($clinic->specialty) ? ($clinic->specialty->name ?? __('mobile.backend.telehealth.general_medicine')) : ($clinic->specialty ?: __('mobile.backend.telehealth.general_medicine'));
+        $specialty = is_object($clinic->specialty)
+            ? ($clinic->specialty->localized('name') ?? __('mobile.backend.telehealth.general_medicine'))
+            : ($clinic->specialty ?: __('mobile.backend.telehealth.general_medicine'));
 
         return [
             'clinic_id' => $clinic->id,
             'conversation_id' => $conversationId,
             'doctor_name' => $doctorName,
-            'clinic_name' => __('mobile.backend.telehealth.clinic_team_prefix', ['clinic' => $clinic->name]),
+            'clinic_name' => __('mobile.backend.telehealth.clinic_team_prefix', ['clinic' => $clinic->localized('name')]),
             'avatar' => asset('images/default-doctor.svg'),
             'status_text' => __('mobile.backend.telehealth.clinic_chat_status'),
             'context_notice' => $contextNotice,
@@ -186,7 +188,7 @@ class TelehealthService
             'has_upcoming' => $upcomingAppointment !== null,
             'clinic_info' => [
                 'id' => $clinic->id,
-                'name' => $clinic->name,
+                'name' => $clinic->localized('name'),
                 'doctor_name' => $doctorName,
                 'phone' => $clinic->phone ?? '01000000000',
                 'address' => $clinic->address ?? __('mobile.backend.telehealth.main_hq_address'),
@@ -271,9 +273,9 @@ class TelehealthService
             $upcomingData = [
                 'id' => $upcomingApt->id,
                 'booking_code' => $upcomingApt->booking_code,
-                'doctor_name' => $upcomingApt->doctor?->name ?? $this->resolveDoctorName($clinic),
+                'doctor_name' => $upcomingApt->doctor?->localized('name') ?? $this->resolveDoctorName($clinic),
                 'doctor_avatar' => $upcomingApt->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
-                'specialty' => $upcomingApt->doctor?->title ?: ($clinic?->specialty?->name ?? __('mobile.backend.common.specialized_consultations_fallback')),
+                'specialty' => $upcomingApt->doctor?->localized('title') ?: ($clinic?->specialty?->localized('name') ?? __('mobile.backend.common.specialized_consultations_fallback')),
                 'date' => $dayName,
                 'time' => $timeDisplay,
                 'status' => $upcomingApt->status,
@@ -291,7 +293,7 @@ class TelehealthService
             : null;
 
         $doctorName = $this->resolveDoctorName($clinic);
-        $specialty = $clinic?->specialty?->name ?? __('mobile.backend.common.specialized_consultations_fallback');
+        $specialty = $clinic?->specialty?->localized('name') ?? __('mobile.backend.common.specialized_consultations_fallback');
         $patientName = $user?->name ?? __('mobile.backend.common.patient');
 
         // A neutral room with no confirmed call must not present a clinic's
@@ -303,13 +305,15 @@ class TelehealthService
         }
 
         if ($videoCall && $access) {
-            $doctorName = $videoCall->doctor?->name
+            $doctorName = $videoCall->doctor?->localized('name')
+                ?? $videoCall->clinicStaff?->localized('name')
                 ?? $videoCall->clinicStaff?->user?->name
                 ?? $doctorName;
             $patientName = $videoCall->patient_name
                 ?? $videoCall->patient?->name
                 ?? $patientName;
-            $specialty = $videoCall->doctor?->title
+            $specialty = $videoCall->doctor?->localized('title')
+                ?? $videoCall->clinicStaff?->localized('title')
                 ?? $videoCall->clinicStaff?->job_title
                 ?? $specialty;
 

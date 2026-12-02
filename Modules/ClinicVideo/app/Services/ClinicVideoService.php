@@ -61,7 +61,7 @@ class ClinicVideoService
      */
     public function listVideos(int $clinicId, ?int $branchId = null, bool $onlyActive = true, ?int $patientId = null): Collection
     {
-        $query = ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+        $query = ClinicVideo::with(['branch:id,name,name_en,phone', 'category:id,name,name_en'])
             ->withPatientInteractions($patientId)
             ->where('clinic_id', $clinicId);
 
@@ -84,7 +84,7 @@ class ClinicVideoService
      */
     public function findVideoForClinic(int $clinicId, int $videoId, ?int $patientId = null): ?ClinicVideo
     {
-        return ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+        return ClinicVideo::with(['branch:id,name,name_en,phone', 'category:id,name,name_en'])
             ->withPatientInteractions($patientId)
             ->where('clinic_id', $clinicId)
             ->where('id', $videoId)
@@ -96,7 +96,7 @@ class ClinicVideoService
      */
     public function findActiveVideoForPatient(int $clinicId, int $videoId, ?int $patientId = null): ?ClinicVideo
     {
-        return ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+        return ClinicVideo::with(['branch:id,name,name_en,phone', 'category:id,name,name_en'])
             ->withPatientInteractions($patientId)
             ->where('clinic_id', $clinicId)
             ->where('id', $videoId)
@@ -131,7 +131,7 @@ class ClinicVideoService
             $catVideos = $allVideos->where('video_category_id', $cat->id)->values();
             return [
                 'id'           => $cat->id,
-                'name'         => $cat->name,
+                'name'         => method_exists($cat, 'localized') ? $cat->localized('name') : $cat->name,
                 'videos_count' => $catVideos->count(),
                 'videos'       => ClinicVideoResource::collection($catVideos),
             ];
@@ -347,7 +347,7 @@ class ClinicVideoService
      */
     public function listSavedVideos(int $clinicId, int $patientId): Collection
     {
-        return ClinicVideo::with(['branch:id,name,phone', 'category:id,name'])
+        return ClinicVideo::with(['branch:id,name,name_en,phone', 'category:id,name,name_en'])
             ->withPatientInteractions($patientId)
             ->where('clinic_id', $clinicId)
             ->whereHas('saves', function ($q) use ($patientId) {
@@ -503,8 +503,11 @@ class ClinicVideoService
                 'branch_id'         => $branchId,
                 'video_category_id' => $videoCategoryId,
                 'title'             => $data['title'] ?? null,
+                'title_en'          => \App\Support\LocalizationSanitizer::nullableString($data['title_en'] ?? null),
                 'description'       => $data['description'] ?? null,
+                'description_en'    => \App\Support\LocalizationSanitizer::nullableString($data['description_en'] ?? null),
                 'hashtags'          => $data['hashtags'] ?? [],
+                'hashtags_en'       => $this->normalizeLocalizedList($data['hashtags_en'] ?? null),
                 'video_path'        => $storedPath,
                 'duration_seconds'  => $finalDuration,
                 'views_count'       => 0,
@@ -521,7 +524,7 @@ class ClinicVideoService
             throw $e;
         }
 
-        $clinicVideo->load(['branch:id,name,phone', 'category:id,name']);
+        $clinicVideo->load(['branch:id,name,name_en,phone', 'category:id,name,name_en']);
 
         $this->ledger->recordUpload(
             category: 'clinic_video',
@@ -631,6 +634,24 @@ class ClinicVideoService
             'failed'  => $failedCount,
             'total'   => $expiredVideos->count(),
         ];
+    }
+
+    /**
+     * Normalize an optional localized list from an array or newline-separated string.
+     *
+     * @return array<int|string, mixed>|null
+     */
+    private function normalizeLocalizedList(mixed $value): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_string($value)) {
+            $value = preg_split('/\R+/u', $value) ?: [];
+        }
+
+        return is_array($value) ? \App\Support\LocalizationSanitizer::nullableArray($value) : null;
     }
 
     public function deleteVideoFile(string $path): bool

@@ -7,6 +7,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use App\Models\Clinic;
 use Modules\Appointment\Models\Appointment;
 use Modules\Appointment\Models\Schedule;
@@ -22,7 +23,7 @@ class ClinicStaff extends Authenticatable
         return \Modules\Clinic\Database\Factories\ClinicStaffFactory::new();
     }
 
-    use HasApiTokens, HasFactory, Notifiable, BelongsToTenant;
+    use HasApiTokens, HasFactory, Notifiable, BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'clinic_staff';
 
@@ -42,12 +43,18 @@ class ClinicStaff extends Authenticatable
         'role_id',
         'staff_type',
         'name',
+        'name_en',
         'title',
+        'title_en',
         'specialty',
+        'specialty_en',
         'experience_years',
         'featured_certificate',
+        'featured_certificate_en',
         'memberships',
+        'memberships_en',
         'bio',
+        'bio_en',
         'avatar',
         'phone',
         'email',
@@ -68,6 +75,13 @@ class ClinicStaff extends Authenticatable
         'kyc_verified_at',
         'kyc_verified_by',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name', 'title', 'specialty', 'featured_certificate', 'memberships', 'bio'];
 
     protected $hidden = [
         'password',

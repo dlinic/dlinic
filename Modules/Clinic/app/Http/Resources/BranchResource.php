@@ -21,9 +21,11 @@ class BranchResource extends JsonResource
         return [
             'id'              => $this->id,
             'clinic_id'       => $this->clinic_id,
-            'name'            => $this->name,
+            'name'            => $this->localized('name'),
+            'name_en'         => $this->name_en,
             'phone'           => $this->phone,
-            'address'         => $this->address,
+            'address'         => $this->localized('address'),
+            'address_en'      => $this->address_en,
             'google_maps_url' => $this->google_maps_url,
             'latitude'        => $this->latitude !== null ? (float) $this->latitude : null,
             'longitude'       => $this->longitude !== null ? (float) $this->longitude : null,

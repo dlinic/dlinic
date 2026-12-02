@@ -6,6 +6,7 @@ namespace Modules\Clinic\Models;
 
 use App\Models\Clinic;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ClinicPolicy extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     public const TYPE_TERMS = 'terms';
     public const TYPE_PRIVACY = 'privacy';
@@ -27,9 +28,18 @@ class ClinicPolicy extends Model
         'clinic_id',
         'type',
         'title',
+        'title_en',
         'content',
+        'content_en',
         'updated_by_staff_id',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['title', 'content'];
 
     /**
      * Relationship: Belongs to Clinic.

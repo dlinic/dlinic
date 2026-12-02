@@ -27,8 +27,11 @@ class StoreClinicVideoRequest extends FormRequest
             'branch_id'         => ['nullable', 'integer', 'exists:branches,id'],
             'video_category_id' => ['nullable', 'integer', 'exists:video_categories,id'],
             'title'             => ['nullable', 'string', 'max:255'],
+            'title_en'          => ['nullable', 'string', 'max:255'],
             'hashtags'          => ['nullable'],
+            'hashtags_en'       => ['nullable'],
             'description'       => ['nullable', 'string', 'max:1000'],
+            'description_en'    => ['nullable', 'string', 'max:1000'],
             'duration_seconds'  => ['nullable', 'integer', 'min:1', 'max:60'],
         ];
     }
@@ -46,8 +49,7 @@ class StoreClinicVideoRequest extends FormRequest
             'video_category_id.exists'   => 'تصنيف الفيديو المحدد غير موجود.',
             'title.string'               => 'عنوان الفيديو يجب أن يكون نصاً.',
             'title.max'                  => 'عنوان الفيديو يجب ألا يتجاوز 255 حرفاً.',
-            'description.max'            => 'وصف الفيديو يجب ألا يتجاوز 1000 حرف.',
-            'duration_seconds.integer'   => 'مدة الفيديو يجب أن تكون رقماً صحيحاً بالثواني.',
+            'description.max'            => 'وصف الفيديو يجب ألا يتجاوز 1000 حرف.',            'duration_seconds.integer'   => 'مدة الفيديو يجب أن تكون رقماً صحيحاً بالثواني.',
             'duration_seconds.min'       => 'مدة الفيديو يجب ألا تقل عن ثانية واحدة.',
             'duration_seconds.max'       => 'مدة الفيديو يجب ألا تتجاوز 60 ثانية.',
         ];
@@ -60,8 +62,11 @@ class StoreClinicVideoRequest extends FormRequest
             'branch_id'         => 'الفرع',
             'video_category_id' => 'تصنيف الفيديو',
             'title'             => 'عنوان الفيديو',
+            'title_en'          => 'عنوان الفيديو بالإنجليزية',
             'hashtags'          => 'الهاشتاجات',
+            'hashtags_en'       => 'الهاشتاجات بالإنجليزية',
             'description'       => 'الوصف',
+            'description_en'    => 'الوصف بالإنجليزية',
             'duration_seconds'  => 'مدة الفيديو',
         ];
     }

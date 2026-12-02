@@ -122,6 +122,16 @@
                                 <input type="text" id="clinic-name-input" name="name" value="{{ old('name', $data['name']) }}" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
                                 <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute right-2.5 top-2.5">local_hospital</span>
                             </div>
+
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="clinic-name-en" class="text-[10px] font-black text-clinic-muted block">
+                                        اسم العيادة الرسمي
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <input type="text" id="clinic-name-en" name="name_en" value="{{ old('name_en', $data['name_en'] ?? '') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                </div>
+                            @endif
                         </div>
 
                         {{-- الطبيب المسؤول / الاستشاري --}}
@@ -131,6 +141,16 @@
                                 <input type="text" id="clinic-doctor-name" name="doctor_name" value="{{ old('doctor_name', $data['doctor_name']) }}" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
                                 <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute right-2.5 top-2.5">stethoscope</span>
                             </div>
+
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="clinic-doctor-name-en" class="text-[10px] font-black text-clinic-muted block">
+                                        الطبيب المسؤول / الاستشاري المعتمد
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <input type="text" id="clinic-doctor-name-en" name="doctor_name_en" value="{{ old('doctor_name_en', $data['doctor_name_en'] ?? '') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                </div>
+                            @endif
                         </div>
 
                         {{-- التخصص الطبي --}}
@@ -152,6 +172,16 @@
                                 <span class="text-[9px] text-clinic-muted font-mono" id="desc-char-count">1500 / 0</span>
                             </div>
                             <textarea id="clinic-desc" name="description" rows="3" oninput="updateCharCount(this)" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed">{{ old('description', $data['description']) }}</textarea>
+
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="clinic-desc-en" class="text-[10px] font-black text-clinic-muted block">
+                                        الوصف التعريفي للعيادة
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <textarea id="clinic-desc-en" name="description_en" rows="3" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('description_en', $data['description_en'] ?? '') }}</textarea>
+                                </div>
+                            @endif
                         </div>
 
                         {{-- شعار العيادة (Custom Upload Dropzone) --}}
@@ -272,6 +302,16 @@
                                 <input type="text" id="clinic-address" name="address" value="{{ old('address', $data['address'] ?? '') }}" placeholder="مثال: الجيزة - الدقي - شارع مصدق أمام البنك الأهلي" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
                                 <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute right-2.5 top-2.5">location_on</span>
                             </div>
+
+                            @if ($bilingualContentEnabled ?? false)
+                                <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                    <label for="clinic-address-en" class="text-[10px] font-black text-clinic-muted block">
+                                        عنوان ومقر العيادة الرئيسي
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    </label>
+                                    <input type="text" id="clinic-address-en" name="address_en" value="{{ old('address_en', $data['address_en'] ?? '') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                                </div>
+                            @endif
                         </div>
 
                         {{-- رابط خرائط جوجل --}}

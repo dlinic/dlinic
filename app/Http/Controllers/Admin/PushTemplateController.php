@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\LocalizationSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -38,7 +39,7 @@ class PushTemplateController extends Controller
      */
     public function update(UpdatePushTemplateRequest $request, PushNotificationTemplate $pushTemplate): RedirectResponse
     {
-        $validated = $request->validated();
+        $validated = $this->localizedPayload($request->validated());
         $this->templateService->update($pushTemplate, $validated, $request->has('is_active'));
 
         return redirect()->route('admin.push-templates.index')
@@ -56,5 +57,22 @@ class PushTemplateController extends Controller
 
         return redirect()->back()
             ->with('success', $statusMessage);
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['name_en', 'title_template_en', 'body_template_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

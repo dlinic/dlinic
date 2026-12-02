@@ -5,10 +5,11 @@ namespace Modules\Clinic\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\BelongsToCentral;
+use App\Traits\HasLocalizedAttributes;
 
 class AppVersion extends Model
 {
-    use BelongsToCentral, HasFactory;
+    use BelongsToCentral, HasFactory, HasLocalizedAttributes;
 
     protected $table = 'app_versions';
 
@@ -21,9 +22,18 @@ class AppVersion extends Model
         'google_play_url',
         'app_store_url',
         'update_title',
+        'update_title_en',
         'update_message',
+        'update_message_en',
         'is_active',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['update_title', 'update_message'];
 
     protected $casts = [
         'is_force_update' => 'boolean',
@@ -50,8 +60,8 @@ class AppVersion extends Model
             'min_supported_version' => $this->min_supported_version,
             'latest_version'        => $this->latest_version,
             'store_url'             => $storeUrl,
-            'title'                 => $this->update_title ?: 'تحديث جديد متوفر',
-            'message'               => $this->update_message ?: 'يرجى ترقية التطبيق للاستفادة من أحدث التحسينات الطبية والأمنية.',
+            'title'                 => $this->localized('update_title') ?: 'تحديث جديد متوفر',
+            'message'               => $this->localized('update_message') ?: 'يرجى ترقية التطبيق للاستفادة من أحدث التحسينات الطبية والأمنية.',
         ];
     }
 }

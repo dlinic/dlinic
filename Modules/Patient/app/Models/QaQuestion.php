@@ -7,6 +7,7 @@ namespace Modules\Patient\Models;
 use App\Models\Clinic;
 use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class QaQuestion extends Model
 {
-    use BelongsToTenant, HasFactory;
+    use BelongsToTenant, HasFactory, HasLocalizedAttributes;
 
     protected $table = 'qa_questions';
 
@@ -25,10 +26,15 @@ class QaQuestion extends Model
         'patient_id',
         'category_id',
         'question',
+        'question_en',
         'details',
+        'details_en',
         'answer',
+        'answer_en',
         'doctor_note',
+        'doctor_note_en',
         'tags',
+        'tags_en',
         'status',
         'is_published',
         'is_anonymous',
@@ -39,8 +45,16 @@ class QaQuestion extends Model
         'published_at',
     ];
 
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['question', 'details', 'answer', 'doctor_note', 'tags'];
+
     protected $casts = [
         'tags' => 'array',
+        'tags_en' => 'array',
         'is_published' => 'boolean',
         'is_anonymous' => 'boolean',
         'views_count' => 'integer',
@@ -85,10 +99,15 @@ class QaQuestion extends Model
 
         return $query->where(function ($q) use ($term) {
             $q->where('question', 'LIKE', "%{$term}%")
+                ->orWhere('question_en', 'LIKE', "%{$term}%")
                 ->orWhere('details', 'LIKE', "%{$term}%")
+                ->orWhere('details_en', 'LIKE', "%{$term}%")
                 ->orWhere('answer', 'LIKE', "%{$term}%")
+                ->orWhere('answer_en', 'LIKE', "%{$term}%")
                 ->orWhere('doctor_note', 'LIKE', "%{$term}%")
-                ->orWhere('tags', 'LIKE', "%{$term}%");
+                ->orWhere('doctor_note_en', 'LIKE', "%{$term}%")
+                ->orWhere('tags', 'LIKE', "%{$term}%")
+                ->orWhere('tags_en', 'LIKE', "%{$term}%");
         });
     }
 

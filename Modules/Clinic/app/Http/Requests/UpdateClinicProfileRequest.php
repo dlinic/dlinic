@@ -36,7 +36,10 @@ class UpdateClinicProfileRequest extends FormRequest
     {
         return [
             'name'            => ['required', 'string', 'max:255'],
+            'name_en'         => ['nullable', 'string', 'max:255'],
+            'doctor_name_en'  => ['nullable', 'string', 'max:255'],
             'description'     => ['nullable', 'string', 'max:1500'],
+            'description_en'  => ['nullable', 'string', 'max:1500'],
             'primary_color'   => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'logo'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],

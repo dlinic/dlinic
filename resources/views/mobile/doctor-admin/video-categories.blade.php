@@ -49,7 +49,8 @@
                     @foreach ($data['categories'] as $cat)
                         <div class="category-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
                              data-id="{{ $cat['id'] }}"
-                             data-name="{{ $cat['name'] }}">
+                             data-name="{{ $cat['name'] }}"
+                             data-name-en="{{ $cat['name_en'] ?? '' }}">
                             <div class="flex items-center justify-between gap-2.5">
                                 <div class="flex items-center gap-2.5">
                                     <div class="w-10 h-10 rounded-2xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/20 flex items-center justify-center shrink-0">
@@ -136,6 +137,16 @@
                     </label>
                     <input type="text" id="category-name-input" required maxlength="255" placeholder="اكتب اسم التصنيف هنا..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                 </div>
+
+                @if ($bilingualContentEnabled ?? false)
+                    <div class="space-y-1.5">
+                        <label for="category-name-en-input" class="text-xs font-bold text-clinic-text flex items-center justify-between">
+                            <span>اسم التصنيف بالإنجليزية</span>
+                            <span class="text-[10px] text-clinic-muted font-normal">اختياري — English</span>
+                        </label>
+                        <input type="text" id="category-name-en-input" maxlength="255" dir="ltr" placeholder="English category name" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    </div>
+                @endif
 
                 <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 text-[10px] text-clinic-muted flex items-center gap-1.5 leading-relaxed">
                     <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">info</span>
@@ -313,7 +324,8 @@
                     return `
                         <div class="category-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
                              data-id="${cat.id}"
-                             data-name="${escapeHtml(cat.name)}">
+                             data-name="${escapeHtml(cat.name)}"
+                             data-name-en="${escapeHtml(cat.name_en || '')}">
                             <div class="flex items-center justify-between gap-2.5">
                                 <div class="flex items-center gap-2.5">
                                     <div class="w-10 h-10 rounded-2xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/20 flex items-center justify-center shrink-0">
@@ -362,6 +374,8 @@
             window.openAddCategoryModal = function () {
                 document.getElementById('category-form-id').value = '';
                 document.getElementById('category-name-input').value = '';
+                const nameEnInput = document.getElementById('category-name-en-input');
+                if (nameEnInput) nameEnInput.value = '';
                 document.getElementById('category-modal-title').textContent = 'إضافة تصنيف جديد';
                 document.getElementById('category-modal-subtitle').textContent = 'أدخل اسم التصنيف المراد إضافته';
                 document.getElementById('category-modal-icon').textContent = 'add_circle';
@@ -380,6 +394,8 @@
 
                 document.getElementById('category-form-id').value = cat.id;
                 document.getElementById('category-name-input').value = cat.name || '';
+                const nameEnInput = document.getElementById('category-name-en-input');
+                if (nameEnInput) nameEnInput.value = cat.name_en || '';
                 document.getElementById('category-modal-title').textContent = `تعديل تصنيف: ${cat.name}`;
                 document.getElementById('category-modal-subtitle').textContent = 'تعديل اسم التصنيف الحالي';
                 document.getElementById('category-modal-icon').textContent = 'edit';
@@ -407,6 +423,8 @@
                 }
 
                 const payload = { name: name };
+                const nameEnInput = document.getElementById('category-name-en-input');
+                if (nameEnInput) payload.name_en = nameEnInput.value.trim();
                 const isEdit = !!catId;
                 const url = isEdit ? `/api/v1/clinic-video-categories/${catId}` : '/api/v1/clinic-video-categories';
                 const method = isEdit ? 'PUT' : 'POST';

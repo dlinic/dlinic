@@ -69,6 +69,10 @@
                          data-category="{{ $prod['category'] }}"
                          data-id="{{ $prod['id'] ?? $loop->iteration }}"
                          data-name="{{ $prod['name'] }}"
+                         data-name-en="{{ $prod['name_en'] ?? '' }}"
+                         data-category-en="{{ $prod['category_en'] ?? '' }}"
+                         data-description-en="{{ $prod['description_en'] ?? '' }}"
+                         data-features-en="{{ implode("\n", $prod['features_en'] ?? []) }}"
                          data-price="{{ $prod['price'] }}"
                          data-stock="{{ $prod['stock'] }}">
 
@@ -174,6 +178,37 @@
                     </select>
                 </div>
 
+                @if ($bilingualContentEnabled ?? false)
+                    <div>
+                        <label for="new-product-name-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>اسم المنتج بالإنجليزية</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <input type="text" id="new-product-name-en" dir="ltr" maxlength="160" placeholder="English product name" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    </div>
+                    <div>
+                        <label for="new-product-cat-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>التصنيف بالإنجليزية</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <input type="text" id="new-product-cat-en" dir="ltr" maxlength="100" placeholder="English category" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    </div>
+                    <div>
+                        <label for="new-product-description-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>وصف المنتج بالإنجليزية</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <textarea id="new-product-description-en" dir="ltr" rows="2" maxlength="2000" placeholder="English product description" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label for="new-product-features-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>المميزات بالإنجليزية (كل سطر = ميزة)</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <textarea id="new-product-features-en" dir="ltr" rows="2" placeholder="One feature per line" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                    </div>
+                @endif
+
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label for="new-product-price" class="text-xs font-bold text-clinic-muted block mb-1">السعر (ج.م) <span class="text-rose-500">*</span></label>
@@ -215,6 +250,37 @@
                         --
                     </div>
                 </div>
+
+                @if ($bilingualContentEnabled ?? false)
+                    <div>
+                        <label for="edit-product-name-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>اسم المنتج بالإنجليزية</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <input type="text" id="edit-product-name-en" dir="ltr" maxlength="160" placeholder="English product name" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    </div>
+                    <div>
+                        <label for="edit-product-cat-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>التصنيف بالإنجليزية</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <input type="text" id="edit-product-cat-en" dir="ltr" maxlength="100" placeholder="English category" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    </div>
+                    <div>
+                        <label for="edit-product-description-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>وصف المنتج بالإنجليزية</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <textarea id="edit-product-description-en" dir="ltr" rows="2" maxlength="2000" placeholder="English product description" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label for="edit-product-features-en" class="text-xs font-bold text-clinic-muted flex items-center justify-between mb-1">
+                            <span>المميزات بالإنجليزية (كل سطر = ميزة)</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <textarea id="edit-product-features-en" dir="ltr" rows="2" placeholder="One feature per line" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                    </div>
+                @endif
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
@@ -275,6 +341,14 @@
             document.getElementById('new-product-name').value = '';
             document.getElementById('new-product-price').value = '';
             document.getElementById('new-product-stock').value = '';
+            const nameEnEl = document.getElementById('new-product-name-en');
+            const categoryEnEl = document.getElementById('new-product-cat-en');
+            const descriptionEnEl = document.getElementById('new-product-description-en');
+            const featuresEnEl = document.getElementById('new-product-features-en');
+            if (nameEnEl) nameEnEl.value = '';
+            if (categoryEnEl) categoryEnEl.value = '';
+            if (descriptionEnEl) descriptionEnEl.value = '';
+            if (featuresEnEl) featuresEnEl.value = '';
             document.getElementById('add-product-modal').classList.remove('hidden');
         }
 
@@ -287,6 +361,10 @@
             const category = document.getElementById('new-product-cat')?.value;
             const price = document.getElementById('new-product-price')?.value.trim();
             const stock = document.getElementById('new-product-stock')?.value.trim();
+            const nameEn = document.getElementById('new-product-name-en')?.value.trim();
+            const categoryEn = document.getElementById('new-product-cat-en')?.value.trim();
+            const descriptionEn = document.getElementById('new-product-description-en')?.value.trim();
+            const featuresEn = document.getElementById('new-product-features-en')?.value.trim();
             const btn = document.getElementById('save-new-product-btn');
 
             if (!name || !price || stock === '') {
@@ -311,7 +389,11 @@
                     name: name,
                     category: category,
                     price: price,
-                    stock: parseInt(stock, 10)
+                    stock: parseInt(stock, 10),
+                    ...(nameEn !== undefined ? { name_en: nameEn } : {}),
+                    ...(categoryEn !== undefined ? { category_en: categoryEn } : {}),
+                    ...(descriptionEn !== undefined ? { description_en: descriptionEn } : {}),
+                    ...(featuresEn !== undefined ? { features_en: featuresEn } : {})
                 })
             })
             .then(async r => {
@@ -347,6 +429,15 @@
             document.getElementById('edit-product-price').value = price;
             document.getElementById('edit-product-stock').value = stock;
 
+            const nameEnEl = document.getElementById('edit-product-name-en');
+            const categoryEnEl = document.getElementById('edit-product-cat-en');
+            const descriptionEnEl = document.getElementById('edit-product-description-en');
+            const featuresEnEl = document.getElementById('edit-product-features-en');
+            if (nameEnEl) nameEnEl.value = currentTargetCard.getAttribute('data-name-en') || '';
+            if (categoryEnEl) categoryEnEl.value = currentTargetCard.getAttribute('data-category-en') || '';
+            if (descriptionEnEl) descriptionEnEl.value = currentTargetCard.getAttribute('data-description-en') || '';
+            if (featuresEnEl) featuresEnEl.value = currentTargetCard.getAttribute('data-features-en') || '';
+
             document.getElementById('edit-product-modal').classList.remove('hidden');
         }
 
@@ -362,6 +453,10 @@
             const productId = card.getAttribute('data-id');
             const newPrice = document.getElementById('edit-product-price')?.value.trim();
             const newStock = document.getElementById('edit-product-stock')?.value.trim();
+            const nameEn = document.getElementById('edit-product-name-en')?.value.trim();
+            const categoryEn = document.getElementById('edit-product-cat-en')?.value.trim();
+            const descriptionEn = document.getElementById('edit-product-description-en')?.value.trim();
+            const featuresEn = document.getElementById('edit-product-features-en')?.value.trim();
 
             if (!newPrice || newStock === '') {
                 if (window.showToast) window.showToast('يرجى كتابة السعر والمخزون بشكل صحيح', 'warning');
@@ -378,7 +473,11 @@
                 },
                 body: JSON.stringify({
                     price: newPrice,
-                    stock: parseInt(newStock, 10)
+                    stock: parseInt(newStock, 10),
+                    ...(nameEn !== undefined ? { name_en: nameEn } : {}),
+                    ...(categoryEn !== undefined ? { category_en: categoryEn } : {}),
+                    ...(descriptionEn !== undefined ? { description_en: descriptionEn } : {}),
+                    ...(featuresEn !== undefined ? { features_en: featuresEn } : {})
                 })
             })
             .then(async r => {

@@ -59,9 +59,11 @@ class PatientProfileService
         // staff record has not been provisioned yet. This keeps authenticated
         // workspace responses tenant-correct without falling back to another
         // clinic's doctor or a hard-coded identity.
-        $doctorName = $doctor?->name ?? $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback');
-        $specialty = $doctor?->specialty
-            ?? $clinic?->specialty?->name
+        $doctorName = $doctor?->localized('name')
+            ?? $clinic?->localized('doctor_name')
+            ?? __('mobile.backend.common.clinic_doctor_fallback');
+        $specialty = $doctor?->localized('specialty')
+            ?? $clinic?->specialty?->localized('name')
             ?? __('mobile.backend.common.specialized_consultations_fallback');
 
         // Calculate dynamic appointment visits
@@ -101,6 +103,8 @@ class PatientProfileService
 
         return [
             'id' => $patientId,
+            'clinic_name' => $clinic?->localized('name'),
+            'doctor_name' => $doctorName,
             'name' => $patientName,
             'phone' => $patientPhone,
             'email' => $patientEmail,
@@ -152,6 +156,62 @@ class PatientProfileService
                 'referral_points' => (int) ($patientNotes['referral']['total_points'] ?? 0),
                 'latest_blood_pressure' => $latestReading ? $latestReading['systolic'].'/'.$latestReading['diastolic'] : __('mobile.backend.profile.no_reading'),
             ],
+        ];
+    }
+
+    /**
+     * Resolve localized clinic terms, privacy policy and clinic identity for the patient hub.
+     *
+     * @return array<string, mixed>
+     */
+    public function getClinicPolicies(?Request $request = null): array
+    {
+        $request = $request ?? request();
+
+        /** @var Patient|null $patient */
+        $patient = auth('patient')->user() ?? auth()->user();
+        if (! $patient instanceof Patient && ! $patient instanceof \Modules\Patient\Models\Patient) {
+            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        }
+
+        $clinicId = $patient?->clinic_id
+            ?? $request->query('clinic_id')
+            ?? session('active_clinic_id')
+            ?? $request->cookie('active_clinic_id');
+
+        $clinic = $clinicId
+            ? Clinic::where('id', (int) $clinicId)->where('status', 'active')->first()
+            : null;
+
+        if (! $clinic && $patient?->clinic) {
+            $clinic = $patient->clinic;
+        }
+
+        $policies = collect();
+        if ($clinic) {
+            try {
+                $policies = \Modules\Clinic\Models\ClinicPolicy::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->get()
+                    ->mapWithKeys(fn ($policy) => [
+                        $policy->type => [
+                            'type' => $policy->type,
+                            'title' => $policy->localized('title'),
+                            'content' => $policy->localized('content'),
+                            'updated_at' => $policy->updated_at?->translatedFormat('d F Y'),
+                        ],
+                    ]);
+            } catch (\Throwable) {
+                $policies = collect();
+            }
+        }
+
+        return [
+            'clinic' => $clinic,
+            'clinic_name' => $clinic?->localized('name') ?? __('mobile.backend.common.clinic_fallback'),
+            'doctor_name' => $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
+            'terms' => $policies->get(\Modules\Clinic\Models\ClinicPolicy::TYPE_TERMS),
+            'privacy' => $policies->get(\Modules\Clinic\Models\ClinicPolicy::TYPE_PRIVACY),
         ];
     }
 }

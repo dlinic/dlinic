@@ -44,7 +44,7 @@ class PlatformBroadcastService
             'id', 'user_id', 'clinic_id', 'title', 'message',
             'target_audience', 'platform', 'tokens_count', 'created_at',
         ])
-            ->with(['admin:id,name', 'clinic:id,name'])
+            ->with(['admin:id,name', 'clinic:id,name,name_en'])
             ->latest();
         foreach (['target_audience', 'platform'] as $key) {
             if (! empty($filters[$key])) {
@@ -197,7 +197,9 @@ class PlatformBroadcastService
         $broadcast = PlatformBroadcast::create([
             'user_id' => $adminId,
             'title' => $data['title'],
+            'title_en' => $data['title_en'] ?? null,
             'message' => $data['message'],
+            'message_en' => $data['message_en'] ?? null,
             'target_audience' => $audience,
             'clinic_id' => $clinicId,
             'platform' => $platform,

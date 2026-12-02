@@ -31,16 +31,18 @@ class BranchService
 
         if (! $tenantManager->isMultiDatabaseEnabled()) {
             $query = Branch::query()
-                ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'created_at', 'updated_at'])
-                ->with(['clinic:id,name,slug'])
+                ->select(['id', 'clinic_id', 'name', 'name_en', 'phone', 'address', 'address_en', 'status', 'created_at', 'updated_at'])
+                ->with(['clinic:id,name,name_en,slug'])
                 ->withCount('appointments');
 
             if (! empty($filters['search'])) {
                 $search = $filters['search'];
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('name_en', 'like', "%{$search}%")
                       ->orWhere('phone', 'like', "%{$search}%")
-                      ->orWhere('address', 'like', "%{$search}%");
+                      ->orWhere('address', 'like', "%{$search}%")
+                      ->orWhere('address_en', 'like', "%{$search}%");
                 });
             }
 
@@ -61,12 +63,12 @@ class BranchService
             $targetDatabases = $targetClinic ? [$targetClinic->getDatabaseName()] : [];
         }
 
-        $clinicsById = Clinic::select(['id', 'name', 'slug'])->get()->keyBy('id');
+        $clinicsById = Clinic::select(['id', 'name', 'name_en', 'slug'])->get()->keyBy('id');
 
         return $tenantManager->paginateAcrossDatabases(
             queryFactory: function () use ($filters) {
                 $query = Branch::withoutGlobalScopes()
-                    ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'created_at', 'updated_at'])
+                    ->select(['id', 'clinic_id', 'name', 'name_en', 'phone', 'address', 'address_en', 'status', 'created_at', 'updated_at'])
                     ->withCount('appointments');
 
                 if (! empty($filters['search'])) {

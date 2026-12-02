@@ -47,12 +47,14 @@
 
     // If active clinic is chosen: display doctor/clinic name and logo
     // If NO clinic is chosen (or unauthenticated): ALWAYS display official Dlinic branding
-    $displayTitle = $title ?: ($hasActiveClinic ? ($activeClinic->name ?: $activeClinic->doctor_name) : $appName);
+    $localizedClinicName = $hasActiveClinic ? $activeClinic->localized('name') : null;
+    $localizedDoctorName = $hasActiveClinic ? $activeClinic->localized('doctor_name') : null;
+    $displayTitle = $title ?: ($hasActiveClinic ? ($localizedClinicName ?: $localizedDoctorName) : $appName);
     $specialtyName = $hasActiveClinic
-        ? (is_object($activeClinic->specialty) ? ($activeClinic->specialty->name ?? null) : (is_string($activeClinic->specialty) ? $activeClinic->specialty : null))
+        ? (is_object($activeClinic->specialty) ? ($activeClinic->specialty->localized('name') ?? null) : (is_string($activeClinic->specialty) ? $activeClinic->specialty : null))
         : null;
-    $clinicFallbackSubtitle = ($hasActiveClinic && $activeClinic->doctor_name && $activeClinic->name !== $activeClinic->doctor_name)
-        ? ($activeClinic->doctor_name ?: __('mobile.auth_welcome.accredited_specialist'))
+    $clinicFallbackSubtitle = ($hasActiveClinic && $localizedDoctorName && $localizedClinicName !== $localizedDoctorName)
+        ? ($localizedDoctorName ?: __('mobile.auth_welcome.accredited_specialist'))
         : __('mobile.auth_welcome.accredited_specialist');
     $displaySubtitle = $subtitle ?: ($specialtyName ?: ($hasActiveClinic ? $clinicFallbackSubtitle : 'Care Closer To You'));
     $clinicLogo = $hasActiveClinic ? ($activeClinic->logo_url ?: ($activeClinic->logo ? asset('storage/'.ltrim($activeClinic->logo, '/')) : null)) : null;

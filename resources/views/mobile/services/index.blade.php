@@ -1,6 +1,6 @@
 <x-mobile.layout :activeTab="'home'">
     <x-slot:title>
-        {{ $clinic ? __('mobile.services.clinic_services_with_name', ['clinic' => $clinic->name]) : __('mobile.services.page_title') }}
+        {{ $clinic ? __('mobile.services.clinic_services_with_name', ['clinic' => $clinic->localized('name')]) : __('mobile.services.page_title') }}
     </x-slot:title>
 
     <header class="bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border px-4 pb-3 pt-safe-header flex items-center justify-between flex-shrink-0 z-40 sticky top-0" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
@@ -12,7 +12,7 @@
             </a>
             <div class="text-start">
                 <h1 class="text-sm font-extrabold text-clinic-text leading-tight">
-                    {{ $clinic?->name ? __('mobile.services.title_with_name', ['clinic' => $clinic->name]) : __('mobile.services.page_title') }}
+                    {{ $clinic?->localized('name') ? __('mobile.services.title_with_name', ['clinic' => $clinic->localized('name')]) : __('mobile.services.page_title') }}
                 </h1>
                 <p class="text-[10px] text-clinic-muted font-bold mt-0.5">{{ __('mobile.services.subtitle') }}</p>
             </div>

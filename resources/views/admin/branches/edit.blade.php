@@ -52,6 +52,14 @@
                                 @enderror
                             </div>
 
+                            <div class="col-md-6 form-group">
+                                <label for="name_en">{{ __('branches.name') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <input type="text" name="name_en" id="name_en" class="form-control @error('name_en') is-invalid @enderror" value="{{ old('name_en', $branch->name_en) }}" dir="ltr" placeholder="English branch name">
+                                @error('name_en')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+
                             <!-- Branch Phone -->
                             <div class="col-md-6 form-group">
                                 <label for="phone">{{ __('branches.phone') }} <small class="text-muted">({{ __('branches.optional') }})</small></label>
@@ -78,6 +86,15 @@
                                 <label for="address">{{ __('branches.address') }} <span class="text-danger">*</span></label>
                                 <textarea name="address" id="address" rows="3" class="form-control @error('address') is-invalid @enderror" required>{{ old('address', $branch->address) }}</textarea>
                                 @error('address')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+
+                            <!-- العنوان التفصيلي بالإنجليزية -->
+                            <div class="col-md-12 form-group">
+                                <label for="address_en">{{ __('branches.address') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <textarea name="address_en" id="address_en" rows="3" class="form-control @error('address_en') is-invalid @enderror" dir="ltr" placeholder="English address">{{ old('address_en', $branch->address_en) }}</textarea>
+                                @error('address_en')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>

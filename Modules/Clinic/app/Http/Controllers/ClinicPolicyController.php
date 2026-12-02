@@ -86,16 +86,26 @@ class ClinicPolicyController extends Controller
         $validated = $request->validated();
 
         $policy = DB::transaction(function () use ($clinic, $validated, $user) {
+            $policyData = [
+                'title'                => $validated['title'] ?? ClinicPolicy::getDefaultTitle(ClinicPolicy::TYPE_TERMS),
+                'content'              => $validated['content'],
+                'updated_by_staff_id'  => $user->id,
+            ];
+
+            foreach (['title_en', 'content_en'] as $englishField) {
+                if (array_key_exists($englishField, $validated)) {
+                    $policyData[$englishField] = \App\Support\LocalizationSanitizer::nullableString(
+                        is_scalar($validated[$englishField]) ? (string) $validated[$englishField] : null
+                    );
+                }
+            }
+
             $policy = ClinicPolicy::withoutGlobalScopes()->updateOrCreate(
                 [
                     'clinic_id' => $clinic->id,
                     'type'      => ClinicPolicy::TYPE_TERMS,
                 ],
-                [
-                    'title'                => $validated['title'] ?? ClinicPolicy::getDefaultTitle(ClinicPolicy::TYPE_TERMS),
-                    'content'              => $validated['content'],
-                    'updated_by_staff_id'  => $user->id,
-                ]
+                $policyData
             );
 
             $userName = $user->name ?? ($user->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
@@ -112,6 +122,8 @@ class ClinicPolicyController extends Controller
         });
 
         $policy->load('updatedBy:id,name,staff_type');
+
+        \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
         return $this->respond($request, [
             'success' => true,
@@ -176,16 +188,26 @@ class ClinicPolicyController extends Controller
         $validated = $request->validated();
 
         $policy = DB::transaction(function () use ($clinic, $validated, $user) {
+            $policyData = [
+                'title'                => $validated['title'] ?? ClinicPolicy::getDefaultTitle(ClinicPolicy::TYPE_PRIVACY),
+                'content'              => $validated['content'],
+                'updated_by_staff_id'  => $user->id,
+            ];
+
+            foreach (['title_en', 'content_en'] as $englishField) {
+                if (array_key_exists($englishField, $validated)) {
+                    $policyData[$englishField] = \App\Support\LocalizationSanitizer::nullableString(
+                        is_scalar($validated[$englishField]) ? (string) $validated[$englishField] : null
+                    );
+                }
+            }
+
             $policy = ClinicPolicy::withoutGlobalScopes()->updateOrCreate(
                 [
                     'clinic_id' => $clinic->id,
                     'type'      => ClinicPolicy::TYPE_PRIVACY,
                 ],
-                [
-                    'title'                => $validated['title'] ?? ClinicPolicy::getDefaultTitle(ClinicPolicy::TYPE_PRIVACY),
-                    'content'              => $validated['content'],
-                    'updated_by_staff_id'  => $user->id,
-                ]
+                $policyData
             );
 
             $userName = $user->name ?? ($user->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
@@ -202,6 +224,8 @@ class ClinicPolicyController extends Controller
         });
 
         $policy->load('updatedBy:id,name,staff_type');
+
+        \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
         return $this->respond($request, [
             'success' => true,
@@ -383,10 +407,14 @@ class ClinicPolicyController extends Controller
         return [
             'id'          => $policy->id,
             'clinic_id'   => $clinic->id,
-            'clinic_name' => $clinic->name,
+            'clinic_name' => $clinic->localized('name'),
             'type'        => $policy->type,
-            'title'       => $policy->title,
-            'content'     => $policy->content,
+            'title'       => $policy->localized('title'),
+            'title_ar'    => $policy->title,
+            'title_en'    => $policy->title_en,
+            'content'     => $policy->localized('content'),
+            'content_ar'  => $policy->content,
+            'content_en'  => $policy->content_en,
             'updated_at'  => $policy->updated_at?->toIso8601String(),
             'updated_by'  => $policy->updatedBy ? [
                 'id'         => $policy->updatedBy->id,
@@ -406,12 +434,16 @@ class ClinicPolicyController extends Controller
     {
         return [
             'clinic_id'    => $clinic->id,
-            'clinic_name'  => $clinic->name,
-            'doctor_name'  => $clinic->doctor_name,
+            'clinic_name'  => $clinic->localized('name'),
+            'doctor_name'  => $clinic->localized('doctor_name'),
             'clinic_logo'  => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
             'type'         => $policy->type,
-            'title'        => $policy->title,
-            'content'      => $policy->content,
+            'title'        => $policy->localized('title'),
+            'title_ar'     => $policy->title,
+            'title_en'     => $policy->title_en,
+            'content'      => $policy->localized('content'),
+            'content_ar'   => $policy->content,
+            'content_en'   => $policy->content_en,
             'updated_at'   => $policy->updated_at?->toIso8601String(),
         ];
     }

@@ -100,6 +100,14 @@ class ClinicProfileController extends Controller
                     $clinic->description = $validated['description'];
                 }
 
+                foreach (['name_en', 'doctor_name_en', 'description_en'] as $englishField) {
+                    if (array_key_exists($englishField, $validated)) {
+                        $clinic->{$englishField} = \App\Support\LocalizationSanitizer::nullableString(
+                            is_scalar($validated[$englishField]) ? (string) $validated[$englishField] : null
+                        );
+                    }
+                }
+
                 if ($request->has('primary_color') && $validated['primary_color'] !== $clinic->primary_color) {
                     $changes[] = "تغيير اللون الأساسي من '{$clinic->primary_color}' إلى '{$validated['primary_color']}'";
                     $clinic->primary_color = $validated['primary_color'];
@@ -146,6 +154,8 @@ class ClinicProfileController extends Controller
                 }
 
                 $clinic->save();
+
+                \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
                 if ($oldLogoPath && $oldLogoPath !== $newLogoPath) {
                     DB::afterCommit(function () use ($oldLogoPath): void {
@@ -248,11 +258,14 @@ class ClinicProfileController extends Controller
         return [
             'id'                 => $clinic->id,
             'name'               => $clinic->name,
+            'name_en'            => $clinic->name_en,
             'slug'               => $clinic->slug,
             'doctor_name'        => $clinic->doctor_name,
+            'doctor_name_en'     => $clinic->doctor_name_en,
             'doctor_phone'       => $clinic->doctor_phone,
             'doctor_email'       => $clinic->doctor_email,
             'description'        => $clinic->description,
+            'description_en'     => $clinic->description_en,
             'logo'               => $clinic->logo,
             'logo_url'           => $clinic->logo_url ? (str_starts_with($clinic->logo_url, 'http') ? $clinic->logo_url : url($clinic->logo_url)) : null,
             'primary_color'      => $clinic->primary_color,

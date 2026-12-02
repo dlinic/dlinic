@@ -20,12 +20,14 @@ class RoleResource extends JsonResource
     {
         return [
             'id'          => $this->id,
-            'name'        => $this->name,
+            'name'        => $this->localized('name'),
+            'name_en'     => $this->name_en,
             'is_default'  => (bool) $this->is_default,
             'permissions' => $this->whenLoaded('permissions', function () {
                 return $this->permissions->map(fn ($p) => [
-                    'key'  => $p->key,
-                    'name' => $p->name,
+                    'key'     => $p->key,
+                    'name'    => method_exists($p, 'localized') ? $p->localized('name') : $p->name,
+                    'name_en' => $p->name_en ?? null,
                 ])->values();
             }),
         ];

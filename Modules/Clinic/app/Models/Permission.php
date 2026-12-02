@@ -5,6 +5,7 @@ namespace Modules\Clinic\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Clinic\Models\Feature;
+use App\Traits\HasLocalizedAttributes;
 
 class Permission extends Model
 {
@@ -13,17 +14,26 @@ class Permission extends Model
         return \Modules\Clinic\Database\Factories\PermissionFactory::new();
     }
 
-    use HasFactory;
+    use HasFactory, HasLocalizedAttributes;
 
     protected $table = 'permissions';
 
     protected $fillable = [
         'key',
         'name',
+        'name_en',
         'description',
+        'description_en',
         'is_active',
         'feature_id',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name', 'description'];
 
     protected $casts = [
         'is_active' => 'boolean',

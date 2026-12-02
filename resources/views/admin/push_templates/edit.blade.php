@@ -39,6 +39,14 @@
                         </div>
 
                         <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.push_templates.name_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                            <input type="text" name="name_en" class="form-control @error('name_en') is-invalid @enderror" dir="ltr" placeholder="English name" value="{{ old('name_en', $pushTemplate->name_en) }}">
+                            @error('name_en')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.push_templates.target_audience_label') }} <span class="text-danger">*</span></label>
                             <select name="target_audience" class="form-control @error('target_audience') is-invalid @enderror" required>
                                 <option value="patient" {{ old('target_audience', $pushTemplate->target_audience) === 'patient' ? 'selected' : '' }}>{{ __('admin.push_templates.audience_patient_opt') }}</option>
@@ -59,6 +67,14 @@
                         </div>
 
                         <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.push_templates.title_template_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                            <input type="text" name="title_template_en" class="form-control @error('title_template_en') is-invalid @enderror" dir="ltr" placeholder="English title template" value="{{ old('title_template_en', $pushTemplate->title_template_en) }}">
+                            @error('title_template_en')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.push_templates.body_template_label') }} <span class="text-danger">*</span></label>
                             <textarea name="body_template" rows="4" class="form-control @error('body_template') is-invalid @enderror" required>{{ old('body_template', $pushTemplate->body_template) }}</textarea>
                             @error('body_template')
@@ -68,6 +84,14 @@
                                 <strong>{{ __('admin.push_templates.available_vars_label') }}</strong>
                                 <code>{{ $pushTemplate->variables_hint }}</code>
                             </small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.push_templates.body_template_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                            <textarea name="body_template_en" rows="4" class="form-control @error('body_template_en') is-invalid @enderror" dir="ltr" placeholder="English body template">{{ old('body_template_en', $pushTemplate->body_template_en) }}</textarea>
+                            @error('body_template_en')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                         </div>
 
                         <div class="form-group">
