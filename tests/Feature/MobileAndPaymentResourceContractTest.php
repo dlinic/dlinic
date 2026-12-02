@@ -297,7 +297,7 @@ class MobileAndPaymentResourceContractTest extends TestCase
                     continue;
                 }
                 $path = $file->getPathname();
-                if (str_contains($path, '/Http/Resources/')) {
+                if (str_contains(str_replace('\\', '/', $path), '/Http/Resources/')) {
                     $resourceFiles[] = $path;
                 }
             }

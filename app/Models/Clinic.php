@@ -36,7 +36,24 @@ class Clinic extends Model
     protected $casts = [
         'starts_at' => 'date',
         'ends_at' => 'date',
+        'archived_at' => 'datetime',
+        'write_frozen_at' => 'datetime',
     ];
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    public function isWriteFrozen(): bool
+    {
+        return $this->write_frozen_at !== null;
+    }
+
+    public function databaseMigrations()
+    {
+        return $this->hasMany(ClinicDatabaseMigration::class);
+    }
 
     /**
      * Get the route key for the model.
@@ -109,11 +126,116 @@ class Clinic extends Model
     }
 
     /**
-     * Helper: Check if clinic has active operational data (appointments, patients).
+     * Collect all operational, financial, and historical records that prevent hard-deleting the clinic.
+     *
+     * @return array<string, array{label: string, count: int}>
+     */
+    public function getDeletionBlockers(): array
+    {
+        $checks = [
+            'appointments' => [
+                'label' => 'مواعيد وحجوزات',
+                'model' => Appointment::class,
+                'with_trashed' => false,
+            ],
+            'patients' => [
+                'label' => 'سجلات مرضى (بما فيها المحذوفة منطقياً)',
+                'model' => Patient::class,
+                'with_trashed' => true,
+            ],
+            'billings' => [
+                'label' => 'فواتير واشتراكات مالية',
+                'model' => ClinicBilling::class,
+                'with_trashed' => false,
+            ],
+            'payments' => [
+                'label' => 'معاملات دفع مالية',
+                'model' => \Modules\Payment\Models\Payment::class,
+                'with_trashed' => false,
+            ],
+            'store_orders' => [
+                'label' => 'طلبات المتجر',
+                'model' => \Modules\Clinic\Models\StoreOrder::class,
+                'with_trashed' => false,
+            ],
+            'support_tickets' => [
+                'label' => 'تذاكر دعم وشكاوى',
+                'model' => SupportTicket::class,
+                'with_trashed' => false,
+            ],
+            'patient_disputes' => [
+                'label' => 'نزاعات وشكاوى مرضى',
+                'model' => \Modules\Patient\Models\PatientDispute::class,
+                'with_trashed' => false,
+            ],
+            'prescriptions' => [
+                'label' => 'وصفات طبية',
+                'model' => \Modules\Patient\Models\Prescription::class,
+                'with_trashed' => false,
+            ],
+            'lab_reports' => [
+                'label' => 'تقارير وتحاليل طبية',
+                'model' => \Modules\Patient\Models\LabReport::class,
+                'with_trashed' => false,
+            ],
+            'reviews' => [
+                'label' => 'تقييمات ومراجعات',
+                'model' => Review::class,
+                'with_trashed' => false,
+            ],
+            'conversations' => [
+                'label' => 'محادثات طبية',
+                'model' => ChatConversation::class,
+                'with_trashed' => false,
+            ],
+            'video_calls' => [
+                'label' => 'مكالمات فيديو',
+                'model' => \Modules\VideoCall\Models\VideoCall::class,
+                'with_trashed' => false,
+            ],
+            'doctor_payout_requests' => [
+                'label' => 'طلبات سحب مستحقات',
+                'model' => \Modules\Clinic\Models\DoctorPayoutRequest::class,
+                'with_trashed' => false,
+            ],
+        ];
+
+        $blockers = [];
+
+        foreach ($checks as $key => $meta) {
+            $modelClass = $meta['model'];
+            /** @var Model $instance */
+            $instance = new $modelClass();
+            $connection = $instance->getConnectionName();
+            $table = $instance->getTable();
+
+            if (! \Illuminate\Support\Facades\Schema::connection($connection)->hasTable($table)) {
+                continue;
+            }
+
+            $query = $modelClass::withoutGlobalScopes()->where('clinic_id', $this->id);
+            if ($meta['with_trashed'] && method_exists($query, 'withTrashed')) {
+                $query->withTrashed();
+            }
+
+            $count = (int) $query->count();
+            if ($count > 0) {
+                $blockers[$key] = [
+                    'label' => $meta['label'],
+                    'count' => $count,
+                ];
+            }
+        }
+
+        return $blockers;
+    }
+
+    /**
+     * Helper: Check if clinic has active or historical operational/financial data.
      */
     public function hasOperationalData(): bool
     {
-        return $this->appointments()->exists() || $this->patients()->exists();
+        return $this->getDeletionBlockers() !== [];
     }
 
     /**
@@ -437,6 +559,12 @@ class Clinic extends Model
             return $this->logo;
         }
 
-        return '/storage/'.ltrim($this->logo, '/');
+        $cleanPath = ltrim($this->logo, '/');
+        $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+        if ($storageConfig->publicDisk() === 'r2_public' && ! \Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
+            return $storageConfig->publicUrl($cleanPath, 'r2_public');
+        }
+
+        return '/storage/'.$cleanPath;
     }
 }

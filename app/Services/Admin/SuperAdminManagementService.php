@@ -71,6 +71,10 @@ class SuperAdminManagementService
                 $target->password = Hash::make($data['password']);
             }
             $target->suspended = $suspended;
+            if ($target->roles->modelKeys() !== $roles->modelKeys()) {
+                $target->security_version = \Illuminate\Support\Str::random(64);
+                $target->remember_token = \Illuminate\Support\Str::random(60);
+            }
             $target->save();
             $target->syncRoles($roles);
             $target->syncPermissions([]);

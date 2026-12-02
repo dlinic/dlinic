@@ -356,7 +356,7 @@ class AdminNotificationTest extends TestCase
         // Suspended super admin cannot subscribe to their own User channel
         $this->app['auth']->forgetGuards();
         $this->actingAs($suspendedAdmin, 'web')
-            ->post('/broadcasting/auth', [
+            ->postJson('/broadcasting/auth', [
                 'channel_name' => 'private-App.Models.User.'.$suspendedAdmin->id,
                 'socket_id' => '1234.5678',
             ])
@@ -568,5 +568,69 @@ class AdminNotificationTest extends TestCase
             ->assertRedirect(route('admin.notifications.index'));
 
         $this->assertNull($admin2Notification->fresh()->read_at);
+    }
+
+    public function test_check_expiring_subscriptions_dispatches_daily_sms_and_notifications_to_doctor_and_admins(): void
+    {
+        $clinic = Clinic::factory()->create([
+            'name' => 'عيادة الاشتراك التجريبي',
+            'slug' => 'sub-expiry-test-clinic',
+            'doctor_name' => 'د. أحمد',
+            'doctor_phone' => '01099887766',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $doctor = \Modules\Clinic\Models\ClinicStaff::factory()->create([
+            'clinic_id' => $clinic->id,
+            'name' => 'د. أحمد',
+            'phone' => '01099887766',
+            'password' => bcrypt('Secret1234!'),
+            'staff_type' => 'doctor',
+            'is_active' => true,
+        ]);
+
+        \App\Models\ClinicBilling::create([
+            'clinic_id' => $clinic->id,
+            'type' => 'subscription',
+            'amount' => 1000,
+            'status' => 'paid',
+            'starts_at' => now()->subMonth(),
+            'ends_at' => now()->addDays(2),
+        ]);
+
+        $this->mock(\Modules\Auth\Services\OtpSenderService::class, function ($mock) {
+            $mock->shouldReceive('sendMessage')
+                ->once()
+                ->withArgs(function (string $phone, string $message, string $channel): bool {
+                    return $phone === '01099887766' && $channel === 'sms' && str_contains($message, 'عيادة الاشتراك التجريبي');
+                })
+                ->andReturn(true);
+        });
+
+        $this->mock(\Modules\Notification\Services\PushNotificationService::class, function ($mock) use ($doctor) {
+            $mock->shouldReceive('sendToUser')
+                ->twice()
+                ->withArgs(function ($user, string $title, string $body, array $data) use ($doctor): bool {
+                    return (int) $user->id === (int) $doctor->id && ($data['type'] ?? null) === 'subscription_alert';
+                })
+                ->andReturn(true);
+        });
+
+        // Day 1: sends 1 SMS + Admin & Doctor notifications
+        app(\Modules\Payment\Services\BillingService::class)->checkExpiringSubscriptions();
+
+        $this->assertEquals(1, $doctor->fresh()->unreadNotifications()->count());
+
+        // Day 2: does NOT resend SMS, but continues sending daily notifications
+        \Carbon\Carbon::setTestNow(now()->addDay());
+        try {
+            app(\Modules\Payment\Services\BillingService::class)->checkExpiringSubscriptions();
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
+
+        $this->assertGreaterThanOrEqual(2, $this->admin->fresh()->unreadNotifications()->count());
+        $this->assertEquals(2, $doctor->fresh()->unreadNotifications()->count());
     }
 }

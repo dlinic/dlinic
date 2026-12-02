@@ -6,14 +6,14 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Clinic;
+use App\Models\ClinicFeature;
 use App\Models\ClinicStaff;
 use App\Models\Feature;
-use App\Models\ClinicFeature;
 use App\Models\Patient;
 use App\Models\Service;
 use Carbon\Carbon;
-use Database\Seeders\FullDemoSystemSeeder;
 use Database\Seeders\DemoPaymentGatewaySeeder;
+use Database\Seeders\FullDemoSystemSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Appointment\Models\Appointment;
 use Tests\TestCase;
@@ -29,15 +29,25 @@ class Section2BookingAndPaymentAuditTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected Branch $branch1;
+
     protected Branch $branch2;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Service $service1;
+
     protected Service $service2;
+
     protected string $patient1Token;
 
     protected function setUp(): void
@@ -62,7 +72,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $this->service1 = Service::where('clinic_id', $this->clinic1->id)->firstOrFail();
         $this->service2 = Service::where('clinic_id', $this->clinic2->id)->firstOrFail();
 
-        $this->patient1Token = $this->patient1->createToken('test-patient', ['clinic:' . $this->clinic1->id])->plainTextToken;
+        $this->patient1Token = $this->patient1->createToken('test-patient', ['clinic:'.$this->clinic1->id])->plainTextToken;
 
         // Enable video-consultations feature so consultation-type component renders in wizard
         $videoFeat = Feature::firstOrCreate(
@@ -99,7 +109,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $initialPrice = (float) $this->service1->price;
         $this->actingAs($this->patient1, 'patient');
 
-        $res1 = $this->get('/mobile/booking?clinic_id=' . $this->clinic1->id);
+        $res1 = $this->get('/mobile/booking?clinic_id='.$this->clinic1->id);
         $res1->assertOk();
         $res1->assertSee((string) (int) $initialPrice);
 
@@ -107,7 +117,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $this->service1->update(['price' => 480.00]);
 
         // 3. New request must immediately reflect 480 EGP without restarting or editing JS
-        $res2 = $this->get('/mobile/booking?clinic_id=' . $this->clinic1->id);
+        $res2 = $this->get('/mobile/booking?clinic_id='.$this->clinic1->id);
         $res2->assertOk();
         $res2->assertSee('480');
     }
@@ -120,7 +130,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $tomorrow = Carbon::tomorrow()->format('Y-m-d');
 
         // Patient books slot for tomorrow 10:00 - 10:30
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch1->id,
                 'clinic_staff_id' => $this->doctor1->id,
@@ -147,9 +157,9 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         ]);
 
         // Doctor reviews appointments list
-        $doctorToken = $this->doctor1->createToken('doc-token', ['clinic:' . $this->clinic1->id])->plainTextToken;
-        $docRes = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
-            ->getJson('/api/v1/appointments?date=' . $tomorrow);
+        $doctorToken = $this->doctor1->createToken('doc-token', ['clinic:'.$this->clinic1->id])->plainTextToken;
+        $docRes = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->getJson('/api/v1/appointments?date='.$tomorrow);
 
         $docRes->assertOk();
         $docRes->assertSee($bookingCode);
@@ -162,7 +172,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
     {
         // 1. Past date (yesterday) must be rejected
         $yesterday = Carbon::yesterday()->format('Y-m-d');
-        $pastRes = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $pastRes = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch1->id,
                 'clinic_staff_id' => $this->doctor1->id,
@@ -174,7 +184,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $pastRes->assertStatus(422);
 
         // 2. Cross-clinic service: Using Clinic 2's service at Clinic 1 must be rejected
-        $crossRes = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $crossRes = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch1->id,
                 'clinic_staff_id' => $this->doctor1->id,
@@ -194,7 +204,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $tomorrow = Carbon::tomorrow()->format('Y-m-d');
 
         // First booking succeeds
-        $first = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $first = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch1->id,
                 'clinic_staff_id' => $this->doctor1->id,
@@ -206,7 +216,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $first->assertStatus(201);
 
         // Second booking for the exact same slot must be rejected with 422
-        $second = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+        $second = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch1->id,
                 'clinic_staff_id' => $this->doctor1->id,
@@ -240,7 +250,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
 
         $this->actingAs($this->patient1, 'patient');
 
-        $res = $this->get('/mobile/booking/payment?appointment_id=' . $appointment->id);
+        $res = $this->get('/mobile/booking/payment?appointment_id='.$appointment->id);
         $res->assertOk();
 
         // Must display actual DB service price
@@ -296,14 +306,14 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $this->actingAs($this->patient1, 'patient');
 
         // 1. Booking screen: Only In-Clinic and Video Call are offered; Home Visit is completely excluded
-        $bookingView = $this->get('/mobile/booking?clinic_id=' . $this->clinic1->id);
+        $bookingView = $this->get('/mobile/booking?clinic_id='.$this->clinic1->id);
         $bookingView->assertOk();
         $bookingView->assertSee('كشف في العيادة');
         $bookingView->assertDontSee('الكشف المنزلي', false);
         $bookingView->assertDontSee('زيارة منزلية', false);
 
         // 2. Patient home screen: Waitlist button/card is NOT rendered
-        $homeView = $this->get('/mobile/home?clinic_id=' . $this->clinic1->id);
+        $homeView = $this->get('/mobile/home?clinic_id='.$this->clinic1->id);
         $homeView->assertOk();
         $homeView->assertDontSee('قائمة الانتظار الذكية', false);
         $homeView->assertDontSee('hasWaitlistEnabled', false);
@@ -325,7 +335,7 @@ class Section2BookingAndPaymentAuditTest extends TestCase
             'amount' => 250.00,
         ]);
 
-        $queueRes = $this->get('/mobile/booking/queue-tracker?appointment_id=' . $appointment->id);
+        $queueRes = $this->get('/mobile/booking/queue-tracker?appointment_id='.$appointment->id);
         $queueRes->assertOk();
         $queueRes->assertSee('حالة الطابور');
         $queueRes->assertSee('#4');
@@ -354,13 +364,13 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $this->actingAs($this->patient1, 'patient');
 
         // Success screen renders ticket and confirmation
-        $successRes = $this->get('/mobile/booking/success?booking_code=' . $appointment->booking_code . '&appointment_id=' . $appointment->id . '&payment_method=cash');
+        $successRes = $this->get('/mobile/booking/success?booking_code='.$appointment->booking_code.'&appointment_id='.$appointment->id.'&payment_method=cash');
         $successRes->assertOk();
         $successRes->assertSee($appointment->booking_code);
         $successRes->assertSee('الدفع عند الوصول (كاش)');
 
         // Appointment details screen renders correctly
-        $detailsRes = $this->get('/mobile/booking/appointment-details?appointment_id=' . $appointment->id);
+        $detailsRes = $this->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id);
         $detailsRes->assertOk();
         $detailsRes->assertSee($appointment->booking_code);
     }
@@ -370,20 +380,30 @@ class Section2BookingAndPaymentAuditTest extends TestCase
      */
     public function test_s2_11_doctor_stories_simplified_only_views_and_likes(): void
     {
+        \Modules\ClinicVideo\Models\Story::create([
+            'clinic_id' => $this->clinic1->id, 'title' => 'Story contract fixture',
+            'video_path' => 'stories/contract-fixture.mp4', 'duration_seconds' => 15, 'views_count' => 5, 'likes_count' => 2,
+            'uploaded_at' => now(), 'expires_at' => now()->addDay(),
+        ]);
         $this->actingAs($this->patient1, 'patient');
 
-        $storiesRes = $this->get('/mobile/booking/doctor-stories?clinic_id=' . $this->clinic1->id);
+        $storiesRes = $this->get('/mobile/booking/doctor-stories?clinic_id='.$this->clinic1->id);
         $storiesRes->assertOk();
 
         // Verifies view counter and like counter icons/text exist
         $storiesRes->assertSee('video_library');
 
-        // Strictly verifies NO share button, comment input box, or hashtags
-        $storiesRes->assertDontSee('مشاركة', false);
-        $storiesRes->assertDontSee('share', false);
-        $storiesRes->assertDontSee('comment', false);
-        $storiesRes->assertDontSee('hashtags', false);
-        $storiesRes->assertDontSee('أضف تعليقاً', false);
+        // Inspect the actual story card, not unrelated scripts from the shared layout.
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$storiesRes->getContent());
+        $cards = (new \DOMXPath($document))->query('//article[.//h2[normalize-space(.)="Story contract fixture"]]');
+        $this->assertCount(1, $cards);
+        $markup = $document->saveHTML($cards->item(0));
+        $this->assertStringContainsString('visibility', $markup);
+        $this->assertStringContainsString('favorite', $markup);
+        foreach (['مشاركة', 'share', 'comment', 'hashtags', 'أضف تعليقاً'] as $unwantedControl) {
+            $this->assertStringNotContainsString($unwantedControl, $markup);
+        }
     }
 
     /**
@@ -408,13 +428,13 @@ class Section2BookingAndPaymentAuditTest extends TestCase
 
         // Patient 1 (Clinic 1) attempting to access Appointment from Clinic 2 is forbidden
         $this->actingAs($this->patient1, 'patient');
-        $crossAccess = $this->get('/mobile/booking/payment?appointment_id=' . $appointmentClinic2->id);
+        $crossAccess = $this->get('/mobile/booking/payment?appointment_id='.$appointmentClinic2->id);
         $this->assertTrue(in_array($crossAccess->status(), [403, 404], true));
 
         // Doctor 1 (Dr. Yassin) attempting to view Clinic 2's appointments via API cannot see it
-        $doctor1Token = $this->doctor1->createToken('doc1', ['clinic:' . $this->clinic1->id])->plainTextToken;
-        $docRes = $this->withHeader('Authorization', 'Bearer ' . $doctor1Token)
-            ->getJson('/api/v1/appointments?clinic_id=' . $this->clinic1->id);
+        $doctor1Token = $this->doctor1->createToken('doc1', ['clinic:'.$this->clinic1->id])->plainTextToken;
+        $docRes = $this->withHeader('Authorization', 'Bearer '.$doctor1Token)
+            ->getJson('/api/v1/appointments?clinic_id='.$this->clinic1->id);
 
         $docRes->assertOk();
         $docRes->assertDontSee($appointmentClinic2->booking_code);

@@ -16,6 +16,19 @@
         </ul>
     </div>
 
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <ul class="mb-0 pr-3">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    @endif
+
     @if(!empty($expiringClinics))
         <div class="row">
             <div class="col-md-12">
@@ -93,18 +106,16 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('subscriptions.from_date') }}</label>
                         <input type="date" name="from_date" class="form-control form-control-sm" value="{{ request('from_date') }}">
                     </div>
-                    <div class="col-md-3 form-group mb-md-0">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-3 form-group mb-xl-0">
                         <label>{{ __('subscriptions.to_date') }}</label>
                         <input type="date" name="to_date" class="form-control form-control-sm" value="{{ request('to_date') }}">
                     </div>
-                    <div class="col-md-4 form-group mb-md-0">
-                        <!-- Spacer -->
-                    </div>
-                    <div class="col-md-2 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
+                    <div class="d-none d-xl-block col-xl-4"></div>
+                    <div class="col-12 col-md-4 col-xl-2 form-group mb-0 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>
                         @adminRoute('admin.subscriptions.index')<a href="{{ route('admin.subscriptions.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>@endadminRoute
                     </div>
@@ -193,12 +204,18 @@
                                     </td>
                                     <td class="text-success font-weight-bold"><strong>{{ number_format(($sub->net_amount > 0 || $sub->discount_amount > 0 || $sub->discount_percent > 0) ? $sub->net_amount : $sub->amount, 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td class="text-center">
-                                        <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}" data-clinic-id="{{ $sub->clinic_id }}">
-                                            <option value="paid" {{ $sub->payment_status === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
-                                            <option value="pending" {{ $sub->payment_status === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
-                                            <option value="failed" {{ $sub->payment_status === 'failed' ? 'selected' : '' }}>{{ __('subscriptions.failed') }}</option>
-                                            <option value="refunded" {{ $sub->payment_status === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
-                                        </select>
+                                        @if($sub->payment_status === 'refund_verifying')
+                                            <span class="badge badge-info"><i class="fa fa-spinner"></i> جارٍ التحقق</span>
+                                        @else
+                                            <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}" data-clinic-id="{{ $sub->clinic_id }}">
+                                                <option value="paid" {{ $sub->payment_status === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
+                                                <option value="pending" {{ $sub->payment_status === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
+                                                <option value="failed" {{ $sub->payment_status === 'failed' ? 'selected' : '' }}>{{ __('subscriptions.failed') }}</option>
+                                                @if(empty($sub->paymob_transaction_id) || $sub->payment_status === 'refunded')
+                                                    <option value="refunded" {{ $sub->payment_status === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
+                                                @endif
+                                            </select>
+                                        @endif
                                     </td>
                                     <td><small>{{ $sub->created_at ? $sub->created_at->format('Y-m-d') : '-' }}</small></td>
                                     <td class="text-center">
@@ -212,13 +229,34 @@
                                             </a>@endadminRoute
 
                                             @if(!$sub->isAddon())
-                                                <button type="button" class="btn btn-sm btn-success open-renew-modal" data-id="{{ $sub->clinic_id }}-{{ $sub->id }}" data-clinic="{{ $sub->clinic ? $sub->clinic->name : '' }}" title="{{ __('subscriptions.renew') }}">
-                                                    <i class="fa fa-refresh"></i>
-                                                </button>
+                                                @adminRoute('admin.subscriptions.renew')
+                                                    @if($sub->renewal_exists ?? false)
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="{{ __('subscriptions.renew_already_done') }}">
+                                                            <i class="fa fa-check-circle"></i>
+                                                        </button>
+                                                    @elseif($sub->payment_status === 'paid')
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-success open-renew-modal"
+                                                            data-action="{{ route('admin.subscriptions.renew', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}"
+                                                            data-clinic-id="{{ $sub->clinic_id }}"
+                                                            data-clinic="{{ $sub->clinic ? $sub->clinic->name : '' }}"
+                                                            title="{{ __('subscriptions.renew') }}">
+                                                            <i class="fa fa-refresh"></i>
+                                                        </button>
+                                                    @else
+                                                        <button type="button" class="btn btn-sm btn-outline-warning" disabled title="{{ __('subscriptions.renew_requires_paid') }}">
+                                                            <i class="fa fa-refresh"></i>
+                                                        </button>
+                                                    @endif
+                                                @endadminRoute
+                                            @endif
 
-                                                @adminRoute('admin.subscriptions.renew')<form id="renewForm-{{ $sub->clinic_id }}-{{ $sub->id }}" action="{{ route('admin.subscriptions.renew', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="d-none">
+                                            @if(!empty($sub->paymob_transaction_id) && in_array($sub->payment_status, ['paid', 'partially_refunded'], true))
+                                                @adminRoute('admin.subscriptions.refund')<form action="{{ route('admin.subscriptions.refund', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="d-inline-block m-0" onsubmit="return confirm('هل أنت متأكد من استرداد مبلغ هذه الفاتورة عبر بوابة Paymob للمنصة؟');">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $sub->clinic_id }}">
+                                                    <input type="hidden" name="refund_reason" value="استرداد فاتورة اشتراك من لوحة تحكم المنصة">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="استرداد عبر Paymob"><i class="fa fa-undo"></i></button>
                                                 </form>@endadminRoute
                                             @endif
 
@@ -259,16 +297,50 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body text-center py-4">
-                <i class="fa fa-refresh fa-3x text-success mb-3"></i>
-                <h5 class="mb-2">{{ __('subscriptions.renew_modal_confirm') }} <span id="renewClinicName" class="text-primary font-weight-bold"></span></h5>
-                <p class="text-dark font-weight-bold mb-1">{!! __('subscriptions.renew_modal_body') !!}</p>
-                <small class="text-muted">{{ __('subscriptions.renew_modal_note') }}</small>
-            </div>
-            <div class="modal-footer justify-content-center">
-                <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
-                <button type="button" class="btn btn-success px-4" id="confirmRenewBtn"><i class="fa fa-check mr-1 ml-1"></i> {{ __('subscriptions.confirm_renew_btn') }}</button>
-            </div>
+            <form id="renewModalForm" method="POST" action="">
+                @csrf
+                <input type="hidden" name="clinic_id" id="renewModalClinicId" value="">
+                <div class="modal-body py-4">
+                    <div class="text-center mb-3">
+                        <i class="fa fa-refresh fa-2x text-success mb-2"></i>
+                        <h5 class="mb-1">{{ __('subscriptions.renew_modal_confirm') }} <span id="renewClinicName" class="text-primary font-weight-bold"></span></h5>
+                        <small class="text-muted d-block">{{ __('subscriptions.renew_modal_note') }}</small>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="font-weight-bold d-block">{{ __('subscriptions.renew_mode_label') }}</label>
+                        <div class="custom-control custom-radio mb-2 p-2 border rounded">
+                            <input type="radio" id="renewModeRequest" name="renewal_mode" value="request_renewal" class="custom-control-input renew-mode-radio" checked>
+                            <label class="custom-control-label font-weight-bold" for="renewModeRequest">{{ __('subscriptions.renew_mode_request') }}</label>
+                            <small class="form-text text-muted">{{ __('subscriptions.renew_mode_request_hint') }}</small>
+                        </div>
+                        <div class="custom-control custom-radio p-2 border rounded">
+                            <input type="radio" id="renewModeManual" name="renewal_mode" value="manual_collection" class="custom-control-input renew-mode-radio">
+                            <label class="custom-control-label font-weight-bold text-success" for="renewModeManual">{{ __('subscriptions.renew_mode_manual') }}</label>
+                            <small class="form-text text-muted">{{ __('subscriptions.renew_mode_manual_hint') }}</small>
+                        </div>
+                    </div>
+
+                    <div id="manualCollectionFields" class="border rounded p-3 bg-light d-none">
+                        <div class="form-group">
+                            <label for="paymentReferenceInput" class="font-weight-bold">{{ __('subscriptions.payment_reference_label') }} <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="paymentReferenceInput" name="payment_reference" maxlength="120" placeholder="{{ __('subscriptions.payment_reference_placeholder') }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="collectionReasonInput" class="font-weight-bold">{{ __('subscriptions.collection_reason_label') }} <span class="text-danger">*</span></label>
+                            <textarea class="form-control form-control-sm" id="collectionReasonInput" name="collection_reason" rows="2" maxlength="500" placeholder="{{ __('subscriptions.collection_reason_placeholder') }}"></textarea>
+                        </div>
+                        <div class="small text-muted">
+                            <i class="fa fa-user-check"></i> {{ __('subscriptions.collected_by_actor_label') }}
+                            <strong>{{ auth()->user()->name ?? '-' }} (#{{ auth()->id() }})</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">{{ __('apps.cancel') }}</button>
+                    <button type="submit" class="btn btn-success px-4" id="confirmRenewBtn"><i class="fa fa-check mr-1 ml-1"></i> {{ __('subscriptions.confirm_renew_btn') }}</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -277,19 +349,33 @@
 @push('scripts')
 <script type="text/javascript">
     $(document).ready(function() {
-        var subIdToRenew = null;
+        function toggleManualCollectionFields() {
+            var isManual = $('#renewModeManual').is(':checked');
+            $('#manualCollectionFields').toggleClass('d-none', !isManual);
+            $('#paymentReferenceInput').prop('required', isManual);
+            $('#collectionReasonInput').prop('required', isManual);
+        }
 
         $('.open-renew-modal').on('click', function() {
-            subIdToRenew = $(this).data('id');
+            var actionUrl = $(this).data('action');
+            var clinicId = $(this).data('clinic-id');
             var clinicName = $(this).data('clinic');
+
+            $('#renewModalForm').attr('action', actionUrl);
+            $('#renewModalClinicId').val(clinicId);
             $('#renewClinicName').text(clinicName);
+            $('#renewModeRequest').prop('checked', true);
+            $('#paymentReferenceInput').val('');
+            $('#collectionReasonInput').val('');
+            $('#confirmRenewBtn').prop('disabled', false);
+            toggleManualCollectionFields();
             $('#renewConfirmModal').modal('show');
         });
 
-        $('#confirmRenewBtn').on('click', function() {
-            if (subIdToRenew) {
-                $('#renewForm-' + subIdToRenew).submit();
-            }
+        $('.renew-mode-radio').on('change', toggleManualCollectionFields);
+
+        $('#renewModalForm').on('submit', function() {
+            $('#confirmRenewBtn').prop('disabled', true);
         });
 
         $('.status-select').on('change', function() {

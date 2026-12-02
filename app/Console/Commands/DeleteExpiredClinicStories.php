@@ -4,38 +4,64 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Clinic;
 use App\Services\Clinic\StoryService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Schema;
 
 class DeleteExpiredClinicStories extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'clinic-stories:delete-expired';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'حذف ستوريز العيادة المنتهية الصلاحية (مرور 24 ساعة) من التخزين وقاعدة البيانات تلقائياً';
+    protected $description = 'Delete expired clinic stories (>24h) from R2/local storage and database';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle(StoryService $storyService): int
+    public function handle(StoryService $storyService, TenantManager $tenantManager): int
     {
-        $this->info('جاري فحص وحذف ستوريز العيادة التي تجاوزت 24 ساعة...');
+        $deleted = 0;
+        $failed = 0;
+        $total = 0;
 
-        $result = $storyService->deleteExpiredStories();
+        $multiDatabase = (bool) config('tenancy.multi_database', true)
+            && config('database.default') !== 'sqlite'
+            && ! app()->runningUnitTests();
 
-        $this->info("تمت المعالجة بنجاح: تم حذف {$result['deleted']} ستوري منتهية من إجمالي {$result['total']} ستوري.");
+        if (! $multiDatabase) {
+            if (Schema::hasTable('stories')) {
+                $res = $storyService->deleteExpiredStories();
+                $deleted += $res['deleted'];
+                $failed += $res['failed'];
+                $total += $res['total'];
+            }
+        } else {
+            try {
+                foreach (Clinic::query()->get() as $clinic) {
+                    try {
+                        $tenantManager->switchDatabase($clinic->getDatabaseName());
+                        $tenantManager->setTenant($clinic);
 
-        if ($result['failed'] > 0) {
-            $this->warn("تحذير: فشل حذف ملفات التخزين لـ {$result['failed']} ستوري، وستتم إعادة المحاولة في التشغيل القادم.");
+                        if (! Schema::connection('tenant')->hasTable('stories')) {
+                            continue;
+                        }
+
+                        $res = $storyService->deleteExpiredStories();
+                        $deleted += $res['deleted'];
+                        $failed += $res['failed'];
+                        $total += $res['total'];
+                    } catch (\Throwable $e) {
+                        $failed++;
+                        $this->warn("Clinic {$clinic->id}: ".$e->getMessage());
+                    }
+                }
+            } finally {
+                $tenantManager->enableCentralBypass();
+            }
+        }
+
+        $this->info("تمت المعالجة بنجاح: تم حذف {$deleted} ستوري منتهية من إجمالي {$total} ستوري.");
+
+        if ($failed > 0) {
+            $this->warn("تحذير: فشل حذف ملفات التخزين لـ {$failed} ستوري، وستتم إعادة المحاولة في التشغيل القادم.");
         }
 
         return Command::SUCCESS;

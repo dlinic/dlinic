@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ClinicRecordRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,9 +28,9 @@ class DoctorKycController extends Controller
     /**
      * Display detailed verification dossier for a specific doctor.
      */
-    public function show(Request $request, int $id): View
+    public function show(ClinicRecordRequest $request, int $id): View
     {
-        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $clinicId = (int) $request->validated('clinic_id');
         $doctor = $this->kyc->find($id, $clinicId);
 
         return view('admin.doctor_kyc.show', compact('doctor'));
@@ -38,9 +39,9 @@ class DoctorKycController extends Controller
     /**
      * Approve doctor verification and grant practice authorization.
      */
-    public function approve(Request $request, int $id): RedirectResponse
+    public function approve(ClinicRecordRequest $request, int $id): RedirectResponse
     {
-        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $clinicId = (int) $request->validated('clinic_id');
         $doctor = $this->kyc->approve($id, auth('web')->id(), $clinicId);
 
         return redirect()->route('admin.doctor-kyc.index')
@@ -52,7 +53,7 @@ class DoctorKycController extends Controller
      */
     public function reject(RejectDoctorKycRequest $request, int $id): RedirectResponse
     {
-        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $clinicId = (int) $request->validated('clinic_id');
         $doctor = $this->kyc->reject($id, (string) $request->validated('reason'), auth('web')->id(), $clinicId);
 
         return redirect()->route('admin.doctor-kyc.index')
@@ -62,9 +63,9 @@ class DoctorKycController extends Controller
     /**
      * Stream a protected doctor KYC document exclusively to authenticated super admins.
      */
-    public function document(Request $request, int $doctor, string $type): StreamedResponse
+    public function document(ClinicRecordRequest $request, int $doctor, string $type): StreamedResponse
     {
-        $clinicId = $request->filled('clinic_id') ? $request->integer('clinic_id') : null;
+        $clinicId = (int) $request->validated('clinic_id');
         $document = $this->kyc->resolveDocument($doctor, $type, $clinicId);
         $inline = $document['inline_safe'] && ! $request->boolean('download');
         $contentType = $document['inline_safe'] ? $document['mime_type'] : 'application/octet-stream';

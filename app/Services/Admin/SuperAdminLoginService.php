@@ -13,7 +13,9 @@ use Illuminate\Support\Str;
 class SuperAdminLoginService
 {
     private const MAX_ACCOUNT_IP_ATTEMPTS = 5;
+
     private const MAX_IP_ATTEMPTS = 15;
+
     private const LOCKOUT_DECAY_SECONDS = 300;
 
     private static ?string $dummyHash = null;
@@ -30,8 +32,8 @@ class SuperAdminLoginService
         $normalizedLogin = trim($login);
         $loginType = filter_var($normalizedLogin, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
-        $accountIpKey = 'admin-login:' . Str::transliterate(Str::lower($normalizedLogin)) . '|' . $clientIp;
-        $ipKey = 'admin-login-ip:' . $clientIp;
+        $accountIpKey = 'admin-login:'.Str::transliterate(Str::lower($normalizedLogin)).'|'.$clientIp;
+        $ipKey = 'admin-login-ip:'.$clientIp;
 
         // Enforce rate limits before any database query or credential check.
         if (RateLimiter::tooManyAttempts($accountIpKey, self::MAX_ACCOUNT_IP_ATTEMPTS)) {
@@ -62,13 +64,23 @@ class SuperAdminLoginService
             return ['status' => 'failed'];
         }
 
+        if ($user->requiresTwoFactorRecovery()) {
+            RateLimiter::hit($accountIpKey, self::LOCKOUT_DECAY_SECONDS);
+            RateLimiter::hit($ipKey, self::LOCKOUT_DECAY_SECONDS);
+            app(TwoFactorAuthenticationService::class)->beginRecovery($user, $resolvedRequest);
+
+            return ['status' => 'two_factor_recovery_required'];
+        }
+
         if ($user->hasTwoFactorEnabled()) {
             RateLimiter::clear($accountIpKey);
 
             if ($resolvedRequest && $resolvedRequest->hasSession()) {
-                $resolvedRequest->session()->regenerate();
+                $resolvedRequest->session()->forget(['admin_2fa_verified_user_id', 'admin_2fa_verified_version', 'admin_2fa_setup_secret']);
+                $resolvedRequest->session()->regenerate(true);
                 $resolvedRequest->session()->put('admin_2fa_pending', [
                     'user_id' => (int) $user->id,
+                    'security_version' => (string) $user->security_version,
                     'remember' => $remember,
                     'expires_at' => now()->addMinutes(10)->timestamp,
                 ]);
@@ -82,7 +94,7 @@ class SuperAdminLoginService
 
             if ($resolvedRequest && $resolvedRequest->hasSession()) {
                 $resolvedRequest->session()->regenerate();
-                $resolvedRequest->session()->forget(['admin_2fa_pending', 'admin_2fa_verified_user_id']);
+                $resolvedRequest->session()->forget(['admin_2fa_pending', 'admin_2fa_verified_user_id', 'admin_2fa_verified_version', 'admin_2fa_setup_secret']);
             }
 
             return ['status' => 'success'];
@@ -104,6 +116,7 @@ class SuperAdminLoginService
             $resolvedRequest->session()->forget([
                 'admin_2fa_pending',
                 'admin_2fa_verified_user_id',
+                'admin_2fa_verified_version',
                 'admin_2fa_setup_secret',
             ]);
             $resolvedRequest->session()->invalidate();

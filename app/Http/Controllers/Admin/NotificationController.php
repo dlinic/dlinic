@@ -24,28 +24,7 @@ class NotificationController extends Controller
         $filters = $request->only(['status', 'type']);
 
         $notifications = $this->notificationService->getPaginated($user, $filters, 15);
-
-        $driver = $user->notifications()->getConnection()->getDriverName();
-        $typeExpr = $driver === 'sqlite'
-            ? "json_extract(data, '$.type')"
-            : "JSON_UNQUOTE(JSON_EXTRACT(data, '$.type'))";
-
-        $baseStats = $user->notifications()
-            ->selectRaw(
-                "COUNT(*) as total, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) as unread, "
-                . "SUM(CASE WHEN {$typeExpr} = 'clinic_created' THEN 1 ELSE 0 END) as clinics_count, "
-                . "SUM(CASE WHEN {$typeExpr} = 'clinic_app_build' THEN 1 ELSE 0 END) as apps_count, "
-                . "SUM(CASE WHEN {$typeExpr} = 'subscription_alert' THEN 1 ELSE 0 END) as subscriptions_count"
-            )
-            ->first();
-
-        $stats = [
-            'total'         => (int) ($baseStats->total ?? 0),
-            'unread'        => (int) ($baseStats->unread ?? 0),
-            'clinics'       => (int) ($baseStats->clinics_count ?? 0),
-            'apps'          => (int) ($baseStats->apps_count ?? 0),
-            'subscriptions' => (int) ($baseStats->subscriptions_count ?? 0),
-        ];
+        $stats = $this->notificationService->getStats($user);
 
         return view('admin.notifications.index', compact('notifications', 'filters', 'stats'));
     }

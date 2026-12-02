@@ -30,79 +30,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    @if (app()->getLocale() == 'ar')
-        <style>
-            .breadcrumb-item+.breadcrumb-item {
-                padding-left: .5rem;
-            }
-
-            .breadcrumb-item+.breadcrumb-item::before {
-                padding-left: .5rem;
-            }
-
-            div.dataTables_wrapper div.dataTables_paginate ul.pagination {
-                margin: 2px 2px;
-            }
-        </style>
-    @endif
-
     {{-- jquery --}}
-    <script src="{{ asset('admin/js/jquery-3.2.1.min.js') }}"></script>
+    <script src="{{ asset('admin/js/jquery-3.7.1.min.js') }}"></script>
 
     <link rel="stylesheet" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
-
-
-    <style>
-        .loader {
-            -webkit-animation: spin 2s linear infinite;
-            /* Safari */
-            animation: spin 2s linear infinite;
-        }
-
-        .loader-sm {
-            border: 5px solid #f3f3f3;
-            border-radius: 50%;
-            border-top: 5px solid #1E6BFF;
-            width: 40px;
-            height: 40px;
-        }
-
-        .loader-md {
-            border: 8px solid #f3f3f3;
-            border-radius: 50%;
-            border-top: 8px solid #1E6BFF;
-            width: 90px;
-            height: 90px;
-        }
-
-        /* Safari */
-        @-webkit-keyframes spin {
-            0% {
-                -webkit-transform: rotate(0deg);
-            }
-
-            100% {
-                -webkit-transform: rotate(360deg);
-            }
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-    </style>
 
     <!-- Google Material Symbols Outlined (Modern Icons) -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
 
     <!-- Font-icon css (Legacy fallback) -->
     <link rel="stylesheet" type="text/css"
-        href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
+        href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css"
+        integrity="sha384-wvfXpqpZZVQGK6TAh5PVlGOfQNHSoD2xbE+QkPxCAFlNEevoEH3Sl0sibVcOQVnN"
+        crossorigin="anonymous">
 
     <!-- Laravel Config for Echo & WebSockets -->
     <script>
@@ -157,13 +97,13 @@
                     </div>
                     <div class="modal-body pt-0 pb-4 px-4 text-center">
                         <div class="delete-modal-icon-badge mb-3">
-                            <span class="material-symbols-outlined" style="font-size: 38px; color: #DC2626;">delete_forever</span>
+                            <span class="material-symbols-outlined text-danger delete-modal-icon">delete_forever</span>
                         </div>
-                        <h4 class="font-weight-bold mb-2 text-dark" style="font-size: 1.25rem;">{{ __('admins.confirm_delete') }}</h4>
-                        <p class="text-secondary mb-2" style="font-size: 14px;">{{ __('admins.delete_confirm_msg') }}</p>
+                        <h4 class="font-weight-bold mb-2 text-dark">{{ __('admins.confirm_delete') }}</h4>
+                        <p class="text-secondary mb-2">{{ __('admins.delete_confirm_msg') }}</p>
                         <p class="text-muted small mb-0">{{ __('admins.delete_warning_msg') }}</p>
                     </div>
-                    <div class="modal-footer border-0 pt-0 pb-4 justify-content-center" style="gap: 12px; background: transparent;">
+                    <div class="modal-footer border-0 pt-0 pb-4 justify-content-center bg-transparent gap-3">
                         <button type="button" class="btn btn-secondary px-4 py-2" data-dismiss="modal">
                             <span class="material-symbols-outlined sm">close</span> {{ __('admins.cancel') }}
                         </button>
@@ -183,16 +123,14 @@
     <script src="{{ asset('admin/js/main.js') }}"></script>
     <!-- The javascript plugin to display page loading on top-->
     <script src="{{ asset('admin/js/plugins/pace.min.js') }}"></script>
-    <!-- Page specific javascripts-->
-    <script type="text/javascript" src="{{ asset('admin/js/plugins/chart.js') }}"></script>
 
-    <!-- Data table plugin-->
-    <script type="text/javascript" src="{{ asset('admin/js/plugins/jquery.dataTables.min.js') }}"></script>
-    <script type="text/javascript" src="{{ asset('admin/js/plugins/dataTables.bootstrap.min.js') }}"></script>
-    <script src="https://cdn.datatables.net/select/1.3.1/js/dataTables.select.min.js"></script>
+    @hasSection('use_datatables')
+        <!-- Page-scoped DataTables plugins -->
+        <script type="text/javascript" src="{{ asset('admin/js/plugins/jquery.dataTables.min.js') }}"></script>
+        <script type="text/javascript" src="{{ asset('admin/js/plugins/dataTables.bootstrap.min.js') }}"></script>
+    @endif
 
-    {{-- ckeditor --}}
-    <script src="https://cdn.ckeditor.com/ckeditor5/37.1.0/classic/ckeditor.js"></script>
+    @stack('plugin_scripts')
 
     <!-- Global Delete Handler Script -->
     <script type="text/javascript">

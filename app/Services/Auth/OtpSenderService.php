@@ -1,7 +1,5 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Auth;
 
-class ClinicStaffNotificationService extends \Modules\Auth\Services\ClinicStaffNotificationService
-{
-}
+class OtpSenderService extends \Modules\Auth\Services\OtpSenderService {}

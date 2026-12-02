@@ -23,6 +23,11 @@ class RevokeAllSessionsRequest extends FormRequest
         \App\Models\PatientGlobalProfile::class,
     ];
 
+    public const GLOBAL_TOKENABLE_TYPES = [
+        \Modules\Auth\Models\PatientGlobalProfile::class,
+        \App\Models\PatientGlobalProfile::class,
+    ];
+
     public function authorize(): bool
     {
         return \App\Support\AdminAccess::routeAllowed($this->user('web'), (string) $this->route()?->getName());
@@ -33,7 +38,11 @@ class RevokeAllSessionsRequest extends FormRequest
         return [
             'tokenable_type' => ['required', 'string', Rule::in(self::ALLOWED_TOKENABLE_TYPES)],
             'tokenable_id' => ['required', 'integer', 'min:1'],
-            'clinic_id' => ['nullable', 'integer', 'min:1'],
+            'clinic_id' => [
+                Rule::requiredIf(! in_array($this->input('tokenable_type'), self::GLOBAL_TOKENABLE_TYPES, true)),
+                Rule::prohibitedIf(in_array($this->input('tokenable_type'), self::GLOBAL_TOKENABLE_TYPES, true)),
+                'nullable', 'integer', 'min:1',
+            ],
         ];
     }
 

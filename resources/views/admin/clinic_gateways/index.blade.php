@@ -15,8 +15,8 @@
     </div>
 
     <!-- Statistics Row -->
-    <div class="row mb-4">
-        <div class="col-md-6 col-lg-3">
+    <div class="row">
+        <div class="col-12 col-sm-6 col-xl-3 mb-4">
             <div class="widget-small primary coloured-icon">
                 <i class="icon fa fa-hospital-o fa-3x"></i>
                 <div class="info">
@@ -25,7 +25,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-6 col-lg-3">
+        <div class="col-12 col-sm-6 col-xl-3 mb-4">
             <div class="widget-small success coloured-icon">
                 <i class="icon fa fa-check-circle fa-3x"></i>
                 <div class="info">
@@ -34,7 +34,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-6 col-lg-3">
+        <div class="col-12 col-sm-6 col-xl-3 mb-4">
             <div class="widget-small info coloured-icon">
                 <i class="icon fa fa-credit-card-alt fa-3x"></i>
                 <div class="info">
@@ -43,7 +43,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-6 col-lg-3">
+        <div class="col-12 col-sm-6 col-xl-3 mb-4">
             <div class="widget-small warning coloured-icon">
                 <i class="icon fa fa-exclamation-triangle fa-3x"></i>
                 <div class="info">
@@ -57,16 +57,16 @@
     <!-- Filters and Table Container -->
     <div class="tile">
         @adminRoute('admin.clinic-payment-gateways.index')<form method="GET" action="{{ route('admin.clinic-payment-gateways.index') }}" class="row mb-4">
-            <div class="col-md-4 mb-2">
+            <div class="col-12 col-md-6 col-xl-4 mb-2">
                 <input type="text" name="search" value="{{ $search }}" class="form-control" placeholder="{{ __('admin.clinic_gateways.search_placeholder') }}">
             </div>
-            <div class="col-md-3 mb-2">
+            <div class="col-12 col-sm-6 col-md-3 col-xl-3 mb-2">
                 <select name="gateway" class="form-control">
                     <option value="">{{ __('admin.clinic_gateways.all_paymob_settings') }}</option>
                     <option value="paymob" @selected($gatewayFilter === 'paymob')>{{ __('admin.clinic_gateways.paymob_egypt') }}</option>
                 </select>
             </div>
-            <div class="col-md-3 mb-2">
+            <div class="col-12 col-sm-6 col-md-3 col-xl-3 mb-2">
                 <select name="status" class="form-control">
                     <option value="">{{ __('admin.clinic_gateways.all_statuses') }}</option>
                     <option value="active" @selected($statusFilter === 'active')>{{ __('admin.clinic_gateways.status_active') }}</option>
@@ -74,8 +74,8 @@
                     <option value="not_configured" @selected($statusFilter === 'not_configured')>{{ __('admin.clinic_gateways.status_not_configured') }}</option>
                 </select>
             </div>
-            <div class="col-md-2 mb-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100"><i class="fa fa-filter"></i> {{ __('admin.clinic_gateways.filter_btn') }}</button>
+            <div class="col-12 col-xl-2 mb-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="fa fa-filter"></i> {{ __('admin.clinic_gateways.filter_btn') }}</button>
                 @if($search || $gatewayFilter || $statusFilter)
                     @adminRoute('admin.clinic-payment-gateways.index')<a href="{{ route('admin.clinic-payment-gateways.index') }}" class="btn btn-secondary"><i class="fa fa-times"></i></a>@endadminRoute
                 @endif

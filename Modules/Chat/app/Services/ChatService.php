@@ -6,34 +6,44 @@ namespace Modules\Chat\Services;
 
 use App\Events\Chat\MessageSent;
 use App\Events\Chat\MessagesRead;
-use Modules\Notification\Jobs\SendChatMessagePushNotification;
+use App\Jobs\CompressVideoJob;
+use App\Services\Patient\MedicalDocumentAuditService;
+use App\Services\Storage\MediaCompressionService;
+use App\Services\Storage\MediaStorageLedgerService;
+use App\Services\Storage\StorageConfigService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Modules\Chat\Models\ChatConversation;
 use Modules\Chat\Models\ChatMessage;
 use Modules\Clinic\Models\ClinicStaff;
+use Modules\Notification\Jobs\SendChatMessagePushNotification;
+use Modules\Patient\Models\LabReport;
 use Modules\Patient\Models\Patient;
-use Illuminate\Http\UploadedFile;
+use Modules\Patient\Models\Prescription;
 
 /**
  * ChatService
- * ───────────
- * خدمة إدارة المحادثات والرسائل الفورية في موديول الشات.
- * مسؤولة عن دورة حياة المحادثة، إرسال النصوص والتسجيلات الصوتية والمرفقات،
- * وإدارة حالات القراءة، وبث الأحداث اللحظية وإشعارات الـ Push.
+ * -----------
+ * Manages conversation lifecycle, real-time messaging, ephemeral WhatsApp-style
+ * media attachments on Cloudflare R2/local storage, and medical record archiving.
  */
 class ChatService
 {
-    // -------------------------------------------------------------------------
-    // Conversations (إدارة المحادثات)
-    // -------------------------------------------------------------------------
+    public function __construct(
+        protected ?StorageConfigService $storageConfig = null,
+        protected ?MediaCompressionService $compression = null,
+        protected ?MediaStorageLedgerService $ledger = null
+    ) {
+        $this->storageConfig ??= app(StorageConfigService::class);
+        $this->compression ??= app(MediaCompressionService::class);
+        $this->ledger ??= app(MediaStorageLedgerService::class);
+    }
 
-    /**
-     * جلب المحادثة القائمة أو إنشاء محادثة جديدة بين المريض والعيادة.
-     * يتم إسناد معرف الطبيب (clinic_staff_id) تلقائياً لطبيب العيادة لأن لكل عيادة طبيب واحد.
-     * آمنة للاستدعاء المتكرر (First or Create).
-     */
     public function getOrCreateConversation(int $patientId, int $clinicId): ChatConversation
     {
-        // جلب معرف طبيب العيادة الرئيسي (حيث لكل عيادة طبيب رئيسي واحد)
         $doctorId = ClinicStaff::where('clinic_id', $clinicId)
             ->where('staff_type', 'doctor')
             ->value('id')
@@ -47,7 +57,6 @@ class ChatService
             ]
         );
 
-        // إذا كانت المحادثة مسجلة مسبقاً وكان clinic_staff_id فارغاً، يتم إسناد معرف الطبيب فوراً
         if (empty($conversation->clinic_staff_id) && $doctorId) {
             $conversation->clinic_staff_id = $doctorId;
             $conversation->save();
@@ -56,12 +65,6 @@ class ChatService
         return $conversation;
     }
 
-    /**
-     * عرض قائمة المحادثات للمستخدم الحالي (طاقم عيادة أو مريض).
-     *
-     * للموظف: جميع محادثات عيادته مرتبة بأحدث رسالة.
-     * للمريض: محادثاته الخاصة مع العيادات التي يتابع معها.
-     */
     public function listConversations(ClinicStaff|Patient $user, int $perPage = 20)
     {
         if ($user instanceof ClinicStaff && ! $user->hasPermission('manage_chat')) {
@@ -83,14 +86,6 @@ class ChatService
         return $query->paginate($perPage);
     }
 
-    // -------------------------------------------------------------------------
-    // Messages (إرسال واسترجاع الرسائل)
-    // -------------------------------------------------------------------------
-
-    /**
-     * جلب سجل رسائل محادثة معينة بترقيم الصفحات (Pagination).
-     * أحدث الرسائل أولاً لدعم التمرير العكسي وسرعة التحميل.
-     */
     public function getMessages(ChatConversation $conversation, int $perPage = 30)
     {
         return ChatMessage::where('chat_conversation_id', $conversation->id)
@@ -99,16 +94,10 @@ class ChatService
     }
 
     /**
-     * إرسال رسالة في المحادثة (نص، تسجيل صوتي، أو مرفق طبي).
+     * Send a message (text, voice, video, or compressed ephemeral attachment).
      *
-     * يقوم برفع وتخزين الملف الصوتي أو المستند إن وجد،
-     * وتحديث توقيت آخر رسالة في المحادثة،
-     * وبث الرسالة لحظياً عبر الـ WebSockets (Laravel Reverb)،
-     * وإرسال إشعار FCM للمستلم.
-     *
-     * @param  ChatConversation  $conversation  المحادثة المستهدفة
-     * @param  ClinicStaff|Patient  $sender  المرسل (طاقم عيادة أو مريض)
-     * @param  array|string  $data  بيانات الرسالة أو النص المباشر
+     * @param  array<string, mixed>|string  $data
+     * @return array<string, mixed>
      */
     public function sendMessage(
         ChatConversation $conversation,
@@ -119,47 +108,147 @@ class ChatService
             $data = ['message' => $data, 'type' => 'text'];
         }
 
+        $this->storageConfig->applyRuntimeConfig();
         [$senderType, $senderId] = $this->resolveSenderInfo($sender);
 
-        // إذا كان المرسل موظفاً في العيادة، نسجل أنه آخر من تعامل مع المحادثة
-        if ($sender instanceof ClinicStaff) {
-            $conversation->clinic_staff_id = $sender->id;
-        }
-
-        // تحديث توقيت آخر رسالة لرفع المحادثة لأعلى القائمة
-        $conversation->last_message_at = now();
-        $conversation->save();
-
-        // 1. معالجة نوع الرسالة والمرفق الصوتي/المستند إن وجد
         $messageText = $data['message'] ?? null;
         $attachmentFile = $data['attachment'] ?? null;
+        $attachmentBytes = $data['attachment_bytes'] ?? null;
         $duration = isset($data['duration']) ? (int) $data['duration'] : null;
         $type = $data['type'] ?? 'text';
 
         $attachmentPath = $data['attachment_path'] ?? null;
+        $storageDisk = $data['storage_disk'] ?? null;
         $fileName = $data['file_name'] ?? null;
         $fileSize = $data['file_size'] ?? null;
+        $fileSizeBytes = isset($data['file_size_bytes']) ? (int) $data['file_size_bytes'] : null;
+        $originalSizeBytes = null;
+        $mimeTypeForLedger = null;
+        $attachmentExpiresAt = null;
 
         if ($attachmentFile instanceof UploadedFile) {
-            $fileName = $attachmentFile->getClientOriginalName();
-            $fileSize = $this->formatFileSize($attachmentFile->getSize());
-
-            // تحديد النوع تلقائياً إذا كان الملف صوتياً
-            $mime = $attachmentFile->getMimeType() ?? '';
-            if (str_starts_with($mime, 'audio/') && $type === 'text') {
-                $type = 'voice';
-            } elseif (str_starts_with($mime, 'video/')) {
-                $type = 'video';
-            } elseif ($type === 'text') {
-                $type = 'attachment';
+            $mime = strtolower((string) ($attachmentFile->getMimeType() ?? 'application/octet-stream'));
+            $ext = $this->compression->sanitizeExtension((string) ($attachmentFile->getClientOriginalExtension() ?: $attachmentFile->guessExtension() ?: ''), '');
+            if ($this->compression->isDangerousMime($mime)) {
+                throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+            }
+            $sizeCheck = $this->compression->validateSizeLimits((int) $attachmentFile->getSize(), $mime, $ext);
+            if (! $sizeCheck['valid']) {
+                throw new \InvalidArgumentException((string) $sizeCheck['message']);
             }
 
-            // مجلد التخزين بناءً على النوع: فويس نوتس أو مرفقات عامة
-            $folder = $type === 'voice' ? 'chat/voices' : 'chat/attachments';
-            $attachmentPath = $attachmentFile->store($folder, 'local');
+            if (str_starts_with($mime, 'audio/')) {
+                $type = 'voice';
+            } elseif ($type === 'text') {
+                if (str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'mov', 'avi', 'mkv', '3gp', '3gpp'], true)) {
+                    $type = 'video';
+                } else {
+                    $type = 'attachment';
+                }
+            }
+
+            $processed = $this->compression->processUploadedFile($attachmentFile, 'standard');
+            $originalDisplayName = basename(trim((string) $attachmentFile->getClientOriginalName()));
+            $fileName = $originalDisplayName !== '' ? $originalDisplayName : $processed['file_name'];
+            $fileSizeBytes = $processed['stored_size'];
+            $originalSizeBytes = $processed['original_size'];
+            $fileSize = (! empty($data['file_size']) && ! $processed['compressed'])
+                ? (string) $data['file_size']
+                : $this->formatFileSize($fileSizeBytes);
+            $mimeTypeForLedger = $processed['mime_type'];
+
+            $targetDisk = $this->storageConfig->privateDisk();
+            $subFolder = $type === 'voice' ? 'voices' : 'attachments';
+            $folder = "chat/temp/{$conversation->clinic_id}/{$conversation->id}/{$subFolder}";
+            $safeName = Str::random(40).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
+            $attachmentPath = $folder.'/'.$safeName;
+
+            $putOptions = ['visibility' => 'private'];
+            if ($targetDisk === 'r2_private') {
+                $putOptions['ContentType'] = $processed['mime_type'] ?: 'application/octet-stream';
+            }
+
+            if ($processed['bytes'] === null || (! $processed['compressed'] && strlen($processed['bytes']) === 0 && (int) $attachmentFile->getSize() > 0)) {
+                $realPath = $attachmentFile->getRealPath();
+                $streamed = false;
+                if ($realPath && is_file($realPath) && (@filesize($realPath) ?: 0) > 0) {
+                    $stream = @fopen($realPath, 'rb');
+                    if (is_resource($stream)) {
+                        try {
+                            $streamed = (bool) Storage::disk($targetDisk)->writeStream($attachmentPath, $stream, $putOptions);
+                        } finally {
+                            fclose($stream);
+                        }
+                    }
+                }
+
+                if (! $streamed) {
+                    $storedPath = $attachmentFile->storeAs($folder, $safeName, ['disk' => $targetDisk] + $putOptions);
+                    if (! is_string($storedPath) || $storedPath === '') {
+                        throw new \RuntimeException('Unable to store chat attachment.');
+                    }
+                    $attachmentPath = $storedPath;
+                }
+            } else {
+                $stored = Storage::disk($targetDisk)->put($attachmentPath, $processed['bytes'], $putOptions);
+                if (! $stored) {
+                    throw new \RuntimeException('Unable to store chat attachment.');
+                }
+            }
+
+            $storageDisk = $targetDisk;
+            $attachmentExpiresAt = now()->addDays($this->storageConfig->chatRetentionDays());
+        } elseif (is_string($attachmentBytes) && $attachmentBytes !== '') {
+            $rawMime = strtolower((string) ($data['attachment_mime'] ?? 'application/octet-stream'));
+            $detectedMime = $this->compression->detectActualMime($attachmentBytes, $rawMime);
+            if ($this->compression->isDangerousMime($rawMime) || $this->compression->isDangerousMime($detectedMime)) {
+                throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+            }
+            $rawName = basename(trim((string) ($fileName ?: 'attachment')));
+            $rawExt = $this->compression->sanitizeExtension(pathinfo($rawName, PATHINFO_EXTENSION), '');
+            $sizeCheck = $this->compression->validateSizeLimits(strlen($attachmentBytes), $rawMime, $rawExt);
+            if (! $sizeCheck['valid']) {
+                throw new \InvalidArgumentException((string) $sizeCheck['message']);
+            }
+
+            $processed = $this->compression->processBytes($attachmentBytes, $rawName, $rawExt, $rawMime, 'standard');
+            $fileName = $rawName !== '' ? $rawName : $processed['file_name'];
+            $fileSizeBytes = $processed['stored_size'];
+            $originalSizeBytes = $processed['original_size'];
+            $fileSize = (! empty($data['file_size']) && ! $processed['compressed'])
+                ? (string) $data['file_size']
+                : $this->formatFileSize($fileSizeBytes);
+            $mimeTypeForLedger = $processed['mime_type'];
+
+            $targetDisk = $this->storageConfig->privateDisk();
+            $subFolder = $type === 'voice' ? 'voices' : 'attachments';
+            $folder = "chat/temp/{$conversation->clinic_id}/{$conversation->id}/{$subFolder}";
+            $attachmentPath = $folder.'/'.Str::random(40).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
+
+            $putOptions = ['visibility' => 'private'];
+            if ($targetDisk === 'r2_private') {
+                $putOptions['ContentType'] = $processed['mime_type'] ?: 'application/octet-stream';
+            }
+
+            $stored = Storage::disk($targetDisk)->put($attachmentPath, $processed['bytes'], $putOptions);
+            if (! $stored) {
+                throw new \RuntimeException('Unable to store chat attachment.');
+            }
+
+            $storageDisk = $targetDisk;
+            $attachmentExpiresAt = now()->addDays($this->storageConfig->chatRetentionDays());
+        } elseif (! empty($attachmentPath)) {
+            $storageDisk = $storageDisk ?: $this->storageConfig->privateDisk();
+            $attachmentExpiresAt = $data['attachment_expires_at'] ?? now()->addDays($this->storageConfig->chatRetentionDays());
         }
 
-        // 2. حفظ سجل الرسالة في قاعدة البيانات
+        if ($sender instanceof ClinicStaff) {
+            $conversation->clinic_staff_id = $sender->id;
+        }
+
+        $conversation->last_message_at = now();
+        $conversation->save();
+
         $chatMessage = ChatMessage::create([
             'chat_conversation_id' => $conversation->id,
             'sender_type' => $senderType,
@@ -167,21 +256,53 @@ class ChatService
             'type' => $type,
             'message' => $messageText,
             'attachment_path' => $attachmentPath,
+            'storage_disk' => $storageDisk,
             'file_name' => $fileName,
             'file_size' => $fileSize,
+            'file_size_bytes' => $fileSizeBytes,
             'duration' => $duration,
             'is_read' => false,
+            'attachment_expires_at' => $attachmentExpiresAt,
         ]);
 
-        // 3. البث اللحظي عبر الـ WebSockets
+        if (! empty($attachmentPath) && $storageDisk) {
+            $this->ledger->recordUpload(
+                category: 'chat',
+                disk: $storageDisk,
+                path: $attachmentPath,
+                storedSizeBytes: $fileSizeBytes ?? 0,
+                originalSizeBytes: $originalSizeBytes ?? ($fileSizeBytes ?? 0),
+                clinicId: (int) $conversation->clinic_id,
+                mimeType: $mimeTypeForLedger,
+                entityType: ChatMessage::class,
+                entityId: (int) $chatMessage->id
+            );
+
+            if ($type === 'video' && $this->storageConfig->isFfmpegEnabled() && $this->compression->isFfmpegAvailable()) {
+                try {
+                    CompressVideoJob::dispatch(
+                        modelClass: ChatMessage::class,
+                        modelId: (int) $chatMessage->id,
+                        pathColumn: 'attachment_path',
+                        disk: $storageDisk,
+                        path: $attachmentPath,
+                        category: 'chat',
+                        clinicId: (int) $conversation->clinic_id,
+                        diskColumn: 'storage_disk',
+                        sizeColumn: 'file_size_bytes'
+                    )->onQueue('default');
+                } catch (\Throwable $e) {
+                    Log::debug('ChatService: CompressVideoJob dispatch skipped: '.$e->getMessage());
+                }
+            }
+        }
+
         try {
             broadcast(new MessageSent($conversation, $chatMessage));
         } catch (\Throwable $exception) {
             report($exception);
         }
 
-        // لا ننتظر OAuth أو شبكة Firebase داخل طلب الشات؛ NativePHP ينفذ طابور
-        // الإشعارات في عامل خلفي مستقل عن طلبات واجهة التطبيق.
         try {
             SendChatMessagePushNotification::dispatch($conversation->id, $chatMessage->id, $conversation->clinic_id)
                 ->onQueue('default');
@@ -197,14 +318,361 @@ class ChatService
     }
 
     /**
-     * تمييز جميع الرسائل الواردة من الطرف الآخر كمقروءة.
-     * ويبث حدث MessagesRead ليظهر للطرف الآخر علامة القراءة (Seen) في نفس اللحظة.
+     * Confirm that the recipient safely cached the attachment locally, then purge it from R2/server.
+     *
+     * @return array<string, mixed>
      */
+    public function confirmAttachmentDownload(
+        ChatConversation $conversation,
+        int $messageId,
+        ClinicStaff|Patient $actor
+    ): array {
+        $this->storageConfig->applyRuntimeConfig();
+        [$actorType] = $this->resolveSenderInfo($actor);
+        $conn = $conversation->getConnectionName();
+
+        return DB::connection($conn)->transaction(function () use ($conversation, $messageId, $actorType): array {
+            $message = ChatMessage::where('chat_conversation_id', $conversation->id)
+                ->whereKey($messageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $message) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => 'الرسالة المطلوبة غير موجودة.',
+                ];
+            }
+
+            if ($message->sender_type === $actorType) {
+                return [
+                    'success' => false,
+                    'status_code' => 403,
+                    'message' => 'لا يمكن للمرسل تأكيد استلام مرفق أرسله بنفسه.',
+                ];
+            }
+
+            if (empty($message->attachment_path)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'هذه الرسالة لا تحتوي على مرفق.',
+                ];
+            }
+
+            if ($message->attachment_purged_at !== null) {
+                return [
+                    'success' => true,
+                    'status_code' => 200,
+                    'purged' => true,
+                    'already_purged' => true,
+                    'message' => 'تم حذف المرفق من الخادم مسبقاً.',
+                ];
+            }
+
+            $message->downloaded_by_recipient_at = $message->downloaded_by_recipient_at ?? now();
+
+            $purged = false;
+            if ($this->storageConfig->isChatEphemeralEnabled()) {
+                if ($this->deleteAttachmentFiles($message)) {
+                    $message->attachment_purged_at = now();
+                    $purged = true;
+                }
+            }
+
+            $message->save();
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'purged' => $purged,
+                'already_purged' => false,
+                'message' => $purged
+                    ? 'تم تأكيد التحميل وحذف المرفق مؤقتاً من الخادم.'
+                    : 'تم تسجيل استلام المرفق بنجاح.',
+            ];
+        });
+    }
+
+    /**
+     * Copy a chat attachment (image or PDF/document) into the patient's permanent medical record.
+     * Supports copying from server/R2 or falling back to doctor's locally cached file if already purged.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    public function saveAttachmentToMedicalRecord(
+        ChatConversation $conversation,
+        int $messageId,
+        ClinicStaff $staff,
+        array $options = [],
+        ?UploadedFile $fallbackFile = null
+    ): array {
+        if (! $this->canAccess($conversation, $staff) || ! $this->canArchiveMedicalRecord($staff)) {
+            return [
+                'success' => false,
+                'status_code' => 403,
+                'message' => 'غير مصرح لك بحفظ مرفقات هذه المحادثة في السجل الطبي.',
+            ];
+        }
+
+        $this->storageConfig->applyRuntimeConfig();
+        $recordType = ($options['record_type'] ?? 'lab_report') === 'prescription' ? 'prescription' : 'lab_report';
+        $conn = $conversation->getConnectionName();
+
+        return DB::connection($conn)->transaction(function () use ($conversation, $messageId, $staff, $options, $fallbackFile, $recordType): array {
+            $message = ChatMessage::where('chat_conversation_id', $conversation->id)
+                ->whereKey($messageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $message || empty($message->attachment_path)) {
+                return [
+                    'success' => false,
+                    'status_code' => 404,
+                    'message' => 'المرفق المطلوب غير موجود.',
+                ];
+            }
+
+            if (in_array($message->type, ['voice', 'video'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'يمكن حفظ الصور والمستندات الطبية فقط في السجل الطبي.',
+                ];
+            }
+
+            if ($recordType === 'lab_report' && $message->saved_lab_report_id) {
+                return [
+                    'success' => true,
+                    'status_code' => 200,
+                    'already_saved' => true,
+                    'record_type' => 'lab_report',
+                    'record_id' => $message->saved_lab_report_id,
+                    'message' => 'تم حفظ هذا المرفق مسبقاً في تحاليل المريض.',
+                ];
+            }
+
+            if ($recordType === 'prescription' && $message->saved_prescription_id) {
+                return [
+                    'success' => true,
+                    'status_code' => 200,
+                    'already_saved' => true,
+                    'record_type' => 'prescription',
+                    'record_id' => $message->saved_prescription_id,
+                    'message' => 'تم حفظ هذا المرفق مسبقاً في روشتات المريض.',
+                ];
+            }
+
+            $rawBytes = null;
+            $sourceExtension = strtolower(pathinfo((string) $message->attachment_path, PATHINFO_EXTENSION));
+            if ($message->attachment_purged_at === null) {
+                $sourceDisk = $this->storageConfig->resolveDiskForPath($message->storage_disk, $message->attachment_path, true);
+                if (Storage::disk($sourceDisk)->exists($message->attachment_path)) {
+                    $rawBytes = Storage::disk($sourceDisk)->get($message->attachment_path);
+                }
+            }
+
+            if (($rawBytes === null || $rawBytes === '') && $fallbackFile instanceof UploadedFile) {
+                $realPath = $fallbackFile->getRealPath();
+                $rawBytes = ($realPath && is_file($realPath)) ? (string) @file_get_contents($realPath) : null;
+                $sourceExtension = $this->compression->sanitizeExtension(
+                    (string) ($fallbackFile->guessExtension() ?: $fallbackFile->getClientOriginalExtension() ?: ''),
+                    $sourceExtension
+                );
+            }
+
+            if ($rawBytes === null || $rawBytes === '') {
+                return [
+                    'success' => false,
+                    'status_code' => 410,
+                    'message' => 'تعذر العثور على ملف المرفق على الخادم أو تم حذفه.',
+                ];
+            }
+
+            $detectedMime = $this->compression->detectActualMime($rawBytes, 'application/octet-stream');
+            if ($this->compression->isDangerousMime($detectedMime)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'نوع الملف غير مسموح بحفظه في السجل الطبي.',
+                ];
+            }
+
+            $fileName = basename((string) ($message->file_name ?: basename($message->attachment_path)));
+            $extensionFromMime = match ($detectedMime) {
+                'image/webp' => 'webp',
+                'image/jpeg', 'image/jpg' => 'jpg',
+                'image/png' => 'png',
+                'application/pdf' => 'pdf',
+                default => '',
+            };
+            $resolvedExt = $extensionFromMime !== ''
+                ? $extensionFromMime
+                : $this->compression->sanitizeExtension($sourceExtension ?: pathinfo($fileName, PATHINFO_EXTENSION), '');
+
+            if (! in_array($resolvedExt, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => 'يمكن حفظ الصور (JPG/PNG/WebP) وملفات PDF فقط في السجل الطبي.',
+                ];
+            }
+
+            $sizeCheck = $this->compression->validateSizeLimits(strlen($rawBytes), $detectedMime, $resolvedExt);
+            if (! $sizeCheck['valid']) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'message' => (string) $sizeCheck['message'],
+                ];
+            }
+
+            // Re-compress raw raster images with the high-legibility medical profile.
+            $processed = $this->compression->processBytes($rawBytes, $fileName, $resolvedExt, $detectedMime, 'medical');
+            $finalBytes = $processed['bytes'];
+            $finalExtension = $processed['extension'];
+            $finalMime = $processed['mime_type'] ?: $detectedMime;
+            $storedBytes = $processed['stored_size'];
+            $originalBytes = $processed['original_size'];
+
+            $clinicId = (int) $conversation->clinic_id;
+            $patientId = (int) $conversation->patient_id;
+            $targetDisk = $this->storageConfig->privateDisk();
+            $dirPrefix = $recordType === 'prescription' ? 'prescriptions' : 'lab_reports';
+            $permanentPath = "{$dirPrefix}/{$clinicId}/{$patientId}/".Str::random(24).'.'.$finalExtension;
+
+            $putOptions = ['visibility' => 'private'];
+            if ($targetDisk === 'r2_private') {
+                $putOptions['ContentType'] = $finalMime;
+            }
+
+            if (! Storage::disk($targetDisk)->put($permanentPath, $finalBytes, $putOptions)) {
+                throw new \RuntimeException('Failed to archive chat attachment into medical records.');
+            }
+
+            $doctorId = $staff->staff_type === 'doctor'
+                ? $staff->id
+                : ($conversation->clinic_staff_id ?: $staff->id);
+            $title = trim((string) ($options['title'] ?? '')) ?: pathinfo($fileName, PATHINFO_FILENAME) ?: 'مستند طبي من المحادثة';
+
+            try {
+                if ($recordType === 'prescription') {
+                    $record = Prescription::create([
+                        'clinic_id' => $clinicId,
+                        'patient_id' => $patientId,
+                        'doctor_id' => $doctorId,
+                        'source' => 'chat_archive',
+                        'title' => $title,
+                        'prescription_date' => now()->toDateString(),
+                        'notes' => $options['notes'] ?? 'تم الحفظ من المحادثة الطبية',
+                        'file_path' => $permanentPath,
+                        'file_name' => $fileName,
+                        'file_type' => $finalExtension,
+                        'file_size' => $storedBytes,
+                        'is_refillable' => false,
+                    ]);
+                    app(MedicalDocumentAuditService::class)->record('prescription', $record, 'created');
+                    $message->saved_prescription_id = $record->id;
+                } else {
+                    $record = LabReport::create([
+                        'clinic_id' => $clinicId,
+                        'patient_id' => $patientId,
+                        'doctor_id' => $doctorId,
+                        'source' => 'chat_archive',
+                        'title' => $title,
+                        'lab_name' => $options['lab_name'] ?? 'مرفق من المحادثة',
+                        'report_date' => now()->toDateString(),
+                        'status' => 'طبيعي',
+                        'notes' => $options['notes'] ?? 'تم الحفظ من المحادثة الطبية',
+                        'file_path' => $permanentPath,
+                        'file_name' => $fileName,
+                        'file_type' => $finalExtension,
+                        'file_size' => $storedBytes,
+                    ]);
+                    app(MedicalDocumentAuditService::class)->record('lab_report', $record, 'created');
+                    $message->saved_lab_report_id = $record->id;
+                }
+
+                $message->save();
+            } catch (\Throwable $e) {
+                try {
+                    Storage::disk($targetDisk)->delete($permanentPath);
+                } catch (\Throwable) {
+                }
+                throw $e;
+            }
+
+            $this->ledger->recordUpload(
+                category: 'medical',
+                disk: $targetDisk,
+                path: $permanentPath,
+                storedSizeBytes: $storedBytes,
+                originalSizeBytes: $originalBytes,
+                clinicId: $clinicId,
+                mimeType: $finalMime,
+                entityType: $recordType === 'prescription' ? Prescription::class : LabReport::class,
+                entityId: (int) $record->id
+            );
+
+            return [
+                'success' => true,
+                'status_code' => 201,
+                'already_saved' => false,
+                'record_type' => $recordType,
+                'record_id' => $record->id,
+                'message' => $recordType === 'prescription'
+                    ? 'تم حفظ المرفق في سجل الروشتات الطبية للمريض بنجاح.'
+                    : 'تم حفظ المرفق في سجل تحاليل المريض بنجاح.',
+            ];
+        });
+    }
+
+    /**
+     * Scheduled cleanup: delete chat attachments whose retention TTL has expired.
+     *
+     * @return array{purged: int, failed: int, total: int}
+     */
+    public function purgeExpiredAttachments(): array
+    {
+        $this->storageConfig->applyRuntimeConfig();
+
+        $expired = ChatMessage::query()
+            ->whereNotNull('attachment_path')
+            ->whereNull('attachment_purged_at')
+            ->whereNotNull('attachment_expires_at')
+            ->where('attachment_expires_at', '<=', now())
+            ->get();
+
+        $purgedCount = 0;
+        $failedCount = 0;
+
+        foreach ($expired as $message) {
+            try {
+                if ($this->deleteAttachmentFiles($message)) {
+                    $message->attachment_purged_at = now();
+                    $message->save();
+                    $purgedCount++;
+                } else {
+                    $failedCount++;
+                }
+            } catch (\Throwable $e) {
+                $failedCount++;
+                Log::warning("ChatService: Failed purging expired chat message [{$message->id}]: ".$e->getMessage());
+            }
+        }
+
+        return [
+            'purged' => $purgedCount,
+            'failed' => $failedCount,
+            'total' => $expired->count(),
+        ];
+    }
+
     public function markAsRead(ChatConversation $conversation, ClinicStaff|Patient $reader): void
     {
         [$readerType] = $this->resolveSenderInfo($reader);
-
-        // الرسائل المستهدفة بالقراءة هي التي أرسلها الطرف المقابل
         $otherSenderType = $readerType === 'patient' ? 'staff' : 'patient';
 
         $updated = ChatMessage::where('chat_conversation_id', $conversation->id)
@@ -220,13 +688,6 @@ class ChatService
         }
     }
 
-    // -------------------------------------------------------------------------
-    // التحقق من الصلاحيات والعزل (Multi-tenancy Access Control)
-    // -------------------------------------------------------------------------
-
-    /**
-     * التحقق من أحقية المستخدم في الوصول للمحادثة (منع اختراق نطاق العيادة أو المريض).
-     */
     public function canAccess(ChatConversation $conversation, ClinicStaff|Patient $user): bool
     {
         if ($user instanceof ClinicStaff) {
@@ -237,13 +698,59 @@ class ChatService
         return (int) $conversation->patient_id === (int) $user->id;
     }
 
-    // -------------------------------------------------------------------------
-    // Private Helpers
-    // -------------------------------------------------------------------------
+    public function canArchiveMedicalRecord(ClinicStaff $staff): bool
+    {
+        return in_array($staff->staff_type, ['doctor', 'assistant_doctor'], true)
+            || $staff->hasPermission('manage_patients')
+            || $staff->hasPermission('manage_clinic_settings');
+    }
+
+    private function deleteAttachmentFiles(ChatMessage $message): bool
+    {
+        $path = (string) $message->attachment_path;
+        if ($path === '') {
+            return true;
+        }
+
+        $candidates = array_values(array_unique(array_filter([
+            $message->storage_disk,
+            $this->storageConfig->privateDisk(),
+            'local',
+            'public',
+        ])));
+
+        $hadError = false;
+        $deletedAny = false;
+        $stillExists = false;
+
+        foreach ($candidates as $disk) {
+            try {
+                if (Storage::disk($disk)->exists($path)) {
+                    if (Storage::disk($disk)->delete($path)) {
+                        $this->ledger->markPurged($disk, $path);
+                        $deletedAny = true;
+                    } else {
+                        $stillExists = true;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $hadError = true;
+                Log::warning("ChatService::deleteAttachmentFiles failed on disk [{$disk}] for [{$path}]: ".$e->getMessage());
+            }
+        }
+
+        if ($stillExists || ($hadError && ! $deletedAny)) {
+            return false;
+        }
+
+        if ($message->storage_disk) {
+            $this->ledger->markPurged($message->storage_disk, $path);
+        }
+
+        return true;
+    }
 
     /**
-     * استخراج نوع ومعرف المرسل.
-     *
      * @return array{0: string, 1: int}
      */
     private function resolveSenderInfo(ClinicStaff|Patient $user): array
@@ -255,9 +762,6 @@ class ChatService
         return ['patient', $user->id];
     }
 
-    /**
-     * تنسيق حجم الملف لصيغة سهلة القراءة.
-     */
     private function formatFileSize(int $bytes): string
     {
         if ($bytes >= 1048576) {

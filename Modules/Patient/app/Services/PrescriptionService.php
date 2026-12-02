@@ -86,7 +86,10 @@ class PrescriptionService
         $uploaded = $this->fileService->upload(
             file: $file,
             directory: "prescriptions/{$clinicId}/{$patientId}",
-            disk: 'local'
+            disk: 'local',
+            compressionProfile: 'medical',
+            ledgerCategory: 'medical',
+            clinicId: $clinicId
         );
 
         // 3. تخزين بيانات الروشتة في قاعدة البيانات

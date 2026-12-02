@@ -251,14 +251,27 @@ class PlatformBroadcastService
     }
 
     /**
-     * Atomically record a completed or failed batch and finalize status when all batches finish.
+     * Atomically record a completed or failed batch (idempotently by batchId) and finalize status when all batches finish.
      */
-    public function recordBatchOutcome(int $broadcastId, bool $succeeded): void
-    {
+    public function recordBatchOutcome(
+        int $broadcastId,
+        bool $succeeded,
+        ?string $batchId = null,
+        int $succeededTokens = 0,
+        int $failedTokens = 0,
+        int $unknownTokens = 0,
+    ): void {
         $model = new PlatformBroadcast();
         $connection = $model->getConnectionName();
 
-        DB::connection($connection)->transaction(function () use ($broadcastId, $succeeded): void {
+        DB::connection($connection)->transaction(function () use (
+            $broadcastId,
+            $succeeded,
+            $batchId,
+            $succeededTokens,
+            $failedTokens,
+            $unknownTokens
+        ): void {
             /** @var PlatformBroadcast|null $locked */
             $locked = PlatformBroadcast::lockForUpdate()->find($broadcastId);
             if (! $locked) {
@@ -266,10 +279,37 @@ class PlatformBroadcastService
             }
 
             $metadata = $locked->metadata ?? [];
+
+            if ($batchId !== null) {
+                $recordedBatches = is_array($metadata['recorded_batches'] ?? null) ? $metadata['recorded_batches'] : [];
+                $previousOutcome = $recordedBatches[$batchId] ?? null;
+
+                if ($previousOutcome === 'completed') {
+                    return;
+                }
+
+                if ($previousOutcome === 'failed') {
+                    $metadata['failed_batches'] = max(0, (int) ($metadata['failed_batches'] ?? 0) - 1);
+                }
+
+                $recordedBatches[$batchId] = $succeeded ? 'completed' : 'failed';
+                $metadata['recorded_batches'] = $recordedBatches;
+            }
+
             if ($succeeded) {
                 $metadata['completed_batches'] = (int) ($metadata['completed_batches'] ?? 0) + 1;
             } else {
                 $metadata['failed_batches'] = (int) ($metadata['failed_batches'] ?? 0) + 1;
+            }
+
+            if ($succeededTokens > 0 || $failedTokens > 0) {
+                $previousCounts = $batchId !== null ? ($metadata['batch_token_counts'][$batchId] ?? []) : [];
+                $metadata['succeeded_tokens_count'] = (int) ($metadata['succeeded_tokens_count'] ?? 0) - (int) ($previousCounts['sent'] ?? 0) + $succeededTokens;
+                $metadata['failed_tokens_count'] = (int) ($metadata['failed_tokens_count'] ?? 0) - (int) ($previousCounts['failed'] ?? 0) + $failedTokens;
+                $metadata['unknown_tokens_count'] = (int) ($metadata['unknown_tokens_count'] ?? 0) - (int) ($previousCounts['unknown'] ?? 0) + $unknownTokens;
+                if ($batchId !== null) {
+                    $metadata['batch_token_counts'][$batchId] = ['sent' => $succeededTokens, 'failed' => $failedTokens, 'unknown' => $unknownTokens];
+                }
             }
 
             $locked->metadata = $metadata;
@@ -278,11 +318,16 @@ class PlatformBroadcastService
                 $total = (int) $metadata['total_batches'];
                 $completed = (int) ($metadata['completed_batches'] ?? 0);
                 $failed = (int) ($metadata['failed_batches'] ?? 0);
+                $hasFailedDatabases = ! empty($metadata['failed_databases']);
 
                 if (($completed + $failed) >= $total) {
-                    $locked->status = $failed === 0
-                        ? 'completed'
-                        : ($completed === 0 ? 'failed' : 'partially_failed');
+                    if ($hasFailedDatabases) {
+                        $locked->status = $completed > 0 ? 'partially_failed' : 'failed';
+                    } else {
+                        $locked->status = $failed === 0
+                            ? 'completed'
+                            : ($completed === 0 ? 'failed' : 'partially_failed');
+                    }
                 }
             }
 

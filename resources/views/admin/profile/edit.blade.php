@@ -5,6 +5,7 @@
 @endsection
 
 @section('content')
+    <a class="btn btn-outline-primary mb-3" href="{{ route('admin.sessions.index') }}">{{ __('sessions.title') }}</a>
     <div class="app-title">
         <div>
             <h1>
@@ -176,7 +177,7 @@
 
                     <div class="alert mb-3 py-2 px-3 d-flex align-items-center" style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
                         <span class="material-symbols-outlined text-muted" style="font-size: 18px; margin-inline-end: 8px;">info</span>
-                        <span class="text-muted" style="font-size: 12.5px;">{{ __('auth.password_change_hint') }}</span>
+                        <span class="text-muted" style="font-size: 12.5px;">{{ __('auth.profile_credentials_password_required') }}</span>
                     </div>
 
                     <div class="row g-3">

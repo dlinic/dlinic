@@ -109,4 +109,9 @@ class Payment extends Model
     {
         return $this->belongsTo(Patient::class)->withTrashed();
     }
+
+    public function refundAttempts()
+    {
+        return $this->hasMany(PaymentRefundAttempt::class);
+    }
 }

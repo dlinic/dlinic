@@ -77,12 +77,12 @@ class MobileFullLocalizationContractTest extends TestCase
             resource_path('views/components/mobile'),
         ];
 
-        $excludedFiles = [
+        $excludedFiles = array_map(static fn (string $path): string => str_replace('\\', '/', $path), [
             resource_path('views/mobile/foundation.blade.php'),
             resource_path('views/mobile/ui-kit.blade.php'),
             resource_path('views/components/mobile/doctor-bottom-nav.blade.php'),
             resource_path('views/components/mobile/desktop-screens-sidebar.blade.php'),
-        ];
+        ]);
 
         $allowedPatterns = [
             '/\{\{.*?\}\}/u',
@@ -110,8 +110,8 @@ class MobileFullLocalizationContractTest extends TestCase
                     continue;
                 }
 
-                $path = $file->getPathname();
-                if (str_contains($path, DIRECTORY_SEPARATOR.'doctor-admin'.DIRECTORY_SEPARATOR) || in_array($path, $excludedFiles, true)) {
+                $path = str_replace('\\', '/', $file->getPathname());
+                if (str_contains($path, '/doctor-admin/') || in_array($path, $excludedFiles, true)) {
                     continue;
                 }
 
@@ -144,7 +144,7 @@ class MobileFullLocalizationContractTest extends TestCase
                     }
 
                     if ($withoutDirectives !== '' && preg_match('/[\x{0600}-\x{06FF}]/u', $withoutDirectives)) {
-                        $relative = str_replace(base_path().'/', '', $path);
+                        $relative = str_replace(str_replace('\\', '/', base_path()).'/', '', $path);
                         $violations[] = $relative.':'.($lineNumber + 1).' => '.trim($cleanLine);
                     }
                 }

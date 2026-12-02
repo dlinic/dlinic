@@ -126,7 +126,11 @@
                 <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5 hide-scrollbar bg-clinic-bg" id="chat-messages-container">
                     @foreach ($data['selected_chat']['messages'] ?? [] as $msg)
                         @if (($msg['sender'] ?? '') === 'doctor')
-                            <div class="flex flex-col items-end max-w-[85%] mr-auto space-y-1">
+                            <div class="flex flex-col items-end max-w-[85%] mr-auto space-y-1"
+                                 id="msg-{{ $msg['id'] ?? '' }}"
+                                 data-chat-message-id="{{ $msg['id'] ?? '' }}"
+                                 data-chat-sender="doctor"
+                                 data-chat-purged="{{ !empty($msg['attachment_purged']) ? 'true' : 'false' }}">
                                 <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs space-y-2">
                                     @if (($msg['type'] ?? '') === 'sticker' && !empty($msg['text']))
                                         <div class="text-5xl leading-none text-center py-1" role="img" aria-label="ملصق">{{ $msg['text'] }}</div>
@@ -151,7 +155,11 @@
                                 </div>
                             </div>
                         @else
-                            <div class="flex flex-col items-start max-w-[85%] space-y-1">
+                            <div class="flex flex-col items-start max-w-[85%] space-y-1"
+                                 id="msg-{{ $msg['id'] ?? '' }}"
+                                 data-chat-message-id="{{ $msg['id'] ?? '' }}"
+                                 data-chat-sender="patient"
+                                 data-chat-purged="{{ !empty($msg['attachment_purged']) ? 'true' : 'false' }}">
                                 <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text text-xs leading-relaxed shadow-2xs">
                                     @if (!empty($msg['image_url']))
                                         <div class="relative rounded-2xl overflow-hidden border border-clinic-border/60 bg-black/10 mb-2">
@@ -233,6 +241,8 @@
         </div>
     </div>
 
+    @include('mobile.partials.chat-media-cache')
+
     <!-- 🔹 Client-Side JavaScript Logic & Real-time WebSockets -->
     <script>
         // المتغيرات العامة للمحادثة والعيادة
@@ -249,7 +259,11 @@
 
         function getDoctorChatHeaders(json = false) {
             const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
-            const headers = { 'Accept': 'application/json' };
+            const headers = {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-Requested-With': 'XMLHttpRequest',
+            };
             if (json) headers['Content-Type'] = 'application/json';
             if (token) headers['Authorization'] = `Bearer ${token}`;
             if (clinicId && /^[1-9][0-9]*$/.test(String(clinicId))) headers['X-Clinic-ID'] = String(clinicId);
@@ -266,28 +280,50 @@
                 filesize: message.file_size,
                 duration: message.duration,
                 attachment_url: message.attachment_url,
+                attachment_purged: Boolean(message.attachment_purged),
+                saved_lab_report_id: message.saved_lab_report_id || null,
+                saved_prescription_id: message.saved_prescription_id || null,
                 time: message.created_at ? new Date(message.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن',
             };
         }
 
-        async function getDoctorAttachmentDataUrl(url) {
+        async function getDoctorAttachmentDataUrl(url, meta = {}) {
             if (!url) throw new Error('رابط الملف غير متاح.');
             if (url.startsWith('data:')) return url;
             if (doctorAttachmentDataCache.has(url)) return doctorAttachmentDataCache.get(url);
 
-            const request = (async () => {
-                const safeUrl = new URL(url, window.location.href);
-                safeUrl.searchParams.set('format', 'json');
-                const response = await fetch(safeUrl.toString(), {
+            const msgId = meta.messageId || window.MyClinicChatMedia?.extractMessageId(url);
+            const rowEl = meta.row || (msgId ? document.getElementById(`msg-${msgId}`) : null);
+            const sender = meta.sender || rowEl?.dataset?.chatSender || '';
+            const isPurged = meta.isPurged ?? (rowEl?.dataset?.chatPurged === 'true');
+            const isRecipient = sender !== '' && sender !== 'doctor';
+            const confirmUrl = (msgId && currentChatId)
+                ? `/mobile/doctor-admin/chat/conversations/${encodeURIComponent(currentChatId)}/attachments/${encodeURIComponent(msgId)}/confirm-download`
+                : null;
+
+            const request = window.MyClinicChatMedia
+                ? window.MyClinicChatMedia.fetchAndCache({
+                    url,
+                    messageId: msgId,
                     headers: getDoctorChatHeaders(),
-                    credentials: 'omit',
-                });
-                const result = await response.json().catch(() => ({}));
-                if (!response.ok || !result.success || !result.data_url) {
-                    throw new Error(result.message || 'تعذر تحميل المرفق.');
-                }
-                return result.data_url;
-            })();
+                    credentials: 'same-origin',
+                    confirmUrl,
+                    isRecipient,
+                    isPurged,
+                })
+                : (async () => {
+                    const safeUrl = new URL(url, window.location.href);
+                    safeUrl.searchParams.set('format', 'json');
+                    const response = await fetch(safeUrl.toString(), {
+                        headers: getDoctorChatHeaders(),
+                        credentials: 'same-origin',
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok || !result.success || !result.data_url) {
+                        throw new Error(result.message || 'تعذر تحميل المرفق.');
+                    }
+                    return result.data_url;
+                })();
 
             doctorAttachmentDataCache.set(url, request);
             try {
@@ -297,6 +333,56 @@
                 throw error;
             }
         }
+
+        window.saveDoctorChatAttachmentToMedical = async function (messageId, attachmentUrl, recordType = 'lab_report', buttonEl = null) {
+            if (!currentChatId || !messageId) return;
+            if (buttonEl) {
+                buttonEl.disabled = true;
+                buttonEl.dataset.originalText = buttonEl.textContent;
+                buttonEl.textContent = 'جاري الحفظ...';
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('record_type', recordType);
+
+                const cached = window.MyClinicChatMedia
+                    ? await window.MyClinicChatMedia.getCachedEntry(messageId, attachmentUrl)
+                    : null;
+                if (typeof cached?.dataUrl === 'string' && cached.dataUrl.startsWith('data:')) {
+                    const blob = await (await fetch(cached.dataUrl)).blob();
+                    formData.append('fallback_file', blob, cached.filename || 'medical-attachment.webp');
+                }
+
+                const headers = getDoctorChatHeaders(false);
+                const response = await fetch(
+                    `/mobile/doctor-admin/chat/conversations/${encodeURIComponent(currentChatId)}/attachments/${encodeURIComponent(messageId)}/save-medical`,
+                    {
+                        method: 'POST',
+                        headers,
+                        credentials: 'same-origin',
+                        body: formData,
+                    }
+                );
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'تعذر حفظ المرفق في السجل الطبي.');
+                }
+
+                if (buttonEl) {
+                    buttonEl.textContent = recordType === 'prescription' ? 'محفوظ بالروشتات ✓' : 'محفوظ بالتحاليل ✓';
+                    buttonEl.classList.remove('bg-black/10', 'hover:bg-black/20');
+                    buttonEl.classList.add('bg-emerald-600', 'text-white');
+                }
+                if (window.showToast) window.showToast(result.message || 'تم الحفظ في السجل الطبي للمريض.', 'success');
+            } catch (error) {
+                if (buttonEl) {
+                    buttonEl.disabled = false;
+                    buttonEl.textContent = buttonEl.dataset.originalText || 'حفظ في السجل الطبي';
+                }
+                if (window.showToast) window.showToast(error.message || 'تعذر حفظ المرفق في السجل الطبي.', 'error');
+            }
+        };
 
         const doctorChatComposer = document.getElementById('doctor-chat-input');
         const doctorChatSendButton = document.getElementById('doctor-chat-send-btn');
@@ -584,6 +670,9 @@
             const fromDoctor = message.sender === 'doctor';
             const row = document.createElement('div');
             if (message.id) row.id = `msg-${message.id}`;
+            row.dataset.chatMessageId = message.id ? String(message.id) : '';
+            row.dataset.chatSender = fromDoctor ? 'doctor' : 'patient';
+            row.dataset.chatPurged = message.attachment_purged ? 'true' : 'false';
             row.className = `flex flex-col ${fromDoctor ? 'items-end mr-auto' : 'items-start'} max-w-[85%] space-y-1`;
 
             const bubble = document.createElement('div');
@@ -649,6 +738,28 @@
                     name.textContent = message.filename || 'مستند طبي';
                     link.append(icon, name);
                     bubble.appendChild(link);
+                }
+
+                if (message.id) {
+                    const archiveBar = document.createElement('div');
+                    archiveBar.className = 'flex items-center gap-1.5 pt-1';
+
+                    const btnLab = document.createElement('button');
+                    btnLab.type = 'button';
+                    btnLab.className = `text-[10px] font-bold px-2 py-1 rounded-lg transition-colors ${message.saved_lab_report_id ? 'bg-emerald-600 text-white' : (fromDoctor ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-black/10 hover:bg-black/20 text-clinic-text')}`;
+                    btnLab.textContent = message.saved_lab_report_id ? 'محفوظ بالتحاليل ✓' : 'حفظ كتحليل';
+                    btnLab.disabled = Boolean(message.saved_lab_report_id);
+                    btnLab.onclick = () => window.saveDoctorChatAttachmentToMedical(message.id, message.attachment_url, 'lab_report', btnLab);
+
+                    const btnRx = document.createElement('button');
+                    btnRx.type = 'button';
+                    btnRx.className = `text-[10px] font-bold px-2 py-1 rounded-lg transition-colors ${message.saved_prescription_id ? 'bg-emerald-600 text-white' : (fromDoctor ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-black/10 hover:bg-black/20 text-clinic-text')}`;
+                    btnRx.textContent = message.saved_prescription_id ? 'محفوظ بالروشتات ✓' : 'حفظ كروشتة';
+                    btnRx.disabled = Boolean(message.saved_prescription_id);
+                    btnRx.onclick = () => window.saveDoctorChatAttachmentToMedical(message.id, message.attachment_url, 'prescription', btnRx);
+
+                    archiveBar.append(btnLab, btnRx);
+                    bubble.appendChild(archiveBar);
                 }
             }
 
@@ -817,7 +928,11 @@
                 });
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || !result.success) throw new Error(result.message || 'تعذر رفع المرفق.');
-                appendConversationMessage(mapDoctorApiMessage(result.data));
+                const mapped = mapDoctorApiMessage(result.data);
+                if (mapped.id && window.MyClinicChatMedia) {
+                    window.MyClinicChatMedia.cacheLocalFile(mapped.id, file, mapped.attachment_url);
+                }
+                appendConversationMessage(mapped);
                 const container = document.getElementById('chat-messages-container');
                 if (container) container.scrollTop = container.scrollHeight;
                 updateConversationLastMessage(currentChatId, type === 'voice' ? 'رسالة صوتية' : 'مرفق طبي');
@@ -973,7 +1088,10 @@
                                 filename: data.message.file_name,
                                 filesize: data.message.file_size,
                                 duration: data.message.duration,
-                                attachment_url: '/mobile/doctor-admin/chat/conversations/' + chatId + '/attachments/' + data.message.id + '?inline=1',
+                                attachment_url: data.message.attachment_url ? ('/mobile/doctor-admin/chat/conversations/' + chatId + '/attachments/' + data.message.id + '?inline=1') : null,
+                                attachment_purged: Boolean(data.message.attachment_purged),
+                                saved_lab_report_id: data.message.saved_lab_report_id || null,
+                                saved_prescription_id: data.message.saved_prescription_id || null,
                                 time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
                             });
                             const container = document.getElementById('chat-messages-container');

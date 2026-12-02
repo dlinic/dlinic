@@ -17,7 +17,7 @@ class SuperAdminLoginSecurityTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const GENERIC_FAILURE_MESSAGE = 'بيانات الدخول غير صحيحة أو غير مصرح لك بالدخول.';
+    private const GENERIC_FAILURE_MESSAGE = 'admin.messages.login_failed';
 
     protected function setUp(): void
     {
@@ -102,7 +102,7 @@ class SuperAdminLoginSecurityTest extends TestCase
 
             $response->assertRedirect(route('admin.login'));
             $response->assertSessionHasErrors([
-                'login' => self::GENERIC_FAILURE_MESSAGE,
+                'login' => __(self::GENERIC_FAILURE_MESSAGE),
             ]);
             $this->assertGuest('web');
         }
@@ -168,7 +168,7 @@ class SuperAdminLoginSecurityTest extends TestCase
                     'password' => 'ValidPass123!',
                 ])
                 ->assertRedirect(route('admin.login'))
-                ->assertSessionHasErrors(['login' => self::GENERIC_FAILURE_MESSAGE]);
+                ->assertSessionHasErrors(['login' => __(self::GENERIC_FAILURE_MESSAGE)]);
         }
 
         $throttled = $this->withServerVariables(['REMOTE_ADDR' => '192.168.10.50'])
@@ -180,7 +180,7 @@ class SuperAdminLoginSecurityTest extends TestCase
 
         $throttled->assertRedirect(route('admin.login'));
         $errors = session('errors')->get('login');
-        $this->assertStringContainsString('محاولات دخول كثيرة', $errors[0]);
+        $this->assertStringContainsString(explode(':seconds', __('admin.messages.login_throttled'))[0], $errors[0]);
 
         // An attacker locking out target.admin from IP A must not lock out the real admin from IP B.
         for ($i = 0; $i < 5; $i++) {
@@ -217,7 +217,7 @@ class SuperAdminLoginSecurityTest extends TestCase
                     'password' => 'SprayPass123!',
                 ])
                 ->assertRedirect(route('admin.login'))
-                ->assertSessionHasErrors(['login' => self::GENERIC_FAILURE_MESSAGE]);
+                ->assertSessionHasErrors(['login' => __(self::GENERIC_FAILURE_MESSAGE)]);
         }
 
         // 16th attempt on a brand-new email is blocked by the IP limiter before touching DB.
@@ -230,7 +230,7 @@ class SuperAdminLoginSecurityTest extends TestCase
             ->assertRedirect(route('admin.login'));
 
         $errors = session('errors')->get('login');
-        $this->assertStringContainsString('محاولات دخول كثيرة', $errors[0]);
+        $this->assertStringContainsString(explode(':seconds', __('admin.messages.login_throttled'))[0], $errors[0]);
 
         // Requests 17..20 are still under the 20/min route throttle; 21st request hits HTTP 429.
         for ($i = 17; $i <= 20; $i++) {

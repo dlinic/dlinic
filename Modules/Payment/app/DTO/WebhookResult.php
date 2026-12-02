@@ -25,7 +25,16 @@ class WebhookResult
         public readonly ?bool $isVoided = null,
         public readonly ?bool $isRefunded = null,
         public readonly ?bool $errorOccurred = null,
+        public readonly ?bool $isRefund = null,
+        public readonly ?bool $isVoid = null,
     ) {}
+
+    /** Routing hint only; unsigned child flags require an authenticated inquiry. */
+    public function isRefundNotification(): bool
+    {
+        return $this->isRefunded === true || $this->isVoided === true
+            || $this->isRefund === true || $this->isVoid === true;
+    }
 
     public function hasValidPaymobIdentity(): bool
     {
@@ -48,6 +57,7 @@ class WebhookResult
             && $this->isAuth === false
             && $this->isVoided === false
             && $this->isRefunded === false
+            && $this->isRefund !== true && $this->isVoid !== true
             && $this->errorOccurred === false
             && ($this->isStandalonePayment === true || $this->isCapture === true);
     }
@@ -61,6 +71,7 @@ class WebhookResult
             && $this->isAuth === false
             && $this->isVoided === false
             && $this->isRefunded === false
+            && $this->isRefund !== true && $this->isVoid !== true
             && $this->errorOccurred === true;
     }
 

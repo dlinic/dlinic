@@ -77,7 +77,10 @@ class LabReportService
         $uploaded = $this->fileService->upload(
             file: $file,
             directory: "lab_reports/{$clinicId}/{$patientId}",
-            disk: 'local'
+            disk: 'local',
+            compressionProfile: 'medical',
+            ledgerCategory: 'medical',
+            clinicId: $clinicId
         );
 
         // 2. إنشاء وتخزين سجل التقرير في قاعدة البيانات

@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 class DoctorKycDocumentSecurityTest extends TestCase
 {
-    use RefreshDatabase;
+    use \Tests\Support\AuthenticatesWebSessions, RefreshDatabase;
 
     protected User $superAdmin;
 
@@ -138,10 +138,10 @@ class DoctorKycDocumentSecurityTest extends TestCase
         $doctor = $this->createDoctorWithKycFiles();
 
         // Guest browser & API/JSON requests
-        $this->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']))
+        $this->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'clinic_id' => $doctor->clinic_id]))
             ->assertRedirect();
 
-        $this->getJson(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']))
+        $this->getJson(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'clinic_id' => $doctor->clinic_id]))
             ->assertUnauthorized();
 
         // Authenticated regular user (not super admin)
@@ -152,7 +152,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
         ]);
 
         $this->actingAs($regularUser, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license']))
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license', 'clinic_id' => $doctor->clinic_id]))
             ->assertForbidden();
 
         // Suspended super admin
@@ -163,7 +163,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
         ]);
 
         $this->actingAs($suspendedAdmin, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility']))
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility', 'clinic_id' => $doctor->clinic_id]))
             ->assertRedirect(route('admin.login'));
     }
 
@@ -172,7 +172,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
         $doctor = $this->createDoctorWithKycFiles();
 
         $response = $this->actingAs($this->superAdmin, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']));
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'clinic_id' => $doctor->clinic_id]));
 
         $response->assertOk();
         $cacheControl = (string) $response->headers->get('Cache-Control');
@@ -189,7 +189,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
 
         // Explicit download forces attachment
         $downloadResponse = $this->actingAs($this->superAdmin, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license', 'download' => 1]));
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license', 'clinic_id' => $doctor->clinic_id, 'download' => 1]));
 
         $downloadResponse->assertOk();
         $this->assertStringStartsWith('attachment;', (string) $downloadResponse->headers->get('Content-Disposition'));
@@ -205,7 +205,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
         $doctor->update(['facility_license_path' => $xssPath]);
 
         $response = $this->actingAs($this->superAdmin, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility']));
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility', 'clinic_id' => $doctor->clinic_id]));
 
         $response->assertOk();
         $this->assertSame('application/octet-stream', $response->headers->get('Content-Type'));
@@ -214,12 +214,12 @@ class DoctorKycDocumentSecurityTest extends TestCase
         // Path traversal in DB must return 404
         $doctor->update(['syndicate_card_path' => '../../.env']);
         $this->actingAs($this->superAdmin, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']))
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'clinic_id' => $doctor->clinic_id]))
             ->assertNotFound();
 
         // Invalid document type must return 404
         $this->actingAs($this->superAdmin, 'web')
-            ->get('/admin/doctor-kyc/'.$doctor->id.'/document/avatar')
+            ->get('/admin/doctor-kyc/'.$doctor->id.'/document/avatar?clinic_id='.$doctor->clinic_id)
             ->assertNotFound();
     }
 
@@ -228,19 +228,19 @@ class DoctorKycDocumentSecurityTest extends TestCase
         $doctor = $this->createDoctorWithKycFiles();
 
         $showResponse = $this->actingAs($this->superAdmin, 'web')
-            ->get(route('admin.doctor-kyc.show', $doctor->id));
+            ->get(route('admin.doctor-kyc.show', ['doctor' => $doctor->id, 'clinic_id' => $doctor->clinic_id]));
 
         $showResponse->assertOk()
-            ->assertSee(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']), false)
-            ->assertSee(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license']), false)
-            ->assertSee(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility']), false)
+            ->assertSee(e(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'clinic_id' => $doctor->clinic_id])), false)
+            ->assertSee(e(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license', 'clinic_id' => $doctor->clinic_id])), false)
+            ->assertSee(e(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'facility', 'clinic_id' => $doctor->clinic_id])), false)
             ->assertDontSee('/storage/dlinic/kyc/', false);
 
         $editResponse = $this->actingAs($this->superAdmin, 'web')
             ->get(route('admin.clinics.edit', $doctor->clinic));
 
         $editResponse->assertOk()
-            ->assertSee(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']), false)
+            ->assertSee(e(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'clinic_id' => $doctor->clinic_id])), false)
             ->assertDontSee('/storage/dlinic/kyc/', false);
     }
 
@@ -270,7 +270,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
 
         // Admin can still view the migrated document
         $this->actingAs($this->superAdmin, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate']))
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'syndicate', 'clinic_id' => $doctor->clinic_id]))
             ->assertOk();
     }
 
@@ -309,7 +309,7 @@ class DoctorKycDocumentSecurityTest extends TestCase
         Storage::disk('public')->assertMissing($doctor->facility_license_path);
 
         $this->actingAs($this->superAdmin, 'web')
-            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license']))
+            ->get(route('admin.doctor-kyc.document', ['doctor' => $doctor->id, 'type' => 'license', 'clinic_id' => $doctor->clinic_id]))
             ->assertOk();
 
         $oldLicensePath = $doctor->medical_license_path;

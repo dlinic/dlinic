@@ -25,12 +25,31 @@ class EnsureClinicIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $clinic = $this->resolveCurrentClinic($request);
+
+        // Enforce write freeze even on webhook/callback routes so in-flight payments retry cleanly (503) instead of writing during migration.
+        if ($clinic && $clinic->isWriteFrozen() && ! $request->is('admin*') && ! $request->routeIs('admin.*')) {
+            $isMutatingMethod = ! in_array(strtoupper($request->getMethod()), ['GET', 'HEAD', 'OPTIONS'], true);
+            $isWebhookOrCallback = $request->is('*webhook*') || $request->is('*callback*');
+
+            if ($isMutatingMethod || $isWebhookOrCallback) {
+                $message = 'العيادة قيد الترقية والصيانة المؤقتة، يرجى المحاولة بعد قليل.';
+                if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $message,
+                        'code' => 'CLINIC_MIGRATING',
+                    ], 503, ['Retry-After' => '30']);
+                }
+
+                return response($message, 503, ['Retry-After' => '30']);
+            }
+        }
+
         // 1. Skip check for whitelist routes (gateway, clinic selector, settings, logout, preview, telemetry)
         if ($this->isExemptRoute($request)) {
             return $next($request);
         }
-
-        $clinic = $this->resolveCurrentClinic($request);
 
         if ($clinic && $clinic->status !== 'active') {
             if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {

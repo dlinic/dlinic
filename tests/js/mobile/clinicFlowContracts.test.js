@@ -15,6 +15,7 @@ globalThis.sessionStorage = {
 globalThis.location = { origin: 'https://clinic.example.test', search: '', href: '', pathname: '/mobile/appointments' };
 globalThis.window = { location: globalThis.location };
 globalThis.document = { querySelector: () => null };
+vi.stubGlobal('navigator', { userAgent: 'Vitest browser fixture' });
 
 const apiService = await import('../../../resources/js/mobile/services/apiService.js');
 

@@ -46,11 +46,11 @@
         <div class="tile-body">
             @adminRoute('admin.clinics.index')<form method="GET" action="{{ route('admin.clinics.index') }}">
                 <div class="row">
-                    <div class="col-md-2 form-group">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
                         <label><strong>{{ __('clinics.search') }}</strong></label>
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="{{ __('clinics.search') }}" value="{{ request('search') }}">
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
                         <label><strong>{{ __('clinics.status') }}</strong></label>
                         <select name="status" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_statuses') }}</option>
@@ -58,7 +58,7 @@
                             <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>{{ __('clinics.suspended') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
                         <label><strong>{{ __('clinics.specialty') }}</strong></label>
                         <select name="specialty_id" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_specialties') }}</option>
@@ -67,7 +67,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
                         <label><strong>{{ __('clinics.package') }}</strong></label>
                         <select name="package_id" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_packages') }}</option>
@@ -76,7 +76,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
                         <label><strong>{{ __('clinics.app_type') }}</strong></label>
                         <select name="app_type" class="form-control form-control-sm">
                             <option value="">{{ __('clinics.all_types') }}</option>
@@ -84,13 +84,13 @@
                             <option value="workspace" {{ request('app_type') === 'workspace' ? 'selected' : '' }}>{{ __('clinics.workspace') }}</option>
                         </select>
                     </div>
-                    <div class="col-md-2 form-group">
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2 form-group">
                         <label><strong>{{ __('clinics.contract_date') }}</strong></label>
                         <input type="date" name="contract_date" class="form-control form-control-sm" value="{{ request('contract_date') }}">
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-md-12 d-flex justify-content-end" style="gap: 6px;">
+                    <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm px-4"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
                         @adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> {{ __('clinics.reset_btn') }}</a>@endadminRoute
                     </div>
@@ -196,6 +196,13 @@
                                             @adminRoute('admin.clinics.change-package')<button type="button" class="btn btn-sm btn-warning open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}" title="{{ __('clinics.btn_package') }}">
                                                 <i class="fa fa-cubes"></i>
                                             </button>@endadminRoute
+
+                                            @if(!$clinic->isArchived())
+                                                @adminRoute('admin.clinics.archive')<form action="{{ route('admin.clinics.archive', $clinic) }}" method="POST" class="d-inline-block m-0">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-secondary" title="{{ __('clinics.archive_clinic') }}"><i class="fa fa-archive"></i></button>
+                                                </form>@endadminRoute
+                                            @endif
 
                                             @adminRoute('admin.clinics.destroy')<form action="{{ route('admin.clinics.destroy', $clinic) }}" method="POST" class="delete-form d-inline-block m-0">
                                                 @csrf

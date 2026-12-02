@@ -75,7 +75,9 @@
                                 <label for="kyc_status" class="control-label"><strong>{{ __('clinics.kyc_initial_status_label') }}</strong></label>
                                 <select class="form-control @error('kyc_status') is-invalid @enderror" id="kyc_status" name="kyc_status">
                                     <option value="pending" {{ old('kyc_status', 'pending') === 'pending' ? 'selected' : '' }}>{{ __('clinics.kyc_pending_option') }}</option>
+                                    @adminRoute('admin.doctor-kyc.approve')
                                     <option value="approved" {{ old('kyc_status') === 'approved' ? 'selected' : '' }}>{{ __('clinics.kyc_approved_option') }}</option>
+                                    @endadminRoute
                                 </select>
                                 <small class="text-muted">{{ __('clinics.kyc_pending_note') }}</small>
                                 @error('kyc_status')

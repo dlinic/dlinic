@@ -153,7 +153,7 @@ class TechnicalAuditRemediationTest extends TestCase
         $response->assertStatus(403);
         $response->assertJson([
             'success' => false,
-            'message' => 'غير مصرح بهذا الإجراء. هذا المسار مخصص للطاقم الطبي فقط.',
+            'error_code' => 'STAFF_ONLY',
         ]);
     }
 

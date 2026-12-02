@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class ChatMessage extends Model
 {
+    use HasFactory;
+
     protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
     {
         return \Modules\Chat\Database\Factories\ChatMessageFactory::new();
     }
-
-    use HasFactory;
 
     protected $table = 'chat_messages';
 
@@ -20,24 +20,39 @@ class ChatMessage extends Model
         'chat_conversation_id',
         'sender_type',
         'sender_id',
-        'type',             // 'text' | 'voice' | 'attachment'
+        'type',
         'message',
-        'attachment_path',  // Storage relative path
-        'file_name',        // Original file name (e.g. report.pdf)
-        'file_size',        // Formatted or byte size (e.g. 2.4 MB)
-        'duration',         // Duration in seconds for voice notes
+        'attachment_path',
+        'storage_disk',
+        'file_name',
+        'file_size',
+        'file_size_bytes',
+        'duration',
         'is_read',
         'read_at',
+        'downloaded_by_recipient_at',
+        'attachment_purged_at',
+        'attachment_expires_at',
+        'saved_lab_report_id',
+        'saved_prescription_id',
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
         'read_at' => 'datetime',
         'duration' => 'integer',
+        'file_size_bytes' => 'integer',
+        'downloaded_by_recipient_at' => 'datetime',
+        'attachment_purged_at' => 'datetime',
+        'attachment_expires_at' => 'datetime',
+        'saved_lab_report_id' => 'integer',
+        'saved_prescription_id' => 'integer',
     ];
 
     protected $appends = [
         'attachment_url',
+        'attachment_available',
+        'attachment_purged',
     ];
 
     public function getConnectionName(): ?string
@@ -50,8 +65,7 @@ class ChatMessage extends Model
     }
 
     /**
-     * Accessor: Full public URL for the attachment or voice file.
-     * رابط مباشر للملف أو التسجيل الصوتي يقدر الفرونت إند يشغله أو يحمله مباشرة
+     * Accessor: Protected endpoint URL for the attachment or voice file.
      */
     public function getAttachmentUrlAttribute(): ?string
     {
@@ -59,12 +73,27 @@ class ChatMessage extends Model
             return null;
         }
 
-        // إذا كان المسار رابط خارجي بالفعل (مثل S3 أو URL كامل)
         if (str_starts_with($this->attachment_path, 'http://') || str_starts_with($this->attachment_path, 'https://')) {
             return $this->attachment_path;
         }
 
         return url('/api/v1/chat/conversations/'.$this->chat_conversation_id.'/messages/'.$this->id.'/attachment');
+    }
+
+    /**
+     * Whether the attachment still exists on server/R2 storage (not yet purged).
+     */
+    public function getAttachmentAvailableAttribute(): bool
+    {
+        return ! empty($this->attachment_path) && $this->attachment_purged_at === null;
+    }
+
+    /**
+     * Whether the attachment was already purged from server/R2 after recipient ACK or expiry.
+     */
+    public function getAttachmentPurgedAttribute(): bool
+    {
+        return $this->attachment_purged_at !== null;
     }
 
     /**

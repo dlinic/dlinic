@@ -36,13 +36,9 @@ class CancelExpiredPaymentAppointmentsCommand extends Command
         $totalCancelled = 0;
 
         foreach ($clinics as $clinic) {
-            $dbName = $clinic->getDatabaseName();
-            if ($dbName && config('database.default') !== 'sqlite') {
-                $tenantManager->switchDatabase($dbName);
-            }
-            $tenantManager->setTenant($clinic);
-
-            $cancelledCount = $appointmentService->cancelExpiredPaymentAppointments($clinic->id);
+            $cancelledCount = $tenantManager->runForRequiredClinic((int) $clinic->id,
+                fn () => $appointmentService->cancelExpiredPaymentAppointments($clinic->id)
+            );
             $totalCancelled += $cancelledCount;
         }
 

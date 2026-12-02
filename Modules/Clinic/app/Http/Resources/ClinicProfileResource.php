@@ -49,7 +49,7 @@ class ClinicProfileResource extends JsonResource
             'doctor_email'       => $clinic->doctor_email,
             'description'        => $clinic->description,
             'logo'               => $clinic->logo,
-            'logo_url'           => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
+            'logo_url'           => $clinic->logo_url ? (str_starts_with($clinic->logo_url, 'http') ? $clinic->logo_url : url($clinic->logo_url)) : null,
             'primary_color'      => $clinic->primary_color,
             'secondary_color'    => $clinic->secondary_color,
             'status'             => $clinic->status,

@@ -152,10 +152,9 @@ class DoctorAdminRefundManagementTest extends TestCase
 
         Http::fake([
             'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'sandbox_refund_auth'], 200),
-            'https://accept.paymob.com/api/acceptance/void_refund/refund' => Http::response([
-                'id' => 'sandbox_refund_transaction',
-                'success' => true,
-            ], 200),
+            'https://accept.paymob.com/api/acceptance/void_refund/refund' => fn ($request) => Http::response(
+                \Tests\Support\PaymobRefundFixture::succeeded($request->data(), 'sandbox_refund_transaction'), 200
+            ),
         ]);
 
         // Permissions setup

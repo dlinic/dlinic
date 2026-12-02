@@ -24,9 +24,15 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
+        if ($request->authenticate() === 'two_factor_required') {
+            return redirect()->route('admin.two-factor.challenge');
+        }
 
         $request->session()->regenerate();
+
+        if ($request->user('web')->isSuperAdmin()) {
+            return redirect()->route(\App\Support\AdminAccess::landingRoute($request->user('web')));
+        }
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

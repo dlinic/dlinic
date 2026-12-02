@@ -2,8 +2,11 @@
 
 namespace Modules\Clinic\Http\Requests;
 
+use App\Models\Clinic;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Clinic\Models\Package;
+use Modules\Clinic\Models\Specialty;
 
 class ClinicRequest extends FormRequest
 {
@@ -27,10 +30,10 @@ class ClinicRequest extends FormRequest
 
         $rules = [
             'doctor_name'     => ['required', 'string', 'max:255'],
-            'doctor_phone'    => ['required', 'string', 'max:20', Rule::unique('clinics', 'doctor_phone')->ignore($clinicId)],
+            'doctor_phone'    => ['required', 'string', 'max:20', Rule::unique(Clinic::class, 'doctor_phone')->ignore($clinicId)],
             'doctor_email'    => ['nullable', 'email', 'max:255'],
             'name'            => ['required', 'string', 'max:255'],
-            'specialty_id'     => ['required', 'exists:specialties,id'],
+            'specialty_id'     => ['required', Rule::exists(Specialty::class, 'id')],
             'description'     => ['nullable', 'string', 'max:2000'],
             'logo'            => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:min_width=100,min_height=100,max_width=3000,max_height=3000'],
             'primary_color'   => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
@@ -48,7 +51,7 @@ class ClinicRequest extends FormRequest
 
         if ($this->isMethod('post')) {
             $rules['app_type'] = ['required', 'string', 'in:white_label,workspace'];
-            $rules['package_id'] = ['required', 'exists:packages,id'];
+            $rules['package_id'] = ['required', Rule::exists(Package::class, 'id')];
         }
 
         return $rules;

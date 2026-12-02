@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
 
 use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Controller;
+use App\Services\Storage\StorageConfigService;
 use Modules\Chat\Http\Requests\SendMessageRequest;
 use Modules\Chat\Models\ChatConversation;
 use Modules\Clinic\Models\ClinicStaff;
@@ -170,21 +171,25 @@ class ChatController extends Controller
                 return $this->moduleApiResponse(['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.'], 422);
             }
             $savedMessages = [];
-            foreach ($uploadedFiles as $index => $file) {
-                $mimeType = strtolower((string) $file->getMimeType());
-                $msgType = str_starts_with($mimeType, 'audio/')
-                    ? 'voice'
-                    : (str_starts_with($mimeType, 'video/') ? 'video' : 'attachment');
-                if (($validated['type'] ?? null) === 'voice' && str_starts_with($mimeType, 'audio/')) {
-                    $msgType = 'voice';
+            try {
+                foreach ($uploadedFiles as $index => $file) {
+                    $mimeType = strtolower((string) $file->getMimeType());
+                    $msgType = str_starts_with($mimeType, 'audio/')
+                        ? 'voice'
+                        : (str_starts_with($mimeType, 'video/') ? 'video' : 'attachment');
+                    if (($validated['type'] ?? null) === 'voice' && str_starts_with($mimeType, 'audio/')) {
+                        $msgType = 'voice';
+                    }
+                    $result = $this->chatService->sendMessage($conversation, $user, [
+                        'message' => $index === 0 ? ($validated['message'] ?? null) : null,
+                        'type' => $msgType,
+                        'attachment' => $file,
+                        'duration' => $msgType === 'voice' ? ($validated['duration'] ?? null) : null,
+                    ]);
+                    $savedMessages[] = $result['data'];
                 }
-                $result = $this->chatService->sendMessage($conversation, $user, [
-                    'message' => $index === 0 ? ($validated['message'] ?? null) : null,
-                    'type' => $msgType,
-                    'attachment' => $file,
-                    'duration' => $msgType === 'voice' ? ($validated['duration'] ?? null) : null,
-                ]);
-                $savedMessages[] = $result['data'];
+            } catch (\InvalidArgumentException $e) {
+                return $this->moduleApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
             }
             $serializedMessages = array_map(
                 fn ($savedMessage) => (new ChatMessageResource($savedMessage))->resolve($request),
@@ -262,21 +267,19 @@ class ChatController extends Controller
                     str_starts_with($mimeType, 'audio/') || in_array($extension, ['mp3', 'm4a', 'wav', 'ogg', 'oga', 'aac', 'amr', 'webm', 'weba'], true) => 'voice',
                     default => 'attachment',
                 };
-                $folder = $messageType === 'voice' ? 'chat/voices' : 'chat/attachments';
-                $attachmentPath = $folder.'/'.Str::random(40).'.'.$extension;
-                Storage::disk('local')->put($attachmentPath, $decodedData);
-                $fileSize = $fileBytes >= 1048576
-                    ? number_format($fileBytes / 1048576, 2).' MB'
-                    : number_format($fileBytes / 1024, 1).' KB';
 
-                $result = $this->chatService->sendMessage($conversation, $user, [
-                    'message' => $index === 0 ? ($validated['message'] ?? null) : null,
-                    'type' => $messageType,
-                    'attachment_path' => $attachmentPath,
-                    'file_name' => $fileName,
-                    'file_size' => $fileSize,
-                    'duration' => $messageType === 'voice' ? ($validated['duration'] ?? null) : null,
-                ]);
+                try {
+                    $result = $this->chatService->sendMessage($conversation, $user, [
+                        'message' => $index === 0 ? ($validated['message'] ?? null) : null,
+                        'type' => $messageType,
+                        'attachment_bytes' => $decodedData,
+                        'attachment_mime' => $mimeType,
+                        'file_name' => $fileName,
+                        'duration' => $messageType === 'voice' ? ($validated['duration'] ?? null) : null,
+                    ]);
+                } catch (\InvalidArgumentException $e) {
+                    return $this->moduleApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
+                }
                 $savedMessages[] = $result['data'];
             }
 
@@ -340,26 +343,112 @@ class ChatController extends Controller
             ->whereIn('type', ['voice', 'attachment', 'video'])
             ->whereNotNull('attachment_path')
             ->firstOrFail();
-        abort_unless(Storage::disk('local')->exists($message->attachment_path), 404);
 
-        $mimeType = Storage::disk('local')->mimeType($message->attachment_path) ?: 'application/octet-stream';
+        if ($message->attachment_purged_at !== null) {
+            return $this->moduleApiResponse([
+                'success' => false,
+                'purged' => true,
+                'message' => 'تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.',
+            ], 410);
+        }
+
+        $storageConfig = app(StorageConfigService::class);
+        $storageConfig->applyRuntimeConfig();
+        $disk = $storageConfig->resolveDiskForPath($message->storage_disk, $message->attachment_path, true);
+        abort_unless(Storage::disk($disk)->exists($message->attachment_path), 404);
+
+        $compression = app(\App\Services\Storage\MediaCompressionService::class);
+        $mimeType = Storage::disk($disk)->mimeType($message->attachment_path) ?: 'application/octet-stream';
         if ($message->type === 'voice' && strtolower(pathinfo($message->attachment_path, PATHINFO_EXTENSION)) === 'webm') {
             $mimeType = 'audio/webm';
         }
+        $safeInline = $compression->isSafeInlineMime($mimeType);
+        $servedMime = $safeInline ? $mimeType : 'application/octet-stream';
+
+        if ($request->boolean('signed') && $disk === 'r2_private') {
+            $signedUrl = $storageConfig->temporaryPrivateUrl($disk, $message->attachment_path, $message->file_name, $safeInline && $request->boolean('inline'));
+            if ($signedUrl) {
+                return $this->moduleApiResponse([
+                    'success' => true,
+                    'signed_url' => $signedUrl,
+                    'filename' => $message->file_name,
+                    'mime_type' => $servedMime,
+                ], 200, ['Cache-Control' => 'private, no-store']);
+            }
+        }
+
         if ($request->query('format') === 'json') {
             return $this->moduleApiResponse([
                 'success' => true,
                 'filename' => $message->file_name,
-                'mime_type' => $mimeType,
-                'data_url' => 'data:'.$mimeType.';base64,'.base64_encode(Storage::disk('local')->get($message->attachment_path)),
+                'mime_type' => $servedMime,
+                'data_url' => 'data:'.$servedMime.';base64,'.base64_encode(Storage::disk($disk)->get($message->attachment_path)),
             ], 200, ['Cache-Control' => 'private, no-store']);
         }
 
-        return Storage::disk('local')->response(
+        $safeFileName = preg_replace('/[\r\n"]/', '', basename((string) ($message->file_name ?? basename($message->attachment_path))));
+
+        return Storage::disk($disk)->response(
             $message->attachment_path,
-            null,
-            ['Content-Type' => $mimeType]
+            $safeFileName,
+            [
+                'Content-Type' => $servedMime,
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store',
+            ],
+            $safeInline ? 'inline' : 'attachment'
         );
+    }
+
+    /**
+     * Confirm that the recipient cached the attachment locally and trigger immediate server purge.
+     *
+     * POST /api/v1/chat/conversations/{id}/messages/{messageId}/confirm-download
+     */
+    public function confirmAttachmentDownload(Request $request, int $id, int $messageId): JsonResponse
+    {
+        $user = $this->resolveUser($request);
+        $conversation = ChatConversation::findOrFail($id);
+
+        if (! $this->chatService->canAccess($conversation, $user)) {
+            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بالوصول لهذه المحادثة.'], 403);
+        }
+
+        $result = $this->chatService->confirmAttachmentDownload($conversation, $messageId, $user);
+
+        return $this->moduleApiResponse($result, (int) ($result['status_code'] ?? 200));
+    }
+
+    /**
+     * Archive a chat medical attachment permanently into the patient's LabReport or Prescription records.
+     *
+     * POST /api/v1/chat/conversations/{id}/messages/{messageId}/save-medical
+     */
+    public function saveAttachmentToMedicalRecord(Request $request, int $id, int $messageId): JsonResponse
+    {
+        $user = $this->resolveUser($request);
+        if (! $user instanceof ClinicStaff) {
+            return $this->moduleApiResponse(['success' => false, 'message' => 'هذه الميزة متاحة للطبيب وطاقم العيادة فقط.'], 403);
+        }
+
+        $conversation = ChatConversation::findOrFail($id);
+        $validated = $request->validate([
+            'record_type' => ['nullable', 'string', 'in:lab_report,prescription'],
+            'title' => ['nullable', 'string', 'max:150'],
+            'lab_name' => ['nullable', 'string', 'max:150'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'fallback_file' => ['nullable', 'file', 'max:25600', 'mimes:jpg,jpeg,png,webp,pdf'],
+        ]);
+
+        $result = $this->chatService->saveAttachmentToMedicalRecord(
+            $conversation,
+            $messageId,
+            $user,
+            $validated,
+            $request->file('fallback_file')
+        );
+
+        return $this->moduleApiResponse($result, (int) ($result['status_code'] ?? 200));
     }
 
     // -------------------------------------------------------------------------

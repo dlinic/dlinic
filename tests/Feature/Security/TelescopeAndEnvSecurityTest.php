@@ -215,4 +215,20 @@ class TelescopeAndEnvSecurityTest extends TestCase
         $this->assertSame('01012345678', $entry->content['payload']['phone']);
         $this->assertSame(7, $entry->content['response']['data']['user_id']);
     }
+
+    public function test_repeated_provider_registration_keeps_redaction_and_filter_lists_bounded(): void
+    {
+        $provider = new \App\Providers\TelescopeServiceProvider(app());
+        $provider->register();
+        $requestCount = count(Telescope::$hiddenRequestParameters);
+        $responseCount = count(Telescope::$hiddenResponseParameters);
+        for ($iteration = 0; $iteration < 1000; $iteration++) {
+            $provider->register();
+        }
+        $this->assertSame($requestCount, count(Telescope::$hiddenRequestParameters));
+        $this->assertSame($responseCount, count(Telescope::$hiddenResponseParameters));
+        $this->assertCount(1, Telescope::$filterUsing);
+        $this->assertContains('password', Telescope::$hiddenRequestParameters);
+        $this->assertContains('access_token', Telescope::$hiddenResponseParameters);
+    }
 }

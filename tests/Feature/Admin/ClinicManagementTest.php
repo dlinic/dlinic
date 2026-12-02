@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 class ClinicManagementTest extends TestCase
 {
-    use RefreshDatabase;
+    use \Tests\Support\AuthenticatesWebSessions, RefreshDatabase;
 
     protected User $admin;
 

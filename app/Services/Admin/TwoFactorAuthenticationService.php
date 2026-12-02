@@ -7,17 +7,22 @@ namespace App\Services\Admin;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Support\QrCodeSvgGenerator;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class TwoFactorAuthenticationService
 {
     private const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
     private const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
     private const PERIOD_SECONDS = 30;
+
     private const CODE_DIGITS = 6;
 
     public function __construct(
@@ -40,8 +45,8 @@ class TwoFactorAuthenticationService
     public function getOtpAuthUri(User $user, string $secret): string
     {
         $issuer = 'Dlinic Admin';
-        $account = $user->email ?: ($user->phone ?: ('admin-' . $user->id));
-        $label = rawurlencode($issuer) . ':' . rawurlencode((string) $account);
+        $account = $user->email ?: ($user->phone ?: ('admin-'.$user->id));
+        $label = rawurlencode($issuer).':'.rawurlencode((string) $account);
 
         return sprintf(
             'otpauth://totp/%s?secret=%s&issuer=%s&algorithm=SHA1&digits=%d&period=%d',
@@ -168,6 +173,12 @@ class TwoFactorAuthenticationService
      */
     public function regenerateRecoveryCodes(User $user, ?string $ipAddress = null): array
     {
+        if ($user->requiresTwoFactorRecovery()) {
+            throw ValidationException::withMessages([
+                'two_factor' => __('admin.messages.two_factor_recovery_required'),
+            ]);
+        }
+
         if (! $user->hasTwoFactorEnabled()) {
             throw ValidationException::withMessages([
                 'two_factor' => 'المصادقة الثنائية غير مفعلة لهذا الحساب.',
@@ -178,6 +189,8 @@ class TwoFactorAuthenticationService
         $hashedCodes = array_map(static fn (string $c): string => Hash::make($c), $recoveryCodes);
 
         $user->two_factor_recovery_codes = Crypt::encryptString(json_encode($hashedCodes, JSON_THROW_ON_ERROR));
+        $user->security_version = \Illuminate\Support\Str::random(64);
+        $user->remember_token = \Illuminate\Support\Str::random(60);
         $user->save();
 
         $this->activityLog()->log(
@@ -222,6 +235,10 @@ class TwoFactorAuthenticationService
      */
     public function verifyLoginChallenge(User $user, string $code, ?string $ipAddress = null): bool
     {
+        if (! $user->hasTwoFactorEnabled()) {
+            return false;
+        }
+
         $secret = $user->decryptedTwoFactorSecret();
         if ($secret === null) {
             return false;
@@ -249,7 +266,7 @@ class TwoFactorAuthenticationService
 
         $consumed = DB::transaction(function () use ($user, $normalizedRecovery): bool {
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->first();
-            if (! $lockedUser) {
+            if (! $lockedUser || ! $lockedUser->hasTwoFactorEnabled() || $lockedUser->requiresTwoFactorRecovery()) {
                 return false;
             }
 
@@ -298,6 +315,43 @@ class TwoFactorAuthenticationService
         return false;
     }
 
+    /**
+     * Revoke the requesting session and open an audited operational recovery incident.
+     * No credentials or enrollment fields are changed by this path.
+     */
+    public function beginRecovery(User $user, ?Request $request = null): void
+    {
+        auth()->guard('web')->logout();
+        if ($request?->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        $metadata = [
+            'admin_id' => $user->id,
+            'ip_address' => $request?->ip(),
+            'reason' => 'unreadable_credential',
+            'runbook' => 'docs/admin-two-factor-recovery.md',
+        ];
+
+        Log::warning('Admin two-factor recovery required; access denied.', $metadata);
+        $this->activityLog()->log(
+            clinicId: null,
+            action: 'admin.two_factor_recovery_required',
+            description: 'تم منع الدخول لتعذر قراءة بيانات المصادقة الثنائية؛ يلزم إجراء الاسترداد الموثق.',
+            subject: $user,
+            causerType: get_class($user),
+            causerId: $user->id,
+            result: 'blocked',
+            metadata: $metadata,
+        );
+
+        // Audit each denial, but avoid flooding administrators with duplicate alerts.
+        if (Cache::add('admin_2fa_recovery_alert:'.$user->id, true, 3600)) {
+            $this->securityAlerts()->notifyTwoFactorRecoveryRequired($user, $request?->ip());
+        }
+    }
+
     private function computeTotpForSlice(string $secret, int $timeSlice): string
     {
         $binaryKey = $this->base32Decode($secret);
@@ -305,7 +359,7 @@ class TwoFactorAuthenticationService
             return '';
         }
 
-        $timeBytes = pack('N*', 0) . pack('N*', $timeSlice);
+        $timeBytes = pack('N*', 0).pack('N*', $timeSlice);
         $hash = hash_hmac('sha1', $timeBytes, $binaryKey, true);
         $offset = ord($hash[strlen($hash) - 1]) & 0x0F;
         $truncated = (

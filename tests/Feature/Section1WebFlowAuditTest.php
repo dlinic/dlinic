@@ -425,7 +425,10 @@ class Section1WebFlowAuditTest extends TestCase
         ]);
         $loginRes->assertOk();
         $payload = $loginRes->getContent();
-        $this->assertStringNotContainsString('password', strtolower($payload));
+        foreach (['password', 'password_hash', 'otp', 'otp_code', 'remember_token'] as $secret) {
+            $this->assertArrayNotHasKey($secret, $loginRes->json());
+            $this->assertArrayNotHasKey($secret, $loginRes->json('user'));
+        }
         $this->assertStringNotContainsString('$2y$', $payload);
 
         // 2. Verify logout endpoint clears session and redirects

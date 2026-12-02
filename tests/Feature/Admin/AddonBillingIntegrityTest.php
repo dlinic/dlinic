@@ -510,7 +510,7 @@ class AddonBillingIntegrityTest extends TestCase
             'is_refunded' => 'false',
             'is_standalone_payment' => 'true',
             'is_voided' => 'false',
-            'order' => ['id' => (string) $addonInvoice->id],
+            'order' => ['id' => '900000789', 'merchant_order_id' => "billing:{$addonInvoice->clinic_id}:{$addonInvoice->id}"],
             'owner' => 1,
             'pending' => 'false',
             'source_data_pan' => '1111',
@@ -533,6 +533,11 @@ class AddonBillingIntegrityTest extends TestCase
             $canonical .= (string) $object[$field];
         }
         $hmac = hash_hmac('sha512', $canonical, $hmacSecret);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => \Illuminate\Support\Facades\Http::response(['token' => 'addon-inquiry-auth']),
+            'https://accept.paymob.com/api/acceptance/transactions/*' => \Illuminate\Support\Facades\Http::response($object),
+        ]);
 
         $this->postJson('/api/v1/billing/paymob/webhook', ['obj' => $object, 'hmac' => $hmac])
             ->assertOk()

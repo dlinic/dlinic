@@ -17,6 +17,7 @@ return [
     'edit_profile' => 'Edit Profile',
     'profile_updated' => 'Profile updated successfully',
     'password_change_hint' => 'Leave password fields blank if you do not wish to change it.',
+    'profile_credentials_password_required' => 'Enter your current password to change your email address or password. Leave the new password blank to keep it.',
     'security_and_password' => 'Security & Password Change',
     'personal_info' => 'Personal Information',
     'old_password_incorrect' => 'Old password is incorrect.',

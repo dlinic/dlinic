@@ -46,25 +46,52 @@ class PushNotificationService
         string $body,
         array $data = []
     ): bool {
+        return $this->sendWithReport($tokens, $title, $body, $data)['all_succeeded'];
+    }
+
+    /**
+     * Send push notifications and return per-token delivery results for safe partial retries.
+     *
+     * @param  string[]  $tokens
+     * @return array{succeeded_tokens: array<int, string>, failed_tokens: array<int, string>, all_succeeded: bool}
+     */
+    public function sendWithReport(
+        array $tokens,
+        string $title,
+        string $body,
+        array $data = []
+    ): array {
         $cleanTokens = array_values(array_filter(array_unique($tokens)));
 
         if (empty($cleanTokens)) {
-            return false;
+            return [
+                'succeeded_tokens' => [],
+                'failed_tokens' => [],
+                'all_succeeded' => false,
+            ];
         }
 
         // 1. Check for Modern FCM HTTP v1 Credentials
-        $credentials = $this->getCredentials();
-        $accessToken = $this->getAccessToken();
+        try {
+            $credentials = $this->getCredentials();
+            $accessToken = $this->getAccessToken();
+        } catch (\Throwable $exception) {
+            // No notification request has been sent yet, so an auth/configuration
+            // failure is safe to retry rather than an unknown delivery outcome.
+            Log::warning('[PushNotification] Unable to prepare delivery credentials.', ['exception' => get_class($exception)]);
+
+            return ['succeeded_tokens' => [], 'failed_tokens' => $cleanTokens, 'unknown_tokens' => [], 'all_succeeded' => false];
+        }
         $projectId = $credentials['project_id'] ?? config('services.fcm.project_id');
 
         if ($accessToken && $projectId) {
-            return $this->sendViaHttpV1($cleanTokens, $title, $body, $data, $accessToken, $projectId);
+            return $this->sendViaHttpV1WithReport($cleanTokens, $title, $body, $data, $accessToken, $projectId);
         }
 
         // 2. Fallback to Legacy FCM Server Key if configured
         $serverKey = config('services.fcm.server_key');
         if (! empty($serverKey)) {
-            return $this->sendViaLegacy($cleanTokens, $title, $body, $data, $serverKey);
+            return $this->sendViaLegacyWithReport($cleanTokens, $title, $body, $data, $serverKey);
         }
 
         // 3. Graceful Fallback: Log simulated/skipped payload with masked tokens
@@ -80,7 +107,13 @@ class PushNotificationService
             'status' => 'skipped_unconfigured',
         ]);
 
-        return app()->environment('testing');
+        $ok = app()->environment('testing');
+
+        return [
+            'succeeded_tokens' => $ok ? $cleanTokens : [],
+            'failed_tokens' => $ok ? [] : $cleanTokens,
+            'all_succeeded' => $ok,
+        ];
     }
 
     /**
@@ -94,6 +127,22 @@ class PushNotificationService
         string $accessToken,
         string $projectId
     ): bool {
+        return $this->sendViaHttpV1WithReport($tokens, $title, $body, $data, $accessToken, $projectId)['all_succeeded'];
+    }
+
+    /**
+     * Send via FCM HTTP v1 API and return per-token success/failure lists.
+     *
+     * @return array{succeeded_tokens: array<int, string>, failed_tokens: array<int, string>, all_succeeded: bool}
+     */
+    protected function sendViaHttpV1WithReport(
+        array $tokens,
+        string $title,
+        string $body,
+        array $data,
+        string $accessToken,
+        string $projectId
+    ): array {
         $endpoint = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
 
         // FCM v1 requires all values in data to be strings
@@ -102,7 +151,9 @@ class PushNotificationService
             $formattedData[(string) $key] = is_scalar($value) ? (string) $value : json_encode($value);
         }
 
-        $allSuccessful = true;
+        $succeededTokens = [];
+        $failedTokens = [];
+        $unknownTokens = [];
 
         $buildPayload = static function (string $token) use ($title, $body, $formattedData): array {
             $payload = [
@@ -117,6 +168,24 @@ class PushNotificationService
 
             if (! empty($formattedData)) {
                 $payload['message']['data'] = $formattedData;
+
+                // Attach OS-level collapse/tag identifiers when a logical message_id is provided
+                // so Android/iOS deduplicate retried deliveries on the device even when backgrounded.
+                $messageId = trim((string) ($formattedData['message_id'] ?? ''));
+                if ($messageId !== '') {
+                    $collapseKey = substr($messageId, 0, 64);
+                    $payload['message']['android'] = [
+                        'collapse_key' => $collapseKey,
+                        'notification' => [
+                            'tag' => $collapseKey,
+                        ],
+                    ];
+                    $payload['message']['apns'] = [
+                        'headers' => [
+                            'apns-collapse-id' => $collapseKey,
+                        ],
+                    ];
+                }
             }
 
             return $payload;
@@ -131,17 +200,24 @@ class PushNotificationService
                 ])->timeout(10)->post($endpoint, $buildPayload($token));
 
                 if ($response->failed()) {
-                    $allSuccessful = false;
+                    $failedTokens[] = $token;
                     $this->handleFcmV1FailedResponse($token, $response);
+                } else {
+                    $succeededTokens[] = $token;
                 }
             } catch (\Throwable $e) {
-                $allSuccessful = false;
+                $unknownTokens[] = $token;
                 Log::error('[PushNotification] FCM v1 dispatch exception: '.$e->getMessage(), [
                     'exception' => $e,
                 ]);
             }
 
-            return $allSuccessful;
+            return [
+                'succeeded_tokens' => $succeededTokens,
+                'failed_tokens' => $failedTokens,
+                'unknown_tokens' => $unknownTokens,
+                'all_succeeded' => $failedTokens === [] && $unknownTokens === [],
+            ];
         }
 
         foreach (array_chunk($tokens, 25) as $tokenChunk) {
@@ -162,7 +238,7 @@ class PushNotificationService
                     $response = $responses[(string) $idx] ?? null;
 
                     if ($response instanceof \Throwable) {
-                        $allSuccessful = false;
+                        $unknownTokens[] = $token;
                         Log::error('[PushNotification] FCM v1 pooled dispatch exception: '.$response->getMessage(), [
                             'masked_token' => $this->maskToken($token),
                         ]);
@@ -170,21 +246,30 @@ class PushNotificationService
                     }
 
                     if ($response instanceof Response && $response->failed()) {
-                        $allSuccessful = false;
+                        $failedTokens[] = $token;
                         $this->handleFcmV1FailedResponse($token, $response);
                     } elseif (! $response instanceof Response) {
-                        $allSuccessful = false;
+                        $unknownTokens[] = $token;
+                    } else {
+                        $succeededTokens[] = $token;
                     }
                 }
             } catch (\Throwable $e) {
-                $allSuccessful = false;
+                foreach ($tokenChunk as $token) {
+                    $unknownTokens[] = $token;
+                }
                 Log::error('[PushNotification] FCM v1 pool exception: '.$e->getMessage(), [
                     'exception' => $e,
                 ]);
             }
         }
 
-        return $allSuccessful;
+        return [
+            'succeeded_tokens' => $succeededTokens,
+            'failed_tokens' => $failedTokens,
+            'unknown_tokens' => $unknownTokens,
+            'all_succeeded' => $failedTokens === [] && $unknownTokens === [],
+        ];
     }
 
     /**
@@ -222,14 +307,18 @@ class PushNotificationService
         array $data,
         string $serverKey
     ): bool {
-        $allSuccessful = true;
+        return $this->sendViaLegacyWithReport($tokens, $title, $body, $data, $serverKey)['all_succeeded'];
+    }
+
+    protected function sendViaLegacyWithReport(array $tokens, string $title, string $body, array $data, string $serverKey): array
+    {
+        $succeeded = [];
+        $failed = [];
+        $unknown = [];
 
         foreach (array_chunk($tokens, 500) as $tokenChunk) {
             try {
-                $response = Http::withHeaders([
-                    'Authorization' => "key={$serverKey}",
-                    'Content-Type' => 'application/json',
-                ])->timeout(10)->post(self::FCM_LEGACY_ENDPOINT, [
+                $legacyPayload = [
                     'registration_ids' => $tokenChunk,
                     'notification' => [
                         'title' => $title,
@@ -237,24 +326,47 @@ class PushNotificationService
                         'sound' => 'default',
                     ],
                     'data' => $data,
-                ]);
+                ];
+                $messageId = is_scalar($data['message_id'] ?? null) ? trim((string) $data['message_id']) : '';
+                if ($messageId !== '') {
+                    $collapseKey = substr($messageId, 0, 64);
+                    $legacyPayload['collapse_key'] = $collapseKey;
+                    $legacyPayload['notification']['tag'] = $collapseKey;
+                }
+
+                $response = Http::withHeaders([
+                    'Authorization' => "key={$serverKey}",
+                    'Content-Type' => 'application/json',
+                ])->timeout(10)->post(self::FCM_LEGACY_ENDPOINT, $legacyPayload);
 
                 if ($response->failed()) {
-                    $allSuccessful = false;
+                    array_push($failed, ...$tokenChunk);
                     Log::warning('[PushNotification] FCM Legacy request failed', [
                         'status' => $response->status(),
                         'provider_status' => $response->json('error') ?? null,
                     ]);
+                } else {
+                    $results = $response->json('results');
+                    foreach ($tokenChunk as $index => $token) {
+                        $result = is_array($results) ? ($results[$index] ?? null) : null;
+                        if (is_array($result) && ! empty($result['message_id'])) {
+                            $succeeded[] = $token;
+                        } elseif (is_array($result) && ! empty($result['error'])) {
+                            $failed[] = $token;
+                        } else {
+                            $unknown[] = $token;
+                        }
+                    }
                 }
             } catch (\Throwable $e) {
-                $allSuccessful = false;
+                array_push($unknown, ...$tokenChunk);
                 Log::error('[PushNotification] FCM Legacy dispatch error: '.$e->getMessage(), [
                     'exception' => $e,
                 ]);
             }
         }
 
-        return $allSuccessful;
+        return ['succeeded_tokens' => $succeeded, 'failed_tokens' => $failed, 'unknown_tokens' => $unknown, 'all_succeeded' => $failed === [] && $unknown === []];
     }
 
     /**
@@ -305,7 +417,7 @@ class PushNotificationService
 
             $jwt = $signatureInput.'.'.$this->base64UrlEncode($signature);
 
-            $response = Http::asForm()->post('https://oauth2.googleapis.com/token', [
+            $response = Http::asForm()->timeout(10)->connectTimeout(5)->post('https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $jwt,
             ]);

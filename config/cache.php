@@ -40,7 +40,7 @@ return [
 
         'database' => [
             'driver' => 'database',
-            'connection' => env('DB_CACHE_CONNECTION'),
+            'connection' => env('DB_CACHE_CONNECTION', env('TENANCY_CENTRAL_CONNECTION', 'central')),
             'table' => env('DB_CACHE_TABLE', 'cache'),
             // Booking locks must remain shared when the default connection is
             // switched to a tenant database for a request or queue job.

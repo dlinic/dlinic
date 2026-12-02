@@ -4,38 +4,64 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Clinic;
 use App\Services\Clinic\ClinicVideoService;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Schema;
 
 class DeleteExpiredClinicVideos extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'clinic-videos:delete-expired';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'حذف الفيديوهات التعريفية المنتهية الصلاحية من التخزين وقاعدة البيانات تلقائياً مع إعادة المحاولة إذا فشل حذف التخزين';
+    protected $description = 'Delete expired clinic videos from R2/local storage and database';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle(ClinicVideoService $videoService): int
+    public function handle(ClinicVideoService $videoService, TenantManager $tenantManager): int
     {
-        $this->info('جاري فحص وحذف فيديوهات العيادة منتهية الصلاحية...');
+        $deleted = 0;
+        $failed = 0;
+        $total = 0;
 
-        $result = $videoService->deleteExpiredVideos();
+        $multiDatabase = (bool) config('tenancy.multi_database', true)
+            && config('database.default') !== 'sqlite'
+            && ! app()->runningUnitTests();
 
-        $this->info("تمت المعالجة بنجاح: تم حذف {$result['deleted']} فيديو منتهٍ من إجمالي {$result['total']} فيديو.");
+        if (! $multiDatabase) {
+            if (Schema::hasTable('clinic_videos')) {
+                $res = $videoService->deleteExpiredVideos();
+                $deleted += $res['deleted'];
+                $failed += $res['failed'];
+                $total += $res['total'];
+            }
+        } else {
+            try {
+                foreach (Clinic::query()->get() as $clinic) {
+                    try {
+                        $tenantManager->switchDatabase($clinic->getDatabaseName());
+                        $tenantManager->setTenant($clinic);
 
-        if ($result['failed'] > 0) {
-            $this->warn("تحذير: فشل حذف ملفات التخزين لـ {$result['failed']} فيديو، وستتم إعادة المحاولة في التشغيل القادم.");
+                        if (! Schema::connection('tenant')->hasTable('clinic_videos')) {
+                            continue;
+                        }
+
+                        $res = $videoService->deleteExpiredVideos();
+                        $deleted += $res['deleted'];
+                        $failed += $res['failed'];
+                        $total += $res['total'];
+                    } catch (\Throwable $e) {
+                        $failed++;
+                        $this->warn("Clinic {$clinic->id}: ".$e->getMessage());
+                    }
+                }
+            } finally {
+                $tenantManager->enableCentralBypass();
+            }
+        }
+
+        $this->info("تمت المعالجة بنجاح: تم حذف {$deleted} فيديو منتهٍ من إجمالي {$total} فيديو.");
+
+        if ($failed > 0) {
+            $this->warn("تحذير: فشل حذف ملفات التخزين لـ {$failed} فيديو، وستتم إعادة المحاولة في التشغيل القادم.");
         }
 
         return Command::SUCCESS;

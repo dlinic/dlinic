@@ -8,6 +8,12 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        // Administrators must use the protected panel profile flow.
+        return $this->user() !== null && ! $this->user()->isSuperAdmin();
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Tenancy;
 
+use App\Exceptions\ClinicWriteFrozenException;
 use App\Models\Clinic;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * TenantManager
@@ -32,6 +35,27 @@ class TenantManager
      */
     protected bool $centralBypass = false;
 
+    /**
+     * Whether execution is currently inside an authorized database migration context.
+     */
+    protected bool $inMigrationContext = false;
+
+    /**
+     * Explicit clinic ID scope for write-freeze enforcement during runForClinicId/runForRequiredClinic.
+     */
+    protected ?int $activeClinicIdScope = null;
+
+    protected ?string $activeDatabaseScope = null;
+
+    protected bool $readOnlyClinicContext = false;
+
+    /**
+     * Tracked connection object IDs that already have the write-freeze guard attached.
+     *
+     * @var array<int, true>
+     */
+    protected ?\WeakMap $guardedConnections = null;
+
     /*
     |----------------------------------------------------------------------
     | Tenant Accessors
@@ -47,6 +71,8 @@ class TenantManager
 
         if (config('tenancy.multi_database') && ($this->isMultiDatabaseEnabled() || config('database.default') !== 'sqlite')) {
             $this->switchDatabase($clinic->getDatabaseName());
+        } else {
+            $this->attachWriteFreezeGuard(DB::getDefaultConnection());
         }
     }
 
@@ -309,6 +335,12 @@ class TenantManager
         return $databases;
     }
 
+    public const MAX_CROSS_DB_PER_PAGE = 100;
+
+    public const MAX_CROSS_DB_PAGE = 50;
+
+    public const MAX_CROSS_DB_WINDOW = 1000;
+
     /**
      * Execute a callback against every distinct tenant database (or a single active DB when single-DB mode is active).
      *
@@ -318,40 +350,79 @@ class TenantManager
      */
     public function forEachDatabase(callable $callback, ?array $databases = null, bool $continueOnError = true): array
     {
+        return $this->forEachDatabaseWithReport($callback, $databases, $continueOnError)['results'];
+    }
+
+    /**
+     * Execute a callback against every distinct tenant database and report succeeded/failed databases.
+     *
+     * @param  callable(string): mixed  $callback
+     * @param  array<int, string>|null  $databases
+     * @return array{results: array<string, mixed>, succeeded: array<int, string>, failed: array<string, string>, total: int}
+     */
+    public function forEachDatabaseWithReport(callable $callback, ?array $databases = null, bool $continueOnError = true): array
+    {
         $targets = $databases ?? $this->getDistinctDatabases();
         $results = [];
+        $succeeded = [];
+        $failed = [];
 
         if (! $this->isMultiDatabaseEnabled()) {
-            $db = $targets[0] ?? $this->getDefaultTenantDatabaseName();
-            $results[$db] = $callback($db);
+            $db = (string) ($targets[0] ?? $this->getDefaultTenantDatabaseName());
+            try {
+                $results[$db] = $callback($db);
+                $succeeded[] = $db;
+            } catch (\Throwable $e) {
+                if (! $continueOnError) {
+                    throw $e;
+                }
+                $failed[$db] = $e->getMessage();
+                \Illuminate\Support\Facades\Log::error('Tenant database iteration failed.', [
+                    'database' => $db,
+                    'exception' => $e->getMessage(),
+                ]);
+            }
 
-            return $results;
+            return [
+                'results' => $results,
+                'succeeded' => $succeeded,
+                'failed' => $failed,
+                'total' => 1,
+            ];
         }
 
         foreach ($targets as $databaseName) {
+            $db = (string) $databaseName;
             try {
-                $results[(string) $databaseName] = $this->runInDatabase(
-                    (string) $databaseName,
-                    fn () => $callback((string) $databaseName)
+                $results[$db] = $this->runInDatabase(
+                    $db,
+                    fn () => $callback($db)
                 );
+                $succeeded[] = $db;
             } catch (\Throwable $e) {
                 if (! $continueOnError) {
                     throw $e;
                 }
 
+                $failed[$db] = $e->getMessage();
                 \Illuminate\Support\Facades\Log::error('Tenant database iteration failed.', [
-                    'database' => $databaseName,
+                    'database' => $db,
                     'exception' => $e->getMessage(),
                 ]);
             }
         }
 
-        return $results;
+        return [
+            'results' => $results,
+            'succeeded' => $succeeded,
+            'failed' => $failed,
+            'total' => count($targets),
+        ];
     }
 
     /**
-     * Paginate an Eloquent query across target tenant databases using per-database
-     * top-N windowing so memory stays bounded to O(page * perPage) regardless of clinic count.
+     * Paginate an Eloquent query across target tenant databases using bounded per-database
+     * top-N windowing so memory and query costs stay strictly capped on deep pages.
      *
      * @param  callable(string): ?Builder  $queryFactory
      * @param  array<int, string>|null  $databases
@@ -367,9 +438,12 @@ class TenantManager
         ?callable $hydrator = null,
         ?callable $onDatabase = null,
     ): LengthAwarePaginator {
-        $perPage = max(1, $perPage);
-        $page = max(1, (int) LengthAwarePaginator::resolveCurrentPage());
-        $windowLimit = min($page, 100000) * $perPage;
+        $perPage = min(max(1, $perPage), self::MAX_CROSS_DB_PER_PAGE);
+        $maxPage = min(self::MAX_CROSS_DB_PAGE, max(1, (int) floor(self::MAX_CROSS_DB_WINDOW / $perPage)));
+        $requestedPage = max(1, (int) LengthAwarePaginator::resolveCurrentPage());
+        $page = min($requestedPage, $maxPage);
+        $isBeyondMaxPage = $requestedPage > $maxPage;
+        $windowLimit = min($page * $perPage, self::MAX_CROSS_DB_WINDOW);
 
         $total = 0;
         $collected = collect();
@@ -402,6 +476,7 @@ class TenantManager
             $queryFactory,
             $orderBy,
             $windowLimit,
+            $isBeyondMaxPage,
             $comparator,
             $onDatabase,
             &$total,
@@ -419,7 +494,7 @@ class TenantManager
             $dbCount = (int) (clone $query)->count();
             $total += $dbCount;
 
-            if ($dbCount === 0) {
+            if ($dbCount === 0 || $isBeyondMaxPage) {
                 return;
             }
 
@@ -438,7 +513,9 @@ class TenantManager
         }, $databases);
 
         $sorted = $collected->sort($comparator)->values();
-        $pageItems = $sorted->slice(($page - 1) * $perPage, $perPage)->values();
+        $pageItems = $isBeyondMaxPage
+            ? collect()
+            : $sorted->slice(($page - 1) * $perPage, $perPage)->values();
 
         if ($hydrator !== null) {
             foreach ($pageItems as $item) {
@@ -448,9 +525,9 @@ class TenantManager
 
         return (new LengthAwarePaginator(
             $pageItems,
-            $total,
+            min($total, $maxPage * $perPage),
             $perPage,
-            $page,
+            $requestedPage,
             ['path' => LengthAwarePaginator::resolveCurrentPath()]
         ))->withQueryString();
     }
@@ -460,14 +537,75 @@ class TenantManager
      */
     public function runForClinicId(?int $clinicId, callable $callback): mixed
     {
-        if (! $clinicId || ! $this->isMultiDatabaseEnabled()) {
-            return $callback();
+        if ($clinicId) {
+            return app(ClinicOperationLock::class)->run($clinicId, fn () => $this->runForClinicIdWithLock($clinicId, $callback));
         }
 
-        $clinic = Clinic::query()->select(['id', 'database_name'])->find($clinicId);
-        $databaseName = $clinic ? $clinic->getDatabaseName() : $this->getDefaultTenantDatabaseName();
+        return $this->runInDatabase($this->getDefaultTenantDatabaseName(), $callback);
+    }
 
-        return $this->runInDatabase($databaseName, $callback);
+    private function runForClinicIdWithLock(?int $clinicId, callable $callback): mixed
+    {
+        $previousScope = $this->activeClinicIdScope;
+        $this->activeClinicIdScope = $clinicId;
+
+        try {
+            if (! $clinicId || ! $this->isMultiDatabaseEnabled()) {
+                $this->attachWriteFreezeGuard(DB::getDefaultConnection());
+
+                return $callback();
+            }
+
+            $clinic = Clinic::query()->select(['id', 'database_name'])->find($clinicId);
+            $databaseName = $clinic ? $clinic->getDatabaseName() : $this->getDefaultTenantDatabaseName();
+
+            return $this->runInDatabase($databaseName, $callback);
+        } finally {
+            $this->activeClinicIdScope = $previousScope;
+        }
+    }
+
+    /**
+     * Sensitive record operations must never infer a clinic or fall back to another database.
+     * The callback must also constrain the record's clinic_id (databases may be shared).
+     */
+    public function runForRequiredClinic(?int $clinicId, callable $callback): mixed
+    {
+        validator(['clinic_id' => $clinicId], ['clinic_id' => ['required', 'integer', 'min:1']])->validate();
+
+        $previousReadOnly = $this->readOnlyClinicContext;
+        $this->readOnlyClinicContext = false;
+        try {
+            return app(ClinicOperationLock::class)->run($clinicId, fn () => $this->runForRequiredClinicWithLock($clinicId, $callback));
+        } finally {
+            $this->readOnlyClinicContext = $previousReadOnly;
+        }
+    }
+
+    /** Read scans need tenant routing, but must not hold the clinic lock across an entire job. */
+    public function runForRequiredClinicReadOnly(int $clinicId, callable $callback): mixed
+    {
+        $previousReadOnly = $this->readOnlyClinicContext;
+        $this->readOnlyClinicContext = true;
+        try {
+            return $this->runForRequiredClinicWithLock($clinicId, $callback);
+        } finally {
+            $this->readOnlyClinicContext = $previousReadOnly;
+        }
+    }
+
+    private function runForRequiredClinicWithLock(int $clinicId, callable $callback): mixed
+    {
+        $previousScope = $this->activeClinicIdScope;
+        $this->activeClinicIdScope = $clinicId;
+
+        try {
+            $clinic = Clinic::query()->useWritePdo()->select(['id', 'database_name'])->findOrFail($clinicId);
+
+            return $this->runInDatabase($clinic->getDatabaseName(), $callback);
+        } finally {
+            $this->activeClinicIdScope = $previousScope;
+        }
     }
 
     /**
@@ -513,6 +651,7 @@ class TenantManager
         \Illuminate\Support\Facades\DB::purge($tenantConn);
         \Illuminate\Support\Facades\DB::reconnect($tenantConn);
         \Illuminate\Support\Facades\DB::setDefaultConnection($tenantConn);
+        $this->attachWriteFreezeGuard($tenantConn);
     }
 
     /**
@@ -556,23 +695,37 @@ class TenantManager
      */
     public function runInDatabase(string $databaseName, callable $callback): mixed
     {
+        if ($this->activeClinicIdScope === null && ! $this->inMigrationContext) {
+            return app(ClinicOperationLock::class)->runForDatabase($databaseName, fn () => $this->runInDatabaseWithLock($databaseName, $callback));
+        }
+
+        return $this->runInDatabaseWithLock($databaseName, $callback);
+    }
+
+    private function runInDatabaseWithLock(string $databaseName, callable $callback): mixed
+    {
         $tenantConn = $this->getTenantConnectionName();
         $previousTenant = $this->tenant;
         $previousBypass = $this->centralBypass;
         $previousDefault = \Illuminate\Support\Facades\DB::getDefaultConnection();
         $previousTenantDb = config("database.connections.{$tenantConn}.database");
+        $previousDatabaseScope = $this->activeDatabaseScope;
 
         try {
             $this->tenant = null;
+            $this->activeDatabaseScope = $databaseName;
 
             if ($this->isMultiDatabaseEnabled()) {
                 $this->switchDatabase($databaseName);
+            } else {
+                $this->attachWriteFreezeGuard(DB::getDefaultConnection());
             }
 
             return $callback();
         } finally {
             $this->tenant = $previousTenant;
             $this->centralBypass = $previousBypass;
+            $this->activeDatabaseScope = $previousDatabaseScope;
 
             if ($this->isMultiDatabaseEnabled()) {
                 config(["database.connections.{$tenantConn}.database" => $previousTenantDb]);
@@ -589,9 +742,174 @@ class TenantManager
     {
         $this->tenant = null;
         $this->centralBypass = false;
+        $this->activeClinicIdScope = null;
+        $this->activeDatabaseScope = null;
 
         if ($this->isMultiDatabaseEnabled() || (config('tenancy.multi_database') && config('database.default') !== 'sqlite')) {
             $this->switchCentral();
         }
+    }
+
+    /*
+    |----------------------------------------------------------------------
+    | Migration Write-Freeze & In-Flight Request Draining
+    |----------------------------------------------------------------------
+    */
+
+    public function freezeClinicWrites(Clinic $clinic, string $reason = 'database_promotion'): void
+    {
+        $clinic->write_frozen_at = now();
+        $clinic->write_freeze_reason = $reason;
+        $clinic->saveQuietly();
+
+    }
+
+    public function unfreezeClinicWrites(Clinic $clinic): void
+    {
+        $clinic->write_frozen_at = null;
+        $clinic->write_freeze_reason = null;
+        $clinic->saveQuietly();
+
+    }
+
+    public function isClinicWriteFrozen(int $clinicId): bool
+    {
+        // Freeze state is a safety boundary. Neither a stale positive nor a
+        // stale negative cache entry may override the authoritative primary DB.
+        return Clinic::query()->useWritePdo()
+            ->whereKey($clinicId)
+            ->whereNotNull('write_frozen_at')
+            ->exists();
+
+    }
+
+    public function trackInflightRequestStart(int $clinicId): void
+    {
+        $this->updateInflightRequestCount($clinicId, 1);
+    }
+
+    public function trackInflightRequestEnd(int $clinicId): void
+    {
+        $this->updateInflightRequestCount($clinicId, -1);
+    }
+
+    private function updateInflightRequestCount(int $clinicId, int $delta): void
+    {
+        // This counter is advisory; write leases, not cache contents, protect cutover.
+        $key = $this->inflightCacheKey($clinicId);
+        Cache::lock($key.':lock', 10)->block(5, function () use ($key, $delta): void {
+            $current = max(0, (int) Cache::get($key, 0));
+            Cache::put($key, max(0, $current + $delta), 300);
+        });
+    }
+
+    public function getInflightRequestCount(int $clinicId): int
+    {
+        return max(0, (int) Cache::get($this->inflightCacheKey($clinicId), 0));
+    }
+
+    public function drainInflightRequests(int $clinicId, int $timeoutSeconds = 10): void
+    {
+        $deadline = microtime(true) + max(0, $timeoutSeconds);
+
+        while ($this->getInflightRequestCount($clinicId) > 0) {
+            if (microtime(true) >= $deadline) {
+                throw new \RuntimeException(
+                    "Timed out waiting for in-flight requests to drain for clinic #{$clinicId}."
+                );
+            }
+
+            usleep(50_000);
+        }
+    }
+
+    public function inMigrationContext(callable $callback): mixed
+    {
+        $previous = $this->inMigrationContext;
+        $this->inMigrationContext = true;
+
+        try {
+            return $callback();
+        } finally {
+            $this->inMigrationContext = $previous;
+        }
+    }
+
+    public function attachWriteFreezeGuard(string $connectionName): void
+    {
+        $connection = DB::connection($connectionName);
+        $this->guardedConnections ??= new \WeakMap;
+        if (isset($this->guardedConnections[$connection])) {
+            return;
+        }
+
+        $this->guardedConnections[$connection] = true;
+
+        $connection->beforeExecuting(function (string $query, array $bindings, \Illuminate\Database\Connection $connection): void {
+            if ($this->inMigrationContext) {
+                return;
+            }
+
+            if (! preg_match('/^\s*(insert|update|delete|replace)\b/i', $query)) {
+                return;
+            }
+
+            // Never block writes to central control-plane tables in shared test SQLite connections.
+            if (preg_match('/^\s*(?:insert(?:\s+ignore)?\s+into|replace\s+into|update|delete\s+from)\s+[`"\[]?(?:[a-zA-Z0-9_]+\.)?[`"\[]?(clinics|clinic_database_migrations|users|cache|cache_locks|jobs|failed_jobs|migrations|platform_broadcasts|platform_broadcast_deliveries)\b/i', $query)) {
+                return;
+            }
+
+            if ($this->readOnlyClinicContext) {
+                throw new \LogicException('Tenant writes require an explicit writable clinic operation.');
+            }
+
+            $clinicId = $this->activeClinicIdScope ?? $this->tenant?->id;
+            if ($clinicId !== null) {
+                // Acquire before checking the pointer/freeze, and retain until this
+                // HTTP request (including any open transaction) has completed.
+                app(ClinicOperationLock::class)->holdForRequestWrite((int) $clinicId);
+                $clinic = Clinic::query()->useWritePdo()->select(['id', 'database_name', 'write_frozen_at'])->find($clinicId);
+                if (! $clinic || $clinic->isWriteFrozen()) {
+                    throw new ClinicWriteFrozenException();
+                }
+                if ($this->isMultiDatabaseEnabled() && $connection->getName() === $this->getTenantConnectionName()) {
+                    $expected = $clinic->getDatabaseName();
+                    if (config('tenancy.simulate_multi_database_in_tests', false)) {
+                        $expected = config("tenancy.test_database_paths.{$expected}", $expected);
+                    }
+                    if ($connection->getDatabaseName() !== $expected) {
+                        throw new \Symfony\Component\HttpKernel\Exception\HttpException(409,
+                            'تم نقل قاعدة بيانات العيادة أثناء الطلب. أعد المحاولة لتحديث الاتصال.');
+                    }
+                }
+            }
+
+            // Database-wide jobs have no clinic scope. They must wait if any tenant
+            // in that database is frozen; otherwise raw SQL can bypass the guard.
+            if ($clinicId === null && $this->activeDatabaseScope !== null) {
+                $database = $this->activeDatabaseScope;
+                $defaultDatabase = $this->getDefaultTenantDatabaseName();
+                $hasFrozenClinic = Clinic::query()->useWritePdo()->whereNotNull('write_frozen_at')
+                    ->where(function ($query) use ($database, $defaultDatabase): void {
+                        $query->where('database_name', $database);
+                        if ($database === $defaultDatabase) {
+                            $query->orWhereNull('database_name')->orWhere('database_name', '');
+                        }
+                    })->exists();
+                if ($hasFrozenClinic) {
+                    throw new ClinicWriteFrozenException();
+                }
+            }
+        });
+    }
+
+    protected function writeFreezeCacheKey(int $clinicId): string
+    {
+        return "clinic_write_freeze:{$clinicId}";
+    }
+
+    protected function inflightCacheKey(int $clinicId): string
+    {
+        return "clinic_inflight_requests:{$clinicId}";
     }
 }

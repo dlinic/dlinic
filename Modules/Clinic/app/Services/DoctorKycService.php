@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
 use App\Services\Tenancy\TenantManager;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Modules\Clinic\Models\ClinicStaff;
@@ -143,21 +142,21 @@ class DoctorKycService
 
     public function find(int $doctorId, ?int $clinicId = null): ClinicStaff
     {
-        $resolved = $this->resolveDoctorAcrossDatabases($doctorId, $clinicId, staffType: 'doctor');
-        $doctor = $resolved['doctor'];
-        $doctor->load(['clinic:id,name']);
-
-        return $doctor;
+        return app(TenantManager::class)->runForRequiredClinic($clinicId, function () use ($doctorId, $clinicId): ClinicStaff {
+            return ClinicStaff::withoutGlobalScopes()
+                ->where('staff_type', 'doctor')
+                ->where('clinic_id', $clinicId)
+                ->with(['clinic:id,name'])
+                ->findOrFail($doctorId);
+        });
     }
 
     public function approve(int $doctorId, ?int $adminId, ?int $clinicId = null): ClinicStaff
     {
-        $resolved = $this->resolveDoctorAcrossDatabases($doctorId, $clinicId, staffType: 'doctor');
-
-        return app(TenantManager::class)->runInDatabase($resolved['database'], function () use ($doctorId, $adminId, $clinicId): ClinicStaff {
+        return app(TenantManager::class)->runForRequiredClinic($clinicId, function () use ($doctorId, $adminId, $clinicId): ClinicStaff {
             $doctor = ClinicStaff::withoutGlobalScopes()
                 ->where('staff_type', 'doctor')
-                ->when($clinicId !== null, fn ($q) => $q->where('clinic_id', $clinicId))
+                ->where('clinic_id', $clinicId)
                 ->findOrFail($doctorId);
 
             $oldValues = [
@@ -197,12 +196,10 @@ class DoctorKycService
 
     public function reject(int $doctorId, string $reason, ?int $adminId, ?int $clinicId = null): ClinicStaff
     {
-        $resolved = $this->resolveDoctorAcrossDatabases($doctorId, $clinicId, staffType: 'doctor');
-
-        return app(TenantManager::class)->runInDatabase($resolved['database'], function () use ($doctorId, $reason, $adminId, $clinicId): ClinicStaff {
+        return app(TenantManager::class)->runForRequiredClinic($clinicId, function () use ($doctorId, $reason, $adminId, $clinicId): ClinicStaff {
             $doctor = ClinicStaff::withoutGlobalScopes()
                 ->where('staff_type', 'doctor')
-                ->when($clinicId !== null, fn ($q) => $q->where('clinic_id', $clinicId))
+                ->where('clinic_id', $clinicId)
                 ->findOrFail($doctorId);
 
             $oldValues = [
@@ -253,8 +250,7 @@ class DoctorKycService
             abort(404);
         }
 
-        $resolved = $this->resolveDoctorAcrossDatabases($doctorId, $clinicId, staffType: 'doctor');
-        $doctor = $resolved['doctor'];
+        $doctor = $this->find($doctorId, $clinicId);
 
         $column = self::DOCUMENT_COLUMNS[$type];
         $path = $doctor->{$column};
@@ -288,52 +284,6 @@ class DoctorKycService
             'filename'    => $filename,
             'inline_safe' => $inlineSafe,
         ];
-    }
-
-    /**
-     * Locate a ClinicStaff record across isolated tenant databases, preferring an explicit clinic_id when provided.
-     *
-     * @return array{doctor: ClinicStaff, database: string}
-     */
-    protected function resolveDoctorAcrossDatabases(int $doctorId, ?int $clinicId = null, ?string $staffType = 'doctor'): array
-    {
-        $tenantManager = app(TenantManager::class);
-
-        $queryDoctor = function () use ($doctorId, $clinicId, $staffType): ?ClinicStaff {
-            return ClinicStaff::withoutGlobalScopes()
-                ->when($staffType !== null, fn ($q) => $q->where('staff_type', $staffType))
-                ->when($clinicId !== null, fn ($q) => $q->where('clinic_id', $clinicId))
-                ->find($doctorId);
-        };
-
-        if (! $tenantManager->isMultiDatabaseEnabled()) {
-            $doctor = $queryDoctor();
-            if (! $doctor) {
-                throw (new ModelNotFoundException())->setModel(ClinicStaff::class, [$doctorId]);
-            }
-
-            return ['doctor' => $doctor, 'database' => $tenantManager->getDefaultTenantDatabaseName()];
-        }
-
-        if ($clinicId !== null) {
-            $clinic = Clinic::select(['id', 'database_name'])->findOrFail($clinicId);
-            $dbName = $clinic->getDatabaseName();
-            $doctor = $tenantManager->runInDatabase($dbName, $queryDoctor);
-            if (! $doctor) {
-                throw (new ModelNotFoundException())->setModel(ClinicStaff::class, [$doctorId]);
-            }
-
-            return ['doctor' => $doctor, 'database' => $dbName];
-        }
-
-        foreach ($tenantManager->getDistinctDatabases() as $dbName) {
-            $doctor = $tenantManager->runInDatabase($dbName, $queryDoctor);
-            if ($doctor) {
-                return ['doctor' => $doctor, 'database' => $dbName];
-            }
-        }
-
-        throw (new ModelNotFoundException())->setModel(ClinicStaff::class, [$doctorId]);
     }
 
     protected function activityLog(): ActivityLogService

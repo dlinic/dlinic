@@ -67,6 +67,15 @@ class ClinicVideo extends Model
             return null;
         }
 
+        if (str_starts_with($this->video_path, 'http://') || str_starts_with($this->video_path, 'https://')) {
+            return $this->video_path;
+        }
+
+        $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+        if ($storageConfig->publicDisk() === 'r2_public' && ! Storage::disk('public')->exists($this->video_path)) {
+            return $storageConfig->publicUrl($this->video_path, 'r2_public');
+        }
+
         return Storage::disk('public')->url($this->video_path);
     }
 

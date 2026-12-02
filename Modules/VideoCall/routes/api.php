@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\VideoCall\Http\Controllers\VideoCallController;
 
-Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->prefix('v1/video-calls')->group(function () {
+Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->prefix('v1/video-calls')->where(['id' => '[0-9]+'])->group(function () {
     // Public read & patient-facing endpoints (no staff.permission required)
     Route::get('/slots',                    [VideoCallController::class, 'getAvailableSlots']);
     Route::get('/bootstrap',                [VideoCallController::class, 'bootstrapByRoom']);

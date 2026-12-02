@@ -21,6 +21,19 @@ class AuthServiceProvider extends ServiceProvider
         $this->registerPolicies();
         auth()->shouldUse('web');
 
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
+            if ($event->guard === 'web' && $event->user instanceof \App\Models\User) {
+                \App\Support\UserSessionSecurity::bind($event->user, request());
+            }
+        });
+        foreach ([\Illuminate\Auth\Events\Logout::class, \Illuminate\Auth\Events\CurrentDeviceLogout::class] as $eventClass) {
+            \Illuminate\Support\Facades\Event::listen($eventClass, function ($event) {
+                if ($event->guard === 'web' && $event->user instanceof \App\Models\User) {
+                    \App\Support\UserSessionSecurity::revokeCurrent($event->user, request());
+                }
+            });
+        }
+
         \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\App\Models\PersonalAccessToken::class);
     }
 }

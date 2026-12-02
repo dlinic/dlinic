@@ -414,6 +414,36 @@ class PaymentWebhookController extends Controller
             ], 200);
         }
 
+        // If a refund is currently verifying for this payment, reconcile a verified refund/void callback.
+        if ($payment->status === PaymentStateMachine::STATUS_REFUND_VERIFYING
+            && $result->isRefundNotification()) {
+            $refundOutcome = app(\Modules\Payment\Services\PaymobRefundService::class)->settleFromWebhook(
+                $payment,
+                $appointment,
+                $result,
+                $rawPayload,
+                $payment->getConnectionName()
+            );
+
+            PaymentWebhookLog::record(
+                clinicId: $clinicId,
+                gatewayName: 'paymob',
+                eventType: 'REFUND',
+                status: $refundOutcome,
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                amount: $result->amount,
+                currency: $result->currency,
+                payload: $rawPayload,
+                ipAddress: $ip
+            );
+
+            return $this->moduleApiResponse([
+                'status' => $refundOutcome,
+                'transaction_id' => $result->transactionId,
+            ], $refundOutcome === 'attempt_mismatch' ? 422 : 200);
+        }
+
         // Never turn an authorization, pending, void, refund, or incomplete callback
         // into payment settlement or failure. Only final provider results can mutate state.
         if (! $result->isSettlementEligible() && ! $result->isDefinitiveFailure()) {
@@ -702,6 +732,77 @@ class PaymentWebhookController extends Controller
 
         $result = $gateway->parseWebhookPayload($rawPayload);
 
+        // Reconcile an in-flight platform billing refund if Paymob sends a signed refund/void event.
+        $isRefund = $result->isRefundNotification();
+        if ($gateway instanceof PaymobGateway && $result->hasValidPaymobIdentity()
+            && ($isRefund || $result->isSettlementEligible())) {
+            $location = app(\Modules\Payment\Services\PlatformBillingWebhookLocator::class)->resolve($gateway, $result);
+            if ($location === null) {
+                return $this->moduleApiResponse(['status' => 'billing_not_found', 'message' => 'تعذر التحقق من ربط معاملة Paymob بفاتورة واحدة.'], 422);
+            }
+
+            return app(\App\Services\Tenancy\TenantManager::class)->runForRequiredClinic(
+                $location['clinic_id'],
+                fn () => $this->processPlatformBillingWebhook($gateway, $result, $rawPayload, $ip, $location['billing_id'], $location['clinic_id'], $location['refund'] ?? null)
+            );
+        }
+
+        return $this->processPlatformBillingWebhook($gateway, $result, $rawPayload, $ip);
+    }
+
+    private function processPlatformBillingWebhook(
+        $gateway,
+        \Modules\Payment\DTO\WebhookResult $result,
+        array $rawPayload,
+        ?string $ip,
+        ?int $billingId = null,
+        ?int $clinicId = null,
+        ?\Modules\Payment\DTO\VerifiedPaymobRefund $verifiedRefund = null,
+    ): JsonResponse {
+        if ($result->isRefundNotification() && $result->hasValidPaymobIdentity() && $gateway instanceof PaymobGateway) {
+            $activeCredentials = $gateway->resolveActiveCredentials();
+            $expectedIntegrations = array_filter([
+                (string) ($activeCredentials['integration_id_card'] ?? ''),
+                (string) ($activeCredentials['integration_id_wallet'] ?? ''),
+            ]);
+            $platformConfig = PlatformPaymentGateway::where('gateway_name', 'paymob')->where('is_active', true)->first();
+
+            if (! $activeCredentials['valid'] || ! $platformConfig || ! in_array((string) $result->integrationId, $expectedIntegrations, true)) {
+                return $this->moduleApiResponse(['message' => 'تكامل Paymob لا يطابق حساب المنصة النشط.'], 403);
+            }
+
+            $billing = ClinicBilling::withoutGlobalScopes()->whereKey($billingId)->where('clinic_id', $clinicId)->first();
+            if (! $billing) {
+                return $this->moduleApiResponse(['message' => 'فاتورة الاشتراك غير موجودة.'], 422);
+            }
+
+            $refundOutcome = app(\Modules\Payment\Services\PlatformBillingRefundService::class)->settleFromPlatformWebhook(
+                $billing,
+                $result,
+                $rawPayload,
+                $billing->getConnectionName(),
+                $verifiedRefund
+            );
+
+            PaymentWebhookLog::record(
+                clinicId: $billing->clinic_id ? (int) $billing->clinic_id : null,
+                gatewayName: 'paymob',
+                eventType: 'SUBSCRIPTION_REFUND',
+                status: $refundOutcome,
+                transactionId: $result->transactionId,
+                orderId: $result->gatewayOrderId,
+                amount: $result->amount,
+                currency: $result->currency,
+                payload: $rawPayload,
+                ipAddress: $ip
+            );
+
+            return $this->moduleApiResponse([
+                'status' => $refundOutcome,
+                'transaction_id' => $result->transactionId,
+            ], in_array($refundOutcome, ['attempt_mismatch', 'currency_mismatch'], true) ? 422 : 200);
+        }
+
         // Platform Idempotency check
         if (! $result->isSettlementEligible()) {
             PaymentWebhookLog::record(
@@ -761,58 +862,20 @@ class PaymentWebhookController extends Controller
             }
         }
 
-        if (empty($result->gatewayOrderId) || ! ctype_digit($result->gatewayOrderId)) {
+        if ($billingId === null || $clinicId === null) {
             return $this->moduleApiResponse(['message' => 'تعذر ربط إشعار الفاتورة بطلب محلي.'], 422);
         }
 
         $expectedCurrency = strtoupper((string) ($platformConfig->currency ?: 'EGP'));
-        $processingStatus = DB::transaction(function () use ($result, $expectedCurrency): string {
-            $billing = ClinicBilling::withoutGlobalScopes()
-                ->whereKey((int) $result->gatewayOrderId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $billing) {
-                return 'billing_not_found';
-            }
-
-            if ($billing->payment_status !== 'pending') {
-                return $billing->payment_status === 'paid' ? 'already_paid' : 'billing_not_payable';
-            }
-
-            $expectedAmount = (float) $billing->net_amount;
-            if ($expectedAmount <= 0) {
-                $expectedAmount = (float) $billing->gross_amount;
-            }
-            if ($expectedAmount <= 0) {
-                $expectedAmount = (float) $billing->amount;
-            }
-            $expectedAmountCents = PaymentStateMachine::amountToMinorUnits(number_format($expectedAmount, 2, '.', ''));
-
-            if ($expectedAmountCents === null || $expectedAmountCents <= 0 || $expectedAmountCents !== $result->amountCents) {
-                return 'amount_mismatch';
-            }
-
-            if ($expectedCurrency !== strtoupper($result->currency)) {
-                return 'currency_mismatch';
-            }
-
-            $billing->update(['payment_status' => 'paid']);
-            $clinic = Clinic::withoutGlobalScopes()->find($billing->clinic_id);
-            if ($clinic && ! $billing->isAddon() && $billing->ends_at) {
-                $clinic->update([
-                    'ends_at' => $billing->ends_at,
-                    'status' => 'active',
-                ]);
-            }
-
-            return 'processed';
-        });
+        $processingStatus = app(\Modules\Payment\Services\PlatformBillingSettlementService::class)
+            ->settle($clinicId, $billingId, $result, $expectedCurrency);
 
         if ($processingStatus !== 'processed') {
             $statusCode = match ($processingStatus) {
                 'amount_mismatch', 'currency_mismatch', 'billing_not_found' => 422,
                 'already_paid', 'billing_not_payable' => 409,
+                'activation_pending' => 202,
+                'duplicate_ignored' => 200,
                 default => 500,
             };
             PaymentWebhookLog::record(
@@ -831,6 +894,8 @@ class PaymentWebhookController extends Controller
                     'billing_not_found' => 'The platform callback is not linked to a local billing record.',
                     'already_paid' => 'The billing record was settled by a different transaction.',
                     'billing_not_payable' => 'The billing record is not in a payable state.',
+                    'activation_pending' => 'Captured payment awaits central subscription activation.',
+                    'duplicate_ignored' => 'The invoice was already captured by this transaction.',
                     default => 'Unable to settle the platform billing record.',
                 },
                 ipAddress: $ip

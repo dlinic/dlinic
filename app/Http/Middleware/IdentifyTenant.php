@@ -76,13 +76,58 @@ class IdentifyTenant
         // ── Dedicated Mode: lock to a single clinic ────────────────
         if ($this->tenantManager->isDedicatedMode()) {
             $this->resolveDedicatedTenant();
-            return $next($request);
+        } else {
+            // ── Hub Mode ───────────────────────────────────────────────
+            $this->resolveHubTenant($request);
         }
 
-        // ── Hub Mode ───────────────────────────────────────────────
-        $this->resolveHubTenant($request);
+        $resolvedClinic = $this->tenantManager->getTenant();
+        if ($resolvedClinic instanceof Clinic && ! $request->is('admin*') && ! $request->routeIs('admin.*')) {
+            if ($this->shouldBlockWriteFrozenRequest($request, $resolvedClinic)) {
+                return $this->buildMigrationFrozenResponse($request);
+            }
+
+            $this->tenantManager->trackInflightRequestStart((int) $resolvedClinic->id);
+            $request->attributes->set('_tracked_inflight_clinic_id', (int) $resolvedClinic->id);
+        }
 
         return $next($request);
+    }
+
+    public function terminate(Request $request, Response $response): void
+    {
+        $clinicId = $request->attributes->get('_tracked_inflight_clinic_id');
+        if ($clinicId) {
+            $request->attributes->remove('_tracked_inflight_clinic_id');
+            $this->tenantManager->trackInflightRequestEnd((int) $clinicId);
+        }
+    }
+
+    protected function shouldBlockWriteFrozenRequest(Request $request, Clinic $clinic): bool
+    {
+        if (! $clinic->isWriteFrozen()) {
+            return false;
+        }
+
+        $isMutatingMethod = ! in_array(strtoupper($request->getMethod()), ['GET', 'HEAD', 'OPTIONS'], true);
+        $isWebhookOrCallback = $request->is('*webhook*') || $request->is('*callback*');
+
+        return $isMutatingMethod || $isWebhookOrCallback;
+    }
+
+    protected function buildMigrationFrozenResponse(Request $request): Response
+    {
+        $message = 'العيادة قيد الترقية والصيانة المؤقتة، يرجى المحاولة بعد قليل.';
+
+        if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+                'code' => 'CLINIC_MIGRATING',
+            ], 503, ['Retry-After' => '30']);
+        }
+
+        return response($message, 503, ['Retry-After' => '30']);
     }
 
     /**

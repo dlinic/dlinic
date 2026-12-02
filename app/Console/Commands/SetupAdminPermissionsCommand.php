@@ -16,11 +16,13 @@ class SetupAdminPermissionsCommand extends Command
 
     public function handle(AdminPermissionSetupService $setup): int
     {
+        $rootEmails = $setup->rootEmails();
+
         if ($this->option('check')) {
-            $users = User::whereIn('email', AdminPermissionSetupService::INITIAL_ROOT_EMAILS)->get();
+            $users = User::whereIn('email', $rootEmails)->get();
             $valid = true;
-            foreach (AdminPermissionSetupService::INITIAL_ROOT_EMAILS as $email) {
-                $user = $users->firstWhere('email', $email);
+            foreach ($rootEmails as $email) {
+                $user = $users->first(fn (User $candidate): bool => strtolower((string) $candidate->email) === $email);
                 $active = $user && $user->isSuperAdmin() && ! $user->is_suspended;
                 $this->line($email.': '.($active ? 'active administrator' : 'missing, suspended, or not a panel administrator'));
                 $valid = $valid && $active;
@@ -34,7 +36,8 @@ class SetupAdminPermissionsCommand extends Command
                 $this->error('Initial roles are already assigned. Run without --initialize to preserve assignments.');
                 return self::FAILURE;
             }
-            $setup->initialize();
+            $setup->snapshotLegacyAssignments();
+            $setup->initialize($rootEmails);
         } else {
             $setup->syncCatalog();
         }

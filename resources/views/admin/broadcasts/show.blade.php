@@ -43,9 +43,22 @@
                             <td><span class="badge badge-secondary">{{ strtoupper($platformBroadcast->platform) }}</span></td>
                         </tr>
                         <tr>
-                            <th>{{ __('admin.broadcasts.reached_devices_label') }}</th>
+                            <th>{{ __('admin.broadcasts.target_devices_label') }}</th>
                             <td><span class="badge badge-success">{{ __('admin.broadcasts.devices_badge', ['count' => number_format($platformBroadcast->tokens_count)]) }}</span></td>
                         </tr>
+                        <tr>
+                            <th>{{ __('admin.broadcasts.accepted_devices_label') }}</th>
+                            <td>{{ number_format((int) ($platformBroadcast->metadata['succeeded_tokens_count'] ?? 0)) }}</td>
+                        </tr>
+                        @if(($platformBroadcast->metadata['unknown_tokens_count'] ?? 0) > 0 || ($platformBroadcast->metadata['legacy_delivery_unknown'] ?? false))
+                        <tr>
+                            <th>{{ __('admin.broadcasts.unknown_devices_label') }}</th>
+                            <td class="text-warning">
+                                {{ number_format((int) ($platformBroadcast->metadata['unknown_tokens_count'] ?? 0)) }}
+                                <p class="mb-0">{{ __('admin.broadcasts.unknown_delivery_help') }}</p>
+                            </td>
+                        </tr>
+                        @endif
                         <tr>
                             <th>{{ __('admin.broadcasts.delivery_status_label') }}</th>
                             <td>

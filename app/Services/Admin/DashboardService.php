@@ -214,6 +214,15 @@ class DashboardService
                 ],
                 'recent_activities' => $recentActivities,
                 'overdue_clinics_list' => $overdueClinicsList,
+                'snapshot_meta' => [
+                    'status' => (string) ($tenantMetrics['snapshot_status'] ?? 'complete'),
+                    'is_available' => (bool) ($tenantMetrics['is_available'] ?? true),
+                    'updated_at' => $tenantMetrics['snapshot_updated_at'] ?? null,
+                    'databases_total' => (int) ($tenantMetrics['databases_total'] ?? 0),
+                    'databases_succeeded' => (int) ($tenantMetrics['databases_succeeded'] ?? 0),
+                    'databases_failed' => (int) ($tenantMetrics['databases_failed'] ?? 0),
+                    'failed_databases' => array_keys((array) ($tenantMetrics['failed_databases'] ?? [])),
+                ],
             ];
         });
     }
@@ -226,9 +235,18 @@ class DashboardService
     public function refreshTenantMetricsSnapshot(): array
     {
         $totals = $this->defaultTenantMetrics();
+        $updatedAt = now()->toIso8601String();
 
         if (! $this->usesMultiDatabaseTenancy()) {
-            $totals = $this->queryActiveDatabaseTenantMetrics();
+            $totals = array_merge($totals, $this->queryActiveDatabaseTenantMetrics());
+            $totals['snapshot_status'] = 'complete';
+            $totals['is_available'] = true;
+            $totals['snapshot_updated_at'] = $updatedAt;
+            $totals['databases_total'] = 1;
+            $totals['databases_succeeded'] = 1;
+            $totals['databases_failed'] = 0;
+            $totals['failed_databases'] = [];
+
             Cache::put(self::TENANT_METRICS_CACHE_KEY, $totals, now()->addHours(24));
             Cache::forget(self::STATS_CACHE_KEY);
 
@@ -236,10 +254,29 @@ class DashboardService
         }
 
         $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
-        $tenantManager->forEachDatabase(function () use (&$totals): void {
+        $report = $tenantManager->forEachDatabaseWithReport(function () use (&$totals): void {
             $dbMetrics = $this->queryActiveDatabaseTenantMetrics();
             $this->mergeTenantMetrics($totals, $dbMetrics);
         });
+
+        $succeededCount = count($report['succeeded']);
+        $failedCount = count($report['failed']);
+        $totalCount = (int) $report['total'];
+
+        $snapshotStatus = 'complete';
+        if ($totalCount > 0 && $succeededCount === 0 && $failedCount > 0) {
+            $snapshotStatus = 'unavailable';
+        } elseif ($failedCount > 0) {
+            $snapshotStatus = 'partial';
+        }
+
+        $totals['snapshot_status'] = $snapshotStatus;
+        $totals['is_available'] = $snapshotStatus !== 'unavailable';
+        $totals['snapshot_updated_at'] = $updatedAt;
+        $totals['databases_total'] = $totalCount;
+        $totals['databases_succeeded'] = $succeededCount;
+        $totals['databases_failed'] = $failedCount;
+        $totals['failed_databases'] = $report['failed'];
 
         Cache::put(self::TENANT_METRICS_CACHE_KEY, $totals, now()->addHours(24));
         Cache::forget(self::STATS_CACHE_KEY);
@@ -271,7 +308,11 @@ class DashboardService
             return array_merge($this->defaultTenantMetrics(), $populated);
         }
 
-        return $this->defaultTenantMetrics();
+        return array_merge($this->defaultTenantMetrics(), [
+            'snapshot_status' => 'pending',
+            'is_available' => false,
+            'snapshot_updated_at' => null,
+        ]);
     }
 
     /**
@@ -282,6 +323,13 @@ class DashboardService
     protected function defaultTenantMetrics(): array
     {
         return [
+            'snapshot_status' => 'unavailable',
+            'is_available' => false,
+            'snapshot_updated_at' => null,
+            'databases_total' => 0,
+            'databases_succeeded' => 0,
+            'databases_failed' => 0,
+            'failed_databases' => [],
             'total_staff' => 0,
             'total_doctors' => 0,
             'total_secretaries' => 0,

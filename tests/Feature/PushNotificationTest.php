@@ -267,7 +267,7 @@ class PushNotificationTest extends TestCase
         config(['services.fcm.server_key' => 'fake_server_key_12345']);
 
         Http::fake([
-            'https://fcm.googleapis.com/fcm/send' => Http::response(['success' => 1, 'failure' => 0], 200),
+            'https://fcm.googleapis.com/fcm/send' => Http::response(['success' => 1, 'failure' => 0, 'results' => [['message_id' => 'provider-message-1']]], 200),
         ]);
 
         $pushService = app(PushNotificationService::class);

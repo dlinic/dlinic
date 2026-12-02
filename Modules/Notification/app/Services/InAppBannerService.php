@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Modules\Notification\Services;
 
 use App\Models\Clinic;
+use App\Services\FileService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Modules\Notification\Models\InAppBanner;
 
 class InAppBannerService
 {
+    public function __construct(
+        protected ?FileService $fileService = null
+    ) {
+        $this->fileService ??= app(FileService::class);
+    }
     public function paginate(array $filters): LengthAwarePaginator
     {
         $query = InAppBanner::with('clinic:id,name')
@@ -58,16 +63,16 @@ class InAppBannerService
 
     public function update(InAppBanner $banner, array $data, ?UploadedFile $image, bool $isActive): void
     {
-        if ($image && $banner->image_path && Storage::disk('public')->exists($banner->image_path)) {
-            Storage::disk('public')->delete($banner->image_path);
+        if ($image && $banner->image_path) {
+            $this->fileService->delete($banner->image_path, 'public');
         }
         $banner->update($this->prepareData($data, $image, $isActive));
     }
 
     public function delete(InAppBanner $banner): void
     {
-        if ($banner->image_path && Storage::disk('public')->exists($banner->image_path)) {
-            Storage::disk('public')->delete($banner->image_path);
+        if ($banner->image_path) {
+            $this->fileService->delete($banner->image_path, 'public');
         }
         $banner->delete();
     }
@@ -82,7 +87,15 @@ class InAppBannerService
     private function prepareData(array $data, ?UploadedFile $image, bool $isActive): array
     {
         if ($image) {
-            $data['image_path'] = $image->store('banners', 'public');
+            $uploaded = $this->fileService->upload(
+                file: $image,
+                directory: 'banners',
+                disk: 'public',
+                compressionProfile: 'standard',
+                ledgerCategory: 'banner',
+                clinicId: ! empty($data['clinic_id']) ? (int) $data['clinic_id'] : null
+            );
+            $data['image_path'] = $uploaded['file_path'];
         }
         $data['is_active'] = $isActive;
         $data['background_color'] = $data['background_color'] ?? '#10b981';

@@ -78,71 +78,84 @@ class ClinicProfileController extends Controller
             ], 404);
         }
 
-        return DB::transaction(function () use ($request, $clinic) {
-            $user = $request->user();
-            $validated = $request->validated();
+        $newLogoPath = null;
 
-            $changes = [];
-            $identityChanged = false;
+        try {
+            return DB::transaction(function () use ($request, $clinic, &$newLogoPath) {
+                $user = $request->user();
+                $validated = $request->validated();
 
-            if ($request->has('name') && $validated['name'] !== $clinic->name) {
-                $changes[] = "تغيير الاسم من '{$clinic->name}' إلى '{$validated['name']}'";
-                $clinic->name = $validated['name'];
-                $identityChanged = true;
-            }
+                $changes = [];
+                $identityChanged = false;
+                $oldLogoPath = null;
 
-            if ($request->has('description') && $validated['description'] !== $clinic->description) {
-                $changes[] = "تحديث الوصف التعريفي";
-                $clinic->description = $validated['description'];
-            }
-
-            if ($request->has('primary_color') && $validated['primary_color'] !== $clinic->primary_color) {
-                $changes[] = "تغيير اللون الأساسي من '{$clinic->primary_color}' إلى '{$validated['primary_color']}'";
-                $clinic->primary_color = $validated['primary_color'];
-                $identityChanged = true;
-            }
-
-            if ($request->has('secondary_color') && $validated['secondary_color'] !== $clinic->secondary_color) {
-                $changes[] = "تغيير اللون الثانوي";
-                $clinic->secondary_color = $validated['secondary_color'];
-                $identityChanged = true;
-            }
-
-            // Handle logo upload
-            if ($request->hasFile('logo')) {
-                if ($clinic->logo) {
-                    $this->fileUploadService->delete($clinic->logo);
-                }
-                $clinic->logo = $this->fileUploadService->upload($request->file('logo'), 'clinics/logos');
-                $changes[] = "تحديث شعار العيادة";
-                $identityChanged = true;
-            }
-
-            // If identity changed, synchronize with ClinicApp and store publishing status
-            if ($identityChanged) {
-                // Update ClinicApp build config if exists
-                $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
-                if ($clinicApp) {
-                    $clinicApp->update([
-                        'app_name'        => $clinic->name,
-                        'primary_color'   => $clinic->primary_color,
-                        'secondary_color' => $clinic->secondary_color,
-                    ]);
+                if ($request->has('name') && $validated['name'] !== $clinic->name) {
+                    $changes[] = "تغيير الاسم من '{$clinic->name}' إلى '{$validated['name']}'";
+                    $clinic->name = $validated['name'];
+                    $identityChanged = true;
                 }
 
-                // If app is already published on stores, mark as needs_update for Master Dashboard
-                if ($clinic->app_store_status === 'published') {
-                    $clinic->app_store_status = 'needs_update';
-                }
-                if ($clinic->google_play_status === 'published') {
-                    $clinic->google_play_status = 'needs_update';
+                if ($request->has('description') && $validated['description'] !== $clinic->description) {
+                    $changes[] = "تحديث الوصف التعريفي";
+                    $clinic->description = $validated['description'];
                 }
 
-                // Invalidate cached config
-                \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
-            }
+                if ($request->has('primary_color') && $validated['primary_color'] !== $clinic->primary_color) {
+                    $changes[] = "تغيير اللون الأساسي من '{$clinic->primary_color}' إلى '{$validated['primary_color']}'";
+                    $clinic->primary_color = $validated['primary_color'];
+                    $identityChanged = true;
+                }
 
-            $clinic->save();
+                if ($request->has('secondary_color') && $validated['secondary_color'] !== $clinic->secondary_color) {
+                    $changes[] = "تغيير اللون الثانوي";
+                    $clinic->secondary_color = $validated['secondary_color'];
+                    $identityChanged = true;
+                }
+
+                // Upload replacement logo before deleting the previous one; delete old logo only after commit.
+                if ($request->hasFile('logo')) {
+                    $oldLogoPath = $clinic->logo;
+                    $newLogoPath = $this->fileUploadService->upload($request->file('logo'), 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id);
+                    $clinic->logo = $newLogoPath;
+                    $changes[] = "تحديث شعار العيادة";
+                    $identityChanged = true;
+                }
+
+                // If identity changed, synchronize with ClinicApp and store publishing status
+                if ($identityChanged) {
+                    // Update ClinicApp build config if exists
+                    $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
+                    if ($clinicApp) {
+                        $clinicApp->update([
+                            'app_name'        => $clinic->name,
+                            'primary_color'   => $clinic->primary_color,
+                            'secondary_color' => $clinic->secondary_color,
+                        ]);
+                    }
+
+                    // If app is already published on stores, mark as needs_update for Master Dashboard
+                    if ($clinic->app_store_status === 'published') {
+                        $clinic->app_store_status = 'needs_update';
+                    }
+                    if ($clinic->google_play_status === 'published') {
+                        $clinic->google_play_status = 'needs_update';
+                    }
+
+                    // Invalidate cached config
+                    \Modules\Clinic\Services\ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+                }
+
+                $clinic->save();
+
+                if ($oldLogoPath && $oldLogoPath !== $newLogoPath) {
+                    DB::afterCommit(function () use ($oldLogoPath): void {
+                        try {
+                            $this->fileUploadService->delete($oldLogoPath);
+                        } catch (\Throwable $e) {
+                            \Illuminate\Support\Facades\Log::warning('[ClinicProfileController] Failed to delete old clinic logo after commit: ' . $e->getMessage());
+                        }
+                    });
+                }
 
             // Log activity for Master Dashboard
             $userName = $user->name ?? ($user->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
@@ -172,7 +185,14 @@ class ClinicProfileController extends Controller
                     'synchronized_with_master' => $identityChanged,
                 ],
             ]);
-        });
+            });
+        } catch (\Throwable $e) {
+            if ($newLogoPath) {
+                $this->fileUploadService->delete($newLogoPath);
+            }
+
+            throw $e;
+        }
     }
 
     /**
@@ -234,7 +254,7 @@ class ClinicProfileController extends Controller
             'doctor_email'       => $clinic->doctor_email,
             'description'        => $clinic->description,
             'logo'               => $clinic->logo,
-            'logo_url'           => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
+            'logo_url'           => $clinic->logo_url ? (str_starts_with($clinic->logo_url, 'http') ? $clinic->logo_url : url($clinic->logo_url)) : null,
             'primary_color'      => $clinic->primary_color,
             'secondary_color'    => $clinic->secondary_color,
             'status'             => $clinic->status,

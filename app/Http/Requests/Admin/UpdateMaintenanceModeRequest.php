@@ -21,6 +21,7 @@ class UpdateMaintenanceModeRequest extends FormRequest
             'mobile_maintenance_bypass_ips' => ['nullable', 'string', 'max:500'],
             'mobile_maintenance_bypass_key' => ['nullable', 'string', 'min:16', 'max:100', 'not_in:clinic-ops-team'],
             'mobile_maintenance_end_time' => ['nullable', 'string', 'max:50'],
+            'mobile_maintenance_ends_at' => ['nullable', 'date'],
         ];
     }
 

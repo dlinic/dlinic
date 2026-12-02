@@ -9,7 +9,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12">
-  <img src="https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.2+">
+  <img src="https://img.shields.io/badge/PHP-8.3+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3+">
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS">
   <img src="https://img.shields.io/badge/Storybook-10.x-FF4785?style=for-the-badge&logo=storybook&logoColor=white" alt="Storybook">
   <img src="https://img.shields.io/badge/Vite-6.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite">
@@ -20,6 +20,9 @@
 ---
 
 ## 📋 فهرس المحتويات
+
+دليل التشغيل الأمني: [استرداد بيانات المصادقة الثنائية للإدارة](docs/admin-two-factor-recovery.md).
+
 1. [عن المشروع](#-عن-المشروع)
 2. [المميزات والخصائص الهندسية](#-المميزات-والخصائص-الهندسية)
 3. [المتطلبات الأساسية](#-المتطلبات-الأساسية-prerequisites)
@@ -56,11 +59,21 @@
 ## 📦 المتطلبات الأساسية (Prerequisites)
 
 تأكد من توفر الأدوات التالية على بيئة عملك:
-* **PHP**: `>= 8.2` مع الامتدادات الأساسية: `pdo`, `mbstring`, `openssl`, `gd`, `bcmath`, `curl`, `xml`, `sqlite3` أو `pdo_mysql`.
+* **PHP**: `>= 8.3` بإصدار أمني حديث؛ نسخة التحقق الحالية `8.3.37`. الامتدادات الأساسية: `pdo`, `mbstring`, `openssl`, `gd`, `bcmath`, `curl`, `xml`, `sqlite3` أو `pdo_mysql`.
 * **Composer**: `>= 2.2`
-* **Node.js**: `>= 18.x` أو `>= 20.x`
-* **NPM**: `>= 9.x`
+* **Node.js**: `>= 24.22.3 < 25`، وفق `.nvmrc` و`package.json`.
+* **NPM**: النسخة المرفقة بإصدار Node المحدد.
 * **قاعدة بيانات**: `SQLite` (افتراضية للتطوير السريع) أو `MySQL 8.0+`
+
+استخدم نسخة PHP المتوافقة نفسها في CLI وخادم الويب وعمال الطوابير. إعداد `config.platform` يحدد هدف حل الاعتماديات، ولا يبدل PHP المثبت فعليًا. تحقق من البيئة قبل التثبيت والترقية:
+
+```bash
+php --version
+node --version
+composer check-platform-reqs --lock
+```
+
+عند ترقية تثبيت قائم يعمل على PHP 8.2، جهز PHP المتوافق أولًا ثم أعد تثبيت الاعتماديات أو توليد autoload لتفعيل حارس النسخة. احتفظ بإعدادات النظام السابقة لخطة الرجوع؛ لا تستخدم تجاوز فحص المنصة لإخفاء اختلاف نسخة التشغيل.
 
 ---
 

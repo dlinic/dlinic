@@ -104,7 +104,13 @@ class InAppBanner extends Model
                 : asset('images/default-banner.png');
         }
 
-        return asset('storage/' . ltrim($path, '/'));
+        $cleanPath = ltrim($path, '/');
+        $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+        if ($storageConfig->publicDisk() === 'r2_public' && ! \Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
+            return (string) $storageConfig->publicUrl($cleanPath, 'r2_public');
+        }
+
+        return asset('storage/' . $cleanPath);
     }
 
     /**

@@ -24,6 +24,7 @@
         ['admin.clinic-apps.telemetry', __('admin.menu.crash_reports'), 'bug_report'],
         ['admin.mobile-sessions.index', __('admin.menu.mobile_sessions'), 'devices'],
         ['admin.banners.index', __('admin.menu.banners'), 'view_carousel'],
+        ['admin.storage.index', __('admin.menu.media_storage'), 'cloud_sync'],
         ['admin.maintenance.index', __('admin.menu.maintenance'), 'build_circle'],
         ['admin.platform-broadcasts.index', __('admin.menu.broadcasts'), 'campaign'],
         ['admin.push-templates.index', __('admin.menu.push_templates'), 'dynamic_feed'],
@@ -47,7 +48,7 @@
         <div class="app-sidebar__user-info">
             <p class="app-sidebar__user-name" title="{{ $currentAdmin->name }}">{{ $currentAdmin->name }}</p>
             <p class="app-sidebar__user-email" title="{{ $currentAdmin->email }}" dir="ltr">{{ $currentAdmin->email }}</p>
-            <span class="badge badge-light text-primary mt-1" style="font-size: 10px;">{{ $currentAdmin->adminRoleLabel() }}</span>
+            <span class="badge badge-light text-primary mt-1 app-sidebar__role-badge">{{ $currentAdmin->adminRoleLabel() }}</span>
         </div>
     </a>
 

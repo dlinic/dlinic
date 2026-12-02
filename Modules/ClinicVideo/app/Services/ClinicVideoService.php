@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\ClinicVideo\Services;
 
+use App\Jobs\CompressVideoJob;
+use App\Services\Storage\MediaCompressionService;
+use App\Services\Storage\MediaStorageLedgerService;
+use App\Services\Storage\StorageConfigService;
 use Modules\Clinic\Models\Branch;
 use Modules\Clinic\Models\ClinicFeature;
 use Modules\ClinicVideo\Models\ClinicVideo;
@@ -25,6 +29,16 @@ class ClinicVideoService
     public const MAX_DURATION_SECONDS = 60;
     public const EXPIRATION_DAYS = 7;
     public const MIN_WATCH_SECONDS_FOR_VIEW = 10;
+
+    public function __construct(
+        protected ?StorageConfigService $storageConfig = null,
+        protected ?MediaCompressionService $compression = null,
+        protected ?MediaStorageLedgerService $ledger = null
+    ) {
+        $this->storageConfig ??= app(StorageConfigService::class);
+        $this->compression ??= app(MediaCompressionService::class);
+        $this->ledger ??= app(MediaStorageLedgerService::class);
+    }
 
     /**
      * Check if the clinic-stories-video feature is enabled for the clinic.
@@ -443,9 +457,30 @@ class ClinicVideoService
 
         $finalDuration = $durationSeconds ?? $detectedDuration ?? 1;
 
-        // 6. Store file on public disk under clinic directory
+        // 6. Validate size limits and store onto public/R2 disk under clinic directory
+        $this->storageConfig->applyRuntimeConfig();
+        $mime = strtolower((string) ($file->getMimeType() ?: 'video/mp4'));
+        $ext = strtolower((string) ($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'mp4'));
+        $sizeCheck = $this->compression->validateSizeLimits((int) $file->getSize(), $mime, $ext);
+        if (! $sizeCheck['valid']) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => $sizeCheck['message'],
+            ];
+        }
+
+        $targetDisk = $this->storageConfig->publicDisk();
         $storageFolder = "clinic_videos/{$clinicId}";
-        $storedPath = $file->store($storageFolder, 'public');
+        $storeOptions = $targetDisk === 'r2_public'
+            ? [
+                'disk' => $targetDisk,
+                'visibility' => 'public',
+                'CacheControl' => 'public, max-age=86400',
+                'ContentType' => $mime ?: 'video/mp4',
+            ]
+            : ['disk' => $targetDisk, 'visibility' => 'public'];
+        $storedPath = $file->store($storageFolder, $storeOptions);
 
         if (! $storedPath) {
             return [
@@ -455,28 +490,67 @@ class ClinicVideoService
             ];
         }
 
-        // 7. Calculate uploaded_at and expires_at (uploaded_at + 7 days)
-        $uploadedAt = now();
-        $expiresAt  = $uploadedAt->copy()->addDays(self::EXPIRATION_DAYS);
+        $fileBytes = (int) $file->getSize();
 
-        // 8. Save to database
-        $clinicVideo = ClinicVideo::create([
-            'clinic_id'         => $clinicId,
-            'branch_id'         => $branchId,
-            'video_category_id' => $videoCategoryId,
-            'title'             => $data['title'] ?? null,
-            'description'       => $data['description'] ?? null,
-            'hashtags'          => $data['hashtags'] ?? [],
-            'video_path'        => $storedPath,
-            'duration_seconds'  => $finalDuration,
-            'views_count'       => 0,
-            'likes_count'       => 0,
-            'saves_count'       => 0,
-            'uploaded_at'       => $uploadedAt,
-            'expires_at'        => $expiresAt,
-        ]);
+        // 7. Calculate uploaded_at and expires_at using Super Admin setting
+        $uploadedAt = now();
+        $expiresAt  = $uploadedAt->copy()->addDays($this->storageConfig->videoExpirationDays());
+
+        // 8. Save to database (clean up uploaded file if DB write fails)
+        try {
+            $clinicVideo = ClinicVideo::create([
+                'clinic_id'         => $clinicId,
+                'branch_id'         => $branchId,
+                'video_category_id' => $videoCategoryId,
+                'title'             => $data['title'] ?? null,
+                'description'       => $data['description'] ?? null,
+                'hashtags'          => $data['hashtags'] ?? [],
+                'video_path'        => $storedPath,
+                'duration_seconds'  => $finalDuration,
+                'views_count'       => 0,
+                'likes_count'       => 0,
+                'saves_count'       => 0,
+                'uploaded_at'       => $uploadedAt,
+                'expires_at'        => $expiresAt,
+            ]);
+        } catch (\Throwable $e) {
+            try {
+                Storage::disk($targetDisk)->delete($storedPath);
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
 
         $clinicVideo->load(['branch:id,name,phone', 'category:id,name']);
+
+        $this->ledger->recordUpload(
+            category: 'clinic_video',
+            disk: $targetDisk,
+            path: $storedPath,
+            storedSizeBytes: $fileBytes,
+            originalSizeBytes: $fileBytes,
+            clinicId: $clinicId,
+            mimeType: $mime,
+            entityType: ClinicVideo::class,
+            entityId: (int) $clinicVideo->id
+        );
+
+        if ($this->storageConfig->isFfmpegEnabled() && $this->compression->isFfmpegAvailable()) {
+            try {
+                CompressVideoJob::dispatch(
+                    modelClass: ClinicVideo::class,
+                    modelId: (int) $clinicVideo->id,
+                    pathColumn: 'video_path',
+                    disk: $targetDisk,
+                    path: $storedPath,
+                    category: 'clinic_video',
+                    clinicId: $clinicId,
+                    diskColumn: null,
+                    sizeColumn: null
+                )->onQueue('default');
+            } catch (\Throwable) {
+            }
+        }
 
         return [
             'success'     => true,
@@ -507,9 +581,7 @@ class ClinicVideoService
         }
 
         // Delete from storage
-        if ($video->video_path && Storage::disk('public')->exists($video->video_path)) {
-            Storage::disk('public')->delete($video->video_path);
-        }
+        $this->deleteVideoFile((string) $video->video_path);
 
         $video->delete();
 
@@ -527,6 +599,7 @@ class ClinicVideoService
      */
     public function deleteExpiredVideos(): array
     {
+        $this->storageConfig->applyRuntimeConfig();
         $expiredVideos = ClinicVideo::where('expires_at', '<=', now())->get();
         $deletedCount = 0;
         $failedCount = 0;
@@ -536,12 +609,7 @@ class ClinicVideoService
 
             // Retry up to 3 times if file deletion from storage fails
             for ($attempt = 1; $attempt <= 3; $attempt++) {
-                if (empty($video->video_path) || ! Storage::disk('public')->exists($video->video_path)) {
-                    $deletedFromStorage = true;
-                    break;
-                }
-
-                if (Storage::disk('public')->delete($video->video_path)) {
+                if ($this->deleteVideoFile((string) $video->video_path)) {
                     $deletedFromStorage = true;
                     break;
                 }
@@ -563,6 +631,40 @@ class ClinicVideoService
             'failed'  => $failedCount,
             'total'   => $expiredVideos->count(),
         ];
+    }
+
+    public function deleteVideoFile(string $path): bool
+    {
+        if ($path === '') {
+            return true;
+        }
+
+        $this->storageConfig->applyRuntimeConfig();
+        $candidates = array_values(array_unique([$this->storageConfig->publicDisk(), 'public']));
+        $existsAnywhere = false;
+        $deletedAny = false;
+        $hadError = false;
+
+        foreach ($candidates as $disk) {
+            try {
+                if (Storage::disk($disk)->exists($path)) {
+                    $existsAnywhere = true;
+                    if (Storage::disk($disk)->delete($path)) {
+                        $this->ledger->markPurged($disk, $path);
+                        $deletedAny = true;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $hadError = true;
+                Log::warning("ClinicVideoService::deleteVideoFile error on disk [{$disk}]: ".$e->getMessage());
+            }
+        }
+
+        if ($hadError && ! $deletedAny) {
+            return false;
+        }
+
+        return ! $existsAnywhere || $deletedAny;
     }
 
     /**

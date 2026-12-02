@@ -14,6 +14,8 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Notification\Models\PlatformBroadcast;
+use Modules\Notification\Models\PlatformBroadcastDelivery;
+use Modules\Notification\Services\PlatformBroadcastDeliveryService;
 use Modules\Notification\Services\PlatformBroadcastService;
 
 /**
@@ -23,7 +25,7 @@ class SendPlatformBroadcastJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    private const CHUNK_SIZE = 200;
+    private const CHUNK_SIZE = 50;
 
     public int $tries = 3;
 
@@ -36,23 +38,46 @@ class SendPlatformBroadcastJob implements ShouldQueue
 
     public function handle(PlatformBroadcastService $broadcastService, TenantManager $tenantManager): void
     {
-        $broadcast = PlatformBroadcast::find($this->broadcastId);
+        $broadcast = DB::connection((new PlatformBroadcast)->getConnectionName())->transaction(function (): ?PlatformBroadcast {
+            $broadcast = PlatformBroadcast::lockForUpdate()->find($this->broadcastId);
+            if (! $broadcast || $broadcast->status === 'completed') {
+                return null;
+            }
+            $metadata = $broadcast->metadata ?? [];
+            if (($broadcast->status === 'processing' || ! empty($metadata['dispatched_batch_ids']))
+                && ($metadata['delivery_ledger_version'] ?? null) !== 1
+                && ! PlatformBroadcastDelivery::where('platform_broadcast_id', $broadcast->id)->exists()) {
+                $metadata['legacy_delivery_unknown'] = true;
+                $broadcast->update(['status' => 'failed', 'metadata' => $metadata]);
+
+                return null;
+            }
+            $metadata['delivery_ledger_version'] = 1;
+            $metadata['dispatched_at'] ??= now()->toIso8601String();
+            $broadcast->update(['status' => 'processing', 'metadata' => $metadata]);
+
+            return $broadcast;
+        });
         if (! $broadcast) {
             return;
         }
 
-        $broadcast->update(['status' => 'processing']);
+        $existingMetadata = is_array($broadcast->metadata) ? $broadcast->metadata : [];
+        $dispatchedBatchIds = is_array($existingMetadata['dispatched_batch_ids'] ?? null)
+            ? $existingMetadata['dispatched_batch_ids']
+            : [];
 
-        $dispatchedAtIso = now()->toIso8601String();
-        $seenHashes = [];
+        $dispatchedAtIso = (string) ($existingMetadata['dispatched_at'] ?? now()->toIso8601String());
         $dispatchedBatches = 0;
         $totalUniqueTokens = 0;
+        $succeededDatabases = [];
+        $failedDatabases = [];
 
-        $streamFromActiveDatabase = function () use (
+        $streamFromActiveDatabase = function (string $databaseLabel) use (
             $broadcast,
             $broadcastService,
             $dispatchedAtIso,
-            &$seenHashes,
+            &$dispatchedBatchIds,
             &$dispatchedBatches,
             &$totalUniqueTokens
         ): void {
@@ -68,8 +93,9 @@ class SendPlatformBroadcastJob implements ShouldQueue
                 ->orderBy('id')
                 ->chunkById(self::CHUNK_SIZE, function ($rows) use (
                     $broadcast,
+                    $databaseLabel,
                     $dispatchedAtIso,
-                    &$seenHashes,
+                    &$dispatchedBatchIds,
                     &$dispatchedBatches,
                     &$totalUniqueTokens
                 ): void {
@@ -81,12 +107,6 @@ class SendPlatformBroadcastJob implements ShouldQueue
                             continue;
                         }
 
-                        $hash = md5($token);
-                        if (isset($seenHashes[$hash])) {
-                            continue;
-                        }
-
-                        $seenHashes[$hash] = true;
                         $batchTokens[] = $token;
                     }
 
@@ -97,11 +117,11 @@ class SendPlatformBroadcastJob implements ShouldQueue
                     $totalUniqueTokens += count($batchTokens);
                     $dispatchedBatches++;
 
-                    SendPlatformBroadcastChunkJob::dispatch(
-                        $broadcast->id,
-                        $batchTokens,
-                        $dispatchedAtIso
-                    );
+                    $batchId = sha1($broadcast->id.'|'.$databaseLabel.'|'.implode(',', $batchTokens));
+                    $dispatchedBatchIds[$batchId] = true;
+                    // Durable outbox first. Retrying enumeration or changing chunk
+                    // boundaries cannot create a second delivery for the same token.
+                    app(PlatformBroadcastDeliveryService::class)->plan($broadcast->id, $batchId, $batchTokens);
                 });
         };
 
@@ -111,7 +131,21 @@ class SendPlatformBroadcastJob implements ShouldQueue
             if ($broadcast->clinic_id) {
                 $clinic = Clinic::find($broadcast->clinic_id);
                 if ($clinic) {
-                    $tenantManager->runInDatabase($clinic->getDatabaseName(), $streamFromActiveDatabase);
+                    $dbName = $clinic->getDatabaseName();
+                    try {
+                        $tenantManager->runInDatabase($dbName, fn () => $streamFromActiveDatabase($dbName));
+                        $succeededDatabases[] = $dbName;
+                    } catch (\Throwable $exception) {
+                        $failedDatabases[$dbName] = $exception->getMessage();
+                        Log::warning('Unable to stream broadcast tokens from clinic database.', [
+                            'broadcast_id' => $broadcast->id,
+                            'clinic_id' => $clinic->id,
+                            'database' => $dbName,
+                            'exception' => $exception->getMessage(),
+                        ]);
+                    }
+                } else {
+                    $failedDatabases['clinic:'.$broadcast->clinic_id] = 'Clinic not found';
                 }
             } else {
                 $distinctDatabases = [];
@@ -129,8 +163,10 @@ class SendPlatformBroadcastJob implements ShouldQueue
 
                 foreach (array_keys($distinctDatabases) as $databaseName) {
                     try {
-                        $tenantManager->runInDatabase((string) $databaseName, $streamFromActiveDatabase);
+                        $tenantManager->runInDatabase((string) $databaseName, fn () => $streamFromActiveDatabase((string) $databaseName));
+                        $succeededDatabases[] = (string) $databaseName;
                     } catch (\Throwable $exception) {
+                        $failedDatabases[(string) $databaseName] = $exception->getMessage();
                         Log::warning('Unable to stream broadcast tokens from tenant database.', [
                             'broadcast_id' => $broadcast->id,
                             'database' => $databaseName,
@@ -140,11 +176,23 @@ class SendPlatformBroadcastJob implements ShouldQueue
                 }
             }
         } else {
-            $streamFromActiveDatabase();
+            $defaultDb = $tenantManager->getDefaultTenantDatabaseName();
+            $streamFromActiveDatabase($defaultDb);
+            $succeededDatabases[] = $defaultDb;
         }
 
+        $dispatchedBatches = PlatformBroadcastDelivery::query()->where('platform_broadcast_id', $broadcast->id)->distinct()->count('batch_id');
+        $totalUniqueTokens = PlatformBroadcastDelivery::query()->where('platform_broadcast_id', $broadcast->id)->count();
         $connection = $broadcast->getConnectionName();
-        DB::connection($connection)->transaction(function () use ($broadcast, $dispatchedBatches, $totalUniqueTokens): void {
+        DB::connection($connection)->transaction(function () use (
+            $broadcast,
+            $dispatchedBatches,
+            $totalUniqueTokens,
+            $dispatchedAtIso,
+            $dispatchedBatchIds,
+            $succeededDatabases,
+            $failedDatabases
+        ): void {
             /** @var PlatformBroadcast|null $locked */
             $locked = PlatformBroadcast::lockForUpdate()->find($broadcast->id);
             if (! $locked) {
@@ -157,20 +205,40 @@ class SendPlatformBroadcastJob implements ShouldQueue
             $metadata['total_batches'] = $dispatchedBatches;
             $metadata['completed_batches'] = $completed;
             $metadata['failed_batches'] = $failed;
+            $metadata['dispatched_at'] = $dispatchedAtIso;
+            $metadata['dispatched_batch_ids'] = $dispatchedBatchIds;
+            $metadata['succeeded_databases'] = array_values(array_unique($succeededDatabases));
+            $metadata['failed_databases'] = $failedDatabases;
+            $metadata['partial_coverage'] = $failedDatabases !== [];
 
             $locked->tokens_count = $totalUniqueTokens;
             $locked->metadata = $metadata;
 
             if ($dispatchedBatches === 0) {
-                $locked->status = 'completed';
+                $locked->status = $failedDatabases !== []
+                    ? ($succeededDatabases === [] ? 'failed' : 'partially_failed')
+                    : 'completed';
             } elseif (($completed + $failed) >= $dispatchedBatches) {
-                $locked->status = $failed === 0
-                    ? 'completed'
-                    : ($completed === 0 ? 'failed' : 'partially_failed');
+                if ($failedDatabases !== []) {
+                    $locked->status = ($completed > 0 || $succeededDatabases !== []) ? 'partially_failed' : 'failed';
+                } else {
+                    $locked->status = $failed === 0
+                        ? 'completed'
+                        : ($completed === 0 ? 'failed' : 'partially_failed');
+                }
             }
 
             $locked->save();
         });
+
+        // A crash before or after enqueue is recoverable: the outbox remains,
+        // and duplicate jobs are suppressed by per-recipient sending claims.
+        PlatformBroadcastDelivery::query()->where('platform_broadcast_id', $broadcast->id)
+            ->select('batch_id')->distinct()->orderBy('batch_id')->chunk(100, function ($batches) use ($broadcast, $dispatchedAtIso): void {
+                foreach ($batches as $batch) {
+                    SendPlatformBroadcastChunkJob::dispatch($broadcast->id, [], $dispatchedAtIso, $batch->batch_id);
+                }
+            });
     }
 
     public function failed(?\Throwable $exception): void

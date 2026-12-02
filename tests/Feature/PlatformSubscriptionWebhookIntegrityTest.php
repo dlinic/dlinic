@@ -19,6 +19,8 @@ class PlatformSubscriptionWebhookIntegrityTest extends TestCase
 
     private const INTEGRATION_ID = '731001';
 
+    private array $providerTransactions = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -138,7 +140,7 @@ class PlatformSubscriptionWebhookIntegrityTest extends TestCase
             'is_refunded' => 'false',
             'is_standalone_payment' => 'true',
             'is_voided' => 'false',
-            'order' => ['id' => (string) $billing->id],
+            'order' => ['id' => (string) (900000 + $billing->id), 'merchant_order_id' => "billing:{$billing->clinic_id}:{$billing->id}"],
             'owner' => 1,
             'pending' => 'false',
             'source_data_pan' => '1111',
@@ -147,11 +149,20 @@ class PlatformSubscriptionWebhookIntegrityTest extends TestCase
             'success' => 'true',
         ], $overrides);
 
+        $this->providerTransactions[$object['id']] = $object;
+
         return ['obj' => $object, 'hmac' => $this->computeHmac($object)];
     }
 
     private function sendWebhook(array $payload)
     {
+        \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory);
+        \Illuminate\Support\Facades\Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => \Illuminate\Support\Facades\Http::response(['token' => 'inquiry-auth']),
+            'https://accept.paymob.com/api/acceptance/transactions/*' => function ($request) use ($payload) {
+                return \Illuminate\Support\Facades\Http::response($this->providerTransactions[$payload['obj']['id']]);
+            },
+        ]);
         $signature = $payload['hmac'];
         unset($payload['hmac']);
 

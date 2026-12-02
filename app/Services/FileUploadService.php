@@ -1,49 +1,121 @@
 <?php
+
+declare(strict_types=1);
+
 namespace App\Services;
 
+use App\Services\Storage\MediaCompressionService;
+use App\Services\Storage\MediaStorageLedgerService;
+use App\Services\Storage\StorageConfigService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
+/**
+ * FileUploadService
+ * -----------------
+ * Handles clinic asset and private document uploads with automatic WebP compression
+ * and transparent routing to Cloudflare R2 when enabled.
+ */
 class FileUploadService
 {
+    public function __construct(
+        protected ?StorageConfigService $storageConfig = null,
+        protected ?MediaCompressionService $compression = null,
+        protected ?MediaStorageLedgerService $ledger = null
+    ) {
+        $this->storageConfig ??= app(StorageConfigService::class);
+        $this->compression ??= app(MediaCompressionService::class);
+        $this->ledger ??= app(MediaStorageLedgerService::class);
+    }
+
     /**
      * Upload the given file to the specified disk and folder.
-     *
-     * @param UploadedFile $file
-     * @param string $folder
-     * @param string $disk
-     * @return string path to stored file
      */
-    public function upload(UploadedFile $file, string $folder = 'uploads', string $disk = 'public'): string
-    {
-        $path = 'dlinic/' . trim($folder, '/');
-        $stored = $file->store($path, $disk);
+    public function upload(
+        UploadedFile $file,
+        string $folder = 'uploads',
+        string $disk = 'public',
+        string $compressionProfile = 'standard',
+        ?string $ledgerCategory = 'clinic_photo',
+        ?int $clinicId = null
+    ): string {
+        $this->storageConfig->applyRuntimeConfig();
 
-        if (! is_string($stored) || $stored === '') {
+        $targetDisk = match ($disk) {
+            'public' => $this->storageConfig->publicDisk(),
+            'local' => $this->storageConfig->privateDisk(),
+            default => $disk,
+        };
+
+        $processed = $this->compression->processUploadedFile($file, $compressionProfile);
+        $safeName = Str::random(32).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
+        $path = 'dlinic/'.trim($folder, '/').'/'.$safeName;
+
+        $options = in_array($targetDisk, ['r2_public', 'public'], true)
+            ? ['visibility' => 'public']
+            : ['visibility' => 'private'];
+
+        if (in_array($targetDisk, ['r2_public', 'r2_private'], true)) {
+            $options['ContentType'] = $processed['mime_type'] ?: 'application/octet-stream';
+        }
+        if ($targetDisk === 'r2_public') {
+            $options['CacheControl'] = 'public, max-age=31536000';
+        }
+
+        if ($processed['bytes'] === null) {
+            $realPath = $file->getRealPath();
+            $stored = false;
+            if ($realPath && is_file($realPath) && (@filesize($realPath) ?: 0) > 0) {
+                $stream = @fopen($realPath, 'rb');
+                if (is_resource($stream)) {
+                    try {
+                        $stored = (bool) Storage::disk($targetDisk)->writeStream($path, $stream, $options);
+                    } finally {
+                        fclose($stream);
+                    }
+                }
+            }
+            if (! $stored) {
+                $storedPath = $file->storeAs('dlinic/'.trim($folder, '/'), $safeName, ['disk' => $targetDisk] + $options);
+                $stored = is_string($storedPath) && $storedPath !== '';
+                if ($stored) {
+                    $path = $storedPath;
+                }
+            }
+        } else {
+            $stored = Storage::disk($targetDisk)->put($path, $processed['bytes'], $options);
+        }
+
+        if (! $stored) {
             throw new \RuntimeException('Failed to store uploaded file.');
         }
 
-        return $stored;
+        if ($ledgerCategory !== null) {
+            $this->ledger->recordUpload(
+                category: $ledgerCategory,
+                disk: $targetDisk,
+                path: $path,
+                storedSizeBytes: $processed['stored_size'],
+                originalSizeBytes: $processed['original_size'],
+                clinicId: $clinicId,
+                mimeType: $processed['mime_type']
+            );
+        }
+
+        return $path;
     }
 
     /**
-     * Upload a sensitive file to the private local disk.
-     *
-     * @param UploadedFile $file
-     * @param string $folder
-     * @return string path to stored private file
+     * Upload a sensitive file to private storage.
      */
-    public function uploadPrivate(UploadedFile $file, string $folder): string
+    public function uploadPrivate(UploadedFile $file, string $folder, ?int $clinicId = null): string
     {
-        return $this->upload($file, $folder, 'local');
+        return $this->upload($file, $folder, 'local', 'medical', 'medical', $clinicId);
     }
 
     /**
-     * Delete a file from storage.
-     *
-     * @param string|null $path
-     * @param string $disk
-     * @return bool
+     * Delete a file from public/R2 storage.
      */
     public function delete(?string $path, string $disk = 'public'): bool
     {
@@ -51,14 +123,25 @@ class FileUploadService
             return false;
         }
 
-        return Storage::disk($disk)->delete($path);
+        $this->storageConfig->applyRuntimeConfig();
+        $deleted = false;
+
+        foreach (array_values(array_unique([$disk, $this->storageConfig->publicDisk(), 'public'])) as $candidate) {
+            try {
+                if (Storage::disk($candidate)->exists($path) && Storage::disk($candidate)->delete($path)) {
+                    $this->ledger->markPurged($candidate, $path);
+                    $deleted = true;
+                }
+            } catch (\Throwable) {
+                // Continue across fallback disks.
+            }
+        }
+
+        return $deleted;
     }
 
     /**
      * Delete a sensitive file from private storage, cleaning up any legacy public copy.
-     *
-     * @param string|null $path
-     * @return bool
      */
     public function deletePrivate(?string $path): bool
     {
@@ -66,10 +149,17 @@ class FileUploadService
             return false;
         }
 
+        $this->storageConfig->applyRuntimeConfig();
         $deleted = false;
-        foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path) && Storage::disk($disk)->delete($path)) {
-                $deleted = true;
+
+        foreach (array_values(array_unique([$this->storageConfig->privateDisk(), 'local', 'public'])) as $disk) {
+            try {
+                if (Storage::disk($disk)->exists($path) && Storage::disk($disk)->delete($path)) {
+                    $this->ledger->markPurged($disk, $path);
+                    $deleted = true;
+                }
+            } catch (\Throwable) {
+                // Continue across fallback disks.
             }
         }
 
@@ -96,5 +186,4 @@ class FileUploadService
 
         return true;
     }
-
 }

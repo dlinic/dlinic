@@ -775,9 +775,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        $admin = User::first() ?? User::factory()->create();
-        $admin->is_super_admin = true;
-        $admin->save();
+        $admin = User::factory()->rootAdmin()->create();
 
         $this->actingAs($admin)
             ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
@@ -881,9 +879,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        $admin = User::first() ?? User::factory()->create();
-        $admin->is_super_admin = true;
-        $admin->save();
+        $admin = User::factory()->rootAdmin()->create();
 
         ClinicPaymentGateway::create([
             'clinic_id' => $this->clinic->id,
@@ -946,9 +942,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        $admin = User::first() ?? User::factory()->create();
-        $admin->is_super_admin = true;
-        $admin->save();
+        $admin = User::factory()->rootAdmin()->create();
 
         $secretFields = [
             'api_key' => 'live-secret-must-not-be-flashed',
@@ -981,9 +975,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
             ['is_enabled' => true, 'price' => 400.00]
         );
 
-        $admin = User::first() ?? User::factory()->create();
-        $admin->is_super_admin = true;
-        $admin->save();
+        $admin = User::factory()->rootAdmin()->create();
 
         $this->actingAs($admin)
             ->post(route('admin.clinics.payment-gateway.update', $this->clinic), [
@@ -1080,9 +1072,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
                 'enabled_methods' => ['card'],
             ],
         ]);
-        $admin = User::first() ?? User::factory()->create();
-        $admin->is_super_admin = true;
-        $admin->save();
+        $admin = User::factory()->rootAdmin()->create();
         Http::fake(['*/v1/intention/' => Http::response(
             $this->intentionResponse(765439, 7654390),
             201
@@ -1909,7 +1899,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
 
         Http::fake([
             'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'auth_ref_token'], 200),
-            'https://accept.paymob.com/api/acceptance/void_refund/refund' => Http::response(['success' => true, 'id' => 'REF-999'], 200),
+            'https://accept.paymob.com/api/acceptance/void_refund/refund' => fn ($request) => Http::response(
+                \Tests\Support\PaymobRefundFixture::succeeded($request->data(), 'REF-999'), 200
+            ),
         ]);
 
         $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
@@ -2017,7 +2009,9 @@ class MultiTenantPaymentStrategyTest extends TestCase
         // Mock Paymob refund endpoints
         Http::fake([
             'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'auth_ref_token'], 200),
-            'https://accept.paymob.com/api/acceptance/void_refund/refund' => Http::response(['success' => true, 'id' => 'REF-12345'], 200),
+            'https://accept.paymob.com/api/acceptance/void_refund/refund' => fn ($request) => Http::response(
+                \Tests\Support\PaymobRefundFixture::succeeded($request->data(), 'REF-12345'), 200
+            ),
         ]);
 
         $token = $secretary->createToken('staff-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;

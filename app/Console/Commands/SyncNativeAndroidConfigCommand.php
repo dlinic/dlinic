@@ -49,12 +49,12 @@ class SyncNativeAndroidConfigCommand extends Command
             $vendorSourcesSynced = $this->syncTrustedBackendAndroidSources($vendorDir, $isCheckOnly, 'NativePHP Vendor Template');
             $vendorSynced = $this->processDirectory($vendorDir, $isCheckOnly, 'NativePHP Vendor Template');
             $allSynced = $allSynced && $vendorSourcesSynced && $vendorSynced;
-        } elseif ($isCheckOnly) {
+        } else {
             $this->error("NativePHP Vendor Template directory not found: {$vendorDir}");
             $allSynced = false;
         }
 
-        if ($isCheckOnly && ! $allSynced) {
+        if (! $allSynced) {
             $this->error('NativePHP Android configuration is out of sync or contains unredacted security logs.');
 
             return self::FAILURE;

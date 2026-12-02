@@ -35,7 +35,13 @@ class ProfileController extends Controller
 
     public function update(ProfileRequest $request): RedirectResponse
     {
-        $this->profileService->update(auth('web')->user(), $request->validated());
+        $admin = $request->user('web');
+        $verified = \App\Support\AdminSessionSecurity::hasVerifiedTwoFactor($admin, $request);
+        $this->profileService->update($admin, $request->validated());
+        if ($request->filled('password')) {
+            auth('web')->logoutOtherDevices((string) $request->input('password'));
+            \App\Support\UserSessionSecurity::renew($admin, $request, $verified);
+        }
 
         Toastr()->success(__('auth.profile_updated') ?: __('admins.success_edit'));
 
@@ -88,7 +94,7 @@ class ProfileController extends Controller
         );
 
         $request->session()->forget('admin_2fa_setup_secret');
-        $request->session()->put('admin_2fa_verified_user_id', (int) $admin->id);
+        \App\Support\UserSessionSecurity::renew($admin, $request, true);
         $request->session()->flash('two_factor_recovery_codes', $recoveryCodes);
 
         Toastr()->success(__('admin.messages.profile_2fa_enabled'));
@@ -112,6 +118,7 @@ class ProfileController extends Controller
         }
 
         $recoveryCodes = $this->twoFactor()->regenerateRecoveryCodes($admin, $request->ip());
+        \App\Support\UserSessionSecurity::renew($admin, $request, true);
         $request->session()->flash('two_factor_recovery_codes', $recoveryCodes);
 
         Toastr()->success(__('admin.messages.profile_recovery_regenerated'));
@@ -143,7 +150,7 @@ class ProfileController extends Controller
         }
 
         $this->twoFactor()->disableForUser($admin, $admin, $request->ip());
-        $request->session()->forget('admin_2fa_verified_user_id');
+        \App\Support\UserSessionSecurity::renew($admin, $request, false);
 
         Toastr()->warning(__('admin.messages.profile_2fa_disabled'));
 

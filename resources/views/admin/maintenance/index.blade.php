@@ -65,6 +65,12 @@
                             <input type="text" name="mobile_maintenance_end_time" class="form-control" placeholder="{{ __('admin.maintenance.eta_placeholder') }}" value="{{ old('mobile_maintenance_end_time', $endTime) }}">
                         </div>
 
+                        <!-- Scheduled Auto-Expiry Timestamp -->
+                        <div class="form-group">
+                            <label class="control-label font-weight-bold">{{ __('admin.maintenance.ends_at_label', [], 'ar') !== 'admin.maintenance.ends_at_label' ? __('admin.maintenance.ends_at_label') : 'وقت الانتهاء التلقائي (اختياري)' }}</label>
+                            <input type="datetime-local" name="mobile_maintenance_ends_at" class="form-control" value="{{ old('mobile_maintenance_ends_at', !empty($endsAt) ? \Carbon\Carbon::parse($endsAt)->format('Y-m-d\TH:i') : '') }}" dir="ltr">
+                        </div>
+
                         <hr class="my-4">
 
                         <!-- Tech Team Bypass Rules -->

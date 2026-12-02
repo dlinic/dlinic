@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\ClinicVideo\Services;
 
+use App\Jobs\CompressVideoJob;
+use App\Services\Storage\MediaCompressionService;
+use App\Services\Storage\MediaStorageLedgerService;
+use App\Services\Storage\StorageConfigService;
 use Modules\Clinic\Models\Branch;
 use Modules\ClinicVideo\Models\Story;
 use Modules\ClinicVideo\Models\StoryLike;
@@ -18,6 +22,16 @@ class StoryService
 {
     public const MAX_DURATION_SECONDS = 60;
     public const EXPIRATION_HOURS = 24;
+
+    public function __construct(
+        protected ?StorageConfigService $storageConfig = null,
+        protected ?MediaCompressionService $compression = null,
+        protected ?MediaStorageLedgerService $ledger = null
+    ) {
+        $this->storageConfig ??= app(StorageConfigService::class);
+        $this->compression ??= app(MediaCompressionService::class);
+        $this->ledger ??= app(MediaStorageLedgerService::class);
+    }
 
     /**
      * List all active stories for a clinic (published within last 24 hours).
@@ -266,11 +280,57 @@ class StoryService
 
         $finalDuration = $durationSeconds ?? $detectedDuration ?? 15;
 
-        // 3. Store file on public disk
-        $storageFolder = "stories/{$clinicId}";
-        $storedPath = $file->store($storageFolder, 'public');
+        // 3. Validate size limits, compress images if applicable, and store onto public/R2 disk
+        $this->storageConfig->applyRuntimeConfig();
+        $mime = strtolower((string) ($file->getMimeType() ?: 'video/mp4'));
+        $ext = strtolower((string) ($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'mp4'));
+        $sizeCheck = $this->compression->validateSizeLimits((int) $file->getSize(), $mime, $ext);
+        if (! $sizeCheck['valid']) {
+            return [
+                'success'     => false,
+                'status_code' => 422,
+                'message'     => $sizeCheck['message'],
+            ];
+        }
 
-        if (! $storedPath) {
+        $processed = $this->compression->processUploadedFile($file, 'standard');
+        $targetDisk = $this->storageConfig->publicDisk();
+        $storageFolder = "stories/{$clinicId}";
+        $safeName = \Illuminate\Support\Str::random(40).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
+        $storedPath = $storageFolder.'/'.$safeName;
+        $putOptions = $targetDisk === 'r2_public'
+            ? [
+                'visibility' => 'public',
+                'CacheControl' => 'public, max-age=86400',
+                'ContentType' => $processed['mime_type'] ?: 'video/mp4',
+            ]
+            : ['visibility' => 'public'];
+
+        if ($processed['bytes'] === null) {
+            $realPath = $file->getRealPath();
+            $storedOk = false;
+            if ($realPath && is_file($realPath) && (@filesize($realPath) ?: 0) > 0) {
+                $stream = @fopen($realPath, 'rb');
+                if (is_resource($stream)) {
+                    try {
+                        $storedOk = (bool) Storage::disk($targetDisk)->writeStream($storedPath, $stream, $putOptions);
+                    } finally {
+                        fclose($stream);
+                    }
+                }
+            }
+            if (! $storedOk) {
+                $pathResult = $file->storeAs($storageFolder, $safeName, ['disk' => $targetDisk] + $putOptions);
+                $storedOk = is_string($pathResult) && $pathResult !== '';
+                if ($storedOk) {
+                    $storedPath = $pathResult;
+                }
+            }
+        } else {
+            $storedOk = Storage::disk($targetDisk)->put($storedPath, $processed['bytes'], $putOptions);
+        }
+
+        if (! $storedOk) {
             return [
                 'success'     => false,
                 'status_code' => 500,
@@ -278,24 +338,63 @@ class StoryService
             ];
         }
 
-        // 4. Calculate uploaded_at and expires_at (24 hours)
+        // 4. Calculate uploaded_at and expires_at using Super Admin setting
         $uploadedAt = now();
-        $expiresAt  = $uploadedAt->copy()->addHours(self::EXPIRATION_HOURS);
+        $expiresAt  = $uploadedAt->copy()->addHours($this->storageConfig->storyExpirationHours());
 
-        // 5. Create database record
-        $story = Story::create([
-            'clinic_id'        => $clinicId,
-            'branch_id'        => $branchId,
-            'title'            => $data['title'] ?? null,
-            'video_path'       => $storedPath,
-            'duration_seconds' => $finalDuration,
-            'views_count'      => 0,
-            'likes_count'      => 0,
-            'uploaded_at'      => $uploadedAt,
-            'expires_at'       => $expiresAt,
-        ]);
+        // 5. Create database record (clean up uploaded file if DB write fails)
+        try {
+            $story = Story::create([
+                'clinic_id'        => $clinicId,
+                'branch_id'        => $branchId,
+                'title'            => $data['title'] ?? null,
+                'video_path'       => $storedPath,
+                'duration_seconds' => $finalDuration,
+                'views_count'      => 0,
+                'likes_count'      => 0,
+                'uploaded_at'      => $uploadedAt,
+                'expires_at'       => $expiresAt,
+            ]);
+        } catch (\Throwable $e) {
+            try {
+                Storage::disk($targetDisk)->delete($storedPath);
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
 
         $story->load('branch:id,name');
+
+        $this->ledger->recordUpload(
+            category: 'story',
+            disk: $targetDisk,
+            path: $storedPath,
+            storedSizeBytes: $processed['stored_size'],
+            originalSizeBytes: $processed['original_size'],
+            clinicId: $clinicId,
+            mimeType: $processed['mime_type'],
+            entityType: Story::class,
+            entityId: (int) $story->id
+        );
+
+        if (str_starts_with($processed['mime_type'], 'video/')
+            && $this->storageConfig->isFfmpegEnabled()
+            && $this->compression->isFfmpegAvailable()) {
+            try {
+                CompressVideoJob::dispatch(
+                    modelClass: Story::class,
+                    modelId: (int) $story->id,
+                    pathColumn: 'video_path',
+                    disk: $targetDisk,
+                    path: $storedPath,
+                    category: 'story',
+                    clinicId: $clinicId,
+                    diskColumn: null,
+                    sizeColumn: null
+                )->onQueue('default');
+            } catch (\Throwable) {
+            }
+        }
 
         return [
             'success'     => true,
@@ -321,9 +420,7 @@ class StoryService
             ];
         }
 
-        if ($story->video_path && Storage::disk('public')->exists($story->video_path)) {
-            Storage::disk('public')->delete($story->video_path);
-        }
+        $this->deleteStoryFile((string) $story->video_path);
 
         $story->delete();
 
@@ -341,6 +438,7 @@ class StoryService
      */
     public function deleteExpiredStories(): array
     {
+        $this->storageConfig->applyRuntimeConfig();
         $expiredStories = Story::where('expires_at', '<=', now())->get();
         $deletedCount = 0;
         $failedCount = 0;
@@ -349,12 +447,7 @@ class StoryService
             $deletedFromStorage = false;
 
             for ($attempt = 1; $attempt <= 3; $attempt++) {
-                if (empty($story->video_path) || ! Storage::disk('public')->exists($story->video_path)) {
-                    $deletedFromStorage = true;
-                    break;
-                }
-
-                if (Storage::disk('public')->delete($story->video_path)) {
+                if ($this->deleteStoryFile((string) $story->video_path)) {
                     $deletedFromStorage = true;
                     break;
                 }
@@ -376,6 +469,40 @@ class StoryService
             'failed'  => $failedCount,
             'total'   => $expiredStories->count(),
         ];
+    }
+
+    public function deleteStoryFile(string $path): bool
+    {
+        if ($path === '') {
+            return true;
+        }
+
+        $this->storageConfig->applyRuntimeConfig();
+        $candidates = array_values(array_unique([$this->storageConfig->publicDisk(), 'public']));
+        $existsAnywhere = false;
+        $deletedAny = false;
+        $hadError = false;
+
+        foreach ($candidates as $disk) {
+            try {
+                if (Storage::disk($disk)->exists($path)) {
+                    $existsAnywhere = true;
+                    if (Storage::disk($disk)->delete($path)) {
+                        $this->ledger->markPurged($disk, $path);
+                        $deletedAny = true;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $hadError = true;
+                Log::warning("StoryService::deleteStoryFile error on disk [{$disk}]: ".$e->getMessage());
+            }
+        }
+
+        if ($hadError && ! $deletedAny) {
+            return false;
+        }
+
+        return ! $existsAnywhere || $deletedAny;
     }
 
     /**

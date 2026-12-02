@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 class DoctorOnboardingPasswordSecurityTest extends TestCase
 {
-    use RefreshDatabase;
+    use \Tests\Support\AuthenticatesWebSessions, RefreshDatabase;
 
     protected User $admin;
     protected Specialty $specialty;
@@ -81,7 +81,10 @@ class DoctorOnboardingPasswordSecurityTest extends TestCase
         $mockSender = $this->mock(OtpSenderService::class);
         $mockSender->shouldReceive('sendTemporaryPassword')
             ->twice()
-            ->andReturnUsing(function (string $phone, string $clinicName, string $doctorName, string $tempPassword) use (&$dispatched) {
+            ->withArgs(function (string $phone, string $clinicName, string $doctorName, string $tempPassword, string $channel = 'sms'): bool {
+                return $channel === 'sms';
+            })
+            ->andReturnUsing(function (string $phone, string $clinicName, string $doctorName, string $tempPassword, string $channel = 'sms') use (&$dispatched) {
                 $dispatched[$phone] = $tempPassword;
 
                 return true;
@@ -127,10 +130,15 @@ class DoctorOnboardingPasswordSecurityTest extends TestCase
 
     public function test_first_login_enforces_password_change_until_completed(): void
     {
+        $this->actingAs($this->admin, 'web');
         $clinicService = app(ClinicService::class);
         $clinic = $clinicService->store($this->makeClinicPayload('01022220001', 'عيادة النور'));
         $tempPassword = $clinicService->getLastGeneratedDoctorPassword();
         $this->assertNotEmpty($tempPassword);
+
+        // The mobile API client must not inherit the administrator's web session.
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
 
         // 1. Login with temporary password succeeds with restricted token
         $loginRes = $this->postJson('/api/v1/auth/staff-login', [
@@ -254,6 +262,7 @@ class DoctorOnboardingPasswordSecurityTest extends TestCase
 
     public function test_admin_can_reset_doctor_password_and_revoke_active_sessions(): void
     {
+        $this->actingAs($this->admin, 'web');
         $clinicService = app(ClinicService::class);
         $clinic = $clinicService->store($this->makeClinicPayload('01033330001', 'عيادة الأمل'));
         $doctor = $clinic->doctorOwner();
@@ -290,6 +299,7 @@ class DoctorOnboardingPasswordSecurityTest extends TestCase
 
     public function test_otp_password_reset_clears_must_change_password_flag(): void
     {
+        $this->actingAs($this->admin, 'web');
         $clinicService = app(ClinicService::class);
         $clinic = $clinicService->store($this->makeClinicPayload('01044440001', 'عيادة الرحمة'));
         $doctor = $clinic->doctorOwner();

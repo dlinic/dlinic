@@ -26,7 +26,7 @@ class OtpSenderService
         string $clinicName,
         string $doctorName,
         string $temporaryPassword,
-        string $channel = 'whatsapp'
+        string $channel = 'sms'
     ): bool {
         $message = "مرحباً د. {$doctorName}، تم إنشاء/تحديث حسابك لإدارة عيادة ({$clinicName}). "
             . "كلمة المرور المؤقتة للدخول الأول هي: {$temporaryPassword} — "

@@ -16,13 +16,18 @@ class PasswordController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validateWithBag('updatePassword', [
-            'current_password' => ['required', 'current_password'],
+            'current_password' => ['required', 'current_password:web'],
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $request->user()->update([
+        $user = $request->user('web');
+        $verified = \App\Support\AdminSessionSecurity::hasVerifiedTwoFactor($user, $request);
+        $user->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        \Illuminate\Support\Facades\Auth::guard('web')->logoutOtherDevices($validated['password']);
+        \App\Support\UserSessionSecurity::renew($user, $request, $verified);
 
         return back()->with('status', 'password-updated');
     }

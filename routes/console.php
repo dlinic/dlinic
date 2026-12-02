@@ -22,10 +22,13 @@ Artisan::command('clinicflows:seed', function () {
 
 Schedule::command('subscriptions:check-expiring')->daily();
 Schedule::command('contracts:check-expiring')->daily();
+Schedule::command('clinic-stories:delete-expired')->hourly();
 Schedule::command('clinic-videos:delete-expired')->daily();
+Schedule::command('chat-attachments:delete-expired')->daily();
 Schedule::command('appointments:cancel-expired-payments')->everyFiveMinutes();
 Schedule::command('appointments:send-payment-reminders')->everyFifteenMinutes();
 Schedule::command('appointments:send-attendance-reminders')->hourly();
 Schedule::command('payments:reconcile')->everyFifteenMinutes();
 Schedule::command('admin:refresh-dashboard-metrics')->everyFiveMinutes();
+Schedule::command('model:prune', ['--model' => [\App\Models\AdminSession::class]])->daily();
 
