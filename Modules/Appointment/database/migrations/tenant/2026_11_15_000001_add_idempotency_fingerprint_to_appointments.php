@@ -8,23 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $schema = Schema::connection(config('tenancy.tenant_connection', 'tenant'));
-        if (! $schema->hasTable('appointments')) {
+        if (! Schema::hasTable('appointments')) {
             return;
         }
-        if (! $schema->hasColumn('appointments', 'idempotency_key')) {
-            $schema->table('appointments', function (Blueprint $table) {
+        if (! Schema::hasColumn('appointments', 'idempotency_key')) {
+            Schema::table('appointments', function (Blueprint $table) {
                 $table->string('idempotency_key', 120)->nullable();
             });
         }
-        $indexes = collect($schema->getIndexes('appointments'))->pluck('name');
+        $indexes = collect(Schema::getIndexes('appointments'))->pluck('name');
         if (! $indexes->contains('appointments_clinic_idempotency_unique')) {
-            $schema->table('appointments', function (Blueprint $table) {
+            Schema::table('appointments', function (Blueprint $table) {
                 $table->unique(['clinic_id', 'idempotency_key'], 'appointments_clinic_idempotency_unique');
             });
         }
-        if (! $schema->hasColumn('appointments', 'idempotency_fingerprint')) {
-            $schema->table('appointments', function (Blueprint $table) {
+        if (! Schema::hasColumn('appointments', 'idempotency_fingerprint')) {
+            Schema::table('appointments', function (Blueprint $table) {
                 $table->string('idempotency_fingerprint', 64)->nullable()->after('idempotency_key');
             });
         }
@@ -32,9 +31,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        $schema = Schema::connection(config('tenancy.tenant_connection', 'tenant'));
-        if ($schema->hasTable('appointments') && $schema->hasColumn('appointments', 'idempotency_fingerprint')) {
-            $schema->table('appointments', function (Blueprint $table) {
+        if (Schema::hasTable('appointments') && Schema::hasColumn('appointments', 'idempotency_fingerprint')) {
+            Schema::table('appointments', function (Blueprint $table) {
                 $table->dropColumn('idempotency_fingerprint');
             });
         }

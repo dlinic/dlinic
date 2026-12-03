@@ -533,28 +533,6 @@ class ClinicSeeder extends Seeder
                 'user_id' => $admin->id,
             ]));
 
-            // Seed Central Clinic Policies
-            DB::connection('central')->table('clinic_policies')->insert([
-                [
-                    'clinic_id' => $clinic->id,
-                    'type' => 'terms',
-                    'title' => 'الشروط والأحكام والموافقة الطبية - '.$clinic->name,
-                    'content' => "مرحباً بكم في {$clinic->name}.\n1. يرجى الحضور قبل الموعد بـ 15 دقيقة لإتمام الفحص.\n2. المواعيد ملزمة ويتاح الإلغاء أو إعادة الجدولة قبل 12 ساعة من الموعد.\n3. الروشتات الصادرة موثقة ومعتمدة برمز QR الإلكتروني.",
-                    'updated_by_staff_id' => null,
-                    'created_at' => Carbon::now(),
-                    'updated_at' => Carbon::now(),
-                ],
-                [
-                    'clinic_id' => $clinic->id,
-                    'type' => 'privacy',
-                    'title' => 'سياسة الخصوصية وأمان السجلات الصحية - '.$clinic->name,
-                    'content' => "نلتزم في {$clinic->name} بالحفاظ على السرية التامة لملفات المرضى والتحاليل والأشعة الطبية وفق معايير الأمان الدولية المشددة.",
-                    'updated_by_staff_id' => null,
-                    'created_at' => Carbon::now(),
-                    'updated_at' => Carbon::now(),
-                ],
-            ]);
-
             // Switch to Tenant Database (dlinic_app) and ensure schema is migrated
             $dbName = $clinic->getDatabaseName();
             if (config('database.default') !== 'sqlite') {

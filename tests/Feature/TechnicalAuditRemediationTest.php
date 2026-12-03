@@ -544,9 +544,12 @@ class TechnicalAuditRemediationTest extends TestCase
 
         $this->assertNotEmpty($paths);
 
-        // The root tenant directory is listed only when it actually exists on disk.
-        if (is_dir(base_path('database/migrations/tenant'))) {
-            $this->assertContains('database/migrations/tenant', $paths);
+        // The removed root tenant directory must not be returned when absent on disk,
+        // and every returned path must point to an existing directory.
+        $this->assertFalse(is_dir(base_path('database/migrations/tenant')));
+        $this->assertNotContains('database/migrations/tenant', $paths);
+        foreach ($paths as $path) {
+            $this->assertDirectoryExists(base_path($path));
         }
 
         // Verifies all enabled module tenant migrations are included
