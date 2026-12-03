@@ -54,14 +54,14 @@ class NotificationsController extends Controller
                 ->map(fn (MobilePatientNotification $notification) => [
                     'id' => $notification->id,
                     'type' => $notification->type,
-                    'title' => $notification->title,
-                    'body' => $notification->message,
+                    'title' => $notification->localized('title'),
+                    'body' => $notification->localized('message'),
                     'time' => $notification->created_at?->format('Y/m/d H:i') ?? '',
                     'unread' => $notification->read_at === null,
                     'icon' => $notification->icon,
                     'color' => $notification->color,
                     'action_url' => $notification->action_url ?: route('mobile.home'),
-                    'action_label' => $notification->action_label ?: __('mobile.backend.notifications.open_action'),
+                    'action_label' => $notification->localized('action_label') ?: __('mobile.backend.notifications.open_action'),
                 ]);
         }
 

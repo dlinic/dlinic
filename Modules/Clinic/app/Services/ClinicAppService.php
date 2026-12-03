@@ -47,7 +47,7 @@ class ClinicAppService
                     'secondary_color', 'status', 'rejection_reason',
                     'google_play_url', 'app_store_url',
                 ])
-                ->with(['clinic:id,name,doctor_name']);
+                ->with(['clinic:id,name,name_en,doctor_name,doctor_name_en']);
 
             if (! empty($filters['search'])) {
                 $search = $filters['search'];

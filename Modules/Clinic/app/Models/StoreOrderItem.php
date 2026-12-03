@@ -6,12 +6,22 @@ namespace Modules\Clinic\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Traits\HasLocalizedAttributes;
 
 class StoreOrderItem extends Model
 {
+    use HasLocalizedAttributes;
+
     protected $table = 'clinic_store_order_items';
 
-    protected $fillable = ['order_id', 'product_id', 'product_name', 'unit_price', 'quantity', 'line_total'];
+    protected $fillable = ['order_id', 'product_id', 'product_name', 'product_name_en', 'unit_price', 'quantity', 'line_total'];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['product_name'];
 
     protected $casts = ['unit_price' => 'decimal:2', 'line_total' => 'decimal:2', 'quantity' => 'integer'];
 

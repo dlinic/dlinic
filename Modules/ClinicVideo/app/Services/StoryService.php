@@ -39,7 +39,7 @@ class StoryService
      */
     public function listActiveStories(int $clinicId, ?int $patientId = null, ?int $branchId = null): Collection
     {
-        $query = Story::with('branch:id,name')
+        $query = Story::with('branch:id,name,name_en')
             ->withPatientInteractions($patientId)
             ->where('clinic_id', $clinicId)
             ->active();
@@ -59,7 +59,7 @@ class StoryService
      */
     public function findActiveStory(int $clinicId, int $storyId, ?int $patientId = null): ?Story
     {
-        return Story::with('branch:id,name')
+        return Story::with('branch:id,name,name_en')
             ->withPatientInteractions($patientId)
             ->where('clinic_id', $clinicId)
             ->where('id', $storyId)
@@ -348,6 +348,7 @@ class StoryService
                 'clinic_id'        => $clinicId,
                 'branch_id'        => $branchId,
                 'title'            => $data['title'] ?? null,
+                'title_en'         => \App\Support\LocalizationSanitizer::nullableString($data['title_en'] ?? null),
                 'video_path'       => $storedPath,
                 'duration_seconds' => $finalDuration,
                 'views_count'      => 0,
@@ -363,7 +364,7 @@ class StoryService
             throw $e;
         }
 
-        $story->load('branch:id,name');
+        $story->load('branch:id,name,name_en');
 
         $this->ledger->recordUpload(
             category: 'story',

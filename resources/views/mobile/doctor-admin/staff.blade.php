@@ -143,6 +143,40 @@
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">الاسم الكامل</label>
                         <input type="text" id="staff-name-input" placeholder="مثال: أ/ روان إبراهيم" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="staff-name-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    الاسم الكامل
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="staff-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="staff-title-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    المسمى الوظيفي
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="staff-title-en-input" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="staff-specialty-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    التخصص
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="staff-specialty-en-input" name="specialty_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="staff-bio-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    نبذة تعريفية
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <textarea id="staff-bio-en-input" name="bio_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- 2. الدور الوظيفي و الدور -->
@@ -293,6 +327,40 @@
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">الاسم الكامل</label>
                         <input type="text" id="edit-staff-name-input" placeholder="مثال: أ/ روان إبراهيم" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+
+                        @if ($bilingualContentEnabled ?? false)
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="edit-staff-name-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    الاسم الكامل
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="edit-staff-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="edit-staff-title-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    المسمى الوظيفي
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="edit-staff-title-en-input" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="edit-staff-specialty-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    التخصص
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <input type="text" id="edit-staff-specialty-en-input" name="specialty_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
+                            </div>
+
+                            <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
+                                <label for="edit-staff-bio-en-input" class="text-[10px] font-black text-clinic-muted block">
+                                    نبذة تعريفية
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                </label>
+                                <textarea id="edit-staff-bio-en-input" name="bio_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- 2. الدور الوظيفي و الدور -->
@@ -1664,6 +1732,10 @@
             window.submitNewStaffMember = async function () {
                 const submitBtn = document.getElementById('submit-staff-btn');
                 const nameInput = document.getElementById('staff-name-input');
+                const nameEnInput = document.getElementById('staff-name-en-input');
+                const titleEnInput = document.getElementById('staff-title-en-input');
+                const specialtyEnInput = document.getElementById('staff-specialty-en-input');
+                const bioEnInput = document.getElementById('staff-bio-en-input');
                 const phoneInput = document.getElementById('staff-phone-input');
                 const emailInput = document.getElementById('staff-email-input');
                 const passwordInput = document.getElementById('staff-password-input');
@@ -1705,6 +1777,10 @@
 
                 const payload = {
                     name: name,
+                    name_en: nameEnInput ? nameEnInput.value.trim() || null : null,
+                    title_en: titleEnInput ? titleEnInput.value.trim() || null : null,
+                    specialty_en: specialtyEnInput ? specialtyEnInput.value.trim() || null : null,
+                    bio_en: bioEnInput ? bioEnInput.value.trim() || null : null,
                     phone: phone,
                     email: email || null,
                     password: password,
@@ -1738,6 +1814,10 @@
                         showToastNotification(result.message || 'تم حفظ وإرسال دعوة الانضمام للموظف بنجاح', 'success');
 
                         if (nameInput) nameInput.value = '';
+                        if (nameEnInput) nameEnInput.value = '';
+                        if (titleEnInput) titleEnInput.value = '';
+                        if (specialtyEnInput) specialtyEnInput.value = '';
+                        if (bioEnInput) bioEnInput.value = '';
                         if (phoneInput) phoneInput.value = '';
                         if (emailInput) emailInput.value = '';
                         if (passwordInput) passwordInput.value = '';
@@ -1794,6 +1874,10 @@
                 
                 const idInput = document.getElementById('edit-staff-id');
                 const nameInput = document.getElementById('edit-staff-name-input');
+                const nameEnInput = document.getElementById('edit-staff-name-en-input');
+                const titleEnInput = document.getElementById('edit-staff-title-en-input');
+                const specialtyEnInput = document.getElementById('edit-staff-specialty-en-input');
+                const bioEnInput = document.getElementById('edit-staff-bio-en-input');
                 const phoneInput = document.getElementById('edit-staff-phone-input');
                 const emailInput = document.getElementById('edit-staff-email-input');
                 const staffTypeInput = document.getElementById('edit-staff-type-input');
@@ -1803,6 +1887,10 @@
 
                 if (idInput) idInput.value = staffId;
                 if (nameInput) nameInput.value = member?.name || '';
+                if (nameEnInput) nameEnInput.value = member?.name_en || '';
+                if (titleEnInput) titleEnInput.value = member?.title_en || '';
+                if (specialtyEnInput) specialtyEnInput.value = member?.specialty_en || '';
+                if (bioEnInput) bioEnInput.value = member?.bio_en || '';
                 if (phoneInput) phoneInput.value = member?.phone || '';
                 if (emailInput) emailInput.value = member?.email || '';
 
@@ -1856,6 +1944,10 @@
                         const fresh = result.data || result;
                         if (fresh && fresh.id) {
                             if (nameInput && fresh.name) nameInput.value = fresh.name;
+                            if (nameEnInput) nameEnInput.value = fresh.name_en || '';
+                            if (titleEnInput) titleEnInput.value = fresh.title_en || '';
+                            if (specialtyEnInput) specialtyEnInput.value = fresh.specialty_en || '';
+                            if (bioEnInput) bioEnInput.value = fresh.bio_en || '';
                             if (phoneInput && fresh.phone) phoneInput.value = fresh.phone;
                             if (emailInput && fresh.email !== undefined) emailInput.value = fresh.email || '';
                             if (fresh.role_id) {
@@ -1904,6 +1996,10 @@
 
                 const submitBtn = document.getElementById('submit-edit-staff-btn');
                 const nameInput = document.getElementById('edit-staff-name-input');
+                const nameEnInput = document.getElementById('edit-staff-name-en-input');
+                const titleEnInput = document.getElementById('edit-staff-title-en-input');
+                const specialtyEnInput = document.getElementById('edit-staff-specialty-en-input');
+                const bioEnInput = document.getElementById('edit-staff-bio-en-input');
                 const phoneInput = document.getElementById('edit-staff-phone-input');
                 const emailInput = document.getElementById('edit-staff-email-input');
                 const staffTypeInput = document.getElementById('edit-staff-type-input');
@@ -1936,6 +2032,10 @@
 
                 const payload = {
                     name: name,
+                    name_en: nameEnInput ? nameEnInput.value.trim() || null : null,
+                    title_en: titleEnInput ? titleEnInput.value.trim() || null : null,
+                    specialty_en: specialtyEnInput ? specialtyEnInput.value.trim() || null : null,
+                    bio_en: bioEnInput ? bioEnInput.value.trim() || null : null,
                     phone: phone,
                     email: email || null,
                     staff_type: staffType,
@@ -2064,6 +2164,12 @@
             const modal = document.getElementById('add-staff-modal');
             const card = document.getElementById('add-staff-card');
             if (!modal || !card) return;
+
+            ['staff-name-en-input', 'staff-title-en-input', 'staff-specialty-en-input', 'staff-bio-en-input'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
             modal.classList.remove('opacity-0', 'pointer-events-none');
             modal.classList.add('opacity-100', 'pointer-events-auto');
             setTimeout(() => {

@@ -10,18 +10,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\Clinic;
 use App\Traits\BelongsToCentral;
+use App\Traits\HasLocalizedAttributes;
 
 class InAppBanner extends Model
 {
-    use BelongsToCentral, HasFactory;
+    use BelongsToCentral, HasFactory, HasLocalizedAttributes;
 
     protected $table = 'in_app_banners';
 
     protected $fillable = [
         'clinic_id',
         'title',
+        'title_en',
         'subtitle',
+        'subtitle_en',
         'badge_text',
+        'badge_text_en',
         'image_path',
         'link_type',
         'link_action',
@@ -31,6 +35,13 @@ class InAppBanner extends Model
         'start_date',
         'end_date',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['title', 'subtitle', 'badge_text'];
 
     protected $casts = [
         'is_active'   => 'boolean',

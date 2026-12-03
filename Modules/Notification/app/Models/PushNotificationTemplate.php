@@ -7,22 +7,33 @@ namespace Modules\Notification\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\BelongsToCentral;
+use App\Traits\HasLocalizedAttributes;
 
 class PushNotificationTemplate extends Model
 {
-    use BelongsToCentral, HasFactory;
+    use BelongsToCentral, HasFactory, HasLocalizedAttributes;
 
     protected $table = 'push_notification_templates';
 
     protected $fillable = [
         'trigger_key',
         'name',
+        'name_en',
         'title_template',
+        'title_template_en',
         'body_template',
+        'body_template_en',
         'target_audience',
         'variables_hint',
         'is_active',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name', 'title_template', 'body_template'];
 
     protected $casts = [
         'is_active' => 'boolean',

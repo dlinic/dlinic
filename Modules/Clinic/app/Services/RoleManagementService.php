@@ -48,7 +48,7 @@ class RoleManagementService
                 $q->whereNull('feature_id')
                   ->orWhereIn('feature_id', $enabledFeatureIds);
             })
-            ->get(['id', 'key', 'name', 'description'])
+            ->get(['id', 'key', 'name', 'name_en', 'description', 'description_en'])
             ->toArray();
     }
 
@@ -101,6 +101,7 @@ class RoleManagementService
             $role = Role::create([
                 'clinic_id'  => $doctor->clinic_id,
                 'name'       => trim($data['name']),
+                'name_en'    => \App\Support\LocalizationSanitizer::nullableString($data['name_en'] ?? null),
                 'is_default' => false,
             ]);
 
@@ -147,7 +148,14 @@ class RoleManagementService
         $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
 
         DB::transaction(function () use ($data, $role) {
-            $role->update(['name' => trim($data['name'])]);
+            $roleData = ['name' => trim($data['name'])];
+            if (array_key_exists('name_en', $data)) {
+                $roleData['name_en'] = \App\Support\LocalizationSanitizer::nullableString(
+                    is_scalar($data['name_en']) ? (string) $data['name_en'] : null
+                );
+            }
+
+            $role->update($roleData);
 
             $this->syncRolePermissions($role, $data['permissions'] ?? []);
 
@@ -227,13 +235,16 @@ class RoleManagementService
         return [
             'id'          => $role->id,
             'name'        => $role->name,
+            'name_en'     => $role->name_en,
             'is_default'  => (bool) $role->is_default,
             'staff_count' => $staffCount,
             'permissions' => $role->permissions->map(fn ($p) => [
                 'id'          => $p->id,
                 'key'         => $p->key,
                 'name'        => $p->name,
+                'name_en'     => $p->name_en,
                 'description' => $p->description,
+                'description_en' => $p->description_en,
             ])->values()->toArray(),
         ];
     }

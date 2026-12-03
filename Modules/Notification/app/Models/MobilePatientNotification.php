@@ -5,18 +5,27 @@ declare(strict_types=1);
 namespace Modules\Notification\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Model;
 
 class MobilePatientNotification extends Model
 {
-    use BelongsToTenant;
+    use BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'mobile_patient_notifications';
 
     protected $fillable = [
         'clinic_id', 'patient_id', 'type', 'reference_type', 'reference_id',
-        'title', 'message', 'action_url', 'action_label', 'icon', 'color', 'read_at',
+        'title', 'title_en', 'message', 'message_en', 'action_url',
+        'action_label', 'action_label_en', 'icon', 'color', 'read_at',
     ];
 
     protected $casts = ['read_at' => 'datetime'];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['title', 'message', 'action_label'];
 }

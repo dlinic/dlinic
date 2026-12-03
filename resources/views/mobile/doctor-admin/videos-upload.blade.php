@@ -83,6 +83,16 @@
                     <input type="text" id="video-title" maxlength="255" placeholder="اكتب عنواناً جذاباً للفيديو (مثال: جولة تعريفية بأحدث وحدات التعقيم)..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                 </div>
 
+                @if ($bilingualContentEnabled ?? false)
+                    <div class="space-y-1.5">
+                        <label for="video-title-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
+                            <span>عنوان الفيديو بالإنجليزية (اختياري)</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <input type="text" id="video-title-en" dir="ltr" maxlength="255" placeholder="English video title" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    </div>
+                @endif
+
                 <!-- تصنيف الفيديو (Input لتصنيفات الفيديوهات) -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
@@ -116,6 +126,23 @@
                     <label for="video-description" class="text-xs font-bold text-clinic-text">نص الرسالة أو الوصف (اختياري)</label>
                     <textarea id="video-description" rows="2" placeholder="وصف موجز لمحتوى الفيديو أو النصيحة الطبية المقدمة..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                 </div>
+
+                @if ($bilingualContentEnabled ?? false)
+                    <div class="space-y-1.5">
+                        <label for="video-description-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
+                            <span>الوصف بالإنجليزية (اختياري)</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <textarea id="video-description-en" dir="ltr" rows="2" maxlength="1000" placeholder="English video description" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label for="video-hashtags-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
+                            <span>الهاشتاجات بالإنجليزية (كل سطر = وسم)</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <textarea id="video-hashtags-en" dir="ltr" rows="2" placeholder="One hashtag per line" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                    </div>
+                @endif
 
                 <!-- تاريخ الصلاحية التلقائي -->
                 <div class="space-y-1.5">
@@ -480,6 +507,12 @@
 
                         const title = titleInput ? titleInput.value.trim() : '';
                         const desc = descInput ? descInput.value.trim() : '';
+                        const titleEnInput = document.getElementById('video-title-en');
+                        const descEnInput = document.getElementById('video-description-en');
+                        const hashtagsEnInput = document.getElementById('video-hashtags-en');
+                        const titleEn = titleEnInput ? titleEnInput.value.trim() : undefined;
+                        const descEn = descEnInput ? descEnInput.value.trim() : undefined;
+                        const hashtagsEn = hashtagsEnInput ? hashtagsEnInput.value.trim() : undefined;
                         const categoryId = categorySelect ? categorySelect.value : '';
                         const branchId = branchSelect ? branchSelect.value : '';
 
@@ -489,7 +522,10 @@
                         const formData = new FormData();
                         formData.append('video', selectedVideoFile);
                         if (title) formData.append('title', title);
+                        if (titleEn !== undefined) formData.append('title_en', titleEn);
                         if (desc) formData.append('description', desc);
+                        if (descEn !== undefined) formData.append('description_en', descEn);
+                        if (hashtagsEn !== undefined) formData.append('hashtags_en', hashtagsEn);
                         if (categoryId) formData.append('video_category_id', categoryId);
                         if (branchId) formData.append('branch_id', branchId);
 

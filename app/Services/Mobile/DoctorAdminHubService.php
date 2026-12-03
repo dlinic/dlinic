@@ -6,6 +6,7 @@ use App\Models\Clinic;
 use App\Models\ClinicApp;
 use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
+use App\Support\LocalizationSanitizer;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -180,11 +181,11 @@ class DoctorAdminHubService
     {
         $doctor = $this->getActiveDoctor();
         if ($doctor && ! empty($doctor->name)) {
-            return $doctor->name;
+            return method_exists($doctor, 'localized') ? $doctor->localized('name') : $doctor->name;
         }
         $clinic = $this->getActiveClinic();
         if ($clinic && ! empty($clinic->doctor_name)) {
-            return $clinic->doctor_name;
+            return method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name;
         }
 
         return 'طبيب العيادة المعالج';
@@ -194,7 +195,7 @@ class DoctorAdminHubService
     {
         $doctor = $this->getActiveDoctor();
         if ($doctor && ! empty($doctor->specialty)) {
-            return $doctor->specialty;
+            return method_exists($doctor, 'localized') ? $doctor->localized('specialty') : $doctor->specialty;
         }
 
         return $this->getClinicSpecialtyName();
@@ -278,7 +279,9 @@ class DoctorAdminHubService
     {
         $clinic = $this->getActiveClinic();
         if ($clinic && $clinic->specialty) {
-            return $clinic->specialty->name ?? 'الطب العام والاستشارات';
+            $specialty = $clinic->specialty;
+
+            return (method_exists($specialty, 'localized') ? $specialty->localized('name') : $specialty->name) ?? 'الطب العام والاستشارات';
         }
 
         return 'الطب العام والاستشارات';
@@ -350,7 +353,7 @@ class DoctorAdminHubService
     {
         $doctor = $this->getActiveDoctor();
         if ($doctor && ! empty($doctor->title)) {
-            return $doctor->title;
+            return method_exists($doctor, 'localized') ? $doctor->localized('title') : $doctor->title;
         }
 
         $specialty = $this->getClinicSpecialtyName();
@@ -360,7 +363,9 @@ class DoctorAdminHubService
 
     public function getActiveClinicName(): string
     {
-        return $this->getActiveClinic()?->name ?? 'العيادة الطبية';
+        $clinic = $this->getActiveClinic();
+
+        return $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : 'العيادة الطبية';
     }
 
     public function getActiveDoctorAvatar(): string
@@ -455,6 +460,8 @@ class DoctorAdminHubService
             'emergency_sos' => true,
             'vacation_mode' => false,
             'vacation_message' => 'العيادة في إجازة مؤقتة حتى يوم السبت القادم. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.',
+            'vacation_message_en' => null,
+            'bilingual_content_enabled' => false,
             'slot_duration' => 20,
             'max_queue_capacity' => 16,
             'auto_confirm_booking' => true,
@@ -463,6 +470,7 @@ class DoctorAdminHubService
             'chat_consultation_enabled' => true,
             'auto_reply_enabled' => true,
             'auto_reply_text' => 'تم استلام استشارتكم الطبية، وسيقوم الطبيب المعالج بمراجعتها والرد فور انتهاء الكشف الحالي.',
+            'auto_reply_text_en' => null,
             'sound_alerts' => true,
             'new_booking_notification' => true,
             'payment_notification' => true,
@@ -505,10 +513,12 @@ class DoctorAdminHubService
                         'cancellation_refund_hours' => (int) ($aptSetting->cancellation_refund_hours ?? 0),
                         'vacation_mode' => (bool) ($aptSetting->vacation_mode ?? false),
                         'vacation_message' => (string) ($aptSetting->vacation_message ?? 'العيادة في إجازة مؤقتة حتى يوم السبت القادم. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.'),
+                        'vacation_message_en' => $aptSetting->vacation_message_en ?? null,
                     ];
                     $defaultSettings['auto_confirm_booking'] = ! (bool) $aptSetting->requires_approval;
                     $defaultSettings['vacation_mode'] = $appointmentSettings['vacation_mode'];
                     $defaultSettings['vacation_message'] = $appointmentSettings['vacation_message'];
+                    $defaultSettings['vacation_message_en'] = $appointmentSettings['vacation_message_en'];
                 }
             } catch (\Throwable $e) {
             }
@@ -589,6 +599,12 @@ class DoctorAdminHubService
             $result[$key] = $val;
         }
 
+        $featureService = app(\App\Services\Admin\ClinicFeatureService::class);
+        $result['multi_language_enabled'] = $featureService->isMultiLanguageEnabled($clinic);
+        $result['bilingual_content_enabled'] = $clinic
+            ? $featureService->isBilingualContentEnabled($clinic)
+            : false;
+
         // Keep the settings screen in sync with the operational schedule rows.
         if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('schedules')) {
             $schedule = \Illuminate\Support\Facades\DB::table('schedules')
@@ -617,6 +633,8 @@ class DoctorAdminHubService
             'emergency_sos' => ['type' => 'bool'],
             'vacation_mode' => ['type' => 'bool'],
             'vacation_message' => ['type' => 'string', 'max' => 500],
+            'vacation_message_en' => ['type' => 'nullable_string', 'max' => 500],
+            'bilingual_content_enabled' => ['type' => 'bool'],
             'slot_duration' => ['type' => 'int', 'allowed' => [10, 15, 20, 30, 45, 60]],
             'max_queue_capacity' => ['type' => 'int', 'min' => 1, 'max' => 100],
             'auto_confirm_booking' => ['type' => 'bool'],
@@ -625,6 +643,7 @@ class DoctorAdminHubService
             'chat_consultation_enabled' => ['type' => 'bool'],
             'auto_reply_enabled' => ['type' => 'bool'],
             'auto_reply_text' => ['type' => 'string', 'max' => 500],
+            'auto_reply_text_en' => ['type' => 'nullable_string', 'max' => 500],
             'sound_alerts' => ['type' => 'bool'],
             'new_booking_notification' => ['type' => 'bool'],
             'payment_notification' => ['type' => 'bool'],
@@ -648,6 +667,11 @@ class DoctorAdminHubService
                     }
                     if (isset($rules['max']) && $cleanVal > $rules['max']) {
                         continue;
+                    }
+                } elseif ($rules['type'] === 'nullable_string') {
+                    $cleanVal = LocalizationSanitizer::nullableString(is_scalar($val) ? (string) $val : null);
+                    if ($cleanVal !== null && isset($rules['max'])) {
+                        $cleanVal = mb_substr($cleanVal, 0, $rules['max']);
                     }
                 } else {
                     $cleanVal = trim(strip_tags((string) $val));
@@ -686,6 +710,16 @@ class DoctorAdminHubService
         $this->setClinicState('doctor_settings', $merged);
 
         $clinic = $this->getActiveClinic();
+
+        if ($clinic) {
+            $bilingualEnabled = ! empty($merged['bilingual_content_enabled']);
+            $this->setClinicState(
+                \App\Services\Admin\ClinicFeatureService::SETTING_BILINGUAL_CONTENT,
+                $bilingualEnabled ? '1' : '0'
+            );
+            \App\Services\Admin\ClinicFeatureService::forgetClinicCaches($clinic->id, $clinic->slug);
+        }
+
         if ($clinic && class_exists(\App\Models\ClinicAppointmentSetting::class)) {
             try {
                 $aptSetting = \App\Models\ClinicAppointmentSetting::firstOrCreate(['clinic_id' => $clinic->id]);
@@ -702,6 +736,7 @@ class DoctorAdminHubService
                     'cancellation_refund_hours' => 'int',
                     'vacation_mode' => 'bool',
                     'vacation_message' => 'string',
+                    'vacation_message_en' => 'nullable_string',
                 ];
                 $aptUpdates = [];
                 foreach ($aptKeys as $key => $type) {
@@ -712,6 +747,7 @@ class DoctorAdminHubService
                             'int' => (int) $v,
                             'float' => (float) $v,
                             'string' => $key === 'deposit_type' ? \Modules\Appointment\Enums\DepositType::tryFromOrDefault((string) $v) : (string) $v,
+                            'nullable_string' => LocalizationSanitizer::nullableString(is_scalar($v) ? (string) $v : null),
                             default => (string) $v,
                         };
                     }
@@ -1620,6 +1656,13 @@ HTML;
             return [
                 'id' => $staff->id,
                 'name' => $staff->name,
+                'name_en' => $staff->name_en,
+                'title' => $staff->title,
+                'title_en' => $staff->title_en,
+                'specialty' => $staff->specialty,
+                'specialty_en' => $staff->specialty_en,
+                'bio' => $staff->bio,
+                'bio_en' => $staff->bio_en,
                 'role' => $roleTitle,
                 'role_id' => $staff->role_id,
                 'category' => $staff->staff_type,
@@ -1675,13 +1718,16 @@ HTML;
                     return [
                         'id' => $r->id,
                         'name' => $r->name,
+                        'name_en' => $r->name_en,
                         'is_default' => (bool) $r->is_default,
                         'staff_count' => $r->staff ? $r->staff->count() : 0,
                         'permissions' => $r->permissions ? $r->permissions->map(fn ($p) => [
                             'id' => $p->id,
                             'key' => $p->key,
                             'name' => $p->name,
+                            'name_en' => $p->name_en,
                             'description' => $p->description,
+                            'description_en' => $p->description_en,
                         ])->values()->toArray() : [],
                     ];
                 })->values()->toArray();
@@ -1750,7 +1796,15 @@ HTML;
 
         return [
             'clinic_name' => $clinic?->name ?? $this->getActiveClinicName(),
+            'clinic_name_en' => $clinic?->name_en,
+            'app_name' => $appConfig?->app_name ?? $clinic?->name,
+            'app_name_en' => $appConfig?->app_name_en,
             'tagline' => $clinic?->description ?? 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
+            'tagline_en' => $clinic?->description_en,
+            'store_description' => $appConfig?->store_description,
+            'store_description_en' => $appConfig?->store_description_en,
+            'store_keywords' => $appConfig?->store_keywords,
+            'store_keywords_en' => $appConfig?->store_keywords_en,
             'primary_color' => $clinic?->primary_color ?? '#0875D1',
             'secondary_color' => $clinic?->secondary_color ?? '#00A6B5',
             'logo' => $clinic?->logo,
@@ -1763,6 +1817,103 @@ HTML;
             'app_status_key' => $appStatus,
             'app_status_label' => $appStatusInfo['label'],
             'app_status_color' => $appStatusInfo['color'],
+        ];
+    }
+
+    public function saveBranding(array $data, $logoFile = null): array
+    {
+        $clinic = $this->getActiveClinic();
+
+        if (! $clinic) {
+            return [
+                'success' => false,
+                'message' => 'تعذر العثور على بيانات العيادة.',
+            ];
+        }
+
+        $uploadService = app(FileUploadService::class);
+        $oldLogoPath = null;
+        $newLogoPath = null;
+
+        try {
+            if ($logoFile) {
+                $oldLogoPath = $clinic->logo;
+                $newLogoPath = $uploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id);
+                $clinic->logo = $newLogoPath;
+            }
+
+            if (! empty($data['clinic_name'])) {
+                $clinic->name = $data['clinic_name'];
+            }
+            if (array_key_exists('tagline', $data)) {
+                $clinic->description = $data['tagline'];
+            }
+            if (! empty($data['primary_color'])) {
+                $clinic->primary_color = $data['primary_color'];
+            }
+            if (array_key_exists('secondary_color', $data)) {
+                $clinic->secondary_color = $data['secondary_color'];
+            }
+
+            $clinic->save();
+
+            $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
+            if ($clinicApp) {
+                $appData = ['app_name' => $clinic->name];
+
+                foreach (['app_name_en', 'store_description_en', 'store_keywords_en'] as $attribute) {
+                    if (array_key_exists($attribute, $data)) {
+                        $appData[$attribute] = LocalizationSanitizer::nullableString(
+                            is_scalar($data[$attribute]) ? (string) $data[$attribute] : null
+                        );
+                    }
+                }
+
+                if (array_key_exists('store_description', $data)) {
+                    $appData['store_description'] = LocalizationSanitizer::nullableString(
+                        is_scalar($data['store_description']) ? (string) $data['store_description'] : null
+                    );
+                }
+                if (array_key_exists('store_keywords', $data)) {
+                    $appData['store_keywords'] = LocalizationSanitizer::nullableString(
+                        is_scalar($data['store_keywords']) ? (string) $data['store_keywords'] : null
+                    );
+                }
+
+                $clinicApp->update($appData);
+            }
+        } catch (\Throwable $e) {
+            if ($newLogoPath) {
+                $uploadService->delete($newLogoPath);
+            }
+
+            throw $e;
+        }
+
+        if ($oldLogoPath && $oldLogoPath !== $newLogoPath) {
+            $uploadService->delete($oldLogoPath);
+        }
+
+        Cache::forget("doctor_hub_c{$clinic->id}_branding_data");
+        Cache::forget("doctor_hub_c{$clinic->id}_clinic_profile_data");
+        Cache::forget("api_clinic_app_config_{$clinic->id}");
+        Cache::forget("api_clinic_app_config_{$clinic->id}_0");
+        Cache::forget("api_clinic_app_config_{$clinic->id}_1");
+        if (! empty($clinic->slug)) {
+            Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+        }
+        \App\Services\Admin\ClinicFeatureService::forgetClinicCaches($clinic->id, $clinic->slug);
+
+        return [
+            'success' => true,
+            'message' => 'تم حفظ وتطبيق هوية وألوان العيادة بنجاح.',
+            'data' => [
+                'clinic_name' => $clinic->name,
+                'app_name_en' => $clinicApp?->app_name_en,
+                'store_description_en' => $clinicApp?->store_description_en,
+                'store_keywords_en' => $clinicApp?->store_keywords_en,
+                'logo_url' => $clinic->logo ? asset('storage/'.ltrim($clinic->logo, '/')) : null,
+            ],
         ];
     }
 
@@ -1838,14 +1989,17 @@ HTML;
             return [
                 'clinic_id' => $clinic->id,
                 'name' => $clinic->name,
+                'name_en' => $clinic->name_en,
                 'slug' => $clinic->slug,
                 'description' => $clinic->description,
+                'description_en' => $clinic->description_en,
                 'logo' => $clinic->logo,
                 'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                 'doctor_avatar_url' => $doctorAvatar,
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color ?? '#f0fdfa',
                 'doctor_name' => $clinic->doctor_name,
+                'doctor_name_en' => $clinic->doctor_name_en,
                 'doctor_phone' => $clinic->doctor_phone,
                 'doctor_email' => $clinic->doctor_email,
                 'specialty_name' => $specName,
@@ -1854,12 +2008,15 @@ HTML;
                 'app_type_label' => ($clinic->app_type === 'white_label') ? 'تطبيق مستقل (White-label)' : 'منظومة مشتركة (Workspace)',
                 'workspace_short_code' => $clinic->workspace_short_code ?? ('CLINIC'.$clinic->id),
                 'address' => $mainBranch?->address,
+                'address_en' => $mainBranch?->address_en,
                 'google_maps_url' => $mainBranch?->google_maps_url,
                 'branches' => $clinic->branches->map(fn ($b) => [
                     'id' => $b->id,
                     'name' => $b->name,
+                    'name_en' => $b->name_en,
                     'phone' => $b->phone,
                     'address' => $b->address,
+                    'address_en' => $b->address_en,
                     'google_maps_url' => $b->google_maps_url,
                 ])->values()->all(),
                 'status' => $clinic->status,
@@ -1890,13 +2047,16 @@ HTML;
         return [
             'clinic_id' => null,
             'name' => null,
+            'name_en' => null,
             'slug' => null,
             'description' => null,
+            'description_en' => null,
             'logo' => null,
             'logo_url' => null,
             'primary_color' => '#0d9488',
             'secondary_color' => '#f0fdfa',
             'doctor_name' => null,
+            'doctor_name_en' => null,
             'doctor_phone' => null,
             'doctor_email' => null,
             'specialty_name' => null,
@@ -1905,6 +2065,7 @@ HTML;
             'app_type_label' => null,
             'workspace_short_code' => null,
             'address' => null,
+            'address_en' => null,
             'google_maps_url' => null,
             'branches' => [],
             'status' => 'unavailable',
@@ -1977,6 +2138,14 @@ HTML;
         if (array_key_exists('description', $data)) {
             $clinic->description = $data['description'];
         }
+
+        foreach (['name_en', 'doctor_name_en', 'description_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $clinic->{$englishField} = LocalizationSanitizer::nullableString(
+                    is_scalar($data[$englishField]) ? (string) $data[$englishField] : null
+                );
+            }
+        }
         if (isset($data['primary_color']) && $data['primary_color'] !== $clinic->primary_color) {
             $clinic->primary_color = $data['primary_color'];
             $identityChanged = true;
@@ -1986,8 +2155,13 @@ HTML;
             $identityChanged = true;
         }
 
-        // تحديث عنوان وبيانات الفرع الرئيسي إن وُجدت
-        if (! empty($data['address']) || ! empty($data['google_maps_url'])) {
+        // Update the main branch name/address when provided (Arabic or English).
+        if (
+            ! empty($data['address'])
+            || ! empty($data['google_maps_url'])
+            || array_key_exists('name_en', $data)
+            || array_key_exists('address_en', $data)
+        ) {
             $branch = $clinic->branches()->first();
             if ($branch) {
                 if (! empty($data['address'])) {
@@ -1998,6 +2172,12 @@ HTML;
                 }
                 if (! empty($data['doctor_phone'])) {
                     $branch->phone = $data['doctor_phone'];
+                }
+                if (array_key_exists('name_en', $data)) {
+                    $branch->name_en = LocalizationSanitizer::nullableString(is_scalar($data['name_en']) ? (string) $data['name_en'] : null);
+                }
+                if (array_key_exists('address_en', $data)) {
+                    $branch->address_en = LocalizationSanitizer::nullableString(is_scalar($data['address_en']) ? (string) $data['address_en'] : null);
                 }
                 $branch->save();
             }
@@ -2064,6 +2244,8 @@ HTML;
         if ($oldAvatarPath && $oldAvatarPath !== $newAvatarPath) {
             $uploadService->delete($oldAvatarPath);
         }
+
+        \App\Services\Admin\ClinicFeatureService::forgetClinicCaches($clinic->id, $clinic->slug);
 
         return $clinic;
     }
@@ -2402,6 +2584,7 @@ HTML;
                         'end_time' => $exc->end_time ? substr((string) $exc->end_time, 0, 5) : null,
                         'capacity' => $exc->capacity,
                         'reason' => $exc->reason,
+                        'reason_en' => $exc->reason_en,
                     ];
                 }
             }
@@ -2441,7 +2624,7 @@ HTML;
         }
 
         $services = \App\Models\Service::where('clinic_id', $clinic->id)
-            ->with(['branch:id,name', 'category:id,name'])
+            ->with(['branch:id,name,name_en', 'category:id,name,name_en'])
             ->orderBy('id', 'desc')
             ->get();
 
@@ -2450,10 +2633,10 @@ HTML;
         $branches = \App\Models\Branch::on($branchConn)
             ->where('clinic_id', $clinic->id)
             ->where('status', 'active')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'name_en']);
 
         $categories = \App\Models\Category::where('clinic_id', $clinic->id)
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'name_en']);
 
         return [
             'clinic' => $clinic,
@@ -2493,6 +2676,7 @@ HTML;
                     'id' => $cat->id,
                     'clinic_id' => $cat->clinic_id,
                     'name' => $cat->name,
+                    'name_en' => $cat->name_en,
                     'services_count' => (int) ($cat->services_count ?? 0),
                     'created_at' => $cat->created_at?->toIso8601String(),
                 ]);
@@ -2537,6 +2721,7 @@ HTML;
                     'id' => $cat->id,
                     'clinic_id' => $cat->clinic_id,
                     'name' => $cat->name,
+                    'name_en' => $cat->name_en,
                     'videos_count' => (int) ($cat->videos_count ?? 0),
                     'created_at' => $cat->created_at?->toIso8601String(),
                 ]);
@@ -3612,12 +3797,16 @@ HTML;
             ->map(fn ($product) => [
                 'id' => $product->id,
                 'name' => $product->name,
+                'name_en' => $product->name_en,
                 'category' => $product->category,
+                'category_en' => $product->category_en,
                 'description' => $product->description,
+                'description_en' => $product->description_en,
                 'price' => number_format((float) $product->price, 2, '.', '').' ج.م',
                 'stock' => (int) $product->stock,
                 'image' => $product->image,
                 'features' => $product->features ?? [],
+                'features_en' => $product->features_en ?? [],
                 'is_visible' => (bool) $product->is_visible,
             ])->values()->all();
 
@@ -3634,10 +3823,14 @@ HTML;
         $product = \Modules\Clinic\Models\StoreProduct::create([
             'clinic_id' => $clinic->id,
             'name' => $input['name'],
+            'name_en' => \App\Support\LocalizationSanitizer::nullableString($input['name_en'] ?? null),
             'category' => $input['category'] ?? 'مستلزمات عامة',
+            'category_en' => \App\Support\LocalizationSanitizer::nullableString($input['category_en'] ?? null),
             'description' => $input['description'] ?? null,
+            'description_en' => \App\Support\LocalizationSanitizer::nullableString($input['description_en'] ?? null),
             'price' => (float) $cleanPrice,
             'stock' => (int) ($input['stock'] ?? 10),
+            'features_en' => $this->normalizeLocalizedList($input['features_en'] ?? null),
             'is_visible' => true,
         ]);
         $price = number_format((float) $product->price, 2).' ج.م';
@@ -3692,7 +3885,23 @@ HTML;
             return ['success' => false, 'message' => 'المنتج غير موجود أو تم حذفه.', 'error_code' => 404];
         }
         $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string) $input['price']);
-        $product->update(['price' => (float) $cleanPrice, 'stock' => (int) $input['stock']]);
+        $updates = ['price' => (float) $cleanPrice, 'stock' => (int) $input['stock']];
+
+        // Only touch optional English fields when they were explicitly sent.
+        if (array_key_exists('name_en', $input)) {
+            $updates['name_en'] = \App\Support\LocalizationSanitizer::nullableString($input['name_en']);
+        }
+        if (array_key_exists('category_en', $input)) {
+            $updates['category_en'] = \App\Support\LocalizationSanitizer::nullableString($input['category_en']);
+        }
+        if (array_key_exists('description_en', $input)) {
+            $updates['description_en'] = \App\Support\LocalizationSanitizer::nullableString($input['description_en']);
+        }
+        if (array_key_exists('features_en', $input)) {
+            $updates['features_en'] = $this->normalizeLocalizedList($input['features_en']);
+        }
+
+        $product->update($updates);
         $price = number_format((float) $product->price, 2).' ج.م';
         $updatedProd = ['id' => $product->id, 'name' => $product->name, 'price' => $price, 'stock' => $product->stock, 'is_visible' => $product->is_visible];
 
@@ -3706,6 +3915,49 @@ HTML;
             'message' => "تم تحديث بيانات ومخزون المنتج ({$updatedProd['name']}) بنجاح 📦",
             'product' => $updatedProd,
         ];
+    }
+
+    /**
+     * Normalize an optional localized list from an array or newline-separated string.
+     *
+     * @return array<int|string, mixed>|null
+     */
+    private function normalizeLocalizedList(mixed $value): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_string($value)) {
+            $value = preg_split('/\R+/u', $value) ?: [];
+        }
+
+        return is_array($value) ? \App\Support\LocalizationSanitizer::nullableArray($value) : null;
+    }
+
+    /**
+     * Build a non-destructive update payload for optional localized QA fields.
+     *
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function localizedUpdatePayload(array $extra): array
+    {
+        $payload = [];
+
+        foreach (['answer_en', 'doctor_note_en'] as $key) {
+            if (array_key_exists($key, $extra)) {
+                $payload[$key] = \App\Support\LocalizationSanitizer::nullableString(
+                    is_scalar($extra[$key]) ? (string) $extra[$key] : null
+                );
+            }
+        }
+
+        if (array_key_exists('tags_en', $extra)) {
+            $payload['tags_en'] = $this->normalizeLocalizedList($extra['tags_en']);
+        }
+
+        return $payload;
     }
 
     public function getStoreOrdersAdminData(): array
@@ -4250,14 +4502,23 @@ HTML;
                     'category' => $question->category?->name ?? 'استفسار عام',
                     'time' => $question->created_at?->diffForHumans(),
                     'question' => $question->question,
+                    'question_en' => $question->question_en,
                     'details' => $question->details,
+                    'details_en' => $question->details_en,
                     'suggested_answer' => $question->answer ?? '',
+                    'suggested_answer_en' => $question->answer_en,
+                    'doctor_note_en' => $question->doctor_note_en,
+                    'tags_en' => $question->tags_en ?? [],
                 ])->values()->all(),
                 'published_faqs' => $publishedRows->map(fn ($question) => [
                     'id' => 'FAQ-'.$question->id,
                     'raw_id' => $question->id,
                     'question' => $question->question,
+                    'question_en' => $question->question_en,
                     'answer' => $question->answer,
+                    'answer_en' => $question->answer_en,
+                    'doctor_note_en' => $question->doctor_note_en,
+                    'tags_en' => $question->tags_en ?? [],
                     'views' => (int) $question->views_count,
                     'likes' => (int) $question->likes_count,
                     'is_featured' => false,
@@ -4271,7 +4532,7 @@ HTML;
 
     }
 
-    public function replyQA(string|int $id, string $answer, bool $publish = true): array
+    public function replyQA(string|int $id, string $answer, bool $publish = true, array $extra = []): array
     {
         $staff = $this->authorizedClinicStaff('manage_chat');
         if (! $staff) {
@@ -4285,13 +4546,16 @@ HTML;
             return ['success' => false, 'message' => 'غير مصرح بالوصول إلى هذا السؤال الطبي.', 'error_code' => 403];
         }
 
-        $question->update([
+        $updates = [
             'answer' => trim($answer),
             'status' => 'answered',
             'is_published' => (bool) $publish,
             'published_at' => $publish ? now() : null,
             'doctor_id' => $staff->staff_type === 'doctor' ? $staff->id : $question->doctor_id,
-        ]);
+        ];
+        $updates += $this->localizedUpdatePayload($extra);
+
+        $question->update($updates);
         $this->notifyPatientOfQaAnswer($question);
         $this->logAction('qa_replied', "تم الرد على السؤال {$question->id}.");
 
@@ -4330,7 +4594,7 @@ HTML;
         ];
     }
 
-    public function updateAnswer(string|int $id, string $answer): array
+    public function updateAnswer(string|int $id, string $answer, array $extra = []): array
     {
         $staff = $this->authorizedClinicStaff('manage_chat');
         if (! $staff) {
@@ -4344,7 +4608,8 @@ HTML;
             return ['success' => false, 'message' => 'غير مصرح بالوصول إلى هذا السؤال الطبي.', 'error_code' => 403];
         }
 
-        $question->update(['answer' => trim($answer)]);
+        $updates = ['answer' => trim($answer)] + $this->localizedUpdatePayload($extra);
+        $question->update($updates);
 
         return ['success' => true, 'message' => 'تم تعديل الإجابة الطبية بنجاح.', 'data' => $this->getQAManagementData()];
     }
@@ -4384,7 +4649,12 @@ HTML;
             'doctor_id' => $staff->staff_type === 'doctor' ? $staff->id : null,
             'category_id' => $categoryId,
             'question' => $questionText,
+            'question_en' => \App\Support\LocalizationSanitizer::nullableString($input['question_en'] ?? null),
+            'details_en' => \App\Support\LocalizationSanitizer::nullableString($input['details_en'] ?? null),
             'answer' => $answerText,
+            'answer_en' => \App\Support\LocalizationSanitizer::nullableString($input['answer_en'] ?? null),
+            'doctor_note_en' => \App\Support\LocalizationSanitizer::nullableString($input['doctor_note_en'] ?? null),
+            'tags_en' => $this->normalizeLocalizedList($input['tags_en'] ?? null),
             'status' => 'answered',
             'is_published' => true,
             'is_anonymous' => true,
@@ -7114,12 +7384,18 @@ HTML;
             'doctor' => [
                 'id' => $doctor?->id,
                 'name' => $doctor?->name ?? $this->getActiveDoctorName(),
+                'name_en' => $doctor?->name_en,
                 'title' => $doctor?->title ?? $this->getActiveDoctorTitle(),
+                'title_en' => $doctor?->title_en,
                 'specialty' => $doctor?->specialty ?? $this->getActiveDoctorSpecialty(),
+                'specialty_en' => $doctor?->specialty_en,
                 'experience_years' => $this->getActiveDoctorExperienceYears(),
                 'featured_certificate' => $doctor?->featured_certificate,
+                'featured_certificate_en' => $doctor?->featured_certificate_en,
                 'bio' => $doctor?->bio ?? '',
+                'bio_en' => $doctor?->bio_en,
                 'memberships' => $doctor?->memberships ?? '',
+                'memberships_en' => $doctor?->memberships_en,
                 'avatar' => $this->getActiveDoctorAvatar(),
             ],
             'certificates' => $certificates,
@@ -7168,6 +7444,21 @@ HTML;
             $updateData['memberships'] = trim(strip_tags((string) $input['memberships']));
         }
 
+        foreach ([
+            'name_en' => 'name_en',
+            'title_en' => 'title_en',
+            'specialty_en' => 'specialty_en',
+            'featured_certificate_en' => 'featured_certificate_en',
+            'bio_en' => 'bio_en',
+            'memberships_en' => 'memberships_en',
+        ] as $inputKey => $column) {
+            if (array_key_exists($inputKey, $input)) {
+                $updateData[$column] = LocalizationSanitizer::nullableString(
+                    is_scalar($input[$inputKey]) ? trim(strip_tags((string) $input[$inputKey])) : null
+                );
+            }
+        }
+
         $doctor->update($updateData);
         $this->logAction('doctor.credentials_updated', 'Updated doctor credentials and experience', $doctor);
 
@@ -7199,6 +7490,8 @@ HTML;
         $name = trim((string) ($input['name'] ?? ''));
         $institution = trim((string) ($input['institution'] ?? ''));
         $year = (int) ($input['year'] ?? date('Y'));
+        $nameEn = LocalizationSanitizer::nullableString(isset($input['name_en']) && is_scalar($input['name_en']) ? (string) $input['name_en'] : null);
+        $institutionEn = LocalizationSanitizer::nullableString(isset($input['institution_en']) && is_scalar($input['institution_en']) ? (string) $input['institution_en'] : null);
 
         if (empty($name) || empty($institution) || $year < 1950 || $year > ((int) date('Y') + 5)) {
             return [
@@ -7208,12 +7501,14 @@ HTML;
             ];
         }
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($doctor, $name, $institution, $year) {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($doctor, $name, $nameEn, $institution, $institutionEn, $year) {
             $cert = \App\Models\DoctorCertificate::create([
                 'clinic_id' => $doctor->clinic_id,
                 'clinic_staff_id' => $doctor->id,
                 'name' => $name,
+                'name_en' => $nameEn,
                 'institution' => $institution,
+                'institution_en' => $institutionEn,
                 'year' => $year,
             ]);
 
@@ -7278,6 +7573,8 @@ HTML;
         $title = trim((string) ($input['title'] ?? ''));
         $organization = trim((string) ($input['organization'] ?? ''));
         $year = (int) ($input['year'] ?? date('Y'));
+        $titleEn = LocalizationSanitizer::nullableString(isset($input['title_en']) && is_scalar($input['title_en']) ? (string) $input['title_en'] : null);
+        $organizationEn = LocalizationSanitizer::nullableString(isset($input['organization_en']) && is_scalar($input['organization_en']) ? (string) $input['organization_en'] : null);
 
         if (empty($title) || empty($organization) || $year < 1950 || $year > ((int) date('Y') + 5)) {
             return [
@@ -7287,12 +7584,14 @@ HTML;
             ];
         }
 
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($doctor, $title, $organization, $year) {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($doctor, $title, $titleEn, $organization, $organizationEn, $year) {
             $award = \App\Models\DoctorAward::create([
                 'clinic_id' => $doctor->clinic_id,
                 'clinic_staff_id' => $doctor->id,
                 'title' => $title,
+                'title_en' => $titleEn,
                 'organization' => $organization,
+                'organization_en' => $organizationEn,
                 'year' => $year,
             ]);
 
@@ -7469,9 +7768,13 @@ HTML;
             'id' => (string) ($input['id'] ?? uniqid('diet_')),
             'doctor_id' => (int) $doctor->id,
             'category' => $category,
+            'category_en' => \App\Support\LocalizationSanitizer::nullableString($input['category_en'] ?? null),
             'title' => $title,
+            'title_en' => \App\Support\LocalizationSanitizer::nullableString($input['title_en'] ?? null),
             'summary' => $summary,
+            'summary_en' => \App\Support\LocalizationSanitizer::nullableString($input['summary_en'] ?? null),
             'tips' => $tips,
+            'tips_en' => $this->normalizeLocalizedList($input['tips_en'] ?? null),
             'color' => $color,
             'icon' => $icon,
             'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),

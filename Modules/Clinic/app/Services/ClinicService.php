@@ -111,13 +111,13 @@ class ClinicService
 
         $query = Clinic::query()
             ->select([
-                'id', 'slug', 'name', 'doctor_name', 'doctor_phone',
+                'id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'doctor_phone',
                 'logo', 'primary_color', 'app_type', 'database_name', 'status',
                 'starts_at', 'ends_at', 'specialty_id', 'user_id',
                 'created_at', 'updated_at',
             ])
             ->with([
-                'specialty:id,name',
+                'specialty:id,name,name_en',
                 'user:id,name',
             ]);
 
@@ -127,7 +127,7 @@ class ClinicService
                     'clinic_billing.id',
                     'clinic_billing.clinic_id',
                     'clinic_billing.package_id',
-                ])->with('package:id,name'),
+                ])->with('package:id,name,name_en'),
                 'app:id,clinic_id,status',
             ]);
         }
@@ -187,7 +187,7 @@ class ClinicService
 
         if ($isMultiDb && $paginator->isNotEmpty()) {
             $groupedByDb = $paginator->getCollection()->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName());
-            $packages = Package::select(['id', 'name'])->get()->keyBy('id');
+            $packages = Package::select(['id', 'name', 'name_en'])->get()->keyBy('id');
 
             foreach ($groupedByDb as $dbName => $clinicsInDb) {
                 $clinicIds = $clinicsInDb->pluck('id')->all();
@@ -479,8 +479,8 @@ class ClinicService
 
         // Keep KYC, package changes and tenant routing out of clinic mass assignment.
         $clinicData = Arr::only($data, [
-            'doctor_name', 'doctor_phone', 'doctor_email', 'name', 'specialty_id',
-            'description', 'primary_color', 'secondary_color', 'status', 'starts_at', 'ends_at',
+            'doctor_name', 'doctor_name_en', 'doctor_phone', 'doctor_email', 'name', 'name_en', 'specialty_id',
+            'description', 'description_en', 'primary_color', 'secondary_color', 'status', 'starts_at', 'ends_at',
         ]);
 
         $persistedClinic = Clinic::query()->findOrFail($clinic->getKey());
@@ -845,7 +845,7 @@ class ClinicService
 
         $allFeatureIds = array_values(array_unique(array_merge($newFeatureIds, $activeClinicFeatureIds)));
         $featuresById = $allFeatureIds !== []
-            ? Feature::select(['id', 'name', 'key'])->whereIn('id', $allFeatureIds)->get()->keyBy('id')
+            ? Feature::select(['id', 'name', 'name_en', 'key'])->whereIn('id', $allFeatureIds)->get()->keyBy('id')
             : collect();
 
         $mapIds = static fn (array $ids) => collect($ids)
@@ -871,9 +871,9 @@ class ClinicService
      */
     public function confirmPackageChange(Clinic $clinic, Package $newPackage, array $disableFeatureIds = []): bool
     {
-        $newPackage->load('features:id,name,price');
+        $newPackage->load('features:id,name,name_en,price');
         $disabledFeatures = ! empty($disableFeatureIds)
-            ? Feature::select(['id', 'name'])->whereIn('id', $disableFeatureIds)->get()->keyBy('id')
+            ? Feature::select(['id', 'name', 'name_en'])->whereIn('id', $disableFeatureIds)->get()->keyBy('id')
             : collect();
 
         return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $newPackage, $disableFeatureIds, $disabledFeatures): bool {
@@ -1201,7 +1201,7 @@ class ClinicService
         $thresholdDate = now()->addDays(7)->toDateString();
         $expiringClinics = [];
 
-        $clinics = Clinic::select(['id', 'slug', 'name', 'doctor_name', 'ends_at', 'database_name'])
+        $clinics = Clinic::select(['id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'ends_at', 'database_name'])
             ->where('status', 'active')
             ->whereNotNull('ends_at')
             ->whereDate('ends_at', '<=', $thresholdDate)

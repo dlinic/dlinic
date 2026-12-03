@@ -3,6 +3,7 @@
 namespace Modules\Clinic\Models;
 
 use App\Traits\BelongsToCentral;
+use App\Traits\HasLocalizedAttributes;
 use Modules\Payment\Models\ClinicBilling;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,18 +15,27 @@ class Package extends Model
         return \Modules\Clinic\Database\Factories\PackageFactory::new();
     }
 
-    use HasFactory, BelongsToCentral;
+    use HasFactory, BelongsToCentral, HasLocalizedAttributes;
 
     protected $table = 'packages';
 
     protected $fillable = [
         'name',
+        'name_en',
         'slug',
         'description',
+        'description_en',
         'price',
         'billing_cycle',
         'is_active',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name', 'description'];
 
     protected $casts = [
         'price' => 'decimal:2',

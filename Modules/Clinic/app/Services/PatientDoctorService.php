@@ -43,7 +43,7 @@ class PatientDoctorService
         return $doctor->certificates()
             ->orderByDesc('year')
             ->take(2)
-            ->get(['id', 'name', 'institution', 'year']);
+            ->get(['id', 'name', 'name_en', 'institution', 'institution_en', 'year']);
     }
 
     public function profileAvailability(ClinicStaff $doctor, Request $request): array
@@ -141,7 +141,7 @@ class PatientDoctorService
                     'availability_status' => 'closed',
                     'status_label'        => 'غير متواجد (عطلة استثنائية)',
                     'working_today'       => false,
-                    'reason'              => $exception->reason ?? 'العيادة مغلقة اليوم (إجازة استثنائية)',
+                    'reason'              => $exception->localized('reason') ?: 'العيادة مغلقة اليوم (إجازة استثنائية)',
                     'shifts'              => [],
                 ];
             }
@@ -162,7 +162,7 @@ class PatientDoctorService
                         'is_current' => $isAvailable,
                     ]
                 ],
-                'reason'              => $exception->reason,
+                'reason'              => $exception->localized('reason'),
             ];
         }
 
@@ -398,9 +398,9 @@ class PatientDoctorService
 
             $result[] = [
                 'id'                 => $branch->id,
-                'name'               => $branch->name,
+                'name'               => $branch->localized('name'),
                 'phone'              => $branch->phone,
-                'address'            => $branch->address,
+                'address'            => $branch->localized('address'),
                 'google_maps_url'    => $branch->google_maps_url,
                 'latitude'           => $branch->latitude !== null ? (float) $branch->latitude : null,
                 'longitude'          => $branch->longitude !== null ? (float) $branch->longitude : null,
@@ -413,7 +413,7 @@ class PatientDoctorService
                     'is_available_now' => $isAvailableNow,
                     'status'           => $isClosedException ? 'closed' : ($isWorkingToday ? ($isAvailableNow ? 'available_now' : 'available_today') : 'day_off'),
                     'status_label'     => $statusLabel,
-                    'reason'           => $exception?->reason,
+                    'reason'           => $exception?->localized('reason'),
                     'shifts_count'     => count($todayShifts),
                     'shifts'           => $todayShifts,
                 ],

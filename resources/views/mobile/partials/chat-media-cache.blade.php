@@ -153,7 +153,7 @@
             }
         },
         async fetchAndCache({ url, messageId = null, headers = {}, credentials = 'same-origin', confirmUrl = null, isRecipient = false, isPurged = false }) {
-            if (!url) throw new Error('رابط الملف غير متاح.');
+            if (!url) throw new Error(@json(__('mobile.telehealth.chat.file_url_unavailable')));
             if (url.startsWith('data:') || url.startsWith('blob:')) return url;
 
             const resolvedId = extractMessageId(url, messageId);
@@ -168,7 +168,7 @@
             }
 
             if (isPurged) {
-                throw new Error('تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.');
+                throw new Error(@json(__('mobile.telehealth.chat.attachment_purged')));
             }
 
             if (memoryRequests.has(key)) return memoryRequests.get(key);
@@ -179,7 +179,7 @@
                 const response = await fetch(safeUrl.toString(), { headers, credentials });
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok || !data.success || !data.data_url) {
-                    throw new Error(data.message || 'تعذر تحميل المرفق.');
+                    throw new Error(data.message || @json(__('mobile.telehealth.chat.attachment_load_failed')));
                 }
 
                 // Persist to IndexedDB first; only send server purge ACK if local storage succeeded.

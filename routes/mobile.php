@@ -177,7 +177,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
             $service['booking_url'] = $clinic
                 ? route('mobile.booking', ['clinic_id' => $clinic->id, 'doctor_id' => $doctor?->id, 'service_id' => $service['id']])
                 : null;
-            $service['button_text'] = 'احجز هذه الخدمة';
+            $service['button_text'] = __('mobile.booking.book_service_now');
         }
         unset($service);
 
@@ -217,7 +217,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
             $service['booking_url'] = $clinic
                 ? route('mobile.booking', ['clinic_id' => $clinic->id, 'service_id' => $service['id']])
                 : null;
-            $service['button_text'] = 'احجز هذه الخدمة';
+            $service['button_text'] = __('mobile.booking.book_service_now');
         }
         unset($service);
 
@@ -286,6 +286,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
         Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
         Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
+        Route::get('/profile/terms', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'terms'])->name('profile.terms');
         Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->group(function () {
             Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
             Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');

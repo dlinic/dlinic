@@ -75,7 +75,7 @@ class HomeService
         $appointmentPreparation = __('mobile.home.appointment_prep_default');
         if ($upcomingAppointment && $clinic) {
             try {
-                $instructions = $clinic->appointmentSetting?->preparation_instructions
+                $instructions = $clinic->appointmentSetting?->localized('preparation_instructions')
                     ?? ClinicAppointmentSetting::defaultPreparationInstructions();
                 $appointmentPreparation = $this->formatPreparationInstructions($instructions)
                     ?: __('mobile.home.appointment_prep_default');
@@ -121,6 +121,7 @@ class HomeService
 
         $notes = $patient && is_array($patient->notes) ? $patient->notes : [];
         $healthTip = collect($notes['care_instructions'] ?? [])
+            ->map(fn ($instruction) => $this->localizeCareInstruction($instruction))
             ->filter(fn ($instruction) => is_array($instruction) && ! empty($instruction['description']))
             ->last();
         $readings = collect($notes['blood_pressure_readings'] ?? [])
@@ -171,7 +172,18 @@ class HomeService
                 $banners = \App\Models\InAppBanner::active()
                     ->forClinic($clinic?->id)
                     ->ordered()
-                    ->get();
+                    ->get()
+                    ->map(fn ($banner) => [
+                        'id' => $banner->id,
+                        'title' => $banner->localized('title'),
+                        'subtitle' => $banner->localized('subtitle'),
+                        'badge_text' => $banner->localized('badge_text'),
+                        'background_color' => $banner->background_color,
+                        'image_path' => $banner->image_path,
+                        'image_url' => $banner->image_url,
+                        'safe_link_url' => $banner->safe_link_url,
+                    ])
+                    ->values();
             }
         } catch (\Throwable $e) {
         }
@@ -179,6 +191,8 @@ class HomeService
         // 6. Build Formatted Data Structure
         return [
             'clinic' => $clinic,
+            'clinic_name' => $clinic?->localized('name'),
+            'doctor_name' => $clinic?->localized('doctor_name'),
             'patient' => $patient,
             'patientAvatar' => $notes['avatar_url'] ?? asset('images/default-avatar.svg'),
             'banners' => $banners,
@@ -201,14 +215,14 @@ class HomeService
                 'bookingCode' => $upcomingAppointment->booking_code,
                 'month' => Carbon::parse($upcomingAppointment->appointment_date)->translatedFormat('M'),
                 'date' => Carbon::parse($upcomingAppointment->appointment_date)->format('d'),
-                'type' => $upcomingAppointment->service?->title ?: __('mobile.home.appointment_type_default'),
-                'doctor' => $upcomingAppointment->doctor?->name
-                    ? __('mobile.home.appointment_with_doctor', ['doctor' => $upcomingAppointment->doctor->name])
-                    : ($clinic?->doctor_name
-                        ? __('mobile.home.appointment_with_doctor', ['doctor' => $clinic->doctor_name])
+                'type' => $upcomingAppointment->service?->localized('title') ?: __('mobile.home.appointment_type_default'),
+                'doctor' => $upcomingAppointment->doctor?->localized('name')
+                    ? __('mobile.home.appointment_with_doctor', ['doctor' => $upcomingAppointment->doctor->localized('name')])
+                    : ($clinic?->localized('doctor_name')
+                        ? __('mobile.home.appointment_with_doctor', ['doctor' => $clinic->localized('doctor_name')])
                         : __('mobile.home.clinic_visit')),
                 'time' => Carbon::parse($upcomingAppointment->start_time)->translatedFormat('h:i A'),
-                'branch' => $upcomingAppointment->branch?->name ?: __('mobile.home.branch_default'),
+                'branch' => $upcomingAppointment->branch?->localized('name') ?: __('mobile.home.branch_default'),
                 'mapHref' => $this->buildMapHref($upcomingAppointment->branch),
                 'status' => in_array($upcomingAppointment->status, ['confirmed', 'scheduled'], true)
                     ? __('mobile.home.appointment_confirmed')
@@ -246,8 +260,8 @@ class HomeService
 
                 return [
                     'id' => $b->id,
-                    'name' => $b->name,
-                    'address' => $b->address,
+                    'name' => $b->localized('name'),
+                    'address' => $b->localized('address'),
                     'working_days' => $days ?: __('mobile.backend.home.working_days_unrecorded'),
                     'working_hours' => $formattedRanges->isNotEmpty()
                         ? $formattedRanges->implode($delimiter)
@@ -291,6 +305,37 @@ class HomeService
         return $location !== ''
             ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($location)
             : null;
+    }
+
+    /**
+     * Resolve English care-instruction fields while falling back to the Arabic base values.
+     */
+    private function localizeCareInstruction(mixed $instruction): mixed
+    {
+        if (! is_array($instruction) || app()->getLocale() !== 'en') {
+            return $instruction;
+        }
+
+        foreach (['title', 'summary', 'description', 'category'] as $attribute) {
+            $english = $instruction[$attribute.'_en'] ?? null;
+            if (is_string($english) && trim($english) !== '') {
+                $instruction[$attribute] = trim($english);
+            }
+        }
+
+        $englishTips = $instruction['tips_en'] ?? null;
+        if (is_array($englishTips) && $englishTips !== []) {
+            $tips = array_values(array_filter(
+                $englishTips,
+                static fn ($tip): bool => is_string($tip) && trim($tip) !== ''
+            ));
+
+            if ($tips !== []) {
+                $instruction['tips'] = $tips;
+            }
+        }
+
+        return $instruction;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToCentral;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -15,11 +16,18 @@ use Modules\Payment\Models\ClinicBilling;
 
 class Clinic extends Model
 {
-    use BelongsToCentral, HasFactory;
+    use BelongsToCentral, HasFactory, HasLocalizedAttributes;
 
     protected $table = 'clinics';
 
     protected $guarded = ['id'];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['name', 'doctor_name', 'description'];
 
     /**
      * Get the physical database name for this clinic.

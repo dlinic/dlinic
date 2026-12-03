@@ -19,13 +19,16 @@ class InAppBannerService
     }
     public function paginate(array $filters): LengthAwarePaginator
     {
-        $query = InAppBanner::with('clinic:id,name')
+        $query = InAppBanner::with('clinic:id,name,name_en')
             ->select([
                 'id',
                 'clinic_id',
                 'title',
+                'title_en',
                 'subtitle',
+                'subtitle_en',
                 'badge_text',
+                'badge_text_en',
                 'image_path',
                 'link_type',
                 'link_action',
@@ -43,7 +46,9 @@ class InAppBannerService
         if (! empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")
-                ->orWhere('subtitle', 'like', "%{$search}%"));
+                ->orWhere('title_en', 'like', "%{$search}%")
+                ->orWhere('subtitle', 'like', "%{$search}%")
+                ->orWhere('subtitle_en', 'like', "%{$search}%"));
         }
 
         return $query->paginate(15)->withQueryString();

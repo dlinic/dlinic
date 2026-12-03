@@ -37,8 +37,8 @@ class AppointmentsController extends Controller
         return view('mobile.appointments.index', [
             'data' => $data,
             'clinic' => $clinic,
-            'clinicName' => $clinic?->name ?? __('mobile.backend.common.specialty_clinic_fallback'),
-            'doctorName' => $clinic?->doctor_name ?? __('mobile.backend.common.clinic_doctor_fallback'),
+            'clinicName' => $clinic?->localized('name') ?? __('mobile.backend.common.specialty_clinic_fallback'),
+            'doctorName' => $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
         ]);
     }
 }

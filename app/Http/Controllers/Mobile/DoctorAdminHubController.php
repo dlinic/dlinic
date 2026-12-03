@@ -302,6 +302,10 @@ class DoctorAdminHubController extends Controller
             'role_id' => 'required|exists:roles,id',
             'staff_type' => 'required|in:secretary,nurse,assistant_doctor,accountant,other',
             'name' => 'required|string|max:100',
+            'name_en' => 'nullable|string|max:100',
+            'title_en' => 'nullable|string|max:255',
+            'specialty_en' => 'nullable|string|max:255',
+            'bio_en' => 'nullable|string|max:2000',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email|max:100',
             'password' => 'required|string|min:6',
@@ -387,6 +391,7 @@ class DoctorAdminHubController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
+            'name_en' => 'nullable|string|max:100',
             'permissions' => 'nullable|array',
             'permissions.*' => 'string',
             'permission_ids' => 'nullable|array',
@@ -401,6 +406,7 @@ class DoctorAdminHubController extends Controller
         $service = app(\App\Services\Doctor\RoleManagementService::class);
         $result = $service->storeRole($authUser, [
             'name' => $validated['name'],
+            'name_en' => $validated['name_en'] ?? null,
             'permissions' => $permissions,
         ]);
 
@@ -438,6 +444,7 @@ class DoctorAdminHubController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|string|max:100',
+            'name_en' => 'nullable|string|max:100',
             'permissions' => 'nullable|array',
             'permissions.*' => 'string',
             'permission_ids' => 'nullable|array',
@@ -453,6 +460,9 @@ class DoctorAdminHubController extends Controller
         $data = [];
         if (isset($validated['name'])) {
             $data['name'] = $validated['name'];
+        }
+        if (array_key_exists('name_en', $validated)) {
+            $data['name_en'] = $validated['name_en'];
         }
         if ($permissions !== null) {
             $data['permissions'] = $permissions;
@@ -492,14 +502,18 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'name_en' => 'nullable|string|max:255',
             'doctor_name' => 'nullable|string|max:255',
+            'doctor_name_en' => 'nullable|string|max:255',
             'doctor_phone' => 'nullable|string|max:25',
             'doctor_email' => 'nullable|email|max:255',
             'description' => 'nullable|string|max:1500',
+            'description_en' => 'nullable|string|max:1500',
             'address' => 'nullable|string|max:500',
+            'address_en' => 'nullable|string|max:500',
             'google_maps_url' => 'nullable|url|max:500',
-            'primary_color' => 'required|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
-            'secondary_color' => 'nullable|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
+            'primary_color' => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
+            'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
             'doctor_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
@@ -601,12 +615,16 @@ class DoctorAdminHubController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'title_en' => 'nullable|string|max:255',
             'price' => 'required|numeric|min:0',
             'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Branch::class, 'id')],
             'category_id' => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Category::class, 'id')],
             'estimated_duration' => 'nullable|string|max:100',
+            'estimated_duration_en' => 'nullable|string|max:100',
             'description' => 'nullable|string',
+            'description_en' => 'nullable|string',
             'instructions' => 'nullable|string',
+            'instructions_en' => 'nullable|string',
             'is_active' => 'nullable',
         ], [
             'title.required' => 'اسم الخدمة مطلوب.',
@@ -620,10 +638,14 @@ class DoctorAdminHubController extends Controller
                 'branch_id' => ! empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
                 'category_id' => ! empty($validated['category_id']) ? (int) $validated['category_id'] : null,
                 'title' => $validated['title'],
+                'title_en' => \App\Support\LocalizationSanitizer::nullableString($validated['title_en'] ?? null),
                 'price' => $validated['price'],
                 'estimated_duration' => $validated['estimated_duration'] ?? null,
+                'estimated_duration_en' => \App\Support\LocalizationSanitizer::nullableString($validated['estimated_duration_en'] ?? null),
                 'description' => $validated['description'] ?? null,
+                'description_en' => \App\Support\LocalizationSanitizer::nullableString($validated['description_en'] ?? null),
                 'instructions' => $validated['instructions'] ?? null,
+                'instructions_en' => \App\Support\LocalizationSanitizer::nullableString($validated['instructions_en'] ?? null),
                 'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
             ]);
         }
@@ -644,12 +666,16 @@ class DoctorAdminHubController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'title_en' => 'nullable|string|max:255',
             'price' => 'required|numeric|min:0',
             'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Branch::class, 'id')],
             'category_id' => ['nullable', \Illuminate\Validation\Rule::exists(\App\Models\Category::class, 'id')],
             'estimated_duration' => 'nullable|string|max:100',
+            'estimated_duration_en' => 'nullable|string|max:100',
             'description' => 'nullable|string',
+            'description_en' => 'nullable|string',
             'instructions' => 'nullable|string',
+            'instructions_en' => 'nullable|string',
             'is_active' => 'nullable',
         ], [
             'title.required' => 'اسم الخدمة مطلوب.',
@@ -661,12 +687,8 @@ class DoctorAdminHubController extends Controller
             $query->where('clinic_id', $clinic->id);
         }
         $service = $query->firstOrFail();
-        if ($clinic) {
-            $query->where('clinic_id', $clinic->id);
-        }
-        $service = $query->firstOrFail();
 
-        $service->update([
+        $updateData = [
             'branch_id' => ! empty($validated['branch_id']) ? (int) $validated['branch_id'] : null,
             'category_id' => ! empty($validated['category_id']) ? (int) $validated['category_id'] : null,
             'title' => $validated['title'],
@@ -675,7 +697,15 @@ class DoctorAdminHubController extends Controller
             'description' => $validated['description'] ?? null,
             'instructions' => $validated['instructions'] ?? null,
             'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : false,
-        ]);
+        ];
+
+        foreach (['title_en', 'estimated_duration_en', 'description_en', 'instructions_en'] as $englishField) {
+            if (array_key_exists($englishField, $validated)) {
+                $updateData[$englishField] = \App\Support\LocalizationSanitizer::nullableString($validated[$englishField]);
+            }
+        }
+
+        $service->update($updateData);
 
         return redirect()->route('mobile.doctor-admin.services-pricing')
             ->with('status', 'تم تحديث بيانات الخدمة بنجاح.');
@@ -723,6 +753,7 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'name_en' => 'nullable|string|max:255',
         ], [
             'name.required' => 'اسم التصنيف مطلوب.',
             'name.string' => 'اسم التصنيف يجب أن يكون نصاً صالحاً.',
@@ -751,6 +782,7 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'name_en' => 'nullable|string|max:255',
         ], [
             'name.required' => 'اسم التصنيف مطلوب.',
             'name.string' => 'اسم التصنيف يجب أن يكون نصاً صالحاً.',
@@ -1093,8 +1125,12 @@ class DoctorAdminHubController extends Controller
         $validated = $request->validate([
             'clinic_name' => 'required|string|max:255',
             'tagline' => 'nullable|string|max:1500',
-            'primary_color' => 'required|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
-            'secondary_color' => 'nullable|string|regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/',
+            'tagline_en' => 'nullable|string|max:1500',
+            'app_name_en' => 'nullable|string|max:255',
+            'store_description_en' => 'nullable|string|max:1500',
+            'store_keywords_en' => 'nullable|string|max:500',
+            'primary_color' => ['required', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
+            'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
         ], [
             'clinic_name.required' => 'اسم العيادة مطلوب.',
@@ -1148,9 +1184,17 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'answer' => 'required|string|max:2000',
+            'answer_en' => 'nullable|string|max:2000',
+            'doctor_note_en' => 'nullable|string|max:2000',
+            'tags_en' => 'nullable',
             'publish' => 'sometimes|boolean',
         ]);
-        $res = $this->adminHubService->replyQA($id, $validated['answer'], $validated['publish'] ?? true);
+        $res = $this->adminHubService->replyQA(
+            $id,
+            $validated['answer'],
+            $validated['publish'] ?? true,
+            \Illuminate\Support\Arr::only($validated, ['answer_en', 'doctor_note_en', 'tags_en'])
+        );
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
@@ -1167,7 +1211,12 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'question' => 'required|string|max:500',
+            'question_en' => 'nullable|string|max:500',
             'answer' => 'required|string|max:2000',
+            'answer_en' => 'nullable|string|max:2000',
+            'details_en' => 'nullable|string|max:2000',
+            'doctor_note_en' => 'nullable|string|max:2000',
+            'tags_en' => 'nullable',
             'category' => 'nullable|string|max:100',
             'category_id' => 'nullable|integer',
         ]);
@@ -1199,8 +1248,15 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'answer' => 'required|string|max:2000',
+            'answer_en' => 'nullable|string|max:2000',
+            'doctor_note_en' => 'nullable|string|max:2000',
+            'tags_en' => 'nullable',
         ]);
-        $res = $this->adminHubService->updateAnswer($id, $validated['answer']);
+        $res = $this->adminHubService->updateAnswer(
+            $id,
+            $validated['answer'],
+            \Illuminate\Support\Arr::only($validated, ['answer_en', 'doctor_note_en', 'tags_en'])
+        );
         if ($request->expectsJson() || $request->ajax()) {
             $code = ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400);
 
@@ -1420,7 +1476,11 @@ class DoctorAdminHubController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'name_en' => 'nullable|string|max:160',
             'category' => 'required|string|max:100',
+            'category_en' => 'nullable|string|max:100',
+            'description_en' => 'nullable|string|max:2000',
+            'features_en' => 'nullable',
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
         ], [
@@ -1471,6 +1531,10 @@ class DoctorAdminHubController extends Controller
         $request->merge(['price' => $cleanPrice]);
 
         $validated = $request->validate([
+            'name_en' => 'nullable|string|max:160',
+            'category_en' => 'nullable|string|max:100',
+            'description_en' => 'nullable|string|max:2000',
+            'features_en' => 'nullable',
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
         ], [
@@ -2291,11 +2355,16 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'title' => 'nullable|string|max:255',
+            'title_en' => 'nullable|string|max:255',
             'specialty' => 'nullable|string|max:255',
+            'specialty_en' => 'nullable|string|max:255',
             'experience_years' => 'nullable|integer|min:0|max:80',
             'featured_certificate' => 'nullable|string|max:255',
+            'featured_certificate_en' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:2000',
+            'bio_en' => 'nullable|string|max:2000',
             'memberships' => 'nullable|string|max:2000',
+            'memberships_en' => 'nullable|string|max:2000',
         ]);
 
         $result = $this->adminHubService->updateDoctorCredentials($validated);
@@ -2318,7 +2387,9 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'name_en' => 'nullable|string|max:255',
             'institution' => 'required|string|max:255',
+            'institution_en' => 'nullable|string|max:255',
             'year' => 'required|integer|min:1950|max:'.((int) date('Y') + 5),
         ]);
 
@@ -2360,7 +2431,9 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'title_en' => 'nullable|string|max:255',
             'organization' => 'required|string|max:255',
+            'organization_en' => 'nullable|string|max:255',
             'year' => 'required|integer|min:1950|max:'.((int) date('Y') + 5),
         ]);
 
@@ -2423,9 +2496,13 @@ class DoctorAdminHubController extends Controller
 
         $validated = $request->validate([
             'category' => 'required|string|max:100',
+            'category_en' => 'nullable|string|max:100',
             'title' => 'required|string|max:255',
+            'title_en' => 'nullable|string|max:255',
             'summary' => 'nullable|string|max:1000',
+            'summary_en' => 'nullable|string|max:1000',
             'tips' => 'nullable',
+            'tips_en' => 'nullable',
             'color' => 'nullable|string|in:emerald,blue,purple,amber,rose',
             'icon' => 'nullable|string|max:50',
         ]);

@@ -28,6 +28,8 @@ class AppointmentResource extends JsonResource
                 : $this->appointment_date->format('Y-m-d'))
             : null;
 
+        $preparationInstructions = $this->clinic?->appointmentSetting;
+
         return [
             'id'               => $this->id,
             'clinic_id'        => $this->clinic_id,
@@ -37,18 +39,20 @@ class AppointmentResource extends JsonResource
             'booking_code'     => $this->booking_code,
             'patient_name'     => $this->patient?->name,
             'patient_phone'    => $this->patient?->phone,
-            'doctor_name'      => $this->doctor?->name,
-            'doctor_specialty' => $this->branch?->clinic?->specialty?->name ?? '',
+            'doctor_name'      => $this->doctor && method_exists($this->doctor, 'localized') ? $this->doctor->localized('name') : $this->doctor?->name,
+            'doctor_specialty' => $this->branch?->clinic?->specialty
+                ? (method_exists($this->branch->clinic->specialty, 'localized') ? $this->branch->clinic->specialty->localized('name') : $this->branch->clinic->specialty->name)
+                : '',
             'avatar'           => $this->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
-            'branch_name'      => $this->branch?->name,
+            'branch_name'      => $this->branch && method_exists($this->branch, 'localized') ? $this->branch->localized('name') : $this->branch?->name,
             'service'          => $this->service ? [
                 'id'              => $this->service->id,
-                'name'            => $this->service->title,
+                'name'            => method_exists($this->service, 'localized') ? $this->service->localized('title') : $this->service->title,
                 'price'           => $this->service->price,
                 'price_formatted' => number_format((float) $this->service->price, 2) . ' ج.م',
             ] : null,
             'service_id'       => $this->service_id,
-            'service_name'     => $this->service?->title,
+            'service_name'     => $this->service && method_exists($this->service, 'localized') ? $this->service->localized('title') : $this->service?->title,
             'service_price'    => $this->service?->price,
             'appointment_date' => $dateStr,
             'date'             => $dateStr,
@@ -61,7 +65,9 @@ class AppointmentResource extends JsonResource
             'badge_icon'       => $statusMeta['icon'],
             'status_label'     => $statusMeta['label'],
             'notes'                    => $this->notes,
-            'preparation_instructions' => $this->clinic?->appointmentSetting?->preparation_instructions ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'preparation_instructions' => $preparationInstructions
+                ? ($preparationInstructions->localized('preparation_instructions') ?? \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions())
+                : \Modules\Appointment\Models\ClinicAppointmentSetting::defaultPreparationInstructions(),
             'rejection_reason'         => $this->rejection_reason,
         ];
     }

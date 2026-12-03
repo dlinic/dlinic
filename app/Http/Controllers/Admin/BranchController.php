@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\LocalizationSanitizer;
 use Modules\Clinic\Http\Requests\BranchRequest;
 use App\Models\Branch;
 use App\Models\Clinic;
@@ -51,7 +52,7 @@ class BranchController extends Controller
      */
     public function store(BranchRequest $request)
     {
-        $branch = $this->branchService->store($request->validated());
+        $branch = $this->branchService->store($this->localizedPayload($request->validated()));
 
         toastr()->success(__('branches.success_add'));
 
@@ -102,7 +103,7 @@ class BranchController extends Controller
      */
     public function update(BranchRequest $request, Branch $branch)
     {
-        $this->branchService->update($branch, $request->validated());
+        $this->branchService->update($branch, $this->localizedPayload($request->validated()));
 
         toastr()->success(__('branches.success_edit'));
         return redirect()->route('admin.branches.index');
@@ -137,5 +138,22 @@ class BranchController extends Controller
             'message' => __('branches.status_updated'),
             'status'  => $updatedBranch->status,
         ]);
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['name_en', 'address_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

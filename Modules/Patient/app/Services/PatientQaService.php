@@ -42,9 +42,9 @@ class PatientQaService
         $faqs = $this->getFaqsList($filters, $patientId, $deviceUuid, $clinic?->id);
 
         return [
-            'clinic_name' => $clinic?->name,
-            'doctor_name' => $doctor?->name,
-            'specialty' => $doctor?->specialty,
+            'clinic_name' => $clinic && method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic?->name,
+            'doctor_name' => $doctor && method_exists($doctor, 'localized') ? $doctor->localized('name') : $doctor?->name,
+            'specialty' => $doctor && method_exists($doctor, 'localized') ? $doctor->localized('specialty') : $doctor?->specialty,
             'avatar' => $doctor?->avatar_url ?? ($clinic?->logo ? asset('storage/'.$clinic->logo) : asset('images/default-doctor.svg')),
             'badge' => null,
             'stats' => [
@@ -75,7 +75,7 @@ class PatientQaService
             [
                 'id' => 'all',
                 'slug' => 'all',
-                'name' => 'الكل',
+                'name' => __('mobile.backend.common.all'),
                 'icon' => 'apps',
                 'count' => $totalCount,
             ],
@@ -86,7 +86,8 @@ class PatientQaService
                 'id' => $cat->slug,
                 'db_id' => $cat->id,
                 'slug' => $cat->slug,
-                'name' => $cat->name,
+                'name' => method_exists($cat, 'localized') ? $cat->localized('name') : $cat->name,
+                'name_en' => $cat->name_en ?? null,
                 'icon' => $cat->icon ?: 'quiz',
                 'count' => $cat->published_questions_count,
             ];
@@ -295,11 +296,13 @@ class PatientQaService
             ->map(function (QaQuestion $q) {
                 return [
                     'id' => $q->id,
-                    'category' => $q->category?->name ?? 'عام',
-                    'question' => $q->question,
-                    'details' => $q->details,
-                    'answer' => $q->answer,
-                    'doctor_note' => $q->doctor_note,
+                    'category' => $q->category
+                        ? (method_exists($q->category, 'localized') ? $q->category->localized('name') : $q->category->name)
+                        : __('mobile.backend.common.not_specified'),
+                    'question' => $q->localized('question'),
+                    'details' => $q->localized('details'),
+                    'answer' => $q->localized('answer'),
+                    'doctor_note' => $q->localized('doctor_note'),
                     'status' => $q->status,
                     'status_label' => match ($q->status) {
                         'answered' => 'تم الرد من الطبيب',
@@ -367,17 +370,19 @@ class PatientQaService
         return [
             'id' => $q->id,
             'category_id' => $q->category?->slug ?? 'all',
-            'category_name' => $q->category?->name ?? 'عام',
-            'q' => $q->question,
-            'preview' => mb_substr(strip_tags((string) $q->answer), 0, 80).'...',
-            'a' => $q->answer ?? '',
-            'doctor_note' => $q->doctor_note,
+            'category_name' => $q->category
+                ? (method_exists($q->category, 'localized') ? $q->category->localized('name') : $q->category->name)
+                : __('mobile.backend.common.not_specified'),
+            'q' => $q->localized('question'),
+            'preview' => mb_substr(strip_tags((string) $q->localized('answer')), 0, 80).'...',
+            'a' => $q->localized('answer') ?? '',
+            'doctor_note' => $q->localized('doctor_note'),
             'views' => $viewsFormatted,
             'views_count' => $q->views_count,
             'likes' => $q->likes_count,
             'is_liked' => $isLiked,
             'date' => $q->published_at ? $q->published_at->diffForHumans() : $q->created_at->diffForHumans(),
-            'tags' => $q->tags ?: [],
+            'tags' => $q->localized('tags') ?: [],
         ];
     }
 }

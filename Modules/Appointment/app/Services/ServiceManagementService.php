@@ -28,7 +28,7 @@ class ServiceManagementService
         }
 
         $query = Service::where('clinic_id', $clinicId)
-            ->with(['branch:id,name', 'category:id,name']);
+            ->with(['branch:id,name,name_en', 'category:id,name,name_en']);
 
         if ($branchId !== null && $branchId !== '') {
             if ($branchId === 'all') {
@@ -106,14 +106,18 @@ class ServiceManagementService
             'branch_id'          => $data['branch_id'] ?? null,
             'category_id'        => $data['category_id'] ?? null,
             'title'              => $data['title'],
+            'title_en'           => \App\Support\LocalizationSanitizer::nullableString($data['title_en'] ?? null),
             'price'              => $data['price'],
             'estimated_duration' => $data['estimated_duration'] ?? null,
+            'estimated_duration_en' => \App\Support\LocalizationSanitizer::nullableString($data['estimated_duration_en'] ?? null),
             'description'        => $data['description'] ?? null,
+            'description_en'     => \App\Support\LocalizationSanitizer::nullableString($data['description_en'] ?? null),
             'instructions'       => $data['instructions'] ?? null,
+            'instructions_en'    => \App\Support\LocalizationSanitizer::nullableString($data['instructions_en'] ?? null),
             'is_active'          => $data['is_active'] ?? true,
         ]);
 
-        $service->load(['branch:id,name', 'category:id,name']);
+        $service->load(['branch:id,name,name_en', 'category:id,name,name_en']);
 
         return [
             'success'     => true,
@@ -136,7 +140,7 @@ class ServiceManagementService
 
         return Service::where('id', $id)
             ->where('clinic_id', $clinicId)
-            ->with(['branch:id,name', 'category:id,name'])
+            ->with(['branch:id,name,name_en', 'category:id,name,name_en'])
             ->first();
     }
 
@@ -185,8 +189,18 @@ class ServiceManagementService
             }
         }
 
-        $service->update($data);
-        $service->load(['branch:id,name', 'category:id,name']);
+        $updateData = $data;
+
+        foreach (['title_en', 'estimated_duration_en', 'description_en', 'instructions_en'] as $englishField) {
+            if (array_key_exists($englishField, $updateData)) {
+                $updateData[$englishField] = \App\Support\LocalizationSanitizer::nullableString(
+                    is_scalar($updateData[$englishField]) ? (string) $updateData[$englishField] : null
+                );
+            }
+        }
+
+        $service->update($updateData);
+        $service->load(['branch:id,name,name_en', 'category:id,name,name_en']);
 
         return [
             'success'     => true,
@@ -225,7 +239,7 @@ class ServiceManagementService
 
         $service->is_active = !$service->is_active;
         $service->save();
-        $service->load(['branch:id,name', 'category:id,name']);
+        $service->load(['branch:id,name,name_en', 'category:id,name,name_en']);
 
         return $service;
     }

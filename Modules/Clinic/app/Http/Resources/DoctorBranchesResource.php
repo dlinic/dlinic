@@ -22,9 +22,9 @@ class DoctorBranchesResource extends JsonResource
         return [
             'doctor' => [
                 'id'        => $doctor->id,
-                'name'      => $doctor->name,
-                'title'     => $doctor->title,
-                'specialty' => $doctor->specialty,
+                'name'      => method_exists($doctor, 'localized') ? $doctor->localized('name') : $doctor->name,
+                'title'     => method_exists($doctor, 'localized') ? $doctor->localized('title') : $doctor->title,
+                'specialty' => method_exists($doctor, 'localized') ? $doctor->localized('specialty') : $doctor->specialty,
                 'avatar'    => $doctor->avatar_url ?? $doctor->avatar,
             ],
             'branches_count' => count($branches),

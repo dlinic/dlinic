@@ -134,8 +134,10 @@ class ClinicBranchService
         $branch = Branch::create([
             'clinic_id'       => $clinicId,
             'name'            => $data['name'],
+            'name_en'         => \App\Support\LocalizationSanitizer::nullableString($data['name_en'] ?? null),
             'phone'           => $data['phone'] ?? null,
             'address'         => $data['address'],
+            'address_en'      => \App\Support\LocalizationSanitizer::nullableString($data['address_en'] ?? null),
             'google_maps_url' => $data['google_maps_url'] ?? null,
             'latitude'        => isset($data['latitude']) && $data['latitude'] !== '' ? $data['latitude'] : null,
             'longitude'       => isset($data['longitude']) && $data['longitude'] !== '' ? $data['longitude'] : null,
@@ -238,8 +240,10 @@ class ClinicBranchService
             $result[] = [
                 'id'                    => $branch->id,
                 'name'                  => $branch->name,
+                'name_en'               => $branch->name_en,
                 'phone'                 => $branch->phone,
                 'address'               => $branch->address,
+                'address_en'            => $branch->address_en,
                 'google_maps_url'       => $branch->google_maps_url,
                 'latitude'              => $branch->latitude !== null ? (float) $branch->latitude : null,
                 'longitude'             => $branch->longitude !== null ? (float) $branch->longitude : null,

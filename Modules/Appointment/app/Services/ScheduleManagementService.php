@@ -145,20 +145,34 @@ class ScheduleManagementService
      */
     public function storeException(int $branchId, ?int $clinicStaffId, array $data): ScheduleException
     {
-        $exception = ScheduleException::updateOrCreate(
-            [
+        $updateData = [
+            'is_closed'  => (bool) $data['is_closed'],
+            'start_time' => ($data['is_closed'] || empty($data['start_time'])) ? null : date('H:i:s', strtotime($data['start_time'])),
+            'end_time'   => ($data['is_closed'] || empty($data['end_time'])) ? null : date('H:i:s', strtotime($data['end_time'])),
+            'capacity'   => ($data['is_closed'] || !isset($data['capacity'])) ? null : (int) $data['capacity'],
+            'reason'     => $data['reason'] ?? null,
+        ];
+
+        if (array_key_exists('reason_en', $data)) {
+            $updateData['reason_en'] = \App\Support\LocalizationSanitizer::nullableString(
+                is_scalar($data['reason_en']) ? (string) $data['reason_en'] : null
+            );
+        }
+
+        $exception = ScheduleException::where('branch_id', $branchId)
+            ->where('clinic_staff_id', $clinicStaffId)
+            ->whereDate('date', $data['date'])
+            ->first();
+
+        if ($exception) {
+            $exception->update($updateData);
+        } else {
+            $exception = ScheduleException::create(array_merge([
                 'branch_id'       => $branchId,
                 'clinic_staff_id' => $clinicStaffId,
                 'date'            => $data['date'],
-            ],
-            [
-                'is_closed'  => (bool) $data['is_closed'],
-                'start_time' => ($data['is_closed'] || empty($data['start_time'])) ? null : date('H:i:s', strtotime($data['start_time'])),
-                'end_time'   => ($data['is_closed'] || empty($data['end_time'])) ? null : date('H:i:s', strtotime($data['end_time'])),
-                'capacity'   => ($data['is_closed'] || !isset($data['capacity'])) ? null : (int) $data['capacity'],
-                'reason'     => $data['reason'] ?? null,
-            ]
-        );
+            ], $updateData));
+        }
 
         $this->handleExistingAppointmentsForException($exception, $branchId, $clinicStaffId, $data);
 

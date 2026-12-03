@@ -8,7 +8,12 @@ class UpdateQaAnswerRequest extends PatientApiRequest
 {
     public function rules(): array
     {
-        return ['answer' => ['required', 'string', 'max:2000']];
+        return [
+            'answer' => ['required', 'string', 'max:2000'],
+            'answer_en' => ['nullable', 'string', 'max:2000'],
+            'doctor_note_en' => ['nullable', 'string', 'max:2000'],
+            'tags_en' => ['nullable'],
+        ];
     }
 
     public function messages(): array

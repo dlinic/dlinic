@@ -45,6 +45,9 @@ class DoctorSettingsController extends Controller
 
         $data = $this->adminHubService->getSettingsData();
 
+        $vacationMessage = $this->resolveLocalizedText($data['vacation_message_en'] ?? null, $data['vacation_message'] ?? '');
+        $autoReplyText = $this->resolveLocalizedText($data['auto_reply_text_en'] ?? null, $data['auto_reply_text'] ?? '');
+
         return $this->respond($request, [
             'success' => true,
             'message' => 'تم استرجاع بيانات وإعدادات الطبيب والعيادة بنجاح.',
@@ -62,7 +65,10 @@ class DoctorSettingsController extends Controller
                     'instant_booking'           => (bool) ($data['instant_booking'] ?? true),
                     'emergency_sos'             => (bool) ($data['emergency_sos'] ?? true),
                     'vacation_mode'             => (bool) ($data['vacation_mode'] ?? false),
-                    'vacation_message'          => $data['vacation_message'] ?? '',
+                    'vacation_message'          => $vacationMessage,
+                    'vacation_message_en'       => $data['vacation_message_en'] ?? null,
+                    'bilingual_content_enabled' => (bool) ($data['bilingual_content_enabled'] ?? false),
+                    'multi_language_enabled'    => (bool) ($data['multi_language_enabled'] ?? false),
                     'slot_duration'             => (int) ($data['slot_duration'] ?? 20),
                     'max_queue_capacity'        => (int) ($data['max_queue_capacity'] ?? 16),
                     'auto_confirm_booking'      => (bool) ($data['auto_confirm_booking'] ?? true),
@@ -70,7 +76,8 @@ class DoctorSettingsController extends Controller
                     'video_calls_enabled'       => (bool) ($data['video_calls_enabled'] ?? true),
                     'chat_consultation_enabled' => (bool) ($data['chat_consultation_enabled'] ?? true),
                     'auto_reply_enabled'        => (bool) ($data['auto_reply_enabled'] ?? true),
-                    'auto_reply_text'           => $data['auto_reply_text'] ?? '',
+                    'auto_reply_text'           => $autoReplyText,
+                    'auto_reply_text_en'        => $data['auto_reply_text_en'] ?? null,
                     'sound_alerts'              => (bool) ($data['sound_alerts'] ?? true),
                     'new_booking_notification'  => (bool) ($data['new_booking_notification'] ?? true),
                     'payment_notification'      => (bool) ($data['payment_notification'] ?? true),
@@ -85,5 +92,23 @@ class DoctorSettingsController extends Controller
     private function respond(Request $request, array $payload, int $status = 200): JsonResponse
     {
         return $this->moduleApiResponse((new ClinicApiPayloadResource($payload))->resolve($request), $status);
+    }
+
+    /**
+     * Resolve a bilingual text field for the active API locale.
+     */
+    private function resolveLocalizedText(?string $english, ?string $arabic): string
+    {
+        $locale = strtolower(str_replace('_', '-', (string) app()->getLocale()));
+
+        if (str_starts_with($locale, 'en')) {
+            $candidate = is_string($english) ? trim($english) : '';
+
+            if ($candidate !== '') {
+                return $candidate;
+            }
+        }
+
+        return (string) ($arabic ?? '');
     }
 }

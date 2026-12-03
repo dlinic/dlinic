@@ -16,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 class ClinicFeatureService
 {
+    public const SETTING_BILINGUAL_CONTENT = 'bilingual_content_enabled';
+
     protected ActivityLogService $activityLogService;
 
     /**
@@ -27,6 +29,54 @@ class ClinicFeatureService
     public function isMultiLanguageEnabled(?Clinic $clinic = null): bool
     {
         return (bool) config('clinicapps.multi_language_enabled', false);
+    }
+
+    /**
+     * Check whether a clinic exposes optional English content inputs.
+     * Reads the per-clinic `clinic_settings` row and falls back to the
+     * `doctor_settings` JSON payload for backward compatibility.
+     */
+    public function isBilingualContentEnabled(?Clinic $clinic = null): bool
+    {
+        $clinic = $clinic ?? app(TenantManager::class)->getTenant();
+
+        if (! $clinic) {
+            return false;
+        }
+
+        $cacheKey = "clinic_{$clinic->id}_bilingual_content_enabled";
+
+        return (bool) Cache::remember($cacheKey, 600, function () use ($clinic): bool {
+            return (bool) app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): bool {
+                if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_settings')) {
+                    return false;
+                }
+
+                $setting = DB::table('clinic_settings')
+                    ->where('clinic_id', $clinic->id)
+                    ->where('key', self::SETTING_BILINGUAL_CONTENT)
+                    ->first();
+
+                if ($setting !== null && $setting->value !== null && $setting->value !== '') {
+                    return filter_var($setting->value, FILTER_VALIDATE_BOOLEAN);
+                }
+
+                $doctorSettings = DB::table('clinic_settings')
+                    ->where('clinic_id', $clinic->id)
+                    ->where('key', 'doctor_settings')
+                    ->first();
+
+                if ($doctorSettings !== null && is_string($doctorSettings->value) && $doctorSettings->value !== '') {
+                    $decoded = json_decode($doctorSettings->value, true);
+
+                    if (is_array($decoded) && array_key_exists(self::SETTING_BILINGUAL_CONTENT, $decoded)) {
+                        return filter_var($decoded[self::SETTING_BILINGUAL_CONTENT], FILTER_VALIDATE_BOOLEAN);
+                    }
+                }
+
+                return false;
+            });
+        });
     }
 
     public function __construct(ActivityLogService $activityLogService)
@@ -41,9 +91,15 @@ class ClinicFeatureService
     {
         Cache::forget("clinic_{$clinicId}_features_matrix");
         Cache::forget("clinic_{$clinicId}_active_features");
+        Cache::forget("clinic_{$clinicId}_bilingual_content_enabled");
         Cache::forget("api_clinic_app_config_{$clinicId}");
         Cache::forget("api_clinic_app_config_{$clinicId}_0");
         Cache::forget("api_clinic_app_config_{$clinicId}_1");
+
+        foreach (['ar', 'en'] as $locale) {
+            Cache::forget("api_clinic_app_config_{$clinicId}_0_{$locale}");
+            Cache::forget("api_clinic_app_config_{$clinicId}_1_{$locale}");
+        }
 
         if (! empty($slug)) {
             Cache::forget("api_clinic_app_config_slug_{$slug}");
@@ -63,8 +119,8 @@ class ClinicFeatureService
             $query = ClinicFeature::query()
                 ->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price', 'notes', 'updated_at'])
                 ->with([
-                    'clinic:id,name,doctor_name',
-                    'feature:id,name,key,price,is_active',
+                    'clinic:id,name,name_en,doctor_name,doctor_name_en',
+                    'feature:id,name,name_en,key,price,is_active',
                 ]);
 
             if (! empty($filters['search'])) {
@@ -118,8 +174,8 @@ class ClinicFeatureService
                 ->all();
         }
 
-        $clinicsById = Clinic::select(['id', 'name', 'doctor_name'])->get()->keyBy('id');
-        $featuresById = Feature::select(['id', 'name', 'key', 'price', 'is_active'])->get()->keyBy('id');
+        $clinicsById = Clinic::select(['id', 'name', 'name_en', 'doctor_name', 'doctor_name_en'])->get()->keyBy('id');
+        $featuresById = Feature::select(['id', 'name', 'name_en', 'key', 'price', 'is_active'])->get()->keyBy('id');
 
         return $tenantManager->paginateAcrossDatabases(
             queryFactory: function () use ($filters, $matchingClinicIds, $matchingFeatureIds) {
@@ -165,7 +221,7 @@ class ClinicFeatureService
         $cacheKey = "clinic_{$clinic->id}_features_matrix";
 
         return Cache::remember($cacheKey, 600, function () use ($clinic) {
-            $systemFeatures = Feature::select(['id', 'name', 'key', 'description', 'price_type', 'price', 'is_active'])
+            $systemFeatures = Feature::select(['id', 'name', 'name_en', 'key', 'description', 'description_en', 'price_type', 'price', 'is_active'])
                 ->orderBy('name')
                 ->get();
             $clinicFeaturesMap = app(TenantManager::class)->runInDatabase(
@@ -185,8 +241,10 @@ class ClinicFeatureService
                 $matrix[] = [
                     'feature_id' => $feature->id,
                     'feature_name' => $feature->name,
+                    'feature_name_en' => $feature->name_en,
                     'feature_key' => $feature->key,
                     'feature_description' => $feature->description,
+                    'feature_description_en' => $feature->description_en,
                     'price_type' => $feature->price_type,
                     'default_price' => (float) $feature->price,
                     'is_system_active' => (bool) $feature->is_active,
@@ -210,8 +268,8 @@ class ClinicFeatureService
      */
     public function toggleClinicFeature(array $data): ClinicFeature
     {
-        $clinic = Clinic::select(['id', 'name', 'slug', 'database_name'])->findOrFail($data['clinic_id']);
-        $feature = Feature::select(['id', 'name', 'key', 'price', 'price_type', 'is_active'])->findOrFail($data['feature_id']);
+        $clinic = Clinic::select(['id', 'name', 'name_en', 'slug', 'database_name'])->findOrFail($data['clinic_id']);
+        $feature = Feature::select(['id', 'name', 'name_en', 'key', 'price', 'price_type', 'is_active'])->findOrFail($data['feature_id']);
         $targetIsEnabled = (bool) $data['is_enabled'];
 
         // Business Rule Validation: Cannot enable a feature disabled system-wide in catalog (1.1.2)
@@ -386,6 +444,7 @@ class ClinicFeatureService
                             $configMap[$cf->feature->key] = [
                                 'enabled' => true,
                                 'name' => $cf->feature->name,
+                                'name_en' => $cf->feature->name_en,
                                 'price_type' => $cf->feature->price_type,
                             ];
                         }
@@ -412,7 +471,8 @@ class ClinicFeatureService
         }
 
         $multiLanguageEnabled = $this->isMultiLanguageEnabled($clinic);
-        $cacheKey = "api_clinic_app_config_{$clinic->id}_".($multiLanguageEnabled ? '1' : '0');
+        $locale = strtolower((string) (explode('-', str_replace('_', '-', (string) app()->getLocale()))[0] ?: 'ar'));
+        $cacheKey = "api_clinic_app_config_{$clinic->id}_".($multiLanguageEnabled ? '1' : '0')."_{$locale}";
 
         return Cache::remember($cacheKey, 600, function () use ($clinic, $multiLanguageEnabled) {
             $activeFeatures = $this->getActiveFeaturesForAppConfig($clinic);
@@ -434,11 +494,11 @@ class ClinicFeatureService
                 'success' => true,
                 'clinic' => [
                     'id' => $clinic->id,
-                    'name' => $clinic->name,
+                    'name' => $clinic->localized('name'),
                     'slug' => $clinic->slug,
-                    'doctor_name' => $clinic->doctor_name,
-                    'specialty' => $clinic->specialty?->name,
-                    'description' => $clinic->description,
+                    'doctor_name' => $clinic->localized('doctor_name'),
+                    'specialty' => $clinic->specialty ? $clinic->specialty->localized('name') : null,
+                    'description' => $clinic->localized('description'),
                     'logo_url' => $clinic->logo ? '/storage/'.ltrim($clinic->logo, '/') : null,
                     'primary_color' => $clinic->primary_color,
                     'secondary_color' => $clinic->secondary_color,
@@ -449,12 +509,12 @@ class ClinicFeatureService
                     'secondary_color' => $clinic->secondary_color,
                     'logo_url'        => $clinic->logo ? '/storage/'.ltrim($clinic->logo, '/') : null,
                 ],
-                'features' => $activeFeatures,
+                'features' => $this->localizeAppConfigFeatures($activeFeatures),
                 // Documented null: No database table or column exists for dynamic onboarding slides; client falls back cleanly to local icon-based slides
                 'onboarding_slides' => null,
                 'multi_language_enabled' => $multiLanguageEnabled,
                 'app_config' => $appConfig ? [
-                    'app_name' => $appConfig->app_name,
+                    'app_name' => $appConfig->localized('app_name'),
                     'primary_color' => $appConfig->primary_color,
                     'secondary_color' => $appConfig->secondary_color,
                     'android_package_name' => $appConfig->android_package_name,
@@ -468,6 +528,35 @@ class ClinicFeatureService
                 ] : null,
             ];
         });
+    }
+
+    /**
+     * Resolve app-config feature names for the active locale, then strip the
+     * internal `name_en` helper key so the public contract stays unchanged.
+     *
+     * @param  array<string, mixed>  $features
+     * @return array<string, mixed>
+     */
+    private function localizeAppConfigFeatures(array $features): array
+    {
+        $locale = strtolower((string) (explode('-', str_replace('_', '-', (string) app()->getLocale()))[0] ?: 'ar'));
+        $isEnglish = $locale === 'en';
+
+        foreach ($features as $key => $feature) {
+            if (! is_array($feature)) {
+                continue;
+            }
+
+            $englishName = $feature['name_en'] ?? null;
+
+            if ($isEnglish && is_string($englishName) && trim($englishName) !== '') {
+                $features[$key]['name'] = trim($englishName);
+            }
+
+            unset($features[$key]['name_en']);
+        }
+
+        return $features;
     }
 
     /**

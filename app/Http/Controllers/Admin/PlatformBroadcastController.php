@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PlatformBroadcast;
+use App\Support\LocalizationSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,7 +58,7 @@ class PlatformBroadcastController extends Controller
      */
     public function store(StorePlatformBroadcastRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
+        $validated = $this->localizedPayload($request->validated());
 
         $tokensCount = $this->broadcastService->store($validated, auth('web')->id(), $request->ip(), $request->userAgent());
 
@@ -78,5 +79,22 @@ class PlatformBroadcastController extends Controller
         $platformBroadcast->load(['admin:id,name,email', 'clinic:id,name']);
 
         return view('admin.broadcasts.show', compact('platformBroadcast'));
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['title_en', 'message_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 }

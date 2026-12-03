@@ -8,17 +8,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\User;
 use App\Models\Clinic;
 use App\Traits\BelongsToCentral;
+use App\Traits\HasLocalizedAttributes;
 
 class PlatformBroadcast extends Model
 {
-    use BelongsToCentral, HasFactory;
+    use BelongsToCentral, HasFactory, HasLocalizedAttributes;
 
     protected $table = 'platform_broadcasts';
 
     protected $fillable = [
         'user_id',
         'title',
+        'title_en',
         'message',
+        'message_en',
         'target_audience',
         'clinic_id',
         'platform',
@@ -26,6 +29,13 @@ class PlatformBroadcast extends Model
         'status',
         'metadata',
     ];
+
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['title', 'message'];
 
     protected $casts = [
         'tokens_count' => 'integer',

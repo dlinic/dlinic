@@ -6,6 +6,7 @@ use Modules\Clinic\Models\Branch;
 use App\Models\Clinic;
 use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,7 +20,7 @@ class ClinicVideo extends Model
         return \Modules\ClinicVideo\Database\Factories\ClinicVideoFactory::new();
     }
 
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
     protected $table = 'clinic_videos';
 
@@ -28,8 +29,11 @@ class ClinicVideo extends Model
         'branch_id',
         'video_category_id',
         'title',
+        'title_en',
         'description',
+        'description_en',
         'hashtags',
+        'hashtags_en',
         'video_path',
         'duration_seconds',
         'views_count',
@@ -41,12 +45,20 @@ class ClinicVideo extends Model
         'moderation_reason',
     ];
 
+    /**
+     * Base attributes with nullable English sibling columns.
+     *
+     * @var array<int, string>
+     */
+    protected array $localizable = ['title', 'description', 'hashtags'];
+
     protected $casts = [
         'duration_seconds' => 'integer',
         'views_count'      => 'integer',
         'likes_count'      => 'integer',
         'saves_count'      => 'integer',
         'hashtags'         => 'array',
+        'hashtags_en'      => 'array',
         'uploaded_at'      => 'datetime',
         'expires_at'       => 'datetime',
     ];

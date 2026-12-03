@@ -136,9 +136,9 @@ class BookingController extends Controller
 
         return view('mobile.booking', [
             'clinic' => $clinic,
-            'doctorName' => $doctor?->name ?? $clinic->doctor_name,
+            'doctorName' => $doctor?->localized('name') ?? $clinic->localized('doctor_name'),
             'doctor' => $doctor,
-            'clinicName' => $clinic->name,
+            'clinicName' => $clinic->localized('name'),
             'branches' => $branches,
             'services' => $services,
             'hasMultipleBranches' => $hasMultipleBranches,

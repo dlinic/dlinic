@@ -20,7 +20,9 @@ class AppVersionRequest extends FormRequest
             'google_play_url' => ['nullable', 'url', 'max:255'],
             'app_store_url' => ['nullable', 'url', 'max:255'],
             'update_title' => ['nullable', 'string', 'max:191'],
+            'update_title_en' => ['nullable', 'string', 'max:191'],
             'update_message' => ['nullable', 'string', 'max:1000'],
+            'update_message_en' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

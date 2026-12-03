@@ -8,6 +8,8 @@ use App\Models\ClinicBilling as LegacyClinicBilling;
 use App\Models\ClinicFeature as LegacyClinicFeature;
 use App\Models\Package as LegacyPackage;
 use App\Models\Specialty as LegacySpecialty;
+use App\Services\Admin\ClinicFeatureService;
+use App\Services\Tenancy\TenantManager;
 use App\Support\PhoneNormalizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
@@ -47,6 +49,29 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFour();
+
+        // Share the clinic-level bilingual content toggle with every Doctor Admin view.
+        \Illuminate\Support\Facades\View::composer('mobile.doctor-admin.*', function ($view): void {
+            $clinic = app(TenantManager::class)->getTenant();
+
+            if (! $clinic) {
+                $clinic = auth('staff')->user()?->clinic
+                    ?? request()->user()?->clinic
+                    ?? app(\App\Services\Mobile\DoctorAdminHubService::class)->getActiveClinic();
+            }
+
+            $enabled = false;
+
+            if ($clinic instanceof Clinic) {
+                try {
+                    $enabled = app(ClinicFeatureService::class)->isBilingualContentEnabled($clinic);
+                } catch (\Throwable) {
+                    $enabled = false;
+                }
+            }
+
+            $view->with('bilingualContentEnabled', $enabled);
+        });
 
         // Bind dynamic Cloudflare R2 disk settings configured by Super Admin.
         try {

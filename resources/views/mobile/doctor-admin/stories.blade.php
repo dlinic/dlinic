@@ -134,6 +134,16 @@
                     <input type="text" id="story-title" maxlength="255" placeholder="مثال: نصيحة سريعة لسلامة أسنان طفلك، تنويه هام..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                 </div>
 
+                @if ($bilingualContentEnabled ?? false)
+                    <div class="space-y-1.5">
+                        <label for="story-title-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
+                            <span>عنوان الستوري بالإنجليزية (اختياري)</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                        </label>
+                        <input type="text" id="story-title-en" dir="ltr" maxlength="255" placeholder="English story title" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    </div>
+                @endif
+
                 <!-- الفرع المستهدف -->
                 <div class="space-y-1.5">
                     <label for="story-branch-select" class="text-xs font-bold text-clinic-text">الفرع التابع له (اختياري)</label>
@@ -422,6 +432,8 @@
 
             hideStoryError();
             const title = document.getElementById('story-title').value.trim();
+            const titleEnEl = document.getElementById('story-title-en');
+            const titleEn = titleEnEl ? titleEnEl.value.trim() : undefined;
             const branchId = document.getElementById('story-branch-select').value;
 
             const btn = document.getElementById('btn-submit-story');
@@ -435,6 +447,7 @@
             const formData = new FormData();
             formData.append('video', file);
             if (title) formData.append('title', title);
+            if (titleEn !== undefined) formData.append('title_en', titleEn);
             if (branchId) formData.append('branch_id', branchId);
             formData.append('duration_seconds', detectedDuration);
 

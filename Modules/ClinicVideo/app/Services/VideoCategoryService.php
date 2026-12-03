@@ -74,6 +74,7 @@ class VideoCategoryService
         $category = VideoCategory::create([
             'clinic_id' => $clinicId,
             'name'      => $name,
+            'name_en'   => \App\Support\LocalizationSanitizer::nullableString($data['name_en'] ?? null),
         ]);
 
         $category->loadCount('videos');
@@ -139,9 +140,14 @@ class VideoCategoryService
             ];
         }
 
-        $category->update([
-            'name' => $name,
-        ]);
+        $updates = ['name' => $name];
+
+        // Preserve saved translations unless the caller explicitly sent the English field.
+        if (array_key_exists('name_en', $data)) {
+            $updates['name_en'] = \App\Support\LocalizationSanitizer::nullableString($data['name_en']);
+        }
+
+        $category->update($updates);
 
         $category->loadCount('videos');
 

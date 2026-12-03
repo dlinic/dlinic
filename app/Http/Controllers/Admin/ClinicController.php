@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\LocalizationSanitizer;
 use Modules\Clinic\Http\Requests\ClinicRequest;
 use Modules\Clinic\Http\Requests\PreviewPackageChangeRequest;
 use Modules\Clinic\Http\Requests\ChangePackageRequest;
@@ -70,7 +71,7 @@ class ClinicController extends Controller
             'facility_license' => $request->file('facility_license'),
         ];
 
-        $clinic = $this->clinicService->store($request->validated(), $request->file('logo'), $kycFiles);
+        $clinic = $this->clinicService->store($this->localizedPayload($request->validated()), $request->file('logo'), $kycFiles);
         $temporaryPassword = $this->clinicService->getLastGeneratedDoctorPassword();
 
         if ($temporaryPassword) {
@@ -270,10 +271,27 @@ class ClinicController extends Controller
             'facility_license' => $request->file('facility_license'),
         ];
 
-        $this->clinicService->update($clinic, $request->validated(), $request->file('logo'), $kycFiles);
+        $this->clinicService->update($clinic, $this->localizedPayload($request->validated()), $request->file('logo'), $kycFiles);
 
         toastr()->success(__('clinics.success_edit'));
         return redirect()->route('admin.clinics.index');
+    }
+
+    /**
+     * Normalize optional English fields without forcing them on updates.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function localizedPayload(array $data): array
+    {
+        foreach (['name_en', 'doctor_name_en', 'description_en'] as $englishField) {
+            if (array_key_exists($englishField, $data)) {
+                $data[$englishField] = LocalizationSanitizer::nullableString($data[$englishField]);
+            }
+        }
+
+        return $data;
     }
 
     /**

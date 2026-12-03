@@ -139,7 +139,7 @@ class WorkspaceService
         $clinics = Clinic::whereIn('id', $clinicIds)
             ->where('app_type', 'workspace')
             ->where('status', 'active')
-            ->select('id', 'name', 'logo', 'primary_color')
+            ->select('id', 'name', 'name_en', 'logo', 'primary_color')
             ->get()
             ->keyBy('id');
 
@@ -176,8 +176,8 @@ class WorkspaceService
 
             $clinics = Clinic::whereIn('id', $clinicIds)
                 ->where('status', 'active')
-                ->select('id', 'name', 'doctor_name', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
-                ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+                ->select('id', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
+                ->with(['specialty:id,name,name_en', 'branches:id,clinic_id,name,name_en,address,address_en,phone'])
                 ->get()
                 ->keyBy('id');
 
@@ -197,8 +197,8 @@ class WorkspaceService
         if ($patient instanceof Patient && empty($patient->global_profile_id)) {
             $clinic = Clinic::whereKey($patient->clinic_id)
                 ->where('status', 'active')
-                ->select('id', 'name', 'doctor_name', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
-                ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+                ->select('id', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
+                ->with(['specialty:id,name,name_en', 'branches:id,clinic_id,name,name_en,address,address_en,phone'])
                 ->first();
 
             if (! $clinic) {
@@ -235,8 +235,8 @@ class WorkspaceService
         $clinics = Clinic::whereIn('id', $clinicIds)
             ->where('app_type', 'workspace')
             ->where('status', 'active')
-            ->select('id', 'name', 'doctor_name', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
-            ->with(['specialty:id,name', 'branches:id,clinic_id,name,address,phone'])
+            ->select('id', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'logo', 'primary_color', 'status', 'app_type', 'specialty_id')
+            ->with(['specialty:id,name,name_en', 'branches:id,clinic_id,name,name_en,address,address_en,phone'])
             ->get()
             ->keyBy('id');
 
@@ -309,14 +309,14 @@ class WorkspaceService
                 'message' => "تم التبديل إلى عيادة ({$clinic->name}) بنجاح.",
                 'clinic' => [
                     'id' => $clinic->id,
-                    'name' => $clinic->name,
-                    'doctor_name' => $clinic->doctor_name,
+                    'name' => method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name,
+                    'doctor_name' => method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name,
                     'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                     'primary_color' => $clinic->primary_color,
                 ],
                 'staff' => [
                     'id' => $targetStaffRecord->id,
-                    'name' => $targetStaffRecord->name,
+                    'name' => method_exists($targetStaffRecord, 'localized') ? $targetStaffRecord->localized('name') : $targetStaffRecord->name,
                     'clinic_id' => $clinic->id,
                 ],
             ];
@@ -337,14 +337,14 @@ class WorkspaceService
                 'message' => "أنت بالفعل في عيادة ({$clinic?->name}).",
                 'clinic' => [
                     'id' => $clinic?->id,
-                    'name' => $clinic?->name,
-                    'doctor_name' => $clinic?->doctor_name,
+                    'name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : null,
+                    'doctor_name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name) : null,
                     'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
                     'primary_color' => $clinic?->primary_color,
                 ],
                 'patient' => [
                     'id' => $patient->id,
-                    'name' => $patient->name,
+                    'name' => method_exists($patient, 'localized') ? $patient->localized('name') : $patient->name,
                     'clinic_id' => $patient->clinic_id,
                     'file_number' => (string) $patient->id,
                 ],
@@ -412,8 +412,8 @@ class WorkspaceService
             'message' => "تم التبديل إلى عيادة ({$clinic->name}) بنجاح.",
             'clinic' => [
                 'id' => $clinic->id,
-                'name' => $clinic->name,
-                'doctor_name' => $clinic->doctor_name,
+                'name' => method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name,
+                'doctor_name' => method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name,
                 'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                 'primary_color' => $clinic->primary_color,
             ],
@@ -444,16 +444,21 @@ class WorkspaceService
             return [
                 'clinic' => [
                     'id' => $clinic?->id,
-                    'name' => $clinic?->name,
-                    'doctor_name' => $clinic?->doctor_name,
-                    'specialty' => $clinic?->specialty?->name,
+                    'name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : null,
+                    'doctor_name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name) : null,
+                    'specialty' => $clinic?->specialty ? (method_exists($clinic->specialty, 'localized') ? $clinic->specialty->localized('name') : $clinic->specialty->name) : null,
                     'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
                     'primary_color' => $clinic?->primary_color,
-                    'branches' => $clinic?->branches?->map(fn ($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
+                    'branches' => $clinic?->branches?->map(fn ($b) => [
+                        'id' => $b->id,
+                        'name' => method_exists($b, 'localized') ? $b->localized('name') : $b->name,
+                        'address' => method_exists($b, 'localized') ? $b->localized('address') : $b->address,
+                        'phone' => $b->phone,
+                    ])->all() ?? [],
                 ],
                 'staff' => [
                     'id' => $patient->id,
-                    'name' => $patient->name,
+                    'name' => method_exists($patient, 'localized') ? $patient->localized('name') : $patient->name,
                     'clinic_id' => $patient->clinic_id,
                 ],
                 'upcoming_appointments' => [],
@@ -467,16 +472,21 @@ class WorkspaceService
             return [
                 'clinic' => [
                     'id' => $clinic?->id,
-                    'name' => $clinic?->name,
-                    'doctor_name' => $clinic?->doctor_name,
-                    'specialty' => $clinic?->specialty?->name,
+                    'name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : null,
+                    'doctor_name' => $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name) : null,
+                    'specialty' => $clinic?->specialty ? (method_exists($clinic->specialty, 'localized') ? $clinic->specialty->localized('name') : $clinic->specialty->name) : null,
                     'logo_url' => $clinic?->logo ? asset('storage/'.$clinic->logo) : null,
                     'primary_color' => $clinic?->primary_color,
-                    'branches' => $clinic?->branches?->map(fn ($b) => ['id' => $b->id, 'name' => $b->name, 'address' => $b->address, 'phone' => $b->phone])->all() ?? [],
+                    'branches' => $clinic?->branches?->map(fn ($b) => [
+                        'id' => $b->id,
+                        'name' => method_exists($b, 'localized') ? $b->localized('name') : $b->name,
+                        'address' => method_exists($b, 'localized') ? $b->localized('address') : $b->address,
+                        'phone' => $b->phone,
+                    ])->all() ?? [],
                 ],
                 'patient' => [
                     'id' => $patient->id,
-                    'name' => $patient->name,
+                    'name' => method_exists($patient, 'localized') ? $patient->localized('name') : $patient->name,
                     'clinic_id' => $patient->clinic_id,
                     'file_number' => (string) $patient->id,
                 ],
@@ -528,9 +538,9 @@ class WorkspaceService
         }
 
         $hasBranchesTable = \Illuminate\Support\Facades\Schema::hasTable('branches');
-        $withRelations = ['specialty:id,name'];
+        $withRelations = ['specialty:id,name,name_en'];
         if ($hasBranchesTable) {
-            $withRelations[] = 'branches:id,clinic_id,name,address,phone';
+            $withRelations[] = 'branches:id,clinic_id,name,name_en,address,address_en,phone';
         }
 
         $clinic = Clinic::withoutGlobalScope(\App\Scopes\TenantScope::class)
@@ -559,7 +569,7 @@ class WorkspaceService
                     ->orderBy('start_time');
 
                 if ($hasBranchesTable) {
-                    $upcomingAppointment->with('branch:id,name');
+                    $upcomingAppointment->with('branch:id,name,name_en');
                 }
 
                 $upcomingAppointment = $upcomingAppointment->first();
@@ -576,7 +586,9 @@ class WorkspaceService
                 'date' => $upcomingAppointment->appointment_date?->format('Y-m-d'),
                 'start_time' => $upcomingAppointment->start_time,
                 'status' => $upcomingAppointment->status,
-                'branch_name' => $hasBranchesTable ? $upcomingAppointment->branch?->name : null,
+                'branch_name' => $hasBranchesTable && $upcomingAppointment->branch
+                    ? (method_exists($upcomingAppointment->branch, 'localized') ? $upcomingAppointment->branch->localized('name') : $upcomingAppointment->branch->name)
+                    : null,
             ];
         }
 
@@ -612,11 +624,11 @@ class WorkspaceService
         return [
             'clinic' => [
                 'id' => $clinic->id,
-                'name' => $clinic->name,
-                'doctor_name' => $clinic->doctor_name,
+                'name' => method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name,
+                'doctor_name' => method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name,
                 'doctor_phone' => $clinic->doctor_phone,
-                'specialty' => $clinic->specialty?->name,
-                'description' => $clinic->description,
+                'specialty' => $clinic->specialty ? (method_exists($clinic->specialty, 'localized') ? $clinic->specialty->localized('name') : $clinic->specialty->name) : null,
+                'description' => method_exists($clinic, 'localized') ? $clinic->localized('description') : $clinic->description,
                 'logo_url' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
                 'primary_color' => $clinic->primary_color,
                 'secondary_color' => $clinic->secondary_color,
@@ -624,8 +636,8 @@ class WorkspaceService
                 'branches_count' => $branches->count(),
                 'branches' => $branches->map(fn ($b) => [
                     'id' => $b->id,
-                    'name' => $b->name,
-                    'address' => $b->address,
+                    'name' => method_exists($b, 'localized') ? $b->localized('name') : $b->name,
+                    'address' => method_exists($b, 'localized') ? $b->localized('address') : $b->address,
                     'phone' => $b->phone,
                 ]),
             ],
