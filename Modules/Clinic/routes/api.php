@@ -26,14 +26,26 @@ Route::prefix('v1/workspace')->middleware('throttle:20,1')->group(function () {
     });
 });
 
-// Public Clinic Policies (Terms & Conditions & Privacy Policy for Patients / Web / Outside App)
+// Public Clinic Policies & Info Pages (Read-only for Patients / Web / Outside App)
 Route::get('/v1/public/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.public.terms');
 Route::get('/v1/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.terms');
 Route::get('/v1/clinic/terms/public', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.clinic.terms.public');
 
+Route::get('/v1/public/refund-policy', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.public.refund-policy');
+Route::get('/v1/refund-policy', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.refund-policy');
+Route::get('/v1/clinic/refund-policy/public', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.clinic.refund-policy.public');
+
 Route::get('/v1/public/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.public.privacy-policy');
 Route::get('/v1/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.privacy-policy');
 Route::get('/v1/clinic/privacy-policy/public', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.clinic.privacy-policy.public');
+
+Route::get('/v1/public/contact-us', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.public.contact-us');
+Route::get('/v1/contact-us', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.contact-us');
+Route::get('/v1/clinic/contact-us/public', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.clinic.contact-us.public');
+
+Route::get('/v1/public/about-us', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.public.about-us');
+Route::get('/v1/about-us', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.about-us');
+Route::get('/v1/clinic/about-us/public', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.clinic.about-us.public');
 
 // Clinic App Config & Feature Flags
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
@@ -82,17 +94,30 @@ Route::middleware(['auth:sanctum', 'ensure.clinic.token'])->group(function () {
         ->middleware('staff.permission:manage_clinic_settings')
         ->name('api.v1.clinic.profile.update');
 
-    // Terms & Conditions (Doctor & Authorized Staff)
-    Route::get('/v1/clinic/terms', [ClinicPolicyController::class, 'getTerms'])->name('api.v1.clinic.terms.show');
-    Route::match(['put', 'post'], '/v1/clinic/terms', [ClinicPolicyController::class, 'updateTerms'])
-        ->middleware('staff.permission:manage_terms_and_policies,manage_clinic_settings')
-        ->name('api.v1.clinic.terms.update');
+    // Clinic Policies & Info Pages (Doctor & Authorized Staff - Single Record View/Update Only)
+    Route::middleware('staff.permission:manage_terms_and_policies,manage_clinic_settings')->group(function () {
+        Route::get('/v1/clinic/terms', [ClinicPolicyController::class, 'getTerms'])->name('api.v1.clinic.terms.show');
+        Route::match(['put', 'post'], '/v1/clinic/terms', [ClinicPolicyController::class, 'updateTerms'])->name('api.v1.clinic.terms.update');
 
-    // Privacy Policy (Doctor & Authorized Staff)
-    Route::get('/v1/clinic/privacy-policy', [ClinicPolicyController::class, 'getPrivacyPolicy'])->name('api.v1.clinic.privacy-policy.show');
-    Route::match(['put', 'post'], '/v1/clinic/privacy-policy', [ClinicPolicyController::class, 'updatePrivacyPolicy'])
-        ->middleware('staff.permission:manage_terms_and_policies,manage_clinic_settings')
-        ->name('api.v1.clinic.privacy-policy.update');
+        Route::get('/v1/clinic/refund-policy', [ClinicPolicyController::class, 'getRefundPolicy'])->name('api.v1.clinic.refund-policy.show');
+        Route::match(['put', 'post'], '/v1/clinic/refund-policy', [ClinicPolicyController::class, 'updateRefundPolicy'])->name('api.v1.clinic.refund-policy.update');
+
+        Route::get('/v1/clinic/privacy-policy', [ClinicPolicyController::class, 'getPrivacyPolicy'])->name('api.v1.clinic.privacy-policy.show');
+        Route::match(['put', 'post'], '/v1/clinic/privacy-policy', [ClinicPolicyController::class, 'updatePrivacyPolicy'])->name('api.v1.clinic.privacy-policy.update');
+
+        Route::get('/v1/clinic/contact-us', [ClinicPolicyController::class, 'getContactUs'])->name('api.v1.clinic.contact-us.show');
+        Route::match(['put', 'post'], '/v1/clinic/contact-us', [ClinicPolicyController::class, 'updateContactUs'])->name('api.v1.clinic.contact-us.update');
+
+        Route::get('/v1/clinic/about-us', [ClinicPolicyController::class, 'getAboutUs'])->name('api.v1.clinic.about-us.show');
+        Route::match(['put', 'post'], '/v1/clinic/about-us', [ClinicPolicyController::class, 'updateAboutUs'])->name('api.v1.clinic.about-us.update');
+    });
+
+    // Patient Read-Only Endpoints (acting clinic / X-Clinic-ID aware)
+    Route::get('/v1/patient/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.patient.terms');
+    Route::get('/v1/patient/refund-policy', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.patient.refund-policy');
+    Route::get('/v1/patient/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.patient.privacy-policy');
+    Route::get('/v1/patient/contact-us', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.patient.contact-us');
+    Route::get('/v1/patient/about-us', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.patient.about-us');
 
     // Patient Doctor Profile (acting clinic aware)
     Route::get('/v1/patient/doctor', [PatientDoctorController::class, 'show'])->name('api.v1.patient.doctor');

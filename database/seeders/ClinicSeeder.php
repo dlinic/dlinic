@@ -1621,6 +1621,12 @@ class ClinicSeeder extends Seeder
                 'new_values' => json_encode(['status' => 'completed']),
             ]);
 
+            // ── Clinic Policies & Info Pages (Single Record Each) ─────
+            if (class_exists(\Modules\Clinic\Models\ClinicPolicy::class)
+                && \Illuminate\Support\Facades\Schema::connection('tenant')->hasTable('clinic_policies')) {
+                \Modules\Clinic\Models\ClinicPolicy::seedDefaultsForClinic($clinic);
+            }
+
             // ── Central Notifications for User / Admin ───────────────
             DB::connection('central')->table('notifications')->insert([
                 'id' => Str::uuid()->toString(),

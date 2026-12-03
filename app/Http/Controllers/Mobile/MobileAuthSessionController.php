@@ -28,7 +28,20 @@ class MobileAuthSessionController extends Controller
         ]);
 
         $user = $request->user();
-        $token = $user?->currentAccessToken();
+        $bearer = $request->bearerToken();
+        $token = null;
+
+        if (is_string($bearer) && trim($bearer) !== '') {
+            $token = PersonalAccessToken::findToken($bearer);
+            if ($token && $token->tokenable) {
+                $user = $token->tokenable;
+                if (method_exists($user, 'withAccessToken')) {
+                    $user->withAccessToken($token);
+                }
+            }
+        } elseif ($user && method_exists($user, 'currentAccessToken')) {
+            $token = $user->currentAccessToken();
+        }
 
         // If patient token belongs to a PatientGlobalProfile, resolve the Patient record for the target clinic
         if ($data['user_type'] === 'patient' && ($user instanceof \App\Models\PatientGlobalProfile || $user instanceof \Modules\Auth\Models\PatientGlobalProfile)) {

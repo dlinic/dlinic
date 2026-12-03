@@ -750,6 +750,42 @@ class PaymentWebhookController extends Controller
         return $this->processPlatformBillingWebhook($gateway, $result, $rawPayload, $ip);
     }
 
+    /**
+     * Read-only browser return handler for Paymob platform subscription payments.
+     * Payment state is settled exclusively by the signed POST webhook.
+     * Route: GET /api/v1/billing/paymob/response
+     */
+    public function handlePaymobPlatformResponse(Request $request): RedirectResponse
+    {
+        $gateway = $this->paymentManager->forPlatform('paymob');
+        $query = $request->query();
+        $rawHmac = $query['hmac'] ?? null;
+        $hmac = is_string($rawHmac) ? trim($rawHmac) : null;
+
+        if ($hmac !== null && $hmac !== '') {
+            abort_unless($gateway->verifyWebhook($query, $hmac), 403);
+        }
+
+        $merchantOrderId = (string) ($query['merchant_order_id'] ?? '');
+        $billingId = null;
+        $clinicId = null;
+
+        if (preg_match('/^billing:([1-9][0-9]*):([1-9][0-9]*)$/', $merchantOrderId, $match)) {
+            $clinicId = (int) $match[1];
+            $billingId = (int) $match[2];
+        }
+
+        $successParam = strtolower((string) ($query['success'] ?? ''));
+
+        return redirect()->route('mobile.doctor-admin.subscription.payment-return', array_filter([
+            'billing_id' => $billingId,
+            'clinic_id' => $clinicId,
+            'success' => in_array($successParam, ['true', '1'], true) ? '1' : '0',
+            'order' => $query['order'] ?? null,
+            'txn' => $query['id'] ?? null,
+        ], fn ($v) => $v !== null));
+    }
+
     private function processPlatformBillingWebhook(
         $gateway,
         \Modules\Payment\DTO\WebhookResult $result,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\Tenancy\CentralAwarePresenceVerifier;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +25,11 @@ class TenancyServiceProvider extends ServiceProvider
         // Register TenantManager as a singleton (one instance per request lifecycle)
         $this->app->singleton(TenantManager::class, function () {
             return new TenantManager();
+        });
+
+        // Route unqualified exists/unique validation rules for central tables to the central DB
+        $this->app->extend('validation.presence', function ($service, $app) {
+            return new CentralAwarePresenceVerifier($app['db']);
         });
     }
 

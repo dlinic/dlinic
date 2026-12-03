@@ -2605,4 +2605,83 @@ class DoctorAdminHubController extends Controller
 
         return redirect()->route('mobile.doctor-admin.referrals')->with('success', 'تم تعديل نقاط المريض بنجاح.');
     }
+
+    // =========================================================================
+    // 10. Clinic Policies, Contact Us & About Us (Single Record View & Edit)
+    // =========================================================================
+
+    public function terms(): View
+    {
+        return $this->renderPolicyView(\Modules\Clinic\Models\ClinicPolicy::TYPE_TERMS, 'mobile.doctor-admin.terms');
+    }
+
+    public function updateTerms(\Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest $request): JsonResponse|RedirectResponse
+    {
+        return $this->handlePolicyUpdate($request, \Modules\Clinic\Models\ClinicPolicy::TYPE_TERMS, 'mobile.doctor-admin.terms');
+    }
+
+    public function refundPolicy(): View
+    {
+        return $this->renderPolicyView(\Modules\Clinic\Models\ClinicPolicy::TYPE_REFUND, 'mobile.doctor-admin.refund-policy');
+    }
+
+    public function updateRefundPolicy(\Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest $request): JsonResponse|RedirectResponse
+    {
+        return $this->handlePolicyUpdate($request, \Modules\Clinic\Models\ClinicPolicy::TYPE_REFUND, 'mobile.doctor-admin.refund-policy');
+    }
+
+    public function privacyPolicy(): View
+    {
+        return $this->renderPolicyView(\Modules\Clinic\Models\ClinicPolicy::TYPE_PRIVACY, 'mobile.doctor-admin.privacy-policy');
+    }
+
+    public function updatePrivacyPolicy(\Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest $request): JsonResponse|RedirectResponse
+    {
+        return $this->handlePolicyUpdate($request, \Modules\Clinic\Models\ClinicPolicy::TYPE_PRIVACY, 'mobile.doctor-admin.privacy-policy');
+    }
+
+    public function contactUs(): View
+    {
+        return $this->renderPolicyView(\Modules\Clinic\Models\ClinicPolicy::TYPE_CONTACT, 'mobile.doctor-admin.contact-us');
+    }
+
+    public function updateContactUs(\Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest $request): JsonResponse|RedirectResponse
+    {
+        return $this->handlePolicyUpdate($request, \Modules\Clinic\Models\ClinicPolicy::TYPE_CONTACT, 'mobile.doctor-admin.contact-us');
+    }
+
+    public function aboutUs(): View
+    {
+        return $this->renderPolicyView(\Modules\Clinic\Models\ClinicPolicy::TYPE_ABOUT, 'mobile.doctor-admin.about-us');
+    }
+
+    public function updateAboutUs(\Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest $request): JsonResponse|RedirectResponse
+    {
+        return $this->handlePolicyUpdate($request, \Modules\Clinic\Models\ClinicPolicy::TYPE_ABOUT, 'mobile.doctor-admin.about-us');
+    }
+
+    private function renderPolicyView(string $type, string $view): View
+    {
+        $data = $this->adminHubService->getClinicPolicyPageData($type);
+
+        return view($view, compact('data'));
+    }
+
+    private function handlePolicyUpdate(
+        \Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest $request,
+        string $type,
+        string $redirectRoute
+    ): JsonResponse|RedirectResponse {
+        $result = $this->adminHubService->updateClinicPolicyPageData($type, $request->validated());
+
+        if ($request->expectsJson()) {
+            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
+        }
+
+        if (! ($result['success'] ?? false)) {
+            return back()->withErrors(['error' => $result['message'] ?? 'تعذر حفظ التعديلات.'])->withInput();
+        }
+
+        return redirect()->route($redirectRoute)->with('status', $result['message'] ?? 'تم حفظ التعديلات بنجاح.');
+    }
 }

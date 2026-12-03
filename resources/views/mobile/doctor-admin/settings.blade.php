@@ -589,6 +589,62 @@
                     </div>
                 </div>
 
+                @php
+                    $actingStaffForPolicies = auth('staff')->user();
+                    $canViewPoliciesLinks = ! $actingStaffForPolicies
+                        || $actingStaffForPolicies->staff_type === 'doctor'
+                        || (method_exists($actingStaffForPolicies, 'hasPermission')
+                            && ($actingStaffForPolicies->hasPermission('manage_terms_and_policies') || $actingStaffForPolicies->hasPermission('manage_clinic_settings')));
+                @endphp
+
+                @if ($canViewPoliciesLinks)
+                    <div class="space-y-2" id="clinic-policies-info-links">
+                        <h5 class="text-xs font-black text-clinic-text px-1">السياسات والمعلومات القانونية والتواصل</h5>
+
+                        <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
+                            <a href="{{ route('mobile.doctor-admin.terms') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="material-symbols-outlined text-[18px] text-clinic-primary">gavel</span>
+                                    <span class="text-xs font-bold text-clinic-text">الشروط والأحكام (Terms & Conditions)</span>
+                                </div>
+                                <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                            </a>
+
+                            <a href="{{ route('mobile.doctor-admin.refund-policy') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400">currency_exchange</span>
+                                    <span class="text-xs font-bold text-clinic-text">سياسة الاسترداد (Refund Policy)</span>
+                                </div>
+                                <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                            </a>
+
+                            <a href="{{ route('mobile.doctor-admin.privacy-policy') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">privacy_tip</span>
+                                    <span class="text-xs font-bold text-clinic-text">سياسة الخصوصية (Privacy Policy)</span>
+                                </div>
+                                <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                            </a>
+
+                            <a href="{{ route('mobile.doctor-admin.contact-us') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="material-symbols-outlined text-[18px] text-sky-600 dark:text-sky-400">contact_support</span>
+                                    <span class="text-xs font-bold text-clinic-text">تواصل معنا (Contact Us)</span>
+                                </div>
+                                <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                            </a>
+
+                            <a href="{{ route('mobile.doctor-admin.about-us') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400">info</span>
+                                    <span class="text-xs font-bold text-clinic-text">من نحن (About Us)</span>
+                                </div>
+                                <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                            </a>
+                        </div>
+                    </div>
+                @endif
+
                 <!-- زر حفظ الإعدادات الرئيسي -->
                 <div class="pt-2">
                     <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">

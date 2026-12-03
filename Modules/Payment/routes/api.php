@@ -37,6 +37,9 @@ Route::get('/v1/payments/paymob/response/{clinic_id}/integration/{integration_id
 Route::post('/v1/billing/paymob/webhook', [PaymentWebhookController::class, 'handlePaymobPlatformWebhook'])
     ->name('payments.paymob.platform-webhook');
 
+Route::get('/v1/billing/paymob/response', [PaymentWebhookController::class, 'handlePaymobPlatformResponse'])
+    ->name('payments.paymob.platform-response');
+
 // Discovery: Get available payment methods for a clinic (by ID, slug, or query params)
 Route::get('/v1/clinics/{clinic}/payment-methods', [PatientPaymentMethodController::class, 'index'])
     ->name('clinics.payment-methods');

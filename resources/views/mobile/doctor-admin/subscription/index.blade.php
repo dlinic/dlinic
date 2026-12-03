@@ -1,0 +1,239 @@
+<x-mobile.layout :activeTab="'subscription'">
+    <x-slot:title>باقتي والاشتراكات | {{ $data['clinic']->name }}</x-slot:title>
+
+    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+        <x-mobile.header
+            :showBack="true"
+            :backUrl="route('mobile.doctor-admin.dashboard')"
+            title="باقة العيادة والاشتراكات"
+            subtitle="إدارة الباقة الحالية، التجديد، والميزات الإضافية"
+            :showMenu="true"
+            :showThemeToggle="false"
+        />
+
+        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar">
+
+            {{-- رسائل التنبيه --}}
+            @if (session('success'))
+                <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2 shadow-2xs">
+                    <span class="material-symbols-outlined text-[18px]">check_circle</span>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 shadow-2xs">
+                    <span class="material-symbols-outlined text-[18px]">error</span>
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
+            @if (!($data['has_valid_doctor_email'] ?? false))
+                <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 text-amber-700 dark:text-amber-300 text-[11px] font-bold flex items-start gap-2 shadow-2xs">
+                    <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">mail</span>
+                    <div class="space-y-1">
+                        <span class="block">لم يتم تسجيل بريد إلكتروني صالح للطبيب لاستلام إشعارات الفواتير عبر البريد.</span>
+                        <a href="{{ route('mobile.doctor-admin.clinic-profile') }}" class="inline-flex items-center gap-1 underline font-black">
+                            <span>تحديث البريد من ملف العيادة</span>
+                            <span class="material-symbols-outlined text-[13px]">arrow_back</span>
+                        </a>
+                    </div>
+                </div>
+            @endif
+
+            <!-- 🌟 1. كارت الباقة الحالية والزرارين الأساسيين -->
+            <section class="bg-gradient-to-br from-clinic-card via-clinic-card to-clinic-primary/5 rounded-3xl p-4 border border-clinic-border shadow-xs space-y-4 relative overflow-hidden">
+                @php
+                    $daysRemaining = $data['days_remaining'];
+                    $isExpired = $data['is_expired'];
+                    $isExpiringSoon = $daysRemaining !== null && $daysRemaining >= 0 && $daysRemaining <= 7;
+                @endphp
+
+                <!-- رأس الكارت -->
+                <div class="flex items-start justify-between gap-2.5 border-b border-clinic-border/60 pb-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">
+                            <span class="material-symbols-outlined text-[24px]">workspace_premium</span>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[10px] text-clinic-muted font-bold block">باقتك الحالية بالمنصة</span>
+                            <h2 class="text-sm font-black text-clinic-text truncate">
+                                {{ $data['package']?->name ?? 'بدون باقة محددة' }}
+                            </h2>
+                        </div>
+                    </div>
+
+                    @if ($isExpired)
+                        <span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-[10px] font-black shrink-0">
+                            منتهي منذ {{ abs($daysRemaining) }} يوم
+                        </span>
+                    @elseif ($isExpiringSoon)
+                        <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-black shrink-0">
+                            متبقي {{ $daysRemaining }} يوم
+                        </span>
+                    @elseif ($daysRemaining !== null)
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-black shrink-0">
+                            نشط • متبقي {{ $daysRemaining }} يوم
+                        </span>
+                    @else
+                        <span class="px-2.5 py-1 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[10px] font-bold shrink-0">
+                            قيد التجهيز
+                        </span>
+                    @endif
+                </div>
+
+                <!-- تفاصيل التكلفة الشهرية والتواريخ -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/70">
+                        <span class="text-[9.5px] text-clinic-muted font-bold block">التكلفة الشهرية الإجمالية</span>
+                        <strong class="text-base font-black font-mono text-clinic-primary block mt-0.5">
+                            {{ number_format((float) $data['monthly_total'], 2) }} <small class="text-[10px] font-cairo">ج.م/شهر</small>
+                        </strong>
+                        <span class="text-[9px] text-clinic-muted font-medium block mt-0.5">
+                            الباقة: {{ number_format((float) $data['package_base_price'], 2) }}
+                            @if ($data['extra_monthly_sum'] > 0)
+                                + إضافات: {{ number_format((float) $data['extra_monthly_sum'], 2) }}
+                            @endif
+                        </span>
+                    </div>
+
+                    <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/70 space-y-1">
+                        <div>
+                            <span class="text-[9px] text-clinic-muted font-bold block">بداية الاشتراك</span>
+                            <span class="text-[11px] font-black font-mono text-clinic-text">{{ $data['starts_at'] ? $data['starts_at']->format('Y-m-d') : '-' }}</span>
+                        </div>
+                        <div class="border-t border-clinic-border/40 pt-1">
+                            <span class="text-[9px] text-clinic-muted font-bold block">ينتهي بتاريخ</span>
+                            <span class="text-[11px] font-black font-mono {{ $isExpired ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                {{ $data['ends_at'] ? $data['ends_at']->format('Y-m-d') : '-' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الميزات المفعّلة حالياً -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10.5px] font-black text-clinic-text flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[15px] text-clinic-primary">verified</span>
+                            <span>الميزات المفعّلة في اشتراكك</span>
+                        </span>
+                        <span class="text-[9.5px] font-bold text-clinic-muted">
+                            {{ count($data['included_features']) + count($data['extra_features']) }} ميزة
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        @foreach ($data['included_features'] as $feat)
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-clinic-card border border-clinic-border text-[10px] font-bold text-clinic-text">
+                                <span class="material-symbols-outlined text-[13px] text-emerald-500">check_circle</span>
+                                <span>{{ $feat['name'] }}</span>
+                            </span>
+                        @endforeach
+
+                        @foreach ($data['extra_features'] as $feat)
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                <span class="material-symbols-outlined text-[13px]">extension</span>
+                                <span>{{ $feat['name'] }}</span>
+                                <span class="font-mono text-[9px] opacity-80">({{ $feat['is_one_time'] ? 'دائمة' : number_format($feat['price'], 0).' ج.م/ش' }})</span>
+                            </span>
+                        @endforeach
+
+                        @if (empty($data['included_features']) && empty($data['extra_features']))
+                            <span class="text-[10.5px] text-clinic-muted font-medium">لا توجد ميزات مفعّلة حالياً.</span>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- 👇 الزرارين الأساسيين تحت الباقة -->
+                <div class="pt-2 border-t border-clinic-border/60 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <a href="{{ route('mobile.doctor-admin.subscription.renew') }}"
+                       class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-sm hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">autorenew</span>
+                        <span>تجديد الباقة الحالية</span>
+                    </a>
+
+                    <a href="{{ route('mobile.doctor-admin.subscription.plans') }}"
+                       class="w-full py-3 px-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/30 text-xs font-black transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">grid_view</span>
+                        <span>عرض الباقات والمميزات الأخرى</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- 📋 2. سجل فواتير اشتراك العيادة -->
+            <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
+                <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[20px] text-clinic-primary">receipt_long</span>
+                        <div>
+                            <h3 class="text-xs font-black text-clinic-text">سجل فواتير العيادة للمنصة</h3>
+                            <span class="text-[10px] text-clinic-muted font-medium">عرض وطباعة الفواتير الرسمية المعتمدة</span>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold text-clinic-muted bg-clinic-bg-subtle px-2.5 py-0.5 rounded-lg border border-clinic-border">
+                        {{ count($data['recent_invoices']) }} فاتورة
+                    </span>
+                </div>
+
+                @forelse ($data['recent_invoices'] as $invoice)
+                    @php
+                        $invNum = '#INV-'.str_pad((string) $invoice->id, 5, '0', STR_PAD_LEFT);
+                        $invNet = (float) ($invoice->net_amount > 0 ? $invoice->net_amount : $invoice->amount);
+                        $statusMeta = match ($invoice->payment_status) {
+                            'paid' => ['label' => 'مدفوعة', 'cls' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'],
+                            'pending' => ['label' => 'معلقة', 'cls' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'],
+                            'refunded', 'partially_refunded' => ['label' => 'مستردة', 'cls' => 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'],
+                            default => ['label' => 'فشلت', 'cls' => 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'],
+                        };
+                    @endphp
+                    <div class="p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/70 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-[11px] font-black font-mono text-clinic-primary">{{ $invNum }}</span>
+                                    <span class="px-2 py-0.5 rounded-full border text-[9px] font-black {{ $statusMeta['cls'] }}">
+                                        {{ $statusMeta['label'] }}
+                                    </span>
+                                </div>
+                                <h4 class="text-xs font-black text-clinic-text mt-1 truncate">
+                                    @if ($invoice->isAddon() || $invoice->feature_id)
+                                        ميزة إضافية: {{ $invoice->feature?->name ?? 'ميزة إضافية' }}
+                                    @else
+                                        {{ $invoice->package?->name ?? 'اشتراك باقة' }}
+                                    @endif
+                                </h4>
+                                <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">
+                                    @if ($invoice->isAddon() && !$invoice->ends_at)
+                                        تفعيل دائم (دفعة واحدة)
+                                    @else
+                                        من {{ $invoice->starts_at?->format('Y-m-d') ?? '-' }} إلى {{ $invoice->ends_at?->format('Y-m-d') ?? '-' }}
+                                        ({{ $invoice->months_count }} شهر)
+                                    @endif
+                                </span>
+                            </div>
+
+                            <div class="text-left shrink-0">
+                                <strong class="text-xs font-black font-mono text-clinic-text block">{{ number_format($invNet, 2) }} ج.م</strong>
+                                <span class="text-[9px] text-clinic-muted font-mono">{{ $invoice->created_at?->format('Y-m-d') }}</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-clinic-border/40 flex items-center justify-end">
+                            <a href="{{ route('mobile.doctor-admin.subscription.invoice', $invoice->id) }}"
+                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-clinic-card hover:bg-clinic-primary hover:text-white text-clinic-primary border border-clinic-primary/25 text-[10.5px] font-black transition-all">
+                                <span class="material-symbols-outlined text-[14px]">receipt</span>
+                                <span>عرض الفاتورة الرسمية</span>
+                            </a>
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-6 text-center space-y-1.5">
+                        <span class="material-symbols-outlined text-3xl text-clinic-muted">receipt_long</span>
+                        <p class="text-xs font-bold text-clinic-muted">لا توجد فواتير مسجلة للعيادة حتى الآن.</p>
+                    </div>
+                @endforelse
+            </section>
+        </div>
+    </div>
+</x-mobile.layout>

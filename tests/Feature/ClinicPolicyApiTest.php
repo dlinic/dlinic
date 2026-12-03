@@ -339,5 +339,104 @@ class ClinicPolicyApiTest extends TestCase
 
         $responsePrivacy = $this->getJson('/api/v1/clinic/privacy-policy');
         $responsePrivacy->assertStatus(401);
+
+        $this->getJson('/api/v1/clinic/refund-policy')->assertStatus(401);
+        $this->getJson('/api/v1/clinic/contact-us')->assertStatus(401);
+        $this->getJson('/api/v1/clinic/about-us')->assertStatus(401);
+    }
+
+    /**
+     * Test unauthorized staff cannot GET management endpoints either.
+     */
+    public function test_unauthorized_staff_cannot_view_management_endpoints(): void
+    {
+        Sanctum::actingAs($this->unauthorizedStaff);
+
+        foreach (['terms', 'refund-policy', 'privacy-policy', 'contact-us', 'about-us'] as $slug) {
+            $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+                ->getJson('/api/v1/clinic/' . $slug)
+                ->assertStatus(403);
+        }
+    }
+
+    /**
+     * Test doctor can update refund policy, contact us, and about us preserving single record per type.
+     */
+    public function test_doctor_can_update_refund_contact_and_about_policies(): void
+    {
+        Sanctum::actingAs($this->doctor);
+
+        // 1. Refund Policy
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->putJson('/api/v1/clinic/refund-policy', [
+                'title'   => 'سياسة الاسترداد المعتمدة',
+                'content' => 'يتم رد كامل المبلغ عند الإلغاء قبل الموعد بـ 24 ساعة.',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.type', 'refund');
+
+        // 2. Contact Us
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->putJson('/api/v1/clinic/contact-us', [
+                'title'   => 'تواصل مع مركز النور',
+                'email'   => 'care@alnour-clinic.com',
+                'phone'   => '01009998877',
+                'address' => 'المعادي - شارع النصر - برج الأطباء',
+                'content' => 'يسعدنا تواصلكم يومياً.',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.type', 'contact')
+            ->assertJsonPath('data.contact.email', 'care@alnour-clinic.com')
+            ->assertJsonPath('data.contact.phone', '01009998877')
+            ->assertJsonPath('data.contact.address', 'المعادي - شارع النصر - برج الأطباء');
+
+        // 3. About Us
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->putJson('/api/v1/clinic/about-us', [
+                'title'   => 'من نحن - مركز النور',
+                'content' => 'مركز طبي متخصص في رعاية المرضى بأحدث التقنيات.',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.type', 'about');
+
+        // Ensure exactly 1 record per type exists
+        foreach (['refund', 'contact', 'about'] as $type) {
+            $this->assertSame(
+                1,
+                ClinicPolicy::withoutGlobalScopes()
+                    ->where('clinic_id', $this->clinic->id)
+                    ->where('type', $type)
+                    ->count()
+            );
+        }
+
+        // Verify public endpoints reflect updated data
+        $this->getJson('/api/v1/public/refund-policy?clinic_id=' . $this->clinic->id)
+            ->assertStatus(200)
+            ->assertJsonPath('data.title', 'سياسة الاسترداد المعتمدة');
+
+        $this->getJson('/api/v1/public/contact-us?clinic_id=' . $this->clinic->id)
+            ->assertStatus(200)
+            ->assertJsonPath('data.contact.email', 'care@alnour-clinic.com')
+            ->assertJsonPath('data.contact.phone', '01009998877');
+
+        $this->getJson('/api/v1/public/about-us?clinic_id=' . $this->clinic->id)
+            ->assertStatus(200)
+            ->assertJsonPath('data.title', 'من نحن - مركز النور');
+    }
+
+    /**
+     * Test Contact Us validation requires email, phone, and address.
+     */
+    public function test_contact_us_validation_requires_email_phone_and_address(): void
+    {
+        Sanctum::actingAs($this->doctor);
+
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->putJson('/api/v1/clinic/contact-us', [
+                'email' => 'not-an-email',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email', 'phone', 'address']);
     }
 }
