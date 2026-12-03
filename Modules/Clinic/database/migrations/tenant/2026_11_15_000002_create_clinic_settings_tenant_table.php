@@ -8,9 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $schema = Schema::connection(config('tenancy.tenant_connection', 'tenant'));
-        if (! $schema->hasTable('clinic_settings')) {
-            $schema->create('clinic_settings', function (Blueprint $table) {
+        if (! Schema::hasTable('clinic_settings')) {
+            Schema::create('clinic_settings', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('clinic_id')->index();
                 $table->string('key', 100);
@@ -23,6 +22,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::connection(config('tenancy.tenant_connection', 'tenant'))->dropIfExists('clinic_settings');
+        Schema::dropIfExists('clinic_settings');
     }
 };

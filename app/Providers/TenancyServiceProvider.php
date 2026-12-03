@@ -44,12 +44,16 @@ class TenancyServiceProvider extends ServiceProvider
         ], 'tenancy-config');
 
         // Single-database mode (tests, SQLite/NativePHP, or multi_database=false):
-        // register tenant migrations so every clinic-scoped table is created in one run.
+        // register tenant migrations lazily when the migrator resolves so normal
+        // HTTP requests skip TenantManager instantiation and filesystem scans.
         // In multi-database mode tenant DBs are migrated separately via TenantsMigrateCommand.
         $singleDatabaseMode = ! (bool) config('tenancy.multi_database', true);
         if ($this->app->runningUnitTests() || config('database.default') === 'sqlite' || $singleDatabaseMode) {
-            $migrationPaths = app(TenantManager::class)->getTenantMigrationPaths();
-            $this->loadMigrationsFrom(array_map(base_path(...), $migrationPaths));
+            $this->callAfterResolving('migrator', function ($migrator): void {
+                foreach ($this->app->make(TenantManager::class)->getTenantMigrationPaths() as $path) {
+                    $migrator->path(base_path($path));
+                }
+            });
         }
     }
 }
