@@ -73,6 +73,11 @@ class ClinicInfoController extends Controller
             ? $policy->meta
             : (ClinicPolicy::getDefaultMeta($type, $clinic) ?? []);
 
+        // Respect stored English sibling columns when the visitor locale is English,
+        // with a graceful fallback to the Arabic base content.
+        $localizedTitle = $policy->localized('title');
+        $localizedContent = $policy->localized('content');
+
         return view($view, [
             'data' => [
                 'clinic'      => $clinic,
@@ -81,8 +86,8 @@ class ClinicInfoController extends Controller
                 'doctor_name' => $clinic->doctor_name,
                 'clinic_logo' => $clinic->logo_url,
                 'type'        => $policy->type,
-                'title'       => $policy->title ?: ClinicPolicy::getDefaultTitle($type),
-                'content'     => $policy->content,
+                'title'       => $localizedTitle ?: ClinicPolicy::getDefaultTitle($type),
+                'content'     => $localizedContent,
                 'meta'        => $meta,
                 'updated_at'  => $policy->updated_at?->format('Y-m-d'),
             ],
