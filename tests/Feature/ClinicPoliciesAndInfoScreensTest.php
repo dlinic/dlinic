@@ -307,4 +307,38 @@ class ClinicPoliciesAndInfoScreensTest extends TestCase
                 ->assertJsonPath('data.clinic_id', $this->clinic1->id);
         }
     }
+
+    public function test_public_policy_page_respects_english_content_for_english_locale(): void
+    {
+        $this->seed(ClinicPoliciesSeeder::class);
+
+        // Doctor stores Arabic base content plus an English translation via the management API.
+        Sanctum::actingAs($this->doctor1);
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic1->id)
+            ->putJson('/api/v1/clinic/terms', [
+                'title'      => 'الشروط والأحكام',
+                'content'    => 'الشروط والأحكام بالنسخة العربية المعتمدة.',
+                'content_en' => 'The approved English version of our terms.',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        auth('staff')->forgetUser();
+        auth('patient')->forgetUser();
+        $this->flushSession();
+
+        config(['clinicapps.multi_language_enabled' => true]);
+
+        // English visitors see the stored English translation.
+        $this->get('/mobile/terms?lang=en&clinic_id=' . $this->clinic1->id)
+            ->assertStatus(200)
+            ->assertSee('The approved English version of our terms.')
+            ->assertDontSee('الشروط والأحكام بالنسخة العربية المعتمدة.');
+
+        // Arabic visitors keep seeing the Arabic base content.
+        $this->get('/mobile/terms?lang=ar&clinic_id=' . $this->clinic1->id)
+            ->assertStatus(200)
+            ->assertSee('الشروط والأحكام بالنسخة العربية المعتمدة.')
+            ->assertDontSee('The approved English version of our terms.');
+    }
 }

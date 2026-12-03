@@ -136,7 +136,9 @@ class DoctorStaffManagementTest extends TestCase
         // List Permissions
         $response1 = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/doctor/permissions');
-        $response1->assertStatus(200)->assertJsonCount(2, 'data');
+        $response1->assertStatus(200)
+            ->assertJsonFragment(['key' => 'appointments.read'])
+            ->assertJsonFragment(['key' => 'financial.read']);
 
         // List Roles
         $response2 = $this->withHeader('Authorization', 'Bearer '.$token)

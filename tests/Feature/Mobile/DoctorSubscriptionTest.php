@@ -216,7 +216,7 @@ class DoctorSubscriptionTest extends TestCase
             ->assertOk();
     }
 
-    public function test_immediate_package_switch_requires_no_refund_acknowledgement(): void
+    public function test_immediate_package_switch_requires_refund_acknowledgement(): void
     {
         $response = $this->actingAs($this->doctor, 'staff')
             ->post('/mobile/doctor-admin/subscription/plans/checkout', [
