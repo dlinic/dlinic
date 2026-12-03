@@ -8,10 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $schema = Schema::connection(config('tenancy.tenant_connection', 'tenant'));
         foreach (['prescriptions', 'lab_reports'] as $tableName) {
-            if ($schema->hasTable($tableName) && ! $schema->hasColumn($tableName, 'source')) {
-                $schema->table($tableName, function (Blueprint $table) {
+            if (Schema::hasTable($tableName) && ! Schema::hasColumn($tableName, 'source')) {
+                Schema::table($tableName, function (Blueprint $table) {
                     $table->string('source', 32)->default('legacy');
                 });
             }
@@ -20,10 +19,9 @@ return new class extends Migration
 
     public function down(): void
     {
-        $schema = Schema::connection(config('tenancy.tenant_connection', 'tenant'));
         foreach (['prescriptions', 'lab_reports'] as $tableName) {
-            if ($schema->hasTable($tableName) && $schema->hasColumn($tableName, 'source')) {
-                $schema->table($tableName, function (Blueprint $table) {
+            if (Schema::hasTable($tableName) && Schema::hasColumn($tableName, 'source')) {
+                Schema::table($tableName, function (Blueprint $table) {
                     $table->dropColumn('source');
                 });
             }
