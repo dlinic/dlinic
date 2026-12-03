@@ -70,3 +70,6 @@ specs/032-android-release-readiness/checklists/*
 !specs/032-android-release-readiness/contracts/
 specs/032-android-release-readiness/contracts/*
 !specs/032-android-release-readiness/contracts/*.md
+
+.env.dusk
+.env.dusk.*
