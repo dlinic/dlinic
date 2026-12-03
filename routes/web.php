@@ -272,13 +272,13 @@ Route::group([
             Route::group([], function () {
                 Route::post('app-versions/{app_version}/toggle-force', [\App\Http\Controllers\Admin\AppVersionController::class, 'toggleForce'])->name('app-versions.toggle-force');
                 Route::post('app-versions/{app_version}/toggle-active', [\App\Http\Controllers\Admin\AppVersionController::class, 'toggleActive'])->name('app-versions.toggle-active');
-                Route::resource('app-versions', \App\Http\Controllers\Admin\AppVersionController::class);
+                Route::resource('app-versions', \App\Http\Controllers\Admin\AppVersionController::class)->except(['show']);
             });
 
             // In-App Hero Banners Manager
             Route::group([], function () {
                 Route::post('banners/{banner}/toggle-status', [\App\Http\Controllers\Admin\InAppBannerController::class, 'toggleStatus'])->name('banners.toggle-status');
-                Route::resource('banners', \App\Http\Controllers\Admin\InAppBannerController::class);
+                Route::resource('banners', \App\Http\Controllers\Admin\InAppBannerController::class)->except(['show']);
             });
 
             // Global Mobile Maintenance Mode

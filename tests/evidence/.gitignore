@@ -6,5 +6,6 @@
 !report-schema.json
 !ClinicFlowEvidenceReport.php
 !audit-run-report.json
+!database_isolation_guard_probe.php
 !test-suite-execution.log
 !*.png

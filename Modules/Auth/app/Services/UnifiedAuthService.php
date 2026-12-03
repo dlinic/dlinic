@@ -236,6 +236,21 @@ class UnifiedAuthService
     /**
      * Get OTP generation lock lease in seconds to ensure the lock remains held across external SMS calls.
      */
+    /**
+     * Resolve the OTP code. In local/testing only, a fixed test code may be
+     * configured to avoid depending on an external SMS provider.
+     */
+    protected function generateOtpCode(): string
+    {
+        $testCode = trim((string) config('auth.otp_test_code', ''));
+
+        if ($testCode !== '' && in_array(app()->environment(), ['local', 'testing'], true)) {
+            return $testCode;
+        }
+
+        return (string) random_int(100000, 999999);
+    }
+
     protected function getOtpLockSeconds(): int
     {
         return max(30, (int) config('auth.otp_generation_lock_seconds', 30));
@@ -389,7 +404,7 @@ class UnifiedAuthService
             }
 
             // Generate 6-digit cryptographically secure code with 5 minutes validity
-            $otpCode = (string) random_int(100000, 999999);
+            $otpCode = $this->generateOtpCode();
             $otpTtlMinutes = max(1, (int) config('auth.otp_ttl_minutes', 5));
             $expiresAt = now()->addMinutes($otpTtlMinutes);
 
@@ -2288,7 +2303,7 @@ class UnifiedAuthService
             }
 
             // Generate 6-digit cryptographically secure random code
-            $otpCode = (string) random_int(100000, 999999);
+            $otpCode = $this->generateOtpCode();
 
             // Store OTP in database with 10 minutes expiry using real columns and hashed code
             $activeOtp = PatientOtp::create([

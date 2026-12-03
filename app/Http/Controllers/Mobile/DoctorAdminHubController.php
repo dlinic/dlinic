@@ -164,7 +164,7 @@ class DoctorAdminHubController extends Controller
 
         $doctor = $this->adminHubService->getActiveDoctor();
         $authUser = auth('staff')->user() ?? $doctor;
-        abort_unless($authUser instanceof \App\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف مصرح.');
+        abort_unless($authUser instanceof \Modules\Clinic\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف مصرح.');
 
         abort_unless(
             $authUser->staff_type === 'doctor' ||
@@ -905,7 +905,7 @@ class DoctorAdminHubController extends Controller
 
         $authUser = auth('staff')->user();
         abort_unless(
-            $authUser instanceof \App\Models\ClinicStaff
+            $authUser instanceof \Modules\Clinic\Models\ClinicStaff
                 && $authUser->is_active
                 && (int) $authUser->clinic_id === (int) $clinic->id,
             401,
@@ -2545,7 +2545,7 @@ class DoctorAdminHubController extends Controller
     private function canManagePatientRecords(Request $request): bool
     {
         $user = $request->user();
-        if (! $user instanceof \App\Models\ClinicStaff || ! $user->is_active) {
+        if (! $user instanceof \Modules\Clinic\Models\ClinicStaff || ! $user->is_active) {
             return false;
         }
         if ($user->staff_type === 'doctor') {

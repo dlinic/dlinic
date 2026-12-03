@@ -21,8 +21,8 @@ class SmsMonitorService
     public function gatewayStatus(): array
     {
         return [
-            'twilioConfigured' => !empty(env('TWILIO_SID')) && !empty(env('TWILIO_AUTH_TOKEN')),
-            'ultramsgConfigured' => !empty(env('ULTRAMSG_INSTANCE_ID')) && !empty(env('ULTRAMSG_TOKEN')),
+            'twilioConfigured' => !empty(config('services.twilio.sid')) && !empty(config('services.twilio.auth_token')),
+            'ultramsgConfigured' => !empty(config('services.ultramsg.instance_id')) && !empty(config('services.ultramsg.token')),
         ];
     }
 

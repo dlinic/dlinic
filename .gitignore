@@ -47,12 +47,19 @@ screenshots
 !/tests/evidence/report-schema.json
 !/tests/evidence/ClinicFlowEvidenceReport.php
 !/tests/evidence/audit-run-report.json
+!/tests/evidence/database_isolation_guard_probe.php
 !/tests/evidence/test-suite-execution.log
 !/tests/evidence/*.png
 coverage/
 playwright-report/
 test-results/
 __pycache__/
+
+# Temporary credential imports (never commit)
+/dlinic.txt
+/CloudFlare.txt
+/service-account.json
+/storage/app/firebase/*.json
 specs/*
 !specs/032-android-release-readiness/
 specs/032-android-release-readiness/*

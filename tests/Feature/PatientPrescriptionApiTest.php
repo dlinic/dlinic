@@ -156,7 +156,7 @@ class PatientPrescriptionApiTest extends TestCase
                 'success' => true,
                 'data'    => [
                     'doctor_id' => null,
-                    'file_type' => 'jpg',
+                    'file_type' => 'webp',
                 ],
             ]);
         Storage::disk('local')->assertExists($response->json('data.file_path'));
