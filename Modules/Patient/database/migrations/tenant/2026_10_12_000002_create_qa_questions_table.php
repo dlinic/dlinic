@@ -18,10 +18,15 @@ return new class extends Migration
             $table->unsignedBigInteger('patient_id')->nullable()->index();
             $table->unsignedBigInteger('category_id')->nullable()->index();
             $table->string('question');
+            $table->string('question_en')->nullable(); // English question
             $table->text('details')->nullable();
+            $table->text('details_en')->nullable(); // English details
             $table->text('answer')->nullable();
+            $table->text('answer_en')->nullable(); // English answer
             $table->text('doctor_note')->nullable();
+            $table->text('doctor_note_en')->nullable(); // English doctor note
             $table->json('tags')->nullable();
+            $table->json('tags_en')->nullable(); // English tags
             $table->string('status')->default('pending')->index(); // pending, answered, rejected
             $table->text('moderation_reason')->nullable();
             $table->boolean('is_published')->default(false)->index();

@@ -543,7 +543,11 @@ class TechnicalAuditRemediationTest extends TestCase
         $paths = $tenantManager->getTenantMigrationPaths();
 
         $this->assertNotEmpty($paths);
-        $this->assertContains('database/migrations/tenant', $paths);
+
+        // The root tenant directory is listed only when it actually exists on disk.
+        if (is_dir(base_path('database/migrations/tenant'))) {
+            $this->assertContains('database/migrations/tenant', $paths);
+        }
 
         // Verifies all enabled module tenant migrations are included
         $hasModuleTenantPath = collect($paths)->contains(fn ($p) => str_contains($p, 'Modules'));

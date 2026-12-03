@@ -20,6 +20,7 @@ return new class extends Migration
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->string('app_mode', 20)->default('white_label');
             $table->string('app_name'); // اسم التطبيق كما يظهر على المتجرين
+            $table->string('app_name_en')->nullable(); // English app name
             $table->string('icon')->nullable(); // مسار أيقونة التطبيق
             $table->string('splash_screen')->nullable(); // مسار شاشة البداية
             $table->string('primary_color'); // اللون الأساسي للتطبيق
@@ -31,7 +32,9 @@ return new class extends Migration
             $table->string('last_reported_version')->nullable();
             $table->string('last_reported_build_id')->nullable();
             $table->text('store_description')->nullable(); // وصف التطبيق في المتجر
+            $table->text('store_description_en')->nullable(); // English store description
             $table->text('store_keywords')->nullable(); // الكلمات المفتاحية للمتجر
+            $table->text('store_keywords_en')->nullable(); // English store keywords
             $table->enum('status', ['draft', 'building', 'ready', 'submitted', 'in_review', 'published', 'rejected'])->default('draft'); // حالة التطبيق
             $table->string('google_play_url')->nullable(); // رابط المتجر على Google Play
             $table->string('app_store_url')->nullable(); // رابط المتجر على App Store

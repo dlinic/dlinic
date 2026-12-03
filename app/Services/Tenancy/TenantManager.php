@@ -615,7 +615,8 @@ class TenantManager
      */
     public function getTenantMigrationPaths(): array
     {
-        $migrationPaths = ['database/migrations/tenant'];
+        // Only include the root tenant directory when it actually exists.
+        $migrationPaths = is_dir(base_path('database/migrations/tenant')) ? ['database/migrations/tenant'] : [];
 
         if (class_exists(\Nwidart\Modules\Facades\Module::class)) {
             try {

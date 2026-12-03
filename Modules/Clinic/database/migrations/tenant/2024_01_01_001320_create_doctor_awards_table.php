@@ -21,7 +21,9 @@ return new class extends Migration
                 $table->unsignedBigInteger('clinic_id')->nullable()->index();
                 $table->foreignId('clinic_staff_id')->constrained('clinic_staff')->cascadeOnDelete();
                 $table->string('title'); // اسم الجائزة أو التكريم
+                $table->string('title_en')->nullable(); // English title
                 $table->string('organization'); // جهة/مكان الحصول عليها
+                $table->string('organization_en')->nullable(); // English organization
                 $table->unsignedSmallInteger('year'); // سنة الحصول عليها
                 $table->timestamps();
             });

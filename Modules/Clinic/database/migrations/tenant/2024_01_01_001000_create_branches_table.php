@@ -19,8 +19,10 @@ return new class extends Migration
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة
             $table->string('name'); // اسم الفرع
+            $table->string('name_en')->nullable(); // English branch name
             $table->string('phone')->nullable(); // رقم هاتف الفرع
             $table->text('address'); // العنوان التفصيلي
+            $table->text('address_en')->nullable(); // English address
             $table->string('google_maps_url')->nullable(); // رابط الموقع على خرائط جوجل
             $table->decimal('latitude', 10, 7)->nullable(); // خط العرض
             $table->decimal('longitude', 10, 7)->nullable(); // خط الطول

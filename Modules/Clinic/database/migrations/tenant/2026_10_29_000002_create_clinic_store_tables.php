@@ -12,12 +12,16 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('clinic_id')->index();
             $table->string('name', 160);
+            $table->string('name_en', 160)->nullable(); // English name
             $table->string('category', 100)->default('مستلزمات');
+            $table->string('category_en', 100)->nullable(); // English category
             $table->text('description')->nullable();
+            $table->text('description_en')->nullable(); // English description
             $table->decimal('price', 10, 2);
             $table->unsignedInteger('stock')->default(0);
             $table->string('image')->nullable();
             $table->json('features')->nullable();
+            $table->json('features_en')->nullable(); // English features
             $table->boolean('is_visible')->default(true);
             $table->timestamps();
             $table->index(['clinic_id', 'is_visible']);
@@ -49,6 +53,7 @@ return new class extends Migration
             $table->foreignId('order_id')->constrained('clinic_store_orders')->cascadeOnDelete();
             $table->foreignId('product_id')->nullable()->constrained('clinic_store_products')->nullOnDelete();
             $table->string('product_name', 160);
+            $table->string('product_name_en', 160)->nullable(); // English product name
             $table->decimal('unit_price', 10, 2);
             $table->unsignedInteger('quantity');
             $table->decimal('line_total', 10, 2);

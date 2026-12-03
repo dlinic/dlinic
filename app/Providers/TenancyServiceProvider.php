@@ -43,8 +43,11 @@ class TenancyServiceProvider extends ServiceProvider
             __DIR__ . '/../../config/tenancy.php' => config_path('tenancy.php'),
         ], 'tenancy-config');
 
-        // During unit testing or SQLite mode (NativePHP / mobile embedded app), register tenant migrations
-        if ($this->app->runningUnitTests() || config('database.default') === 'sqlite') {
+        // Single-database mode (tests, SQLite/NativePHP, or multi_database=false):
+        // register tenant migrations so every clinic-scoped table is created in one run.
+        // In multi-database mode tenant DBs are migrated separately via TenantsMigrateCommand.
+        $singleDatabaseMode = ! (bool) config('tenancy.multi_database', true);
+        if ($this->app->runningUnitTests() || config('database.default') === 'sqlite' || $singleDatabaseMode) {
             $migrationPaths = app(TenantManager::class)->getTenantMigrationPaths();
             $this->loadMigrationsFrom(array_map(base_path(...), $migrationPaths));
         }

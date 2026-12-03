@@ -19,8 +19,10 @@ return new class extends Migration
             Schema::connection(config('tenancy.central_connection', 'central'))->create('features', function (Blueprint $table) {
                 $table->id(); // المعرف الفريد
                 $table->string('name'); // اسم الميزة
+                $table->string('name_en')->nullable(); // English name
                 $table->string('key')->unique(); // المفتاح التقني الفريد للميزة
                 $table->text('description')->nullable(); // وصف الميزة
+                $table->text('description_en')->nullable(); // English description
                 $table->decimal('price', 10, 2); // سعر الميزة
                 $table->enum('price_type', ['monthly', 'one_time']); // نوع التسعير (شهري متكرر / دفعة واحدة)
                 $table->boolean('is_active')->default(true); // حالة الميزة على مستوى النظام بالكامل

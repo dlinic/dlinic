@@ -26,7 +26,9 @@ return new class extends Migration
                         $table->string('google_play_url')->nullable();
                         $table->string('app_store_url')->nullable();
                         $table->string('update_title')->nullable();
+                        $table->string('update_title_en')->nullable(); // English title
                         $table->text('update_message')->nullable();
+                        $table->text('update_message_en')->nullable(); // English message
                         $table->boolean('is_active')->default(true);
                         $table->timestamps();
                     });

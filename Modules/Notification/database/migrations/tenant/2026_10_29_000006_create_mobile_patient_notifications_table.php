@@ -20,9 +20,12 @@ return new class extends Migration
             $table->string('reference_type', 40)->nullable();
             $table->unsignedBigInteger('reference_id')->nullable();
             $table->string('title', 180);
+            $table->string('title_en', 180)->nullable(); // English title
             $table->text('message');
+            $table->text('message_en')->nullable(); // English message
             $table->string('action_url')->nullable();
             $table->string('action_label', 80)->nullable();
+            $table->string('action_label_en', 80)->nullable(); // English action label
             $table->string('icon', 40)->default('notifications');
             $table->string('color', 24)->default('primary');
             $table->timestamp('read_at')->nullable();

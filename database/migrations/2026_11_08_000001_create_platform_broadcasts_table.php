@@ -20,7 +20,9 @@ return new class extends Migration
                         $table->id();
                         $table->unsignedBigInteger('user_id')->nullable()->index(); // Admin who sent broadcast
                         $table->string('title');
+                        $table->string('title_en')->nullable(); // English title
                         $table->text('message');
+                        $table->text('message_en')->nullable(); // English message
                         $table->string('target_audience')->default('all'); // all, patients, doctors, clinic
                         $table->unsignedBigInteger('clinic_id')->nullable()->index();
                         $table->string('platform')->default('all'); // all, android, ios

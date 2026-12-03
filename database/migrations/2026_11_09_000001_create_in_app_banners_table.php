@@ -20,8 +20,11 @@ return new class extends Migration
                         $table->id();
                         $table->unsignedBigInteger('clinic_id')->nullable()->index();
                         $table->string('title');
+                        $table->string('title_en')->nullable(); // English title
                         $table->string('subtitle')->nullable();
+                        $table->string('subtitle_en')->nullable(); // English subtitle
                         $table->string('badge_text')->nullable();
+                        $table->string('badge_text_en')->nullable(); // English badge text
                         $table->string('image_path')->nullable();
                         $table->string('link_type', 50)->default('none'); // 'none', 'route', 'url', 'doctor', 'service'
                         $table->string('link_action')->nullable();
