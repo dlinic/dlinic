@@ -73,4 +73,25 @@ return [
         'turn_username' => env('WEBRTC_TURN_USERNAME'),
         'turn_credential' => env('WEBRTC_TURN_CREDENTIAL'),
     ],
+
+    'twilio' => [
+        'sid' => env('TWILIO_SID'),
+        'auth_token' => env('TWILIO_AUTH_TOKEN'),
+        'from_number' => env('TWILIO_FROM_NUMBER'),
+    ],
+
+    'ultramsg' => [
+        'instance_id' => env('ULTRAMSG_INSTANCE_ID'),
+        'token' => env('ULTRAMSG_TOKEN'),
+    ],
+
+    'r2' => [
+        'account_id' => env('R2_ACCOUNT_ID'),
+        'access_key_id' => env('R2_ACCESS_KEY_ID'),
+        'secret_access_key' => env('R2_SECRET_ACCESS_KEY'),
+        'public_bucket' => env('R2_PUBLIC_BUCKET'),
+        'private_bucket' => env('R2_PRIVATE_BUCKET'),
+        'public_url' => env('R2_PUBLIC_URL'),
+        'endpoint' => env('R2_ENDPOINT'),
+    ],
 ];

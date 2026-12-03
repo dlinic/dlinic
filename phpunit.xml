@@ -11,6 +11,9 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="Modules">
+            <directory>Modules/*/tests</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -23,11 +26,11 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
-        <env name="TENANCY_CENTRAL_CONNECTION" value="sqlite"/>
-        <env name="TENANCY_TENANT_CONNECTION" value="sqlite"/>
-        <env name="TENANCY_MULTI_DATABASE" value="false"/>
+        <env name="DB_CONNECTION" value="sqlite" force="true"/>
+        <env name="DB_DATABASE" value=":memory:" force="true"/>
+        <env name="TENANCY_CENTRAL_CONNECTION" value="sqlite" force="true"/>
+        <env name="TENANCY_TENANT_CONNECTION" value="sqlite" force="true"/>
+        <env name="TENANCY_MULTI_DATABASE" value="false" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
@@ -37,6 +40,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="CLINIC_MULTI_LANGUAGE_ENABLED" value="false"/>
+        <env name="AUTH_OTP_TEST_CODE" value="000000"/>
         <env name="CLINIC_APPS_SIMULATE_BUILD" value="true"/>
         <env name="CLINICFLOWS_FIXTURES" value="false"/>
         <env name="CLINICFLOWS_ANDROID_CDP_PORT" value="9223"/>

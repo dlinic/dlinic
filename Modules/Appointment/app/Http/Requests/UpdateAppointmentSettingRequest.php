@@ -29,6 +29,9 @@ class UpdateAppointmentSettingRequest extends FormRequest
             'cancellation_refund_days'  => ['nullable', 'integer', 'min:0', 'max:365'],
             'cancellation_refund_hours' => ['nullable', 'integer', 'min:0', 'max:23'],
             'preparation_instructions'  => ['nullable'],
+            'preparation_instructions_en' => ['nullable'],
+            'vacation_message' => ['nullable', 'string', 'max:500'],
+            'vacation_message_en' => ['nullable', 'string', 'max:500'],
         ];
     }
 

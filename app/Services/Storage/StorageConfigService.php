@@ -69,15 +69,15 @@ class StorageConfigService
 
             // Fall back to environment values when DB settings have not been populated yet.
             $envMap = [
-                'media_r2_account_id' => 'R2_ACCOUNT_ID',
-                'media_r2_access_key_id' => 'R2_ACCESS_KEY_ID',
-                'media_r2_public_bucket' => 'R2_PUBLIC_BUCKET',
-                'media_r2_public_url' => 'R2_PUBLIC_URL',
-                'media_r2_private_bucket' => 'R2_PRIVATE_BUCKET',
+                'media_r2_account_id' => 'services.r2.account_id',
+                'media_r2_access_key_id' => 'services.r2.access_key_id',
+                'media_r2_public_bucket' => 'services.r2.public_bucket',
+                'media_r2_public_url' => 'services.r2.public_url',
+                'media_r2_private_bucket' => 'services.r2.private_bucket',
             ];
 
-            foreach ($envMap as $settingKey => $envKey) {
-                if (($settings[$settingKey] ?? '') === '' && ($envVal = (string) env($envKey, '')) !== '') {
+            foreach ($envMap as $settingKey => $configKey) {
+                if (($settings[$settingKey] ?? '') === '' && ($envVal = (string) config($configKey, '')) !== '') {
                     $settings[$settingKey] = $envVal;
                 }
             }
@@ -88,7 +88,7 @@ class StorageConfigService
         $rawSecret = (string) ($cached['media_r2_secret_access_key'] ?? '');
         if ($rawSecret !== '') {
             $cached['media_r2_secret_access_key'] = $this->decryptSecret($rawSecret);
-        } elseif (($envSecret = (string) env('R2_SECRET_ACCESS_KEY', '')) !== '') {
+        } elseif (($envSecret = (string) config('services.r2.secret_access_key', '')) !== '') {
             $cached['media_r2_secret_access_key'] = $envSecret;
         }
 
@@ -191,7 +191,7 @@ class StorageConfigService
         $safeAccountId = preg_match('/^[a-zA-Z0-9_-]{6,64}$/', $accountId) === 1 ? $accountId : '';
         $endpoint = $safeAccountId !== ''
             ? "https://{$safeAccountId}.r2.cloudflarestorage.com"
-            : (string) env('R2_ENDPOINT', '');
+            : (string) config('services.r2.endpoint', '');
 
         $isTesting = app()->runningUnitTests();
         $publicIsFaked = $this->isFakedLocalDisk('r2_public');

@@ -15,7 +15,7 @@ class DoctorAdminHubService
     /**
      * Programmatically set the active clinic and doctor context.
      */
-    public function setActiveDoctorContext(Clinic $clinic, ?\App\Models\ClinicStaff $doctor = null): void
+    public function setActiveDoctorContext(Clinic $clinic, ?\Modules\Clinic\Models\ClinicStaff $doctor = null): void
     {
         session([
             'active_clinic_id' => $clinic->id,
@@ -113,7 +113,7 @@ class DoctorAdminHubService
         }
     }
 
-    public function getActiveDoctor(): ?\App\Models\ClinicStaff
+    public function getActiveDoctor(): ?\Modules\Clinic\Models\ClinicStaff
     {
         try {
             if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
@@ -151,19 +151,19 @@ class DoctorAdminHubService
     /**
      * جلب العضو المصرح له بالشات (طبيب العيادة أو موظف يحمل صلاحية manage_chat)
      */
-    public function getActiveChatStaff(): ?\App\Models\ClinicStaff
+    public function getActiveChatStaff(): ?\Modules\Clinic\Models\ClinicStaff
     {
         return $this->authorizedClinicStaff('manage_chat');
     }
 
-    private function authorizedClinicStaff(string $permission): ?\App\Models\ClinicStaff
+    private function authorizedClinicStaff(string $permission): ?\Modules\Clinic\Models\ClinicStaff
     {
         try {
             $staff = auth('staff')->user();
-            if (! $staff instanceof \App\Models\ClinicStaff) {
+            if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
                 $staff = request()->user();
             }
-            if (! $staff instanceof \App\Models\ClinicStaff
+            if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff
                 || ! $staff->is_active
                 || ! $staff->clinic_id
                 || ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved')
@@ -1187,7 +1187,7 @@ class DoctorAdminHubService
         $actor = $this->authorizedClinicStaff('manage_chat');
         $doctor = $actor?->staff_type === 'doctor' ? $actor : null;
         $docName = $actor?->name ?? $this->getActiveDoctorName();
-        if (! $clinic || ! $actor instanceof \App\Models\ClinicStaff || (int) $actor->clinic_id !== (int) $clinic->id || ! $actor->is_active) {
+        if (! $clinic || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || (int) $actor->clinic_id !== (int) $clinic->id || ! $actor->is_active) {
             return ['doctor_name' => $docName, 'is_pediatric' => $isPediatric, 'calls' => []];
         }
         if ($doctor && $doctor->kyc_status !== 'approved') {
@@ -1284,7 +1284,7 @@ class DoctorAdminHubService
      */
     public function generateDigitalPrescriptionDocument(
         Clinic $clinic,
-        \App\Models\ClinicStaff $doctor,
+        \Modules\Clinic\Models\ClinicStaff $doctor,
         \Modules\Patient\Models\Patient $patient,
         \Modules\VideoCall\Models\VideoCall $videoCall,
         string $title,
@@ -1440,7 +1440,7 @@ HTML;
     public function issueConsultationPrescription(
         \Modules\VideoCall\Models\VideoCall $videoCall,
         array $data,
-        \App\Models\ClinicStaff $staff,
+        \Modules\Clinic\Models\ClinicStaff $staff,
         Clinic $clinic,
         ?\Illuminate\Http\UploadedFile $uploadedFile = null
     ): \Modules\Patient\Models\Prescription {
@@ -1623,7 +1623,7 @@ HTML;
 
         $staffMembers = collect();
         if ($clinicId && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
-            $staffMembers = \App\Models\ClinicStaff::where('clinic_id', $clinicId)
+            $staffMembers = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinicId)
                 ->where('staff_type', '!=', 'doctor')
                 ->with([
                     'role.permissions',
@@ -2538,7 +2538,7 @@ HTML;
         $actor = $this->resolvePatientDataActor();
         $doctor = $actor?->staff_type === 'doctor' ? $actor : null;
         $clinicId = (int) ($clinic?->id ?? 0);
-        if (! $clinicId || ! $actor instanceof \App\Models\ClinicStaff || ! $this->canManageAppointments($actor, $clinicId)) {
+        if (! $clinicId || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($actor, $clinicId)) {
             return ['branches' => [], 'exceptions' => []];
         }
 
@@ -2838,7 +2838,7 @@ HTML;
 
         $clinicId = (int) $clinic->id;
         $actor = $this->resolvePatientDataActor();
-        if (! $actor instanceof \App\Models\ClinicStaff || ! $this->canViewClinicFinance($actor, $clinicId)) {
+        if (! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canViewClinicFinance($actor, $clinicId)) {
             return ['clinic' => $clinic, 'summary' => [], 'payments' => [], 'user_can_refund' => false];
         }
         $currencyUnit = ($clinic->currency === 'SAR') ? 'ر.س' : 'ج.م';
@@ -2929,7 +2929,7 @@ HTML;
 
         $staff = $actor;
         $userCanRefund = false;
-        if ($staff instanceof \App\Models\ClinicStaff) {
+        if ($staff instanceof \Modules\Clinic\Models\ClinicStaff) {
             $userCanRefund = ($staff->staff_type === 'doctor')
                 || $staff->hasPermission('manage_billing')
                 || $staff->hasPermission('manage_appointments')
@@ -3027,16 +3027,16 @@ HTML;
      *
      * @return array{success: bool, status_code: int, message: string, data?: array}
      */
-    public function refundPayment(int $paymentId, string $reason, ?float $amount = null, ?\App\Models\ClinicStaff $staff = null): array
+    public function refundPayment(int $paymentId, string $reason, ?float $amount = null, ?\Modules\Clinic\Models\ClinicStaff $staff = null): array
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
             return ['success' => false, 'status_code' => 403, 'message' => 'تعذر تحديد العيادة النشطة.'];
         }
 
-        $authenticatedStaff = auth('staff')->user() ?? (request()->user() instanceof \App\Models\ClinicStaff ? request()->user() : null);
+        $authenticatedStaff = auth('staff')->user() ?? (request()->user() instanceof \Modules\Clinic\Models\ClinicStaff ? request()->user() : null);
         $staff = $authenticatedStaff ?? $staff;
-        if (! $staff instanceof \App\Models\ClinicStaff || ! $this->canViewClinicFinance($staff, (int) $clinic->id)) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canViewClinicFinance($staff, (int) $clinic->id)) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.'];
         }
         if ((int) $staff->clinic_id !== (int) $clinic->id) {
@@ -3176,7 +3176,7 @@ HTML;
         // 2. Resolve Active Branches of Clinic
         $clinicBranches = collect();
         try {
-            if ($clinicId > 0 && $actor instanceof \App\Models\ClinicStaff && $this->canViewClinicFinance($actor, $clinicId) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
+            if ($clinicId > 0 && $actor instanceof \Modules\Clinic\Models\ClinicStaff && $this->canViewClinicFinance($actor, $clinicId) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
                 $branchQuery = \App\Models\Branch::where('clinic_id', $clinicId)
                     ->where('status', 'active');
                 if ($actor->staff_type === 'doctor' || $actor->branch_id || $actor->branches()->exists()) {
@@ -3207,7 +3207,7 @@ HTML;
                     ->orWhereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $aq) => $aq->where('appointments.clinic_id', $clinicId))
                     ->orWhereHas('patient', fn (\Illuminate\Database\Eloquent\Builder $pq) => $pq->where('patients.clinic_id', $clinicId));
             });
-        if (! $clinicId || ! $actor instanceof \App\Models\ClinicStaff || ! $this->canViewClinicFinance($actor, $clinicId)) {
+        if (! $clinicId || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canViewClinicFinance($actor, $clinicId)) {
             $baseQuery->whereRaw('1 = 0');
         } elseif ($actor->staff_type === 'doctor' || $actor->branch_id || $actor->branches()->exists()) {
             $baseQuery->whereHas('appointment', fn ($appointments) => $this->scopeAppointmentsForActor($appointments, $actor, $clinicId));
@@ -3399,9 +3399,9 @@ HTML;
                     $patientsCount = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->count();
                 }
                 if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
-                    $nursesCount = \App\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinicId)
+                    $nursesCount = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinicId)
                         ->where('staff_type', 'nurse')->where('is_active', true)->count();
-                    $secretariesCount = \App\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinicId)
+                    $secretariesCount = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinicId)
                         ->where('staff_type', 'secretary')->where('is_active', true)->count();
                 }
                 if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
@@ -3490,7 +3490,7 @@ HTML;
                 })->values();
             }
         } elseif (in_array($audience, ['nurse', 'secretary'], true) && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
-            $targets = \App\Models\ClinicStaff::withoutGlobalScopes()
+            $targets = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
                 ->where('staff_type', $audience)
                 ->where('is_active', true)
@@ -4006,7 +4006,7 @@ HTML;
             'conversations' => [],
             'selected_chat' => null,
         ];
-        if (! $clinic || ! $actor instanceof \App\Models\ClinicStaff || (int) $actor->clinic_id !== (int) $clinic->id || ! $actor->is_active) {
+        if (! $clinic || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || (int) $actor->clinic_id !== (int) $clinic->id || ! $actor->is_active) {
             return $emptyInbox;
         }
         if ($actor->staff_type === 'doctor' && $actor->kyc_status !== 'approved') {
@@ -4366,12 +4366,12 @@ HTML;
         ])->values()->all();
     }
 
-    public function canStaffAccessConversation(\App\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool
+    public function canStaffAccessConversation(\Modules\Clinic\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool
     {
         return $this->staffCanAccessChat($staff, $conversation);
     }
 
-    private function staffCanAccessChat(\App\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool
+    private function staffCanAccessChat(\Modules\Clinic\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool
     {
         if ((int) $conversation->clinic_id !== (int) $staff->clinic_id) {
             return false;
@@ -4419,7 +4419,7 @@ HTML;
             'pending_questions' => [],
             'published_faqs' => [],
         ];
-        if (! $clinic || ! $actor instanceof \App\Models\ClinicStaff || (int) $actor->clinic_id !== (int) $clinic->id || ! $actor->is_active) {
+        if (! $clinic || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || (int) $actor->clinic_id !== (int) $clinic->id || ! $actor->is_active) {
             return $emptyQa;
         }
         if ($actor->staff_type === 'doctor' && $actor->kyc_status !== 'approved') {
@@ -4667,7 +4667,7 @@ HTML;
         return ['success' => true, 'message' => 'تمت إضافة السؤال الطبي ونشره في بنك المعرفة بنجاح.', 'data' => $this->getQAManagementData()];
     }
 
-    private function findScopedQaQuestion(\App\Models\ClinicStaff $staff, string|int $id): ?\Modules\Patient\Models\QaQuestion
+    private function findScopedQaQuestion(\Modules\Clinic\Models\ClinicStaff $staff, string|int $id): ?\Modules\Patient\Models\QaQuestion
     {
         $rawId = preg_replace('/^(?:QA|FAQ)-/', '', (string) $id);
         if (! ctype_digit($rawId) || ! \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
@@ -4680,7 +4680,7 @@ HTML;
             ->first();
     }
 
-    private function staffCanAccessQaQuestion(\App\Models\ClinicStaff $staff, \Modules\Patient\Models\QaQuestion $question): bool
+    private function staffCanAccessQaQuestion(\Modules\Clinic\Models\ClinicStaff $staff, \Modules\Patient\Models\QaQuestion $question): bool
     {
         if ((int) $question->clinic_id !== (int) $staff->clinic_id) {
             return false;
@@ -4949,7 +4949,7 @@ HTML;
         }
 
         $staff = $this->resolvePatientDataActor();
-        if (! $staff instanceof \App\Models\ClinicStaff || ! $this->canManageAppointments($staff, (int) $clinic->id)) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($staff, (int) $clinic->id)) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
         }
 
@@ -4990,7 +4990,7 @@ HTML;
         }
 
         $staff = $this->resolvePatientDataActor();
-        if (! $staff instanceof \App\Models\ClinicStaff || ! $this->canManageAppointments($staff, (int) $clinic->id)) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($staff, (int) $clinic->id)) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
         }
 
@@ -5036,11 +5036,11 @@ HTML;
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
-        if (! $staff instanceof \App\Models\ClinicStaff) {
-            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
+            $staff = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
         }
 
-        if (! $staff instanceof \App\Models\ClinicStaff) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
         }
 
@@ -5114,11 +5114,11 @@ HTML;
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
-        if (! $staff instanceof \App\Models\ClinicStaff) {
-            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
+            $staff = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
         }
 
-        if (! $staff instanceof \App\Models\ClinicStaff) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
         }
 
@@ -5159,11 +5159,11 @@ HTML;
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
-        if (! $staff instanceof \App\Models\ClinicStaff) {
-            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
+            $staff = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
         }
 
-        if (! $staff instanceof \App\Models\ClinicStaff) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
         }
 
@@ -5209,11 +5209,11 @@ HTML;
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
-        if (! $staff instanceof \App\Models\ClinicStaff) {
-            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
+            $staff = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
         }
 
-        if (! $staff instanceof \App\Models\ClinicStaff) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
         }
 
@@ -5251,11 +5251,11 @@ HTML;
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
-        if (! $staff instanceof \App\Models\ClinicStaff) {
-            $staff = \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
+            $staff = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)->first();
         }
 
-        if (! $staff instanceof \App\Models\ClinicStaff) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
             return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
         }
 
@@ -5327,7 +5327,7 @@ HTML;
         ];
 
         $monthAppointments = collect();
-        if ($clinic && $actor instanceof \App\Models\ClinicStaff && $this->canManageAppointments($actor, (int) $clinic->id) && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($clinic && $actor instanceof \Modules\Clinic\Models\ClinicStaff && $this->canManageAppointments($actor, (int) $clinic->id) && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
             try {
                 $monthAppointments = \App\Models\Appointment::withoutGlobalScopes()
                     ->where(fn ($appointments) => $this->scopeAppointmentsForActor($appointments, $actor, (int) $clinic->id))
@@ -5389,7 +5389,7 @@ HTML;
             'services' => $clinic ? \App\Models\Service::where('clinic_id', $clinic->id)->where('is_active', true)->get() : collect(),
             'doctors' => $clinic && $actor?->staff_type === 'doctor'
                 ? collect([$actor])
-                : ($clinic ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('is_active', true)->where('staff_type', 'doctor')->get() : collect()),
+                : ($clinic ? \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('is_active', true)->where('staff_type', 'doctor')->get() : collect()),
             'month_summary' => [
                 'total' => $monthAppointments->count(),
                 'confirmed' => $monthAppointments->where('status', 'confirmed')->count(),
@@ -5445,9 +5445,9 @@ HTML;
     /**
      * Helper to format appointments for a single day.
      */
-    private function formatAppointmentsForDate(?int $clinicId, string $dateStr, array $dayNamesAr, array $monthNamesAr, ?\App\Models\ClinicStaff $actor = null): array
+    private function formatAppointmentsForDate(?int $clinicId, string $dateStr, array $dayNamesAr, array $monthNamesAr, ?\Modules\Clinic\Models\ClinicStaff $actor = null): array
     {
-        if (! $clinicId || ! $actor instanceof \App\Models\ClinicStaff || ! $this->canManageAppointments($actor, $clinicId) || ! class_exists(\App\Models\Appointment::class) || ! \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if (! $clinicId || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($actor, $clinicId) || ! class_exists(\App\Models\Appointment::class) || ! \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
             return [];
         }
 
@@ -5540,9 +5540,9 @@ HTML;
         }
     }
 
-    private function calendarBranches(?Clinic $clinic, ?\App\Models\ClinicStaff $actor): \Illuminate\Support\Collection
+    private function calendarBranches(?Clinic $clinic, ?\Modules\Clinic\Models\ClinicStaff $actor): \Illuminate\Support\Collection
     {
-        if (! $clinic || ! $actor instanceof \App\Models\ClinicStaff || ! $this->canManageAppointments($actor, (int) $clinic->id)) {
+        if (! $clinic || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($actor, (int) $clinic->id)) {
             return collect();
         }
 
@@ -5563,22 +5563,22 @@ HTML;
     }
 
     /** Resolve the authenticated clinic actor without falling back to another doctor. */
-    private function resolvePatientDataActor(): ?\App\Models\ClinicStaff
+    private function resolvePatientDataActor(): ?\Modules\Clinic\Models\ClinicStaff
     {
         $staff = auth()->guard('staff')->user();
-        if ($staff instanceof \App\Models\ClinicStaff) {
+        if ($staff instanceof \Modules\Clinic\Models\ClinicStaff) {
             return $staff;
         }
 
         $requestUser = request()->user();
-        if ($requestUser instanceof \App\Models\ClinicStaff) {
+        if ($requestUser instanceof \Modules\Clinic\Models\ClinicStaff) {
             return $requestUser;
         }
 
         return null;
     }
 
-    private function canReadPatientData(\App\Models\ClinicStaff $staff, int $clinicId): bool
+    private function canReadPatientData(\Modules\Clinic\Models\ClinicStaff $staff, int $clinicId): bool
     {
         if ((int) $staff->clinic_id !== $clinicId || ! $staff->is_active) {
             return false;
@@ -5591,7 +5591,7 @@ HTML;
         return $staff->hasPermission('view_patients') || $staff->hasPermission('manage_patients');
     }
 
-    private function canManageAppointments(\App\Models\ClinicStaff $staff, int $clinicId): bool
+    private function canManageAppointments(\Modules\Clinic\Models\ClinicStaff $staff, int $clinicId): bool
     {
         if ((int) $staff->clinic_id !== $clinicId || ! $staff->is_active) {
             return false;
@@ -5607,7 +5607,7 @@ HTML;
             || $staff->hasPermission('manage_clinic_settings');
     }
 
-    private function canViewClinicFinance(\App\Models\ClinicStaff $staff, int $clinicId): bool
+    private function canViewClinicFinance(\Modules\Clinic\Models\ClinicStaff $staff, int $clinicId): bool
     {
         if ((int) $staff->clinic_id !== $clinicId || ! $staff->is_active) {
             return false;
@@ -5623,7 +5623,7 @@ HTML;
     }
 
     /** Scope appointment records to a doctor's care assignments or a staff member's branch. */
-    private function scopeAppointmentsForActor(\Illuminate\Database\Eloquent\Builder $query, \App\Models\ClinicStaff $actor, int $clinicId): \Illuminate\Database\Eloquent\Builder
+    private function scopeAppointmentsForActor(\Illuminate\Database\Eloquent\Builder $query, \Modules\Clinic\Models\ClinicStaff $actor, int $clinicId): \Illuminate\Database\Eloquent\Builder
     {
         if ($actor->staff_type === 'doctor') {
             return app(\Modules\Patient\Services\DoctorPatientAccessService::class)

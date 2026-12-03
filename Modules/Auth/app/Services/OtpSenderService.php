@@ -47,7 +47,15 @@ class OtpSenderService
             return false;
         }
 
-        if (app()->environment('testing') && ! env('ULTRAMSG_TOKEN') && ! env('TWILIO_AUTH_TOKEN')) {
+        if (app()->environment('testing')
+            && ! config('services.ultramsg.token')
+            && ! config('services.twilio.auth_token')) {
+            return true;
+        }
+
+        // Local/testing may use a fixed OTP code; never call a real provider in that case.
+        if (in_array(app()->environment(), ['local', 'testing'], true)
+            && trim((string) config('auth.otp_test_code', '')) !== '') {
             return true;
         }
 
@@ -69,8 +77,8 @@ class OtpSenderService
      */
     protected function sendViaWhatsApp(string $phone, string $message): bool
     {
-        $instanceId = env('ULTRAMSG_INSTANCE_ID');
-        $token = env('ULTRAMSG_TOKEN');
+        $instanceId = config('services.ultramsg.instance_id');
+        $token = config('services.ultramsg.token');
 
         if (! $instanceId || ! $token) {
             Log::error('OTP provider credentials are missing.', ['channel' => 'whatsapp']);
@@ -93,9 +101,9 @@ class OtpSenderService
      */
     protected function sendViaSMS(string $phone, string $message): bool
     {
-        $sid = env('TWILIO_SID');
-        $authToken = env('TWILIO_AUTH_TOKEN');
-        $from = env('TWILIO_FROM_NUMBER');
+        $sid = config('services.twilio.sid');
+        $authToken = config('services.twilio.auth_token');
+        $from = config('services.twilio.from_number');
 
         if (! $sid || ! $authToken || ! $from) {
             Log::error('OTP provider credentials are missing.', ['channel' => 'sms']);

@@ -28,7 +28,16 @@ abstract class TestCase extends BaseTestCase
             );
             $driver = $connection['driver'] ?? null;
             $database = (string) ($connection['database'] ?? '');
-            if (($driver === 'sqlite' && $database !== ':memory:')
+            $tempRoot = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+            $testingRoot = rtrim(storage_path('framework/testing'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+            $sqliteIsIsolated = $driver === 'sqlite' && (
+                $database === ':memory:'
+                || str_contains($database, 'mode=memory')
+                || str_starts_with($database, $tempRoot)
+                || str_starts_with($database, $testingRoot)
+            );
+
+            if (($driver === 'sqlite' && ! $sqliteIsIsolated)
                 || ($driver === 'mysql' && ! str_starts_with($database, 'dlinic_booking_race_test_'))
                 || ! in_array($driver, ['sqlite', 'mysql'], true)) {
                 throw new \RuntimeException('Refusing to run database-refreshing tests outside an isolated test database.');

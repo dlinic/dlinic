@@ -463,6 +463,35 @@ class BilingualDoctorWriteFormsTest extends TestCase
         ]);
     }
 
+    public function test_appointment_settings_api_persists_english_fields_non_destructively(): void
+    {
+        $this->withHeaders($this->apiHeaders())
+            ->postJson('/api/v1/appointment-settings', [
+                'preparation_instructions' => ['title' => 'تحضير عربي'],
+                'preparation_instructions_en' => ['title' => 'English preparation'],
+                'vacation_message' => 'رسالة عربية',
+                'vacation_message_en' => 'English vacation',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.preparation_instructions_en.title', 'English preparation')
+            ->assertJsonPath('data.vacation_message_en', 'English vacation');
+
+        $this->withHeaders($this->apiHeaders())
+            ->postJson('/api/v1/appointment-settings', [
+                'preparation_instructions' => ['title' => 'تحضير محدث'],
+                'vacation_message' => 'رسالة محدثة',
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('clinic_appointment_settings', [
+            'clinic_id' => $this->clinic->id,
+            'vacation_message_en' => 'English vacation',
+        ]);
+
+        $setting = \App\Models\ClinicAppointmentSetting::where('clinic_id', $this->clinic->id)->firstOrFail();
+        $this->assertSame('English preparation', $setting->preparation_instructions_en['title'] ?? null);
+    }
+
     public function test_schedule_exception_api_persists_reason_en_non_destructively(): void
     {
         $date = now()->addDay()->toDateString();

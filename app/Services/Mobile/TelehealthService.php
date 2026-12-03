@@ -37,7 +37,7 @@ class TelehealthService
             }
         }
 
-        if ($user instanceof \App\Models\ClinicStaff && ! empty($user->clinic_id)) {
+        if ($user instanceof \Modules\Clinic\Models\ClinicStaff && ! empty($user->clinic_id)) {
             $clinic = Clinic::whereKey((int) $user->clinic_id)->where('status', 'active')->first();
             if ($clinic) {
                 return $clinic;
@@ -222,7 +222,7 @@ class TelehealthService
                 ->whereDate('call_date', now()->toDateString())
                 ->latest()
                 ->first();
-        } elseif (! $videoCall && $user instanceof \App\Models\ClinicStaff) {
+        } elseif (! $videoCall && $user instanceof \Modules\Clinic\Models\ClinicStaff) {
             $videoCall = VideoCall::where('clinic_id', $user->clinic_id)
                 ->where('clinic_staff_id', $user->id)
                 ->where('call_status', 'confirmed')

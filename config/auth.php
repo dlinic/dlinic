@@ -129,6 +129,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Test-only fixed OTP
+    |--------------------------------------------------------------------------
+    |
+    | When set, local/testing environments use this code instead of a random
+    | one and skip the external SMS provider. It is ignored in production.
+    |
+    */
+    'otp_test_code' => env('AUTH_OTP_TEST_CODE'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

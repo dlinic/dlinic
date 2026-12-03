@@ -562,7 +562,14 @@ class ClinicSeeder extends Seeder
             }
 
             $tenantManager->switchDatabase($dbName);
-            Artisan::call($cIndex === 0 ? 'migrate:fresh' : 'migrate', [
+
+            // Never run migrate:fresh against the shared central database in single-db mode.
+            $centralDatabase = (string) config('database.connections.'.config('database.default').'.database');
+            $shouldFresh = $cIndex === 0
+                && (bool) config('tenancy.multi_database')
+                && $dbName !== $centralDatabase;
+
+            Artisan::call($shouldFresh ? 'migrate:fresh' : 'migrate', [
                 '--database' => 'tenant',
                 '--path' => $tenantManager->getTenantMigrationPaths(),
                 '--force' => true,
@@ -949,7 +956,9 @@ class ClinicSeeder extends Seeder
             }
 
             // ── Clinic Policies (Tenant DB) ──────────────────────────
-            DB::connection('tenant')->table('clinic_policies')->insert([
+            // Upsert keeps re-seeding safe in single-database mode where the
+            // central fallback and tenant policy tables are the same table.
+            DB::connection('tenant')->table('clinic_policies')->upsert([
                 [
                     'clinic_id' => $clinic->id,
                     'type' => 'terms',
@@ -968,7 +977,7 @@ class ClinicSeeder extends Seeder
                     'created_at' => Carbon::now(),
                     'updated_at' => Carbon::now(),
                 ],
-            ]);
+            ], ['clinic_id', 'type'], ['title', 'content', 'updated_by_staff_id', 'updated_at']);
 
             // ── Patients ─────────────────────────────────────────────
             // Workspace clinic: Patients linked to global profiles

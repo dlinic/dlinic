@@ -56,6 +56,28 @@ class AppointmentSettingsService
             }
         }
 
+        if (array_key_exists('preparation_instructions_en', $data)) {
+            $instructions = $data['preparation_instructions_en'];
+            if (is_string($instructions)) {
+                $decoded = json_decode($instructions, true);
+                $instructions = json_last_error() === JSON_ERROR_NONE ? $decoded : $instructions;
+            }
+
+            $payload['preparation_instructions_en'] = $instructions;
+        }
+
+        if (array_key_exists('vacation_message', $data)) {
+            $payload['vacation_message'] = $data['vacation_message'] !== null
+                ? trim((string) $data['vacation_message'])
+                : null;
+        }
+
+        if (array_key_exists('vacation_message_en', $data)) {
+            $payload['vacation_message_en'] = \App\Support\LocalizationSanitizer::nullableString(
+                is_scalar($data['vacation_message_en']) ? (string) $data['vacation_message_en'] : null
+            );
+        }
+
         $setting = ClinicAppointmentSetting::updateOrCreate(['clinic_id' => $clinicId], $payload);
 
         return [
@@ -89,7 +111,8 @@ class AppointmentSettingsService
                 'slug' => $clinic->slug,
                 'doctor_name' => $clinic->doctor_name,
             ],
-            'data' => $setting?->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'data' => $setting?->localized('preparation_instructions') ?? ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'preparation_instructions_en' => $setting?->preparation_instructions_en,
         ];
     }
 
@@ -111,7 +134,10 @@ class AppointmentSettingsService
             'deposit_amount' => (float) ($setting?->deposit_amount ?? 0.00),
             'cancellation_refund_days' => (int) ($setting?->cancellation_refund_days ?? 0),
             'cancellation_refund_hours' => (int) ($setting?->cancellation_refund_hours ?? 0),
-            'preparation_instructions' => $setting?->preparation_instructions ?? ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'preparation_instructions' => $setting?->localized('preparation_instructions') ?? ClinicAppointmentSetting::defaultPreparationInstructions(),
+            'preparation_instructions_en' => $setting?->preparation_instructions_en,
+            'vacation_message' => $setting?->vacation_message,
+            'vacation_message_en' => $setting?->vacation_message_en,
         ];
     }
 }

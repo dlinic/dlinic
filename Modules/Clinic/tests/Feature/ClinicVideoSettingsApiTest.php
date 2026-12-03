@@ -75,8 +75,10 @@ class ClinicVideoSettingsApiTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'role_id' => $doctorRole->id,
             'name' => 'د. سارة أحمد حسن',
+            'staff_type' => 'doctor',
             'email' => 'doctor@elamal.com',
             'phone' => '01234567890',
+            'password' => bcrypt('password123'),
             'is_owner' => true,
             'status' => 'active',
         ]);
@@ -87,8 +89,10 @@ class ClinicVideoSettingsApiTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'role_id' => $managerRole->id,
             'name' => 'أحمد فتحي - مدير',
+            'staff_type' => 'nurse',
             'email' => 'manager@elamal.com',
             'phone' => '01111111111',
+            'password' => bcrypt('password123'),
             'is_owner' => false,
             'status' => 'active',
         ]);
@@ -99,8 +103,10 @@ class ClinicVideoSettingsApiTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'role_id' => $receptionRole->id,
             'name' => 'محمود علي - استقبال',
+            'staff_type' => 'nurse',
             'email' => 'reception@elamal.com',
             'phone' => '01222222222',
+            'password' => bcrypt('password123'),
             'is_owner' => false,
             'status' => 'active',
         ]);
@@ -206,7 +212,7 @@ class ClinicVideoSettingsApiTest extends TestCase
         ]);
 
         $updateRes->assertStatus(200);
-        $updateRes->assertJsonPath('data.consultation_fee', 500.00);
+        $updateRes->assertJsonPath('data.consultation_fee', 500);
         $updateRes->assertJsonPath('data.duration_minutes', 60);
     }
 
