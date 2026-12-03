@@ -22,10 +22,14 @@ return new class extends Migration
             $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
             $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
             $table->string('title');
+            $table->string('title_en')->nullable(); // English title
             $table->decimal('price', 10, 2);
             $table->string('estimated_duration')->nullable();
+            $table->string('estimated_duration_en')->nullable(); // English estimated duration
             $table->text('description')->nullable();
+            $table->text('description_en')->nullable(); // English description
             $table->text('instructions')->nullable();
+            $table->text('instructions_en')->nullable(); // English instructions
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 

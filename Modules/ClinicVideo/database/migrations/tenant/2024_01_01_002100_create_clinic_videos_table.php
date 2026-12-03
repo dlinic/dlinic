@@ -21,9 +21,12 @@ return new class extends Migration
             $table->foreignId('branch_id')->nullable()->constrained()->nullOnDelete(); // معرف الفرع (إن كان الفيديو خاصًا بفرع معيّن)
             $table->unsignedBigInteger('video_category_id')->nullable();
             $table->string('title')->nullable();
+            $table->string('title_en')->nullable(); // English title
             $table->string('video_path'); // مسار ملف الفيديو المخزّن
             $table->text('description')->nullable(); // وصف الفيديو
+            $table->text('description_en')->nullable(); // English description
             $table->json('hashtags')->nullable();
+            $table->json('hashtags_en')->nullable(); // English hashtags
             $table->unsignedInteger('duration_seconds'); // مدة الفيديو بالثواني (حد أقصى 60)
             $table->unsignedInteger('views_count')->default(0);
             $table->unsignedInteger('likes_count')->default(0);

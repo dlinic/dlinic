@@ -31,6 +31,11 @@ return new class extends Migration
             $table->decimal('gross_amount', 10, 2)->default(0); // المبلغ الإجمالي قبل الخصم
             $table->decimal('net_amount', 10, 2)->default(0); // المبلغ الصافي بعد الخصم
             $table->enum('payment_status', ['pending', 'paid', 'failed', 'refunded'])->default('pending'); // حالة دفع الفاتورة
+            $table->string('activation_mode', 32)->nullable()->default('after_current'); // after_current | immediate
+            $table->string('payment_method', 32)->nullable(); // card | wallet | cash
+            $table->string('paymob_order_id', 64)->nullable()->index();
+            $table->unsignedBigInteger('initiated_by_staff_id')->nullable();
+            $table->json('activation_metadata')->nullable();
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
         }

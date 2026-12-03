@@ -20,8 +20,11 @@ return new class extends Migration
                         $table->id();
                         $table->string('trigger_key')->unique();
                         $table->string('name');
+                        $table->string('name_en')->nullable(); // English name
                         $table->string('title_template');
+                        $table->string('title_template_en')->nullable(); // English title template
                         $table->text('body_template');
+                        $table->text('body_template_en')->nullable(); // English body template
                         $table->string('target_audience', 50)->default('patient'); // patient, doctor, all
                         $table->string('variables_hint')->nullable();
                         $table->boolean('is_active')->default(true);

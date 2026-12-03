@@ -166,7 +166,7 @@ class DoctorSubscriptionTest extends TestCase
         ]);
     }
 
-    public function test_permission_seeder_and_migration_register_manage_subscriptions(): void
+    public function test_permission_seeder_registers_manage_subscriptions(): void
     {
         $perm = Permission::where('key', 'manage_subscriptions')->first();
         $this->assertNotNull($perm);

@@ -17,6 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('clinic_id')->index();
             $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
             $table->string('title')->nullable(); // عنوان الستوري
+            $table->string('title_en')->nullable(); // English title
             $table->string('video_path'); // مسار ملف الفيديو
             $table->unsignedInteger('duration_seconds'); // مدة الستوري بالثواني (حد أقصى 60 ثانية)
             $table->unsignedInteger('views_count')->default(0); // عدد المشاهدات

@@ -26,6 +26,7 @@ return new class extends Migration
             $table->time('end_time')->nullable(); // وقت نهاية بديل (إذا لم يكن مغلقًا بالكامل)
             $table->unsignedSmallInteger('capacity')->nullable(); // الطاقة الاستيعابية الاستثنائية
             $table->string('reason')->nullable(); // سبب الاستثناء
+            $table->string('reason_en')->nullable(); // English reason
             $table->timestamps(); // تاريخ الإنشاء والتحديث
 
             $table->index(['clinic_id', 'date']);

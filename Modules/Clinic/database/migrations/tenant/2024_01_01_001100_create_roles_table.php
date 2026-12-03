@@ -19,6 +19,7 @@ return new class extends Migration
             $table->id(); // المعرف الفريد
             $table->unsignedBigInteger('clinic_id')->nullable()->index(); // معرف العيادة صاحبة الدور
             $table->string('name'); // اسم الدور
+            $table->string('name_en')->nullable(); // English role name
             $table->boolean('is_default')->default(false); // هل هو دور افتراضي للنظام (مثل الدكتور Owner)
             $table->timestamps(); // تاريخ الإنشاء والتحديث
             $table->unique(['clinic_id', 'name']); // منع تكرار اسم الدور داخل نفس العيادة

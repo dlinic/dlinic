@@ -21,10 +21,12 @@ return new class extends Migration
                 $table->string('deposit_type', 20)->default('none');
                 $table->decimal('deposit_amount', 10, 2)->default(0.00);
             $table->json('preparation_instructions')->nullable();
+            $table->json('preparation_instructions_en')->nullable(); // English preparation instructions
             $table->unsignedSmallInteger('cancellation_refund_days')->default(0);
             $table->unsignedSmallInteger('cancellation_refund_hours')->default(0);
             $table->boolean('vacation_mode')->default(false);
             $table->text('vacation_message')->nullable();
+            $table->text('vacation_message_en')->nullable(); // English vacation message
                 $table->timestamps();
 
                 $table->unique('clinic_id');

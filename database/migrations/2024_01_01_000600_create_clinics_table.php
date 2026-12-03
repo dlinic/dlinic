@@ -21,11 +21,14 @@ return new class extends Migration
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete(); // معرف Master Admin الذي أنشأ العيادة
                 $table->foreignId('specialty_id')->nullable()->constrained()->nullOnDelete(); // معرف التخصص الطبي (اختياري / يدعم الطب العام)
                 $table->string('doctor_name'); // اسم الطبيب
+                $table->string('doctor_name_en')->nullable(); // English doctor name
                 $table->string('doctor_phone')->unique(); // رقم جوال الطبيب
                 $table->string('doctor_email')->nullable(); // البريد الإلكتروني للطبيب
                 $table->string('name'); // اسم العيادة
+                $table->string('name_en')->nullable(); // English clinic name
                 $table->string('slug')->unique(); // الرابط الفريد للعيادة
                 $table->text('description')->nullable(); // وصف العيادة
+                $table->text('description_en')->nullable(); // English description
                 $table->string('logo')->nullable(); // مسار شعار العيادة
                 $table->string('primary_color'); // اللون الأساسي للهوية البصرية (HEX)
                 $table->string('secondary_color')->nullable(); // اللون الثانوي للهوية البصرية (HEX)

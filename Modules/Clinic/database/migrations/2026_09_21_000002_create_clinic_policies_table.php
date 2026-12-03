@@ -15,9 +15,12 @@ return new class extends Migration
             Schema::create('clinic_policies', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('clinic_id')->nullable()->index();
-                $table->string('type', 50); // 'terms', 'privacy'
+                $table->string('type', 50); // 'terms', 'refund', 'privacy', 'contact', 'about'
                 $table->string('title')->nullable();
+                $table->string('title_en')->nullable(); // English title
                 $table->longText('content');
+                $table->longText('content_en')->nullable(); // English content
+                $table->json('meta')->nullable(); // Structured metadata (e.g. contact channels)
                 $table->unsignedBigInteger('updated_by_staff_id')->nullable()->index();
                 $table->timestamps();
 

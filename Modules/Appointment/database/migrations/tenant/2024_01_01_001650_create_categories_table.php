@@ -19,6 +19,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('clinic_id')->nullable();
             $table->string('name');
+            $table->string('name_en')->nullable(); // English name
             $table->timestamps();
 
             // فهرس العيادة لدعم تعدد المستأجرين (Multi-Tenancy)

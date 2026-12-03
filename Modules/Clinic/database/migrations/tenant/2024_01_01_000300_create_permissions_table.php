@@ -23,7 +23,9 @@ return new class extends Migration
             $table->id(); // المعرف الفريد
             $table->string('key')->unique(); // المفتاح التقني للصلاحية (يُستخدم في الكود)
             $table->string('name'); // الاسم الظاهر للصلاحية
+            $table->string('name_en')->nullable(); // English name
             $table->text('description')->nullable(); // الوصف الوظيفي للصلاحية
+            $table->text('description_en')->nullable(); // English description
             $table->boolean('is_active')->default(true); // حالة الصلاحية
             $table->unsignedBigInteger('feature_id')->nullable()->index(); // معرف الميزة المرتبطة
             $table->timestamps(); // تاريخ الإنشاء والتحديث

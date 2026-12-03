@@ -16,6 +16,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('clinic_id')->nullable()->index();
             $table->string('name');
+            $table->string('name_en')->nullable(); // English name
             $table->timestamps();
         });
     }
