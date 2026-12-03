@@ -843,8 +843,11 @@ class PaymobRefundService
         }
 
         if ($attempt->context_type === 'reschedule_price_diff') {
+            // The reschedule flow already lowered paid_amount to the new service
+            // price before issuing this refund. Subtracting the refunded
+            // difference again would corrupt the appointment's financial record
+            // and under-refund the patient on any later cancellation.
             $appointment->update([
-                'paid_amount' => max(0.0, round((float) $appointment->paid_amount - $refundAmount, 2)),
                 'payment_status' => 'paid',
                 'remaining_amount' => 0,
             ]);

@@ -34,7 +34,14 @@ class PlatformBillingSettlementService
 
                     return $event ? ['status' => 'processed', 'event_id' => $event->id] : ['status' => 'duplicate_ignored'];
                 }
-                if ($billing->payment_status !== 'pending') {
+                // A self-service invoice auto-cancelled by a newer checkout remains
+                // payable when its original Paymob order captures: the doctor paid
+                // the older checkout link, so the captured money must settle.
+                $autoCancelledSelfService = $billing->payment_status === 'failed'
+                    && ! $billing->paymob_transaction_id
+                    && str_starts_with((string) $billing->collection_reason, 'self_service:');
+
+                if (! $autoCancelledSelfService && $billing->payment_status !== 'pending') {
                     return ['status' => $billing->payment_status === 'paid' ? 'already_paid' : 'billing_not_payable'];
                 }
                 $amount = (float) $billing->net_amount;

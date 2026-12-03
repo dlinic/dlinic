@@ -670,6 +670,29 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertSame('pending', $appointment->fresh()->payment_status);
     }
 
+    public function test_capture_after_deadline_cancellation_is_recorded_for_review(): void
+    {
+        // The payment deadline cancels the appointment right before the
+        // patient's capture webhook arrives. The captured money must be
+        // recorded for review (disputed) instead of silently dropped.
+        $orderId = 'LATE-CAPTURE-CLOSED-APT';
+        [$appointment, $payment] = $this->createWebhookPayment($orderId);
+
+        $appointment->update([
+            'status' => 'rejected',
+            'payment_status' => 'pending',
+        ]);
+
+        $this->sendSignedPaymobWebhook($this->validPaymobWebhookPayload($orderId))
+            ->assertOk()
+            ->assertJsonPath('status', 'late_capture_review');
+
+        $payment->refresh();
+        $this->assertSame('disputed', $payment->status, 'A captured payment on a closed booking must be flagged for review.');
+        $this->assertNotNull($payment->transaction_id);
+        $this->assertSame(true, $payment->gateway_response['late_capture_review']['recovery_required'] ?? null);
+    }
+
     public function test_integration_scoped_processed_callback_requires_the_signed_integration_to_match_the_route(): void
     {
         $orderId = 'INTEGRATION-ROUTE-MISMATCH';

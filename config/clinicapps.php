@@ -21,7 +21,7 @@ return [
     |     "android build" و "ios build".
     |
     */
-    'simulate_build' => env('CLINIC_APPS_SIMULATE_BUILD', true),
+    'simulate_build' => env('CLINIC_APPS_SIMULATE_BUILD', false),
 
     /*
     |--------------------------------------------------------------------------

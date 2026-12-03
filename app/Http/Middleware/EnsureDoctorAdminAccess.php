@@ -551,8 +551,10 @@ class EnsureDoctorAdminAccess
             ]);
         }
 
-        // 4. Strictly block unauthenticated access unless explicitly in simulator preview mode or running unit tests
-        $isSimulator = $request->has('simulator') || $request->header('X-Simulator') === 'true' || app()->runningUnitTests();
+        // 4. Strictly block unauthenticated access unless the simulator preview
+        //    is explicitly enabled, and only ever in local/testing environments.
+        //    Never authenticate a guest as a real doctor in production.
+        $isSimulator = $this->isSimulatorRequest($request);
         if (! $isSimulator) {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -667,5 +669,22 @@ class EnsureDoctorAdminAccess
         }
 
         return $next($request);
+    }
+
+    /**
+     * The unauthenticated simulator preview may only run in local/testing
+     * environments. Production must always require a real doctor session.
+     */
+    private function isSimulatorRequest(Request $request): bool
+    {
+        if (app()->runningUnitTests()) {
+            return true;
+        }
+
+        if (! app()->environment(['local', 'testing'])) {
+            return false;
+        }
+
+        return $request->has('simulator') || $request->header('X-Simulator') === 'true';
     }
 }
