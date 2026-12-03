@@ -6,9 +6,14 @@ namespace Modules\Payment\Services;
 
 use App\Models\Clinic;
 use App\Models\PlatformBillingActivationReceipt;
+use App\Services\ActivityLogService;
+use App\Services\Admin\ClinicFeatureService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Feature;
+use Modules\Clinic\Models\Package;
 use Modules\Payment\Models\ClinicBilling;
 use Modules\Payment\Models\PlatformBillingActivationOutbox;
 
@@ -16,7 +21,7 @@ class PlatformBillingActivationService
 {
     public function __construct(private TenantManager $tenantManager) {}
 
-    /** Financial capture has already committed; central activation has its own durable receipt. */
+    /** Financial capture has already committed; central and tenant activation share durable idempotency. */
     public function apply(int $clinicId, string $eventId): bool
     {
         return $this->tenantManager->runForRequiredClinic($clinicId, function () use ($clinicId, $eventId): bool {
@@ -24,8 +29,11 @@ class PlatformBillingActivationService
             if ($event->completed_at !== null) {
                 return true;
             }
+
+            $billing = ClinicBilling::withoutGlobalScopes()->whereKey($event->clinic_billing_id)->where('clinic_id', $clinicId)->first();
             $central = (new Clinic)->getConnectionName();
-            $applied = DB::connection($central)->transaction(function () use ($event, $clinicId): bool {
+
+            $applied = DB::connection($central)->transaction(function () use ($event, $clinicId, $billing): bool {
                 $clinic = Clinic::query()->whereKey($clinicId)->lockForUpdate()->firstOrFail();
                 $receipt = PlatformBillingActivationReceipt::where('clinic_id', $clinicId)
                     ->where('clinic_billing_id', $event->clinic_billing_id)->first();
@@ -33,22 +41,36 @@ class PlatformBillingActivationService
                     if ($receipt->transaction_id !== $event->transaction_id) {
                         throw new \LogicException('Conflicting financial activation receipt.');
                     }
+
                     return true;
                 }
-                $billing = ClinicBilling::withoutGlobalScopes()->whereKey($event->clinic_billing_id)->where('clinic_id', $clinicId)->first();
+
                 if (! $billing || ! in_array($billing->payment_status, ['paid', 'partially_refunded', 'refunded'], true)
                     || (string) $billing->paymob_transaction_id !== $event->transaction_id) {
                     // A refund may be in progress. Keep the event pending until the
                     // financial state is final; never activate from stale capture data.
                     return false;
                 }
+
                 $outcome = $billing->payment_status === 'refunded' ? 'refunded' : 'archived';
                 if ($billing->payment_status !== 'refunded' && ! $clinic->isArchived()) {
-                    $endsAt = $clinic->ends_at && $clinic->ends_at->gt($event->activation_ends_at)
-                        ? $clinic->ends_at : $event->activation_ends_at;
-                    $clinic->update(['ends_at' => $endsAt, 'status' => 'active']);
+                    if (! $billing->isAddon() && ! $billing->feature_id && $billing->ends_at) {
+                        $metadata = is_array($billing->activation_metadata ?? null) ? $billing->activation_metadata : [];
+                        $reasonText = (string) ($billing->collection_reason ?? '');
+                        $isImmediate = ($billing->activation_mode === 'immediate')
+                            || (($metadata['activation_mode'] ?? null) === 'immediate')
+                            || str_contains($reasonText, 'mode:immediate');
+
+                        $endsAt = $isImmediate
+                            ? $event->activation_ends_at
+                            : ($clinic->ends_at && $clinic->ends_at->gt($event->activation_ends_at)
+                                ? $clinic->ends_at
+                                : $event->activation_ends_at);
+                        $clinic->update(['ends_at' => $endsAt, 'status' => 'active']);
+                    }
                     $outcome = 'activated';
                 }
+
                 PlatformBillingActivationReceipt::create([
                     'id' => $event->id, 'clinic_id' => $clinicId, 'clinic_billing_id' => $event->clinic_billing_id,
                     'transaction_id' => $event->transaction_id, 'outcome' => $outcome, 'applied_at' => now(),
@@ -56,14 +78,132 @@ class PlatformBillingActivationService
 
                 return true;
             });
+
             if ($applied) {
+                $clinic = Clinic::query()->whereKey($clinicId)->first();
+                if ($clinic && $billing && $billing->payment_status !== 'refunded' && ! $clinic->isArchived()) {
+                    $this->applyTenantEntitlements($clinic, $billing);
+                }
+
                 // If this acknowledgment fails, the central receipt prevents replay
                 // from overwriting a later manual pause or contract extension.
                 $event->update(['completed_at' => now()]);
+
+                if ($clinic && $billing && $billing->payment_status !== 'refunded') {
+                    try {
+                        app(DoctorSubscriptionNotificationService::class)->notifyPaymentSuccess($clinic, $billing);
+                    } catch (\Throwable $e) {
+                        Log::warning('[PlatformBillingActivation] Notification dispatch failed after payment settlement.', [
+                            'clinic_id' => $clinicId,
+                            'billing_id' => $billing->id,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                }
             }
 
             return $applied;
         });
+    }
+
+    private function applyTenantEntitlements(Clinic $clinic, ClinicBilling $billing): void
+    {
+        $tenantConn = (new ClinicFeature)->getConnectionName();
+        $metadata = is_array($billing->activation_metadata ?? null) ? $billing->activation_metadata : [];
+        $reasonText = (string) ($billing->collection_reason ?? '');
+        $operation = $metadata['operation']
+            ?? (str_contains($reasonText, 'self_service:package_switch') ? 'package_switch' : null)
+            ?? ($billing->feature_id ? 'feature_addon' : 'renewal');
+        $activationMode = $billing->activation_mode
+            ?? $metadata['activation_mode']
+            ?? (str_contains($reasonText, 'mode:immediate') ? 'immediate' : 'after_current');
+
+        $activated = false;
+
+        DB::connection($tenantConn)->transaction(function () use ($clinic, $billing, $operation, $activationMode, &$activated): void {
+            // 1. Add-on feature purchase (one-time or monthly)
+            if ($billing->feature_id) {
+                $feature = Feature::find($billing->feature_id);
+                if ($feature) {
+                    $cf = ClinicFeature::withoutGlobalScopes()->firstOrNew([
+                        'clinic_id' => $clinic->id,
+                        'feature_id' => $feature->id,
+                    ]);
+                    $cf->is_enabled = true;
+                    $cf->price = $feature->price;
+                    $cf->enabled_at = now();
+                    $cf->disabled_at = null;
+                    $cf->save();
+                    $activated = true;
+
+                    app(ActivityLogService::class)->log(
+                        $clinic->id,
+                        'self_service_feature_activated',
+                        "تم تفعيل الميزة الإضافية '{$feature->name}' للعيادة بعد السداد الإلكتروني للفاتورة #{$billing->id}.",
+                        $billing
+                    );
+                }
+            }
+
+            // 2. Package switch / upgrade: activate included package features
+            if (! $billing->isAddon() && $operation === 'package_switch' && $billing->package_id) {
+                $package = Package::with('features:id,name,price')->find($billing->package_id);
+                if ($package) {
+                    foreach ($package->features as $feature) {
+                        $cf = ClinicFeature::withoutGlobalScopes()->firstOrNew([
+                            'clinic_id' => $clinic->id,
+                            'feature_id' => $feature->id,
+                        ]);
+                        $cf->is_enabled = true;
+                        $cf->price = $cf->price ?? $feature->price;
+                        $cf->enabled_at = $cf->enabled_at ?? now();
+                        $cf->disabled_at = null;
+                        $cf->save();
+                    }
+                    $activated = true;
+                }
+
+                // Close overlapping earlier paid period when immediate activation was explicitly confirmed
+                if ($activationMode === 'immediate' && $billing->starts_at) {
+                    $startsAtDate = $billing->starts_at->toDateString();
+                    ClinicBilling::withoutGlobalScopes()
+                        ->subscriptions()
+                        ->where('clinic_id', $clinic->id)
+                        ->where('id', '!=', $billing->id)
+                        ->where('payment_status', 'paid')
+                        ->whereDate('ends_at', '>', $startsAtDate)
+                        ->get()
+                        ->each(function (ClinicBilling $oldBilling) use ($startsAtDate): void {
+                            if ($oldBilling->starts_at && $oldBilling->starts_at->toDateString() <= $startsAtDate) {
+                                $oldBilling->update(['ends_at' => $startsAtDate]);
+                            }
+                        });
+                }
+
+                app(ActivityLogService::class)->log(
+                    $clinic->id,
+                    'self_service_package_activated',
+                    "تم تفعيل باقة '{$package?->name}' للعيادة ({$activationMode}) بعد السداد الإلكتروني للفاتورة #{$billing->id}.",
+                    $billing
+                );
+            } elseif (! $billing->isAddon() && ! $billing->feature_id) {
+                app(ActivityLogService::class)->log(
+                    $clinic->id,
+                    'self_service_subscription_renewed',
+                    "تم تجديد اشتراك العيادة لمدة {$billing->months_count} شهر عبر Paymob (فاتورة #{$billing->id}).",
+                    $billing
+                );
+            }
+
+            // 3. Mark collected_at if not already populated
+            if (! $billing->collected_at) {
+                $billing->update(['collected_at' => now()]);
+            }
+        });
+
+        if ($activated) {
+            ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+        }
     }
 
     /** Retry pending events independently; one clinic/event cannot suppress the rest. */

@@ -53,10 +53,12 @@ class PlatformBillingSettlementService
                 }
                 $billing->update(['payment_status' => 'paid', 'paymob_transaction_id' => $result->transactionId]);
                 $claim = ['status' => 'processed'];
-                if (! $billing->isAddon() && $billing->ends_at) {
+                $shouldActivate = ($billing->feature_id !== null) || (! $billing->isAddon() && $billing->ends_at);
+                if ($shouldActivate) {
+                    $activationEndsAt = $billing->ends_at ?? now()->toDateString();
                     $event = PlatformBillingActivationOutbox::create([
                         'id' => (string) Str::orderedUuid(), 'clinic_id' => $clinicId, 'clinic_billing_id' => $billingId,
-                        'transaction_id' => $result->transactionId, 'activation_ends_at' => $billing->ends_at,
+                        'transaction_id' => $result->transactionId, 'activation_ends_at' => $activationEndsAt,
                     ]);
                     $claim['event_id'] = $event->id;
                 }

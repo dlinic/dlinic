@@ -506,8 +506,29 @@
                             <span class="material-symbols-outlined text-[14px] text-clinic-primary">account_balance_wallet</span>
                             <span>المالية والتسويق</span>
                         </span>
-                        <span class="text-[9px] text-clinic-muted font-bold">4 أقسام</span>
+                        <span class="text-[9px] text-clinic-muted font-bold">5 أقسام</span>
                     </div>
+
+                    @php
+                        $activeStaffUser = auth('staff')->user();
+                        $canManageSubscriptions = ! $activeStaffUser
+                            || $activeStaffUser->staff_type === 'doctor'
+                            || $activeStaffUser->hasPermission('manage_subscriptions');
+                    @endphp
+                    @if ($canManageSubscriptions)
+                        <a href="{{ route('mobile.doctor-admin.subscription') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
+                                    <span class="material-symbols-outlined text-[17px]">workspace_premium</span>
+                                </div>
+                                <div>
+                                    <span class="text-xs font-bold text-clinic-text block group-hover:text-clinic-primary transition-colors">باقتي والاشتراكات بالمنصة</span>
+                                    <span class="text-[9.5px] text-clinic-muted block">عرض الباقة، التجديد أونلاين، والترقية أو إضافة ميزات</span>
+                                </div>
+                            </div>
+                            <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
+                        </a>
+                    @endif
 
                     <a href="{{ route('mobile.doctor-admin.payment-methods') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">

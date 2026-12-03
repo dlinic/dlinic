@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Clinic\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
-
 use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use App\Services\ActivityLogService;
@@ -14,12 +14,51 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Clinic\Http\Requests\UpdateClinicPolicyRequest;
-use Modules\Clinic\Models\ClinicPolicy;
 use Modules\Clinic\Http\Resources\ClinicApiPayloadResource;
+use Modules\Clinic\Models\ClinicPolicy;
 
 class ClinicPolicyController extends Controller
 {
+    use ResolvesActingClinicContext;
     use SerializesModuleApiPayload;
+
+    private const POLICY_META = [
+        ClinicPolicy::TYPE_TERMS => [
+            'action'          => 'update_terms_and_conditions',
+            'get_message'     => 'تم استرجاع الشروط والأحكام بنجاح.',
+            'update_message'  => 'تم تحديث وحفظ الشروط والأحكام للعيادة بنجاح.',
+            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام للعيادة.',
+            'log_label'       => 'الشروط والأحكام',
+        ],
+        ClinicPolicy::TYPE_REFUND => [
+            'action'          => 'update_refund_policy',
+            'get_message'     => 'تم استرجاع سياسة الاسترداد بنجاح.',
+            'update_message'  => 'تم تحديث وحفظ سياسة الاسترداد للعيادة بنجاح.',
+            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل سياسة الاسترداد للعيادة.',
+            'log_label'       => 'سياسة الاسترداد',
+        ],
+        ClinicPolicy::TYPE_PRIVACY => [
+            'action'          => 'update_privacy_policy',
+            'get_message'     => 'تم استرجاع سياسة الخصوصية بنجاح.',
+            'update_message'  => 'تم تحديث وحفظ سياسة الخصوصية للعيادة بنجاح.',
+            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل سياسة الخصوصية للعيادة.',
+            'log_label'       => 'سياسة الخصوصية',
+        ],
+        ClinicPolicy::TYPE_CONTACT => [
+            'action'          => 'update_contact_us',
+            'get_message'     => 'تم استرجاع بيانات تواصل معنا بنجاح.',
+            'update_message'  => 'تم تحديث وحفظ بيانات تواصل معنا بنجاح.',
+            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل بيانات تواصل معنا للعيادة.',
+            'log_label'       => 'بيانات تواصل معنا',
+        ],
+        ClinicPolicy::TYPE_ABOUT => [
+            'action'          => 'update_about_us',
+            'get_message'     => 'تم استرجاع صفحة من نحن بنجاح.',
+            'update_message'  => 'تم تحديث وحفظ صفحة من نحن للعيادة بنجاح.',
+            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل صفحة من نحن للعيادة.',
+            'log_label'       => 'صفحة من نحن',
+        ],
+    ];
 
     public function __construct(
         protected ActivityLogService $activityLogService,
@@ -27,138 +66,120 @@ class ClinicPolicyController extends Controller
     ) {}
 
     // =========================================================================
-    // 🩺 DOCTOR & STAFF MANAGEMENT APIS (AUTH REQUIRED)
+    // DOCTOR & STAFF MANAGEMENT APIS (AUTH + PERMISSION REQUIRED)
     // =========================================================================
 
-    /**
-     * Get clinic Terms and Conditions for staff/doctor management.
-     *
-     * GET /api/v1/clinic/terms
-     */
     public function getTerms(Request $request): JsonResponse
     {
-        $clinic = $this->resolveClinicFromContext($request);
-
-        if (!$clinic) {
-            return $this->respond($request, [
-                'success' => false,
-                'message' => 'تعذر العثور على بيانات العيادة.',
-            ], 404);
-        }
-
-        $policy = ClinicPolicy::getOrCreatePolicy($clinic->id, ClinicPolicy::TYPE_TERMS, $clinic);
-        $policy->load('updatedBy:id,name,staff_type');
-
-        $user = $request->user();
-        $canEdit = $this->userCanEdit($user);
-
-        return $this->respond($request, [
-            'success' => true,
-            'message' => 'تم استرجاع الشروط والأحكام بنجاح.',
-            'data'    => $this->formatManagementPolicyData($policy, $clinic, $canEdit),
-        ]);
+        return $this->showManagementPolicy($request, ClinicPolicy::TYPE_TERMS);
     }
 
-    /**
-     * Update clinic Terms and Conditions.
-     *
-     * PUT|POST /api/v1/clinic/terms
-     */
     public function updateTerms(UpdateClinicPolicyRequest $request): JsonResponse
     {
-        $clinic = $this->resolveClinicFromContext($request);
-
-        if (!$clinic) {
-            return $this->respond($request, [
-                'success' => false,
-                'message' => 'تعذر العثور على بيانات العيادة.',
-            ], 404);
-        }
-
-        $user = $request->user();
-        if (!$this->userCanEdit($user)) {
-            return $this->respond($request, [
-                'success' => false,
-                'message' => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام للعيادة.',
-            ], 403);
-        }
-
-        $validated = $request->validated();
-
-        $policy = DB::transaction(function () use ($clinic, $validated, $user) {
-            $policy = ClinicPolicy::withoutGlobalScopes()->updateOrCreate(
-                [
-                    'clinic_id' => $clinic->id,
-                    'type'      => ClinicPolicy::TYPE_TERMS,
-                ],
-                [
-                    'title'                => $validated['title'] ?? ClinicPolicy::getDefaultTitle(ClinicPolicy::TYPE_TERMS),
-                    'content'              => $validated['content'],
-                    'updated_by_staff_id'  => $user->id,
-                ]
-            );
-
-            $userName = $user->name ?? ($user->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
-            $this->activityLogService->log(
-                $clinic->id,
-                'update_terms_and_conditions',
-                "تم تحديث الشروط والأحكام للعيادة '{$clinic->name}' بواسطة [{$userName}].",
-                $policy,
-                get_class($user),
-                $user->id
-            );
-
-            return $policy;
-        });
-
-        $policy->load('updatedBy:id,name,staff_type');
-
-        return $this->respond($request, [
-            'success' => true,
-            'message' => 'تم تحديث وحفظ الشروط والأحكام للعيادة بنجاح.',
-            'data'    => $this->formatManagementPolicyData($policy, $clinic, true),
-        ]);
+        return $this->updateManagementPolicy($request, ClinicPolicy::TYPE_TERMS);
     }
 
-    /**
-     * Get clinic Privacy Policy for staff/doctor management.
-     *
-     * GET /api/v1/clinic/privacy-policy
-     */
+    public function getRefundPolicy(Request $request): JsonResponse
+    {
+        return $this->showManagementPolicy($request, ClinicPolicy::TYPE_REFUND);
+    }
+
+    public function updateRefundPolicy(UpdateClinicPolicyRequest $request): JsonResponse
+    {
+        return $this->updateManagementPolicy($request, ClinicPolicy::TYPE_REFUND);
+    }
+
     public function getPrivacyPolicy(Request $request): JsonResponse
     {
-        $clinic = $this->resolveClinicFromContext($request);
+        return $this->showManagementPolicy($request, ClinicPolicy::TYPE_PRIVACY);
+    }
 
-        if (!$clinic) {
+    public function updatePrivacyPolicy(UpdateClinicPolicyRequest $request): JsonResponse
+    {
+        return $this->updateManagementPolicy($request, ClinicPolicy::TYPE_PRIVACY);
+    }
+
+    public function getContactUs(Request $request): JsonResponse
+    {
+        return $this->showManagementPolicy($request, ClinicPolicy::TYPE_CONTACT);
+    }
+
+    public function updateContactUs(UpdateClinicPolicyRequest $request): JsonResponse
+    {
+        return $this->updateManagementPolicy($request, ClinicPolicy::TYPE_CONTACT);
+    }
+
+    public function getAboutUs(Request $request): JsonResponse
+    {
+        return $this->showManagementPolicy($request, ClinicPolicy::TYPE_ABOUT);
+    }
+
+    public function updateAboutUs(UpdateClinicPolicyRequest $request): JsonResponse
+    {
+        return $this->updateManagementPolicy($request, ClinicPolicy::TYPE_ABOUT);
+    }
+
+    // =========================================================================
+    // PUBLIC & PATIENT READ-ONLY APIS
+    // =========================================================================
+
+    public function getPublicTerms(Request $request): JsonResponse
+    {
+        return $this->showPublicPolicy($request, ClinicPolicy::TYPE_TERMS);
+    }
+
+    public function getPublicRefundPolicy(Request $request): JsonResponse
+    {
+        return $this->showPublicPolicy($request, ClinicPolicy::TYPE_REFUND);
+    }
+
+    public function getPublicPrivacyPolicy(Request $request): JsonResponse
+    {
+        return $this->showPublicPolicy($request, ClinicPolicy::TYPE_PRIVACY);
+    }
+
+    public function getPublicContactUs(Request $request): JsonResponse
+    {
+        return $this->showPublicPolicy($request, ClinicPolicy::TYPE_CONTACT);
+    }
+
+    public function getPublicAboutUs(Request $request): JsonResponse
+    {
+        return $this->showPublicPolicy($request, ClinicPolicy::TYPE_ABOUT);
+    }
+
+    // =========================================================================
+    // SHARED MANAGEMENT & PUBLIC HANDLERS
+    // =========================================================================
+
+    protected function showManagementPolicy(Request $request, string $type): JsonResponse
+    {
+        $clinic = $this->resolveClinicFromContext($request);
+        if (! $clinic) {
             return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على بيانات العيادة.',
             ], 404);
         }
 
-        $policy = ClinicPolicy::getOrCreatePolicy($clinic->id, ClinicPolicy::TYPE_PRIVACY, $clinic);
+        $this->ensureTenantConnection($clinic);
+
+        $policy = ClinicPolicy::getOrCreatePolicy((int) $clinic->id, $type, $clinic);
         $policy->load('updatedBy:id,name,staff_type');
 
-        $user = $request->user();
-        $canEdit = $this->userCanEdit($user);
+        $canEdit = $this->userCanEdit($request->user());
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع سياسة الخصوصية بنجاح.',
+            'message' => self::POLICY_META[$type]['get_message'],
             'data'    => $this->formatManagementPolicyData($policy, $clinic, $canEdit),
         ]);
     }
 
-    /**
-     * Update clinic Privacy Policy.
-     *
-     * PUT|POST /api/v1/clinic/privacy-policy
-     */
-    public function updatePrivacyPolicy(UpdateClinicPolicyRequest $request): JsonResponse
+    protected function updateManagementPolicy(UpdateClinicPolicyRequest $request, string $type): JsonResponse
     {
         $clinic = $this->resolveClinicFromContext($request);
-
-        if (!$clinic) {
+        if (! $clinic) {
             return $this->respond($request, [
                 'success' => false,
                 'message' => 'تعذر العثور على بيانات العيادة.',
@@ -166,33 +187,59 @@ class ClinicPolicyController extends Controller
         }
 
         $user = $request->user();
-        if (!$this->userCanEdit($user)) {
+        if (! $this->userCanEdit($user)) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'ليس لديك صلاحية لإدارة وتعديل سياسة الخصوصية للعيادة.',
+                'message' => self::POLICY_META[$type]['denied_message'],
             ], 403);
         }
 
-        $validated = $request->validated();
+        $this->ensureTenantConnection($clinic);
 
-        $policy = DB::transaction(function () use ($clinic, $validated, $user) {
+        $validated = $request->validated();
+        $metaConfig = self::POLICY_META[$type];
+
+        $policy = DB::transaction(function () use ($clinic, $type, $validated, $user, $metaConfig) {
+            $existing = ClinicPolicy::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('type', $type)
+                ->first();
+
+            $attributes = [
+                'title'               => ! empty($validated['title']) ? $validated['title'] : ($existing?->title ?? ClinicPolicy::getDefaultTitle($type)),
+                'updated_by_staff_id' => $user->id,
+            ];
+
+            if ($type === ClinicPolicy::TYPE_CONTACT) {
+                $existingMeta = is_array($existing?->meta) ? $existing->meta : [];
+                $attributes['meta'] = array_merge($existingMeta, [
+                    'email'           => trim((string) ($validated['email'] ?? '')),
+                    'phone'           => trim((string) ($validated['phone'] ?? '')),
+                    'address'         => trim((string) ($validated['address'] ?? '')),
+                    'whatsapp'        => isset($validated['whatsapp']) ? trim((string) $validated['whatsapp']) : ($existingMeta['whatsapp'] ?? ''),
+                    'working_hours'   => isset($validated['working_hours']) ? trim((string) $validated['working_hours']) : ($existingMeta['working_hours'] ?? ''),
+                    'google_maps_url' => isset($validated['google_maps_url']) ? trim((string) $validated['google_maps_url']) : ($existingMeta['google_maps_url'] ?? ''),
+                ]);
+                $attributes['content'] = isset($validated['content']) && trim((string) $validated['content']) !== ''
+                    ? trim((string) $validated['content'])
+                    : ($existing?->content ?? ClinicPolicy::getDefaultContent($type, $clinic));
+            } else {
+                $attributes['content'] = $validated['content'];
+            }
+
             $policy = ClinicPolicy::withoutGlobalScopes()->updateOrCreate(
                 [
                     'clinic_id' => $clinic->id,
-                    'type'      => ClinicPolicy::TYPE_PRIVACY,
+                    'type'      => $type,
                 ],
-                [
-                    'title'                => $validated['title'] ?? ClinicPolicy::getDefaultTitle(ClinicPolicy::TYPE_PRIVACY),
-                    'content'              => $validated['content'],
-                    'updated_by_staff_id'  => $user->id,
-                ]
+                $attributes
             );
 
             $userName = $user->name ?? ($user->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
             $this->activityLogService->log(
                 $clinic->id,
-                'update_privacy_policy',
-                "تم تحديث سياسة الخصوصية للعيادة '{$clinic->name}' بواسطة [{$userName}].",
+                $metaConfig['action'],
+                "تم تحديث {$metaConfig['log_label']} للعيادة '{$clinic->name}' بواسطة [{$userName}].",
                 $policy,
                 get_class($user),
                 $user->id
@@ -205,26 +252,15 @@ class ClinicPolicyController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم تحديث وحفظ سياسة الخصوصية للعيادة بنجاح.',
+            'message' => $metaConfig['update_message'],
             'data'    => $this->formatManagementPolicyData($policy, $clinic, true),
         ]);
     }
 
-    // =========================================================================
-    // 🌍 PUBLIC APIS FOR PATIENT (NO AUTH REQUIRED)
-    // =========================================================================
-
-    /**
-     * Public view-only endpoint for clinic Terms & Conditions.
-     * Accessible outside the mobile app without any authentication.
-     *
-     * GET /api/v1/public/terms OR /api/v1/terms
-     */
-    public function getPublicTerms(Request $request): JsonResponse
+    protected function showPublicPolicy(Request $request, string $type): JsonResponse
     {
         $clinic = $this->resolvePublicClinic($request);
-
-        if (!$clinic) {
+        if (! $clinic) {
             return $this->respond($request, [
                 'success' => false,
                 'message' => 'العيادة غير موجودة أو غير نشطة.',
@@ -233,55 +269,24 @@ class ClinicPolicyController extends Controller
 
         $this->ensureTenantConnection($clinic);
 
-        $policy = ClinicPolicy::getOrCreatePolicy($clinic->id, ClinicPolicy::TYPE_TERMS, $clinic);
+        $policy = ClinicPolicy::getOrCreatePolicy((int) $clinic->id, $type, $clinic);
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع الشروط والأحكام بنجاح.',
-            'data'    => $this->formatPublicPolicyData($policy, $clinic),
-        ]);
-    }
-
-    /**
-     * Public view-only endpoint for clinic Privacy Policy.
-     * Accessible outside the mobile app without any authentication.
-     *
-     * GET /api/v1/public/privacy-policy OR /api/v1/privacy-policy
-     */
-    public function getPublicPrivacyPolicy(Request $request): JsonResponse
-    {
-        $clinic = $this->resolvePublicClinic($request);
-
-        if (!$clinic) {
-            return $this->moduleApiResponse([
-                'success' => false,
-                'message' => 'العيادة غير موجودة أو غير نشطة.',
-            ], 404);
-        }
-
-        $this->ensureTenantConnection($clinic);
-
-        $policy = ClinicPolicy::getOrCreatePolicy($clinic->id, ClinicPolicy::TYPE_PRIVACY, $clinic);
-
-        return $this->moduleApiResponse([
-            'success' => true,
-            'message' => 'تم استرجاع سياسة الخصوصية بنجاح.',
+            'message' => self::POLICY_META[$type]['get_message'],
             'data'    => $this->formatPublicPolicyData($policy, $clinic),
         ]);
     }
 
     // =========================================================================
-    // 🛠️ PROTECTED HELPERS
+    // PROTECTED HELPERS
     // =========================================================================
 
-    /**
-     * Resolve clinic from authenticated user / request context.
-     */
     protected function resolveClinicFromContext(Request $request): ?Clinic
     {
         $user = $request->user();
 
-        if ($user && !empty($user->clinic_id)) {
+        if ($user && ! empty($user->clinic_id)) {
             return Clinic::find($user->clinic_id);
         }
 
@@ -303,29 +308,33 @@ class ClinicPolicyController extends Controller
         return $this->moduleApiResponse((new ClinicApiPayloadResource($payload))->resolve($request), $status);
     }
 
-    /**
-     * Resolve clinic from public parameters (ID, Slug, or Header).
-     */
     protected function resolvePublicClinic(Request $request): ?Clinic
     {
         if ($request->filled('clinic_id')) {
-            return Clinic::where('id', $request->clinic_id)->where('status', 'active')->first();
+            return Clinic::where('id', (int) $request->clinic_id)->where('status', 'active')->first();
         }
 
         if ($request->filled('slug')) {
             return Clinic::where('slug', $request->slug)->where('status', 'active')->first();
         }
 
-        $headerClinicId = $request->header('X-Clinic-ID');
-        if ($headerClinicId) {
-            return Clinic::where('id', $headerClinicId)->where('status', 'active')->first();
+        $headerClinicId = $request->header('X-Clinic-ID') ?? $request->header('x-clinic-id');
+        if ($headerClinicId && is_numeric($headerClinicId)) {
+            return Clinic::where('id', (int) $headerClinicId)->where('status', 'active')->first();
+        }
+
+        $user = $request->user('sanctum') ?? $request->user();
+        if ($user instanceof \Modules\Patient\Models\Patient || $user instanceof \App\Models\Patient) {
+            $actingClinicId = $this->resolveActingClinicId($request, $user);
+            if ($actingClinicId > 0) {
+                return Clinic::where('id', $actingClinicId)->where('status', 'active')->first();
+            }
         }
 
         if ($this->tenantManager->hasTenant()) {
             return $this->tenantManager->getTenant();
         }
 
-        // Dedicated mode fallback
         $dedicatedSlug = config('tenancy.dedicated_clinic_slug');
         if ($dedicatedSlug) {
             $dedicatedClinic = Clinic::where('slug', $dedicatedSlug)->where('status', 'active')->first();
@@ -334,13 +343,9 @@ class ClinicPolicyController extends Controller
             }
         }
 
-        // Default active clinic
         return Clinic::where('status', 'active')->first();
     }
 
-    /**
-     * Switch tenant database connection if multi-database is used.
-     */
     protected function ensureTenantConnection(Clinic $clinic): void
     {
         if (app()->runningUnitTests()) {
@@ -353,21 +358,16 @@ class ClinicPolicyController extends Controller
         }
     }
 
-    /**
-     * Check if user has permission to edit clinic policies.
-     */
     protected function userCanEdit($user): bool
     {
-        if (!$user) {
+        if (! $user) {
             return false;
         }
 
-        // Doctors have all permissions
-        if ($user->staff_type === 'doctor') {
+        if (($user->staff_type ?? null) === 'doctor') {
             return true;
         }
 
-        // Check if role has manage_terms_and_policies or manage_clinic_settings
         if (method_exists($user, 'hasPermission')) {
             return $user->hasPermission('manage_terms_and_policies') || $user->hasPermission('manage_clinic_settings');
         }
@@ -380,13 +380,14 @@ class ClinicPolicyController extends Controller
      */
     protected function formatManagementPolicyData(ClinicPolicy $policy, Clinic $clinic, bool $canEdit): array
     {
-        return [
+        $data = [
             'id'          => $policy->id,
             'clinic_id'   => $clinic->id,
             'clinic_name' => $clinic->name,
             'type'        => $policy->type,
             'title'       => $policy->title,
             'content'     => $policy->content,
+            'meta'        => $policy->meta ?? [],
             'updated_at'  => $policy->updated_at?->toIso8601String(),
             'updated_by'  => $policy->updatedBy ? [
                 'id'         => $policy->updatedBy->id,
@@ -397,22 +398,51 @@ class ClinicPolicyController extends Controller
                 'can_edit' => $canEdit,
             ],
         ];
+
+        if ($policy->type === ClinicPolicy::TYPE_CONTACT) {
+            $meta = is_array($policy->meta) ? $policy->meta : [];
+            $data['contact'] = [
+                'email'           => (string) ($meta['email'] ?? ''),
+                'phone'           => (string) ($meta['phone'] ?? ''),
+                'address'         => (string) ($meta['address'] ?? ''),
+                'whatsapp'        => (string) ($meta['whatsapp'] ?? ''),
+                'working_hours'   => (string) ($meta['working_hours'] ?? ''),
+                'google_maps_url' => (string) ($meta['google_maps_url'] ?? ''),
+            ];
+        }
+
+        return $data;
     }
 
     /**
-     * Format lightweight policy payload for public patient view.
+     * Format lightweight read-only policy payload for patient/public view.
      */
     protected function formatPublicPolicyData(ClinicPolicy $policy, Clinic $clinic): array
     {
-        return [
-            'clinic_id'    => $clinic->id,
-            'clinic_name'  => $clinic->name,
-            'doctor_name'  => $clinic->doctor_name,
-            'clinic_logo'  => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
-            'type'         => $policy->type,
-            'title'        => $policy->title,
-            'content'      => $policy->content,
-            'updated_at'   => $policy->updated_at?->toIso8601String(),
+        $data = [
+            'clinic_id'   => $clinic->id,
+            'clinic_name' => $clinic->name,
+            'doctor_name' => $clinic->doctor_name,
+            'clinic_logo' => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
+            'type'        => $policy->type,
+            'title'       => $policy->title,
+            'content'     => $policy->content,
+            'meta'        => $policy->meta ?? [],
+            'updated_at'  => $policy->updated_at?->toIso8601String(),
         ];
+
+        if ($policy->type === ClinicPolicy::TYPE_CONTACT) {
+            $meta = is_array($policy->meta) ? $policy->meta : [];
+            $data['contact'] = [
+                'email'           => (string) ($meta['email'] ?? ''),
+                'phone'           => (string) ($meta['phone'] ?? ''),
+                'address'         => (string) ($meta['address'] ?? ''),
+                'whatsapp'        => (string) ($meta['whatsapp'] ?? ''),
+                'working_hours'   => (string) ($meta['working_hours'] ?? ''),
+                'google_maps_url' => (string) ($meta['google_maps_url'] ?? ''),
+            ];
+        }
+
+        return $data;
     }
 }

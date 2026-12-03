@@ -84,6 +84,11 @@
                 ['name' => '11_MyAppointmentsScreen', 'label' => 'قائمة مواعيدي وتاريخ الكشوفات', 'url' => '/mobile/appointments', 'status' => 'completed', 'icon' => 'event_note'],
                 ['name' => '12_RealtimeQueueTrackerScreen', 'label' => 'متابعة طابور العيادة اللحظي', 'url' => '/mobile/booking/queue-tracker', 'status' => 'completed', 'icon' => 'hourglass_top'],
                 ['name' => '14_RescheduleCancelAppointment', 'label' => 'تعديل أو إلغاء الموعد', 'url' => '/mobile/booking/reschedule-cancel', 'status' => 'completed', 'icon' => 'edit_calendar'],
+                ['name' => '15_PatientTermsScreen', 'label' => 'الشروط والأحكام (عرض)', 'url' => '/mobile/terms', 'status' => 'completed', 'icon' => 'gavel'],
+                ['name' => '16_PatientRefundPolicyScreen', 'label' => 'سياسة الاسترداد (عرض)', 'url' => '/mobile/refund-policy', 'status' => 'completed', 'icon' => 'currency_exchange'],
+                ['name' => '17_PatientPrivacyPolicyScreen', 'label' => 'سياسة الخصوصية (عرض)', 'url' => '/mobile/privacy-policy', 'status' => 'completed', 'icon' => 'privacy_tip'],
+                ['name' => '18_PatientContactUsScreen', 'label' => 'تواصل معنا (عرض)', 'url' => '/mobile/contact-us', 'status' => 'completed', 'icon' => 'contact_support'],
+                ['name' => '19_PatientAboutUsScreen', 'label' => 'من نحن (عرض)', 'url' => '/mobile/about-us', 'status' => 'completed', 'icon' => 'info'],
             ]
         ],
         [
@@ -167,6 +172,12 @@
                 ['name' => '21_DoctorPromoCouponsScreen', 'label' => 'إدارة كوبونات الخصم والعروض', 'url' => '/mobile/doctor-admin/coupons', 'status' => 'completed', 'icon' => 'redeem'],
                 ['name' => '22_DoctorStoreProductsManager', 'label' => 'إدارة منتجات ومخزون المتجر', 'url' => '/mobile/doctor-admin/store-products', 'status' => 'completed', 'icon' => 'category'],
                 ['name' => '25_RolesAndPermissionsScreen', 'label' => 'الأدوار والصلاحيات', 'url' => '/mobile/doctor-admin/roles', 'status' => 'completed', 'icon' => 'admin_panel_settings'],
+                ['name' => '26_ClinicSubscriptionAndPlansScreen', 'label' => 'باقتي والاشتراكات بالمنصة', 'url' => '/mobile/doctor-admin/subscription', 'status' => 'completed', 'icon' => 'workspace_premium'],
+                ['name' => '27_DoctorTermsAndConditionsScreen', 'label' => 'الشروط والأحكام', 'url' => '/mobile/doctor-admin/terms', 'status' => 'completed', 'icon' => 'gavel'],
+                ['name' => '28_DoctorRefundPolicyScreen', 'label' => 'سياسة الاسترداد', 'url' => '/mobile/doctor-admin/refund-policy', 'status' => 'completed', 'icon' => 'currency_exchange'],
+                ['name' => '29_DoctorPrivacyPolicyScreen', 'label' => 'سياسة الخصوصية', 'url' => '/mobile/doctor-admin/privacy-policy', 'status' => 'completed', 'icon' => 'privacy_tip'],
+                ['name' => '30_DoctorContactUsScreen', 'label' => 'تواصل معنا (Contact Us)', 'url' => '/mobile/doctor-admin/contact-us', 'status' => 'completed', 'icon' => 'contact_support'],
+                ['name' => '31_DoctorAboutUsScreen', 'label' => 'من نحن (About Us)', 'url' => '/mobile/doctor-admin/about-us', 'status' => 'completed', 'icon' => 'info'],
             ])),
         ],
     ];

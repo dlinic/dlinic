@@ -233,6 +233,8 @@ class PaymentManager
 
         if ($config && $config->isConfigured()) {
             $extra = $config->extra_settings ?? [];
+            $mode = $config->mode ?? $extra['mode'] ?? $extra['environment'] ?? null;
+            $isTestMode = in_array(strtolower(trim((string) $mode)), ['test', 'sandbox', 'sandbox_test'], true);
 
             return $driver->setCredentials([
                 'api_key' => $config->api_key,
@@ -241,14 +243,14 @@ class PaymentManager
                 'iframe_id' => $config->iframe_id,
                 'hmac_secret' => $config->hmac_secret,
                 'currency' => $config->currency ?: 'EGP',
-                'mode' => $config->mode ?? $extra['mode'] ?? $extra['environment'] ?? null,
+                'mode' => $mode,
                 'strict_credentials' => true,
-                'sandbox_api_key' => $extra['sandbox_api_key'] ?? null,
-                'sandbox_integration_id_card' => $extra['sandbox_integration_id_card'] ?? null,
-                'sandbox_integration_id_wallet' => $extra['sandbox_integration_id_wallet'] ?? null,
+                'sandbox_api_key' => $extra['sandbox_api_key'] ?? ($isTestMode ? $config->api_key : null),
+                'sandbox_integration_id_card' => $extra['sandbox_integration_id_card'] ?? ($isTestMode ? $config->integration_id_card : null),
+                'sandbox_integration_id_wallet' => $extra['sandbox_integration_id_wallet'] ?? ($isTestMode ? $config->integration_id_wallet : null),
                 'sandbox_integration_id_cash' => $extra['sandbox_integration_id_cash'] ?? null,
-                'sandbox_iframe_id' => $extra['sandbox_iframe_id'] ?? null,
-                'sandbox_hmac_secret' => $extra['sandbox_hmac_secret'] ?? null,
+                'sandbox_iframe_id' => $extra['sandbox_iframe_id'] ?? ($isTestMode ? $config->iframe_id : null),
+                'sandbox_hmac_secret' => $extra['sandbox_hmac_secret'] ?? ($isTestMode ? $config->hmac_secret : null),
                 'extra_settings' => $extra,
             ]);
         }

@@ -113,8 +113,9 @@ class EnsureClinicIsActive
             'mobile.set-locale',
             'mobile.locale',
             'mobile.logout',
-            'mobile.clinic-suspended.preview'
-        )) {
+            'mobile.clinic-suspended.preview',
+            'mobile.doctor-admin.subscription*'
+        ) || $request->is('mobile/doctor-admin/subscription*')) {
             return true;
         }
 

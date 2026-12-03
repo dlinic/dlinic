@@ -28,6 +28,23 @@ class EnsureDoctorAdminAccess
         $isAnalyticsRoute = $request->routeIs('mobile.doctor-admin.analytics*')
             || $request->is('mobile/doctor-admin/analytics*');
 
+        $isSubscriptionRoute = $request->routeIs('mobile.doctor-admin.subscription*')
+            || $request->is('mobile/doctor-admin/subscription*');
+
+        $isPolicyInfoRoute = $request->routeIs(
+            'mobile.doctor-admin.terms*',
+            'mobile.doctor-admin.refund-policy*',
+            'mobile.doctor-admin.privacy-policy*',
+            'mobile.doctor-admin.contact-us*',
+            'mobile.doctor-admin.about-us*'
+        ) || $request->is(
+            'mobile/doctor-admin/terms*',
+            'mobile/doctor-admin/refund-policy*',
+            'mobile/doctor-admin/privacy-policy*',
+            'mobile/doctor-admin/contact-us*',
+            'mobile/doctor-admin/about-us*'
+        );
+
         $staff = app(\App\Services\Mobile\MobileBrowserSession::class)->resolveStaff($request)
             ?? auth()->guard('staff')->user();
 
@@ -190,12 +207,22 @@ class EnsureDoctorAdminAccess
                             ->whereIn('key', ['view_analytics', 'manage_reports', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
+                    } elseif ($isSubscriptionRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->where('key', 'manage_subscriptions')
+                            ->where('is_active', true)
+                            ->exists();
+                    } elseif ($isPolicyInfoRoute) {
+                        $hasPermission = $staff->role->permissions()
+                            ->whereIn('key', ['manage_terms_and_policies', 'manage_clinic_settings'])
+                            ->where('is_active', true)
+                            ->exists();
                     } elseif ($isNotificationsRoute) {
                         $hasPermission = true;
                     }
                 }
 
-                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isAnalyticsRoute || $isNotificationsRoute || $isStoreRoute || $isQaRoute) && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isAnalyticsRoute || $isSubscriptionRoute || $isPolicyInfoRoute || $isNotificationsRoute || $isStoreRoute || $isQaRoute) && $hasPermission) {
                     session([
                         'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
@@ -240,6 +267,26 @@ class EnsureDoctorAdminAccess
                         ], 403);
                     }
                     abort(403, 'غير مصرح: ليس لديك صلاحية الاطلاع على التقارير المالية والإيرادات.');
+                }
+
+                if ($isSubscriptionRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك صلاحية إدارة باقة العيادة والاشتراكات.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك صلاحية إدارة باقة العيادة والاشتراكات.');
+                }
+
+                if ($isPolicyInfoRoute) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك صلاحية إدارة السياسات والمعلومات القانونية والتواصل للعيادة.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك صلاحية إدارة السياسات والمعلومات القانونية والتواصل للعيادة.');
                 }
 
                 if ($isPrescriptionsRoute || $isRefillsRoute || $isVideoCallsRoute) {
@@ -376,12 +423,12 @@ class EnsureDoctorAdminAccess
                             abort(403, 'لا يمكن الوصول إلى كوبونات عيادة أخرى.');
                         }
 
-                        if ($isFinanceRoute && ! $staff->is_active) {
+                        if (($isFinanceRoute || $isSubscriptionRoute) && ! $staff->is_active) {
                             abort(403, 'حساب الموظف غير نشط.');
                         }
 
-                        if ($isFinanceRoute && (int) $request->header('X-Clinic-ID', $staff->clinic_id) !== (int) $staff->clinic_id) {
-                            abort(403, 'لا يمكن الوصول إلى تقارير مالية لعيادة أخرى.');
+                        if (($isFinanceRoute || $isSubscriptionRoute) && (int) $request->header('X-Clinic-ID', $staff->clinic_id) !== (int) $staff->clinic_id) {
+                            abort(403, $isSubscriptionRoute ? 'لا يمكن الوصول إلى اشتراكات عيادة أخرى.' : 'لا يمكن الوصول إلى تقارير مالية لعيادة أخرى.');
                         }
 
                         if ($staff->staff_type === 'doctor') {
@@ -457,12 +504,22 @@ class EnsureDoctorAdminAccess
                                     ->whereIn('key', ['view_payments', 'manage_billing', 'manage_clinic_settings'])
                                     ->where('is_active', true)
                                     ->exists();
+                            } elseif ($isSubscriptionRoute) {
+                                $hasPermission = $staff->role->permissions()
+                                    ->where('key', 'manage_subscriptions')
+                                    ->where('is_active', true)
+                                    ->exists();
+                            } elseif ($isPolicyInfoRoute) {
+                                $hasPermission = $staff->role->permissions()
+                                    ->whereIn('key', ['manage_terms_and_policies', 'manage_clinic_settings'])
+                                    ->where('is_active', true)
+                                    ->exists();
                             } elseif ($isNotificationsRoute) {
                                 $hasPermission = true;
                             }
                         }
 
-                        if (($isStaffManagementRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isFinanceRoute || $isNotificationsRoute || $isQaRoute) && $hasPermission) {
+                        if (($isStaffManagementRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isFinanceRoute || $isSubscriptionRoute || $isPolicyInfoRoute || $isNotificationsRoute || $isQaRoute) && $hasPermission) {
                             session([
                                 'active_clinic_id' => $staff->clinic_id,
                                 'active_staff_id' => $staff->id,
@@ -484,9 +541,9 @@ class EnsureDoctorAdminAccess
             ]);
         }
 
-        if ($isFinanceRoute) {
+        if ($isFinanceRoute || $isSubscriptionRoute) {
             if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف مخول للاطلاع على التقارير المالية.'], 401);
+                return response()->json(['success' => false, 'message' => $isSubscriptionRoute ? 'يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة اشتراكات العيادة.' : 'يجب تسجيل الدخول كطبيب أو موظف مخول للاطلاع على التقارير المالية.'], 401);
             }
             return redirect()->route('mobile.login', [
                 'role' => 'doctor',

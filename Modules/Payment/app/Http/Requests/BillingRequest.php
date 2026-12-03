@@ -2,7 +2,10 @@
 
 namespace Modules\Payment\Http\Requests;
 
+use App\Models\Clinic;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\Clinic\Models\Package;
 
 class BillingRequest extends FormRequest
 {
@@ -25,8 +28,8 @@ class BillingRequest extends FormRequest
         $isAddon = $subscription instanceof \Modules\Payment\Models\ClinicBilling && $subscription->isAddon();
 
         return [
-            'clinic_id'        => ['required', 'exists:clinics,id'],
-            'package_id'       => ['nullable', 'exists:packages,id'],
+            'clinic_id'        => ['required', Rule::exists(Clinic::class, 'id')],
+            'package_id'       => ['nullable', Rule::exists(Package::class, 'id')],
             'amount'           => ['sometimes', 'required', 'numeric', 'min:0'],
             'starts_at'        => ['required', 'date'],
             'months_count'     => $isAddon ? ['nullable', 'integer', 'min:0'] : ['required', 'integer', 'min:1'],

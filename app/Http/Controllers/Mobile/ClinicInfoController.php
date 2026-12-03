@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Mobile;
+
+use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
+use App\Http\Controllers\Controller;
+use App\Models\Clinic;
+use App\Services\Tenancy\TenantManager;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Modules\Clinic\Models\ClinicPolicy;
+use Modules\Patient\Models\Patient;
+
+class ClinicInfoController extends Controller
+{
+    use ResolvesActingClinicContext;
+
+    public function __construct(
+        protected TenantManager $tenantManager
+    ) {}
+
+    public function terms(Request $request): View
+    {
+        return $this->renderInfoPage($request, ClinicPolicy::TYPE_TERMS, 'mobile.info.policy');
+    }
+
+    public function refundPolicy(Request $request): View
+    {
+        return $this->renderInfoPage($request, ClinicPolicy::TYPE_REFUND, 'mobile.info.policy');
+    }
+
+    public function privacyPolicy(Request $request): View
+    {
+        return $this->renderInfoPage($request, ClinicPolicy::TYPE_PRIVACY, 'mobile.info.policy');
+    }
+
+    public function contactUs(Request $request): View
+    {
+        return $this->renderInfoPage($request, ClinicPolicy::TYPE_CONTACT, 'mobile.info.contact');
+    }
+
+    public function aboutUs(Request $request): View
+    {
+        return $this->renderInfoPage($request, ClinicPolicy::TYPE_ABOUT, 'mobile.info.policy');
+    }
+
+    private function renderInfoPage(Request $request, string $type, string $view): View
+    {
+        $clinic = $this->resolveClinicForPatient($request);
+
+        if (! $clinic) {
+            return view($view, [
+                'data' => [
+                    'clinic'      => null,
+                    'clinic_id'   => null,
+                    'clinic_name' => null,
+                    'doctor_name' => null,
+                    'type'        => $type,
+                    'title'       => ClinicPolicy::getDefaultTitle($type),
+                    'content'     => null,
+                    'meta'        => [],
+                    'updated_at'  => null,
+                ],
+            ]);
+        }
+
+        $this->ensureTenantConnection($clinic);
+
+        $policy = ClinicPolicy::getOrCreatePolicy((int) $clinic->id, $type, $clinic);
+        $meta = is_array($policy->meta)
+            ? $policy->meta
+            : (ClinicPolicy::getDefaultMeta($type, $clinic) ?? []);
+
+        return view($view, [
+            'data' => [
+                'clinic'      => $clinic,
+                'clinic_id'   => $clinic->id,
+                'clinic_name' => $clinic->name,
+                'doctor_name' => $clinic->doctor_name,
+                'clinic_logo' => $clinic->logo_url,
+                'type'        => $policy->type,
+                'title'       => $policy->title ?: ClinicPolicy::getDefaultTitle($type),
+                'content'     => $policy->content,
+                'meta'        => $meta,
+                'updated_at'  => $policy->updated_at?->format('Y-m-d'),
+            ],
+        ]);
+    }
+
+    private function resolveClinicForPatient(Request $request): ?Clinic
+    {
+        $patient = auth('patient')->user() ?? $request->user('patient') ?? $request->user();
+        if ($patient instanceof Patient || $patient instanceof \App\Models\Patient) {
+            $acting = $this->resolveActingPatient($request, $patient);
+            if ($acting->clinic_id) {
+                $clinic = Clinic::where('id', (int) $acting->clinic_id)->where('status', 'active')->first();
+                if ($clinic) {
+                    return $clinic;
+                }
+            }
+        }
+
+        $rawClinicId = $request->query('clinic_id')
+            ?? $request->header('X-Clinic-ID')
+            ?? $request->header('x-clinic-id')
+            ?? session('active_clinic_id')
+            ?? $request->cookie('active_clinic_id');
+
+        if ($rawClinicId !== null && is_scalar($rawClinicId) && preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId)) {
+            $clinic = Clinic::where('id', (int) $rawClinicId)->where('status', 'active')->first();
+            if ($clinic) {
+                return $clinic;
+            }
+        }
+
+        if ($request->filled('slug')) {
+            $clinic = Clinic::where('slug', (string) $request->query('slug'))->where('status', 'active')->first();
+            if ($clinic) {
+                return $clinic;
+            }
+        }
+
+        if (config('clinicapps.app_mode') === 'white_label' || ! app()->environment('production')) {
+            return Clinic::where('status', 'active')->first();
+        }
+
+        return null;
+    }
+
+    private function ensureTenantConnection(Clinic $clinic): void
+    {
+        if (app()->runningUnitTests() || ! config('tenancy.multi_database', true) || config('database.default') === 'sqlite') {
+            return;
+        }
+
+        try {
+            $this->tenantManager->setTenant($clinic);
+            if ($clinic->getDatabaseName()) {
+                $this->tenantManager->switchDatabase($clinic->getDatabaseName());
+            }
+        } catch (\Throwable) {
+        }
+    }
+}

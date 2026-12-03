@@ -32,10 +32,10 @@
                     <div class="row invoice-info mb-4">
                         <div class="col-4"><strong>{{ __('subscriptions.supplier_platform') }}</strong>
                             <address>
-                                <strong>MyClinic SaaS Platform</strong><br>
+                                <strong>Dlinic</strong><br>
                                 {{ __('subscriptions.cairo_egypt') }}<br>
-                                {{ __('subscriptions.technical_support') }} support@myclinic.com<br>
-                                {{ __('subscriptions.phone') }} 01000000000
+                                {{ __('subscriptions.technical_support') }} info.dinic@gmail.com<br>
+                                {{ __('subscriptions.phone') }} 01015949894
                             </address>
                         </div>
                         <div class="col-4"><strong>{{ __('subscriptions.to_client_clinic') }}</strong>

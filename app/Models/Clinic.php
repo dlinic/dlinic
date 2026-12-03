@@ -118,10 +118,22 @@ class Clinic extends Model
     }
 
     /**
-     * Helper: Get active current package.
+     * Helper: Get active current package (preferring the latest paid subscription).
      */
     public function currentPackage()
     {
+        $paidSubscription = ClinicBilling::subscriptions()
+            ->where('clinic_id', $this->id)
+            ->where('payment_status', 'paid')
+            ->with('package')
+            ->orderByDesc('ends_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($paidSubscription && $paidSubscription->package) {
+            return $paidSubscription->package;
+        }
+
         return $this->activeSubscription ? $this->activeSubscription->package : null;
     }
 
@@ -536,6 +548,33 @@ class Clinic extends Model
     {
         return $this->hasOne(\Modules\Clinic\Models\ClinicPolicy::class)
             ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_PRIVACY);
+    }
+
+    /**
+     * Relationship: Clinic has one Refund Policy.
+     */
+    public function refundPolicy()
+    {
+        return $this->hasOne(\Modules\Clinic\Models\ClinicPolicy::class)
+            ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_REFUND);
+    }
+
+    /**
+     * Relationship: Clinic has one Contact Us record.
+     */
+    public function contactUsPolicy()
+    {
+        return $this->hasOne(\Modules\Clinic\Models\ClinicPolicy::class)
+            ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_CONTACT);
+    }
+
+    /**
+     * Relationship: Clinic has one About Us record.
+     */
+    public function aboutUsPolicy()
+    {
+        return $this->hasOne(\Modules\Clinic\Models\ClinicPolicy::class)
+            ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_ABOUT);
     }
 
     /**

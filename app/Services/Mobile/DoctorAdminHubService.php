@@ -7549,4 +7549,198 @@ HTML;
             'message' => 'تم حذف التوجيه الطبي من ملف المريض بنجاح.',
         ];
     }
+
+    /**
+     * Retrieve single-record clinic policy or info page data for Section 6 management.
+     *
+     * @return array<string, mixed>
+     */
+    public function getClinicPolicyPageData(string $type): array
+    {
+        $clinic = $this->getActiveClinic();
+        $staff = auth('staff')->user() ?? request()->user() ?? $this->getActiveDoctor();
+
+        if (! $clinic) {
+            return [
+                'clinic_id' => null,
+                'clinic_name' => null,
+                'doctor_name' => null,
+                'type' => $type,
+                'title' => \Modules\Clinic\Models\ClinicPolicy::getDefaultTitle($type),
+                'content' => '',
+                'meta' => [],
+                'updated_at' => null,
+                'updated_by' => null,
+                'can_edit' => false,
+                'api_token' => null,
+            ];
+        }
+
+        $this->ensurePolicyTenantConnection($clinic);
+
+        $policy = \Modules\Clinic\Models\ClinicPolicy::getOrCreatePolicy((int) $clinic->id, $type, $clinic);
+        $policy->load('updatedBy:id,name,staff_type');
+
+        $canEdit = $this->canStaffManagePolicies($staff);
+        $apiToken = $this->resolveStaffApiToken($staff, (int) $clinic->id);
+
+        return [
+            'id' => $policy->id,
+            'clinic_id' => $clinic->id,
+            'clinic_name' => $clinic->name,
+            'doctor_name' => $clinic->doctor_name,
+            'type' => $policy->type,
+            'title' => $policy->title,
+            'content' => $policy->content,
+            'meta' => is_array($policy->meta) ? $policy->meta : (\Modules\Clinic\Models\ClinicPolicy::getDefaultMeta($type, $clinic) ?? []),
+            'updated_at' => $policy->updated_at?->format('Y-m-d h:i A'),
+            'updated_at_iso' => $policy->updated_at?->toIso8601String(),
+            'updated_by' => $policy->updatedBy ? [
+                'id' => $policy->updatedBy->id,
+                'name' => $policy->updatedBy->name,
+                'staff_type' => $policy->updatedBy->staff_type,
+            ] : null,
+            'can_edit' => $canEdit,
+            'api_token' => $apiToken,
+        ];
+    }
+
+    /**
+     * Update the single clinic policy/info record inside a transaction.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    public function updateClinicPolicyPageData(string $type, array $validated): array
+    {
+        $clinic = $this->getActiveClinic();
+        $staff = auth('staff')->user() ?? request()->user() ?? $this->getActiveDoctor();
+
+        if (! $clinic) {
+            return [
+                'success' => false,
+                'status_code' => 404,
+                'message' => 'تعذر العثور على بيانات العيادة.',
+            ];
+        }
+
+        if (! $this->canStaffManagePolicies($staff)) {
+            return [
+                'success' => false,
+                'status_code' => 403,
+                'message' => 'ليس لديك صلاحية لإدارة وتعديل هذه الصفحة.',
+            ];
+        }
+
+        $this->ensurePolicyTenantConnection($clinic);
+
+        $policy = \Illuminate\Support\Facades\DB::transaction(function () use ($clinic, $type, $validated, $staff) {
+            $existing = \Modules\Clinic\Models\ClinicPolicy::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('type', $type)
+                ->first();
+
+            $attributes = [
+                'title' => ! empty($validated['title'])
+                    ? trim((string) $validated['title'])
+                    : ($existing?->title ?? \Modules\Clinic\Models\ClinicPolicy::getDefaultTitle($type)),
+                'updated_by_staff_id' => $staff?->id,
+            ];
+
+            if ($type === \Modules\Clinic\Models\ClinicPolicy::TYPE_CONTACT) {
+                $existingMeta = is_array($existing?->meta) ? $existing->meta : [];
+                $attributes['meta'] = array_merge($existingMeta, [
+                    'email' => trim((string) ($validated['email'] ?? '')),
+                    'phone' => trim((string) ($validated['phone'] ?? '')),
+                    'address' => trim((string) ($validated['address'] ?? '')),
+                    'whatsapp' => isset($validated['whatsapp']) ? trim((string) $validated['whatsapp']) : ($existingMeta['whatsapp'] ?? ''),
+                    'working_hours' => isset($validated['working_hours']) ? trim((string) $validated['working_hours']) : ($existingMeta['working_hours'] ?? ''),
+                    'google_maps_url' => isset($validated['google_maps_url']) ? trim((string) $validated['google_maps_url']) : ($existingMeta['google_maps_url'] ?? ''),
+                ]);
+                $attributes['content'] = isset($validated['content']) && trim((string) $validated['content']) !== ''
+                    ? trim((string) $validated['content'])
+                    : ($existing?->content ?? \Modules\Clinic\Models\ClinicPolicy::getDefaultContent($type, $clinic));
+            } else {
+                $attributes['content'] = trim((string) ($validated['content'] ?? ''));
+            }
+
+            $policy = \Modules\Clinic\Models\ClinicPolicy::withoutGlobalScopes()->updateOrCreate(
+                [
+                    'clinic_id' => $clinic->id,
+                    'type' => $type,
+                ],
+                $attributes
+            );
+
+            $userName = $staff?->name ?? ($staff?->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
+            app(ActivityLogService::class)->log(
+                $clinic->id,
+                'clinic_policy.updated.' . $type,
+                "تم تحديث صفحة ({$type}) للعيادة '{$clinic->name}' بواسطة [{$userName}].",
+                $policy,
+                $staff ? get_class($staff) : null,
+                $staff?->id
+            );
+
+            return $policy;
+        });
+
+        $policy->load('updatedBy:id,name,staff_type');
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => 'تم حفظ التعديلات بنجاح.',
+            'data' => $this->getClinicPolicyPageData($type),
+        ];
+    }
+
+    private function ensurePolicyTenantConnection(Clinic $clinic): void
+    {
+        if (app()->runningUnitTests() || ! config('tenancy.multi_database', true) || config('database.default') === 'sqlite') {
+            return;
+        }
+
+        try {
+            $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+            $tenantManager->setTenant($clinic);
+            if ($clinic->getDatabaseName()) {
+                $tenantManager->switchDatabase($clinic->getDatabaseName());
+            }
+        } catch (\Throwable) {
+        }
+    }
+
+    private function canStaffManagePolicies($staff): bool
+    {
+        if (! $staff instanceof \App\Models\ClinicStaff || ! $staff->is_active) {
+            return false;
+        }
+
+        if ($staff->staff_type === 'doctor') {
+            return true;
+        }
+
+        if (method_exists($staff, 'hasPermission')) {
+            return $staff->hasPermission('manage_terms_and_policies')
+                || $staff->hasPermission('manage_clinic_settings');
+        }
+
+        return false;
+    }
+
+    private function resolveStaffApiToken($staff, int $clinicId): ?string
+    {
+        $apiToken = session('doctor_admin_api_token') ?? session('auth_token');
+        if (! $apiToken && $staff && method_exists($staff, 'createToken')) {
+            try {
+                $token = $staff->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $apiToken = $token->plainTextToken;
+                session(['doctor_admin_api_token' => $apiToken]);
+            } catch (\Throwable) {
+            }
+        }
+
+        return $apiToken;
+    }
 }

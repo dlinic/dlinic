@@ -158,6 +158,12 @@ class PermissionSeeder extends Seeder
                 'description' => 'صلاحية وصف الأدوية وإصدار التوصيات الدوائية للمرضى.',
                 'is_active' => true,
             ],
+            [
+                'key' => 'manage_subscriptions',
+                'name' => 'إدارة باقة العيادة والاشتراكات',
+                'description' => 'عرض باقة العيادة الحالية وتجديد الاشتراك أو الترقية وإضافة ميزات مدفوعة.',
+                'is_active' => true,
+            ],
         ];
 
         $central = config('tenancy.central_connection', 'central');

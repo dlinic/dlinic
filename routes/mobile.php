@@ -231,6 +231,13 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
     Route::get('/booking/doctor-certificates', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorCertificates'])->name('booking.doctor-certificates');
     Route::get('/booking/doctor-stories', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'doctorStories'])->name('booking.doctor-stories');
 
+    // Clinic Legal Policies, Contact Us & About Us (Patient Read-Only Views)
+    Route::get('/terms', [\App\Http\Controllers\Mobile\ClinicInfoController::class, 'terms'])->name('terms');
+    Route::get('/refund-policy', [\App\Http\Controllers\Mobile\ClinicInfoController::class, 'refundPolicy'])->name('refund-policy');
+    Route::get('/privacy-policy', [\App\Http\Controllers\Mobile\ClinicInfoController::class, 'privacyPolicy'])->name('privacy-policy');
+    Route::get('/contact-us', [\App\Http\Controllers\Mobile\ClinicInfoController::class, 'contactUs'])->name('contact-us');
+    Route::get('/about-us', [\App\Http\Controllers\Mobile\ClinicInfoController::class, 'aboutUs'])->name('about-us');
+
     // Appointment Tracking & Lifecycle (Accessible for existing appointments regardless of new booking toggle)
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
         Route::get('/booking/success', [\App\Http\Controllers\Mobile\BookingFlowController::class, 'success'])->name('booking.success');
@@ -511,6 +518,31 @@ Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \A
         Route::post('/doctor-admin/notifications/{id}/read', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markNotificationRead'])->name('doctor-admin.notifications.read');
         Route::post('/doctor-admin/notifications/read-all', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markAllNotificationsRead'])->name('doctor-admin.notifications.read-all');
         Route::delete('/doctor-admin/notifications/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteNotification'])->name('doctor-admin.notifications.destroy');
+
+        // Clinic Subscription, Packages, Add-ons & Platform Paymob Checkout (Section 6)
+        Route::get('/doctor-admin/subscription', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'index'])->name('doctor-admin.subscription');
+        Route::get('/doctor-admin/subscription/renew', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'renewForm'])->name('doctor-admin.subscription.renew');
+        Route::post('/doctor-admin/subscription/renew/pay', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'initiateRenewalPay'])->name('doctor-admin.subscription.renew.pay');
+        Route::get('/doctor-admin/subscription/plans', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'plans'])->name('doctor-admin.subscription.plans');
+        Route::post('/doctor-admin/subscription/plans/checkout', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'initiatePlanOrFeaturePay'])->name('doctor-admin.subscription.plans.checkout');
+        Route::get('/doctor-admin/subscription/payment-return', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'paymentReturn'])->name('doctor-admin.subscription.payment-return');
+        Route::get('/doctor-admin/subscription/invoices/{billing}', [\App\Http\Controllers\Mobile\DoctorSubscriptionController::class, 'showInvoice'])->whereNumber('billing')->name('doctor-admin.subscription.invoice');
+
+        // Clinic Legal Policies, Contact Us & About Us (Section 6 - Single Record View & Update Only)
+        Route::get('/doctor-admin/terms', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'terms'])->name('doctor-admin.terms');
+        Route::match(['put', 'post'], '/doctor-admin/terms', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateTerms'])->name('doctor-admin.terms.update');
+
+        Route::get('/doctor-admin/refund-policy', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refundPolicy'])->name('doctor-admin.refund-policy');
+        Route::match(['put', 'post'], '/doctor-admin/refund-policy', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateRefundPolicy'])->name('doctor-admin.refund-policy.update');
+
+        Route::get('/doctor-admin/privacy-policy', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'privacyPolicy'])->name('doctor-admin.privacy-policy');
+        Route::match(['put', 'post'], '/doctor-admin/privacy-policy', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updatePrivacyPolicy'])->name('doctor-admin.privacy-policy.update');
+
+        Route::get('/doctor-admin/contact-us', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'contactUs'])->name('doctor-admin.contact-us');
+        Route::match(['put', 'post'], '/doctor-admin/contact-us', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateContactUs'])->name('doctor-admin.contact-us.update');
+
+        Route::get('/doctor-admin/about-us', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'aboutUs'])->name('doctor-admin.about-us');
+        Route::match(['put', 'post'], '/doctor-admin/about-us', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateAboutUs'])->name('doctor-admin.about-us.update');
     });
 
     // Phase 0: Design System & Foundation Showcase

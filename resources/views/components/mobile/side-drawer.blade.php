@@ -270,6 +270,64 @@
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
             </a>
 
+            @php
+                $drawerClinicQuery = $clinic?->id ? ['clinic_id' => $clinic->id] : [];
+            @endphp
+
+            <div class="pt-2 pb-1 px-1">
+                <span class="text-[10px] font-black text-clinic-muted uppercase tracking-wide">{{ __('mobile.info.read_only_badge') }}</span>
+            </div>
+
+            <a href="{{ route('mobile.contact-us', $drawerClinicQuery) }}" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/15 group-hover:bg-sky-500 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">contact_support</span>
+                    </div>
+                    <span class="text-xs truncate">{{ __('mobile.info.contact_title') }}</span>
+                </div>
+                <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
+            </a>
+
+            <a href="{{ route('mobile.about-us', $drawerClinicQuery) }}" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/15 group-hover:bg-indigo-500 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+                    </div>
+                    <span class="text-xs truncate">{{ __('mobile.info.about_title') }}</span>
+                </div>
+                <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
+            </a>
+
+            <a href="{{ route('mobile.terms', $drawerClinicQuery) }}" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">gavel</span>
+                    </div>
+                    <span class="text-xs truncate">{{ __('mobile.info.terms_title') }}</span>
+                </div>
+                <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
+            </a>
+
+            <a href="{{ route('mobile.refund-policy', $drawerClinicQuery) }}" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/15 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">currency_exchange</span>
+                    </div>
+                    <span class="text-xs truncate">{{ __('mobile.info.refund_title') }}</span>
+                </div>
+                <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
+            </a>
+
+            <a href="{{ route('mobile.privacy-policy', $drawerClinicQuery) }}" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/15 group-hover:bg-emerald-500 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">privacy_tip</span>
+                    </div>
+                    <span class="text-xs truncate">{{ __('mobile.info.privacy_title') }}</span>
+                </div>
+                <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
+            </a>
+
             <a href="/mobile/login" class="group flex items-center justify-between p-2.5 rounded-2xl bg-slate-900/5 dark:bg-slate-800/60 hover:bg-clinic-primary-light text-clinic-text border border-slate-200 dark:border-slate-700 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 shadow-2xs">
