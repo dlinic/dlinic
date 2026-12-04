@@ -2073,6 +2073,25 @@ class UnifiedAuthService
             );
         }
 
+        // A platform-blocked phone must not re-authenticate through the legacy path.
+        if ($this->isPhoneBlocked((string) $staff->phone)) {
+            return $this->errorResponse(
+                'PHONE_BLOCKED',
+                'تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.',
+                'This phone number is blocked.',
+                403
+            );
+        }
+
+        if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
+            return $this->errorResponse(
+                'DOCTOR_KYC_REQUIRED',
+                'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.',
+                'Doctor license verification is required.',
+                403
+            );
+        }
+
         $clinic = Clinic::find($staff->clinic_id);
         if (! $clinic || $clinic->status !== 'active') {
             return $this->errorResponse(
@@ -2086,7 +2105,8 @@ class UnifiedAuthService
         $tokenContext = $this->resolveStaffTokenContext($staff, $clinic);
         $tokenName = 'staff_token_'.$staff->id;
         $mustChangePassword = (bool) $staff->must_change_password;
-        $expiresAt = $mustChangePassword ? now()->addHour() : null;
+        // Legacy tokens must expire like every other staff token; no eternal access.
+        $expiresAt = $mustChangePassword ? now()->addHour() : now()->addDays(30);
         $token = $staff->createToken($tokenName, $tokenContext['abilities'], $expiresAt)->plainTextToken;
 
         return [

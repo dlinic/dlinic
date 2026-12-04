@@ -21,28 +21,31 @@ class ClinicAppTelemetryService
             ? ClinicApp::where('clinic_id', $clinic->id)->first()
             : null;
 
-        if (! $app && Schema::hasTable('clinic_apps')) {
-            $app = ClinicApp::first();
-        }
+        // Never fall back to an arbitrary clinic's app row: telemetry without a
+        // resolvable clinic is recorded as ignored instead of hijacking
+        // another tenant's build state.
 
         if ($app) {
             $platform = $data['platform'] ?? 'android';
+            $version = $this->sanitizeTelemetryToken((string) $data['app_version']);
+            $buildId = $this->sanitizeTelemetryToken((string) $data['build_id']);
+
             $logEntry = sprintf(
                 "[%s] Telemetry Ping: App v%s (Build #%s) active on platform %s.\n",
                 now()->format('Y-m-d H:i:s'),
-                $data['app_version'],
-                $data['build_id'],
+                $version,
+                $buildId,
                 $platform
             );
 
             $updates = [
-                'last_reported_version' => $data['app_version'],
-                'last_reported_build_id' => (string) $data['build_id'],
+                'last_reported_version' => $version,
+                'last_reported_build_id' => $buildId,
                 'last_telemetry_ping_at' => now(),
             ];
 
             if (Schema::hasColumn('clinic_apps', 'build_logs')) {
-                $updates['build_logs'] = trim(($app->build_logs ?? '')."\n".$logEntry);
+                $updates['build_logs'] = $this->appendBoundedBuildLogLine((string) ($app->build_logs ?? ''), $logEntry);
             }
 
             $app->update($updates);
@@ -53,6 +56,34 @@ class ClinicAppTelemetryService
             'build_id' => $data['build_id'],
             'recorded' => (bool) $app,
         ];
+    }
+
+    /**
+     * Defense in depth: strip control characters the validation layer already
+     * rejects, so stored telemetry can never forge log lines.
+     */
+    private function sanitizeTelemetryToken(string $value): string
+    {
+        $clean = preg_replace('/[\r\n\x00-\x1F]/u', ' ', $value) ?? '';
+
+        return mb_substr(trim($clean), 0, 50);
+    }
+
+    /**
+     * Append one telemetry line while keeping the build log bounded so an
+     * anonymous caller cannot grow the column without limit.
+     */
+    private function appendBoundedBuildLogLine(string $existingLogs, string $logEntry): string
+    {
+        $lines = array_values(array_filter(explode("\n", trim($existingLogs))));
+
+        if (count($lines) >= 400) {
+            $lines = array_slice($lines, -399);
+        }
+
+        $lines[] = trim($logEntry);
+
+        return implode("\n", $lines);
     }
 
     public function reportCrash(array $data, mixed $authUser): array

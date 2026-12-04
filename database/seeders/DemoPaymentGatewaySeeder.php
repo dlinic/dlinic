@@ -28,8 +28,9 @@ class DemoPaymentGatewaySeeder extends Seeder
         $clinics = Clinic::where('status', 'active')->get();
 
         foreach ($clinics as $clinic) {
-            // 1. Enable online-payments feature for clinic
-            ClinicFeature::updateOrCreate(
+            // 1. Enable online-payments feature for clinic. Bypass the active-tenant
+            // global scope so seeding is deterministic for every clinic in one run.
+            ClinicFeature::withoutGlobalScopes()->updateOrCreate(
                 ['clinic_id' => $clinic->id, 'feature_id' => $feature->id],
                 ['is_enabled' => true, 'price' => 400.00]
             );
@@ -38,7 +39,7 @@ class DemoPaymentGatewaySeeder extends Seeder
 
         // Never create mock/shared gateways. Scrub legacy clinic-wide rows so
         // appointment payments require an explicit, doctor-scoped Paymob account.
-        ClinicPaymentGateway::query()
+        ClinicPaymentGateway::withoutGlobalScopes()
             ->whereIn('clinic_id', $clinics->modelKeys())
             ->whereNull('clinic_staff_id')
             ->where('gateway_name', 'paymob')

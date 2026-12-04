@@ -214,6 +214,13 @@ class ClinicAppService
     public function triggerBuild(ClinicApp $app, string $targetPlatform = 'both'): ClinicApp
     {
         $simulate = (bool) config('clinicapps.simulate_build', true);
+
+        // Production must never produce simulated (fake) artifacts marked ready.
+        if ($simulate && app()->environment('production')) {
+            throw ValidationException::withMessages([
+                'status' => 'البناء التجريبي (Simulate) معطل في بيئة الإنتاج. عيّن CLINIC_APPS_SIMULATE_BUILD=false أو اربط مشروع Fastlane الحقيقي.',
+            ]);
+        }
         $tenantManager = app(TenantManager::class);
         $clinic = $app->clinic_id ? Clinic::find($app->clinic_id) : null;
         $targetDb = $clinic ? $clinic->getDatabaseName() : $tenantManager->getDefaultTenantDatabaseName();
@@ -257,6 +264,9 @@ class ClinicAppService
 
                     $updatedLogs = $existingLogs.$newLog;
                     $artifacts = $this->generatePhysicalBuildArtifacts($lockedApp, $newBuildNumber, $configJsonPayload, $targetPlatform);
+                    // Mark the stored payload so the panel/store flow can tell a
+                    // simulated artifact from a real bundle at a glance.
+                    $artifacts['simulated'] = true;
 
                     $lockedApp->update([
                         'status' => 'ready',

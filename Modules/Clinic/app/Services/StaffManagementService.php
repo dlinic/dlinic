@@ -122,6 +122,15 @@ class StaffManagementService
      */
     public function storeStaff(ClinicStaff $doctor, array $data): array
     {
+        $escalationGuard = $this->roleService->authorizeRoleAssignment(
+            $doctor,
+            (int) ($data['role_id'] ?? 0),
+            0
+        );
+        if ($escalationGuard !== null) {
+            return $escalationGuard;
+        }
+
         $enabledFeatureIds = $this->roleService->getEnabledFeatureIds((int) $doctor->clinic_id);
 
         $staff = DB::transaction(function () use ($data, $doctor) {
@@ -209,6 +218,17 @@ class StaffManagementService
                 'status_code' => 403,
                 'message'     => 'لا يمكن تعديل حسابات الأطباء من واجهة إدارة الطاقم.',
             ];
+        }
+
+        if (isset($data['role_id'])) {
+            $escalationGuard = $this->roleService->authorizeRoleAssignment(
+                $doctor,
+                (int) $data['role_id'],
+                (int) $staff->id
+            );
+            if ($escalationGuard !== null) {
+                return $escalationGuard;
+            }
         }
 
         $enabledFeatureIds = $this->roleService->getEnabledFeatureIds((int) $doctor->clinic_id);

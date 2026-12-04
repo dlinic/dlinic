@@ -95,6 +95,11 @@ class RoleManagementService
      */
     public function storeRole(ClinicStaff $doctor, array $data): array
     {
+        $escalationGuard = $this->authorizeRoleMutation($doctor, null, $data['permissions'] ?? []);
+        if ($escalationGuard !== null) {
+            return $escalationGuard;
+        }
+
         $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
 
         $role = DB::transaction(function () use ($data, $doctor) {
@@ -143,6 +148,11 @@ class RoleManagementService
                 'status_code' => 422,
                 'message'     => 'لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
             ];
+        }
+
+        $escalationGuard = $this->authorizeRoleMutation($doctor, $role, $data['permissions'] ?? []);
+        if ($escalationGuard !== null) {
+            return $escalationGuard;
         }
 
         $enabledFeatureIds = $this->getEnabledFeatureIds((int) $doctor->clinic_id);
@@ -247,6 +257,93 @@ class RoleManagementService
                 'description_en' => $p->description_en,
             ])->values()->toArray(),
         ];
+    }
+
+    /**
+     * Guard non-doctor actors against intra-clinic privilege escalation.
+     *
+     * A non-doctor actor may never edit the role assigned to their own
+     * account, and may only grant permission keys they already hold.
+     */
+    public function authorizeRoleMutation(ClinicStaff $actor, ?Role $role, array $permissionKeys): ?array
+    {
+        if ($actor->staff_type === 'doctor') {
+            return null;
+        }
+
+        if ($role && (int) $actor->role_id === (int) $role->id) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'لا يمكن تعديل الدور المعيّن لحسابك الحالي. يرجى التواصل مع طبيب العيادة.',
+            ];
+        }
+
+        $actorKeys = $actor->role
+            ? $actor->role->permissions()->where('is_active', true)->pluck('key')->all()
+            : [];
+
+        $requestedKeys = Permission::whereIn('key', $permissionKeys)
+            ->where('is_active', true)
+            ->pluck('key')
+            ->all();
+
+        $exceeding = array_values(array_diff($requestedKeys, $actorKeys));
+
+        if ($exceeding !== []) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'لا يمكنك منح صلاحيات لا تمتلكها حالياً: '.implode(', ', $exceeding),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Guard non-doctor actors assigning roles to staff members.
+     *
+     * A non-doctor actor may never change their own role, and may only
+     * assign roles whose permissions do not exceed their own.
+     */
+    public function authorizeRoleAssignment(ClinicStaff $actor, int $roleId, int $targetStaffId): ?array
+    {
+        if ($actor->staff_type === 'doctor') {
+            return null;
+        }
+
+        if ((int) $targetStaffId === (int) $actor->id) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'لا يمكنك تغيير الدور المعيّن لحسابك الحالي. يرجى التواصل مع طبيب العيادة.',
+            ];
+        }
+
+        $role = Role::where('clinic_id', $actor->clinic_id)->find($roleId);
+
+        if (! $role) {
+            // Invalid role ids are rejected by the FormRequest exists rule.
+            return null;
+        }
+
+        $roleKeys = $role->permissions()->where('is_active', true)->pluck('key')->all();
+        $actorKeys = $actor->role
+            ? $actor->role->permissions()->where('is_active', true)->pluck('key')->all()
+            : [];
+
+        $exceeding = array_values(array_diff($roleKeys, $actorKeys));
+
+        if ($exceeding !== []) {
+            return [
+                'success'     => false,
+                'status_code' => 403,
+                'message'     => 'لا يمكنك إسناد دور بصلاحيات لا تمتلكها حالياً: '.implode(', ', $exceeding),
+            ];
+        }
+
+        return null;
     }
 
     /**

@@ -778,10 +778,10 @@ class BookingFlowService
         }
 
         if ($actor instanceof Patient || $actor instanceof \Modules\Patient\Models\Patient) {
-            if ($actor->phone && $appointment->patient?->phone && $actor->phone === $appointment->patient->phone) {
-                return true;
-            }
-
+            // Authorize by patient identity only. patients.phone is unique per
+            // clinic, so a phone match across rows can only ever be a different
+            // clinic's patient (phone cloning), never a legitimate owner. The
+            // same-person cross-clinic case is covered by global profile links.
             return in_array((int) $appointment->patient_id, $this->patientIds($actor), true);
         }
 
