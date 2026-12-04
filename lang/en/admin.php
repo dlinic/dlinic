@@ -438,6 +438,8 @@ return [
         'bypass_key_label' => 'Secret Bypass Header Key',
         'bypass_key_placeholder' => 'Leave blank to disable, or enter a strong random key (16+ characters)',
         'generate_key_btn' => 'Generate Strong Key',
+        'bypass_key_configured' => 'A key is saved (:masked) — leave empty to keep it or enter a new key',
+        'bypass_key_clear' => 'Remove the current bypass key and disable it',
         'bypass_key_hint' => 'The test app can send an HTTP header named <code>X-Maintenance-Bypass</code> with this key only (not accepted in URLs to prevent leakage).',
         'save_apply_btn' => 'Save & Apply Settings',
         'cancel_back_btn' => 'Cancel & Back',

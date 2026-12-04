@@ -167,7 +167,8 @@ class WorkspaceQrManagementTest extends TestCase
 
         $response->assertRedirect();
         $this->workspaceClinic->refresh();
-        $this->assertEquals('ayada-amal #742', $this->workspaceClinic->workspace_short_code);
+        $this->assertEquals('AYADA-AMAL #742', $this->workspaceClinic->workspace_short_code);
+        $this->assertSame($this->workspaceClinic->id, app(\Modules\Clinic\Services\WorkspaceService::class)->resolveQrToken('ayada-amal #742')->id);
     }
 
     /**

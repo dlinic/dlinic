@@ -192,7 +192,7 @@ class PlatformMonitorService
             }
         });
 
-        $sortedCalls = $collectedCalls->sortByDesc('created_at')->sortByDesc('id')->values();
+        $sortedCalls = $collectedCalls->sortBy([['created_at', 'desc'], ['id', 'desc']])->values();
         $perPage = 20;
         $page = LengthAwarePaginator::resolveCurrentPage();
         $recentCalls = (new LengthAwarePaginator(

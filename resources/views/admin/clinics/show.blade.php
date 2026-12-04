@@ -158,7 +158,7 @@
                                     </td>
                                     <td>
                                         @if($branch->google_maps_url)
-                                            <a href="{{ $branch->google_maps_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <a href="{{ $branch->google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
                                                 <i class="fa fa-map-pin"></i> {{ __('clinics.btn_map') }}
                                             </a>
                                         @else
@@ -352,6 +352,7 @@
                                         @adminRoute('admin.clinics.toggle-feature')<input type="checkbox" class="custom-control-input feature-toggle"
                                                id="featureSwitch-{{ $feature->id }}"
                                                data-feature-id="{{ $feature->id }}"
+                                    data-feature-key="{{ $feature->key }}"
                                                {{ $isEnabled ? 'checked' : '' }}>@endadminRoute
                                         <label class="custom-control-label" for="featureSwitch-{{ $feature->id }}" style="cursor: pointer;">
                                             <span class="badge {{ $isEnabled ? 'badge-success' : 'badge-secondary' }}" id="featureBadge-{{ $feature->id }}">
@@ -370,9 +371,9 @@
                 @can('admin.subscriptions.view')<div class="tab-pane fade" id="subscription" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="text-primary mb-0"><i class="fa fa-credit-card"></i> {{ __('clinics.subscriptions_and_invoices') }}</h5>
-                        <button type="button" class="btn btn-warning btn-sm open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}">
+                        @adminRoute('admin.clinics.change-package')<button type="button" class="btn btn-warning btn-sm open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}">
                             <i class="fa fa-cubes"></i> {{ __('clinics.btn_package') }}
-                        </button>
+                        </button>@endadminRoute
                     </div>
                     <table class="table table-hover table-bordered">
                         <thead>
@@ -1005,17 +1006,21 @@
 @push('scripts')
 <script type="text/javascript">
     $(document).ready(function() {
-        if (window.location.hash) {
-            var hashTab = $('#clinicTabs a[href="' + window.location.hash + '"]');
+        // Only accept a plain tab id from the URL fragment (no selector / HTML injection into jQuery).
+        var rawHash = window.location.hash || '';
+        if (/^#[A-Za-z][\w-]{0,63}$/.test(rawHash)) {
+            var hashTab = $('#clinicTabs a').filter(function () {
+                return $(this).attr('href') === rawHash;
+            });
             if (hashTab.length) {
-                hashTab.tab('show');
+                hashTab.first().tab('show');
             }
         }
 
         $('.feature-toggle').on('change', function() {
             var is_enabled = $(this).prop('checked') ? 1 : 0;
             var featureId = $(this).data('feature-id');
-            var url = "{{ route('admin.clinics.toggle-feature', ['clinic' => $clinic->slug, 'feature' => ':featureId']) }}".replace(':featureId', featureId);
+            var url = "{{ route('admin.clinics.toggle-feature', ['clinic' => $clinic->slug, 'feature' => ':featureId']) }}".replace(':featureId', encodeURIComponent($(this).data('feature-key')));
             var switchInput = $(this);
             var badge = $('#featureBadge-' + featureId);
 

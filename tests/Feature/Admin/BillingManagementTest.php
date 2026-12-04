@@ -207,7 +207,7 @@ class BillingManagementTest extends TestCase
         $updateData = [
             'clinic_id' => $this->clinic->id,
             'package_id' => $this->package->id,
-            'amount' => 600.00, // custom amount edit on update
+            'amount' => 600.00, // A forged amount must not replace the invoice price.
             'starts_at' => date('Y-m-d'),
             'months_count' => 2,
             'discount_amount' => 100,
@@ -219,13 +219,13 @@ class BillingManagementTest extends TestCase
 
         $response->assertRedirect(route('admin.subscriptions.index'));
 
-        // Gross = 600 * 2 = 1200. Discount = 100. Net = 1100.
+        // Gross = stored price 500 * 2; discount = 100.
         $this->assertDatabaseHas('clinic_billing', [
             'id' => $billing->id,
-            'amount' => 600.00,
-            'gross_amount' => 1200.00,
+            'amount' => 500.00,
+            'gross_amount' => 1000.00,
             'discount_amount' => 100.00,
-            'net_amount' => 1100.00,
+            'net_amount' => 900.00,
             'payment_status' => 'paid',
         ]);
     }
@@ -576,9 +576,9 @@ class BillingManagementTest extends TestCase
 
         $this->assertDatabaseHas('clinic_billing', [
             'id' => $olderBilling->id,
-            'amount' => 450.00,
+            'amount' => 500.00,
             'discount_amount' => 50.00,
-            'net_amount' => 400.00,
+            'net_amount' => 450.00,
             'payment_status' => 'paid',
         ]);
 

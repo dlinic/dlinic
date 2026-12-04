@@ -210,11 +210,11 @@ class ClinicPaymentGatewayController extends Controller
             unset($result['merchant_ref']);
         } else {
             $merchantRef = $result['merchant_ref'];
-            $anotherDoctorOwnsMerchant = ClinicPaymentGateway::withoutGlobalScopes()
-                ->where('gateway_name', 'paymob')
-                ->where('verified_merchant_fingerprint', $merchantRef)
-                ->where('id', '<>', $gatewayConfig->getKey())
-                ->exists();
+            $anotherDoctorOwnsMerchant = $this->merchantFingerprintOwnedElsewhere(
+                $merchantRef,
+                (int) $gatewayConfig->getKey(),
+                $clinic->getDatabaseName()
+            );
 
             if ($anotherDoctorOwnsMerchant) {
                 $settings = $gatewayConfig->extra_settings ?? [];
@@ -286,6 +286,32 @@ class ClinicPaymentGatewayController extends Controller
 
         return response()->json($result, $result['success'] ? 200 : 422);
         });
+    }
+
+    /**
+     * A Paymob merchant profile may be linked to exactly one doctor platform-wide. In multi-DB
+     * mode each clinic database has its own clinic_payment_gateways table (the unique index only
+     * covers one database), so every tenant database must be checked. Fails closed: if any
+     * database cannot be checked the exception propagates instead of allowing a duplicate.
+     */
+    private function merchantFingerprintOwnedElsewhere(string $merchantRef, int $gatewayId, string $currentDatabase): bool
+    {
+        $tenantManager = app(TenantManager::class);
+        $multiDatabase = $tenantManager->isMultiDatabaseEnabled();
+
+        $results = $tenantManager->forEachDatabase(
+            static function (string $database) use ($merchantRef, $gatewayId, $currentDatabase, $multiDatabase): bool {
+                return ClinicPaymentGateway::withoutGlobalScopes()
+                    ->where('gateway_name', 'paymob')
+                    ->where('verified_merchant_fingerprint', $merchantRef)
+                    ->when(! $multiDatabase || $database === $currentDatabase, fn ($query) => $query->where('id', '<>', $gatewayId))
+                    ->exists();
+            },
+            null,
+            false
+        );
+
+        return in_array(true, $results, true);
     }
 
     private function clinicStaffExistsRule(): \Illuminate\Validation\Rules\Exists

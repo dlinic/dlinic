@@ -113,7 +113,7 @@
             var key = $(this).data('key');
             var url = "{{ route('admin.permissions.toggle-status', ':key') }}".replace(':key', key);
             var switchInput = $(this);
-            var badge = $('#statusBadge-' + key);
+            var badge = $(document.getElementById('statusBadge-' + key));
 
             $.ajax({
                 type: "POST",

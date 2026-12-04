@@ -32,6 +32,8 @@
 
     {{-- jquery --}}
     <script src="{{ asset('admin/js/jquery-3.7.1.min.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset('vendor/flasher/toastr.min.css') }}">
+    <script src="{{ asset('vendor/flasher/toastr.min.js') }}"></script>
 
     <link rel="stylesheet" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
 

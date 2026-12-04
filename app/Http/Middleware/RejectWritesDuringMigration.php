@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\PlatformSetting;
+use App\Support\RequestPath;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +21,8 @@ class RejectWritesDuringMigration
             return $next($request);
         }
 
-        if ($request->is('admin/maintenance*') || $request->is('admin/logout') || $request->is('logout') || $request->is('up')) {
+        // Locale-aware: admin pages are also served under /ar/admin and /en/admin.
+        if (RequestPath::is($request, 'admin/maintenance*', 'admin/logout', 'logout', 'up')) {
             return $next($request);
         }
 

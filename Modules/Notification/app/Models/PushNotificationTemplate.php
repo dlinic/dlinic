@@ -107,7 +107,7 @@ class PushNotificationTemplate extends Model
         ];
 
         foreach ($defaults as $item) {
-            self::updateOrCreate(['trigger_key' => $item['trigger_key']], $item);
+            self::firstOrCreate(['trigger_key' => $item['trigger_key']], $item);
         }
     }
 }

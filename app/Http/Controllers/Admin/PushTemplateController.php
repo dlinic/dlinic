@@ -40,7 +40,7 @@ class PushTemplateController extends Controller
     public function update(UpdatePushTemplateRequest $request, PushNotificationTemplate $pushTemplate): RedirectResponse
     {
         $validated = $this->localizedPayload($request->validated());
-        $this->templateService->update($pushTemplate, $validated, $request->has('is_active'));
+        $this->templateService->update($pushTemplate, $validated, $request->boolean('is_active'));
 
         return redirect()->route('admin.push-templates.index')
             ->with('success', __('admin.messages.push_template_updated'));

@@ -21,7 +21,12 @@ class MobileSessionController extends Controller
      */
     public function index(Request $request): View
     {
-        return view('admin.mobile_sessions.index', $this->sessions->paginate($request->only(['token_name', 'tokenable_type'])));
+        $filters = $request->validate([
+            'token_name' => ['nullable', 'string', 'max:255'],
+            'tokenable_type' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        return view('admin.mobile_sessions.index', $this->sessions->paginate($filters));
     }
 
     /**

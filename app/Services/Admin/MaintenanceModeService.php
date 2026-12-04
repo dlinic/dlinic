@@ -24,6 +24,10 @@ class MaintenanceModeService
             'message' => PlatformSetting::getMaintenanceMessage(),
             'bypassIps' => PlatformSetting::get('mobile_maintenance_bypass_ips', ''),
             'bypassKey' => $storedBypassKey === 'clinic-ops-team' ? '' : $storedBypassKey,
+            // Only a masked form of the key may be rendered in HTML.
+            'maskedBypassKey' => ($storedBypassKey === '' || $storedBypassKey === 'clinic-ops-team')
+                ? ''
+                : str_repeat('•', 8).mb_substr($storedBypassKey, -4),
             'endTime' => PlatformSetting::get('mobile_maintenance_end_time', ''),
             'endsAt' => PlatformSetting::get('mobile_maintenance_ends_at', ''),
             'isWriteLocked' => PlatformSetting::isWriteLocked(),
@@ -43,6 +47,13 @@ class MaintenanceModeService
         ];
 
         $newBypassKey = trim((string) ($data['mobile_maintenance_bypass_key'] ?? ''));
+        // The admin form never receives the stored key (it is masked), so an empty field from the
+        // form means "keep the current key" unless the admin explicitly ticked "clear".
+        if ($newBypassKey === ''
+            && filter_var($data['keep_existing_bypass_key'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            && ! filter_var($data['clear_bypass_key'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $newBypassKey = $beforeConfig['bypassKey'];
+        }
         $newEndTime = (string) ($data['mobile_maintenance_end_time'] ?? '');
         $newEndsAt = $this->resolveEndsAt($data['mobile_maintenance_ends_at'] ?? null, $newEndTime);
 

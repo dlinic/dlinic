@@ -76,6 +76,36 @@ class MediaCompressionService
     }
 
     /**
+     * Content-sniff an upload (the final bytes when available, otherwise the head of the
+     * uploaded temp file), reject active content (HTML/SVG/JS/PHP/executables) and return
+     * the MIME type that should be used as the stored object's Content-Type.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function assertSafeUploadAndDetectMime(UploadedFile $file, ?string $bytes, string $fallbackMime): string
+    {
+        if ($bytes === null) {
+            $realPath = $file->getRealPath();
+            $bytes = ($realPath && is_file($realPath))
+                ? (string) @file_get_contents($realPath, false, null, 0, 1024 * 1024)
+                : '';
+        }
+
+        $fallbackMime = strtolower(trim($fallbackMime)) ?: 'application/octet-stream';
+        $detected = $this->detectActualMime($bytes, $fallbackMime);
+
+        if ($this->isDangerousMime($detected) || $this->isDangerousMime($fallbackMime)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'file' => 'نوع الملف المرفوع غير مسموح به لأسباب أمنية.',
+            ]);
+        }
+
+        // finfo reports octet-stream for content it cannot classify; keep the server-side
+        // guessed type in that case (already checked as non-dangerous above).
+        return $detected === 'application/octet-stream' ? $fallbackMime : $detected;
+    }
+
+    /**
      * Check whether a MIME type represents active script/HTML/executable content.
      */
     public function isDangerousMime(string $mimeType): bool

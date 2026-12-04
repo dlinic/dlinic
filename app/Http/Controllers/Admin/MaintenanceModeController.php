@@ -18,7 +18,12 @@ class MaintenanceModeController extends Controller
      */
     public function index(): View
     {
-        return view('admin.maintenance.index', $this->maintenanceModeService->configuration());
+        $configuration = $this->maintenanceModeService->configuration();
+        // Never hand the raw bypass secret to the view; only whether one exists and a masked hint.
+        $configuration['hasBypassKey'] = $configuration['bypassKey'] !== '';
+        unset($configuration['bypassKey']);
+
+        return view('admin.maintenance.index', $configuration);
     }
 
     /**
@@ -26,7 +31,7 @@ class MaintenanceModeController extends Controller
      */
     public function update(UpdateMaintenanceModeRequest $request): RedirectResponse
     {
-        $modeActive = $request->has('mobile_maintenance_mode');
+        $modeActive = $request->boolean('mobile_maintenance_mode');
         $this->maintenanceModeService->update($request->validated(), $modeActive);
 
         $statusMessage = $modeActive ? __('admin.messages.maintenance_enabled') : __('admin.messages.maintenance_disabled');

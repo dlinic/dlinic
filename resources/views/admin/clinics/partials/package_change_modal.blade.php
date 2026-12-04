@@ -206,8 +206,11 @@
 
         // Confirm Package Change
         $('#confirmPackageChangeBtn').on('click', function() {
+            var button = $(this);
+            if (button.prop('disabled')) return;
             var packageId = $('#selectNewPackage').val();
             if (!packageId) return;
+            button.prop('disabled', true);
 
             var disableFeatureIds = [];
             $('.disable-feat-checkbox:checked').each(function() {
@@ -236,6 +239,7 @@
                     }
                 },
                 error: function() {
+                    button.prop('disabled', false);
                     if (typeof toastr !== "undefined") {
                         toastr.error(@json(__('clinics.package_change_error')));
                     }

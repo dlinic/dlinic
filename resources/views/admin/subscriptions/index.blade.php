@@ -220,7 +220,7 @@
                                     <td><small>{{ $sub->created_at ? $sub->created_at->format('Y-m-d') : '-' }}</small></td>
                                     <td class="text-center">
                                         <div class="table-actions">
-                                            @adminRoute('admin.subscriptions.invoice')<a class="btn btn-sm btn-info" href="{{ route('admin.subscriptions.invoice', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" title="{{ __('subscriptions.show_invoice') }}" target="_blank">
+                                            @adminRoute('admin.subscriptions.invoice')<a class="btn btn-sm btn-info" href="{{ route('admin.subscriptions.invoice', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" title="{{ __('subscriptions.show_invoice') }}" target="_blank" rel="noopener noreferrer">
                                                 <i class="fa fa-print"></i>
                                             </a>@endadminRoute
 
@@ -378,12 +378,15 @@
             $('#confirmRenewBtn').prop('disabled', true);
         });
 
+        $('.status-select').each(function() { $(this).data('previous-value', $(this).val()); });
         $('.status-select').on('change', function() {
             var status = $(this).val();
             var subscriptionId = $(this).data('id');
             var clinicId = $(this).data('clinic-id');
             var url = "{{ route('admin.subscriptions.update-status', ':id') }}".replace(':id', subscriptionId);
             var selectObj = $(this);
+            var previousValue = selectObj.data('previous-value');
+            selectObj.prop('disabled', true);
 
             $.ajax({
                 type: "POST",
@@ -395,6 +398,7 @@
                 },
                 success: function(data) {
                     if (data.success) {
+                        selectObj.data('previous-value', status);
                         if (typeof toastr !== "undefined") {
                             toastr.success(data.message);
                         }
@@ -406,14 +410,18 @@
                         } else {
                             selectObj.addClass('border-danger text-danger');
                         }
+                    } else {
+                        selectObj.val(previousValue);
                     }
                 },
                 error: function(xhr) {
+                    selectObj.val(previousValue);
                     var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : "{{ __('subscriptions.update_status_error') }}";
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }
-                }
+                },
+                complete: function() { selectObj.prop('disabled', false); }
             });
         });
     });

@@ -85,7 +85,7 @@
                         <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.maintenance.bypass_key_label') }}</label>
                             <div class="input-group" dir="ltr">
-                                <input type="text" id="mobileMaintenanceBypassKey" name="mobile_maintenance_bypass_key" class="form-control @error('mobile_maintenance_bypass_key') is-invalid @enderror" placeholder="{{ __('admin.maintenance.bypass_key_placeholder') }}" value="{{ old('mobile_maintenance_bypass_key', $bypassKey) }}">
+                                <input type="text" id="mobileMaintenanceBypassKey" name="mobile_maintenance_bypass_key" class="form-control @error('mobile_maintenance_bypass_key') is-invalid @enderror" placeholder="{{ $hasBypassKey ? __('admin.maintenance.bypass_key_configured', ['masked' => $maskedBypassKey]) : __('admin.maintenance.bypass_key_placeholder') }}" value="{{ old('mobile_maintenance_bypass_key') }}" autocomplete="off">
                                 <div class="input-group-append">
                                     <button type="button" class="btn btn-outline-secondary" onclick="const arr = new Uint8Array(16); window.crypto.getRandomValues(arr); document.getElementById('mobileMaintenanceBypassKey').value = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');">
                                         {{ __('admin.maintenance.generate_key_btn') }}
@@ -95,6 +95,13 @@
                             @error('mobile_maintenance_bypass_key')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                             @enderror
+                            @if($hasBypassKey)
+                                <input type="hidden" name="keep_existing_bypass_key" value="1">
+                                <div class="form-check mt-2">
+                                    <input type="checkbox" class="form-check-input" id="clearBypassKey" name="clear_bypass_key" value="1" @checked(old('clear_bypass_key'))>
+                                    <label class="form-check-label" for="clearBypassKey">{{ __('admin.maintenance.bypass_key_clear') }}</label>
+                                </div>
+                            @endif
                             <small class="form-text text-muted">{!! __('admin.maintenance.bypass_key_hint') !!}</small>
                         </div>
 

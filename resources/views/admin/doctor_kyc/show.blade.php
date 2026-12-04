@@ -85,9 +85,9 @@
                         </button>
                     </form>@endadminRoute
 
-                    <button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#rejectModal">
+                    @adminRoute('admin.doctor-kyc.reject')<button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#rejectModal">
                         <i class="fa fa-times-circle"></i> {{ __('admin.doctor_kyc.reject_with_reason_btn') }}
-                    </button>
+                    </button>@endadminRoute
                 </div>
             </div>
         </div>

@@ -4,7 +4,7 @@
 <div class="app-title"><h1>{{ $role->exists ? __('admin.roles.edit_role_permissions') : __('admin.roles.add_role') }}</h1></div>
 <div class="tile">
     @foreach($errors->all() as $error)<div class="alert alert-danger">{{ $error }}</div>@endforeach
-    @adminRoute('admin.roles.update')<form method="POST" action="{{ $role->exists ? route('admin.roles.update', $role) : route('admin.roles.store') }}">
+    @adminRoute($role->exists ? 'admin.roles.update' : 'admin.roles.store')<form method="POST" action="{{ $role->exists ? route('admin.roles.update', $role) : route('admin.roles.store') }}">
         @csrf
         @if($role->exists) @method('PUT') @endif
         <div class="form-group">
@@ -22,7 +22,7 @@
                     <label class="col-md-4 mb-2">
                         <input type="checkbox" name="permissions[]" value="{{ $key }}"
                             @checked(in_array($key, old('permissions', $role->permissions->pluck('name')->all()), true))>
-                        {{ explode(' — ', $label)[1] }}
+                        {{ explode(' — ', $label, 2)[1] ?? $label }}
                     </label>
                 @endforeach
                 </div>

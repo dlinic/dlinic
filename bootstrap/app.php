@@ -46,14 +46,30 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(\App\Http\Middleware\ProtectClinicRequestWrites::class);
-        $middleware->web(append: [\App\Http\Middleware\EnsureUserSession::class, \App\Http\Middleware\EnsureAdminSession::class]);
-        $middleware->api(prepend: [\App\Http\Middleware\SetApiLocale::class]);
 
-        // Register IdentifyTenant to run on every request (global)
-        $middleware->append(\App\Http\Middleware\IdentifyTenant::class);
-        $middleware->append(\App\Http\Middleware\EnforceMobilePlatformPolicies::class);
+        // NativePHP raw-body normalization must stay global so CSRF / validation see parsed input.
+        $middleware->append(\App\Http\Middleware\NormalizeNativeRequestBody::class);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        // The migration write-lock only inspects method + path (locale-aware) and needs no session,
+        // so it stays global and keeps rejecting writes to every URL (including unmatched ones).
         $middleware->append(\App\Http\Middleware\RejectWritesDuringMigration::class);
 
+        // Tenancy + platform policies run inside the web/api groups (not globally) so that, on web
+        // requests, EncryptCookies/StartSession have already run and auth('web')->user() is visible
+        // (super-admin central bypass, maintenance bypass). Every route (including module routes,
+        // mobile/dlinic routes and broadcasting auth) is registered under 'web' or 'api'.
+        $tenantStack = [
+            \App\Http\Middleware\IdentifyTenant::class,
+            \App\Http\Middleware\EnforceMobilePlatformPolicies::class,
+        ];
+        $middleware->web(append: [\App\Http\Middleware\EnsureUserSession::class, \App\Http\Middleware\EnsureAdminSession::class, ...$tenantStack]);
+        $middleware->api(prepend: [\App\Http\Middleware\SetApiLocale::class], append: $tenantStack);
+
+        // Tenant resolution (and the platform maintenance gate, as before) must run right
+        // after the session starts and before authentication, throttling and implicit route-model
+        // binding (which query tenant databases).
+        $middleware->appendToPriorityList(\Illuminate\Session\Middleware\StartSession::class, \App\Http\Middleware\IdentifyTenant::class);
+        $middleware->appendToPriorityList(\App\Http\Middleware\IdentifyTenant::class, \App\Http\Middleware\EnforceMobilePlatformPolicies::class);
         $middleware->encryptCookies(except: [
             'myclinic_preferences_configured',
             'myclinic_has_seen_onboarding',
@@ -103,6 +119,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'access_token',
             'refresh_token',
             'webhook_secret',
+            'sandbox_secret_key',
+            'sandbox_public_key',
+            'production_secret_key',
+            'production_public_key',
         ]);
 
         $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {

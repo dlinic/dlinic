@@ -12,7 +12,11 @@ class BlockPhoneRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['required', 'string', 'max:30', function ($attribute, $value, $fail) {
+                if (! \App\Support\PhoneNormalizer::isValid($value)) {
+                    $fail('يرجى إدخال رقم هاتف صحيح.');
+                }
+            }],
             'reason' => ['required', 'string', 'max:255'],
             'expiry_days' => ['nullable', 'integer', 'min:1'],
         ];

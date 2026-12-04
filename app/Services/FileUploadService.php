@@ -49,6 +49,8 @@ class FileUploadService
         };
 
         $processed = $this->compression->processUploadedFile($file, $compressionProfile);
+        // Content-sniff the stored bytes: reject active content and use the detected type as ContentType.
+        $detectedMime = $this->compression->assertSafeUploadAndDetectMime($file, $processed['bytes'], (string) $processed['mime_type']);
         $safeName = Str::random(32).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
         $path = 'dlinic/'.trim($folder, '/').'/'.$safeName;
 
@@ -57,7 +59,7 @@ class FileUploadService
             : ['visibility' => 'private'];
 
         if (in_array($targetDisk, ['r2_public', 'r2_private'], true)) {
-            $options['ContentType'] = $processed['mime_type'] ?: 'application/octet-stream';
+            $options['ContentType'] = $detectedMime ?: 'application/octet-stream';
         }
         if ($targetDisk === 'r2_public') {
             $options['CacheControl'] = 'public, max-age=31536000';

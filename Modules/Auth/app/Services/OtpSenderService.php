@@ -41,7 +41,7 @@ class OtpSenderService
     public function sendMessage(string $phone, string $message, string $channel = 'whatsapp'): bool
     {
         // 1. Anti-Spam Gate: Check if the phone is blacklisted
-        if (\Illuminate\Support\Facades\Schema::hasTable('blocked_phones') && \Modules\Auth\Models\BlockedPhone::isBlocked($phone)) {
+        if (\Modules\Auth\Models\BlockedPhone::isBlocked($phone)) {
             Log::warning('Message dispatch blocked due to spam/blacklist policy.', ['phone' => $phone]);
 
             return false;

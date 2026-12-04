@@ -262,10 +262,11 @@ class ClinicAppController extends Controller
             ->values();
 
         $totalCrashes = \App\Models\ClinicAppCrashLog::count();
+        $openCrashesCount = \App\Models\ClinicAppCrashLog::where('status', 'open')->count();
         $totalPings = max(1, $pingedAppsCount * 50 + $totalCrashes);
         $crashRate = round(($totalCrashes / $totalPings) * 100, 2);
 
-        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry', 'crashRate'));
+        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry', 'crashRate', 'openCrashesCount'));
     }
 
     /**

@@ -50,6 +50,22 @@ class InAppBanner extends Model
         'end_date'    => 'datetime',
     ];
 
+    public const DEFAULT_BACKGROUND_COLOR = '#10b981';
+
+    /**
+     * background_color is printed inside inline style="" attributes (admin list, mobile home)
+     * and returned to apps. Any stored value that is not a strict hex colour (legacy rows
+     * written before validation was tightened) is replaced with the default on read.
+     */
+    public function getBackgroundColorAttribute($value): string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        return preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $value) === 1
+            ? $value
+            : self::DEFAULT_BACKGROUND_COLOR;
+    }
+
     /**
      * Relationship to Clinic.
      */

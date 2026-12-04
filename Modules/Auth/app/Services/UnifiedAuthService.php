@@ -229,8 +229,9 @@ class UnifiedAuthService
 
     protected function isPhoneBlocked(string $phone): bool
     {
-        return \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
-            && \Modules\Auth\Models\BlockedPhone::isBlocked($phone);
+        // BlockedPhone checks the table on its own (central) connection, never on the default
+        // connection, which may have been switched to a tenant database for this request.
+        return \Modules\Auth\Models\BlockedPhone::isBlocked($phone);
     }
 
     /**

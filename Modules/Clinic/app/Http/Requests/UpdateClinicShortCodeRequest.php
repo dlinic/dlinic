@@ -9,6 +9,13 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdateClinicShortCodeRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('workspace_short_code'))) {
+            $this->merge(['workspace_short_code' => mb_strtoupper($this->input('workspace_short_code'))]);
+        }
+    }
     public function rules(): array
     {
         $clinic = $this->route('clinic');

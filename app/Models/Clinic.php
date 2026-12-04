@@ -108,7 +108,7 @@ class Clinic extends Model
      */
     public function doctorOwner()
     {
-        return $this->staff()->where('staff_type', 'doctor')->first();
+        return $this->staff()->where('staff_type', 'doctor')->orderBy('id')->first();
     }
 
     /**

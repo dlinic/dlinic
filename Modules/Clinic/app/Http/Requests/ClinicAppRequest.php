@@ -34,15 +34,13 @@ class ClinicAppRequest extends FormRequest
             // Request خارجي (Create/Update) — راجع 1.6، قاعدة "Build Number Read-only".
             'store_description'    => ['required', 'string', 'max:4000'],
             'store_keywords'       => ['nullable', 'string', 'max:1000'],
-            'status'               => ['nullable', 'in:draft,building,ready,submitted,in_review,published,rejected'],
             // الأيقونة والـ Splash إجباريان فقط عند الإنشاء الأول (POST). عند التعديل
             // (PUT) يظلان اختياريين لأن العيادة غالبًا لديها ملفات مرفوعة بالفعل،
             // ورفع ملف جديد يستبدل القديم فقط عند اختياره صراحة.
             'icon'                 => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'splash_screen'        => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
-            'google_play_url'      => ['nullable', 'url', 'max:500'],
-            'app_store_url'        => ['nullable', 'url', 'max:500'],
-            'rejection_reason'     => ['nullable', 'string', 'max:2000'],
+            // ملحوظة أمنية: status وروابط المتاجر وسبب الرفض لا تُقبل هنا. تُدار حصريًا عبر
+            // updatePublishingStatus (صلاحية مستقلة وانتقالات حالة مسموحة) أو عبر خط البناء.
         ];
     }
 
@@ -68,8 +66,6 @@ class ClinicAppRequest extends FormRequest
             'icon.image'                    => __('apps.icon_image'),
             'splash_screen.required'        => __('apps.splash_required'),
             'splash_screen.image'           => __('apps.splash_image'),
-            'google_play_url.url'           => __('apps.google_play_url_invalid'),
-            'app_store_url.url'             => __('apps.app_store_url_invalid'),
         ];
     }
 }
