@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Modules\VideoCall\Models;
 
 use App\Models\Clinic;
-use Modules\Clinic\Models\ClinicStaff;
-use Modules\Patient\Models\Patient;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Appointment\Models\Appointment;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Patient\Models\Patient;
 
 class VideoCall extends Model
 {
@@ -19,7 +19,7 @@ class VideoCall extends Model
         return \Modules\VideoCall\Database\Factories\VideoCallFactory::new();
     }
 
-    use HasFactory, BelongsToTenant;
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'video_calls';
 
@@ -55,12 +55,12 @@ class VideoCall extends Model
     ];
 
     protected $casts = [
-        'call_date'           => 'date',
+        'call_date' => 'date',
         'rescheduled_to_date' => 'date',
         'payment_deadline_at' => 'datetime',
-        'started_at'          => 'datetime',
-        'ended_at'            => 'datetime',
-        'paid_amount'         => 'decimal:2',
+        'started_at' => 'datetime',
+        'ended_at' => 'datetime',
+        'paid_amount' => 'decimal:2',
     ];
 
     public function clinic()
@@ -120,8 +120,7 @@ class VideoCall extends Model
             'pending_approval',
             'pending_payment',
             'confirmed',
-            'rescheduled'
+            'rescheduled',
         ]);
     }
 }
-

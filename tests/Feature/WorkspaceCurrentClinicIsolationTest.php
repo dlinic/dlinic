@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Clinic;
 use App\Models\ClinicStaff;
-use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Specialty;
 use Illuminate\Foundation\Testing\RefreshDatabase;

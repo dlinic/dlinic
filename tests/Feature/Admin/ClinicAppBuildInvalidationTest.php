@@ -4,7 +4,6 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Clinic;
 use App\Models\ClinicApp;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Clinic\Services\ClinicAppService;
 use Tests\TestCase;

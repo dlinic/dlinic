@@ -2,18 +2,17 @@
 
 namespace Modules\Appointment\Models;
 
-use Carbon\Carbon;
+use App\Models\Clinic;
 use App\Traits\BelongsToTenant;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Clinic;
 use Modules\Clinic\Models\Branch;
-use Modules\Patient\Models\Patient;
 use Modules\Clinic\Models\ClinicStaff;
-use Modules\Appointment\Models\Service;
+use Modules\Clinic\Models\Review;
+use Modules\Patient\Models\Patient;
 use Modules\Payment\Models\Payment;
 use Modules\VideoCall\Models\VideoCall;
-use Modules\Clinic\Models\Review;
 
 class Appointment extends Model
 {
@@ -22,7 +21,7 @@ class Appointment extends Model
         return \Modules\Appointment\Database\Factories\AppointmentFactory::new();
     }
 
-    use HasFactory, BelongsToTenant;
+    use BelongsToTenant, HasFactory;
 
     protected $table = 'appointments';
 
@@ -70,25 +69,25 @@ class Appointment extends Model
     ];
 
     protected $casts = [
-        'appointment_date'         => 'date:Y-m-d',
-        'queue_number'             => 'integer',
-        'checked_in_at'            => 'datetime',
-        'called_in_at'             => 'datetime',
-        'served_at'                => 'datetime',
-        'paid_amount'              => 'decimal:2',
-        'deposit_amount'           => 'decimal:2',
-        'remaining_amount'         => 'decimal:2',
-        'is_followup'              => 'boolean',
-        'payment_deadline_at'      => 'datetime',
+        'appointment_date' => 'date:Y-m-d',
+        'queue_number' => 'integer',
+        'checked_in_at' => 'datetime',
+        'called_in_at' => 'datetime',
+        'served_at' => 'datetime',
+        'paid_amount' => 'decimal:2',
+        'deposit_amount' => 'decimal:2',
+        'remaining_amount' => 'decimal:2',
+        'is_followup' => 'boolean',
+        'payment_deadline_at' => 'datetime',
         'payment_reminder_sent_at' => 'datetime',
-        'cancelled_at'             => 'datetime',
+        'cancelled_at' => 'datetime',
         'attendance_reminder_24h_sent_at' => 'datetime',
-        'attendance_reminder_2h_sent_at'  => 'datetime',
-        'confirmed_by_patient_at'  => 'datetime',
-        'visit_latitude'           => 'decimal:7',
-        'visit_longitude'          => 'decimal:7',
-        'coupon_discount'          => 'decimal:2',
-        'coupon_used_at'           => 'datetime',
+        'attendance_reminder_2h_sent_at' => 'datetime',
+        'confirmed_by_patient_at' => 'datetime',
+        'visit_latitude' => 'decimal:7',
+        'visit_longitude' => 'decimal:7',
+        'coupon_discount' => 'decimal:2',
+        'coupon_used_at' => 'datetime',
     ];
 
     protected $appends = [
@@ -101,6 +100,7 @@ class Appointment extends Model
     public function getBookingCodeAttribute(): string
     {
         $year = $this->appointment_date ? Carbon::parse($this->appointment_date)->format('Y') : date('Y');
+
         return sprintf('APT-%s-%04d', $year, $this->id ?? 0);
     }
 

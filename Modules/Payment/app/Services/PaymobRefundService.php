@@ -77,7 +77,7 @@ class PaymobRefundService
         bool $allowDoctorFallback,
         ?\Closure $paymentQueryScope
     ): array {
-        $conn = $connectionName ?? (new Payment())->getConnectionName();
+        $conn = $connectionName ?? (new Payment)->getConnectionName();
 
         $claim = DB::connection($conn)->transaction(function () use (
             $paymentId,

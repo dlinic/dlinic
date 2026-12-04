@@ -7,11 +7,11 @@ Route::get('v1/app/version-check', [\Modules\Clinic\Http\Controllers\AppVersionC
 use Modules\Clinic\Http\Controllers\BranchController;
 use Modules\Clinic\Http\Controllers\ClinicAppConfigController;
 use Modules\Clinic\Http\Controllers\ClinicAppointmentSettingController;
-use Modules\Clinic\Http\Controllers\ClinicVideoSettingController;
 use Modules\Clinic\Http\Controllers\ClinicPolicyController;
 use Modules\Clinic\Http\Controllers\ClinicProfileController;
-use Modules\Clinic\Http\Controllers\DoctorStaffManagementController;
+use Modules\Clinic\Http\Controllers\ClinicVideoSettingController;
 use Modules\Clinic\Http\Controllers\DoctorSettingsController;
+use Modules\Clinic\Http\Controllers\DoctorStaffManagementController;
 use Modules\Clinic\Http\Controllers\PatientDoctorController;
 use Modules\Clinic\Http\Controllers\WorkspaceController;
 

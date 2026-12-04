@@ -4,11 +4,9 @@ namespace Modules\Clinic\Services;
 
 use App\Models\ActivityLog;
 use App\Models\Clinic;
-use Modules\Clinic\Models\ClinicApp;
 use App\Services\FileUploadService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Clinic\Jobs\BuildClinicAppJob;
+use Modules\Clinic\Models\ClinicApp;
 
 class ClinicAppService
 {
@@ -149,7 +148,7 @@ class ClinicAppService
         $this->validateUniqueAppName($data, $existingAppId, (int) $clinic->id);
 
         return $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $iconFile, $splashFile): ClinicApp {
-            $tenantConn = (new ClinicApp())->getConnectionName();
+            $tenantConn = (new ClinicApp)->getConnectionName();
 
             return DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $iconFile, $splashFile): ClinicApp {
                 $app = ClinicApp::withoutGlobalScopes()->where('clinic_id', $clinic->id)->first();
@@ -306,7 +305,7 @@ class ClinicAppService
         $targetDb = $clinic ? $clinic->getDatabaseName() : $tenantManager->getDefaultTenantDatabaseName();
 
         $state = $tenantManager->runInDatabase($targetDb, function () use ($app, $targetPlatform, $simulate): array {
-            $tenantConn = (new ClinicApp())->getConnectionName();
+            $tenantConn = (new ClinicApp)->getConnectionName();
 
             return DB::connection($tenantConn)->transaction(function () use ($app, $targetPlatform, $simulate): array {
                 $lockedApp = ClinicApp::withoutGlobalScopes()
@@ -1150,7 +1149,7 @@ class ClinicAppService
     public function updatePublishingStatus(ClinicApp $app, array $data): ClinicApp
     {
         return app(TenantManager::class)->runForClinicId($app->clinic_id ? (int) $app->clinic_id : null, function () use ($app, $data): ClinicApp {
-            $tenantConn = (new ClinicApp())->getConnectionName();
+            $tenantConn = (new ClinicApp)->getConnectionName();
 
             return DB::connection($tenantConn)->transaction(function () use ($app, $data): ClinicApp {
                 $clinic = $app->clinic;

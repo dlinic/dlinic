@@ -85,9 +85,9 @@ class EnsureDoctorAdminAccess
             if ((bool) $staff->must_change_password || in_array('auth:force-password-change', $tokenAbilities, true)) {
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([
-                        'success'    => false,
+                        'success' => false,
                         'error_code' => 'PASSWORD_CHANGE_REQUIRED',
-                        'message'    => 'يجب تغيير كلمة المرور المؤقتة قبل متابعة استخدام التطبيق.',
+                        'message' => 'يجب تغيير كلمة المرور المؤقتة قبل متابعة استخدام التطبيق.',
                     ], 403);
                 }
 
@@ -95,7 +95,7 @@ class EnsureDoctorAdminAccess
             }
 
             if ($staff->staff_type !== 'doctor') {
-                $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
+                $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*')
                     || $request->is('mobile/doctor-admin/staff*')
                     || $request->routeIs('mobile.doctor-admin.roles*')
                     || $request->is('mobile/doctor-admin/roles*');
@@ -230,8 +230,10 @@ class EnsureDoctorAdminAccess
                     if ($targetClinicId) {
                         try {
                             app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
-                        } catch (\Throwable $e) {}
+                        } catch (\Throwable $e) {
+                        }
                     }
+
                     return $next($request);
                 }
 
@@ -358,8 +360,10 @@ class EnsureDoctorAdminAccess
                     if ($targetClinicId) {
                         try {
                             app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
-                        } catch (\Throwable $e) {}
+                        } catch (\Throwable $e) {
+                        }
                     }
+
                     return $next($request);
                 }
 
@@ -380,7 +384,8 @@ class EnsureDoctorAdminAccess
             if ($targetClinicId) {
                 try {
                     app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
 
             return $next($request);
@@ -402,6 +407,7 @@ class EnsureDoctorAdminAccess
                     'message' => 'غير مصرح للمرضى بالدخول إلى لوحة إدارة الطبيب.',
                 ], 403);
             }
+
             return redirect()->route('mobile.home')->with('error', 'غير مصرح بالدخول إلى لوحة إدارة الطبيب من حساب المريض.');
         }
 
@@ -448,10 +454,11 @@ class EnsureDoctorAdminAccess
                                 'active_clinic_id' => $staff->clinic_id,
                                 'active_doctor_id' => $staff->id,
                             ]);
+
                             return $next($request);
                         }
 
-                        $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*') 
+                        $isStaffManagementRoute = $request->routeIs('mobile.doctor-admin.staff*')
                             || $request->is('mobile/doctor-admin/staff*')
                             || $request->routeIs('mobile.doctor-admin.roles*')
                             || $request->is('mobile/doctor-admin/roles*');
@@ -536,17 +543,20 @@ class EnsureDoctorAdminAccess
                                 'active_clinic_id' => $staff->clinic_id,
                                 'active_staff_id' => $staff->id,
                             ]);
+
                             return $next($request);
                         }
                     }
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         if ($isCouponRoute) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة كوبونات العيادة.'], 401);
             }
+
             return redirect()->route('mobile.login', [
                 'role' => 'doctor',
                 'return_to' => $request->fullUrl(),
@@ -557,6 +567,7 @@ class EnsureDoctorAdminAccess
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $isSubscriptionRoute ? 'يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة اشتراكات العيادة.' : 'يجب تسجيل الدخول كطبيب أو موظف مخول للاطلاع على التقارير المالية.'], 401);
             }
+
             return redirect()->route('mobile.login', [
                 'role' => 'doctor',
                 'return_to' => $request->fullUrl(),
@@ -574,6 +585,7 @@ class EnsureDoctorAdminAccess
                     'message' => 'يجب تسجيل الدخول كطبيب مرخص للوصول إلى لوحة التحكم.',
                 ], 401);
             }
+
             return redirect()->route('mobile.login', [
                 'role' => 'doctor',
                 'return_to' => $request->fullUrl(),
@@ -597,10 +609,10 @@ class EnsureDoctorAdminAccess
             if ($specialtyParam) {
                 $clinic = Clinic::whereHas('specialty', function ($q) use ($specialtyParam) {
                     $q->where('slug', 'LIKE', "%{$specialtyParam}%")
-                      ->orWhere('name', 'LIKE', "%{$specialtyParam}%");
+                        ->orWhere('name', 'LIKE', "%{$specialtyParam}%");
                 })->first();
 
-                if (!$clinic && $specialtyParam === 'general') {
+                if (! $clinic && $specialtyParam === 'general') {
                     $clinic = Clinic::whereNull('specialty_id')->first();
                 }
 
@@ -628,8 +640,8 @@ class EnsureDoctorAdminAccess
             if (! $clinic) {
                 $clinic = Clinic::whereHas('specialty', function ($q) {
                     $q->where('slug', 'general')
-                      ->orWhere('slug', 'internal')
-                      ->orWhere('name', 'LIKE', '%عام%');
+                        ->orWhere('slug', 'internal')
+                        ->orWhere('name', 'LIKE', '%عام%');
                 })->first() ?? Clinic::whereNull('specialty_id')->first();
 
                 if (! $clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
@@ -646,7 +658,8 @@ class EnsureDoctorAdminAccess
                 session(['active_clinic_id' => $clinic->id]);
                 try {
                     app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
 
                 // Resolve doctor for this specific clinic
                 $doctorId = $request->query('doctor_id') ?? session('active_doctor_id');

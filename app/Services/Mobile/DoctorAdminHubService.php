@@ -65,7 +65,8 @@ class DoctorAdminHubService
     }
 
     public function getActiveClinic(): ?Clinic
-    {        try {
+    {
+        try {
             if (! $this->tableExists('clinics')) {
                 return null;
             }
@@ -1305,34 +1306,34 @@ class DoctorAdminHubService
                     $prescriptionTitle = $rx->title;
                 }
 
-                    $isCompleted = in_array($call->call_status, ['completed', 'ended']);
+                $isCompleted = in_array($call->call_status, ['completed', 'ended']);
 
-                    return [
-                        'id' => $call->id,
-                        'patient_id' => $call->patient_id,
-                        'patient_name' => $call->patient_name ?: ($call->patient?->name ?? 'مريض'),
-                        'patient_age' => $call->patient?->age ? $call->patient->age.' سنة' : 'غير مسجل',
-                        'patient_phone' => $call->patient_phone ?: ($call->patient?->phone ?? ''),
-                        'appointment_id' => $call->appointment_id,
-                        'reason' => $call->appointment?->service?->title ?? 'استشارة فيديو',
-                        'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : 'غير محدد',
-                        'date' => $call->call_date?->format('Y-m-d'),
-                        'status' => $call->call_status,
-                        'status_label' => match ($call->call_status) {
-                            'completed' => 'مكتملة',
-                            'ended' => 'منتهية',
-                            'ongoing' => 'جارية الآن',
-                            default => 'مؤكد وجاهز',
-                        },
-                        'is_completed' => $isCompleted,
-                        'has_prescription' => $hasPrescription,
-                        'prescription_id' => $prescriptionId,
-                        'prescription_title' => $prescriptionTitle,
-                        'call_url' => route('mobile.telehealth.video-call.room', $call->room_id),
-                        'duration' => 'استشارة فيديو',
-                        'phone' => $call->patient_phone ?: $call->patient?->phone,
-                    ];
-                })->values()->all();
+                return [
+                    'id' => $call->id,
+                    'patient_id' => $call->patient_id,
+                    'patient_name' => $call->patient_name ?: ($call->patient?->name ?? 'مريض'),
+                    'patient_age' => $call->patient?->age ? $call->patient->age.' سنة' : 'غير مسجل',
+                    'patient_phone' => $call->patient_phone ?: ($call->patient?->phone ?? ''),
+                    'appointment_id' => $call->appointment_id,
+                    'reason' => $call->appointment?->service?->title ?? 'استشارة فيديو',
+                    'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : 'غير محدد',
+                    'date' => $call->call_date?->format('Y-m-d'),
+                    'status' => $call->call_status,
+                    'status_label' => match ($call->call_status) {
+                        'completed' => 'مكتملة',
+                        'ended' => 'منتهية',
+                        'ongoing' => 'جارية الآن',
+                        default => 'مؤكد وجاهز',
+                    },
+                    'is_completed' => $isCompleted,
+                    'has_prescription' => $hasPrescription,
+                    'prescription_id' => $prescriptionId,
+                    'prescription_title' => $prescriptionTitle,
+                    'call_url' => route('mobile.telehealth.video-call.room', $call->room_id),
+                    'duration' => 'استشارة فيديو',
+                    'phone' => $call->patient_phone ?: $call->patient?->phone,
+                ];
+            })->values()->all();
 
             return ['doctor_name' => $docName, 'is_pediatric' => $isPediatric, 'calls' => $calls];
         }
@@ -2171,122 +2172,122 @@ HTML;
                 $activeDoctor->save();
             }
 
-        $identityChanged = false;
-        if (isset($data['name']) && $data['name'] !== $clinic->name) {
-            $clinic->name = $data['name'];
-            $identityChanged = true;
-        }
-        if (isset($data['doctor_name']) && $data['doctor_name'] !== $clinic->doctor_name) {
-            $clinic->doctor_name = $data['doctor_name'];
-            if ($activeDoctor) {
-                $activeDoctor->name = $data['doctor_name'];
-                $activeDoctor->save();
+            $identityChanged = false;
+            if (isset($data['name']) && $data['name'] !== $clinic->name) {
+                $clinic->name = $data['name'];
+                $identityChanged = true;
             }
-        }
-        if (isset($data['doctor_phone']) && $data['doctor_phone'] !== $clinic->doctor_phone) {
-            $clinic->doctor_phone = $data['doctor_phone'];
-            if ($activeDoctor && empty($activeDoctor->phone)) {
-                $activeDoctor->phone = $data['doctor_phone'];
-                $activeDoctor->save();
+            if (isset($data['doctor_name']) && $data['doctor_name'] !== $clinic->doctor_name) {
+                $clinic->doctor_name = $data['doctor_name'];
+                if ($activeDoctor) {
+                    $activeDoctor->name = $data['doctor_name'];
+                    $activeDoctor->save();
+                }
             }
-        }
-        if (isset($data['doctor_email']) && $data['doctor_email'] !== $clinic->doctor_email) {
-            $clinic->doctor_email = $data['doctor_email'];
-            if ($activeDoctor && empty($activeDoctor->email)) {
-                $activeDoctor->email = $data['doctor_email'];
-                $activeDoctor->save();
+            if (isset($data['doctor_phone']) && $data['doctor_phone'] !== $clinic->doctor_phone) {
+                $clinic->doctor_phone = $data['doctor_phone'];
+                if ($activeDoctor && empty($activeDoctor->phone)) {
+                    $activeDoctor->phone = $data['doctor_phone'];
+                    $activeDoctor->save();
+                }
             }
-        }
-        if (array_key_exists('description', $data)) {
-            $clinic->description = $data['description'];
-        }
+            if (isset($data['doctor_email']) && $data['doctor_email'] !== $clinic->doctor_email) {
+                $clinic->doctor_email = $data['doctor_email'];
+                if ($activeDoctor && empty($activeDoctor->email)) {
+                    $activeDoctor->email = $data['doctor_email'];
+                    $activeDoctor->save();
+                }
+            }
+            if (array_key_exists('description', $data)) {
+                $clinic->description = $data['description'];
+            }
 
-        foreach (['name_en', 'doctor_name_en', 'description_en'] as $englishField) {
-            if (array_key_exists($englishField, $data)) {
-                $clinic->{$englishField} = LocalizationSanitizer::nullableString(
-                    is_scalar($data[$englishField]) ? (string) $data[$englishField] : null
+            foreach (['name_en', 'doctor_name_en', 'description_en'] as $englishField) {
+                if (array_key_exists($englishField, $data)) {
+                    $clinic->{$englishField} = LocalizationSanitizer::nullableString(
+                        is_scalar($data[$englishField]) ? (string) $data[$englishField] : null
+                    );
+                }
+            }
+            if (isset($data['primary_color']) && $data['primary_color'] !== $clinic->primary_color) {
+                $clinic->primary_color = $data['primary_color'];
+                $identityChanged = true;
+            }
+            if (isset($data['secondary_color']) && $data['secondary_color'] !== $clinic->secondary_color) {
+                $clinic->secondary_color = $data['secondary_color'];
+                $identityChanged = true;
+            }
+
+            // Update the main branch name/address when provided (Arabic or English).
+            if (
+                ! empty($data['address'])
+                || ! empty($data['google_maps_url'])
+                || array_key_exists('name_en', $data)
+                || array_key_exists('address_en', $data)
+            ) {
+                $branch = $clinic->branches()->first();
+                if ($branch) {
+                    if (! empty($data['address'])) {
+                        $branch->address = $data['address'];
+                    }
+                    if (! empty($data['google_maps_url'])) {
+                        $branch->google_maps_url = $data['google_maps_url'];
+                    }
+                    if (! empty($data['doctor_phone'])) {
+                        $branch->phone = $data['doctor_phone'];
+                    }
+                    if (array_key_exists('name_en', $data)) {
+                        $branch->name_en = LocalizationSanitizer::nullableString(is_scalar($data['name_en']) ? (string) $data['name_en'] : null);
+                    }
+                    if (array_key_exists('address_en', $data)) {
+                        $branch->address_en = LocalizationSanitizer::nullableString(is_scalar($data['address_en']) ? (string) $data['address_en'] : null);
+                    }
+                    $branch->save();
+                }
+            }
+
+            if ($identityChanged) {
+                $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
+                if ($clinicApp) {
+                    $clinicApp->update([
+                        'app_name' => $clinic->name,
+                        'primary_color' => $clinic->primary_color,
+                        'secondary_color' => $clinic->secondary_color,
+                        'icon' => $clinic->logo ?: $clinicApp->icon,
+                    ]);
+                }
+
+                if ($clinic->app_store_status === 'published') {
+                    $clinic->app_store_status = 'needs_update';
+                }
+                if ($clinic->google_play_status === 'published') {
+                    $clinic->google_play_status = 'needs_update';
+                }
+
+                Cache::forget("doctor_hub_c{$clinic->id}_branding_data");
+                Cache::forget("doctor_hub_c{$clinic->id}_clinic_profile_data");
+                Cache::forget("mobile_home_clinic_{$clinic->id}");
+                Cache::forget("api_clinic_app_config_{$clinic->id}");
+                Cache::forget("api_clinic_app_config_{$clinic->id}_0");
+                Cache::forget("api_clinic_app_config_{$clinic->id}_1");
+                if (! empty($clinic->slug)) {
+                    Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
+                }
+                Cache::forget("clinic_{$clinic->id}_features_matrix");
+                Cache::forget("clinic_{$clinic->id}_active_features");
+
+                if ($activeDoctor) {
+                    Cache::forget("doctor_profile_{$activeDoctor->id}");
+                    Cache::forget("doctor_avatar_{$activeDoctor->id}");
+                }
+
+                app(ActivityLogService::class)->log(
+                    $clinic->id,
+                    'update_clinic_profile',
+                    "تم تحديث هوية وبيانات العيادة '{$clinic->name}' من واجهة الموبايل وتمت المزامنة مع Master Dashboard.",
+                    $clinic
                 );
             }
-        }
-        if (isset($data['primary_color']) && $data['primary_color'] !== $clinic->primary_color) {
-            $clinic->primary_color = $data['primary_color'];
-            $identityChanged = true;
-        }
-        if (isset($data['secondary_color']) && $data['secondary_color'] !== $clinic->secondary_color) {
-            $clinic->secondary_color = $data['secondary_color'];
-            $identityChanged = true;
-        }
-
-        // Update the main branch name/address when provided (Arabic or English).
-        if (
-            ! empty($data['address'])
-            || ! empty($data['google_maps_url'])
-            || array_key_exists('name_en', $data)
-            || array_key_exists('address_en', $data)
-        ) {
-            $branch = $clinic->branches()->first();
-            if ($branch) {
-                if (! empty($data['address'])) {
-                    $branch->address = $data['address'];
-                }
-                if (! empty($data['google_maps_url'])) {
-                    $branch->google_maps_url = $data['google_maps_url'];
-                }
-                if (! empty($data['doctor_phone'])) {
-                    $branch->phone = $data['doctor_phone'];
-                }
-                if (array_key_exists('name_en', $data)) {
-                    $branch->name_en = LocalizationSanitizer::nullableString(is_scalar($data['name_en']) ? (string) $data['name_en'] : null);
-                }
-                if (array_key_exists('address_en', $data)) {
-                    $branch->address_en = LocalizationSanitizer::nullableString(is_scalar($data['address_en']) ? (string) $data['address_en'] : null);
-                }
-                $branch->save();
-            }
-        }
-
-        if ($identityChanged) {
-            $clinicApp = ClinicApp::where('clinic_id', $clinic->id)->first();
-            if ($clinicApp) {
-                $clinicApp->update([
-                    'app_name' => $clinic->name,
-                    'primary_color' => $clinic->primary_color,
-                    'secondary_color' => $clinic->secondary_color,
-                    'icon' => $clinic->logo ?: $clinicApp->icon,
-                ]);
-            }
-
-            if ($clinic->app_store_status === 'published') {
-                $clinic->app_store_status = 'needs_update';
-            }
-            if ($clinic->google_play_status === 'published') {
-                $clinic->google_play_status = 'needs_update';
-            }
-
-            Cache::forget("doctor_hub_c{$clinic->id}_branding_data");
-            Cache::forget("doctor_hub_c{$clinic->id}_clinic_profile_data");
-            Cache::forget("mobile_home_clinic_{$clinic->id}");
-            Cache::forget("api_clinic_app_config_{$clinic->id}");
-            Cache::forget("api_clinic_app_config_{$clinic->id}_0");
-            Cache::forget("api_clinic_app_config_{$clinic->id}_1");
-            if (! empty($clinic->slug)) {
-                Cache::forget("api_clinic_app_config_slug_{$clinic->slug}");
-            }
-            Cache::forget("clinic_{$clinic->id}_features_matrix");
-            Cache::forget("clinic_{$clinic->id}_active_features");
-
-            if ($activeDoctor) {
-                Cache::forget("doctor_profile_{$activeDoctor->id}");
-                Cache::forget("doctor_avatar_{$activeDoctor->id}");
-            }
-
-            app(ActivityLogService::class)->log(
-                $clinic->id,
-                'update_clinic_profile',
-                "تم تحديث هوية وبيانات العيادة '{$clinic->name}' من واجهة الموبايل وتمت المزامنة مع Master Dashboard.",
-                $clinic
-            );
-        }
 
             $clinic->save();
         } catch (\Throwable $e) {
@@ -8095,7 +8096,7 @@ HTML;
             $userName = $staff?->name ?? ($staff?->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
             app(ActivityLogService::class)->log(
                 $clinic->id,
-                'clinic_policy.updated.' . $type,
+                'clinic_policy.updated.'.$type,
                 "تم تحديث صفحة ({$type}) للعيادة '{$clinic->name}' بواسطة [{$userName}].",
                 $policy,
                 $staff ? get_class($staff) : null,
@@ -8154,7 +8155,7 @@ HTML;
         $apiToken = session('doctor_admin_api_token') ?? session('auth_token');
         if (! $apiToken && $staff && method_exists($staff, 'createToken')) {
             try {
-                $token = $staff->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:' . $clinicId]);
+                $token = $staff->createToken('doctor_admin_token', ['guard:clinic_staff', 'clinic:'.$clinicId]);
                 $apiToken = $token->plainTextToken;
                 session(['doctor_admin_api_token' => $apiToken]);
             } catch (\Throwable) {

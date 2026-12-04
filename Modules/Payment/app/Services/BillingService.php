@@ -5,10 +5,6 @@ namespace Modules\Payment\Services;
 use App\Models\ActivityLog;
 use App\Models\Clinic;
 use App\Models\User;
-use Modules\Payment\Models\ClinicBilling;
-use Modules\Clinic\Models\ClinicFeature;
-use Modules\Clinic\Models\Package;
-use Modules\Payment\Models\Payment;
 use App\Services\ActivityLogService;
 use App\Services\Tenancy\TenantManager;
 use Carbon\Carbon;
@@ -16,6 +12,10 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Package;
+use Modules\Payment\Models\ClinicBilling;
+use Modules\Payment\Models\Payment;
 
 class BillingService
 {
@@ -28,10 +28,6 @@ class BillingService
 
     /**
      * Get paginated clinic subscriptions & invoices.
-     *
-     * @param array $filters
-     * @param int $perPage
-     * @return LengthAwarePaginator
      */
     public function getPaginatedSubscriptions(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
@@ -59,7 +55,7 @@ class BillingService
                 $query->where(function ($q) use ($search) {
                     $q->whereHas('clinic', function ($cq) use ($search) {
                         $cq->where('name', 'like', "%{$search}%")
-                           ->orWhere('doctor_name', 'like', "%{$search}%");
+                            ->orWhere('doctor_name', 'like', "%{$search}%");
                     })->orWhereHas('package', function ($pq) use ($search) {
                         $pq->where('name', 'like', "%{$search}%");
                     })->orWhereHas('feature', function ($fq) use ($search) {
@@ -174,9 +170,6 @@ class BillingService
     /**
      * Get clinic current package and active features price breakdown for invoice calculation.
      * Only extra Add-on features (NOT included in the package) are added to the package base price.
-     *
-     * @param Clinic $clinic
-     * @return array
      */
     public function getClinicPackageDetails(Clinic $clinic): array
     {
@@ -219,12 +212,12 @@ class BillingService
                     }
 
                     $featuresList[] = [
-                        'id'                     => $cf->feature->id,
-                        'name'                   => $cf->feature->name,
-                        'price'                  => $featurePrice,
-                        'price_type'             => $cf->feature->price_type,
+                        'id' => $cf->feature->id,
+                        'name' => $cf->feature->name,
+                        'price' => $featurePrice,
+                        'price_type' => $cf->feature->price_type,
                         'is_included_in_package' => $isIncludedInPackage,
-                        'is_one_time'            => $isOneTime,
+                        'is_one_time' => $isOneTime,
                     ];
                 }
             }
@@ -240,17 +233,17 @@ class BillingService
             $lastBillingEndsAt = $lastBilling && $lastBilling->ends_at ? $lastBilling->ends_at->format('Y-m-d') : null;
 
             return [
-                'clinic_id'            => $clinic->id,
-                'clinic_name'          => $clinic->name,
-                'clinic_starts_at'     => $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : null,
-                'clinic_ends_at'       => $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : null,
-                'package_id'           => $package ? $package->id : null,
-                'package_name'         => $package ? $package->name : 'باقة افتراضية',
-                'package_base_price'   => $packageBasePrice,
-                'active_features'      => $featuresList,
-                'active_features_sum'  => $activeFeaturesSum,
-                'monthly_price'        => $monthlyPrice,
-                'billing_cycle'        => $package ? $package->billing_cycle : 'monthly',
+                'clinic_id' => $clinic->id,
+                'clinic_name' => $clinic->name,
+                'clinic_starts_at' => $clinic->starts_at ? $clinic->starts_at->format('Y-m-d') : null,
+                'clinic_ends_at' => $clinic->ends_at ? $clinic->ends_at->format('Y-m-d') : null,
+                'package_id' => $package ? $package->id : null,
+                'package_name' => $package ? $package->name : 'باقة افتراضية',
+                'package_base_price' => $packageBasePrice,
+                'active_features' => $featuresList,
+                'active_features_sum' => $activeFeaturesSum,
+                'monthly_price' => $monthlyPrice,
+                'billing_cycle' => $package ? $package->billing_cycle : 'monthly',
                 'last_billing_ends_at' => $lastBillingEndsAt,
             ];
         });
@@ -258,9 +251,6 @@ class BillingService
 
     /**
      * Store a new subscription invoice for a clinic.
-     *
-     * @param array $data
-     * @return ClinicBilling
      */
     public function storeSubscription(array $data): ClinicBilling
     {
@@ -306,20 +296,20 @@ class BillingService
             $netAmount = $discountResult['net_amount'];
 
             $billingData = [
-                'clinic_id'        => $clinic->id,
-                'package_id'       => $package->id,
-                'invoice_type'     => ClinicBilling::TYPE_SUBSCRIPTION,
-                'amount'           => $monthlyPrice,
-                'billing_cycle'    => $package->billing_cycle ?? 'monthly',
-                'starts_at'        => $startsAt->toDateString(),
-                'ends_at'          => $endsAt->toDateString(),
-                'auto_renew'       => isset($data['auto_renew']) ? (bool) $data['auto_renew'] : false,
-                'months_count'     => $monthsCount,
+                'clinic_id' => $clinic->id,
+                'package_id' => $package->id,
+                'invoice_type' => ClinicBilling::TYPE_SUBSCRIPTION,
+                'amount' => $monthlyPrice,
+                'billing_cycle' => $package->billing_cycle ?? 'monthly',
+                'starts_at' => $startsAt->toDateString(),
+                'ends_at' => $endsAt->toDateString(),
+                'auto_renew' => isset($data['auto_renew']) ? (bool) $data['auto_renew'] : false,
+                'months_count' => $monthsCount,
                 'discount_percent' => $discountPercent,
-                'discount_amount'  => $discountAmount,
-                'gross_amount'     => $grossAmount,
-                'net_amount'       => $netAmount,
-                'payment_status'   => $data['payment_status'] ?? 'pending',
+                'discount_amount' => $discountAmount,
+                'gross_amount' => $grossAmount,
+                'net_amount' => $netAmount,
+                'payment_status' => $data['payment_status'] ?? 'pending',
             ];
 
             $billing = ClinicBilling::create($billingData);
@@ -342,10 +332,6 @@ class BillingService
      * Separates historical/financial corrections from period changes:
      * - Non-date corrections on older invoices are allowed even when newer invoices exist.
      * - Period changes are checked for actual interval overlap against other subscription invoices.
-     *
-     * @param ClinicBilling $billing
-     * @param array $data
-     * @return ClinicBilling
      */
     public function updateSubscription(ClinicBilling $billing, array $data): ClinicBilling
     {
@@ -468,11 +454,6 @@ class BillingService
     /**
      * Renew an existing clinic subscription by creating a new 1-month invoice at current package + active features price without discounts.
      * Supports either a pending renewal request (`request_renewal`) or a confirmed manual collection (`manual_collection`) with audit proof.
-     *
-     * @param ClinicBilling $billing
-     * @param array $data
-     * @param User|null $actor
-     * @return ClinicBilling
      */
     public function renewSubscription(ClinicBilling $billing, array $data = [], ?User $actor = null): ClinicBilling
     {
@@ -608,25 +589,25 @@ class BillingService
 
             try {
                 $newBilling = ClinicBilling::create([
-                    'clinic_id'               => $clinic->id,
-                    'package_id'              => $packageId,
-                    'invoice_type'            => ClinicBilling::TYPE_SUBSCRIPTION,
+                    'clinic_id' => $clinic->id,
+                    'package_id' => $packageId,
+                    'invoice_type' => ClinicBilling::TYPE_SUBSCRIPTION,
                     'renewed_from_billing_id' => $lockedBilling->id,
-                    'amount'                  => $monthlyPrice,
-                    'billing_cycle'           => 'monthly',
-                    'starts_at'               => $startsAt->toDateString(),
-                    'ends_at'                 => $endsAt->toDateString(),
-                    'auto_renew'              => false,
-                    'months_count'            => 1,
-                    'discount_percent'        => 0,
-                    'discount_amount'         => 0,
-                    'gross_amount'            => $grossAmount,
-                    'net_amount'              => $netAmount,
-                    'payment_status'          => $isManualCollection ? 'paid' : 'pending',
-                    'payment_reference'       => $isManualCollection ? $paymentReference : null,
-                    'collection_reason'       => $isManualCollection ? $collectionReason : null,
-                    'collected_by'            => $isManualCollection ? $resolvedActor->id : null,
-                    'collected_at'            => $collectedAt,
+                    'amount' => $monthlyPrice,
+                    'billing_cycle' => 'monthly',
+                    'starts_at' => $startsAt->toDateString(),
+                    'ends_at' => $endsAt->toDateString(),
+                    'auto_renew' => false,
+                    'months_count' => 1,
+                    'discount_percent' => 0,
+                    'discount_amount' => 0,
+                    'gross_amount' => $grossAmount,
+                    'net_amount' => $netAmount,
+                    'payment_status' => $isManualCollection ? 'paid' : 'pending',
+                    'payment_reference' => $isManualCollection ? $paymentReference : null,
+                    'collection_reason' => $isManualCollection ? $collectionReason : null,
+                    'collected_by' => $isManualCollection ? $resolvedActor->id : null,
+                    'collected_at' => $collectedAt,
                 ]);
             } catch (UniqueConstraintViolationException $e) {
                 throw ValidationException::withMessages([
@@ -670,10 +651,6 @@ class BillingService
      *
      * Locking the clinic row first serializes concurrent billing writes for the same clinic
      * even when no rows exist yet in clinic_billing, preventing gap-lock/TOCTOU races.
-     *
-     * @param int|null $clinicId
-     * @param callable $callback
-     * @return mixed
      */
     protected function runLockedClinicBillingTransaction(?int $clinicId, callable $callback): mixed
     {
@@ -690,13 +667,13 @@ class BillingService
     {
         if ($clinicId === null) {
             return app(TenantManager::class)->runForClinicId(null, function () use ($callback) {
-                $tenantConn = (new ClinicBilling())->getConnectionName();
+                $tenantConn = (new ClinicBilling)->getConnectionName();
 
                 return DB::connection($tenantConn)->transaction(fn () => $callback(null));
             });
         }
 
-        $clinicConn = (new Clinic())->getConnectionName();
+        $clinicConn = (new Clinic)->getConnectionName();
 
         return DB::connection($clinicConn)->transaction(function () use ($clinicId, $callback) {
             $lockedClinic = Clinic::query()
@@ -706,7 +683,7 @@ class BillingService
                 ->firstOrFail();
 
             return app(TenantManager::class)->runForRequiredClinic((int) $lockedClinic->id, function () use ($lockedClinic, $callback) {
-                $tenantConn = (new ClinicBilling())->getConnectionName();
+                $tenantConn = (new ClinicBilling)->getConnectionName();
 
                 return DB::connection($tenantConn)->transaction(fn () => $callback($lockedClinic));
             });
@@ -716,13 +693,6 @@ class BillingService
     /**
      * Ensure the given half-open billing period [startsAt, endsAt) does not intersect
      * any existing subscription invoice for the clinic.
-     *
-     * @param int $clinicId
-     * @param Carbon $startsAt
-     * @param Carbon $endsAt
-     * @param int|null $excludeBillingId
-     * @param string $errorField
-     * @return void
      */
     public function assertNoSubscriptionPeriodOverlap(
         int $clinicId,
@@ -757,9 +727,6 @@ class BillingService
 
     /**
      * Delete a subscription invoice.
-     *
-     * @param ClinicBilling $billing
-     * @return bool
      */
     public function deleteSubscription(ClinicBilling $billing): bool
     {
@@ -784,10 +751,6 @@ class BillingService
 
     /**
      * Update payment status of a subscription invoice.
-     *
-     * @param ClinicBilling $billing
-     * @param string $status
-     * @return ClinicBilling
      */
     public function updatePaymentStatus(ClinicBilling $billing, string $status): ClinicBilling
     {
@@ -835,8 +798,6 @@ class BillingService
 
     /**
      * Read-only lookup of active clinics whose subscriptions are expired or expiring within 7 days (safe for GET requests).
-     *
-     * @return array
      */
     public function getExpiringSubscriptions(): array
     {
@@ -883,10 +844,10 @@ class BillingService
 
             if (! $lastBilling || $lastBilling->ends_at->lte($thresholdDate)) {
                 $expiringClinics[] = [
-                    'clinic'             => $clinic,
-                    'last_billing'       => $lastBilling,
-                    'days_remaining'     => $lastBilling ? now()->diffInDays($lastBilling->ends_at, false) : 0,
-                    'needs_new_invoice'  => true,
+                    'clinic' => $clinic,
+                    'last_billing' => $lastBilling,
+                    'days_remaining' => $lastBilling ? now()->diffInDays($lastBilling->ends_at, false) : 0,
+                    'needs_new_invoice' => true,
                 ];
             }
         }
@@ -896,8 +857,6 @@ class BillingService
 
     /**
      * Check expiring or expired clinic subscriptions for daily reminder notifications (writes logs and notifications).
-     *
-     * @return array
      */
     public function checkExpiringSubscriptions(): array
     {
@@ -960,7 +919,7 @@ class BillingService
                                 app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpiring($clinic, $days);
                             }
                         } catch (\Throwable $e) {
-                            \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify subscription expiry: ' . $e->getMessage());
+                            \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify subscription expiry: '.$e->getMessage());
                         }
 
                         $this->notifyDoctorOfSubscriptionExpiry($clinic, $days, ! $alreadySentSmsForCycle, $cycleKey);
@@ -1067,10 +1026,6 @@ class BillingService
 
     /**
      * Get paginated Patient Paymob Payments (Read-Only View for Master Admin).
-     *
-     * @param array $filters
-     * @param int $perPage
-     * @return LengthAwarePaginator
      */
     public function getPaginatedPatientPayments(array $filters = [], int $perPage = 10): LengthAwarePaginator
     {
@@ -1092,14 +1047,14 @@ class BillingService
                 $search = $filters['search'];
                 $query->where(function ($q) use ($search) {
                     $q->where('transaction_id', 'like', "%{$search}%")
-                      ->orWhere('paymob_order_id', 'like', "%{$search}%")
-                      ->orWhereHas('patient', function ($pq) use ($search) {
-                          $pq->where('name', 'like', "%{$search}%")
-                             ->orWhere('phone', 'like', "%{$search}%")
-                             ->orWhereHas('clinic', function ($cq) use ($search) {
-                                 $cq->where('name', 'like', "%{$search}%");
-                             });
-                      });
+                        ->orWhere('paymob_order_id', 'like', "%{$search}%")
+                        ->orWhereHas('patient', function ($pq) use ($search) {
+                            $pq->where('name', 'like', "%{$search}%")
+                                ->orWhere('phone', 'like', "%{$search}%")
+                                ->orWhereHas('clinic', function ($cq) use ($search) {
+                                    $cq->where('name', 'like', "%{$search}%");
+                                });
+                        });
                 });
             }
 
@@ -1107,9 +1062,9 @@ class BillingService
                 $clinicId = $filters['clinic_id'];
                 $query->where(function ($q) use ($clinicId) {
                     $q->where('clinic_id', $clinicId)
-                      ->orWhereHas('patient', function ($pq) use ($clinicId) {
-                          $pq->where('clinic_id', $clinicId);
-                      });
+                        ->orWhereHas('patient', function ($pq) use ($clinicId) {
+                            $pq->where('clinic_id', $clinicId);
+                        });
                 });
             }
 
@@ -1185,10 +1140,6 @@ class BillingService
     /**
      * Validate and calculate discount for subscription.
      *
-     * @param float $grossAmount
-     * @param float $discountPercent
-     * @param float $discountAmount
-     * @return array
      * @throws ValidationException
      */
     private function calculateDiscount(float $grossAmount, float $discountPercent, float $discountAmount): array
@@ -1201,7 +1152,7 @@ class BillingService
 
         if ($discountPercent > 0) {
             $discountAmount = round(($grossAmount * $discountPercent) / 100, 2);
-        } else if ($discountAmount > 0) {
+        } elseif ($discountAmount > 0) {
             $discountPercent = $grossAmount > 0 ? round(($discountAmount / $grossAmount) * 100, 2) : 0;
         }
 
@@ -1209,8 +1160,8 @@ class BillingService
 
         return [
             'discount_percent' => $discountPercent,
-            'discount_amount'  => $discountAmount,
-            'net_amount'       => $netAmount,
+            'discount_amount' => $discountAmount,
+            'net_amount' => $netAmount,
         ];
     }
 }

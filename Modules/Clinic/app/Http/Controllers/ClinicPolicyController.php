@@ -24,39 +24,39 @@ class ClinicPolicyController extends Controller
 
     private const POLICY_META = [
         ClinicPolicy::TYPE_TERMS => [
-            'action'          => 'update_terms_and_conditions',
-            'get_message'     => 'تم استرجاع الشروط والأحكام بنجاح.',
-            'update_message'  => 'تم تحديث وحفظ الشروط والأحكام للعيادة بنجاح.',
-            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام للعيادة.',
-            'log_label'       => 'الشروط والأحكام',
+            'action' => 'update_terms_and_conditions',
+            'get_message' => 'تم استرجاع الشروط والأحكام بنجاح.',
+            'update_message' => 'تم تحديث وحفظ الشروط والأحكام للعيادة بنجاح.',
+            'denied_message' => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام للعيادة.',
+            'log_label' => 'الشروط والأحكام',
         ],
         ClinicPolicy::TYPE_REFUND => [
-            'action'          => 'update_refund_policy',
-            'get_message'     => 'تم استرجاع سياسة الاسترداد بنجاح.',
-            'update_message'  => 'تم تحديث وحفظ سياسة الاسترداد للعيادة بنجاح.',
-            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل سياسة الاسترداد للعيادة.',
-            'log_label'       => 'سياسة الاسترداد',
+            'action' => 'update_refund_policy',
+            'get_message' => 'تم استرجاع سياسة الاسترداد بنجاح.',
+            'update_message' => 'تم تحديث وحفظ سياسة الاسترداد للعيادة بنجاح.',
+            'denied_message' => 'ليس لديك صلاحية لإدارة وتعديل سياسة الاسترداد للعيادة.',
+            'log_label' => 'سياسة الاسترداد',
         ],
         ClinicPolicy::TYPE_PRIVACY => [
-            'action'          => 'update_privacy_policy',
-            'get_message'     => 'تم استرجاع سياسة الخصوصية بنجاح.',
-            'update_message'  => 'تم تحديث وحفظ سياسة الخصوصية للعيادة بنجاح.',
-            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل سياسة الخصوصية للعيادة.',
-            'log_label'       => 'سياسة الخصوصية',
+            'action' => 'update_privacy_policy',
+            'get_message' => 'تم استرجاع سياسة الخصوصية بنجاح.',
+            'update_message' => 'تم تحديث وحفظ سياسة الخصوصية للعيادة بنجاح.',
+            'denied_message' => 'ليس لديك صلاحية لإدارة وتعديل سياسة الخصوصية للعيادة.',
+            'log_label' => 'سياسة الخصوصية',
         ],
         ClinicPolicy::TYPE_CONTACT => [
-            'action'          => 'update_contact_us',
-            'get_message'     => 'تم استرجاع بيانات تواصل معنا بنجاح.',
-            'update_message'  => 'تم تحديث وحفظ بيانات تواصل معنا بنجاح.',
-            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل بيانات تواصل معنا للعيادة.',
-            'log_label'       => 'بيانات تواصل معنا',
+            'action' => 'update_contact_us',
+            'get_message' => 'تم استرجاع بيانات تواصل معنا بنجاح.',
+            'update_message' => 'تم تحديث وحفظ بيانات تواصل معنا بنجاح.',
+            'denied_message' => 'ليس لديك صلاحية لإدارة وتعديل بيانات تواصل معنا للعيادة.',
+            'log_label' => 'بيانات تواصل معنا',
         ],
         ClinicPolicy::TYPE_ABOUT => [
-            'action'          => 'update_about_us',
-            'get_message'     => 'تم استرجاع صفحة من نحن بنجاح.',
-            'update_message'  => 'تم تحديث وحفظ صفحة من نحن للعيادة بنجاح.',
-            'denied_message'  => 'ليس لديك صلاحية لإدارة وتعديل صفحة من نحن للعيادة.',
-            'log_label'       => 'صفحة من نحن',
+            'action' => 'update_about_us',
+            'get_message' => 'تم استرجاع صفحة من نحن بنجاح.',
+            'update_message' => 'تم تحديث وحفظ صفحة من نحن للعيادة بنجاح.',
+            'denied_message' => 'ليس لديك صلاحية لإدارة وتعديل صفحة من نحن للعيادة.',
+            'log_label' => 'صفحة من نحن',
         ],
     ];
 
@@ -172,7 +172,7 @@ class ClinicPolicyController extends Controller
         return $this->respond($request, [
             'success' => true,
             'message' => self::POLICY_META[$type]['get_message'],
-            'data'    => $this->formatManagementPolicyData($policy, $clinic, $canEdit),
+            'data' => $this->formatManagementPolicyData($policy, $clinic, $canEdit),
         ]);
     }
 
@@ -206,18 +206,18 @@ class ClinicPolicyController extends Controller
                 ->first();
 
             $attributes = [
-                'title'               => ! empty($validated['title']) ? $validated['title'] : ($existing?->title ?? ClinicPolicy::getDefaultTitle($type)),
+                'title' => ! empty($validated['title']) ? $validated['title'] : ($existing?->title ?? ClinicPolicy::getDefaultTitle($type)),
                 'updated_by_staff_id' => $user->id,
             ];
 
             if ($type === ClinicPolicy::TYPE_CONTACT) {
                 $existingMeta = is_array($existing?->meta) ? $existing->meta : [];
                 $attributes['meta'] = array_merge($existingMeta, [
-                    'email'           => trim((string) ($validated['email'] ?? '')),
-                    'phone'           => trim((string) ($validated['phone'] ?? '')),
-                    'address'         => trim((string) ($validated['address'] ?? '')),
-                    'whatsapp'        => isset($validated['whatsapp']) ? trim((string) $validated['whatsapp']) : ($existingMeta['whatsapp'] ?? ''),
-                    'working_hours'   => isset($validated['working_hours']) ? trim((string) $validated['working_hours']) : ($existingMeta['working_hours'] ?? ''),
+                    'email' => trim((string) ($validated['email'] ?? '')),
+                    'phone' => trim((string) ($validated['phone'] ?? '')),
+                    'address' => trim((string) ($validated['address'] ?? '')),
+                    'whatsapp' => isset($validated['whatsapp']) ? trim((string) $validated['whatsapp']) : ($existingMeta['whatsapp'] ?? ''),
+                    'working_hours' => isset($validated['working_hours']) ? trim((string) $validated['working_hours']) : ($existingMeta['working_hours'] ?? ''),
                     'google_maps_url' => isset($validated['google_maps_url']) ? trim((string) $validated['google_maps_url']) : ($existingMeta['google_maps_url'] ?? ''),
                 ]);
                 $attributes['content'] = isset($validated['content']) && trim((string) $validated['content']) !== ''
@@ -238,7 +238,7 @@ class ClinicPolicyController extends Controller
             $policy = ClinicPolicy::withoutGlobalScopes()->updateOrCreate(
                 [
                     'clinic_id' => $clinic->id,
-                    'type'      => $type,
+                    'type' => $type,
                 ],
                 $attributes
             );
@@ -263,7 +263,7 @@ class ClinicPolicyController extends Controller
         return $this->respond($request, [
             'success' => true,
             'message' => $metaConfig['update_message'],
-            'data'    => $this->formatManagementPolicyData($policy, $clinic, true),
+            'data' => $this->formatManagementPolicyData($policy, $clinic, true),
         ]);
     }
 
@@ -284,7 +284,7 @@ class ClinicPolicyController extends Controller
         return $this->respond($request, [
             'success' => true,
             'message' => self::POLICY_META[$type]['get_message'],
-            'data'    => $this->formatPublicPolicyData($policy, $clinic),
+            'data' => $this->formatPublicPolicyData($policy, $clinic),
         ]);
     }
 
@@ -397,21 +397,21 @@ class ClinicPolicyController extends Controller
     protected function formatManagementPolicyData(ClinicPolicy $policy, Clinic $clinic, bool $canEdit): array
     {
         $data = [
-            'id'          => $policy->id,
-            'clinic_id'   => $clinic->id,
+            'id' => $policy->id,
+            'clinic_id' => $clinic->id,
             'clinic_name' => $clinic->localized('name'),
-            'type'        => $policy->type,
-            'title'       => $policy->localized('title'),
-            'title_ar'    => $policy->title,
-            'title_en'    => $policy->title_en,
-            'content'     => $policy->localized('content'),
-            'content_ar'  => $policy->content,
-            'content_en'  => $policy->content_en,
-            'meta'        => $policy->meta ?? [],
-            'updated_at'  => $policy->updated_at?->toIso8601String(),
-            'updated_by'  => $policy->updatedBy ? [
-                'id'         => $policy->updatedBy->id,
-                'name'       => $policy->updatedBy->name,
+            'type' => $policy->type,
+            'title' => $policy->localized('title'),
+            'title_ar' => $policy->title,
+            'title_en' => $policy->title_en,
+            'content' => $policy->localized('content'),
+            'content_ar' => $policy->content,
+            'content_en' => $policy->content_en,
+            'meta' => $policy->meta ?? [],
+            'updated_at' => $policy->updated_at?->toIso8601String(),
+            'updated_by' => $policy->updatedBy ? [
+                'id' => $policy->updatedBy->id,
+                'name' => $policy->updatedBy->name,
                 'staff_type' => $policy->updatedBy->staff_type,
             ] : null,
             'permissions' => [
@@ -422,11 +422,11 @@ class ClinicPolicyController extends Controller
         if ($policy->type === ClinicPolicy::TYPE_CONTACT) {
             $meta = is_array($policy->meta) ? $policy->meta : [];
             $data['contact'] = [
-                'email'           => (string) ($meta['email'] ?? ''),
-                'phone'           => (string) ($meta['phone'] ?? ''),
-                'address'         => (string) ($meta['address'] ?? ''),
-                'whatsapp'        => (string) ($meta['whatsapp'] ?? ''),
-                'working_hours'   => (string) ($meta['working_hours'] ?? ''),
+                'email' => (string) ($meta['email'] ?? ''),
+                'phone' => (string) ($meta['phone'] ?? ''),
+                'address' => (string) ($meta['address'] ?? ''),
+                'whatsapp' => (string) ($meta['whatsapp'] ?? ''),
+                'working_hours' => (string) ($meta['working_hours'] ?? ''),
                 'google_maps_url' => (string) ($meta['google_maps_url'] ?? ''),
             ];
         }
@@ -440,29 +440,29 @@ class ClinicPolicyController extends Controller
     protected function formatPublicPolicyData(ClinicPolicy $policy, Clinic $clinic): array
     {
         $data = [
-            'clinic_id'   => $clinic->id,
+            'clinic_id' => $clinic->id,
             'clinic_name' => $clinic->localized('name'),
             'doctor_name' => $clinic->localized('doctor_name'),
-            'clinic_logo' => $clinic->logo ? asset('storage/' . $clinic->logo) : null,
-            'type'        => $policy->type,
-            'title'       => $policy->localized('title'),
-            'title_ar'    => $policy->title,
-            'title_en'    => $policy->title_en,
-            'content'     => $policy->localized('content'),
-            'content_ar'  => $policy->content,
-            'content_en'  => $policy->content_en,
-            'meta'        => $policy->meta ?? [],
-            'updated_at'  => $policy->updated_at?->toIso8601String(),
+            'clinic_logo' => $clinic->logo ? asset('storage/'.$clinic->logo) : null,
+            'type' => $policy->type,
+            'title' => $policy->localized('title'),
+            'title_ar' => $policy->title,
+            'title_en' => $policy->title_en,
+            'content' => $policy->localized('content'),
+            'content_ar' => $policy->content,
+            'content_en' => $policy->content_en,
+            'meta' => $policy->meta ?? [],
+            'updated_at' => $policy->updated_at?->toIso8601String(),
         ];
 
         if ($policy->type === ClinicPolicy::TYPE_CONTACT) {
             $meta = is_array($policy->meta) ? $policy->meta : [];
             $data['contact'] = [
-                'email'           => (string) ($meta['email'] ?? ''),
-                'phone'           => (string) ($meta['phone'] ?? ''),
-                'address'         => (string) ($meta['address'] ?? ''),
-                'whatsapp'        => (string) ($meta['whatsapp'] ?? ''),
-                'working_hours'   => (string) ($meta['working_hours'] ?? ''),
+                'email' => (string) ($meta['email'] ?? ''),
+                'phone' => (string) ($meta['phone'] ?? ''),
+                'address' => (string) ($meta['address'] ?? ''),
+                'whatsapp' => (string) ($meta['whatsapp'] ?? ''),
+                'working_hours' => (string) ($meta['working_hours'] ?? ''),
                 'google_maps_url' => (string) ($meta['google_maps_url'] ?? ''),
             ];
         }
