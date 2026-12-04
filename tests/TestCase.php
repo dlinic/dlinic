@@ -10,6 +10,15 @@ abstract class TestCase extends BaseTestCase
 
     private static ?string $isolatedSuiteStoragePath = null;
 
+    protected function setUp(): void
+    {
+        // Long-running test processes keep static per-request memoization
+        // between tests; start every test with a clean memo state.
+        \App\Services\Mobile\DoctorAdminHubService::resetMemoization();
+
+        parent::setUp();
+    }
+
     public function createApplication()
     {
         $this->prepareIsolatedTestStorage();

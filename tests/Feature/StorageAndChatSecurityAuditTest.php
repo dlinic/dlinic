@@ -421,6 +421,12 @@ class StorageAndChatSecurityAuditTest extends TestCase
         $this->assertSame('bin', $compression->sanitizeExtension('html'));
         $this->assertSame('bin', $compression->sanitizeExtension('svg'));
         $this->assertSame('bin', $compression->sanitizeExtension('js'));
+        // Less common web-active formats must also be neutralized (B5).
+        $this->assertSame('bin', $compression->sanitizeExtension('shtm'));
+        $this->assertSame('bin', $compression->sanitizeExtension('xht'));
+        $this->assertSame('bin', $compression->sanitizeExtension('xml'));
+        $this->assertSame('bin', $compression->sanitizeExtension('xsl'));
+        $this->assertSame('bin', $compression->sanitizeExtension('mht'));
         $this->assertSame('webp', $compression->sanitizeExtension('.WEBP'));
         $this->assertSame('pdf', $compression->sanitizeExtension('pdf'));
     }

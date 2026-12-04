@@ -250,7 +250,8 @@ my_clinic/
 │       │   ├── ui/                   # المكونات الذرية (أزرار، حقول، مربعات حوار)
 │       │   └── desktop-screens-sidebar.blade.php # السايدبار الجانبي للشاشات
 │       └── mobile/                   # شاشات وواجهات المريض والموبايل
-├── stories/                          # قصص ومكونات Storybook 10
+├── archive/                          # أرشيف المحاكي والتصميم والملفات القديمة (غير جزء من التطبيق)
+│   └── design/stories/               # قصص ومكونات Storybook 10
 ├── tests/
 │   └── Feature/                      # اختبارات المميزات والـ Endpoints
 └── package.json                      # نصوص وأدوات Storybook, Vite, Tailwind

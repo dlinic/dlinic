@@ -123,7 +123,7 @@ async function run() {
   console.log('Dashboard Data:', dashData);
 
   // 3. Capture evidence-s6.png
-  const evidencePath = path.resolve('android-app-audit/evidence-s6.png');
+  const evidencePath = path.resolve('archive/emulator/android-app-audit/evidence-s6.png');
   await cdp.captureScreenshot(evidencePath);
 
   const report = {

@@ -11,10 +11,10 @@ use App\Models\Role;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Specialty;
-use Modules\Clinic\Models\ClinicFeature;
-use Modules\Clinic\Models\Feature;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\Feature;
 use Tests\TestCase;
 
 class MobileBookingApiTest extends TestCase
@@ -22,12 +22,19 @@ class MobileBookingApiTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic;
+
     protected Branch $branch;
+
     protected ClinicStaff $doctor;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Service $service;
+
     protected string $patient1Token;
+
     protected string $patient2Token;
 
     protected function setUp(): void
@@ -104,8 +111,8 @@ class MobileBookingApiTest extends TestCase
         $this->service = Service::create([
             'clinic_id' => $this->clinic->id,
             'branch_id' => $this->branch->id,
-            'title'     => 'كشف عيادة',
-            'price'     => 200.00,
+            'title' => 'كشف عيادة',
+            'price' => 200.00,
             'is_active' => true,
         ]);
 
@@ -113,13 +120,13 @@ class MobileBookingApiTest extends TestCase
         $days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
         foreach ($days as $day) {
             Schedule::create([
-                'branch_id'       => $this->branch->id,
+                'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
-                'day_of_week'     => $day,
-                'start_time'      => '08:00:00',
-                'end_time'        => '22:00:00',
-                'slot_duration'   => 30,
-                'is_active'       => true,
+                'day_of_week' => $day,
+                'start_time' => '08:00:00',
+                'end_time' => '22:00:00',
+                'slot_duration' => 30,
+                'is_active' => true,
             ]);
         }
     }
@@ -132,17 +139,17 @@ class MobileBookingApiTest extends TestCase
         $appointmentDate = Carbon::tomorrow()->format('Y-m-d');
 
         $payload = [
-            'branch_id'    => $this->branch->id,
+            'branch_id' => $this->branch->id,
             'appointment_date' => $appointmentDate,
-            'start_time'   => '10:30',
-            'service_id'   => $this->service->id,
+            'start_time' => '10:30',
+            'service_id' => $this->service->id,
             'patient_name' => $this->patient1->name,
             'patient_phone' => $this->patient1->phone,
-            'notes'        => 'فحص دوري واستشارة',
+            'notes' => 'فحص دوري واستشارة',
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
-            ->withHeader('X-Clinic-ID', (string)$this->clinic->id)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson('/api/v1/appointments', $payload);
 
         $response->assertStatus(201)
@@ -161,7 +168,7 @@ class MobileBookingApiTest extends TestCase
                     'start_time',
                     'status',
                     'branch_id',
-                ]
+                ],
             ]);
 
         $bookingCode = $response->json('booking_code');
@@ -171,7 +178,7 @@ class MobileBookingApiTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'branch_id' => $this->branch->id,
             'patient_id' => $this->patient1->id,
-            'appointment_date' => $appointmentDate . ' 00:00:00',
+            'appointment_date' => $appointmentDate,
             'start_time' => '10:30:00',
             'status' => 'confirmed',
         ]);
@@ -198,16 +205,16 @@ class MobileBookingApiTest extends TestCase
 
         // محاولة الحجز الثاني لمريض 2 في نفس السلوت بالتمام
         $conflictPayload = [
-            'branch_id'    => $this->branch->id,
+            'branch_id' => $this->branch->id,
             'appointment_date' => $appointmentDate,
-            'start_time'   => '11:00',
-            'service_id'   => $this->service->id,
+            'start_time' => '11:00',
+            'service_id' => $this->service->id,
             'patient_name' => $this->patient2->name,
             'patient_phone' => $this->patient2->phone,
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
-            ->withHeader('X-Clinic-ID', (string)$this->clinic->id)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson('/api/v1/appointments', $conflictPayload);
 
         $response->assertStatus(422)
@@ -269,8 +276,8 @@ class MobileBookingApiTest extends TestCase
         ]);
 
         // طلب المريض 1
-        $responsePatient1 = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
-            ->withHeader('X-Clinic-ID', (string)$this->clinic->id)
+        $responsePatient1 = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->getJson('/api/v1/patient/appointments');
 
         $responsePatient1->assertStatus(200)
@@ -281,8 +288,8 @@ class MobileBookingApiTest extends TestCase
                         'upcoming' => 1,
                         'past' => 1,
                         'cancelled' => 0,
-                    ]
-                ]
+                    ],
+                ],
             ]);
 
         $patient1Data = $responsePatient1->json('data');
@@ -302,8 +309,8 @@ class MobileBookingApiTest extends TestCase
         app('auth')->forgetGuards();
 
         // طلب المريض 2: يرى موعده هو فقط
-        $responsePatient2 = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
-            ->withHeader('X-Clinic-ID', (string)$this->clinic->id)
+        $responsePatient2 = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->getJson('/api/v1/patient/appointments');
 
         $responsePatient2->assertStatus(200)
@@ -314,8 +321,8 @@ class MobileBookingApiTest extends TestCase
                         'upcoming' => 1,
                         'past' => 0,
                         'cancelled' => 0,
-                    ]
-                ]
+                    ],
+                ],
             ]);
 
         $patient2UpcomingIds = array_column($responsePatient2->json('data.upcoming'), 'id');
@@ -345,8 +352,8 @@ class MobileBookingApiTest extends TestCase
             'reason' => 'ظرف طارئ مفاجئ يمنع الحضور',
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
-            ->withHeader('X-Clinic-ID', (string)$this->clinic->id)
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/appointments/{$appointment->id}/cancel", $cancelPayload);
 
         $response->assertStatus(200)
@@ -364,16 +371,16 @@ class MobileBookingApiTest extends TestCase
 
         // التأكد من إمكانية حجز نفس السلوت بعد إلغائه دون أي تعارض
         $rebookPayload = [
-            'branch_id'    => $this->branch->id,
+            'branch_id' => $this->branch->id,
             'appointment_date' => $tomorrow,
-            'start_time'   => '16:00',
-            'service_id'   => $this->service->id,
+            'start_time' => '16:00',
+            'service_id' => $this->service->id,
             'patient_name' => $this->patient2->name,
             'patient_phone' => $this->patient2->phone,
         ];
 
-        $rebookResponse = $this->withHeader('Authorization', 'Bearer ' . $this->patient2Token)
-            ->withHeader('X-Clinic-ID', (string)$this->clinic->id)
+        $rebookResponse = $this->withHeader('Authorization', 'Bearer '.$this->patient2Token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson('/api/v1/appointments', $rebookPayload);
 
         $rebookResponse->assertStatus(201);

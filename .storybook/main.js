@@ -1,8 +1,8 @@
 /** @type { import('@storybook/html-vite').StorybookConfig } */
 const config = {
   "stories": [
-    "../stories/**/*.mdx",
-    "../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)"
+    "../archive/design/stories/**/*.mdx",
+    "../archive/design/stories/**/*.stories.@(js|jsx|mjs|ts|tsx)"
   ],
   "staticDirs": [
     "../public"

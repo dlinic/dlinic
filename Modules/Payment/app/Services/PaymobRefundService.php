@@ -77,7 +77,7 @@ class PaymobRefundService
         bool $allowDoctorFallback,
         ?\Closure $paymentQueryScope
     ): array {
-        $conn = $connectionName ?? (new Payment())->getConnectionName();
+        $conn = $connectionName ?? (new Payment)->getConnectionName();
 
         $claim = DB::connection($conn)->transaction(function () use (
             $paymentId,
@@ -850,6 +850,23 @@ class PaymobRefundService
             $appointment->update([
                 'payment_status' => 'paid',
                 'remaining_amount' => 0,
+            ]);
+        }
+
+        if (in_array($attempt->context_type, ['appointment_refund', 'appointment_cancel_reject'], true)) {
+            // These contexts settle asynchronously (unknown outcome earlier,
+            // confirmed later via webhook/reconcile). Mirror the synchronous
+            // refund flow so the appointment never stays "paid" after the
+            // money actually returned to the patient.
+            $appointment->update([
+                'payment_status' => $isFullyRefunded ? 'refunded' : 'partial_paid',
+                'paid_amount' => max(0.0, round((float) $appointment->paid_amount - $refundAmount, 2)),
+                'remaining_amount' => round((float) $appointment->remaining_amount + $refundAmount, 2),
+                'status' => $isFullyRefunded
+                    && $attempt->context_type === 'appointment_refund'
+                    && ! in_array($appointment->status, ['completed'], true)
+                        ? 'cancelled'
+                        : $appointment->status,
             ]);
         }
     }

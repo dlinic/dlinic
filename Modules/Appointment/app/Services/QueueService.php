@@ -61,7 +61,7 @@ class QueueService
             $appointment = $query->where('booking_code', $bookingCode)->first();
         } else {
             // Find patient's latest active/upcoming appointment for today or upcoming days
-            $appointment = $query->whereDate('appointment_date', '>=', Carbon::today()->toDateString())
+            $appointment = $query->where('appointment_date', '>=', Carbon::today()->toDateString())
                 ->whereNotIn('status', ['cancelled', 'rejected'])
                 ->orderBy('appointment_date', 'asc')
                 ->orderBy('id', 'asc')
@@ -91,7 +91,7 @@ class QueueService
                 ->where('clinic_id', $clinicId)
                 ->where('branch_id', $branchId)
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                ->whereDate('appointment_date', $dateStr)
+                ->where('appointment_date', $dateStr)
                 ->where('id', '<=', $appointment->id)
                 ->whereNotIn('status', ['cancelled', 'rejected'])
                 ->count();
@@ -107,7 +107,7 @@ class QueueService
             ->where('clinic_id', $clinicId)
             ->where('branch_id', $branchId)
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-            ->whereDate('appointment_date', $dateStr)
+            ->where('appointment_date', $dateStr)
             ->where('queue_status', 'in_consultation')
             ->first();
 
@@ -129,7 +129,7 @@ class QueueService
                 ->where('clinic_id', $clinicId)
                 ->where('branch_id', $branchId)
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                ->whereDate('appointment_date', $dateStr)
+                ->where('appointment_date', $dateStr)
                 ->where('queue_number', '<', $myTurn)
                 ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
                 ->whereIn('queue_status', ['waiting', 'checked_in', 'in_consultation', 'on_hold'])
@@ -157,7 +157,7 @@ class QueueService
             ->where('clinic_id', $clinicId)
             ->where('branch_id', $branchId)
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-            ->whereDate('appointment_date', $dateStr)
+            ->where('appointment_date', $dateStr)
             ->whereIn('queue_status', ['in_consultation', 'completed'])
             ->orderByRaw("CASE WHEN queue_status = 'in_consultation' THEN 0 ELSE 1 END")
             ->orderBy('queue_number', 'desc')
@@ -233,7 +233,7 @@ class QueueService
         $baseQuery = Appointment::withoutGlobalScopes()
             ->with(['patient', 'doctor', 'service', 'branch'])
             ->where('clinic_id', $clinicId)
-            ->whereDate('appointment_date', $date)
+            ->where('appointment_date', $date)
             ->whereNotIn('status', ['cancelled', 'rejected']);
         $this->scopeQueueAppointments($baseQuery, $staff);
 
@@ -470,7 +470,7 @@ class QueueService
             // 1. Complete currently serving patient (if any)
             $currentServing = Appointment::withoutGlobalScopes()
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
-                ->whereDate('appointment_date', $today)
+                ->where('appointment_date', $today)
                 ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->where('queue_status', 'in_consultation')
@@ -491,7 +491,7 @@ class QueueService
             $nextPatient = Appointment::withoutGlobalScopes()
                 ->with(['patient', 'doctor', 'branch'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
-                ->whereDate('appointment_date', $today)
+                ->where('appointment_date', $today)
                 ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
@@ -743,7 +743,7 @@ class QueueService
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->where('branch_id', $target->branch_id)
                 ->where('clinic_staff_id', $target->clinic_staff_id)
-                ->whereDate('appointment_date', $target->appointment_date)
+                ->where('appointment_date', $target->appointment_date instanceof \Carbon\Carbon ? $target->appointment_date->toDateString() : $target->appointment_date)
                 ->where('queue_status', 'in_consultation')
                 ->where('id', '!=', $target->id)
                 ->lockForUpdate()
@@ -804,7 +804,7 @@ class QueueService
         $approaching = Appointment::withoutGlobalScopes()
             ->with('patient')
             ->where('clinic_id', $clinicId)
-            ->whereDate('appointment_date', $date)
+            ->where('appointment_date', $date)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
             ->where('queue_number', $alertTurn)
@@ -967,7 +967,7 @@ class QueueService
                 ->where('clinic_id', $clinicId)
                 ->where('branch_id', $branchId)
                 ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
-                ->whereDate('appointment_date', $today)
+                ->where('appointment_date', $today)
                 ->lockForUpdate()
                 ->max('queue_number');
 
