@@ -54,7 +54,7 @@
                                     <small class="text-muted d-block">{{ $item->admin_note }}</small>
                                 @endif
                             @else
-                                @adminRoute('admin.account-deletion-requests.update')<form method="post" action="{{ route('admin.account-deletion-requests.update', ['deletionRequest' => $item, 'clinic_id' => $item->clinic_id]) }}" class="d-flex">
+                                @adminRoute('admin.account-deletion-requests.update')<form method="post" action="{{ route('admin.account-deletion-requests.update', ['id' => $item->id]) }}" class="d-flex">
                                     @csrf
                                     <input type="hidden" name="clinic_id" value="{{ $item->clinic_id }}">
                                     <input name="note" class="form-control" placeholder="{{ __('admin.account_deletion.note_placeholder') }}" value="{{ $item->admin_note }}">

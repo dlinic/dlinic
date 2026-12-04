@@ -57,7 +57,7 @@
                             @endif
                             <b>{{ __('subscriptions.invoice_status') }}</b>
                             <span class="badge {{ $subscription->payment_status === 'paid' ? 'badge-success' : 'badge-warning' }}">
-                                {{ $subscription->payment_status === 'paid' ? __('subscriptions.paid') : __('subscriptions.pending') }}
+                                {{ in_array($subscription->payment_status, ['paid', 'pending', 'failed', 'refunded'], true) ? __('subscriptions.' . $subscription->payment_status) : $subscription->payment_status }}
                             </span>
                         </div>
                     </div>

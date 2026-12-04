@@ -120,7 +120,7 @@
                         <th>{{ __('branches.google_maps_url') }}:</th>
                         <td>
                             @if($branch->google_maps_url)
-                                <a href="{{ $branch->google_maps_url }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                                <a href="{{ $branch->google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
                                     <i class="fa fa-map-pin"></i> {{ __('branches.open_map') }}
                                 </a>
                             @else

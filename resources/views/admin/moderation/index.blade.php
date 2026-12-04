@@ -124,7 +124,7 @@
                                                     <p class="small text-muted mb-1">{{ Str::limit($video->description, 50) }}</p>
                                                 @endif
                                                 @if($video->video_url)
-                                                    <a href="{{ $video->video_url }}" target="_blank" class="badge badge-primary">
+                                                    <a href="{{ $video->video_url }}" target="_blank" rel="noopener noreferrer" class="badge badge-primary">
                                                         <i class="fa fa-play"></i> {{ __('admin.moderation.play_video') }}
                                                     </a>
                                                 @endif
@@ -238,7 +238,7 @@
                                             <td>
                                                 <strong>{{ $story->title ?? __('admin.moderation.default_story_title') }}</strong>
                                                 @if($story->video_url)
-                                                    <a href="{{ $story->video_url }}" target="_blank" class="badge badge-info d-block mt-1">
+                                                    <a href="{{ $story->video_url }}" target="_blank" rel="noopener noreferrer" class="badge badge-info d-block mt-1">
                                                         <i class="fa fa-play"></i> {{ __('admin.moderation.preview_story') }}
                                                     </a>
                                                 @endif

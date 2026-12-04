@@ -218,7 +218,7 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $deletionRequest), [
+            ->post(route('admin.account-deletion-requests.update', $deletionRequest), ['clinic_id' => $deletionRequest->clinic_id,
                 'action' => 'complete',
                 'note' => 'تمت الموافقة وتنفيذ طلب المريض.',
             ]);
@@ -283,7 +283,7 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
 
         foreach (['reject', 'hold', 'complete'] as $action) {
             $res = $this->actingAs($this->admin, 'web')
-                ->post(route('admin.account-deletion-requests.update', $completedRequest), [
+                ->post(route('admin.account-deletion-requests.update', $completedRequest), ['clinic_id' => $completedRequest->clinic_id,
                     'action' => $action,
                     'note' => 'محاولة إعادة فتح',
                 ]);
@@ -306,7 +306,7 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         ]);
 
         $reprocessRejected = $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $rejectedRequest), [
+            ->post(route('admin.account-deletion-requests.update', $rejectedRequest), ['clinic_id' => $rejectedRequest->clinic_id,
                 'action' => 'complete',
             ]);
         $reprocessRejected->assertSessionHasErrors('action');
@@ -346,7 +346,7 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         ]);
 
         $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $apptRequest), ['action' => 'complete'])
+            ->post(route('admin.account-deletion-requests.update', $apptRequest), ['clinic_id' => $apptRequest->clinic_id, 'action' => 'complete'])
             ->assertSessionHasErrors('action');
 
         $this->assertNull(Patient::withoutGlobalScopes()->find($patientWithAppt->id)?->deleted_at);
@@ -371,7 +371,7 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         ]);
 
         $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $paymentRequest), ['action' => 'complete'])
+            ->post(route('admin.account-deletion-requests.update', $paymentRequest), ['clinic_id' => $paymentRequest->clinic_id, 'action' => 'complete'])
             ->assertSessionHasErrors('action');
 
         // 3. Open dispute blocker
@@ -394,7 +394,7 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         ]);
 
         $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $disputeRequest), ['action' => 'complete'])
+            ->post(route('admin.account-deletion-requests.update', $disputeRequest), ['clinic_id' => $disputeRequest->clinic_id, 'action' => 'complete'])
             ->assertSessionHasErrors('action');
 
         // 4. Pending medication refill blocker
@@ -428,12 +428,12 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         ]);
 
         $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $refillRequest), ['action' => 'complete'])
+            ->post(route('admin.account-deletion-requests.update', $refillRequest), ['clinic_id' => $refillRequest->clinic_id, 'action' => 'complete'])
             ->assertSessionHasErrors('action');
 
         // Legal hold works when blockers exist, and once cleared can transition to completed
         $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $disputeRequest), [
+            ->post(route('admin.account-deletion-requests.update', $disputeRequest), ['clinic_id' => $disputeRequest->clinic_id,
                 'action' => 'hold',
                 'note' => 'بانتظار حسم النزاع المالي',
             ])
@@ -448,7 +448,7 @@ class TelemetryPurgeAndAccountDeletionSecurityTest extends TestCase
         ]);
 
         $this->actingAs($this->admin, 'web')
-            ->post(route('admin.account-deletion-requests.update', $disputeRequest), [
+            ->post(route('admin.account-deletion-requests.update', $disputeRequest), ['clinic_id' => $disputeRequest->clinic_id,
                 'action' => 'complete',
                 'note' => 'تم حل النزاع وتنفيذ الحذف',
             ])

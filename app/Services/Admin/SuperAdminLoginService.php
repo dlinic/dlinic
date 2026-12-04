@@ -93,7 +93,7 @@ class SuperAdminLoginService
             RateLimiter::clear($accountIpKey);
 
             if ($resolvedRequest && $resolvedRequest->hasSession()) {
-                $resolvedRequest->session()->regenerate();
+                $resolvedRequest->session()->regenerate(true);
                 $resolvedRequest->session()->forget(['admin_2fa_pending', 'admin_2fa_verified_user_id', 'admin_2fa_verified_version', 'admin_2fa_setup_secret']);
             }
 

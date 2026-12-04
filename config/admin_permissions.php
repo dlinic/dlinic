@@ -4,7 +4,7 @@
 return [
     'initial_root_emails' => array_values(array_filter(array_map(
         static fn (string $email): string => strtolower(trim($email)),
-        explode(',', (string) env('ADMIN_INITIAL_ROOT_EMAILS', 'islam.hegazy72@gmail.com,dm305233@gmail.com'))
+        explode(',', (string) env('ADMIN_INITIAL_ROOT_EMAILS', ''))
     ))),
 
     'routes' => [

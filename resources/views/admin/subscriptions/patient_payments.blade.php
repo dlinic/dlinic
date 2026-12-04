@@ -101,6 +101,8 @@
                                     <td>
                                         @if($payment->status === 'paid')
                                             <span class="badge badge-success">{{ __('subscriptions.status_paid_badge') }}</span>
+                                        @elseif($payment->status === 'partially_refunded')
+                                            <span class="badge badge-info">{{ $payment->status }}</span>
                                         @elseif($payment->status === 'refunded')
                                             <span class="badge badge-secondary" title="{{ $payment->refund_reason ?? __('subscriptions.refunded_default_title') }}">
                                                 <i class="fa fa-undo"></i> {{ __('subscriptions.status_refunded_badge') }}
@@ -115,7 +117,9 @@
                                     </td>
                                     <td><small>{{ $payment->created_at ? $payment->created_at->format('Y-m-d H:i') : '-' }}</small></td>
                                     <td>
-                                        @if($payment->status === 'paid')
+                                        @if(in_array($payment->status, ['paid', 'partially_refunded'], true))
+                                            @php($remainingRefund = max(0, (float) $payment->amount - (float) $payment->refunded_amount))
+                                            @adminRoute('admin.patient-payments.refund')
                                             <button type="button" class="btn btn-sm btn-outline-danger" data-toggle="modal" data-target="#refundModal{{ $payment->clinic_id }}_{{ $payment->id }}">
                                                 <i class="fa fa-undo"></i> {{ __('subscriptions.refund_btn') }}
                                             </button>
@@ -146,7 +150,7 @@
 
                                                                 <div class="form-group">
                                                                     <label class="control-label font-weight-bold">{{ __('subscriptions.refund_amount_label') }} <span class="text-danger">*</span></label>
-                                                                    <input type="number" step="0.01" max="{{ $payment->amount }}" name="refund_amount" class="form-control" value="{{ $payment->amount }}" required>
+                                                                    <input type="number" step="0.01" min="0.01" max="{{ $remainingRefund }}" name="refund_amount" class="form-control" value="{{ $remainingRefund }}" required>
                                                                 </div>
 
                                                                 <div class="form-group">
@@ -162,6 +166,7 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            @endadminRoute
                                         @elseif($payment->status === 'refunded')
                                             <span class="text-muted small">
                                                 <i class="fa fa-check-circle text-success"></i> {{ __('subscriptions.refunded_done') }}

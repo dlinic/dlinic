@@ -438,6 +438,8 @@ return [
         'bypass_key_label' => 'مفتاح التجاوز البرمجي السري (Bypass Header Key)',
         'bypass_key_placeholder' => 'اتركه فارغاً لتعطيله، أو أدخل مفتاحاً عشوائياً قوياً (16 حرفاً فأكثر)',
         'generate_key_btn' => 'توليد مفتاح قوي',
+        'bypass_key_configured' => 'يوجد مفتاح محفوظ (:masked) — اتركه فارغاً للإبقاء عليه أو أدخل مفتاحاً جديداً',
+        'bypass_key_clear' => 'حذف مفتاح التجاوز الحالي وتعطيله',
         'bypass_key_hint' => 'يمكن لتطبيق الاختبار إرسال هيدر HTTP باسم <code>X-Maintenance-Bypass</code> بقيمة هذا المفتاح فقط (لا يُقبل في روابط URL حمايةً من التسريب).',
         'save_apply_btn' => 'حفظ وتطبيق الإعدادات',
         'cancel_back_btn' => 'إلغاء والعودة',

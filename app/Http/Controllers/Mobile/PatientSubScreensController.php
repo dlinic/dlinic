@@ -411,9 +411,7 @@ class PatientSubScreensController extends Controller
 
         if ($patient instanceof Patient) {
             abort_unless($patient->clinic_id, 403, __('mobile.backend.profile.account_no_clinic'));
-            if (\Illuminate\Support\Facades\Schema::hasTable('blocked_phones')) {
-                abort_if(\App\Models\BlockedPhone::isBlocked((string) $patient->phone), 403, __('mobile.backend.profile.phone_blocked'));
-            }
+            abort_if(\App\Models\BlockedPhone::isBlocked((string) $patient->phone), 403, __('mobile.backend.profile.phone_blocked'));
 
             return [$patient, null];
         }

@@ -90,7 +90,7 @@
                         <th>Google Play Store</th>
                         <td>
                             @if($app->google_play_url)
-                                <a href="{{ $app->google_play_url }}" target="_blank" class="btn btn-sm btn-outline-success"><i class="fa fa-external-link"></i> {{ __('apps.open_store') }}</a>
+                                <a href="{{ $app->google_play_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success"><i class="fa fa-external-link"></i> {{ __('apps.open_store') }}</a>
                             @else
                                 <span class="text-muted">{{ __('apps.not_available') }}</span>
                             @endif
@@ -100,7 +100,7 @@
                         <th>Apple App Store</th>
                         <td>
                             @if($app->app_store_url)
-                                <a href="{{ $app->app_store_url }}" target="_blank" class="btn btn-sm btn-outline-dark"><i class="fa fa-external-link"></i> {{ __('apps.open_store') }}</a>
+                                <a href="{{ $app->app_store_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark"><i class="fa fa-external-link"></i> {{ __('apps.open_store') }}</a>
                             @else
                                 <span class="text-muted">{{ __('apps.not_available') }}</span>
                             @endif
@@ -318,7 +318,7 @@
                             <i class="fa fa-code fa-3x text-dark mb-2"></i>
                             <h6 class="font-weight-bold">App Config (JSON)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.app_config_json_desc') }}</small>
-                            @adminRoute('admin.clinic-apps.download-artifact')<a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json', 'clinic_id' => $app->clinic_id]) }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa fa-external-link"></i> {{ __('apps.download_config') }}</a>@endadminRoute
+                            @adminRoute('admin.clinic-apps.download-artifact')<a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json', 'clinic_id' => $app->clinic_id]) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-dark"><i class="fa fa-external-link"></i> {{ __('apps.download_config') }}</a>@endadminRoute
                         </div>
                     </div>
                 </div>

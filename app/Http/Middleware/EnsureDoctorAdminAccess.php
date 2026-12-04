@@ -69,8 +69,7 @@ class EnsureDoctorAdminAccess
                 abort(403, 'حساب الموظف غير نشط.');
             }
 
-            if (\Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
-                && \App\Models\BlockedPhone::isBlocked((string) $staff->phone)) {
+            if (\App\Models\BlockedPhone::isBlocked((string) $staff->phone)) {
                 $staff->currentAccessToken()?->delete();
                 abort(403, 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.');
             }

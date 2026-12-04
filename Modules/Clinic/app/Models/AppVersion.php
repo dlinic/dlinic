@@ -45,8 +45,9 @@ class AppVersion extends Model
      */
     public function evaluateUpdate(string $clientVersion): array
     {
-        $needsForceUpdate = $this->is_force_update || version_compare($clientVersion, $this->min_supported_version, '<');
         $hasNewerVersion  = version_compare($clientVersion, $this->latest_version, '<');
+        $needsForceUpdate = version_compare($clientVersion, $this->min_supported_version, '<')
+            || ($this->is_force_update && $hasNewerVersion);
 
         $storeUrl = match ($this->platform) {
             'ios'   => $this->app_store_url,

@@ -63,7 +63,12 @@ class Package extends Model
      */
     public function inUse(): bool
     {
-        return $this->billings()->exists();
+        $results = app(\App\Services\Tenancy\TenantManager::class)->forEachDatabase(
+            fn () => ClinicBilling::query()->where('package_id', $this->getKey())->exists(),
+            continueOnError: false,
+        );
+
+        return in_array(true, $results, true);
     }
 
     protected static function boot()

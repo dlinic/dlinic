@@ -130,6 +130,9 @@ class BranchService
      */
     public function update(Branch $branch, array $data): Branch
     {
+        // clinic_id is immutable after creation; never allow moving a branch between clinics.
+        unset($data['clinic_id']);
+
         return app(TenantManager::class)->runForClinicId((int) $branch->clinic_id, function () use ($branch, $data): Branch {
             $oldStatus = $branch->status;
             $branch->update($data);

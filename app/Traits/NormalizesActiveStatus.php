@@ -10,7 +10,7 @@ trait NormalizesActiveStatus
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'is_active' => $this->has('is_active') ? true : false,
+            'is_active' => $this->boolean('is_active'),
         ]);
     }
 }

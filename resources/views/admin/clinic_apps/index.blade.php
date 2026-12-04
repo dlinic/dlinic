@@ -146,9 +146,9 @@
                                             @csrf
                                             <input type="hidden" name="clinic_id" value="{{ $app->clinic_id }}">
                                         </form>@endadminRoute
-                                        <button type="button" class="btn btn-sm btn-outline-success font-weight-bold open-build-modal" data-id="{{ $app->clinic_id }}-{{ $app->id }}" data-name="{{ $app->app_name }}" title="{{ __('apps.trigger_build') }}" @if($app->status === 'building') disabled @endif>
+                                        @adminRoute('admin.clinic-apps.trigger-build')<button type="button" class="btn btn-sm btn-outline-success font-weight-bold open-build-modal" data-id="{{ $app->clinic_id }}-{{ $app->id }}" data-name="{{ $app->app_name }}" title="{{ __('apps.trigger_build') }}" @if($app->status === 'building') disabled @endif>
                                             <i class="fa fa-play mr-1"></i> {{ $app->status === 'building' ? __('apps.status_building') : __('apps.build_aab_ipa') }}
-                                        </button>
+                                        </button>@endadminRoute
                                     </td>
                                     <td>
                                         <div class="btn-group" role="group">
@@ -158,9 +158,9 @@
                                             @adminRoute('admin.clinic-apps.edit')<a href="{{ route('admin.clinic-apps.edit', ['clinic_app' => $app, 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-warning" title="{{ __('apps.edit_config_branding') }}">
                                                 <i class="fa fa-pencil"></i>
                                             </a>@endadminRoute
-                                            <button type="button" class="btn btn-sm btn-dark open-status-modal" data-id="{{ $app->id }}" data-clinic-id="{{ $app->clinic_id }}" data-status="{{ $app->status }}" data-play="{{ $app->google_play_url }}" data-appstore="{{ $app->app_store_url }}" data-reason="{{ $app->rejection_reason }}" title="{{ __('apps.update_store_status') }}">
+                                            @adminRoute('admin.clinic-apps.update-publishing-status')<button type="button" class="btn btn-sm btn-dark open-status-modal" data-id="{{ $app->id }}" data-clinic-id="{{ $app->clinic_id }}" data-status="{{ $app->status }}" data-play="{{ $app->google_play_url }}" data-appstore="{{ $app->app_store_url }}" data-reason="{{ $app->rejection_reason }}" title="{{ __('apps.update_store_status') }}">
                                                 <i class="fa fa-upload"></i>
-                                            </button>
+                                            </button>@endadminRoute
                                         </div>
                                     </td>
                                 </tr>

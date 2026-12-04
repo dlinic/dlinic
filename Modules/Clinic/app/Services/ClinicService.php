@@ -871,7 +871,16 @@ class ClinicService
      */
     public function confirmPackageChange(Clinic $clinic, Package $newPackage, array $disableFeatureIds = []): bool
     {
-        $newPackage->load('features:id,name,name_en,price');
+        return app(\App\Services\Tenancy\ClinicOperationLock::class)->run(
+            (int) $clinic->id,
+            fn () => $this->confirmPackageChangeWithLock($clinic->fresh(), $newPackage, $disableFeatureIds)
+        );
+    }
+
+    private function confirmPackageChangeWithLock(Clinic $clinic, Package $newPackage, array $disableFeatureIds): bool
+    {
+        $newPackage->load(['features' => fn ($query) => $query->where('features.is_active', true)->select('features.id', 'features.name', 'features.name_en', 'features.price')]);
+        $disableFeatureIds = array_values(array_diff($disableFeatureIds, $newPackage->features->modelKeys()));
         $disabledFeatures = ! empty($disableFeatureIds)
             ? Feature::select(['id', 'name', 'name_en'])->whereIn('id', $disableFeatureIds)->get()->keyBy('id')
             : collect();
@@ -880,6 +889,14 @@ class ClinicService
             $tenantConn = (new ClinicFeature())->getConnectionName();
 
             return DB::connection($tenantConn)->transaction(function () use ($clinic, $newPackage, $disableFeatureIds, $disabledFeatures): bool {
+                $activeSubscription = $clinic->activeSubscription;
+                if ($activeSubscription) {
+                    $activeSubscription = ClinicBilling::whereKey($activeSubscription->id)->lockForUpdate()->firstOrFail();
+                    app(\Modules\Payment\Services\BillingService::class)->assertInvoiceCanBeEdited($activeSubscription);
+                    if ($activeSubscription->payment_status !== 'pending' || $activeSubscription->paymob_transaction_id) {
+                        throw ValidationException::withMessages(['package_id' => 'لا يمكن تغيير باقة فاتورة مدفوعة أو مرتبطة بمعاملة دفع.']);
+                    }
+                }
                 $addedFeatureNames = [];
                 $disabledFeatureNames = [];
 
@@ -920,7 +937,6 @@ class ClinicService
                 }
 
                 // 3. Update active subscription's package_id if it exists to keep "Current Package" in sync
-                $activeSubscription = $clinic->activeSubscription;
                 if ($activeSubscription) {
                     $activeSubscription->update([
                         'package_id' => $newPackage->id,

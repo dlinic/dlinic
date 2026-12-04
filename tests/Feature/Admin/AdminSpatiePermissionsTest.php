@@ -30,6 +30,20 @@ class AdminSpatiePermissionsTest extends TestCase
         ]);
     }
 
+    /**
+     * Root accounts come only from ADMIN_INITIAL_ROOT_EMAILS (no hard-coded fallback),
+     * so tests configure their own.
+     *
+     * @return array<int, string>
+     */
+    private function configuredRootEmails(): array
+    {
+        $emails = ['root-one@example.test', 'root-two@example.test'];
+        config(['admin_permissions.initial_root_emails' => $emails]);
+
+        return $emails;
+    }
+
     private function operator(array $permissions = []): User
     {
         $user = User::factory()->create(['is_super_admin' => true]);
@@ -206,7 +220,7 @@ class AdminSpatiePermissionsTest extends TestCase
 
     public function test_initial_setup_only_assigns_the_two_requested_accounts_and_catalog_sync_preserves_roles(): void
     {
-        $roots = collect(AdminPermissionSetupService::INITIAL_ROOT_EMAILS)->map(fn ($email) =>
+        $roots = collect($this->configuredRootEmails())->map(fn ($email) =>
             User::factory()->create(['email' => $email, 'is_super_admin' => true]));
         $other = $this->operator(['admin.packages.view']);
         app(AdminPermissionSetupService::class)->initialize();
@@ -224,6 +238,7 @@ class AdminSpatiePermissionsTest extends TestCase
 
     public function test_failed_legacy_transition_keeps_columns_and_assignments_then_success_drops_them(): void
     {
+        $this->configuredRootEmails();
         Schema::table('users', function (Blueprint $table): void {
             $table->string('admin_role')->nullable()->index();
             $table->json('admin_permissions')->nullable();
@@ -238,7 +253,7 @@ class AdminSpatiePermissionsTest extends TestCase
         }
         $this->assertTrue(Schema::hasColumn('users', 'admin_role'));
         $this->assertTrue(AdminAccess::allows($other->fresh(), 'admin.packages.view'));
-        foreach (AdminPermissionSetupService::INITIAL_ROOT_EMAILS as $email) {
+        foreach ($this->configuredRootEmails() as $email) {
             User::factory()->create(['email' => $email, 'is_super_admin' => true]);
         }
         $migration->up();
@@ -286,7 +301,7 @@ class AdminSpatiePermissionsTest extends TestCase
         foreach (['roles', 'permissions', 'role_permission'] as $table) {
             $before[$table] = DB::table($table)->get()->toJson();
         }
-        foreach (AdminPermissionSetupService::INITIAL_ROOT_EMAILS as $email) {
+        foreach ($this->configuredRootEmails() as $email) {
             User::factory()->create(['email' => $email, 'is_super_admin' => true]);
         }
         app(AdminPermissionSetupService::class)->initialize();

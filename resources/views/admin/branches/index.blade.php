@@ -159,7 +159,6 @@
             </div>
         </div>
     </div>
-</main>
 
 <!-- Branch Status Toggle Confirmation Modal -->
 <div class="modal fade" id="branchStatusConfirmModal" tabindex="-1" role="dialog" aria-labelledby="branchStatusConfirmModalLabel" aria-hidden="true">

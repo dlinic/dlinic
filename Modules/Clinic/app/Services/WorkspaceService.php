@@ -92,7 +92,7 @@ class WorkspaceService
     {
         $clinic = Clinic::where(function ($q) use ($tokenOrCode) {
             $q->where('workspace_qr_token', $tokenOrCode)
-                ->orWhere('workspace_short_code', strtoupper($tokenOrCode));
+            ->orWhere('workspace_short_code', mb_strtoupper($tokenOrCode));
         })
             ->where('app_type', 'workspace')
             ->first();

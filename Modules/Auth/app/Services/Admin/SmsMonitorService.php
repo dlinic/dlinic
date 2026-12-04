@@ -56,9 +56,10 @@ class SmsMonitorService
                 ->get();
 
             $rawPhones = $suspiciousNumbers->pluck('phone')->filter()->all();
-            if ($rawPhones !== [] && Schema::hasTable('blocked_phones')) {
-                $normalizedPhones = array_map(static fn (string $p): string => (string) preg_replace('/[^\d+]/', '', $p), $rawPhones);
-                $lookupPhones = array_values(array_unique(array_merge($rawPhones, $normalizedPhones)));
+            if ($rawPhones !== [] && BlockedPhone::tableExists()) {
+                $lookupPhones = array_values(array_unique(array_merge(
+                    ...array_map(static fn (string $p): array => BlockedPhone::lookupVariants($p), $rawPhones)
+                )));
 
                 $blockedPhoneNumbers = BlockedPhone::query()
                     ->whereIn('phone', $lookupPhones)

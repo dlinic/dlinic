@@ -93,7 +93,7 @@
                             <div class="col-md-4 form-group">
                                 <label for="starts_at" class="control-label"><strong>{{ __('subscriptions.invoice_start_date') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('starts_at') is-invalid @enderror" id="starts_at" name="starts_at" type="date" value="{{ old('starts_at', date('Y-m-d')) }}" required>
-                                <small id="lastBillingWarning" class="text-warning d-none"><i class="fa fa-exclamation-triangle"></i> {{ __('subscriptions.previous_invoice_ends', ['date' => '<span id="lastBillingEndsSpan"></span>']) }}</small>
+                                <small id="lastBillingWarning" class="text-warning d-none"><i class="fa fa-exclamation-triangle"></i> {!! __('subscriptions.previous_invoice_ends', ['date' => '<span id="lastBillingEndsSpan"></span>']) !!}</small>
                                 @error('starts_at')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror

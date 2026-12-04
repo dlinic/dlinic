@@ -245,6 +245,16 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by('admin-login-route:'.$ip);
         });
 
+        // Sensitive account / financial / connectivity-test actions: 6 per minute, keyed per
+        // route + authenticated user (or guest) + client IP so one admin cannot be locked out
+        // by another and distinct actions do not share a budget.
+        RateLimiter::for('sensitive-action', function (Request $request) {
+            $actor = $request->user()?->getAuthIdentifier() ?? 'guest';
+            $route = $request->route()?->getName() ?? $request->path();
+
+            return Limit::perMinute(6)->by('sensitive:'.$route.':'.$actor.':'.($request->ip() ?: 'unknown'));
+        });
+
         RateLimiter::for('password-reset', function (Request $request) {
             $ip = $request->ip() ?: '127.0.0.1';
             $email = strtolower(trim((string) $request->input('email', '')));

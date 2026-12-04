@@ -47,6 +47,8 @@ class FileService
 
         $targetDisk = $this->resolveTargetDisk($disk);
         $processed = $this->compression->processUploadedFile($file, $compressionProfile);
+        // Content-sniff the stored bytes: reject active content and use the detected type as ContentType.
+        $detectedMime = $this->compression->assertSafeUploadAndDetectMime($file, $processed['bytes'], (string) $processed['mime_type']);
 
         $safeName = Str::random(24).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
         $cleanDir = trim($directory, '/');
@@ -57,7 +59,7 @@ class FileService
             : ['visibility' => 'private'];
 
         if (in_array($targetDisk, ['r2_public', 'r2_private'], true)) {
-            $options['ContentType'] = $processed['mime_type'] ?: 'application/octet-stream';
+            $options['ContentType'] = $detectedMime ?: 'application/octet-stream';
         }
         if ($targetDisk === 'r2_public') {
             $options['CacheControl'] = 'public, max-age=31536000';

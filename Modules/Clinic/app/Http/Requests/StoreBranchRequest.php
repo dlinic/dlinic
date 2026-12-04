@@ -30,7 +30,7 @@ class StoreBranchRequest extends FormRequest
             'phone'           => ['nullable', 'string', 'max:30'],
             'address'         => ['required', 'string', 'max:1000'],
             'address_en'      => ['nullable', 'string', 'max:1000'],
-            'google_maps_url' => ['nullable', 'url', 'max:500'],
+            'google_maps_url' => ['nullable', 'url:http,https', 'max:500'],
             'latitude'        => ['nullable', 'numeric', 'between:-90,90'],
             'longitude'       => ['nullable', 'numeric', 'between:-180,180'],
             'status'          => ['nullable', 'in:active,inactive'],

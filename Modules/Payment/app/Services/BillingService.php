@@ -43,7 +43,7 @@ class BillingService
                     'id', 'clinic_id', 'package_id', 'feature_id', 'invoice_type',
                     'renewed_from_billing_id', 'billing_cycle', 'months_count', 'starts_at', 'ends_at',
                     'amount', 'gross_amount', 'discount_percent', 'discount_amount',
-                    'net_amount', 'payment_status', 'payment_reference', 'collection_reason',
+                    'net_amount', 'payment_status', 'payment_reference', 'paymob_transaction_id', 'collection_reason',
                     'collected_by', 'collected_at', 'created_at',
                 ])
                 ->with([
@@ -123,7 +123,7 @@ class BillingService
                         'id', 'clinic_id', 'package_id', 'feature_id', 'invoice_type',
                         'renewed_from_billing_id', 'billing_cycle', 'months_count', 'starts_at', 'ends_at',
                         'amount', 'gross_amount', 'discount_percent', 'discount_amount',
-                        'net_amount', 'payment_status', 'payment_reference', 'collection_reason',
+                        'net_amount', 'payment_status', 'payment_reference', 'paymob_transaction_id', 'collection_reason',
                         'collected_by', 'collected_at', 'created_at',
                     ])
                     ->withExists('renewal');
@@ -293,7 +293,7 @@ class BillingService
             $this->assertNoSubscriptionPeriodOverlap($clinic->id, $startsAt, $endsAt);
 
             // Calculation
-            $monthlyPrice = $details['monthly_price'];
+            $monthlyPrice = (float) $package->price + $details['active_features_sum'];
             $grossAmount = $monthlyPrice * $monthsCount;
 
             $discountPercent = ! empty($data['discount_percent']) ? (float) $data['discount_percent'] : 0.0;
@@ -428,7 +428,7 @@ class BillingService
                 );
             }
 
-            $monthlyPrice = isset($data['amount']) ? (float) $data['amount'] : (float) $lockedBilling->amount;
+            $monthlyPrice = (float) $lockedBilling->amount;
             $grossAmount = $monthlyPrice * $monthsCount;
 
             $discountPercent = ! empty($data['discount_percent']) ? (float) $data['discount_percent'] : 0.0;
@@ -771,10 +771,11 @@ class BillingService
                 throw ValidationException::withMessages(['payment_status' => 'لا يمكن حذف فاتورة لها معاملة دفع أو سجل استرداد.']);
             }
 
+            $clinicName = $billing->clinic?->name ?? '-';
             $this->activityLogService->log(
                 $billing->clinic_id,
                 'delete_subscription_invoice',
-                "تم حذف فاتورة الاشتراك #{$billing->id} للعيادة '{$billing->clinic->name}'.",
+                "تم حذف فاتورة الاشتراك #{$billing->id} للعيادة '{$clinicName}'.",
                 $billing
             );
 
@@ -1070,7 +1071,7 @@ class BillingService
                 ->select([
                     'id', 'clinic_id', 'patient_id', 'appointment_id',
                     'transaction_id', 'paymob_order_id', 'payment_method',
-                    'amount', 'status', 'refund_reason', 'created_at',
+                    'amount', 'refunded_amount', 'status', 'refund_reason', 'created_at',
                 ])
                 ->with([
                     'patient:id,clinic_id,name,phone',
@@ -1128,7 +1129,7 @@ class BillingService
                     ->select([
                         'id', 'clinic_id', 'patient_id', 'appointment_id',
                         'transaction_id', 'paymob_order_id', 'payment_method',
-                        'amount', 'status', 'refund_reason', 'created_at',
+                        'amount', 'refunded_amount', 'status', 'refund_reason', 'created_at',
                     ])
                     ->with(['patient:id,clinic_id,name,phone']);
 
@@ -1182,6 +1183,12 @@ class BillingService
      */
     private function calculateDiscount(float $grossAmount, float $discountPercent, float $discountAmount): array
     {
+        if ($discountAmount > $grossAmount || $discountPercent > 100) {
+            throw ValidationException::withMessages([
+                'discount_amount' => 'لا يمكن أن يتجاوز الخصم إجمالي الفاتورة.',
+            ]);
+        }
+
         if ($discountPercent > 0 && $discountAmount > 0) {
             throw ValidationException::withMessages([
                 'discount_percent' => 'لا يمكن إدخال نسبة خصم وقيمة خصم ثابتة معاً. يرجى إدخال أحدهما فقط.',

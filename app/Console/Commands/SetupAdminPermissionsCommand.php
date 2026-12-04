@@ -18,6 +18,12 @@ class SetupAdminPermissionsCommand extends Command
     {
         $rootEmails = $setup->rootEmails();
 
+        if (($this->option('check') || $this->option('initialize')) && $rootEmails === []) {
+            $this->error('ADMIN_INITIAL_ROOT_EMAILS is not configured.');
+
+            return self::FAILURE;
+        }
+
         if ($this->option('check')) {
             $users = User::whereIn('email', $rootEmails)->get();
             $valid = true;

@@ -11,9 +11,9 @@
         <p class="text-muted mb-0">{{ __('apps.telemetry_page_subtitle') }}</p>
     </div>
     <div class="d-flex align-items-center" style="gap: 10px;">
-        <button type="button" class="btn btn-outline-danger btn-sm shadow-sm" data-toggle="modal" data-target="#purgeTelemetryModal">
+        @adminRoute('admin.clinic-apps.telemetry.purge')<button type="button" class="btn btn-outline-danger btn-sm shadow-sm" data-toggle="modal" data-target="#purgeTelemetryModal">
             <i class="fa fa-trash"></i> {{ __('apps.purge_logs_btn') }}
-        </button>
+        </button>@endadminRoute
         <ul class="app-breadcrumb breadcrumb side mb-0">
             <li class="breadcrumb-item"><i class="fa fa-home fa-lg"></i>@adminRoute('admin.dashboard')<a href="{{ route('admin.dashboard') }}"></a>@endadminRoute</li>
             <li class="breadcrumb-item">@adminRoute('admin.clinic-apps.index')<a href="{{ route('admin.clinic-apps.index') }}">{{ __('apps.white_label_factory') }}</a>@endadminRoute</li>
@@ -110,7 +110,7 @@
             <i class="icon fa fa-exclamation-triangle fa-3x"></i>
             <div class="info">
                 <h4>{{ __('apps.open_crashes_widget') }}</h4>
-                <p><b>{{ $crashes->where('status', 'open')->count() }}</b></p>
+                            <p><b>{{ $openCrashesCount }}</b></p>
             </div>
         </div>
     </div>

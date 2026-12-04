@@ -24,8 +24,11 @@ class ProfileRequest extends FormRequest
     {
         $admin = auth('web')->user();
         $adminId = $admin ? $admin->id : null;
+        // The phone number is a login identifier too, so changing it requires the current password.
         $credentialsChanging = $this->filled('password')
-            || ($admin && $this->input('email') !== $admin->email);
+            || ($admin && $this->input('email') !== $admin->email)
+            || ($admin && \App\Support\PhoneNormalizer::normalize((string) $this->input('phone'))
+                !== \App\Support\PhoneNormalizer::normalize((string) $admin->phone));
 
         return [
             'name' => ['required', 'string', 'max:91'],

@@ -70,11 +70,11 @@ Route::group([
             Route::post('/sessions/end-others', [\App\Http\Controllers\Admin\SessionController::class, 'others'])->middleware('throttle:6,1')->name('sessions.others');
             Route::delete('/sessions/{session}', [\App\Http\Controllers\Admin\SessionController::class, 'destroy'])->middleware('throttle:6,1')->whereUuid('session')->name('sessions.destroy');
             Route::get('/profile', [AdminProfileController::class, 'edit'])->name('profile.edit');
-            Route::put('/profile', [AdminProfileController::class, 'update'])->name('profile.update');
+            Route::put('/profile', [AdminProfileController::class, 'update'])->middleware('throttle:sensitive-action')->name('profile.update');
             Route::post('/profile/two-factor/prepare', [AdminProfileController::class, 'prepareTwoFactor'])->name('profile.two-factor.prepare');
             Route::post('/profile/two-factor/confirm', [AdminProfileController::class, 'confirmTwoFactor'])->name('profile.two-factor.confirm');
-            Route::post('/profile/two-factor/recovery-codes', [AdminProfileController::class, 'regenerateRecoveryCodes'])->name('profile.two-factor.recovery-codes');
-            Route::delete('/profile/two-factor', [AdminProfileController::class, 'disableTwoFactor'])->name('profile.two-factor.disable');
+            Route::post('/profile/two-factor/recovery-codes', [AdminProfileController::class, 'regenerateRecoveryCodes'])->middleware('throttle:sensitive-action')->name('profile.two-factor.recovery-codes');
+            Route::delete('/profile/two-factor', [AdminProfileController::class, 'disableTwoFactor'])->middleware('throttle:sensitive-action')->name('profile.two-factor.disable');
 
             // Panel administrators and roles are managed by the protected root role.
             Route::resource('admins', AdminController::class)
@@ -134,16 +134,16 @@ Route::group([
                 Route::post('clinics/{clinic}/toggle-feature/{feature}', [ClinicController::class, 'toggleFeature'])->name('clinics.toggle-feature');
                 Route::post('clinics/{clinic}/preview-package-change', [ClinicController::class, 'previewPackageChange'])->name('clinics.preview-package-change');
                 Route::post('clinics/{clinic}/change-package', [ClinicController::class, 'changePackage'])->name('clinics.change-package');
-                Route::post('clinics/{clinic}/change-app-type', [ClinicController::class, 'changeAppType'])->name('clinics.change-app-type');
+                Route::post('clinics/{clinic}/change-app-type', [ClinicController::class, 'changeAppType'])->middleware('throttle:sensitive-action')->name('clinics.change-app-type');
                 Route::post('clinics/{clinic}/regenerate-qr-token', [ClinicController::class, 'regenerateQrToken'])->name('clinics.regenerate-qr-token');
                 Route::post('clinics/{clinic}/update-short-code', [ClinicController::class, 'updateShortCode'])->name('clinics.update-short-code');
-                Route::post('clinics/{clinic}/reset-doctor-password', [ClinicController::class, 'resetDoctorPassword'])->name('clinics.reset-doctor-password');
+                Route::post('clinics/{clinic}/reset-doctor-password', [ClinicController::class, 'resetDoctorPassword'])->middleware('throttle:sensitive-action')->name('clinics.reset-doctor-password');
             });
             Route::get('clinics/{clinic}', [ClinicController::class, 'show'])
                 ->name('clinics.show');
             Route::group([], function () {
                 Route::post('clinics/{clinic}/payment-gateway', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'update'])->name('clinics.payment-gateway.update');
-                Route::post('clinics/{clinic}/payment-gateway/test', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'testConnection'])->name('clinics.payment-gateway.test');
+                Route::post('clinics/{clinic}/payment-gateway/test', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'testConnection'])->middleware('throttle:sensitive-action')->name('clinics.payment-gateway.test');
             });
 
             // clinic branches management
@@ -177,19 +177,19 @@ Route::group([
                 Route::get('subscriptions/clinic-package-details/{clinic:id}', [BillingController::class, 'getClinicPackageDetails'])->name('subscriptions.clinic-package-details');
                 Route::post('subscriptions/renew/{subscription}', [BillingController::class, 'renew'])->name('subscriptions.renew');
                 Route::post('subscriptions/update-status/{subscription}', [BillingController::class, 'updateStatus'])->name('subscriptions.update-status');
-                Route::post('subscriptions/{subscription}/refund', [BillingController::class, 'refundSubscription'])->name('subscriptions.refund');
+                Route::post('subscriptions/{subscription}/refund', [BillingController::class, 'refundSubscription'])->middleware('throttle:sensitive-action')->name('subscriptions.refund');
                 Route::get('subscriptions/{subscription}/invoice', [BillingController::class, 'invoice'])->name('subscriptions.invoice');
                 Route::resource('subscriptions', BillingController::class)->except(['show']);
 
                 Route::get('patient-payments', [BillingController::class, 'patientPayments'])->name('patient-payments.index');
-                Route::post('patient-payments/{payment}/refund', [BillingController::class, 'refundPatientPayment'])->name('patient-payments.refund');
+                Route::post('patient-payments/{payment}/refund', [BillingController::class, 'refundPatientPayment'])->middleware('throttle:sensitive-action')->name('patient-payments.refund');
             });
 
             // platform subscription payment gateway settings (SaaS Owner Paymob)
             Route::group([], function () {
                 Route::get('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'index'])->name('platform-payment.index');
                 Route::post('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'update'])->name('platform-payment.update');
-                Route::post('platform-payment/test', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'testConnection'])->name('platform-payment.test');
+                Route::post('platform-payment/test', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'testConnection'])->middleware('throttle:sensitive-action')->name('platform-payment.test');
             });
 
             // clinic payment gateways overview (Paymob & Moyasar Sub-Accounts)
@@ -248,7 +248,7 @@ Route::group([
 
             Route::group([], function () {
                 Route::get('account-deletion-requests', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'index'])->name('account-deletion-requests.index');
-                Route::post('account-deletion-requests/{deletionRequest}', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'update'])->name('account-deletion-requests.update');
+                Route::post('account-deletion-requests/{id}', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'update'])->whereNumber('id')->name('account-deletion-requests.update');
             });
 
             Route::group([], function () {
@@ -291,7 +291,7 @@ Route::group([
             Route::group([], function () {
                 Route::get('storage', [\App\Http\Controllers\Admin\MediaStorageController::class, 'index'])->name('storage.index');
                 Route::post('storage', [\App\Http\Controllers\Admin\MediaStorageController::class, 'update'])->name('storage.update');
-                Route::post('storage/test', [\App\Http\Controllers\Admin\MediaStorageController::class, 'testConnection'])->name('storage.test');
+                Route::post('storage/test', [\App\Http\Controllers\Admin\MediaStorageController::class, 'testConnection'])->middleware('throttle:sensitive-action')->name('storage.test');
                 Route::post('storage/cleanup', [\App\Http\Controllers\Admin\MediaStorageController::class, 'runCleanup'])->name('storage.cleanup');
             });
 

@@ -28,7 +28,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('admin.two-factor.challenge');
         }
 
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);
 
         if ($request->user('web')->isSuperAdmin()) {
             return redirect()->route(\App\Support\AdminAccess::landingRoute($request->user('web')));
