@@ -90,12 +90,11 @@ class WorkspaceService
      */
     public function resolveQrToken(string $tokenOrCode): Clinic
     {
-        $clinic = Clinic::where(function ($q) use ($tokenOrCode) {
-            $q->where('workspace_qr_token', $tokenOrCode)
-            ->orWhere('workspace_short_code', mb_strtoupper($tokenOrCode));
-        })
-            ->where('app_type', 'workspace')
-            ->first();
+        $clinic = Clinic::where('workspace_qr_token', $tokenOrCode)->where('app_type', 'workspace')->first();
+        if (! $clinic) {
+            $matches = Clinic::matchingWorkspaceCode($tokenOrCode)->where('app_type', 'workspace')->limit(2)->get();
+            $clinic = $matches->count() === 1 ? $matches->first() : null;
+        }
 
         if (! $clinic) {
             throw ValidationException::withMessages([

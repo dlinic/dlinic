@@ -485,6 +485,9 @@ class ClinicService
 
     private function updateWithOperationLock(Clinic $clinic, array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
     {
+        if (isset($data['doctor_phone']) && is_string($data['doctor_phone']) && preg_match('/^[+\p{Nd}\s().-]+$/u', $data['doctor_phone'])) {
+            $data['doctor_phone'] = \App\Support\PhoneNormalizer::normalize($data['doctor_phone']);
+        }
         // Stage 0: Pre-flight authorization & validation (zero DB or file mutations).
         $this->authorizePermission('admin.clinics.update');
 
@@ -510,7 +513,12 @@ class ClinicService
 
         $tenantManager = app(TenantManager::class);
         $hasDoctor = $tenantManager->runForRequiredClinic((int) $persistedClinic->id, function () use ($persistedClinic, $data, $billingDates): bool {
-            $doctorStaff = $persistedClinic->staff()->where('staff_type', 'doctor')->first();
+            $doctorStaff = $persistedClinic->staff()->where('staff_type', 'doctor')->orderBy('id')->first();
+            if ($doctorStaff && array_key_exists('doctor_phone', $data)
+                && ClinicStaff::withoutGlobalScopes()->where('clinic_id', $persistedClinic->id)
+                    ->where('phone', $data['doctor_phone'])->whereKeyNot($doctorStaff->getKey())->exists()) {
+                throw ValidationException::withMessages(['doctor_phone' => 'رقم الهاتف مستخدم بواسطة أحد موظفي العيادة.']);
+            }
             $kycStatus = $data['kyc_status'] ?? null;
             $kycChanged = $doctorStaff && $kycStatus !== null && $kycStatus !== ''
                 && $kycStatus !== $doctorStaff->kyc_status;
@@ -630,7 +638,7 @@ class ClinicService
                     $stagedDoctorFileUpdates,
                     &$oldFilesToDelete
                 ): void {
-                    $doctorStaff = $updatedClinic->staff()->where('staff_type', 'doctor')->lockForUpdate()->first();
+                    $doctorStaff = $updatedClinic->staff()->where('staff_type', 'doctor')->orderBy('id')->lockForUpdate()->first();
                     $kycStatus = $data['kyc_status'] ?? null;
                     $kycChanged = $doctorStaff && $kycStatus !== null && $kycStatus !== ''
                         && $kycStatus !== $doctorStaff->kyc_status;
@@ -839,7 +847,7 @@ class ClinicService
      */
     public function previewPackageChange(Clinic $clinic, Package $newPackage): array
     {
-        $newPackage->load('features:id');
+        $newPackage->load(['features' => fn ($query) => $query->where('features.is_active', true)->select('features.id')]);
         $newFeatureIds = $newPackage->features->pluck('id')->all();
 
         $activeClinicFeatureIds = app(TenantManager::class)->runInDatabase(
@@ -1083,9 +1091,13 @@ class ClinicService
     private function deleteWithOperationLock(Clinic $clinic): array
     {
         $tenantManager = app(TenantManager::class);
+        if ($clinic->isWriteFrozen() && $clinic->write_freeze_reason !== 'clinic_deletion') {
+            throw ValidationException::withMessages(['clinic' => 'العيادة قيد عملية أخرى ولا يمكن حذفها الآن.']);
+        }
         $tenantManager->freezeClinicWrites($clinic, 'clinic_deletion');
 
         $deleted = false;
+        $cleanupStarted = is_array($clinic->deletion_manifest);
         $blockers = [];
 
         try {
@@ -1095,7 +1107,11 @@ class ClinicService
                 $tenantConn = (new ClinicStaff())->getConnectionName();
 
                 return DB::connection($tenantConn)->transaction(function () use ($clinic): array {
-                    $blockers = $clinic->getDeletionBlockers();
+                    $connection = DB::connection((new ClinicStaff())->getConnectionName());
+                    $blockers = array_merge(
+                        $clinic->getDeletionBlockers(),
+                        app(\App\Services\Tenancy\ClinicDeletionCleanup::class)->additionalBlockers($connection, (int) $clinic->id),
+                    );
                     if ($blockers !== []) {
                         return ['can_delete' => false, 'blockers' => $blockers, 'kyc_paths' => []];
                     }
@@ -1117,7 +1133,7 @@ class ClinicService
             if (! $result['can_delete']) {
                 $blockers = $result['blockers'];
 
-                $this->activityLogService->log(
+                $tenantManager->inMigrationContext(fn () => $tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => $this->activityLogService->log(
                     clinicId: (int) $clinic->id,
                     action: 'clinic.delete_blocked',
                     description: "Blocked deletion of clinic {$clinic->name}",
@@ -1127,7 +1143,7 @@ class ClinicService
                         'clinic_name' => $clinic->name,
                         'blockers' => $blockers,
                     ]
-                );
+                )));
 
                 return ['deleted' => false, 'blockers' => $blockers];
             }
@@ -1138,6 +1154,31 @@ class ClinicService
                 'slug' => $clinic->slug,
                 'status' => $clinic->status,
             ];
+
+            // Persist paths before removing their tenant rows. A failed or interrupted
+            // deletion remains frozen and can be safely retried from this manifest.
+            $manifest = $clinic->deletion_manifest ?? [
+                'kyc_paths' => $result['kyc_paths'],
+                'logo' => $clinic->logo,
+            ];
+            $clinic->deletion_manifest = $manifest;
+            $clinic->saveQuietly();
+            $cleanupStarted = true;
+
+            $tenantManager->inMigrationContext(fn () => $tenantManager->runInDatabase(
+                $clinic->getDatabaseName(),
+                function () use ($clinic): void {
+                    $db = DB::connection((new ClinicStaff())->getConnectionName());
+                    $db->transaction(fn () => app(\App\Services\Tenancy\ClinicDeletionCleanup::class)->removeSetupRows($db, (int) $clinic->id));
+                }
+            ));
+
+            foreach ($manifest['kyc_paths'] ?? [] as $path) {
+                $this->deleteClinicAsset($path, true);
+            }
+            if (! empty($manifest['logo'])) {
+                $this->deleteClinicAsset($manifest['logo'], false);
+            }
 
             $centralConn = $clinic->getConnectionName();
             $deleted = (bool) DB::connection($centralConn)->transaction(function () use ($clinic): bool {
@@ -1150,17 +1191,9 @@ class ClinicService
             });
 
             if ($deleted) {
-                foreach ($result['kyc_paths'] as $path) {
-                    $this->fileUploadService->deletePrivate($path);
-                }
-
-                if ($clinic->logo) {
-                    $this->fileUploadService->delete($clinic->logo);
-                }
-
                 ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
-                $this->activityLogService->log(
+                $tenantManager->inMigrationContext(fn () => $tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => $this->activityLogService->log(
                     clinicId: (int) $clinic->id,
                     action: 'clinic.deleted',
                     description: "Deleted clinic {$oldSnapshot['name']}",
@@ -1168,16 +1201,16 @@ class ClinicService
                     result: 'success',
                     metadata: [
                         'clinic_name' => $oldSnapshot['name'],
-                        'kyc_files_deleted' => count($result['kyc_paths']),
+                        'kyc_files_deleted' => count($manifest['kyc_paths'] ?? []),
                     ],
                     oldValues: $oldSnapshot,
                     newValues: []
-                );
+                )));
             }
 
             return ['deleted' => $deleted, 'blockers' => []];
         } finally {
-            if (! $deleted) {
+            if (! $deleted && ! $cleanupStarted) {
                 $tenantManager->unfreezeClinicWrites($clinic);
             }
         }
@@ -1192,6 +1225,22 @@ class ClinicService
     public function delete(Clinic $clinic): bool
     {
         return $this->deleteWithBlockers($clinic)['deleted'];
+    }
+
+    private function deleteClinicAsset(string $path, bool $private): void
+    {
+        if (! $this->fileUploadService->isSafeRelativePath($path)) {
+            throw new \RuntimeException('Cannot clean an invalid clinic file path.');
+        }
+
+        $storage = app(\App\Services\Storage\StorageConfigService::class);
+        $private ? $this->fileUploadService->deletePrivate($path) : $this->fileUploadService->delete($path);
+        $disks = $private ? [$storage->privateDisk(), 'local', 'public'] : [$storage->publicDisk(), 'public'];
+        foreach (array_unique($disks) as $disk) {
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($path)) {
+                throw new \RuntimeException('Unable to remove a clinic file; deletion can be retried.');
+            }
+        }
     }
 
     /**

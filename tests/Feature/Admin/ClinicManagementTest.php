@@ -56,6 +56,21 @@ class ClinicManagementTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_clinic_feature_switch_uses_feature_route_key(): void
+    {
+        $this->withoutMiddleware([
+            \Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class,
+            \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
+        ]);
+        $clinic = Clinic::factory()->create(['user_id' => $this->admin->id, 'specialty_id' => $this->specialty->id]);
+        $feature = \Modules\Clinic\Models\Feature::factory()->create(['key' => 'test-route-key', 'is_active' => true, 'price_type' => 'monthly']);
+        $this->actingAs($this->admin)->get(route('admin.clinics.show', $clinic))
+            ->assertOk()->assertSee('data-feature-key="test-route-key"', false);
+        $this->actingAs($this->admin)->postJson(route('admin.clinics.toggle-feature', [
+            'clinic' => $clinic->slug, 'feature' => $feature->key,
+        ]), ['is_enabled' => true])->assertOk()->assertJsonPath('success', true);
+    }
+
     /**
      * Test creating a clinic with white-label app type does not generate workspace QR token.
      */

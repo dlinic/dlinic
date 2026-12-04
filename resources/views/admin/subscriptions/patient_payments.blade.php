@@ -102,13 +102,13 @@
                                         @if($payment->status === 'paid')
                                             <span class="badge badge-success">{{ __('subscriptions.status_paid_badge') }}</span>
                                         @elseif($payment->status === 'partially_refunded')
-                                            <span class="badge badge-info">{{ $payment->status }}</span>
+                                            <span class="badge badge-info">{{ __('subscriptions.partially_refunded') }}</span>
                                         @elseif($payment->status === 'refunded')
                                             <span class="badge badge-secondary" title="{{ $payment->refund_reason ?? __('subscriptions.refunded_default_title') }}">
                                                 <i class="fa fa-undo"></i> {{ __('subscriptions.status_refunded_badge') }}
                                             </span>
                                         @elseif($payment->status === 'refund_verifying')
-                                            <span class="badge badge-info"><i class="fa fa-spinner"></i> جارٍ التحقق</span>
+                                            <span class="badge badge-info"><i class="fa fa-spinner"></i> {{ __('subscriptions.refund_verifying') }}</span>
                                         @elseif($payment->status === 'pending')
                                             <span class="badge badge-warning">{{ __('subscriptions.status_pending_badge') }}</span>
                                         @else
@@ -128,7 +128,7 @@
                                             <div class="modal fade" id="refundModal{{ $payment->clinic_id }}_{{ $payment->id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                                 <div class="modal-dialog" role="document">
                                                     <div class="modal-content text-right">
-                                                        @adminRoute('admin.patient-payments.refund')<form method="POST" action="{{ route('admin.patient-payments.refund', ['payment' => $payment->id, 'clinic_id' => $payment->clinic_id]) }}">
+                                                        @adminRoute('admin.patient-payments.refund')<form method="POST" action="{{ route('admin.patient-payments.refund', ['payment' => $payment->id, 'clinic_id' => $payment->clinic_id]) }}" data-submit-once>
                                                             @csrf
                                                             <input type="hidden" name="clinic_id" value="{{ $payment->clinic_id }}">
                                                             <div class="modal-header bg-danger text-white">

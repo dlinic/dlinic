@@ -227,7 +227,7 @@ Route::group([
             // Mobile Active Sessions Guard
             Route::group([], function () {
                 Route::get('mobile-sessions', [\App\Http\Controllers\Admin\MobileSessionController::class, 'index'])->name('mobile-sessions.index');
-                Route::delete('mobile-sessions/{id}', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->name('mobile-sessions.destroy');
+            Route::delete('mobile-sessions/{id}', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->whereNumber('id')->name('mobile-sessions.destroy');
                 Route::post('mobile-sessions/revoke-all', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revokeAllForUser'])->name('mobile-sessions.revoke-all');
             });
 
@@ -265,7 +265,7 @@ Route::group([
                 ->name('sms-monitor.index');
             Route::group([], function () {
                 Route::post('sms-monitor/block', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'blockPhone'])->name('sms-monitor.block');
-                Route::delete('sms-monitor/unblock/{id}', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->name('sms-monitor.unblock');
+            Route::delete('sms-monitor/unblock/{id}', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->whereNumber('id')->name('sms-monitor.unblock');
             });
 
             // Mobile App Versioning & Force Update Engine

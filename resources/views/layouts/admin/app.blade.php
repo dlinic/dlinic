@@ -66,8 +66,11 @@
 
     <main class="app-content">
 
-        {{--  @include('admin.partials.success')
-        @include('admin.partials.error')  --}}
+        @if($errors->any())
+            <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
 
         @yield('content')
 
@@ -137,6 +140,21 @@
     <!-- Global Delete Handler Script -->
     <script type="text/javascript">
         $(document).ready(function() {
+            $(document).on('submit', 'form[data-submit-once]', function(event) {
+                if (event.isDefaultPrevented()) return;
+                var form = $(this);
+                if (form.data('submitting')) {
+                    event.preventDefault();
+                    return;
+                }
+                form.data('submitting', true);
+                form.find(':submit').prop('disabled', true);
+            });
+            $(window).on('pageshow', function(event) {
+                if (event.originalEvent && event.originalEvent.persisted) {
+                    $('form[data-submit-once]').removeData('submitting').find(':submit').prop('disabled', false);
+                }
+            });
             let deleteFormToSubmit = null;
 
             function openDeleteModal(form) {

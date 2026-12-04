@@ -56,7 +56,7 @@ class PackageService
         $clinics = [];
         if ($ids !== []) {
             app(TenantManager::class)->forEachDatabase(function () use ($ids, &$clinics): void {
-                ClinicBilling::query()->whereIn('package_id', $ids)->whereNotNull('clinic_id')
+                ClinicBilling::withoutGlobalScopes()->whereIn('package_id', $ids)->whereNotNull('clinic_id')
                     ->select(['package_id', 'clinic_id'])->distinct()->get()
                     ->each(function ($billing) use (&$clinics): void {
                         $clinics[$billing->package_id][$billing->clinic_id] = true;

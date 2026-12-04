@@ -158,6 +158,7 @@
                         <div class="form-group">
                             <div class="form-check">
                                 <label class="form-check-label font-weight-bold">
+                                    <input type="hidden" name="is_active" value="0">
                                     <input class="form-check-input" type="checkbox" name="is_active" value="1" {{ old('is_active', $banner->is_active) ? 'checked' : '' }}>
                                     {{ __('admin.banners.activate_banner') }}
                                 </label>

@@ -391,6 +391,7 @@
                                                     @can('admin.moderation.approve')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline">
                                                         @csrf
                                                         <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
+                                                        <input type="hidden" name="moderation_source" value="{{ $qa->moderation_source ?? '' }}">
                                                         <input type="hidden" name="action" value="approve">
                                                         <button type="submit" class="btn btn-sm btn-success" title="{{ __('admin.moderation.approve_publish_tooltip') }}">
                                                             <i class="fa fa-check"></i> {{ __('admin.moderation.approve_publish_btn') }}
@@ -406,6 +407,7 @@
                                                             @can('admin.moderation.ban')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}">
                                                                 @csrf
                                                                 <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
+                                                                <input type="hidden" name="moderation_source" value="{{ $qa->moderation_source ?? '' }}">
                                                                 <input type="hidden" name="action" value="ban">
                                                                 <div class="modal-content">
                                                                     <div class="modal-header">
@@ -432,6 +434,7 @@
                                                 @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.moderation.delete_qa_confirm') }}');">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
+                                                    <input type="hidden" name="moderation_source" value="{{ $qa->moderation_source ?? '' }}">
                                                     <input type="hidden" name="action" value="delete">
                                                     <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.moderation.delete_tooltip') }}">
                                                         <i class="fa fa-trash"></i>

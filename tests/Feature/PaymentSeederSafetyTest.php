@@ -30,6 +30,19 @@ class PaymentSeederSafetyTest extends TestCase
         $this->assertNull($gateway->hmac_secret);
     }
 
+    public function test_platform_seeder_preserves_admin_managed_app_version(): void
+    {
+        $rule = \App\Models\AppVersion::create([
+            'platform' => 'android', 'app_type' => 'unified', 'min_supported_version' => '3.0.0',
+            'latest_version' => '4.0.0', 'is_force_update' => true, 'is_active' => false,
+        ]);
+        $this->seed(PlatformSettingSeeder::class);
+        $this->assertSame('3.0.0', $rule->fresh()->min_supported_version);
+        $this->assertTrue($rule->fresh()->is_force_update);
+        $this->assertFalse($rule->fresh()->is_active);
+        $this->assertSame(1, \App\Models\AppVersion::where('platform', 'android')->where('app_type', 'unified')->count());
+    }
+
     public function test_full_demo_seeder_uses_unconfigured_shared_placeholders_without_overwriting_existing_credentials(): void
     {
         $this->seed(FullDemoSystemSeeder::class);

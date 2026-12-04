@@ -10,6 +10,12 @@ use Modules\Clinic\Models\Specialty;
 
 class ClinicRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('doctor_phone')) && preg_match('/^[+\p{Nd}\s().-]+$/u', $this->input('doctor_phone'))) {
+            $this->merge(['doctor_phone' => \App\Support\PhoneNormalizer::normalize($this->input('doctor_phone'))]);
+        }
+    }
     /**
      * Determine if the user is authorized to make this request.
      */

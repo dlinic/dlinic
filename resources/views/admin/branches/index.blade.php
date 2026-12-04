@@ -242,16 +242,22 @@
         function executeBranchStatusToggle() {
             if (!targetSwitch || !targetId || !targetStatus) return;
 
-            var url = "{{ route('admin.branches.toggle-status', ':id') }}".replace(':id', targetId);
-            var badge = $('#statusBadge-' + targetClinicId + '-' + targetId);
+            const switchForRequest = targetSwitch;
+            const idForRequest = targetId;
+            const clinicForRequest = targetClinicId;
+            const statusForRequest = targetStatus;
+            if (switchForRequest.prop('disabled')) return;
+            switchForRequest.prop('disabled', true);
+            var url = "{{ route('admin.branches.toggle-status', ':id') }}".replace(':id', idForRequest);
+            var badge = $(document.getElementById('statusBadge-' + clinicForRequest + '-' + idForRequest));
 
             $.ajax({
                 type: "POST",
                 url: url,
                 data: {
                     _token: "{{ csrf_token() }}",
-                    clinic_id: targetClinicId,
-                    status: targetStatus
+                    clinic_id: clinicForRequest,
+                    status: statusForRequest
                 },
                 success: function(data) {
                     if (data.success) {
@@ -259,26 +265,27 @@
                             toastr.success(data.message);
                         }
                         if (data.status === 'active') {
-                            targetSwitch.prop('checked', true);
+                            switchForRequest.prop('checked', true);
                             badge.removeClass('badge-danger').addClass('badge-success').text("{{ __('branches.active') }}");
                         } else {
-                            targetSwitch.prop('checked', false);
+                            switchForRequest.prop('checked', false);
                             badge.removeClass('badge-success').addClass('badge-danger').text("{{ __('branches.inactive') }}");
                         }
                     } else {
                         if (typeof toastr !== "undefined") {
                             toastr.error(data.message);
                         }
-                        targetSwitch.prop('checked', targetStatus !== 'active');
+                        switchForRequest.prop('checked', statusForRequest !== 'active');
                     }
                 },
                 error: function(xhr) {
-                    targetSwitch.prop('checked', targetStatus !== 'active');
+                    switchForRequest.prop('checked', statusForRequest !== 'active');
                     var errorMsg = xhr.responseJSON ? xhr.responseJSON.message : "{{ __('branches.status_update_error') }}";
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }
-                }
+                },
+                complete: function() { switchForRequest.prop('disabled', false); }
             });
         }
     });

@@ -198,7 +198,7 @@
                                             </button>@endadminRoute
 
                                             @if(!$clinic->isArchived())
-                                                @adminRoute('admin.clinics.archive')<form action="{{ route('admin.clinics.archive', $clinic) }}" method="POST" class="d-inline-block m-0">
+                                                @adminRoute('admin.clinics.archive')<form action="{{ route('admin.clinics.archive', $clinic) }}" method="POST" class="d-inline-block m-0" data-submit-once onsubmit="return confirm('هل تريد أرشفة هذه العيادة؟');">
                                                     @csrf
                                                     <button type="submit" class="btn btn-sm btn-secondary" title="{{ __('clinics.archive_clinic') }}"><i class="fa fa-archive"></i></button>
                                                 </form>@endadminRoute
@@ -298,41 +298,47 @@
         function executeStatusToggle() {
             if (!targetSwitch || !targetSlug || !targetStatus) return;
 
-            var url = "{{ route('admin.clinics.toggle-status', ':slug') }}".replace(':slug', targetSlug);
-            var badge = $('#statusBadge-' + targetSlug);
+            const switchForRequest = targetSwitch;
+            const slugForRequest = targetSlug;
+            const statusForRequest = targetStatus;
+            if (switchForRequest.prop('disabled')) return;
+            switchForRequest.prop('disabled', true);
+            var url = "{{ route('admin.clinics.toggle-status', ':slug') }}".replace(':slug', encodeURIComponent(slugForRequest));
+            var badge = $(document.getElementById('statusBadge-' + slugForRequest));
 
             $.ajax({
                 type: "POST",
                 url: url,
                 data: {
                     _token: "{{ csrf_token() }}",
-                    status: targetStatus
+                    status: statusForRequest
                 },
                 success: function(data) {
                     if (data.success) {
                         if (typeof toastr !== "undefined") {
                             toastr.success(data.message);
                         }
-                        if (targetStatus === 'active') {
-                            targetSwitch.prop('checked', true);
+                        if (statusForRequest === 'active') {
+                            switchForRequest.prop('checked', true);
                             badge.removeClass('badge-danger').addClass('badge-success').text("{{ __('clinics.active') }}");
                         } else {
-                            targetSwitch.prop('checked', false);
+                            switchForRequest.prop('checked', false);
                             badge.removeClass('badge-success').addClass('badge-danger').text("{{ __('clinics.suspended') }}");
                         }
                     } else {
                         if (typeof toastr !== "undefined") {
                             toastr.error(data.message);
                         }
-                        targetSwitch.prop('checked', targetStatus !== 'active');
+                        switchForRequest.prop('checked', statusForRequest !== 'active');
                     }
                 },
                 error: function() {
                     if (typeof toastr !== "undefined") {
                         toastr.error("{{ __('clinics.status_change_error') }}");
                     }
-                    targetSwitch.prop('checked', targetStatus !== 'active');
-                }
+                    switchForRequest.prop('checked', statusForRequest !== 'active');
+                },
+                complete: function() { switchForRequest.prop('disabled', false); }
             });
         }
 

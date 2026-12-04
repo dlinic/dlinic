@@ -133,6 +133,7 @@ class TenantSensitiveOperationsTest extends TestCase
     #[DataProvider('databaseModes')]
     public function test_ambiguous_and_malformed_requests_have_no_effect(bool $multi): void
     {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         $this->prepareClinics($multi);
         $operations = [
             ['GET', route('admin.doctor-kyc.show', 7), []],
@@ -182,6 +183,23 @@ class TenantSensitiveOperationsTest extends TestCase
             $this->inClinic($this->shared, fn () => $this->assertSame('pending', ClinicStaff::withoutGlobalScopes()->findOrFail(7)->kyc_status));
         }
         $this->inClinic($this->sibling, fn () => $this->assertSame('pending', ClinicStaff::withoutGlobalScopes()->findOrFail(17)->kyc_status));
+    }
+
+    public function test_kyc_document_can_be_read_from_private_r2(): void
+    {
+        $this->prepareClinics(false);
+        Storage::fake('r2_private');
+        Storage::fake('local');
+        app(\App\Services\Storage\StorageConfigService::class)->updateSettings([
+            'media_r2_enabled' => '1', 'media_r2_account_id' => 'account123',
+            'media_r2_access_key_id' => 'access123', 'media_r2_secret_access_key' => 'secret123',
+            'media_r2_private_bucket' => 'private-bucket',
+        ]);
+        Storage::disk('r2_private')->put('kyc/clinic-'.$this->shared->id.'.pdf', '%PDF-1.4 test');
+
+        $result = app(DoctorKycService::class)->resolveDocument(7, 'syndicate', $this->shared->id);
+        $this->assertSame('r2_private', $result['disk']);
+        $this->get(route('admin.doctor-kyc.document', ['doctor' => 7, 'type' => 'syndicate', 'clinic_id' => $this->shared->id]))->assertOk();
     }
 
     #[DataProvider('databaseModes')]
@@ -270,6 +288,172 @@ class TenantSensitiveOperationsTest extends TestCase
                 $this->inClinic($this->shared, fn () => $this->assertTrue(DB::connection('tenant')->table($table)->where('id', 7)->exists()));
             }
         }
+    }
+
+    public function test_global_questions_with_matching_ids_are_moderated_in_the_selected_database_only(): void
+    {
+        $this->prepareClinics(true);
+        $manager = app(TenantManager::class);
+        foreach (['shared_security', 'isolated_security'] as $database) {
+            $manager->runInDatabase($database, fn () => DB::connection('tenant')->table('qa_questions')->insert([
+                'id' => 99, 'clinic_id' => null, 'question' => 'General '.$database,
+                'status' => 'pending', 'is_published' => false, 'created_at' => now(), 'updated_at' => now(),
+            ]));
+        }
+
+        $response = $this->get(route('admin.moderation.index', ['tab' => 'qa']));
+        $response->assertOk();
+        $questions = $response->viewData('items')->getCollection()->where('id', 99);
+        $this->assertCount(2, $questions);
+        $selected = $questions->first(fn ($question) => $question->question === 'General isolated_security');
+        $this->postJson(route('admin.moderation.update-status', ['type' => 'qa', 'id' => 99]), [
+            'action' => 'approve', 'moderation_source' => 'invalid',
+        ])->assertNotFound();
+        $this->postJson(route('admin.moderation.update-status', ['type' => 'qa', 'id' => 99]), [
+            'action' => 'approve', 'moderation_source' => $selected->moderation_source,
+        ])->assertOk();
+        $this->assertSame(0, (int) $manager->runInDatabase('shared_security', fn () => DB::connection('tenant')->table('qa_questions')->where('id', 99)->value('is_published')));
+        $this->assertSame(1, (int) $manager->runInDatabase('isolated_security', fn () => DB::connection('tenant')->table('qa_questions')->where('id', 99)->value('is_published')));
+
+        // The shared database remains a source for global questions even if no
+        // workspace clinic is registered there anymore.
+        $this->shared->delete();
+        $this->sibling->delete();
+        $this->get(route('admin.moderation.index', ['tab' => 'qa']))->assertOk()->assertSee('General shared_security');
+    }
+
+    public function test_packages_and_features_in_isolated_databases_are_counted_and_protected(): void
+    {
+        $this->prepareClinics(true);
+        $package = \Modules\Clinic\Models\Package::factory()->create();
+        $feature = \Modules\Clinic\Models\Feature::factory()->create();
+        app(TenantManager::class)->runInDatabase('isolated_security', function () use ($package, $feature): void {
+            DB::connection('tenant')->table('clinic_features')->insert([
+                'clinic_id' => $this->isolated->id, 'feature_id' => $feature->id, 'price' => 10,
+            ]);
+            foreach ([1, 2] as $month) {
+                DB::connection('tenant')->table('clinic_billing')->insert([
+                    'clinic_id' => $this->isolated->id, 'package_id' => $package->id,
+                    'amount' => 100, 'billing_cycle' => 'monthly',
+                    'starts_at' => '2026-0'.$month.'-01', 'ends_at' => '2026-0'.($month + 1).'-01',
+                ]);
+            }
+        });
+
+        $page = app(\Modules\Clinic\Services\PackageService::class)->getPaginated([], 100);
+        $this->assertSame(1, $page->getCollection()->firstWhere('id', $package->id)->clinics_count);
+        $this->assertTrue($package->inUse());
+        $this->assertTrue($feature->inUse());
+        $this->assertSame('deactivated', app(\Modules\Clinic\Services\PackageService::class)->delete($package));
+        $this->assertDatabaseHas('packages', ['id' => $package->id, 'is_active' => false], 'sqlite');
+    }
+
+    public function test_blocked_clinic_deletion_is_audited_in_the_correct_tenant_database(): void
+    {
+        $this->prepareClinics(true);
+        $result = app(\Modules\Clinic\Services\ClinicService::class)->deleteWithBlockers($this->isolated);
+        $this->assertFalse($result['deleted']);
+        $this->assertFalse($this->isolated->fresh()->isWriteFrozen());
+        $manager = app(TenantManager::class);
+        $isolatedCount = $manager->runInDatabase('isolated_security', fn () => DB::connection('tenant')->table('activity_logs')->where('action', 'clinic.delete_blocked')->where('clinic_id', $this->isolated->id)->count());
+        $sharedCount = $manager->runInDatabase('shared_security', fn () => DB::connection('tenant')->table('activity_logs')->where('action', 'clinic.delete_blocked')->where('clinic_id', $this->isolated->id)->count());
+        $this->assertSame(1, $isolatedCount);
+        $this->assertSame(0, $sharedCount);
+    }
+
+    public function test_shared_clinic_deletion_retries_cleanup_and_preserves_other_clinics_and_audit(): void
+    {
+        $this->prepareClinics(true);
+        $clinic = Clinic::factory()->create([
+            'user_id' => auth('web')->id(), 'app_type' => 'workspace', 'database_name' => null,
+        ]);
+        $manager = app(TenantManager::class);
+        Storage::fake('local');
+        Storage::disk('local')->put('kyc/deletion-retry.pdf', '%PDF-1.4 test');
+        $manager->runInDatabase('shared_security', function () use ($clinic): void {
+            $db = DB::connection('tenant');
+            $db->table('roles')->insert(['id' => 90, 'clinic_id' => $clinic->id, 'name' => 'Owner', 'is_default' => true]);
+            $db->table('clinic_staff')->insert([
+                'id' => 90, 'clinic_id' => $clinic->id, 'role_id' => 90, 'staff_type' => 'doctor',
+                'name' => 'Owner', 'phone' => '01012349999', 'password' => 'unused',
+                'syndicate_card_path' => 'kyc/deletion-retry.pdf',
+            ]);
+            $db->table('clinic_features')->insert(['clinic_id' => $clinic->id, 'feature_id' => 123, 'price' => 0]);
+            $db->table('clinic_apps')->insert(['clinic_id' => $clinic->id, 'app_name' => 'Draft', 'primary_color' => '#123456', 'status' => 'draft']);
+            $db->table('activity_logs')->insert(['clinic_id' => $clinic->id, 'action' => 'clinic.created']);
+            $db->unprepared("CREATE TRIGGER fail_clinic_cleanup BEFORE DELETE ON clinic_staff WHEN OLD.id = 90 BEGIN SELECT RAISE(ABORT, 'test failure'); END");
+        });
+
+        try {
+            app(\Modules\Clinic\Services\ClinicService::class)->deleteWithBlockers($clinic);
+            $this->fail('The cleanup failure should be reported.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertStringContainsString('test failure', $exception->getMessage());
+        }
+        $this->assertTrue($clinic->fresh()->isWriteFrozen());
+        $this->assertSame(['kyc/deletion-retry.pdf'], $clinic->fresh()->deletion_manifest['kyc_paths']);
+        Storage::disk('local')->assertExists('kyc/deletion-retry.pdf');
+
+        $manager->inMigrationContext(fn () => $manager->runInDatabase('shared_security', fn () => DB::connection('tenant')->unprepared('DROP TRIGGER fail_clinic_cleanup')));
+        $this->assertTrue(app(\Modules\Clinic\Services\ClinicService::class)->deleteWithBlockers($clinic->fresh())['deleted']);
+        $this->assertDatabaseMissing('clinics', ['id' => $clinic->id], 'sqlite');
+        Storage::disk('local')->assertMissing('kyc/deletion-retry.pdf');
+        $manager->runInDatabase('shared_security', function () use ($clinic): void {
+            $db = DB::connection('tenant');
+            foreach (['roles', 'clinic_staff', 'clinic_features', 'clinic_apps'] as $table) {
+                $this->assertSame(0, $db->table($table)->where('clinic_id', $clinic->id)->count());
+            }
+            $this->assertTrue($db->table('clinic_staff')->where('clinic_id', $this->sibling->id)->exists());
+            $this->assertTrue($db->table('activity_logs')->where('clinic_id', $clinic->id)->where('action', 'clinic.created')->exists());
+            $this->assertTrue($db->table('activity_logs')->where('clinic_id', $clinic->id)->where('action', 'clinic.deleted')->exists());
+        });
+    }
+
+    public function test_clinic_with_other_content_is_not_deleted_as_initial_setup(): void
+    {
+        $this->prepareClinics(true);
+        $clinic = Clinic::factory()->create(['user_id' => auth('web')->id(), 'app_type' => 'workspace', 'database_name' => null]);
+        $manager = app(TenantManager::class);
+        $manager->runInDatabase('shared_security', fn () => DB::connection('tenant')->table('qa_questions')->insert([
+            'clinic_id' => $clinic->id, 'question' => 'Historical question', 'status' => 'pending', 'is_published' => false,
+        ]));
+
+        $result = app(\Modules\Clinic\Services\ClinicService::class)->deleteWithBlockers($clinic);
+        $this->assertFalse($result['deleted']);
+        $this->assertArrayHasKey('table:qa_questions', $result['blockers']);
+        $this->assertDatabaseHas('clinics', ['id' => $clinic->id], 'sqlite');
+        $this->assertFalse($clinic->fresh()->isWriteFrozen());
+        $this->assertSame(1, $manager->runInDatabase('shared_security', fn () => DB::connection('tenant')->table('qa_questions')->where('clinic_id', $clinic->id)->count()));
+    }
+
+    public function test_clinic_deletion_can_be_retried_when_private_file_removal_fails(): void
+    {
+        $this->prepareClinics(false);
+        $clinic = Clinic::factory()->create(['user_id' => auth('web')->id(), 'app_type' => 'workspace']);
+        $role = \Modules\Clinic\Models\Role::create(['clinic_id' => $clinic->id, 'name' => 'Owner', 'is_default' => true]);
+        ClinicStaff::create([
+            'clinic_id' => $clinic->id, 'role_id' => $role->id, 'staff_type' => 'doctor',
+            'name' => 'Owner', 'phone' => '01055554444', 'password' => 'unused',
+            'syndicate_card_path' => 'kyc/undeleted.pdf',
+        ]);
+        Storage::fake('local');
+        Storage::disk('local')->put('kyc/undeleted.pdf', '%PDF-1.4 test');
+        $files = new class extends \App\Services\FileUploadService {
+            public function deletePrivate(?string $path): bool { return false; }
+        };
+        $service = new \Modules\Clinic\Services\ClinicService($files, app(\App\Services\ActivityLogService::class));
+
+        try {
+            $service->deleteWithBlockers($clinic);
+            $this->fail('A file that still exists must prevent final deletion.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('can be retried', $exception->getMessage());
+        }
+        $this->assertTrue($clinic->fresh()->isWriteFrozen());
+        $this->assertSame(['kyc/undeleted.pdf'], $clinic->fresh()->deletion_manifest['kyc_paths']);
+        Storage::disk('local')->assertExists('kyc/undeleted.pdf');
+        $this->assertTrue(app(\Modules\Clinic\Services\ClinicService::class)->deleteWithBlockers($clinic->fresh())['deleted']);
+        Storage::disk('local')->assertMissing('kyc/undeleted.pdf');
     }
 
     public function test_global_patient_revocation_is_explicitly_central_and_never_deletes_local_tokens(): void

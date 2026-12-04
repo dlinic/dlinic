@@ -385,6 +385,17 @@ class AdminMobileOperationsTest extends TestCase
         $this->assertFalse(BlockedPhone::isBlocked($targetPhone));
     }
 
+    public function test_sms_block_rejects_invalid_phone_without_saving_empty_or_partial_numbers(): void
+    {
+        foreach (['abc', 'abc01012345678'] as $phone) {
+            $this->actingAs($this->admin, 'web')->post(route('admin.sms-monitor.block'), [
+                'phone' => $phone, 'reason' => 'Test',
+            ])->assertSessionHasErrors('phone');
+        }
+        $this->assertDatabaseMissing('blocked_phones', ['phone' => '']);
+        $this->assertDatabaseMissing('blocked_phones', ['phone' => '01012345678']);
+    }
+
     /**
      * Requirement 6: Mobile Active Sessions Guard.
      */

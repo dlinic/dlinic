@@ -154,6 +154,17 @@ class PlatformBroadcastManagementTest extends TestCase
         ]);
     }
 
+    public function test_non_clinic_broadcast_discards_a_stale_clinic_selection(): void
+    {
+        $this->actingAs($this->admin, 'web')->post('/admin/platform-broadcasts', [
+            'title' => 'All patients', 'message' => 'Platform notice',
+            'target_audience' => 'patients', 'clinic_id' => $this->clinic->id, 'platform' => 'all',
+        ])->assertSessionHasNoErrors()->assertRedirect('/admin/platform-broadcasts');
+        $this->assertDatabaseHas('platform_broadcasts', [
+            'title' => 'All patients', 'target_audience' => 'patients', 'clinic_id' => null,
+        ]);
+    }
+
     public function test_broadcast_validation_requires_title_and_message(): void
     {
         $response = $this->actingAs($this->admin, 'web')

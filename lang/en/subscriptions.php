@@ -30,6 +30,8 @@ return [
     'pending'              => 'Pending',
     'failed'               => 'Failed',
     'refunded'             => 'Refunded',
+    'partially_refunded'   => 'Partially refunded',
+    'refund_verifying'     => 'Refund verification in progress',
     'from_date'            => 'From Date (Starts)',
     'to_date'              => 'To Date (Starts)',
     'created_at'           => 'Created At',

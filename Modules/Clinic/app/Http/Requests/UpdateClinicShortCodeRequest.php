@@ -25,6 +25,12 @@ class UpdateClinicShortCodeRequest extends FormRequest
             'workspace_short_code' => [
                 'required', 'string', 'max:50', 'regex:/^[\p{L}\p{N}\s#\-]+$/u',
                 'unique:clinics,workspace_short_code,'.$clinicId,
+                function ($attribute, $value, $fail) use ($clinicId): void {
+                    if (is_string($value) && \App\Models\Clinic::matchingWorkspaceCode($value)
+                        ->when($clinicId, fn ($query) => $query->whereKeyNot($clinicId))->exists()) {
+                        $fail('هذا الكود المختصر مستخدم بالفعل.');
+                    }
+                },
             ],
         ];
     }

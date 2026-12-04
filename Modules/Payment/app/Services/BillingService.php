@@ -178,10 +178,10 @@ class BillingService
      * @param Clinic $clinic
      * @return array
      */
-    public function getClinicPackageDetails(Clinic $clinic): array
+    public function getClinicPackageDetails(Clinic $clinic, ?Package $selectedPackage = null): array
     {
-        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): array {
-            $package = $clinic->currentPackage();
+        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $selectedPackage): array {
+            $package = $selectedPackage ?? $clinic->currentPackage();
             if (! $package) {
                 $package = Package::where('is_active', true)
                     ->select(['id', 'name', 'price', 'billing_cycle'])
@@ -271,9 +271,12 @@ class BillingService
 
             $packageId = $data['package_id'] ?? $details['package_id'];
             $package = Package::select(['id', 'name', 'price', 'billing_cycle'])->findOrFail($packageId);
+            if ((int) $details['package_id'] !== (int) $package->id) {
+                $details = $this->getClinicPackageDetails($clinic, $package);
+            }
 
             $startsAt = Carbon::parse($data['starts_at'])->startOfDay();
-            $monthsCount = max(1, (int) $data['months_count']);
+            $monthsCount = $this->subscriptionMonths($data['months_count'] ?? null);
             $endsAt = $startsAt->copy()->addMonths($monthsCount);
 
             // Clinic Subscription Range Validation: Invoice dates MUST fall within clinic's starts_at and ends_at
@@ -293,7 +296,7 @@ class BillingService
             $this->assertNoSubscriptionPeriodOverlap($clinic->id, $startsAt, $endsAt);
 
             // Calculation
-            $monthlyPrice = (float) $package->price + $details['active_features_sum'];
+            $monthlyPrice = $details['monthly_price'];
             $grossAmount = $monthlyPrice * $monthsCount;
 
             $discountPercent = ! empty($data['discount_percent']) ? (float) $data['discount_percent'] : 0.0;
@@ -370,7 +373,7 @@ class BillingService
             $discountAmount = ! empty($data['discount_amount']) ? (float) $data['discount_amount'] : 0.0;
 
             if ($lockedBilling->isAddon()) {
-                $unitPrice = isset($data['amount']) ? (float) $data['amount'] : (float) $lockedBilling->amount;
+                $unitPrice = (float) $lockedBilling->amount;
                 $grossAmount = $unitPrice;
                 $discountResult = $this->calculateDiscount($grossAmount, $discountPercent, $discountAmount);
 
@@ -397,7 +400,7 @@ class BillingService
                 return $lockedBilling;
             }
 
-            $monthsCount = max(1, (int) $data['months_count']);
+            $monthsCount = $this->subscriptionMonths($data['months_count'] ?? null);
             $endsAt = $startsAt->copy()->addMonths($monthsCount);
 
             $originalStartsAt = $lockedBilling->starts_at ? Carbon::parse($lockedBilling->starts_at)->toDateString() : null;
@@ -1172,15 +1175,16 @@ class BillingService
         );
     }
 
-    /**
-     * Validate and calculate discount for subscription.
-     *
-     * @param float $grossAmount
-     * @param float $discountPercent
-     * @param float $discountAmount
-     * @return array
-     * @throws ValidationException
-     */
+    private function subscriptionMonths(mixed $value): int
+    {
+        if ((! is_int($value) && (! is_string($value) || ! ctype_digit($value))) || (int) $value < 1 || (int) $value > 120) {
+            throw ValidationException::withMessages(['months_count' => 'عدد الشهور يجب أن يكون بين 1 و120.']);
+        }
+
+        return (int) $value;
+    }
+
+    /** Validate and calculate the discount for an invoice. */
     private function calculateDiscount(float $grossAmount, float $discountPercent, float $discountAmount): array
     {
         if ($discountAmount > $grossAmount || $discountPercent > 100) {

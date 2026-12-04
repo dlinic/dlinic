@@ -134,6 +134,23 @@ class ClinicUpdateAtomicityTest extends TestCase
         ], $overrides);
     }
 
+    public function test_doctor_phone_cannot_be_changed_to_another_staff_members_number(): void
+    {
+        $this->actingAs($this->operator, 'web');
+        ClinicStaff::create([
+            'clinic_id' => $this->clinic->id, 'role_id' => $this->doctor->role_id, 'staff_type' => 'nurse', 'name' => 'Nurse',
+            'phone' => '01099998888', 'password' => bcrypt('Password123!'),
+        ]);
+        try {
+            app(ClinicService::class)->update($this->clinic, $this->payload(['doctor_phone' => '+20 10 9999 8888']));
+            $this->fail('Expected validation error.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('doctor_phone', $exception->errors());
+        }
+        $this->assertSame('01011112222', $this->clinic->fresh()->doctor_phone);
+        $this->assertSame('01011112222', $this->doctor->fresh()->phone);
+    }
+
     public function test_tenant_failure_compensates_central_clinic_and_preserves_old_files(): void
     {
         $this->actingAs($this->operator, 'web');
