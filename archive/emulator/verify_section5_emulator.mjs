@@ -225,7 +225,7 @@ async function run() {
   await cdp.navigate('http://127.0.0.1/mobile/store?clinic_id=4');
   await new Promise(r => setTimeout(r, 1500));
 
-  const evidencePath = path.resolve('android-app-audit/evidence-s5.png');
+  const evidencePath = path.resolve('archive/emulator/android-app-audit/evidence-s5.png');
   await cdp.captureScreenshot(evidencePath);
 
   console.log('\n========================================');
