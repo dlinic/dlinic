@@ -11,6 +11,7 @@ use Modules\Clinic\Models\Package;
 use Modules\Payment\Models\Payment;
 use App\Services\ActivityLogService;
 use App\Services\Tenancy\TenantManager;
+use App\Support\IndexableDate;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -84,10 +85,15 @@ class BillingService
                 $query->where('payment_status', $filters['payment_status']);
             }
             if (! empty($filters['from_date'])) {
-                $query->whereDate('starts_at', '>=', $filters['from_date']);
+                IndexableDate::nextDay($filters['from_date']) !== null
+                    ? $query->where('starts_at', '>=', $filters['from_date'])
+                    : $query->whereDate('starts_at', '>=', $filters['from_date']);
             }
             if (! empty($filters['to_date'])) {
-                $query->whereDate('starts_at', '<=', $filters['to_date']);
+                $nextDate = IndexableDate::nextDay($filters['to_date']);
+                $nextDate !== null
+                    ? $query->where('starts_at', '<', $nextDate)
+                    : $query->whereDate('starts_at', '<=', $filters['to_date']);
             }
 
             return $query->latest('id')->paginate($perPage)->withQueryString();
@@ -152,10 +158,15 @@ class BillingService
                     $query->where('payment_status', $filters['payment_status']);
                 }
                 if (! empty($filters['from_date'])) {
-                    $query->whereDate('starts_at', '>=', $filters['from_date']);
+                    IndexableDate::nextDay($filters['from_date']) !== null
+                        ? $query->where('starts_at', '>=', $filters['from_date'])
+                        : $query->whereDate('starts_at', '>=', $filters['from_date']);
                 }
                 if (! empty($filters['to_date'])) {
-                    $query->whereDate('starts_at', '<=', $filters['to_date']);
+                    $nextDate = IndexableDate::nextDay($filters['to_date']);
+                    $nextDate !== null
+                        ? $query->where('starts_at', '<', $nextDate)
+                        : $query->whereDate('starts_at', '<=', $filters['to_date']);
                 }
 
                 return $query;
@@ -560,9 +571,12 @@ class BillingService
                 ->where('id', '!=', $lockedBilling->id)
                 ->where(function ($q) use ($lockedBilling): void {
                     if ($lockedBilling->ends_at) {
-                        $q->whereDate('ends_at', '>', $lockedBilling->ends_at->toDateString())
-                            ->orWhere(function ($q2) use ($lockedBilling): void {
-                                $q2->whereDate('ends_at', '=', $lockedBilling->ends_at->toDateString())
+                        $endDate = $lockedBilling->ends_at->toDateString();
+                        $nextDate = $lockedBilling->ends_at->copy()->addDay()->toDateString();
+                        $q->where('ends_at', '>=', $nextDate)
+                            ->orWhere(function ($q2) use ($lockedBilling, $endDate, $nextDate): void {
+                                $q2->where('ends_at', '>=', $endDate)
+                                    ->where('ends_at', '<', $nextDate)
                                     ->where('id', '>', $lockedBilling->id);
                             });
                     } else {

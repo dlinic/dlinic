@@ -20,6 +20,10 @@ use Modules\Patient\Models\Patient;
 
 class MobileSessionService
 {
+    private const PATIENT_TYPES = [Patient::class, \App\Models\Patient::class, PatientGlobalProfile::class, \App\Models\PatientGlobalProfile::class];
+
+    private const STAFF_TYPES = [ClinicStaff::class, \App\Models\ClinicStaff::class];
+
     public function paginate(array $filters): array
     {
         $tenantManager = app(TenantManager::class);
@@ -33,9 +37,9 @@ class MobileSessionService
                 $query->where('name', $filters['token_name']);
             }
             if (($filters['tokenable_type'] ?? null) === 'patient') {
-                $query->where('tokenable_type', 'like', '%Patient%');
+                $query->whereIn('tokenable_type', self::PATIENT_TYPES);
             } elseif (($filters['tokenable_type'] ?? null) === 'staff') {
-                $query->where('tokenable_type', 'like', '%Staff%');
+                $query->whereIn('tokenable_type', self::STAFF_TYPES);
             }
 
             $tokens = $query->paginate(20)->withQueryString();
@@ -43,8 +47,8 @@ class MobileSessionService
 
             $tokenCounts = DB::table('personal_access_tokens')
                 ->selectRaw('COUNT(*) as total_tokens')
-                ->selectRaw("SUM(CASE WHEN tokenable_type LIKE '%Patient%' THEN 1 ELSE 0 END) as patient_tokens")
-                ->selectRaw("SUM(CASE WHEN tokenable_type LIKE '%Staff%' THEN 1 ELSE 0 END) as staff_tokens")
+                ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?, ?, ?) THEN 1 ELSE 0 END) as patient_tokens', self::PATIENT_TYPES)
+                ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as staff_tokens', self::STAFF_TYPES)
                 ->first();
 
             return [
@@ -73,8 +77,8 @@ class MobileSessionService
             $tokenCounts = DB::connection($tenantConn)
                 ->table('personal_access_tokens')
                 ->selectRaw('COUNT(*) as total_tokens')
-                ->selectRaw("SUM(CASE WHEN tokenable_type LIKE '%Patient%' THEN 1 ELSE 0 END) as patient_tokens")
-                ->selectRaw("SUM(CASE WHEN tokenable_type LIKE '%Staff%' THEN 1 ELSE 0 END) as staff_tokens")
+                ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?, ?, ?) THEN 1 ELSE 0 END) as patient_tokens', self::PATIENT_TYPES)
+                ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as staff_tokens', self::STAFF_TYPES)
                 ->first();
 
             $totalTokens += (int) ($tokenCounts->total_tokens ?? 0);
@@ -89,9 +93,9 @@ class MobileSessionService
                 $query->where('name', $filters['token_name']);
             }
             if (($filters['tokenable_type'] ?? null) === 'patient') {
-                $query->where('tokenable_type', 'like', '%Patient%');
+                $query->whereIn('tokenable_type', self::PATIENT_TYPES);
             } elseif (($filters['tokenable_type'] ?? null) === 'staff') {
-                $query->where('tokenable_type', 'like', '%Staff%');
+                $query->whereIn('tokenable_type', self::STAFF_TYPES);
             }
 
             $rows = $query->get();

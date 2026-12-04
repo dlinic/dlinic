@@ -413,7 +413,8 @@ class NPlusOneOptimizationTest extends TestCase
             static fn (array $q): bool => str_starts_with(strtolower(trim($q['query'])), 'select')
                 && str_contains($q['query'], 'platform_settings')
         ));
-        $this->assertSame(1, $firstSelects);
+        // One shared settings load plus one fresh retention-policy lookup.
+        $this->assertSame(2, $firstSelects);
 
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -430,7 +431,8 @@ class NPlusOneOptimizationTest extends TestCase
             static fn (array $q): bool => str_starts_with(strtolower(trim($q['query'])), 'select')
                 && str_contains($q['query'], 'platform_settings')
         ));
-        $this->assertSame(0, $secondSelects);
+        // The policy lookup remains fresh across workers even when other settings are cached.
+        $this->assertSame(1, $secondSelects);
 
         PlatformSetting::set('platform_write_lock', '1');
         $this->assertTrue(PlatformSetting::isWriteLocked());

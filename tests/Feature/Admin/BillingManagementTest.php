@@ -408,6 +408,32 @@ class BillingManagementTest extends TestCase
         $this->assertDatabaseCount('clinic_billing', 2);
     }
 
+    public function test_renewing_an_older_invoice_with_the_same_end_date_is_blocked(): void
+    {
+        $attributes = [
+            'clinic_id' => $this->clinic->id,
+            'package_id' => $this->package->id,
+            'amount' => 500,
+            'billing_cycle' => 'monthly',
+            'starts_at' => '2026-01-01',
+            'ends_at' => '2026-02-01',
+            'months_count' => 1,
+            'gross_amount' => 500,
+            'net_amount' => 500,
+            'payment_status' => 'paid',
+        ];
+        $older = ClinicBilling::create($attributes);
+        ClinicBilling::create($attributes);
+
+        try {
+            app(\Modules\Payment\Services\BillingService::class)->renewSubscription($older);
+            $this->fail('The older invoice must not be renewable.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('renew', $exception->errors());
+        }
+        $this->assertDatabaseCount('clinic_billing', 2);
+    }
+
     /**
      * Test renewing an unpaid invoice is blocked.
      */

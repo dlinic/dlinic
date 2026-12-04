@@ -432,6 +432,41 @@ class AdminMobileOperationsTest extends TestCase
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $tokenId]);
     }
 
+    public function test_mobile_session_filters_and_counts_use_supported_owner_types(): void
+    {
+        $types = [
+            \Modules\Patient\Models\Patient::class,
+            \App\Models\Patient::class,
+            \Modules\Auth\Models\PatientGlobalProfile::class,
+            \App\Models\PatientGlobalProfile::class,
+            \Modules\Clinic\Models\ClinicStaff::class,
+            \App\Models\ClinicStaff::class,
+            \App\Models\User::class,
+        ];
+
+        foreach ($types as $number => $type) {
+            DB::table('personal_access_tokens')->insert([
+                'tokenable_type' => $type,
+                'tokenable_id' => 999999,
+                'name' => 'test-session',
+                'token' => hash('sha256', 'session-type-'.$number),
+                'abilities' => '[]',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $service = app(\Modules\Auth\Services\Admin\MobileSessionService::class);
+        $patients = $service->paginate(['tokenable_type' => 'patient']);
+        $staff = $service->paginate(['tokenable_type' => 'staff']);
+
+        $this->assertSame(7, $patients['totalTokens']);
+        $this->assertSame(4, $patients['patientTokensCount']);
+        $this->assertSame(2, $patients['staffTokensCount']);
+        $this->assertSame(4, $patients['tokens']->total());
+        $this->assertSame(2, $staff['tokens']->total());
+    }
+
     /**
      * Requirement 7: Global Mobile Maintenance Mode.
      */

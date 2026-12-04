@@ -510,6 +510,11 @@ class MultiDatabaseTenancyArchitectureTest extends TestCase
         $sessions = $sessionService->paginate([]);
         $this->assertEquals(2, $sessions['totalTokens']);
         $this->assertEquals(2, $sessions['patientTokensCount']);
+        $patientSessions = $sessionService->paginate(['tokenable_type' => 'patient']);
+        $staffSessions = $sessionService->paginate(['tokenable_type' => 'staff']);
+        $this->assertSame(2, $patientSessions['tokens']->total());
+        $this->assertSame(0, $staffSessions['tokens']->total());
+        $this->assertSame(2, $staffSessions['patientTokensCount']);
 
         $sessionService->revoke(1, $whiteLabelClinic->id);
         $this->assertEquals(1, $tenantManager->runInDatabase('dlinic_app', fn () => DB::connection('tenant')->table('personal_access_tokens')->count()));
@@ -532,6 +537,9 @@ class MultiDatabaseTenancyArchitectureTest extends TestCase
         // 6. BillingService sees WL subscriptions and patient payments
         $billingService = app(BillingService::class);
         $this->assertCount(2, $billingService->getPaginatedSubscriptions([], 10));
+        $today = now()->toDateString();
+        $this->assertCount(2, $billingService->getPaginatedSubscriptions(['from_date' => $today, 'to_date' => $today], 10));
+        $this->assertCount(0, $billingService->getPaginatedSubscriptions(['to_date' => now()->subDay()->toDateString()], 10));
         $payments = $billingService->getPaginatedPatientPayments([], 10);
         $this->assertCount(1, $payments);
         $this->assertEquals('TX-WL-999', $payments->first()->transaction_id);

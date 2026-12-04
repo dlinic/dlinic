@@ -91,6 +91,7 @@ return [
         'admin.features.update' => 'admin.features.update',
         'admin.maintenance.index' => 'admin.maintenance.view',
         'admin.maintenance.update' => 'admin.maintenance.update',
+        'admin.maintenance.telescope-retention.update' => 'admin.maintenance.update',
         'admin.mobile-sessions.destroy' => 'admin.mobile-sessions.revoke',
         'admin.mobile-sessions.index' => 'admin.mobile-sessions.view',
         'admin.mobile-sessions.revoke-all' => 'admin.mobile-sessions.revoke-all',
