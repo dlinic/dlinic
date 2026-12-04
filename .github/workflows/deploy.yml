@@ -1,4 +1,4 @@
-name: Deploy to Azure VM
+name: Deploy to Production Server
 
 on:
   push:
@@ -39,4 +39,4 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -o GlobalKnownHostsFile=/dev/null \
-            -- "${SERVER_USER}@${SERVER_HOST}" "/home/azureuser/deploy.sh"
+            -- "${SERVER_USER}@${SERVER_HOST}" "/home/dlinic/deploy.sh"
