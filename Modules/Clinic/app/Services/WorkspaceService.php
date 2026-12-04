@@ -439,6 +439,20 @@ class WorkspaceService
         if ($patient instanceof ClinicStaff || $patient instanceof \App\Models\ClinicStaff) {
             $cachedActiveClinicId = Cache::get("staff_active_clinic_{$patient->phone}");
             $clinicId = $requestedClinicId ?: ($cachedActiveClinicId ?: $patient->clinic_id);
+
+            // Never trust a caller-supplied clinic id the staff account does
+            // not belong to: metadata of another clinic must stay unreachable.
+            if ($requestedClinicId && (int) $requestedClinicId !== (int) $patient->clinic_id) {
+                $belongsToRequestedClinic = ClinicStaff::withoutGlobalScopes()
+                    ->where('phone', $patient->phone)
+                    ->where('clinic_id', (int) $requestedClinicId)
+                    ->exists();
+
+                if (! $belongsToRequestedClinic) {
+                    $clinicId = (int) $patient->clinic_id;
+                }
+            }
+
             $clinic = Clinic::with(['specialty', 'branches'])->find($clinicId);
 
             return [

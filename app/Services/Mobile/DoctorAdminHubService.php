@@ -13,6 +13,25 @@ use Illuminate\Support\Facades\Cache;
 class DoctorAdminHubService
 {
     /**
+     * Per-request memoization. Every doctor-admin screen re-checked table
+     * existence and feature flags dozens of times per render; these static
+     * maps collapse that to one probe per table/feature per request.
+     *
+     * @var array<string, bool>
+     */
+    private static array $memoizedTables = [];
+
+    /**
+     * @var array<int, array<string, bool>>
+     */
+    private static array $memoizedSystemFeatures = [];
+
+    /**
+     * @var array<int, array<int|string, array<string, mixed>>>
+     */
+    private static array $memoizedActiveFeatures = [];
+
+    /**
      * Programmatically set the active clinic and doctor context.
      */
     public function setActiveDoctorContext(Clinic $clinic, ?\Modules\Clinic\Models\ClinicStaff $doctor = null): void
@@ -26,10 +45,28 @@ class DoctorAdminHubService
         }
     }
 
-    public function getActiveClinic(): ?Clinic
+    /**
+     * Memoized table existence probe (information_schema queries are not free,
+     * and this service checks tables up to ~70 times per render).
+     */
+    private function tableExists(string $table): bool
     {
-        try {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+        return self::$memoizedTables[$table] ??= (bool) \Illuminate\Support\Facades\Schema::hasTable($table);
+    }
+
+    /**
+     * Reset the per-request memoization (used by long-running test processes).
+     */
+    public static function resetMemoization(): void
+    {
+        self::$memoizedTables = [];
+        self::$memoizedSystemFeatures = [];
+        self::$memoizedActiveFeatures = [];
+    }
+
+    public function getActiveClinic(): ?Clinic
+    {        try {
+            if (! $this->tableExists('clinics')) {
                 return null;
             }
         } catch (\Throwable $e) {
@@ -100,7 +137,7 @@ class DoctorAdminHubService
                 return $generalClinic;
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+            if ($this->tableExists('clinic_staff')) {
                 $clinic = Clinic::whereHas('staff', fn ($q) => $q->where('staff_type', 'doctor'))->first();
                 if ($clinic) {
                     return $clinic;
@@ -116,7 +153,7 @@ class DoctorAdminHubService
     public function getActiveDoctor(): ?\Modules\Clinic\Models\ClinicStaff
     {
         try {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+            if (! $this->tableExists('clinic_staff')) {
                 return null;
             }
         } catch (\Throwable $e) {
@@ -400,7 +437,7 @@ class DoctorAdminHubService
             return Cache::get($storageKey);
         }
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_settings')) {
+        if ($this->tableExists('clinic_settings')) {
             $setting = \Illuminate\Support\Facades\DB::table('clinic_settings')
                 ->where('clinic_id', $clinic->id)
                 ->where('key', $key)
@@ -427,7 +464,7 @@ class DoctorAdminHubService
         $storageKey = $this->getClinicStorageKey($key);
         Cache::put($storageKey, $value, $ttl ?? now()->addDays(30));
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_settings')) {
+        if ($this->tableExists('clinic_settings')) {
             $serialized = is_array($value) || is_object($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : (string) $value;
             \Illuminate\Support\Facades\DB::table('clinic_settings')->updateOrInsert(
                 ['clinic_id' => $clinic->id, 'key' => $key],
@@ -606,7 +643,7 @@ class DoctorAdminHubService
             : false;
 
         // Keep the settings screen in sync with the operational schedule rows.
-        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('schedules')) {
+        if ($clinic && $this->tableExists('schedules')) {
             $schedule = \Illuminate\Support\Facades\DB::table('schedules')
                 ->where('clinic_id', $clinic->id)
                 ->orderBy('id')
@@ -691,7 +728,7 @@ class DoctorAdminHubService
         // Slot duration and per-shift capacity are stored on schedules, which
         // are scoped to a clinic, branch and (optionally) staff member.
         $clinic = $this->getActiveClinic();
-        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('schedules')) {
+        if ($clinic && $this->tableExists('schedules')) {
             $scheduleUpdates = [];
             if (isset($filtered['slot_duration'])) {
                 $scheduleUpdates['slot_duration'] = $filtered['slot_duration'];
@@ -821,7 +858,7 @@ class DoctorAdminHubService
     public function getSpecialtyQueueData(string $specialtySlug = 'general', bool $isPediatric = false): array
     {
         $clinic = $this->getActiveClinic();
-        if ($clinic && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($clinic && class_exists(\App\Models\Appointment::class) && $this->tableExists('appointments')) {
             try {
                 $today = \Carbon\Carbon::today()->toDateString();
                 $actor = $this->resolvePatientDataActor();
@@ -837,7 +874,7 @@ class DoctorAdminHubService
 
                 $appointments = $query->with(['patient', 'service'])
                     ->where(function ($q) use ($today) {
-                        $q->whereDate('appointment_date', $today)
+                        $q->where('appointment_date', $today)
                             ->orWhereNull('appointment_date');
                     })
                     ->orderBy('queue_number')
@@ -961,11 +998,11 @@ class DoctorAdminHubService
         $newStoreOrders = 0;
         $sessionSchedule = 'مواعيد العمل: غير محددة';
 
-        if ($authorized && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($authorized && class_exists(\App\Models\Appointment::class) && $this->tableExists('appointments')) {
             try {
                 $todayAppointments = \App\Models\Appointment::withoutGlobalScopes()
                     ->where(fn ($query) => $this->scopeAppointmentsForActor($query, $actor, $clinicId))
-                    ->whereDate('appointment_date', today())
+                    ->where('appointment_date', today()->toDateString())
                     ->get();
                 $todayAppointmentsCount = $todayAppointments->count();
                 $pendingApprovalsCount = $todayAppointments->where('status', 'pending')->count();
@@ -973,7 +1010,7 @@ class DoctorAdminHubService
             }
         }
 
-        if ($authorized && $actor && class_exists(\App\Models\Patient::class) && \Illuminate\Support\Facades\Schema::hasTable('patients')) {
+        if ($authorized && $actor && class_exists(\App\Models\Patient::class) && $this->tableExists('patients')) {
             try {
                 $patients = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId);
                 if ($doctor) {
@@ -995,7 +1032,7 @@ class DoctorAdminHubService
         } catch (\Throwable $e) {
         }
 
-        if ($authorized && $clinic && \Illuminate\Support\Facades\Schema::hasTable('payments')) {
+        if ($authorized && $clinic && $this->tableExists('payments')) {
             try {
                 $payments = \App\Models\Payment::withoutGlobalScopes()
                     ->where(function ($query) use ($clinicId) {
@@ -1003,7 +1040,7 @@ class DoctorAdminHubService
                             ->orWhereHas('appointment', fn ($appointmentsQuery) => $appointmentsQuery->where('appointments.clinic_id', $clinicId));
                     })
                     ->whereIn('payments.status', ['paid', 'completed', 'success'])
-                    ->whereDate('payments.paid_at', today());
+                    ->whereBetween('payments.paid_at', [today()->startOfDay(), today()->copy()->endOfDay()]);
                 if ($doctor) {
                     $payments->whereHas('appointment', fn ($query) => $this->scopeAppointmentsForActor($query, $doctor, $clinicId));
                 }
@@ -1012,11 +1049,11 @@ class DoctorAdminHubService
             }
         }
 
-        if ($authorized && $clinic && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+        if ($authorized && $clinic && class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->tableExists('video_calls')) {
             try {
                 $calls = \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)
-                    ->whereDate('call_date', today());
+                    ->where('call_date', today()->toDateString());
                 if ($doctor) {
                     $calls->where('clinic_staff_id', $doctor->id);
                 }
@@ -1025,7 +1062,7 @@ class DoctorAdminHubService
             }
         }
 
-        if ($authorized && $clinic && \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+        if ($authorized && $clinic && $this->tableExists('qa_questions')) {
             try {
                 $questions = \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)
@@ -1038,7 +1075,7 @@ class DoctorAdminHubService
             }
         }
 
-        if ($authorized && $clinic && \Illuminate\Support\Facades\Schema::hasTable('medication_refill_requests')) {
+        if ($authorized && $clinic && $this->tableExists('medication_refill_requests')) {
             try {
                 $refills = \Modules\Patient\Models\MedicationRefillRequest::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)
@@ -1051,7 +1088,7 @@ class DoctorAdminHubService
             }
         }
 
-        if ($authorized && $clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
+        if ($authorized && $clinic && $this->tableExists('clinic_store_orders')) {
             try {
                 $newStoreOrders = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)
@@ -1061,7 +1098,7 @@ class DoctorAdminHubService
             }
         }
 
-        if ($authorized && $doctor && class_exists(\App\Models\Schedule::class) && \Illuminate\Support\Facades\Schema::hasTable('schedules')) {
+        if ($authorized && $doctor && class_exists(\App\Models\Schedule::class) && $this->tableExists('schedules')) {
             try {
                 $todaySchedule = \App\Models\Schedule::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)
@@ -1197,11 +1234,11 @@ class DoctorAdminHubService
             return ['doctor_name' => $docName, 'is_pediatric' => $isPediatric, 'calls' => []];
         }
 
-        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+        if ($clinic && $this->tableExists('video_calls')) {
             $query = \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
                 ->whereIn('call_status', ['confirmed', 'ongoing', 'completed', 'ended'])
-                ->whereDate('call_date', today());
+                ->where('call_date', today()->toDateString());
 
             if ($doctor && $doctor->staff_type === 'doctor') {
                 $query->where('clinic_staff_id', $doctor->id);
@@ -1216,32 +1253,57 @@ class DoctorAdminHubService
 
             $calls = $query->with(['patient', 'appointment.service'])
                 ->orderBy('start_time')
-                ->get()
-                ->map(function ($call) {
-                    $hasPrescription = false;
-                    $prescriptionId = null;
-                    $prescriptionTitle = null;
-                    if (\Illuminate\Support\Facades\Schema::hasTable('prescriptions')) {
-                        $rx = \Modules\Patient\Models\Prescription::withoutGlobalScopes()
-                            ->where('clinic_id', $call->clinic_id)
-                            ->where(function ($q) use ($call) {
-                                $q->where('video_call_id', $call->id);
-                                if ($call->appointment_id) {
-                                    $q->orWhere('appointment_id', $call->appointment_id);
-                                }
-                            })
-                            ->where(function ($q) use ($call) {
-                                $q->where('doctor_id', $call->clinic_staff_id)
-                                    ->orWhereNull('doctor_id');
-                            })
-                            ->latest()
-                            ->first();
-                        if ($rx) {
-                            $hasPrescription = true;
-                            $prescriptionId = $rx->id;
-                            $prescriptionTitle = $rx->title;
-                        }
+                ->get();
+
+            // Preload every call's latest prescription in one query instead of
+            // one hasTable probe + one lookup per call row (N+1 on this screen).
+            $prescriptionByCall = [];
+            if ($this->tableExists('prescriptions')) {
+                $callIds = $calls->pluck('id')->filter()->values()->all();
+                $appointmentIds = $calls->pluck('appointment_id')->filter()->values()->all();
+
+                if ($callIds !== [] || $appointmentIds !== []) {
+                    $clinicIds = $calls->pluck('clinic_id')->filter()->unique()->values()->all();
+                    $doctorIds = $calls->pluck('clinic_staff_id')->filter()->unique()->values()->all();
+
+                    $latestPrescriptions = \Modules\Patient\Models\Prescription::withoutGlobalScopes()
+                        ->whereIn('clinic_id', $clinicIds)
+                        ->where(function ($q) use ($callIds, $appointmentIds): void {
+                            if ($callIds !== []) {
+                                $q->whereIn('video_call_id', $callIds);
+                            }
+                            if ($appointmentIds !== []) {
+                                $callIds !== []
+                                    ? $q->orWhereIn('appointment_id', $appointmentIds)
+                                    : $q->whereIn('appointment_id', $appointmentIds);
+                            }
+                        })
+                        ->where(function ($q) use ($doctorIds): void {
+                            $q->whereIn('doctor_id', $doctorIds)->orWhereNull('doctor_id');
+                        })
+                        ->orderByDesc('id')
+                        ->get();
+
+                    foreach ($latestPrescriptions as $rx) {
+                        $key = $rx->video_call_id !== null
+                            ? 'vc:'.$rx->video_call_id
+                            : 'apt:'.$rx->appointment_id;
+                        // First row wins: rows are ordered newest first.
+                        $prescriptionByCall[$key] ??= $rx;
                     }
+                }
+            }
+
+            $calls = $calls->map(function ($call) use ($prescriptionByCall) {
+                $hasPrescription = false;
+                $prescriptionId = null;
+                $prescriptionTitle = null;
+                $rx = $prescriptionByCall['vc:'.$call->id] ?? $prescriptionByCall['apt:'.$call->appointment_id] ?? null;
+                if ($rx) {
+                    $hasPrescription = true;
+                    $prescriptionId = $rx->id;
+                    $prescriptionTitle = $rx->title;
+                }
 
                     $isCompleted = in_array($call->call_status, ['completed', 'ended']);
 
@@ -1557,7 +1619,7 @@ HTML;
             }
 
             // Send notification to patient
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if ($this->tableExists('mobile_patient_notifications')) {
                 try {
                     \Modules\Notification\Models\MobilePatientNotification::create([
                         'clinic_id' => $clinicId,
@@ -1577,7 +1639,7 @@ HTML;
             }
 
             // Log activity
-            if (\Illuminate\Support\Facades\Schema::hasTable('activity_logs')) {
+            if ($this->tableExists('activity_logs')) {
                 try {
                     app(ActivityLogService::class)->log(
                         clinicId: $clinicId,
@@ -1622,7 +1684,7 @@ HTML;
         }
 
         $staffMembers = collect();
-        if ($clinicId && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+        if ($clinicId && $this->tableExists('clinic_staff')) {
             $staffMembers = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinicId)
                 ->where('staff_type', '!=', 'doctor')
                 ->with([
@@ -1775,7 +1837,7 @@ HTML;
 
         $appConfig = null;
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+            if ($this->tableExists('clinic_apps')) {
                 $appConfig = $clinic?->app;
             }
         } catch (\Throwable $e) {
@@ -2271,6 +2333,13 @@ HTML;
             return false;
         }
 
+        // Feature flags are stable within a single request; the toggle data
+        // matrix consults this method twice per feature key per render.
+        return self::$memoizedSystemFeatures[$clinic->id][$featureKey] ??= $this->resolveClinicHasSystemFeature($featureKey, $clinic);
+    }
+
+    private function resolveClinicHasSystemFeature(string $featureKey, Clinic $clinic): bool
+    {
         $connections = array_unique(array_filter([
             (new Clinic)->getConnectionName(),
             config('tenancy.central_connection'),
@@ -2311,6 +2380,12 @@ HTML;
             return false;
         }
 
+        // Memoized per request (see clinicHasSystemFeature).
+        return self::$memoizedActiveFeatures[$clinic->id][$featureKey] ??= $this->resolveClinicFeatureIsActive($featureKey, $clinic, $default);
+    }
+
+    private function resolveClinicFeatureIsActive(string $featureKey, Clinic $clinic, bool $default): bool
+    {
         $connections = array_unique(array_filter([
             (new Clinic)->getConnectionName(),
             config('tenancy.central_connection'),
@@ -2394,7 +2469,7 @@ HTML;
         // Feature-specific synchronization hooks
         if ($featureKey === 'video-consultations') {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_video_settings')) {
+                if ($this->tableExists('clinic_video_settings')) {
                     \Illuminate\Support\Facades\DB::table('clinic_video_settings')
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_enabled' => $isActive ? 1 : 0]);
@@ -2405,7 +2480,7 @@ HTML;
 
         if ($featureKey === 'online-payments') {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+                if ($this->tableExists('clinic_payment_gateways')) {
                     \Illuminate\Support\Facades\DB::table('clinic_payment_gateways')
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_active' => $isActive ? 1 : 0]);
@@ -2416,7 +2491,7 @@ HTML;
 
         if ($featureKey === 'discount-coupons') {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_coupons')) {
+                if ($this->tableExists('clinic_coupons')) {
                     \Illuminate\Support\Facades\DB::table('clinic_coupons')
                         ->where('clinic_id', $clinic->id)
                         ->update(['is_active' => $isActive ? 1 : 0]);
@@ -2544,7 +2619,7 @@ HTML;
 
         $branches = [];
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('branches')) {
+            if ($this->tableExists('branches')) {
                 $branchService = app(\Modules\Clinic\Services\ClinicBranchService::class);
                 $branches = $branchService->getBranchesWithSchedules($clinicId, $doctor?->id);
             }
@@ -2555,7 +2630,7 @@ HTML;
         // Fetch real exceptions from database if available
         $exceptions = [];
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('schedule_exceptions')) {
+            if ($this->tableExists('schedule_exceptions')) {
                 $exceptionQuery = \Modules\Appointment\Models\ScheduleException::where(function ($q) use ($clinicId) {
                     $q->where('clinic_id', $clinicId)
                         ->orWhereHas('branch', fn ($b) => $b->where('clinic_id', $clinicId));
@@ -2664,7 +2739,7 @@ HTML;
 
         $categories = collect();
 
-        if ($clinicId && class_exists(\App\Models\Category::class) && \Illuminate\Support\Facades\Schema::hasTable('categories')) {
+        if ($clinicId && class_exists(\App\Models\Category::class) && $this->tableExists('categories')) {
             $categories = \App\Models\Category::withCount('services')
                 ->where(function ($q) use ($clinicId) {
                     $q->where('clinic_id', $clinicId)
@@ -2709,7 +2784,7 @@ HTML;
 
         $categories = collect();
 
-        if ($clinicId && class_exists(\App\Models\VideoCategory::class) && \Illuminate\Support\Facades\Schema::hasTable('video_categories')) {
+        if ($clinicId && class_exists(\App\Models\VideoCategory::class) && $this->tableExists('video_categories')) {
             $categories = \App\Models\VideoCategory::withCount('videos')
                 ->where(function ($q) use ($clinicId) {
                     $q->where('clinic_id', $clinicId)
@@ -2756,7 +2831,7 @@ HTML;
 
         // Load video categories for this clinic
         $categories = collect();
-        if ($clinicId && class_exists(\App\Models\VideoCategory::class) && \Illuminate\Support\Facades\Schema::hasTable('video_categories')) {
+        if ($clinicId && class_exists(\App\Models\VideoCategory::class) && $this->tableExists('video_categories')) {
             $categories = \App\Models\VideoCategory::where(function ($q) use ($clinicId) {
                 $q->where('clinic_id', $clinicId)->orWhereNull('clinic_id');
             })->orderBy('name')->get();
@@ -2793,7 +2868,7 @@ HTML;
         $clinicId = $clinic?->id ?? 0;
 
         $branches = collect();
-        if ($clinic && class_exists(\App\Models\Branch::class) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
+        if ($clinic && class_exists(\App\Models\Branch::class) && $this->tableExists('branches')) {
             $branches = \App\Models\Branch::where('clinic_id', $clinic->id)
                 ->where('status', 'active')
                 ->orderBy('name')
@@ -2862,13 +2937,13 @@ HTML;
             $summaryQuery->whereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $q) => $q->where('branch_id', $branchId));
         }
         if (! empty($filters['date'])) {
-            $summaryQuery->whereDate('created_at', $filters['date']);
+            $summaryQuery->whereBetween('created_at', [\Carbon\Carbon::parse($filters['date'])->startOfDay(), \Carbon\Carbon::parse($filters['date'])->copy()->endOfDay()]);
         }
         if (! empty($filters['start_date'])) {
-            $summaryQuery->whereDate('created_at', '>=', $filters['start_date']);
+            $summaryQuery->where('created_at', '>=', \Carbon\Carbon::parse($filters['start_date'])->startOfDay());
         }
         if (! empty($filters['end_date'])) {
-            $summaryQuery->whereDate('created_at', '<=', $filters['end_date']);
+            $summaryQuery->where('created_at', '<=', \Carbon\Carbon::parse($filters['end_date'])->copy()->endOfDay());
         }
 
         $paidAmount = (float) (clone $summaryQuery)
@@ -2915,7 +2990,7 @@ HTML;
             $listQuery->whereHas('appointment', fn (\Illuminate\Database\Eloquent\Builder $q) => $q->where('branch_id', $branchId));
         }
         if (! empty($filters['date'])) {
-            $listQuery->whereDate('created_at', $filters['date']);
+            $listQuery->whereBetween('created_at', [\Carbon\Carbon::parse($filters['date'])->startOfDay(), \Carbon\Carbon::parse($filters['date'])->copy()->endOfDay()]);
         }
         if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
@@ -2949,7 +3024,7 @@ HTML;
 
         $appointmentIds = $paymentRecords->pluck('appointment_id')->filter()->unique()->all();
         $openDisputes = [];
-        if (! empty($appointmentIds) && \Illuminate\Support\Facades\Schema::hasTable('patient_disputes')) {
+        if (! empty($appointmentIds) && $this->tableExists('patient_disputes')) {
             $openDisputes = \App\Models\PatientDispute::whereIn('appointment_id', $appointmentIds)
                 ->where('status', '!=', 'resolved')
                 ->get()
@@ -3176,7 +3251,7 @@ HTML;
         // 2. Resolve Active Branches of Clinic
         $clinicBranches = collect();
         try {
-            if ($clinicId > 0 && $actor instanceof \Modules\Clinic\Models\ClinicStaff && $this->canViewClinicFinance($actor, $clinicId) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
+            if ($clinicId > 0 && $actor instanceof \Modules\Clinic\Models\ClinicStaff && $this->canViewClinicFinance($actor, $clinicId) && $this->tableExists('branches')) {
                 $branchQuery = \App\Models\Branch::where('clinic_id', $clinicId)
                     ->where('status', 'active');
                 if ($actor->staff_type === 'doctor' || $actor->branch_id || $actor->branches()->exists()) {
@@ -3236,13 +3311,17 @@ HTML;
         $totalRevenue = max(0, $paidAmount - $refundedAmount);
         $totalAppointments = (int) (clone $baseQuery)->whereIn('payments.status', ['paid', 'completed', 'success'])->distinct('payments.appointment_id')->count('payments.appointment_id');
 
-        // 4. Group by Service
+        // 4+5. Group by Service and by Branch from ONE hydrated result set.
+        // The previous code loaded the full paid set twice (two identical
+        // queries with different eager loads); one pass with both relations
+        // and only the needed columns halves the load and the memory.
         $byServiceRaw = [];
+        $byBranchRaw = [];
         try {
             $paidPayments = (clone $baseQuery)
                 ->whereIn('payments.status', ['paid', 'completed', 'success'])
-                ->with(['appointment.service'])
-                ->get();
+                ->with(['appointment:id,branch_id,service_id', 'appointment.service:id,title'])
+                ->get(['payments.id', 'payments.appointment_id', 'payments.amount']);
 
             $serviceGroups = $paidPayments->groupBy(function ($p) {
                 return $p->appointment?->service?->title ?? 'كشف واستشارة طبية عامة';
@@ -3259,24 +3338,14 @@ HTML;
             }
 
             usort($byServiceRaw, fn ($a, $b) => $b['raw_revenue'] <=> $a['raw_revenue']);
-        } catch (\Throwable $e) {
-        }
 
-        // 5. Group by Branch
-        $byBranchRaw = [];
-        try {
             if ($clinicBranches->isNotEmpty()) {
-                $paidPaymentsWithBranch = (clone $baseQuery)
-                    ->whereIn('payments.status', ['paid', 'completed', 'success'])
-                    ->with('appointment.branch')
-                    ->get();
-
                 foreach ($clinicBranches as $br) {
                     if ($selectedBranchId && (int) $br->id !== (int) $selectedBranchId) {
                         continue;
                     }
 
-                    $branchItems = $paidPaymentsWithBranch->filter(function ($p) use ($br) {
+                    $branchItems = $paidPayments->filter(function ($p) use ($br) {
                         return (int) ($p->appointment?->branch_id ?? 0) === (int) $br->id;
                     });
 
@@ -3395,16 +3464,16 @@ HTML;
 
         if ($staff && $clinicId > 0) {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('patients')) {
+                if ($this->tableExists('patients')) {
                     $patientsCount = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->count();
                 }
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                if ($this->tableExists('clinic_staff')) {
                     $nursesCount = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinicId)
                         ->where('staff_type', 'nurse')->where('is_active', true)->count();
                     $secretariesCount = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->where('clinic_id', $clinicId)
                         ->where('staff_type', 'secretary')->where('is_active', true)->count();
                 }
-                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                if ($this->tableExists('mobile_patient_notifications')) {
                     $recentBroadcasts = \Modules\Notification\Models\MobilePatientNotification::withoutGlobalScopes()
                         ->where('clinic_id', $clinicId)
                         ->where('type', 'clinic_broadcast')
@@ -3477,7 +3546,7 @@ HTML;
             default => 'جميع المرضى',
         };
         $targets = collect();
-        if (in_array($audience, ['patients', 'infants'], true) && \Illuminate\Support\Facades\Schema::hasTable('patients')) {
+        if (in_array($audience, ['patients', 'infants'], true) && $this->tableExists('patients')) {
             $targets = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->get();
             if ($audience === 'infants') {
                 $targets = $targets->filter(function ($patient) {
@@ -3489,7 +3558,7 @@ HTML;
                     return $age !== null && (int) $age < 5;
                 })->values();
             }
-        } elseif (in_array($audience, ['nurse', 'secretary'], true) && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+        } elseif (in_array($audience, ['nurse', 'secretary'], true) && $this->tableExists('clinic_staff')) {
             $targets = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
                 ->where('staff_type', $audience)
@@ -3502,26 +3571,35 @@ HTML;
         $dispatchCount = 0;
         $failedCount = 0;
         if (in_array($audience, ['patients', 'infants'], true)) {
-            if ($total > 0 && ! \Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if ($total > 0 && ! $this->tableExists('mobile_patient_notifications')) {
                 return ['success' => false, 'message' => 'لا يمكن حفظ إشعارات المرضى حالياً.', 'error_code' => 503];
             }
-            foreach ($targets as $patient) {
+
+            // Batch insert in chunks instead of one query per recipient: a
+            // 20k-patient broadcast previously issued 20k individual INSERTs
+            // inside a single HTTP request.
+            $now = now();
+            $notificationRows = $targets->map(fn ($patient): array => [
+                'clinic_id' => $clinicId,
+                'patient_id' => $patient->id,
+                'type' => 'clinic_broadcast',
+                'title' => trim($title),
+                'message' => trim($message),
+                'action_url' => '/mobile/home',
+                'action_label' => 'العيادة',
+                'icon' => 'campaign',
+                'color' => 'primary',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all();
+
+            foreach (array_chunk($notificationRows, 500) as $chunk) {
                 try {
-                    \Modules\Notification\Models\MobilePatientNotification::create([
-                        'clinic_id' => $clinicId,
-                        'patient_id' => $patient->id,
-                        'type' => 'clinic_broadcast',
-                        'title' => trim($title),
-                        'message' => trim($message),
-                        'action_url' => '/mobile/home',
-                        'action_label' => 'العيادة',
-                        'icon' => 'campaign',
-                        'color' => 'primary',
-                    ]);
-                    $persisted++;
+                    \Modules\Notification\Models\MobilePatientNotification::withoutGlobalScopes()->insert($chunk);
+                    $persisted += count($chunk);
                 } catch (\Throwable $exception) {
                     report($exception);
-                    $failedCount++;
+                    $failedCount += count($chunk);
                 }
             }
         }
@@ -3584,7 +3662,7 @@ HTML;
 
         $couponsList = [];
         try {
-            if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_coupons')) {
+            if ($clinic && $this->tableExists('clinic_coupons')) {
                 $dbCoupons = \App\Models\ClinicCoupon::where('clinic_id', $clinic->id)->latest()->get();
                 foreach ($dbCoupons as $c) {
                     $couponsList[] = [
@@ -3627,7 +3705,7 @@ HTML;
         if (! in_array($status, ['confirmed', 'preparing', 'shipping', 'delivered', 'cancelled'], true)) {
             return ['success' => false, 'message' => 'حالة الطلب المحددة غير صالحة.', 'error_code' => 422];
         }
-        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
+        if (! $this->tableExists('clinic_store_orders')) {
             return ['success' => false, 'message' => 'طلب المتجر غير موجود.', 'error_code' => 404];
         }
 
@@ -3724,7 +3802,7 @@ HTML;
         if ($startDate && $expiresAt && $expiresAt < $startDate) {
             return ['success' => false, 'message' => 'تاريخ الانتهاء يجب ألا يسبق تاريخ البداية.', 'error_code' => 422];
         }
-        if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_coupons')) {
+        if (! $this->tableExists('clinic_coupons')) {
             return ['success' => false, 'message' => 'خدمة كوبونات العيادة غير متاحة حالياً.', 'error_code' => 503];
         }
         $coupon = \App\Models\ClinicCoupon::withoutGlobalScopes()
@@ -3788,7 +3866,7 @@ HTML;
     public function getStoreProductsAdminData(): array
     {
         $clinic = $this->getActiveClinic();
-        if (! $clinic || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+        if (! $clinic || ! $this->tableExists('clinic_store_products')) {
             return ['products_count' => 0, 'products' => []];
         }
 
@@ -3816,7 +3894,7 @@ HTML;
     public function storeProduct(array $input): array
     {
         $clinic = $this->getActiveClinic();
-        if (! $clinic || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_store_products')) {
+        if (! $clinic || ! $this->tableExists('clinic_store_products')) {
             return ['success' => false, 'message' => 'قاعدة بيانات متجر العيادة غير جاهزة.', 'error_code' => 503];
         }
         $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string) $input['price']);
@@ -3963,7 +4041,7 @@ HTML;
     public function getStoreOrdersAdminData(): array
     {
         $clinic = $this->getActiveClinic();
-        if ($clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_store_orders')) {
+        if ($clinic && $this->tableExists('clinic_store_orders')) {
             $orders = \Modules\Clinic\Models\StoreOrder::withoutGlobalScopes()->with('items')
                 ->where('clinic_id', $clinic->id)->latest()->limit(100)->get()
                 ->map(fn ($order) => [
@@ -4017,8 +4095,8 @@ HTML;
         }
 
         if ($clinic
-            && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations')
-            && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
+            && $this->tableExists('chat_conversations')
+            && $this->tableExists('chat_messages')) {
             $reader = $actor;
 
             $conversationQuery = \App\Models\ChatConversation::withoutGlobalScopes()
@@ -4080,7 +4158,7 @@ HTML;
                     'child_age' => $selected->patient?->age ? $selected->patient->age.' سنة' : null,
                     'child_weight' => null,
                     'known_allergy' => null,
-                    'messages' => $this->formatInboxMessages($selected->messages()->orderBy('created_at')->get()),
+                    'messages' => $this->formatInboxMessages($this->boundedConversationHistory($selected)),
                     'quick_replies' => [
                         'أهلاً بك، كيف يمكنني مساعدتك اليوم؟',
                         'يرجى إرسال التحاليل السابقة والروشتة الحالية.',
@@ -4117,7 +4195,22 @@ HTML;
         $chatService = app(\Modules\Chat\Services\ChatService::class);
         $chatService->markAsRead($conversation, $staff);
 
-        return $this->formatInboxMessages($conversation->messages()->orderBy('created_at')->get());
+        return $this->formatInboxMessages($this->boundedConversationHistory($conversation));
+    }
+
+    /**
+     * Load the newest slice of a conversation's history, in chronological
+     * order. Unbounded reads hydrate the entire history (50k+ messages in
+     * long-running chats) on every inbox load.
+     */
+    private function boundedConversationHistory(object $conversation, int $limit = 200)
+    {
+        return $conversation->messages()
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->sortBy('id')
+            ->values();
     }
 
     public function sendChatMessage(array $input): array
@@ -4438,7 +4531,7 @@ HTML;
 
         $hasQaTables = false;
         try {
-            $hasQaTables = \Illuminate\Support\Facades\Schema::hasTable('qa_questions')
+            $hasQaTables = $this->tableExists('qa_questions')
                 || \Illuminate\Support\Facades\Schema::connection(config('tenancy.tenant_connection', 'tenant'))->hasTable('qa_questions');
         } catch (\Throwable $e) {
         }
@@ -4625,7 +4718,7 @@ HTML;
         if ($questionText === '' || $answerText === '') {
             return ['success' => false, 'message' => 'السؤال والإجابة مطلوبان.', 'error_code' => 422];
         }
-        if (! \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+        if (! $this->tableExists('qa_questions')) {
             return ['success' => false, 'message' => 'خدمة الأسئلة الطبية غير متاحة حالياً.', 'error_code' => 503];
         }
 
@@ -4670,7 +4763,7 @@ HTML;
     private function findScopedQaQuestion(\Modules\Clinic\Models\ClinicStaff $staff, string|int $id): ?\Modules\Patient\Models\QaQuestion
     {
         $rawId = preg_replace('/^(?:QA|FAQ)-/', '', (string) $id);
-        if (! ctype_digit($rawId) || ! \Illuminate\Support\Facades\Schema::hasTable('qa_questions')) {
+        if (! ctype_digit($rawId) || ! $this->tableExists('qa_questions')) {
             return null;
         }
 
@@ -4715,7 +4808,7 @@ HTML;
 
     private function notifyPatientOfQaAnswer(\Modules\Patient\Models\QaQuestion $question): void
     {
-        if (! $question->patient_id || ! \Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+        if (! $question->patient_id || ! $this->tableExists('mobile_patient_notifications')) {
             return;
         }
         try {
@@ -4750,7 +4843,7 @@ HTML;
         $telehealthPending = 0;
         $clinicPending = 0;
 
-        if ($clinic && $actor && $this->canManageAppointments($actor, (int) $clinic->id) && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($clinic && $actor && $this->canManageAppointments($actor, (int) $clinic->id) && class_exists(\App\Models\Appointment::class) && $this->tableExists('appointments')) {
             try {
                 $query = \App\Models\Appointment::withoutGlobalScopes()
                     ->where(fn ($appointments) => $this->scopeAppointmentsForActor($appointments, $actor, (int) $clinic->id))
@@ -4773,9 +4866,9 @@ HTML;
                 $dateFilter = $request?->query('date_scope');
                 $todayStr = Carbon::today()->toDateString();
                 if ($dateFilter === 'today') {
-                    $query->whereDate('appointment_date', $todayStr);
+                    $query->where('appointment_date', $todayStr);
                 } elseif ($dateFilter === 'upcoming') {
-                    $query->whereDate('appointment_date', '>=', $todayStr);
+                    $query->where('appointment_date', '>=', $todayStr);
                 }
 
                 $appointments = $query->orderBy('appointment_date', 'asc')
@@ -4892,7 +4985,7 @@ HTML;
         }
 
         $branches = [];
-        if ($clinic && class_exists(\App\Models\Branch::class) && \Illuminate\Support\Facades\Schema::hasTable('branches')) {
+        if ($clinic && class_exists(\App\Models\Branch::class) && $this->tableExists('branches')) {
             try {
                 $branchQuery = \App\Models\Branch::where('clinic_id', $clinic->id)->where('is_active', true);
                 if ($actor && $actor->staff_type === 'doctor') {
@@ -5327,7 +5420,7 @@ HTML;
         ];
 
         $monthAppointments = collect();
-        if ($clinic && $actor instanceof \Modules\Clinic\Models\ClinicStaff && $this->canManageAppointments($actor, (int) $clinic->id) && class_exists(\App\Models\Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($clinic && $actor instanceof \Modules\Clinic\Models\ClinicStaff && $this->canManageAppointments($actor, (int) $clinic->id) && class_exists(\App\Models\Appointment::class) && $this->tableExists('appointments')) {
             try {
                 $monthAppointments = \App\Models\Appointment::withoutGlobalScopes()
                     ->where(fn ($appointments) => $this->scopeAppointmentsForActor($appointments, $actor, (int) $clinic->id))
@@ -5447,14 +5540,14 @@ HTML;
      */
     private function formatAppointmentsForDate(?int $clinicId, string $dateStr, array $dayNamesAr, array $monthNamesAr, ?\Modules\Clinic\Models\ClinicStaff $actor = null): array
     {
-        if (! $clinicId || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($actor, $clinicId) || ! class_exists(\App\Models\Appointment::class) || ! \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if (! $clinicId || ! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($actor, $clinicId) || ! class_exists(\App\Models\Appointment::class) || ! $this->tableExists('appointments')) {
             return [];
         }
 
         try {
             $appointments = \App\Models\Appointment::withoutGlobalScopes()
                 ->where(fn ($query) => $this->scopeAppointmentsForActor($query, $actor, $clinicId))
-                ->whereDate('appointment_date', $dateStr)
+                ->where('appointment_date', $dateStr)
                 ->with(['patient', 'branch', 'doctor', 'service', 'videoCall'])
                 ->orderBy('start_time', 'asc')
                 ->get();
@@ -5665,7 +5758,7 @@ HTML;
         ];
 
         if (! $clinicId || ! $actor || ! $this->canReadPatientData($actor, $clinicId)
-            || ! \Illuminate\Support\Facades\Schema::hasTable('patients')) {
+            || ! $this->tableExists('patients')) {
             return [
                 'clinic_id' => $clinicId,
                 'clinic_name' => $clinic?->name ?? 'العيادة',
@@ -5740,16 +5833,30 @@ HTML;
         $patientIds = $patients->pluck('id')->all();
         $latestAppointments = [];
 
-        if (! empty($patientIds) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
-            $latestRows = \App\Models\Appointment::withoutGlobalScopes()
-                ->with(['branch:id,name'])
+        if (! empty($patientIds) && $this->tableExists('appointments')) {
+            // Fetch only the newest appointment row per patient instead of the
+            // full history of every patient on the page (page-size bounded).
+            $newestRows = \App\Models\Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
                 ->whereIn('patient_id', $patientIds)
                 ->when($doctor, fn ($appointments) => $access->scopeAppointmentsForDoctor($appointments, $doctor, $clinicId))
-                ->orderBy('appointment_date', 'desc')
-                ->orderBy('start_time', 'desc')
+                ->select('id', 'patient_id', 'branch_id', 'booking_code', 'appointment_date', 'start_time', 'status')
+                ->orderByDesc('appointment_date')
+                ->orderByDesc('start_time')
+                ->orderByDesc('id')
                 ->get()
-                ->groupBy('patient_id');
+                ->groupBy('patient_id')
+                ->map(fn ($rows) => $rows->first());
+
+            $newestIds = $newestRows->pluck('id')->all();
+            $latestRows = collect();
+            if ($newestIds !== []) {
+                $latestRows = \App\Models\Appointment::withoutGlobalScopes()
+                    ->with(['branch:id,name'])
+                    ->whereKey($newestIds)
+                    ->get()
+                    ->groupBy('patient_id');
+            }
 
             $statusLabels = [
                 'pending' => 'قيد الانتظار',
@@ -5910,7 +6017,10 @@ HTML;
             $query->where('prescription_date', '>=', now()->subDays(7)->toDateString());
         }
 
-        $prescriptions = $query->latest('prescription_date')->latest('id')->get()->map(function ($rx) {
+        // Bounded window: the whole prescription history was hydrated on every
+        // screen load; the newest 100 rows cover the visible list and search
+        // filters, and the summary counters below stay exact.
+        $prescriptions = $query->latest('prescription_date')->latest('id')->limit(100)->get()->map(function ($rx) {
             $notes = (string) $rx->notes;
             $lines = array_filter(explode("\n", $notes));
 
@@ -6213,7 +6323,7 @@ HTML;
 
             // Notify patient in real time
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                if ($this->tableExists('mobile_patient_notifications')) {
                     \Modules\Notification\Models\MobilePatientNotification::create([
                         'clinic_id' => $clinicId,
                         'patient_id' => $patientId,
@@ -6363,7 +6473,7 @@ HTML;
 
         // Fetch Lab Reports
         $labReports = collect();
-        if (\Illuminate\Support\Facades\Schema::hasTable('lab_reports')) {
+        if ($this->tableExists('lab_reports')) {
             $labReportsQuery = \Modules\Patient\Models\LabReport::query()
                 ->where('clinic_id', $clinicId)
                 ->where('patient_id', $patientId);
@@ -6393,7 +6503,7 @@ HTML;
                 'date' => isset($r['created_at']) ? \Carbon\Carbon::parse($r['created_at'])->translatedFormat('d F H:i') : '',
             ]);
 
-        $familyMembers = \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+        $familyMembers = $this->tableExists('patient_dependents')
             ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $clinicId)
                 ->where('patient_id', $patient->id)
                 ->get()
@@ -6612,7 +6722,7 @@ HTML;
 
             // Notify patient
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                if ($this->tableExists('mobile_patient_notifications')) {
                     \Modules\Notification\Models\MobilePatientNotification::create([
                         'clinic_id' => $clinicId,
                         'patient_id' => $refill->patient_id,
@@ -6692,7 +6802,7 @@ HTML;
 
             // Notify patient
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                if ($this->tableExists('mobile_patient_notifications')) {
                     \Modules\Notification\Models\MobilePatientNotification::create([
                         'clinic_id' => $clinicId,
                         'patient_id' => $refill->patient_id,
@@ -6903,7 +7013,7 @@ HTML;
 
         // Only expose non-secret status for this authenticated doctor's own account.
         $gateway = null;
-        if ($doctor && \Illuminate\Support\Facades\Schema::hasTable('clinic_payment_gateways')) {
+        if ($doctor && $this->tableExists('clinic_payment_gateways')) {
             $gateway = \Modules\Payment\Models\ClinicPaymentGateway::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
                 ->where('clinic_staff_id', $doctor->id)
@@ -6983,7 +7093,7 @@ HTML;
         $totalCashRevenue = 0.0;
         $totalRefunded = 0.0;
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('payments')) {
+        if ($this->tableExists('payments')) {
             try {
                 $totalElectronicRevenue = (float) \App\Models\Payment::withoutGlobalScopes()
                     ->where('clinic_id', $targetClinicId)
@@ -7008,7 +7118,7 @@ HTML;
             }
         }
 
-        if ($totalElectronicRevenue == 0.0 && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($totalElectronicRevenue == 0.0 && $this->tableExists('appointments')) {
             try {
                 $totalElectronicRevenue = (float) \App\Models\Appointment::withoutGlobalScopes()
                     ->where('clinic_id', $targetClinicId)
@@ -7020,7 +7130,7 @@ HTML;
             }
         }
 
-        if ($totalCashRevenue == 0.0 && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($totalCashRevenue == 0.0 && $this->tableExists('appointments')) {
             try {
                 $totalCashRevenue = (float) \App\Models\Appointment::withoutGlobalScopes()
                     ->where('clinic_id', $targetClinicId)
@@ -7039,7 +7149,7 @@ HTML;
         $totalPending = 0.0;
         $requests = collect();
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('doctor_payout_requests')) {
+        if ($this->tableExists('doctor_payout_requests')) {
             try {
                 $totalWithdrawn = (float) \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
                     ->where('clinic_id', $targetClinicId)
@@ -7193,7 +7303,7 @@ HTML;
             \App\Models\Clinic::whereKey($clinicId)->lockForUpdate()->first();
 
             // Lock existing pending payout requests for this clinic to prevent race conditions
-            if (\Illuminate\Support\Facades\Schema::hasTable('doctor_payout_requests')) {
+            if ($this->tableExists('doctor_payout_requests')) {
                 \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)
                     ->where('status', 'pending')
@@ -7369,12 +7479,12 @@ HTML;
         $clinicId = (int) ($clinic?->id ?? 0);
 
         $certificates = collect();
-        if ($doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_certificates')) {
+        if ($doctor && $this->tableExists('doctor_certificates')) {
             $certificates = $doctor->certificates()->orderByDesc('year')->get();
         }
 
         $awards = collect();
-        if ($doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_awards')) {
+        if ($doctor && $this->tableExists('doctor_awards')) {
             $awards = $doctor->awards()->orderByDesc('year')->get();
         }
 

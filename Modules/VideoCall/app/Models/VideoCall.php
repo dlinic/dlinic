@@ -78,6 +78,21 @@ class VideoCall extends Model
         return $this->belongsTo(ClinicStaff::class, 'clinic_staff_id');
     }
 
+    /**
+     * Normalize the stored date to Y-m-d for every write path.
+     *
+     * MySQL truncates the time part silently on DATE columns, but SQLite
+     * keeps the full "Y-m-d H:i:s" string and exact-date comparisons miss
+     * rows. Normalizing on set keeps the stored representation identical on
+     * every driver and lets day filters use the sargable where(col, date).
+     */
+    protected function setCallDateAttribute($value): void
+    {
+        $this->attributes['call_date'] = $value instanceof \Carbon\CarbonInterface
+            ? $value->toDateString()
+            : \Carbon\Carbon::parse($value)->toDateString();
+    }
+
     public function patient()
     {
         return $this->belongsTo(Patient::class);

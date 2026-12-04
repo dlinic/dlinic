@@ -70,7 +70,7 @@ class Appointment extends Model
     ];
 
     protected $casts = [
-        'appointment_date'         => 'date',
+        'appointment_date'         => 'date:Y-m-d',
         'queue_number'             => 'integer',
         'checked_in_at'            => 'datetime',
         'called_in_at'             => 'datetime',
@@ -123,6 +123,22 @@ class Appointment extends Model
     /**
      * Relationship: Appointment belongs to Patient.
      */
+    /**
+     * Normalize the stored date to Y-m-d for every write path.
+     *
+     * Eloquent's default date serialization ("Y-m-d H:i:s") leaks a time part
+     * into DATE-only columns: MySQL truncates it silently, but other drivers
+     * (SQLite) keep the full string, so exact-date comparisons miss rows.
+     * Normalizing on set keeps the stored representation identical everywhere
+     * and lets day filters use the index-friendly `where(col, date)` form.
+     */
+    protected function setAppointmentDateAttribute($value): void
+    {
+        $this->attributes['appointment_date'] = $value instanceof \Carbon\CarbonInterface
+            ? $value->toDateString()
+            : \Carbon\Carbon::parse($value)->toDateString();
+    }
+
     public function patient()
     {
         return $this->belongsTo(Patient::class)->withTrashed();

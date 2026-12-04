@@ -342,7 +342,13 @@ class ClinicPolicyController extends Controller
         }
 
         if ($this->tenantManager->hasTenant()) {
-            return $this->tenantManager->getTenant();
+            $tenant = $this->tenantManager->getTenant();
+
+            // The tenant fallback may come from an unsigned client-controlled
+            // cookie; suspended clinics must stay unreachable on public routes.
+            if ($tenant instanceof \App\Models\Clinic && $tenant->status === 'active') {
+                return $tenant;
+            }
         }
 
         $dedicatedSlug = config('tenancy.dedicated_clinic_slug');

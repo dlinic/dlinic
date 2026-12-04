@@ -171,7 +171,7 @@ class MobileBookingApiTest extends TestCase
             'clinic_id' => $this->clinic->id,
             'branch_id' => $this->branch->id,
             'patient_id' => $this->patient1->id,
-            'appointment_date' => $appointmentDate . ' 00:00:00',
+            'appointment_date' => $appointmentDate,
             'start_time' => '10:30:00',
             'status' => 'confirmed',
         ]);

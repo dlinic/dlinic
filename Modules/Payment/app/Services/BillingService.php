@@ -820,6 +820,17 @@ class BillingService
                 ->whereIn('status', ['processing', 'verifying', 'succeeded'])->exists()) {
             throw ValidationException::withMessages(['payment_status' => 'لا يمكن تعديل أو حذف فاتورة مرتبطة باسترداد.']);
         }
+
+        // A pending invoice with an open Paymob checkout can still capture.
+        // Manual edits during that window would strand the captured money
+        // (amount_mismatch / billing_not_payable with no compensation).
+        if ($billing->payment_status === 'pending'
+            && $billing->paymob_order_id
+            && ! $billing->paymob_transaction_id) {
+            throw ValidationException::withMessages([
+                'payment_status' => 'لا يمكن تعديل فاتورة مرتبطة بعملية دفع مفتوحة على Paymob؛ انتظر نتيجة الدفع أو استخدم مسار الاسترداد بعد التحصيل.',
+            ]);
+        }
     }
 
     /**

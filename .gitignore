@@ -73,3 +73,6 @@ specs/032-android-release-readiness/contracts/*
 
 .env.dusk
 .env.dusk.*
+
+# Runtime clinic operation locks must never be committed
+/storage/framework/clinic-operation-locks/

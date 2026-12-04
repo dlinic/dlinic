@@ -27,25 +27,30 @@ Route::prefix('v1/workspace')->middleware('throttle:20,1')->group(function () {
 });
 
 // Public Clinic Policies & Info Pages (Read-only for Patients / Web / Outside App)
-Route::get('/v1/public/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.public.terms');
-Route::get('/v1/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.terms');
-Route::get('/v1/clinic/terms/public', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.clinic.terms.public');
+// Public read-only clinic policy & info endpoints (Paymob-facing pages).
+// Throttled: these routes resolve tenants and may seed default rows, so
+// anonymous flooding must not hammer tenant databases.
+Route::prefix('v1/public')->middleware('throttle:60,1')->group(function () {
+    Route::get('/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.public.terms');
+    Route::get('/refund-policy', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.public.refund-policy');
+    Route::get('/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.public.privacy-policy');
+    Route::get('/contact-us', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.public.contact-us');
+    Route::get('/about-us', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.public.about-us');
+});
 
-Route::get('/v1/public/refund-policy', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.public.refund-policy');
-Route::get('/v1/refund-policy', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.refund-policy');
-Route::get('/v1/clinic/refund-policy/public', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.clinic.refund-policy.public');
-
-Route::get('/v1/public/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.public.privacy-policy');
-Route::get('/v1/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.privacy-policy');
-Route::get('/v1/clinic/privacy-policy/public', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.clinic.privacy-policy.public');
-
-Route::get('/v1/public/contact-us', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.public.contact-us');
-Route::get('/v1/contact-us', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.contact-us');
-Route::get('/v1/clinic/contact-us/public', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.clinic.contact-us.public');
-
-Route::get('/v1/public/about-us', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.public.about-us');
-Route::get('/v1/about-us', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.about-us');
-Route::get('/v1/clinic/about-us/public', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.clinic.about-us.public');
+// Alias endpoints (unprefixed) share the same public throttling.
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/v1/terms', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.terms');
+    Route::get('/v1/refund-policy', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.refund-policy');
+    Route::get('/v1/privacy-policy', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.privacy-policy');
+    Route::get('/v1/contact-us', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.contact-us');
+    Route::get('/v1/about-us', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.about-us');
+    Route::get('/v1/clinic/terms/public', [ClinicPolicyController::class, 'getPublicTerms'])->name('api.v1.clinic.terms.public');
+    Route::get('/v1/clinic/refund-policy/public', [ClinicPolicyController::class, 'getPublicRefundPolicy'])->name('api.v1.clinic.refund-policy.public');
+    Route::get('/v1/clinic/privacy-policy/public', [ClinicPolicyController::class, 'getPublicPrivacyPolicy'])->name('api.v1.clinic.privacy-policy.public');
+    Route::get('/v1/clinic/contact-us/public', [ClinicPolicyController::class, 'getPublicContactUs'])->name('api.v1.clinic.contact-us.public');
+    Route::get('/v1/clinic/about-us/public', [ClinicPolicyController::class, 'getPublicAboutUs'])->name('api.v1.clinic.about-us.public');
+});
 
 // Clinic App Config & Feature Flags
 Route::get('/v1/clinic-app/config', [ClinicAppConfigController::class, 'getConfig'])->name('api.v1.clinic-app.config');
