@@ -3619,12 +3619,19 @@ HTML;
                     : $pushService->getStaffTokens($targetIds);
                 $tokens = array_values(array_unique(array_filter((array) $tokens)));
                 if ($tokens !== []) {
-                    $sent = $pushService->send($tokens, $title, $message, [
-                        'type' => 'clinic_broadcast',
-                        'clinic_id' => (string) $clinicId,
-                        'target_audience' => $audience,
-                    ]);
-                    $dispatchCount = $sent ? count($tokens) : 0;
+                    // The external FCM fan-out runs in the queue: a 20k-token
+                    // broadcast must never hold the doctor's request open.
+                    \App\Jobs\SendClinicBroadcastPushJob::dispatch(
+                        $tokens,
+                        $title,
+                        $message,
+                        [
+                            'type' => 'clinic_broadcast',
+                            'clinic_id' => (string) $clinicId,
+                            'target_audience' => $audience,
+                        ]
+                    )->afterCommit();
+                    $dispatchCount = count($tokens);
                 }
             } catch (\Throwable $exception) {
                 report($exception);

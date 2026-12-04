@@ -328,7 +328,8 @@ class UnifiedAuthService
         string $purpose = 'registration',
         ?int $staffId = null,
         ?int $clinicId = null,
-        ?int $patientId = null
+        ?int $patientId = null,
+        bool $deliverAsync = false
     ): array {
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
@@ -423,7 +424,15 @@ class UnifiedAuthService
             // Send OTP via OtpSenderService if available (outside DB transaction)
             if ($this->otpSenderService) {
                 try {
-                    $sent = $this->otpSenderService->send($phone, $otpCode, 'sms');
+                    if ($deliverAsync) {
+                        // Queue the provider call so the HTTP response time does
+                        // not depend on external SMS/WhatsApp latency (timing
+                        // oracle prevention for password-reset requests).
+                        \Modules\Auth\Jobs\SendOtpMessageJob::dispatch($phone, $otpCode, 'sms');
+                        $sent = true;
+                    } else {
+                        $sent = $this->otpSenderService->send($phone, $otpCode, 'sms');
+                    }
                     if (! $sent) {
                         $activeOtp->update(['is_used' => true]);
 
@@ -1277,7 +1286,7 @@ class UnifiedAuthService
         // indistinguishable from the unknown-account response. This prevents
         // delivery failures, cooldowns, and account state from becoming a
         // phone-enumeration oracle.
-        $delivery = $this->generateAndSendOtp($phone, 'password_reset', $staffId, $clinicId, $patientId);
+        $delivery = $this->generateAndSendOtp($phone, 'password_reset', $staffId, $clinicId, $patientId, deliverAsync: true);
 
         $response = [
             'success' => true,

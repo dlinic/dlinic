@@ -110,6 +110,42 @@ class DoctorAdminPatientReflectionVerificationTest extends TestCase
     }
 
     /**
+     * Test #5b: The external push fan-out for a broadcast is queued, not sent
+     * synchronously inside the doctor's request (C1).
+     */
+    public function test_broadcast_dispatches_push_fanout_to_the_queue(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        $patient = Patient::factory()->create([
+            'clinic_id' => $this->clinic->id,
+        ]);
+
+        \Modules\Notification\Models\DeviceToken::create([
+            'tokenable_type' => \App\Models\Patient::class,
+            'tokenable_id' => $patient->id,
+            'token' => 'fcm-token-broadcast-test',
+            'platform' => 'android',
+        ]);
+
+        $service = app(DoctorAdminHubService::class);
+        $res = $service->sendBroadcast('إشعار بالطابور', 'نص الإشعار', 'patients');
+
+        $this->assertTrue($res['success']);
+
+        \Illuminate\Support\Facades\Queue::assertPushed(
+            \App\Jobs\SendClinicBroadcastPushJob::class,
+            fn (\App\Jobs\SendClinicBroadcastPushJob $job): bool => in_array('fcm-token-broadcast-test', $job->tokens, true)
+        );
+
+        // The in-app rows are still persisted in the same request.
+        $this->assertTrue(DB::table('mobile_patient_notifications')
+            ->where('patient_id', $patient->id)
+            ->where('title', 'إشعار بالطابور')
+            ->exists());
+    }
+
+    /**
      * Test #6: Doctor Q&A answer notifies asking patient via in-app notification.
      */
     public function test_doctor_qa_reply_creates_notification_for_asking_patient(): void

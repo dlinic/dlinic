@@ -38,8 +38,10 @@ class ClinicAppRequest extends FormRequest
             // الأيقونة والـ Splash إجباريان فقط عند الإنشاء الأول (POST). عند التعديل
             // (PUT) يظلان اختياريين لأن العيادة غالبًا لديها ملفات مرفوعة بالفعل،
             // ورفع ملف جديد يستبدل القديم فقط عند اختياره صراحة.
-            'icon'                 => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
-            'splash_screen'        => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096'],
+            // Store/launcher icon must be at least 512x512 (Google Play listing
+            // requirement) and the splash must be a usable landscape panel.
+            'icon'                 => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:min_width=512,min_height=512'],
+            'splash_screen'        => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096', 'dimensions:min_width=640,min_height=640'],
             'google_play_url'      => ['nullable', 'url', 'max:500'],
             'app_store_url'        => ['nullable', 'url', 'max:500'],
             'rejection_reason'     => ['nullable', 'string', 'max:2000'],

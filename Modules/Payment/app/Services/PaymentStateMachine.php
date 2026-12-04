@@ -150,8 +150,25 @@ class PaymentStateMachine
             || (int) $payment->clinic_id !== (int) $appointment->clinic_id
             || (int) $payment->patient_id !== (int) $appointment->patient_id
             || (string) $payment->paymob_order_id !== $result->gatewayOrderId
-            || (string) ($payment->gateway_response['integration_id'] ?? '') !== $result->integrationId
-            || ($payment->transaction_id && (string) $payment->transaction_id !== $result->transactionId)) {
+            || (string) ($payment->gateway_response['integration_id'] ?? '') !== $result->integrationId) {
+            return 'attempt_mismatch';
+        }
+
+        // A definitive failure stores the declined attempt's transaction id on
+        // the payment. Paymob allows the customer to retry on the same order,
+        // so a later successful capture with a different transaction id is a
+        // legitimate recovery that must be reviewed, not discarded.
+        $transactionMismatch = $payment->transaction_id
+            && (string) $payment->transaction_id !== $result->transactionId;
+
+        $recoverableFailure = $transactionMismatch
+            && in_array($payment->status, [
+                self::STATUS_FAILED,
+                self::STATUS_CANCELLED,
+                self::STATUS_EXPIRED,
+            ], true);
+
+        if ($transactionMismatch && ! $recoverableFailure) {
             return 'attempt_mismatch';
         }
 

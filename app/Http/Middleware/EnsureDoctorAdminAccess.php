@@ -415,6 +415,18 @@ class EnsureDoctorAdminAccess
                         ->first();
 
                     if ($staff) {
+                        // A web-authenticated owner/admin must not steer the hub
+                        // to another clinic through X-Clinic-ID or clinic_id:
+                        // the bearer of this session belongs to $staff->clinic_id.
+                        $requestedClinicId = $request->header('X-Clinic-ID')
+                            ?? $request->input('clinic_id')
+                            ?? $request->query('clinic_id');
+
+                        if ($requestedClinicId !== null && is_scalar($requestedClinicId)
+                            && (int) $requestedClinicId !== (int) $staff->clinic_id) {
+                            abort(403, 'لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى.');
+                        }
+
                         if ($isCouponRoute && ! $staff->is_active) {
                             abort(403, 'حساب الموظف غير نشط.');
                         }

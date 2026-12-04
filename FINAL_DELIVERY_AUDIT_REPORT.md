@@ -367,3 +367,34 @@ After each fix: run the related tests, then the full Feature suite, and re-run t
 
 ### لسه مفتوح (Round 2 مقترح)
 - **Medium M1–M8** و**Low L1–L4** و**الأداء M9–M16** كما هي موصوفة أعلاه، بالترتيب نفسه.
+
+---
+
+## حالة الإصلاحات — Round 3 (فجوات الاختبارات + Needs-Verification)
+
+### فجوات الاختبارات — اتقفلت
+| البند | النتيجة |
+|---|---|
+| **MySQL Concurrency Suite** (7 اختبارات معزولة) | ✅ **8/8 passed على MySQL حقيقي** (99 assertion، ~28 دقيقة) — الحجز المتزامن، تكرار webhooks، سباق checkout، حالات refund، وأقفال العمليات كلها متحققة فعليًا على محرك الإنتاج |
+| **WebP tests** | ✅ GD WebP مُفعّل — اختبارات الضغط والتخزين بتشتغل (3/3 + 1) |
+| **Adversarial skips** | ✅ اختبارات Section 3/4 الأمنية بتشتغل كاملة في الران العادي (10/10) — المتخطى فقط 2 insurance شرعيين (شاشة مدمجة) |
+
+### Needs-Verification — اتقفلت
+| # | البند | النتيجة |
+|---|---|---|
+| **B1** Paymob retry بعد فشل نهائي | ✅ إصلاح: الـ capture الناجح بـ transaction مختلف على نفس الـ order بيتسجل `disputed` للمراجعة بدل `attempt_mismatch`. **واختبار جديد كشف باج إضافي**: `$sanitizedPayload` غير معرّف في مسار الفشل → **كل webhook فشل نهائي كان يرجع 500** ولا يسجل `failed` — اتصلح وأصبح يعمل (regression test `test_successful_retry_after_definitive_failure_is_recorded_for_review`) |
+| **B2** Timing enumeration في forgot-password | ✅ إرسال OTP أصبح **queued** (`SendOtpMessageJob`) لمسار استعادة كلمة المرور فقط. **وكشف باج جذري**: Laravel 12 يرجع default `null` للـ dependency الاختياري غير المربوط → `OtpSenderService` كان يُحقن `null` (إرسال OTP عبر الخدمة كان no-op فعليًا!) — أضفنا `singleton` + دعم الـ legacy binding في `AuthServiceProvider` (81+59 اختبار auth خضراء) |
+| **B3** X-Clinic-ID في مسار web | ✅ **ثبت إنه غير قابل للاستغلال**: Sanctum `staff` guard بيرجع web user في أول بلوك فيتم رفضه (403) قبل الوصول للفرع الثاني. أضفنا حارس defense-in-depth في فرع الـ web + اختبارين يثبتان المنع |
+| **B4** أبعاد icon/splash | ✅ `dimensions:min_width=512,min_height=512` للأيقونة و`640x640` للسبلاش + اختبارين (64x64 مرفوضة، 512+ مقبولة) |
+| **B5** denylist الامتدادات | ✅ أضفنا `shtm, stm, xht, xml, xsl, xslt, mht, mhtml, wsf, wsh, hta, jar, class, scr, com, msi, reg` + assertions |
+
+### المتبقي الصغير
+| # | البند | النتيجة |
+|---|---|---|
+| **C1** FCM sync في البث | ✅ `SendClinicBroadcastPushJob` (queued + retries + afterCommit) — الاختبار يثبت dispatch الـ job مع بقاء الـ in-app rows في نفس الطلب |
+| **C2** Pint | ⏳ commit منفصل في نهاية الراوند (بدون تغييرات وظيفية) |
+
+### اللي فضل "Not verified" بعد Round 3
+- **Paymob sandbox حقيقي**: الإصلاحات مغطاة باختبارات محاكاة موقّعة، لكن التحقق النهائي ضد حساب Paymob sandbox لسه محتاج credentials.
+- **قياس زمن forgot-password فعليًا** مع مزوّد SMS حقيقي (الإصلاح البنيوي موجود: queued delivery).
+- **Fastfile/توقيع البناء** خارج الريبو (مش قابل للمراجعة من الكود).

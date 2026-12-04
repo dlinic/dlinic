@@ -464,6 +464,10 @@ class PaymentWebhookController extends Controller
             return $this->moduleApiResponse(['status' => 'ignored_non_settlement'], 202);
         }
 
+        // Sanitized payload is used by both the definitive-failure and the
+        // fulfillment branches below; define it once before either runs.
+        $sanitizedPayload = PaymentWebhookLog::sanitizePayload($rawPayload);
+
         // 4. Handle definitive failed transaction without racing a concurrent capture.
         if ($result->isDefinitiveFailure()) {
             Log::info("Paymob Payment Transaction Failure/Cancel for Clinic [{$clinicId}]", [
@@ -471,7 +475,7 @@ class PaymentWebhookController extends Controller
                 'error' => $result->errorMessage,
             ]);
 
-            $failureStatus = DB::transaction(function () use ($payment, $result, $clinicId) {
+            $failureStatus = DB::transaction(function () use ($payment, $result, $clinicId, $sanitizedPayload) {
                 $lockedPayment = Payment::withoutGlobalScopes()
                     ->whereKey($payment->id)
                     ->where('clinic_id', $clinicId)
@@ -529,7 +533,6 @@ class PaymentWebhookController extends Controller
         // State, amount and currency checks are repeated under row locks below.
         // The pre-transaction lookup is only an inexpensive existence check;
         // never use its state for a financial decision.
-        $sanitizedPayload = PaymentWebhookLog::sanitizePayload($rawPayload);
 
         // 8. Atomic Database Transaction for Fulfillment (Edge-cases 24, 25 & 26)
         try {
