@@ -15,7 +15,8 @@ class ModerateContentRequest extends FormRequest
         return [
             'action' => ['required', 'in:approve,ban,delete'],
             'reason' => ['nullable', 'string', 'max:500'],
-            'clinic_id' => ['required', 'integer', 'min:1'],
+            'clinic_id' => [$this->route('type') === 'qa' ? 'nullable' : 'required', 'integer', 'min:1'],
+            'moderation_source' => ['nullable', 'string', 'max:1024'],
         ];
     }
 }

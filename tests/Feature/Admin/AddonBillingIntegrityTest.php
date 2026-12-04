@@ -443,7 +443,7 @@ class AddonBillingIntegrityTest extends TestCase
             ->put(route('admin.subscriptions.update', $addonInvoice), [
                 'clinic_id' => $this->clinic->id,
                 'package_id' => null,
-                'amount' => 750.00,
+                'amount' => 999.00, // The submitted value must not replace the stored invoice price.
                 'starts_at' => now()->toDateString(),
                 'months_count' => 0,
                 'discount_amount' => 50.00,
@@ -452,6 +452,7 @@ class AddonBillingIntegrityTest extends TestCase
             ->assertRedirect(route('admin.subscriptions.index'));
 
         $addonInvoice->refresh();
+        $this->assertSame('750.00', (string) $addonInvoice->amount);
         $this->assertSame('700.00', (string) $addonInvoice->net_amount);
         $this->assertSame('paid', $addonInvoice->payment_status);
         $this->assertNull($addonInvoice->ends_at);

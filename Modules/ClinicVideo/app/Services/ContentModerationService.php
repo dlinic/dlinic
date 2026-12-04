@@ -63,6 +63,12 @@ class ContentModerationService
             'banned_qa' => 0,
         ];
         $perPage = $tab === 'qa' ? 15 : 12;
+        $databases = $tenantManager->getDistinctDatabases();
+        if ($tab === 'qa') {
+            // Platform-wide questions can live in the shared database even when
+            // no workspace clinic is currently registered there.
+            $databases = array_values(array_unique([$tenantManager->getDefaultTenantDatabaseName(), ...$databases]));
+        }
 
         $items = $tenantManager->paginateAcrossDatabases(
             queryFactory: function (string $dbName) use ($tab, $status, $clinicId, $search, $filterDb) {
@@ -70,13 +76,18 @@ class ContentModerationService
                     return null;
                 }
 
-                return match ($tab) {
+                $query = match ($tab) {
                     'stories' => $this->storiesQuery($status, $clinicId, $search, false),
                     'qa' => $this->qaQuery($status, $clinicId, $search, false),
                     default => $this->videosQuery($status, $clinicId, $search, false),
                 };
+                if ($tab === 'qa') {
+                    $query->selectRaw('? as moderation_source', [\Illuminate\Support\Facades\Crypt::encryptString($dbName)]);
+                }
+                return $query;
             },
             perPage: $perPage,
+            databases: $databases,
             orderBy: [['created_at', 'desc'], ['id', 'desc']],
             hydrator: static function ($row) use ($clinicsById): void {
                 $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
@@ -104,7 +115,7 @@ class ContentModerationService
         return compact('items', 'tab', 'stats', 'clinics', 'status', 'clinicId', 'search');
     }
 
-    public function moderate(string $type, int $id, string $action, ?string $reason, ?int $clinicId = null): string
+    public function moderate(string $type, int $id, string $action, ?string $reason, ?int $clinicId = null, ?string $source = null): string
     {
         $tenantManager = app(TenantManager::class);
 
@@ -114,6 +125,22 @@ class ContentModerationService
             'qa' => $this->moderateQuestion($id, $action, $reason, $clinicId),
             default => abort(404, 'نوع المحتوى غير صالح.'),
         };
+
+        if ($type === 'qa' && $clinicId === null) {
+            if (! $tenantManager->isMultiDatabaseEnabled()) {
+                return $executeModeration();
+            }
+            try {
+                $database = \Illuminate\Support\Facades\Crypt::decryptString($source ?? '');
+            } catch (\Illuminate\Contracts\Encryption\DecryptException $exception) {
+                abort(404);
+            }
+            $allowedDatabases = [$tenantManager->getDefaultTenantDatabaseName(), ...$tenantManager->getDistinctDatabases()];
+            abort_unless(in_array($database, $allowedDatabases, true), 404);
+            return app(\App\Services\Tenancy\ClinicOperationLock::class)->runForDatabase(
+                $database, fn () => $tenantManager->runInDatabase($database, $executeModeration)
+            );
+        }
 
         return $tenantManager->runForRequiredClinic($clinicId, $executeModeration);
     }
@@ -146,7 +173,7 @@ class ContentModerationService
         return $action === 'ban' ? 'تم حظر الستوري وإخفاؤه عن التطبيق.' : 'تم اعتماد الستوري بنجاح.';
     }
 
-    private function moderateQuestion(int $id, string $action, ?string $reason, int $clinicId): string
+    private function moderateQuestion(int $id, string $action, ?string $reason, ?int $clinicId): string
     {
         $question = QaQuestion::withoutGlobalScopes()->where('clinic_id', $clinicId)->findOrFail($id);
         if ($action === 'delete') {

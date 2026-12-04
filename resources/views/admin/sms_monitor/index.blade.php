@@ -127,15 +127,15 @@
                         @csrf
                         <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.sms_monitor.phone_to_block') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="phone" class="form-control" placeholder="{{ __('admin.sms_monitor.phone_placeholder') }}" required dir="ltr">
+                            <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="{{ __('admin.sms_monitor.phone_placeholder') }}" required dir="ltr">
                         </div>
                         <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.sms_monitor.block_reason') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="reason" class="form-control" placeholder="{{ __('admin.sms_monitor.reason_placeholder') }}" required>
+                            <input type="text" name="reason" class="form-control" value="{{ old('reason') }}" placeholder="{{ __('admin.sms_monitor.reason_placeholder') }}" required>
                         </div>
                         <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.sms_monitor.block_duration') }}</label>
-                            <input type="number" name="expiry_days" class="form-control" placeholder="{{ __('admin.sms_monitor.duration_placeholder') }}" min="1">
+                            <input type="number" name="expiry_days" class="form-control" value="{{ old('expiry_days') }}" placeholder="{{ __('admin.sms_monitor.duration_placeholder') }}" min="1">
                         </div>
                         <button type="submit" class="btn btn-danger btn-block"><i class="fa fa-lock"></i> {{ __('admin.sms_monitor.blacklist_submit') }}</button>
                     </form>@endadminRoute

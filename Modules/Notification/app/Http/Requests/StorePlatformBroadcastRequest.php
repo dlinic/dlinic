@@ -10,6 +10,13 @@ class StorePlatformBroadcastRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('target_audience') !== 'clinic') {
+            $this->merge(['clinic_id' => null]);
+        }
+    }
+
     public function rules(): array
     {
         return [

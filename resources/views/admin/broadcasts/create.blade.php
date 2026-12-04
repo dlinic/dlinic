@@ -20,7 +20,7 @@
             <div class="tile">
                 <h3 class="tile-title border-bottom pb-2"><i class="fa fa-bullhorn text-primary"></i> {{ __('admin.broadcasts.form_title') }}</h3>
                 <div class="tile-body">
-                    @adminRoute('admin.platform-broadcasts.store')<form method="POST" action="{{ route('admin.platform-broadcasts.store') }}" id="broadcastForm">
+                    @adminRoute('admin.platform-broadcasts.store')<form method="POST" action="{{ route('admin.platform-broadcasts.store') }}" id="broadcastForm" data-submit-once>
                         @csrf
 
                         <!-- Title -->
@@ -117,7 +117,7 @@
                             @adminRoute('admin.platform-broadcasts.index')<a href="{{ route('admin.platform-broadcasts.index') }}" class="btn btn-secondary">
                                 <i class="fa fa-arrow-right"></i> {{ __('admin.broadcasts.cancel_back') }}
                             </a>@endadminRoute
-                            <button type="submit" class="btn btn-primary" onclick="return confirm('{{ __('admin.broadcasts.send_confirm') }}');">
+                            <button type="submit" class="btn btn-primary">
                                 <i class="fa fa-paper-plane"></i> {{ __('admin.broadcasts.send_now_btn') }}
                             </button>
                         </div>
@@ -130,12 +130,16 @@
 
 @push('scripts')
 <script>
-    document.getElementById('targetAudienceSelect').addEventListener('change', function() {
+    document.getElementById('broadcastForm')?.addEventListener('submit', function(event) {
+        if (!confirm(@json(__('admin.broadcasts.send_confirm')))) event.preventDefault();
+    });
+    document.getElementById('targetAudienceSelect')?.addEventListener('change', function() {
         const clinicGroup = document.getElementById('clinicSelectGroup');
         if (this.value === 'clinic') {
             clinicGroup.style.display = 'block';
         } else {
             clinicGroup.style.display = 'none';
+            clinicGroup.querySelector('select').value = '';
         }
     });
 </script>

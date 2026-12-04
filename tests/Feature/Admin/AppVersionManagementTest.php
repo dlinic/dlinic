@@ -54,6 +54,32 @@ class AppVersionManagementTest extends TestCase
         $this->assertFalse($template->fresh()->is_active);
     }
 
+    public function test_duplicate_active_rules_are_rejected_on_create_update_and_activation(): void
+    {
+        $data = ['platform' => 'android', 'app_type' => 'patient', 'min_supported_version' => '1.0.0', 'latest_version' => '2.0.0'];
+        AppVersion::create($data + ['is_active' => true]);
+        $inactive = AppVersion::create($data + ['is_active' => false]);
+
+        $this->actingAs($this->admin)->post('/admin/app-versions', $data + ['is_active' => '1'])->assertSessionHasErrors('platform');
+        $this->actingAs($this->admin)->put('/admin/app-versions/'.$inactive->id, $data + ['is_active' => '1'])->assertSessionHasErrors('platform');
+        $this->actingAs($this->admin)->post('/admin/app-versions/'.$inactive->id.'/toggle-active')->assertSessionHasErrors('platform');
+        $this->assertFalse($inactive->fresh()->is_active);
+        $this->assertSame(1, AppVersion::where('platform', 'android')->where('app_type', 'patient')->where('is_active', true)->count());
+    }
+
+    public function test_admin_toast_assets_match_flasher_dependencies(): void
+    {
+        $this->actingAs($this->admin)->get('/admin/app-versions')
+            ->assertOk()
+            ->assertSee(asset('admin/js/jquery-3.7.1.min.js'), false)
+            ->assertSee(asset('vendor/flasher/toastr.min.js'), false);
+        $this->assertSame([
+            asset('admin/js/jquery-3.7.1.min.js'),
+            asset('vendor/flasher/toastr.min.js'),
+            asset('vendor/flasher/flasher-toastr.min.js'),
+        ], config('flasher.plugins.toastr.scripts'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

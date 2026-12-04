@@ -33,6 +33,9 @@ class AdminRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if (is_string($this->input('phone')) && preg_match('/^[+\p{Nd}\s().-]+$/u', $this->input('phone'))) {
+            $this->merge(['phone' => \App\Support\PhoneNormalizer::normalize($this->input('phone'))]);
+        }
         if (($this->isMethod('post') || $this->exists('roles'))
             && ($this->input('roles') === null || $this->input('roles') === '')) {
             $this->merge(['roles' => []]);
@@ -60,7 +63,7 @@ class AdminRequest extends FormRequest
             'email'               => ['required', 'email', 'max:100', Rule::unique(User::class, 'email')->ignore($adminId)],
             'password'            => [$this->isMethod('post') ? 'required' : 'nullable', 'string', 'min:8'],
             'old_password'        => [$isEditingSelf && $this->filled('password') ? 'required' : 'nullable'],
-            'phone'               => ['required', 'regex:/^01[0-9]{9}$/'],
+            'phone'               => ['required', 'regex:/^01[0-9]{9}$/', Rule::unique(User::class, 'phone')->ignore($adminId)],
             'suspended'           => ['boolean'],
             'roles' => [$this->isMethod('post') ? 'present' : 'sometimes', 'array'],
             'roles.*' => ['integer', 'distinct', Rule::exists(AdminRole::class, 'id')->where('guard_name', 'web')],
@@ -97,6 +100,7 @@ class AdminRequest extends FormRequest
 
             'phone.required'    => 'رقم الهاتف مطلوب.',
             'phone.regex'       => 'رقم الهاتف يجب أن يتكون من 11 رقمًا ويبدأ بـ 01.',
+            'phone.unique'      => 'رقم الهاتف مستخدم بالفعل.',
 
             'suspended.boolean' => 'حالة الحظر يجب ان تكون صحيحة.',
 

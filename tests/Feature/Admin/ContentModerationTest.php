@@ -179,6 +179,17 @@ class ContentModerationTest extends TestCase
         $this->assertEquals('answered', $qa->fresh()->status);
     }
 
+    public function test_admin_can_moderate_global_question_without_touching_clinic_question(): void
+    {
+        $global = QaQuestion::create(['clinic_id' => null, 'question' => 'Global question', 'status' => 'pending', 'is_published' => false]);
+        $local = QaQuestion::create(['clinic_id' => $this->clinic->id, 'question' => 'Clinic question', 'status' => 'pending', 'is_published' => false]);
+
+        $this->actingAs($this->admin, 'web')->post("/admin/moderation/qa/{$global->id}/status", ['action' => 'approve'])->assertRedirect();
+        $this->assertTrue($global->fresh()->is_published);
+        $this->actingAs($this->admin, 'web')->post("/admin/moderation/qa/{$local->id}/status", ['action' => 'approve'])->assertNotFound();
+        $this->assertFalse($local->fresh()->is_published);
+    }
+
     public function test_admin_can_delete_inappropriate_content(): void
     {
         $video = ClinicVideo::create([

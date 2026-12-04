@@ -15,7 +15,9 @@ class Package extends Model
         return \Modules\Clinic\Database\Factories\PackageFactory::new();
     }
 
-    use HasFactory, BelongsToCentral, HasLocalizedAttributes;
+    use HasFactory, BelongsToCentral, HasLocalizedAttributes, \App\Traits\GeneratesUniqueSlug;
+
+    protected function slugFallback(): string { return 'package'; }
 
     protected $table = 'packages';
 
@@ -64,7 +66,7 @@ class Package extends Model
     public function inUse(): bool
     {
         $results = app(\App\Services\Tenancy\TenantManager::class)->forEachDatabase(
-            fn () => ClinicBilling::query()->where('package_id', $this->getKey())->exists(),
+            fn () => ClinicBilling::withoutGlobalScopes()->where('package_id', $this->getKey())->exists(),
             continueOnError: false,
         );
 
@@ -77,25 +79,13 @@ class Package extends Model
 
         static::creating(function ($package) {
             if (empty($package->slug)) {
-                $baseSlug = \Illuminate\Support\Str::slug($package->name) ?: 'package';
-                $slug = $baseSlug;
-                $count = 1;
-                while (static::where('slug', $slug)->exists()) {
-                    $slug = $baseSlug . '-' . $count++;
-                }
-                $package->slug = $slug;
+                $package->generateSlug('package');
             }
         });
 
         static::updating(function ($package) {
             if ($package->isDirty('name') && empty($package->slug)) {
-                $baseSlug = \Illuminate\Support\Str::slug($package->name) ?: 'package';
-                $slug = $baseSlug;
-                $count = 1;
-                while (static::where('slug', $slug)->where('id', '!=', $package->id)->exists()) {
-                    $slug = $baseSlug . '-' . $count++;
-                }
-                $package->slug = $slug;
+                $package->generateSlug('package');
             }
         });
     }

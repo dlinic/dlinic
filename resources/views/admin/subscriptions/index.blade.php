@@ -204,9 +204,10 @@
                                     </td>
                                     <td class="text-success font-weight-bold"><strong>{{ number_format(($sub->net_amount > 0 || $sub->discount_amount > 0 || $sub->discount_percent > 0) ? $sub->net_amount : $sub->amount, 2) }}</strong> {{ __('clinics.egp') }}</td>
                                     <td class="text-center">
-                                        @if($sub->payment_status === 'refund_verifying')
-                                            <span class="badge badge-info"><i class="fa fa-spinner"></i> جارٍ التحقق</span>
+                                        @if(in_array($sub->payment_status, ['refund_verifying', 'partially_refunded', 'refunded'], true) || !empty($sub->paymob_transaction_id))
+                                            <span class="badge badge-info">{{ __('subscriptions.' . $sub->payment_status) }}</span>
                                         @else
+                                            @adminRoute('admin.subscriptions.update-status')
                                             <select class="form-control form-control-sm status-select {{ $sub->payment_status === 'paid' ? 'border-success text-success font-weight-bold' : ($sub->payment_status === 'pending' ? 'border-warning text-warning' : 'border-danger text-danger') }}" data-id="{{ $sub->id }}" data-clinic-id="{{ $sub->clinic_id }}">
                                                 <option value="paid" {{ $sub->payment_status === 'paid' ? 'selected' : '' }}>{{ __('subscriptions.paid') }}</option>
                                                 <option value="pending" {{ $sub->payment_status === 'pending' ? 'selected' : '' }}>{{ __('subscriptions.pending') }}</option>
@@ -215,6 +216,9 @@
                                                     <option value="refunded" {{ $sub->payment_status === 'refunded' ? 'selected' : '' }}>{{ __('subscriptions.refunded') }}</option>
                                                 @endif
                                             </select>
+                                            @elseadminRoute
+                                                <span class="badge badge-secondary">{{ __('subscriptions.' . $sub->payment_status) }}</span>
+                                            @endadminRoute
                                         @endif
                                     </td>
                                     <td><small>{{ $sub->created_at ? $sub->created_at->format('Y-m-d') : '-' }}</small></td>
@@ -252,7 +256,7 @@
                                             @endif
 
                                             @if(!empty($sub->paymob_transaction_id) && in_array($sub->payment_status, ['paid', 'partially_refunded'], true))
-                                                @adminRoute('admin.subscriptions.refund')<form action="{{ route('admin.subscriptions.refund', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="d-inline-block m-0" onsubmit="return confirm('هل أنت متأكد من استرداد مبلغ هذه الفاتورة عبر بوابة Paymob للمنصة؟');">
+                                                @adminRoute('admin.subscriptions.refund')<form action="{{ route('admin.subscriptions.refund', ['subscription' => $sub, 'clinic_id' => $sub->clinic_id]) }}" method="POST" class="d-inline-block m-0" data-submit-once onsubmit="return confirm('هل أنت متأكد من استرداد مبلغ هذه الفاتورة عبر بوابة Paymob للمنصة؟');">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $sub->clinic_id }}">
                                                     <input type="hidden" name="refund_reason" value="استرداد فاتورة اشتراك من لوحة تحكم المنصة">
@@ -297,7 +301,7 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <form id="renewModalForm" method="POST" action="">
+    <form id="renewModalForm" method="POST" action="" data-submit-once>
                 @csrf
                 <input type="hidden" name="clinic_id" id="renewModalClinicId" value="">
                 <div class="modal-body py-4">

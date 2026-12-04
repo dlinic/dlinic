@@ -44,7 +44,8 @@
                         <!-- Master Toggle -->
                         <div class="card p-3 mb-4 {{ $isMaintenanceMode ? 'border-danger bg-light' : 'border-success' }}">
                             <div class="custom-control custom-switch custom-switch-lg">
-                                <input type="checkbox" class="custom-control-input" id="maintenanceSwitch" name="mobile_maintenance_mode" value="1" {{ $isMaintenanceMode ? 'checked' : '' }}>
+                                <input type="hidden" name="mobile_maintenance_mode" value="0">
+                                <input type="checkbox" class="custom-control-input" id="maintenanceSwitch" name="mobile_maintenance_mode" value="1" @checked(old('mobile_maintenance_mode', $isMaintenanceMode))>
                                 <label class="custom-control-label font-weight-bold text-dark" for="maintenanceSwitch" style="font-size: 16px; cursor: pointer;">
                                     {{ __('admin.maintenance.switch_label') }}
                                 </label>

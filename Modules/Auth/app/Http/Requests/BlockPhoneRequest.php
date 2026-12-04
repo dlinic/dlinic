@@ -13,7 +13,7 @@ class BlockPhoneRequest extends FormRequest
     {
         return [
             'phone' => ['required', 'string', 'max:30', function ($attribute, $value, $fail) {
-                if (! \App\Support\PhoneNormalizer::isValid($value)) {
+                if (! is_string($value) || ! preg_match('/^[+\p{Nd}\s().-]+$/u', $value) || ! \App\Support\PhoneNormalizer::isValid($value)) {
                     $fail('يرجى إدخال رقم هاتف صحيح.');
                 }
             }],

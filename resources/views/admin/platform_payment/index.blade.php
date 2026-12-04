@@ -81,15 +81,16 @@
                 <div class="form-row mb-3 bg-light p-3 rounded">
                     <div class="col-md-6 d-flex align-items-center">
                         <div class="custom-control custom-switch">
-                            <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" {{ $gateway->is_active ? 'checked' : '' }}>
+                            <input type="hidden" name="is_active" value="0">
+                            <input type="checkbox" class="custom-control-input" id="is_active" name="is_active" value="1" @checked(old('is_active', $gateway->is_active))>
                             <label class="custom-control-label font-weight-bold" for="is_active">{{ __('payment_gateways.enable_online_payments') }}</label>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <label class="font-weight-bold small mb-1">{{ __('payment_gateways.environment_label') }}</label>
                         <select name="mode" class="form-control form-control-sm">
-                            <option value="test" {{ $gateway->mode === 'test' ? 'selected' : '' }}>{{ __('payment_gateways.env_test') }}</option>
-                            <option value="live" {{ $gateway->mode === 'live' ? 'selected' : '' }}>{{ __('payment_gateways.env_live') }}</option>
+                            <option value="test" @selected(old('mode', $gateway->mode) === 'test')>{{ __('payment_gateways.env_test') }}</option>
+                            <option value="live" @selected(old('mode', $gateway->mode) === 'live')>{{ __('payment_gateways.env_live') }}</option>
                         </select>
                     </div>
                 </div>
@@ -193,9 +194,9 @@
                     <div class="form-group col-md-6">
                         <label class="font-weight-bold" for="currency">{{ __('payment_gateways.currency_label') }}</label>
                         <select name="currency" id="currency" class="form-control">
-                            <option value="EGP" {{ $gateway->currency === 'EGP' ? 'selected' : '' }}>{{ __('payment_gateways.currency_egp') }}</option>
-                            <option value="USD" {{ $gateway->currency === 'USD' ? 'selected' : '' }}>{{ __('payment_gateways.currency_usd') }}</option>
-                            <option value="SAR" {{ $gateway->currency === 'SAR' ? 'selected' : '' }}>{{ __('payment_gateways.currency_sar') }}</option>
+                            <option value="EGP" @selected(old('currency', $gateway->currency) === 'EGP')>{{ __('payment_gateways.currency_egp') }}</option>
+                            <option value="USD" @selected(old('currency', $gateway->currency) === 'USD')>{{ __('payment_gateways.currency_usd') }}</option>
+                            <option value="SAR" @selected(old('currency', $gateway->currency) === 'SAR')>{{ __('payment_gateways.currency_sar') }}</option>
                         </select>
                     </div>
                 </div>

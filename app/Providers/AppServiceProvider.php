@@ -53,6 +53,18 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFour();
 
+        // PHPFlasher deduplicates assets by their exact URL. Reuse the same
+        // jQuery and Toastr URLs as the admin layout so flash messages cannot
+        // replace jQuery after page handlers have already been registered.
+        config([
+            'flasher.plugins.toastr.scripts' => [
+                asset('admin/js/jquery-3.7.1.min.js'),
+                asset('vendor/flasher/toastr.min.js'),
+                asset('vendor/flasher/flasher-toastr.min.js'),
+            ],
+            'flasher.plugins.toastr.styles' => [asset('vendor/flasher/toastr.min.css')],
+        ]);
+
         \Illuminate\Support\Facades\View::composer('layouts.admin._header', function ($view): void {
             $adminUser = auth('web')->user();
             $unreadNotificationsCount = 0;

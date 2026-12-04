@@ -44,7 +44,7 @@ class ContentModerationController extends Controller
     {
         $data = $request->validated();
         $clinicId = isset($data['clinic_id']) && $data['clinic_id'] !== null ? (int) $data['clinic_id'] : null;
-        $message = $this->moderation->moderate($type, $id, $data['action'], $data['reason'] ?? null, $clinicId);
+        $message = $this->moderation->moderate($type, $id, $data['action'], $data['reason'] ?? null, $clinicId, $data['moderation_source'] ?? null);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([

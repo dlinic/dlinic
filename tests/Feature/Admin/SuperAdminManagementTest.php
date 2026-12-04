@@ -106,6 +106,16 @@ class SuperAdminManagementTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $nonAdmin->id]);
     }
 
+    public function test_duplicate_phone_is_rejected_after_normalization(): void
+    {
+        User::factory()->create(['phone' => '01012345678']);
+        $this->actingAs($this->actor, 'web')->post(route('admin.admins.store'), [
+            'name' => 'Another admin', 'email' => 'new@example.test',
+            'phone' => '+20 10 1234 5678', 'password' => 'Password123!',
+        ])->assertSessionHasErrors('phone');
+        $this->assertDatabaseMissing('users', ['email' => 'new@example.test']);
+    }
+
     public function test_super_admin_cannot_delete_self_even_when_other_super_admins_exist(): void
     {
         $otherAdmin = User::factory()->rootAdmin()->create([

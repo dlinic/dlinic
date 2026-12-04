@@ -68,7 +68,7 @@ class Feature extends Model
         }
 
         $results = app(\App\Services\Tenancy\TenantManager::class)->forEachDatabase(
-            fn () => ClinicFeature::query()->where('feature_id', $this->getKey())->exists(),
+            fn () => ClinicFeature::withoutGlobalScopes()->where('feature_id', $this->getKey())->exists(),
             continueOnError: false,
         );
 

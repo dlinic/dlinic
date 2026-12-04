@@ -137,12 +137,14 @@
                         <!-- Options Checkboxes -->
                         <div class="form-group border p-3 rounded bg-light">
                             <div class="custom-control custom-checkbox mb-2">
+                                <input type="hidden" name="is_force_update" value="0">
                                 <input type="checkbox" name="is_force_update" value="1" class="custom-control-input" id="forceUpdateCheck" {{ old('is_force_update') ? 'checked' : '' }}>
                                 <label class="custom-control-label font-weight-bold text-danger" for="forceUpdateCheck">
                                     {{ __('admin.app_versions.force_update_checkbox') }}
                                 </label>
                             </div>
                             <div class="custom-control custom-checkbox">
+                                <input type="hidden" name="is_active" value="0">
                                 <input type="checkbox" name="is_active" value="1" class="custom-control-input" id="activeCheck" {{ old('is_active', true) ? 'checked' : '' }}>
                                 <label class="custom-control-label font-weight-bold" for="activeCheck">
                                     {{ __('admin.app_versions.is_active_checkbox') }}
