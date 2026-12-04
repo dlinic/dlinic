@@ -59,8 +59,6 @@ class Story extends Model
     protected $appends = [
         'video_url',
         'is_expired',
-        'is_liked',
-        'is_viewed',
         'remaining_seconds',
         'remaining_hours',
     ];

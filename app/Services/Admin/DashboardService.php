@@ -74,15 +74,21 @@ class DashboardService
             $now = now();
             $currentYear = $now->year;
 
-            // 1. Clinics Metrics (Central)
-            $totalClinics = Clinic::count();
-            $activeClinics = Clinic::where('status', 'active')->count();
-            $suspendedClinics = Clinic::where('status', 'suspended')->count();
+            // 1. Clinics Metrics (Central - single aggregate scan)
+            $clinicAgg = Clinic::query()
+                ->selectRaw(
+                    "COUNT(*) as total_clinics,
+                     SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_clinics,
+                     SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) as suspended_clinics,
+                     SUM(CASE WHEN ends_at IS NOT NULL AND ends_at < ? THEN 1 ELSE 0 END) as overdue_clinics",
+                    [$now->toDateString()]
+                )
+                ->first();
 
-            // Overdue clinics: ends_at < today
-            $overdueClinicsCount = Clinic::whereNotNull('ends_at')
-                ->where('ends_at', '<', $now->toDateString())
-                ->count();
+            $totalClinics = (int) ($clinicAgg->total_clinics ?? 0);
+            $activeClinics = (int) ($clinicAgg->active_clinics ?? 0);
+            $suspendedClinics = (int) ($clinicAgg->suspended_clinics ?? 0);
+            $overdueClinicsCount = (int) ($clinicAgg->overdue_clinics ?? 0);
 
             // 2. Cross-Tenant Metrics (Billing, Staff/Patients/Appointments, Apps, Features, Package Counts)
             $totalMasterUsers = User::count();
@@ -136,8 +142,11 @@ class DashboardService
             $isSqlite = DB::connection()->getDriverName() === 'sqlite';
             $monthSql = $isSqlite ? "CAST(strftime('%m', created_at) AS INTEGER) as month" : 'MONTH(created_at) as month';
 
+            $yearStart = $now->copy()->startOfYear();
+            $yearEnd = $now->copy()->endOfYear();
+
             $monthlyClinicGrowthChart = array_fill(0, 12, 0);
-            $monthlyClinicData = Clinic::whereYear('created_at', $currentYear)
+            $monthlyClinicData = Clinic::whereBetween('created_at', [$yearStart, $yearEnd])
                 ->select(
                     DB::raw($monthSql),
                     DB::raw('COUNT(id) as total')
@@ -429,14 +438,21 @@ class DashboardService
 
         $effectiveAmountSql = 'CASE WHEN net_amount > 0 THEN net_amount WHEN gross_amount = 0 AND discount_amount = 0 AND discount_percent = 0 THEN amount ELSE net_amount END';
 
-        $totalRevenue = (float) ClinicBilling::withoutGlobalScopes()
-            ->where('payment_status', 'paid')
-            ->sum(DB::raw($effectiveAmountSql));
-
-        $unpaidAgg = ClinicBilling::withoutGlobalScopes()
-            ->whereIn('payment_status', ['pending', 'failed'])
-            ->selectRaw("COUNT(*) as unpaid_count, COALESCE(SUM({$effectiveAmountSql}), 0) as unpaid_amount")
+        $billingAgg = ClinicBilling::withoutGlobalScopes()
+            ->selectRaw(
+                "COUNT(*) as total_billings,
+                 COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN ({$effectiveAmountSql}) ELSE 0 END), 0) as total_revenue,
+                 SUM(CASE WHEN payment_status IN ('pending', 'failed') THEN 1 ELSE 0 END) as unpaid_count,
+                 COALESCE(SUM(CASE WHEN payment_status IN ('pending', 'failed') THEN ({$effectiveAmountSql}) ELSE 0 END), 0) as unpaid_amount"
+            )
             ->first();
+
+        $totalRevenue = (float) ($billingAgg->total_revenue ?? 0);
+        $totalBillings = (int) ($billingAgg->total_billings ?? 0);
+        $unpaidAgg = (object) [
+            'unpaid_count' => (int) ($billingAgg->unpaid_count ?? 0),
+            'unpaid_amount' => (float) ($billingAgg->unpaid_amount ?? 0),
+        ];
 
         $billingConnection = (new ClinicBilling())->getConnection();
         $isSqlite = $billingConnection->getDriverName() === 'sqlite';
@@ -444,9 +460,12 @@ class DashboardService
             ? "CAST(strftime('%m', created_at) AS INTEGER) as month"
             : 'MONTH(created_at) as month';
 
+        $yearStart = $now->copy()->startOfYear();
+        $yearEnd = $now->copy()->endOfYear();
+
         $monthlyBillingData = ClinicBilling::withoutGlobalScopes()
             ->where('payment_status', 'paid')
-            ->whereYear('created_at', $currentYear)
+            ->whereBetween('created_at', [$yearStart, $yearEnd])
             ->select(
                 DB::raw($monthSql),
                 DB::raw("SUM({$effectiveAmountSql}) as total")
@@ -462,7 +481,6 @@ class DashboardService
 
         $monthlyRevenue = $monthlyRevenueChart[$currentMonth - 1];
         $annualRevenue = array_sum($monthlyRevenueChart);
-        $totalBillings = (int) ClinicBilling::withoutGlobalScopes()->count();
 
         $packageBillingCounts = ClinicBilling::withoutGlobalScopes()
             ->whereNotNull('package_id')
@@ -485,17 +503,17 @@ class DashboardService
             )
             ->first();
 
-        $totalActiveAddons = (int) ClinicFeature::withoutGlobalScopes()
+        $featureCountsRaw = ClinicFeature::withoutGlobalScopes()
             ->where('is_enabled', true)
-            ->count();
-
-        $featureAddonCounts = ClinicFeature::withoutGlobalScopes()
-            ->where('is_enabled', true)
-            ->whereNotNull('feature_id')
             ->selectRaw('feature_id, COUNT(*) as total')
             ->groupBy('feature_id')
-            ->pluck('total', 'feature_id')
-            ->map(fn ($count): int => (int) $count)
+            ->pluck('total', 'feature_id');
+
+        $totalActiveAddons = (int) $featureCountsRaw->sum();
+
+        $featureAddonCounts = $featureCountsRaw
+            ->filter(static fn ($total, $featureId): bool => $featureId !== null && $featureId !== '')
+            ->map(static fn ($count): int => (int) $count)
             ->all();
 
         return [

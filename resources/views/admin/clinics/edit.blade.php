@@ -71,7 +71,7 @@
 
                         <!-- Section 1.1: Doctor Practice License & Facility KYC -->
                         @php
-                            $doctorStaff = $doctorStaff ?? $clinic->doctorOwner();
+                            $doctorStaff = ($doctorStaffLoaded ?? false) ? $doctorStaff : ($doctorStaff ?? $clinic->doctorOwner());
                         @endphp
                         <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
                             <h5 class="text-secondary mb-0"><i class="fa fa-id-card"></i> {{ __('clinics.kyc_section_title') }}</h5>

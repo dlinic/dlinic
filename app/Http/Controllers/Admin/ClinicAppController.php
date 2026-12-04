@@ -279,8 +279,10 @@ class ClinicAppController extends Controller
 
         $purgedCount = DB::transaction(function () use ($scope, $tenantManager): int {
             $deleted = 0;
+            $crashLogConn = (new ClinicAppCrashLog())->getConnectionName();
+            $hasCrashLogsTable = Schema::connection($crashLogConn)->hasTable('clinic_app_crash_logs');
 
-            if (Schema::hasTable('clinic_app_crash_logs')) {
+            if ($hasCrashLogsTable) {
                 $query = ClinicAppCrashLog::query();
                 if ($scope === 'resolved') {
                     $query->where('status', 'resolved');
@@ -294,20 +296,68 @@ class ClinicAppController extends Controller
                 $tenantManager->forEachDatabase(function (): void {
                     ClinicApp::withoutGlobalScopes()->update(['crash_reports_count' => 0]);
                 });
-            } elseif (Schema::hasTable('clinic_app_crash_logs')) {
+            } elseif ($hasCrashLogsTable) {
                 $remainingByClinicApp = ClinicAppCrashLog::query()
                     ->selectRaw('clinic_id, clinic_app_id, COUNT(*) as aggregate_count')
                     ->whereNotNull('clinic_app_id')
                     ->groupBy('clinic_id', 'clinic_app_id')
                     ->get();
 
-                $tenantManager->forEachDatabase(function () use ($remainingByClinicApp): void {
+                $defaultDb = $tenantManager->getDefaultTenantDatabaseName();
+                $clinicIds = $remainingByClinicApp->pluck('clinic_id')->filter()->unique()->values()->all();
+                $clinicDbMap = $tenantManager->isMultiDatabaseEnabled() && $clinicIds !== []
+                    ? Clinic::whereIn('id', $clinicIds)
+                        ->get(['id', 'database_name'])
+                        ->mapWithKeys(static fn (Clinic $c): array => [(int) $c->id => $c->getDatabaseName()])
+                        ->all()
+                    : [];
+
+                $rowsByDatabase = $remainingByClinicApp->groupBy(
+                    static fn ($row): string => $row->clinic_id && isset($clinicDbMap[(int) $row->clinic_id])
+                        ? $clinicDbMap[(int) $row->clinic_id]
+                        : $defaultDb
+                );
+
+                $tenantManager->forEachDatabase(function (string $databaseName) use ($rowsByDatabase): void {
                     ClinicApp::withoutGlobalScopes()->update(['crash_reports_count' => 0]);
-                    foreach ($remainingByClinicApp as $row) {
-                        ClinicApp::withoutGlobalScopes()
-                            ->whereKey($row->clinic_app_id)
-                            ->when($row->clinic_id, fn ($q) => $q->where('clinic_id', $row->clinic_id))
-                            ->update(['crash_reports_count' => (int) $row->aggregate_count]);
+
+                    $rowsForDb = $rowsByDatabase->get($databaseName);
+                    if (! $rowsForDb || $rowsForDb->isEmpty()) {
+                        return;
+                    }
+
+                    $conn = (new ClinicApp())->getConnectionName();
+                    $table = (new ClinicApp())->getTable();
+
+                    foreach ($rowsForDb->chunk(200) as $chunk) {
+                        $cases = [];
+                        $bindings = [];
+                        $ids = [];
+
+                        foreach ($chunk as $row) {
+                            $appId = (int) $row->clinic_app_id;
+                            $count = (int) $row->aggregate_count;
+                            $ids[] = $appId;
+
+                            if ($row->clinic_id) {
+                                $cases[] = 'WHEN id = ? AND clinic_id = ? THEN ?';
+                                $bindings[] = $appId;
+                                $bindings[] = (int) $row->clinic_id;
+                                $bindings[] = $count;
+                            } else {
+                                $cases[] = 'WHEN id = ? THEN ?';
+                                $bindings[] = $appId;
+                                $bindings[] = $count;
+                            }
+                        }
+
+                        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+                        $bindings = array_merge($bindings, $ids);
+
+                        DB::connection($conn)->update(
+                            "UPDATE {$table} SET crash_reports_count = CASE " . implode(' ', $cases) . " ELSE crash_reports_count END WHERE id IN ({$placeholders})",
+                            $bindings
+                        );
                     }
                 });
             }

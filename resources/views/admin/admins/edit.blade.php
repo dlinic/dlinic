@@ -80,9 +80,12 @@
                                 <div class="form-group col-md-6">
                                     <label>{{ __('admins.role') }}</label>
                                     <input type="hidden" name="roles" value="">
+                                    @php
+                                        $selectedRoleIds = $selectedRoleIds ?? (old('roles', isset($admin) ? $admin->roles->pluck('id')->all() : []) ?: []);
+                                    @endphp
                                     <select name="roles[]" class="form-control select2" multiple>
                                         @foreach($roles as $role)
-                                            <option value="{{ $role->id }}" @selected(in_array($role->id, old('roles', isset($admin) ? $admin->roles->pluck('id')->all() : []) ?: []))>{{ $role->name === \App\Support\AdminAccess::ROOT_ROLE ? __('admins.super_admin') : $role->name }}</option>
+                                            <option value="{{ $role->id }}" @selected(in_array($role->id, $selectedRoleIds))>{{ $role->name === \App\Support\AdminAccess::ROOT_ROLE ? __('admins.super_admin') : $role->name }}</option>
                                         @endforeach
                                     </select>
                                     @error('roles') <span class="text-danger">{{ $message }}</span> @enderror

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use App\Models\ClinicPaymentGateway;
 use App\Services\Tenancy\TenantManager;
+use App\Support\SchemaCache;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
@@ -27,13 +28,15 @@ class ClinicPaymentGatewayOverviewController extends Controller
         $tenantManager = app(TenantManager::class);
 
         if (! $tenantManager->isMultiDatabaseEnabled()) {
+            $hasClinicFeatureIsActive = SchemaCache::hasColumn('clinic_features', 'is_active', (new ClinicFeature())->getConnectionName());
+
             $query = Clinic::select(['id', 'slug', 'name', 'doctor_name', 'doctor_phone'])
                 ->with([
                     'paymentGateways:id,clinic_id,clinic_staff_id,gateway_name,is_active,api_key,integration_id_card,integration_id_wallet,hmac_secret,currency,extra_settings',
                 ])
-                ->withExists(['clinicFeatures as has_online_payments' => function ($q) {
+                ->withExists(['clinicFeatures as has_online_payments' => function ($q) use ($hasClinicFeatureIsActive) {
                     $q->where('is_enabled', true)
-                        ->when(\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active'), fn ($sq) => $sq->where('is_active', true))
+                        ->when($hasClinicFeatureIsActive, fn ($sq) => $sq->where('is_active', true))
                         ->whereHas('feature', fn ($fq) => $fq->where('key', 'online-payments'));
                 }])
                 ->latest('id');
@@ -66,6 +69,7 @@ class ClinicPaymentGatewayOverviewController extends Controller
             }
 
             $clinics = $query->paginate(15)->withQueryString();
+            $this->attachGatewayOverviewMetadata($clinics->getCollection());
 
             $totalClinics = Clinic::count();
             $gatewayStats = ClinicPaymentGateway::withoutGlobalScopes()
@@ -134,7 +138,7 @@ class ClinicPaymentGatewayOverviewController extends Controller
             }
 
             if ($onlinePaymentsFeatureId) {
-                $hasIsActive = \Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active');
+                $hasIsActive = SchemaCache::hasColumn('clinic_features', 'is_active', (new ClinicFeature())->getConnectionName());
                 $enabledClinicIds = ClinicFeature::withoutGlobalScopes()
                     ->where('feature_id', $onlinePaymentsFeatureId)
                     ->where('is_enabled', true)
@@ -177,6 +181,7 @@ class ClinicPaymentGatewayOverviewController extends Controller
             $page,
             ['path' => LengthAwarePaginator::resolveCurrentPath()]
         ))->withQueryString();
+        $this->attachGatewayOverviewMetadata($clinics->getCollection());
 
         $totalClinics = Clinic::count();
         $unconfiguredCount = max(0, $totalClinics - $configuredClinics);
@@ -191,5 +196,33 @@ class ClinicPaymentGatewayOverviewController extends Controller
             'statusFilter',
             'search'
         ));
+    }
+
+    /**
+     * Resolve each clinic's primary gateway and configured flag once so Blade never decrypts credentials repeatedly.
+     */
+    private function attachGatewayOverviewMetadata(\Illuminate\Support\Collection $clinics): void
+    {
+        foreach ($clinics as $clinic) {
+            $gateways = $clinic->paymentGateways ?? collect();
+            $configuredById = [];
+
+            foreach ($gateways as $gw) {
+                $configuredById[$gw->id] = $gw->isConfigured();
+            }
+
+            $primaryGateway = $gateways->first(fn ($gw) => $gw->is_active && ($configuredById[$gw->id] ?? false))
+                ?? $gateways->first(fn ($gw) => $gw->is_active)
+                ?? $gateways->first(fn ($gw) => ($configuredById[$gw->id] ?? false))
+                ?? $gateways->first();
+
+            $clinic->setAttribute('overview_primary_gateway', $primaryGateway);
+            $clinic->setAttribute(
+                'overview_is_configured',
+                $primaryGateway !== null && ($configuredById[$primaryGateway->id] ?? false)
+            );
+            $clinic->setAttribute('overview_active_doctors_count', $gateways->where('is_active', true)->count());
+            $clinic->setAttribute('overview_total_gateways_count', $gateways->count());
+        }
     }
 }

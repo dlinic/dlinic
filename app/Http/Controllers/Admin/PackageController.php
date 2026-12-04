@@ -69,14 +69,13 @@ class PackageController extends Controller
         $tenantManager = app(TenantManager::class);
 
         if (! $tenantManager->isMultiDatabaseEnabled()) {
-            $package->loadCount('billings');
-            $billingsCount = (int) $package->billings_count;
             $billings = $package->billings()
                 ->select(['id', 'clinic_id', 'package_id', 'starts_at', 'ends_at'])
                 ->with('clinic:id,name,doctor_name')
                 ->latest('id')
                 ->paginate(15, ['*'], 'billings_page')
                 ->withQueryString();
+            $billingsCount = $billings->total();
         } else {
             $clinicsById = Clinic::select(['id', 'name', 'doctor_name'])->get()->keyBy('id');
             $collected = collect();

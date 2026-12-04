@@ -19,7 +19,7 @@ class SuperAdminManagementService
     public function admins(array $filters)
     {
         return User::select(['id', 'uuid', 'name', 'email', 'phone', 'is_super_admin', 'is_suspended', 'two_factor_confirmed_at'])
-            ->where('is_super_admin', true)->with('roles')
+            ->where('is_super_admin', true)->with('roles:id,name')
             ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_suspended', $status === 'suspended'))
@@ -83,6 +83,7 @@ class SuperAdminManagementService
         });
         $after = $this->snapshot($updated);
         $after['password_changed'] = ! empty($data['password']);
+        app(\App\Services\Admin\AdminNotificationService::class)->forgetHeaderCacheForUser((int) $updated->id);
         $this->log('updated', $updated, $actor, $ipAddress, $before, $after);
         if ($before !== $this->snapshot($updated) || $after['password_changed']) {
             $this->securityAlerts()->notifySuperAdminModified('updated', $after, $actor, $ipAddress);

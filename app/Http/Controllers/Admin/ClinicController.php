@@ -125,11 +125,6 @@ class ClinicController extends Controller
                     ->withQueryString()
                     : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
 
-                $branchesCount = $can('admin.branches.view') ? $clinic->branches()->count() : 0;
-                $staffCount = $can('admin.clinics.staff') ? $clinic->staff()->count() : 0;
-                $patientsCount = $can('admin.clinics.patients') ? $clinic->patients()->count() : 0;
-                $appointmentsCount = $can('admin.clinics.appointments') ? $clinic->appointments()->count() : 0;
-
                 $branches = $can('admin.branches.view')
                     ? $clinic->branches()
                     ->select(['id', 'clinic_id', 'name', 'phone', 'address', 'status', 'google_maps_url'])
@@ -165,6 +160,11 @@ class ClinicController extends Controller
                     ->withQueryString()
                     : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
 
+                $branchesCount = $can('admin.branches.view') ? $branches->total() : 0;
+                $staffCount = $can('admin.clinics.staff') ? $staffMembers->total() : 0;
+                $patientsCount = $can('admin.clinics.patients') ? $patients->total() : 0;
+                $appointmentsCount = $can('admin.clinics.appointments') ? $appointments->total() : 0;
+
                 $doctorsList = $can('admin.clinic-payment-gateways.view')
                     ? $clinic->staff()
                     ->where('staff_type', 'doctor')
@@ -195,6 +195,14 @@ class ClinicController extends Controller
                         ->first()
                     : null;
 
+                $hasOnlinePaymentFeature = $can('admin.clinic-payment-gateways.view')
+                    ? ($clinic->relationLoaded('clinicFeatures')
+                        ? $clinic->clinicFeatures->contains(fn ($cf) => $cf->is_enabled && ($cf->feature?->key === 'online-payments'))
+                        : $clinic->hasFeature('online-payments'))
+                    : false;
+
+                $paymobGatewayResolved = true;
+
                 return compact(
                     'billings',
                     'activityLogs',
@@ -208,7 +216,9 @@ class ClinicController extends Controller
                     'appointments',
                     'doctorsList',
                     'selectedDoctorId',
-                    'paymobGateway'
+                    'paymobGateway',
+                    'paymobGatewayResolved',
+                    'hasOnlinePaymentFeature'
                 );
             }
         );
@@ -217,9 +227,14 @@ class ClinicController extends Controller
             ? Feature::active()->select(['id', 'name', 'key', 'price'])->get() : collect();
         $packages = \App\Support\AdminAccess::allows($request->user('web'), 'admin.clinics.change-package')
             ? Package::active()->select(['id', 'name', 'price'])->get() : collect();
+        $workspaceQrSvg = ($clinic->app_type === 'workspace'
+            && $clinic->status === 'active'
+            && \App\Support\AdminAccess::allows($request->user('web'), 'admin.clinic-apps.view'))
+            ? app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic)
+            : null;
 
         return view('admin.clinics.show', array_merge(
-            compact('clinic', 'allFeatures', 'packages'),
+            compact('clinic', 'allFeatures', 'packages', 'workspaceQrSvg'),
             $tenantData
         ));
     }
@@ -256,8 +271,9 @@ class ClinicController extends Controller
         });
         $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
         $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
+        $doctorStaffLoaded = true;
 
-        return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages', 'doctorStaff'));
+        return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages', 'doctorStaff', 'doctorStaffLoaded'));
     }
 
     /**

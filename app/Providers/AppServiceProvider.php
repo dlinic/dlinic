@@ -40,7 +40,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        \App\Models\PlatformSetting::resetInMemoryCache();
+        \App\Services\Storage\StorageConfigService::resetInMemoryCache();
+        \App\Support\SchemaCache::reset();
+        $this->app->singleton(\App\Services\Storage\StorageConfigService::class);
     }
 
     /**
@@ -49,6 +52,22 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFour();
+
+        \Illuminate\Support\Facades\View::composer('layouts.admin._header', function ($view): void {
+            $adminUser = auth('web')->user();
+            $unreadNotificationsCount = 0;
+
+            if ($adminUser instanceof \App\Models\User && $adminUser->isSuperAdmin() && ! $adminUser->is_suspended) {
+                try {
+                    $unreadNotificationsCount = app(\App\Services\Admin\AdminNotificationService::class)
+                        ->getCachedUnreadCount($adminUser);
+                } catch (\Throwable) {
+                    $unreadNotificationsCount = 0;
+                }
+            }
+
+            $view->with('unreadNotificationsCount', $unreadNotificationsCount);
+        });
 
         // Share the clinic-level bilingual content toggle with every Doctor Admin view.
         \Illuminate\Support\Facades\View::composer('mobile.doctor-admin.*', function ($view): void {
@@ -288,6 +307,8 @@ class AppServiceProvider extends ServiceProvider
 
         // ── Platform Migration Write-Lock Guard for Background Jobs ──
         \Illuminate\Support\Facades\Queue::before(function (\Illuminate\Queue\Events\JobProcessing $event): void {
+            \App\Models\PlatformSetting::resetInMemoryCache();
+            \App\Services\Storage\StorageConfigService::resetInMemoryCache();
             if (\App\Models\PlatformSetting::isWriteLocked()) {
                 throw new \RuntimeException(sprintf(
                     'Background job [%s] aborted because platform migration write-lock is active (%s).',
@@ -295,6 +316,10 @@ class AppServiceProvider extends ServiceProvider
                     \App\Models\PlatformSetting::getWriteLockReason()
                 ));
             }
+        });
+
+        Event::listen(\Illuminate\Database\Events\MigrationsEnded::class, static function (): void {
+            \App\Support\SchemaCache::reset();
         });
 
         // ── NativePHP Android Configuration Sync Hooks ──
@@ -322,6 +347,9 @@ class AppServiceProvider extends ServiceProvider
         // ── NativePHP Persistent Runtime Request Isolation ──
         if (class_exists(\Native\Mobile\Runtime::class)) {
             \Native\Mobile\Runtime::onReset(static function ($app) {
+                \App\Models\PlatformSetting::resetInMemoryCache();
+                \App\Services\Storage\StorageConfigService::resetInMemoryCache();
+                \App\Support\SchemaCache::reset();
                 if ($app->bound('auth')) {
                     $auth = $app->make('auth');
                     if (method_exists($auth, 'forgetGuards')) {

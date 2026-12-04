@@ -20,6 +20,15 @@ class StorageConfigService
 {
     public const CACHE_KEY = 'platform_media_storage_settings_v1';
 
+    /**
+     * In-memory request-level memoized settings (already secret-decrypted) to avoid repeated cache/DB hits.
+     *
+     * @var array<string, mixed>|null
+     */
+    private static ?array $memoizedSettings = null;
+
+    private static ?float $memoizedExpiresAt = null;
+
     public const DEFAULT_SETTINGS = [
         'media_r2_enabled' => '0',
         'media_r2_account_id' => '',
@@ -54,7 +63,16 @@ class StorageConfigService
      */
     public function getSettings(): array
     {
-        $cached = Cache::remember(self::CACHE_KEY, 60, function (): array {
+        if (self::$memoizedSettings !== null
+            && self::$memoizedExpiresAt !== null
+            && microtime(true) < self::$memoizedExpiresAt) {
+            return self::$memoizedSettings;
+        }
+
+        $cached = Cache::get(self::CACHE_KEY);
+        $loadedFromDb = false;
+
+        if (! is_array($cached)) {
             $settings = self::DEFAULT_SETTINGS;
 
             try {
@@ -63,6 +81,7 @@ class StorageConfigService
                 foreach ($rows as $key => $value) {
                     $settings[$key] = (string) ($value ?? self::DEFAULT_SETTINGS[$key]);
                 }
+                $loadedFromDb = true;
             } catch (\Throwable) {
                 // Keep defaults when central table is unavailable (e.g. fresh bootstrap/tests).
             }
@@ -82,14 +101,25 @@ class StorageConfigService
                 }
             }
 
-            return $settings;
-        });
+            $cached = $settings;
+
+            if ($loadedFromDb) {
+                Cache::put(self::CACHE_KEY, $cached, 60);
+            }
+        } else {
+            $loadedFromDb = true;
+        }
 
         $rawSecret = (string) ($cached['media_r2_secret_access_key'] ?? '');
         if ($rawSecret !== '') {
             $cached['media_r2_secret_access_key'] = $this->decryptSecret($rawSecret);
         } elseif (($envSecret = (string) config('services.r2.secret_access_key', '')) !== '') {
             $cached['media_r2_secret_access_key'] = $envSecret;
+        }
+
+        if ($loadedFromDb) {
+            self::$memoizedSettings = $cached;
+            self::$memoizedExpiresAt = microtime(true) + 60.0;
         }
 
         return $cached;
@@ -149,8 +179,15 @@ class StorageConfigService
         $this->applyRuntimeConfig(true);
     }
 
+    public static function resetInMemoryCache(): void
+    {
+        self::$memoizedSettings = null;
+        self::$memoizedExpiresAt = null;
+    }
+
     public function forgetCache(): void
     {
+        self::resetInMemoryCache();
         Cache::forget(self::CACHE_KEY);
     }
 

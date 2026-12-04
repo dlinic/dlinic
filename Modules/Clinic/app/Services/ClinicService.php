@@ -272,28 +272,39 @@ class ClinicService
             $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths): void {
                 $tenantConn = (new ClinicStaff())->getConnectionName();
 
-                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths): void {
+                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths, $tenantConn): void {
                     // Fetch Package (used ONLY as a preset template to activate initial feature flags)
-                    if ($package && $package->features) {
-                        foreach ($package->features as $feature) {
-                            ClinicFeature::create([
-                                'clinic_id'  => $clinic->id,
-                                'feature_id' => $feature->id,
-                                'is_enabled' => true,
-                                'price'      => $feature->price,
-                                'enabled_at' => now(),
-                            ]);
-                        }
+                    if ($package && $package->features && $package->features->isNotEmpty()) {
+                        $now = now();
+                        $featureRows = $package->features->map(static fn ($feature): array => [
+                            'clinic_id'  => $clinic->id,
+                            'feature_id' => $feature->id,
+                            'is_enabled' => true,
+                            'price'      => $feature->price,
+                            'enabled_at' => $now,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ])->values()->all();
+
+                        ClinicFeature::withoutEvents(static function () use ($featureRows): void {
+                            ClinicFeature::insert($featureRows);
+                        });
                     }
 
-                    // Create ClinicApp Build config
-                    ClinicApp::create([
-                        'clinic_id'       => $clinic->id,
-                        'app_name'        => $clinic->name,
-                        'primary_color'   => $clinic->primary_color,
-                        'secondary_color' => $clinic->secondary_color,
-                        'status'          => 'draft',
-                    ]);
+                    // Create ClinicApp Build config without redundant per-save cache invalidation
+                    ClinicApp::withoutEvents(static function () use ($clinic): void {
+                        ClinicApp::create([
+                            'clinic_id'       => $clinic->id,
+                            'app_name'        => $clinic->name,
+                            'primary_color'   => $clinic->primary_color,
+                            'secondary_color' => $clinic->secondary_color,
+                            'status'          => 'draft',
+                        ]);
+                    });
+
+                    DB::connection($tenantConn)->afterCommit(static function () use ($clinic): void {
+                        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+                    });
 
                     // Create Doctor Owner Role
                     $role = Role::create([
@@ -900,41 +911,64 @@ class ClinicService
                 $addedFeatureNames = [];
                 $disabledFeatureNames = [];
 
-                // 1. Activate features included in the new package
-                foreach ($newPackage->features as $feature) {
-                    $clinicFeature = ClinicFeature::firstOrNew([
-                        'clinic_id'  => $clinic->id,
-                        'feature_id' => $feature->id,
-                    ]);
+                $packageFeatureIds = $newPackage->features->pluck('id')->all();
+                $relevantFeatureIds = array_values(array_unique(array_merge($packageFeatureIds, $disableFeatureIds)));
+                $existingClinicFeatures = $relevantFeatureIds !== []
+                    ? ClinicFeature::where('clinic_id', $clinic->id)
+                        ->whereIn('feature_id', $relevantFeatureIds)
+                        ->get()
+                        ->keyBy('feature_id')
+                    : collect();
 
-                    if (! $clinicFeature->is_enabled) {
-                        $addedFeatureNames[] = $feature->name;
-                    }
+                ClinicFeature::withoutEvents(function () use (
+                    $clinic,
+                    $newPackage,
+                    $disableFeatureIds,
+                    $disabledFeatures,
+                    $existingClinicFeatures,
+                    &$addedFeatureNames,
+                    &$disabledFeatureNames
+                ): void {
+                    $now = now();
 
-                    $clinicFeature->is_enabled  = true;
-                    $clinicFeature->price       = $clinicFeature->price ?? $feature->price;
-                    $clinicFeature->enabled_at  = now();
-                    $clinicFeature->disabled_at = null;
-                    $clinicFeature->save();
-                }
+                    // 1. Activate features included in the new package
+                    foreach ($newPackage->features as $feature) {
+                        $clinicFeature = $existingClinicFeatures->get($feature->id) ?? new ClinicFeature([
+                            'clinic_id'  => $clinic->id,
+                            'feature_id' => $feature->id,
+                        ]);
 
-                // 2. Disable ONLY features explicitly selected by Master Admin from disabling candidates list
-                if (! empty($disableFeatureIds)) {
-                    $clinicFeaturesToDisable = ClinicFeature::where('clinic_id', $clinic->id)
-                        ->whereIn('feature_id', $disableFeatureIds)
-                        ->get();
-
-                    foreach ($clinicFeaturesToDisable as $clinicFeature) {
-                        $feature = $disabledFeatures->get($clinicFeature->feature_id);
-                        if ($feature) {
-                            $disabledFeatureNames[] = $feature->name;
+                        if (! $clinicFeature->is_enabled) {
+                            $addedFeatureNames[] = $feature->name;
                         }
 
-                        $clinicFeature->is_enabled = false;
-                        $clinicFeature->disabled_at = now();
+                        $clinicFeature->is_enabled  = true;
+                        $clinicFeature->price       = $clinicFeature->price ?? $feature->price;
+                        $clinicFeature->enabled_at  = $now;
+                        $clinicFeature->disabled_at = null;
                         $clinicFeature->save();
+                        $existingClinicFeatures->put($feature->id, $clinicFeature);
                     }
-                }
+
+                    // 2. Disable ONLY features explicitly selected by Master Admin from disabling candidates list
+                    if (! empty($disableFeatureIds)) {
+                        foreach ($disableFeatureIds as $featureId) {
+                            $clinicFeature = $existingClinicFeatures->get($featureId);
+                            if (! $clinicFeature) {
+                                continue;
+                            }
+
+                            $feature = $disabledFeatures->get($clinicFeature->feature_id);
+                            if ($feature) {
+                                $disabledFeatureNames[] = $feature->name;
+                            }
+
+                            $clinicFeature->is_enabled = false;
+                            $clinicFeature->disabled_at = $now;
+                            $clinicFeature->save();
+                        }
+                    }
+                });
 
                 // 3. Update active subscription's package_id if it exists to keep "Current Package" in sync
                 if ($activeSubscription) {

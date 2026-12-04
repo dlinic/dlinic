@@ -66,8 +66,6 @@ class ClinicVideo extends Model
     protected $appends = [
         'video_url',
         'is_expired',
-        'is_liked',
-        'is_saved',
     ];
 
     /**

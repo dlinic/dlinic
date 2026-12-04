@@ -60,9 +60,31 @@ class ClinicPaymentGateway extends Model
         'test_verified_at' => 'datetime',
     ];
 
+    /**
+     * Per-instance memoized decrypted extra_settings keyed by the raw stored JSON string.
+     *
+     * @var array{raw: string, decoded: array<string, mixed>}|null
+     */
+    private ?array $memoizedExtraSettings = null;
+
+    /**
+     * Per-instance memoized decrypted scalar credentials keyed by raw ciphertext.
+     *
+     * @var array<string, array{raw: string, value: ?string}>
+     */
+    private array $memoizedScalarSecrets = [];
+
     /** Keep credential material in the JSON settings column authenticated and encrypted. */
     public function getExtraSettingsAttribute($value): array
     {
+        $rawKey = is_array($value)
+            ? json_encode($value, JSON_UNESCAPED_UNICODE)
+            : (string) ($value ?? '');
+
+        if ($this->memoizedExtraSettings !== null && $this->memoizedExtraSettings['raw'] === $rawKey) {
+            return $this->memoizedExtraSettings['decoded'];
+        }
+
         $settings = is_array($value) ? $value : (json_decode((string) $value, true) ?: []);
 
         foreach (self::SECRET_EXTRA_FIELDS as $secretField) {
@@ -77,6 +99,8 @@ class ClinicPaymentGateway extends Model
                 $settings[$secretField] = null;
             }
         }
+
+        $this->memoizedExtraSettings = ['raw' => $rawKey, 'decoded' => $settings];
 
         return $settings;
     }
@@ -107,11 +131,20 @@ class ClinicPaymentGateway extends Model
             return null;
         }
 
-        try {
-            return Crypt::decryptString($value);
-        } catch (\Throwable) {
-            return null;
+        $raw = (string) $value;
+        if (isset($this->memoizedScalarSecrets['api_key']) && $this->memoizedScalarSecrets['api_key']['raw'] === $raw) {
+            return $this->memoizedScalarSecrets['api_key']['value'];
         }
+
+        try {
+            $decrypted = Crypt::decryptString($raw);
+        } catch (\Throwable) {
+            $decrypted = null;
+        }
+
+        $this->memoizedScalarSecrets['api_key'] = ['raw' => $raw, 'value' => $decrypted];
+
+        return $decrypted;
     }
 
     /**
@@ -131,11 +164,20 @@ class ClinicPaymentGateway extends Model
             return null;
         }
 
-        try {
-            return Crypt::decryptString($value);
-        } catch (\Throwable) {
-            return null;
+        $raw = (string) $value;
+        if (isset($this->memoizedScalarSecrets['hmac_secret']) && $this->memoizedScalarSecrets['hmac_secret']['raw'] === $raw) {
+            return $this->memoizedScalarSecrets['hmac_secret']['value'];
         }
+
+        try {
+            $decrypted = Crypt::decryptString($raw);
+        } catch (\Throwable) {
+            $decrypted = null;
+        }
+
+        $this->memoizedScalarSecrets['hmac_secret'] = ['raw' => $raw, 'value' => $decrypted];
+
+        return $decrypted;
     }
 
     /**
