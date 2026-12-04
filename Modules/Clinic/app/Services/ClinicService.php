@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use App\Support\AdminAccess;
+use App\Support\IndexableDate;
 use Illuminate\Support\Arr;
 
 class ClinicService
@@ -177,9 +178,13 @@ class ClinicService
 
         if (!empty($filters['contract_date'])) {
             $contractDate = $filters['contract_date'];
-            $query->where(function ($q) use ($contractDate) {
-                $q->whereDate('starts_at', '<=', $contractDate)
-                  ->whereDate('ends_at', '>=', $contractDate);
+            $nextDate = IndexableDate::nextDay($contractDate);
+            $query->where(function ($q) use ($contractDate, $nextDate) {
+                if ($nextDate !== null) {
+                    $q->where('starts_at', '<', $nextDate)->where('ends_at', '>=', $contractDate);
+                } else {
+                    $q->whereDate('starts_at', '<=', $contractDate)->whereDate('ends_at', '>=', $contractDate);
+                }
             });
         }
 
@@ -1297,13 +1302,13 @@ class ClinicService
      */
     public function getExpiringContracts(): array
     {
-        $thresholdDate = now()->addDays(7)->toDateString();
+        $nextThresholdDate = now()->addDays(8)->toDateString();
         $expiringClinics = [];
 
         $clinics = Clinic::select(['id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'ends_at', 'database_name'])
             ->where('status', 'active')
             ->whereNotNull('ends_at')
-            ->whereDate('ends_at', '<=', $thresholdDate)
+            ->where('ends_at', '<', $nextThresholdDate)
             ->get();
 
         foreach ($clinics as $clinic) {
@@ -1328,7 +1333,8 @@ class ClinicService
         }
 
         $tenantManager = app(TenantManager::class);
-        $today = now()->toDateString();
+        $dayStart = now()->startOfDay();
+        $nextDayStart = $dayStart->copy()->addDay();
 
         $clinicsByDatabase = collect($expiringClinics)
             ->groupBy(fn (array $item): string => $item['clinic']->getDatabaseName());
@@ -1336,10 +1342,11 @@ class ClinicService
         foreach ($clinicsByDatabase as $databaseName => $items) {
             $dbClinicIds = $items->map(fn (array $item): int => (int) $item['clinic']->id)->all();
 
-            $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $today): void {
+            $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $dayStart, $nextDayStart): void {
                 $alreadyLoggedClinicIds = ActivityLog::whereIn('clinic_id', $dbClinicIds)
                     ->where('action', 'daily_contract_expiry_reminder')
-                    ->whereDate('created_at', $today)
+                    ->where('created_at', '>=', $dayStart)
+                    ->where('created_at', '<', $nextDayStart)
                     ->pluck('clinic_id')
                     ->flip();
 

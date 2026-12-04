@@ -285,6 +285,7 @@ Route::group([
             Route::group([], function () {
                 Route::get('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'index'])->name('maintenance.index');
                 Route::post('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'update'])->name('maintenance.update');
+                Route::post('maintenance/telescope-retention', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'updateTelescopeRetention'])->name('maintenance.telescope-retention.update');
             });
 
             // Cloudflare R2, Media Compression & Ephemeral Chat Storage Settings

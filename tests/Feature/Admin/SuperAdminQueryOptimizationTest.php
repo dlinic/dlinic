@@ -53,6 +53,50 @@ class SuperAdminQueryOptimizationTest extends TestCase
 
     protected Patient $patient;
 
+    public function test_date_filters_include_both_boundaries_for_clinics_and_billing(): void
+    {
+        DB::table('clinics')->where('id', $this->clinic->id)->update([
+            'starts_at' => '2026-01-11',
+            'ends_at' => '2026-01-12',
+        ]);
+        $billingIds = [];
+        foreach (['2026-01-10', '2026-01-11', '2026-01-12'] as $date) {
+            $billingIds[$date] = ClinicBilling::create([
+                'clinic_id' => $this->clinic->id,
+                'package_id' => $this->package->id,
+                'amount' => 300,
+                'net_amount' => 300,
+                'gross_amount' => 300,
+                'billing_cycle' => 'monthly',
+                'starts_at' => $date,
+                'ends_at' => '2026-02-12',
+                'payment_status' => 'paid',
+            ])->id;
+        }
+
+        $billing = app(BillingService::class)->getPaginatedSubscriptions(['from_date' => '2026-01-11', 'to_date' => '2026-01-12']);
+        $this->assertEqualsCanonicalizing([$billingIds['2026-01-11'], $billingIds['2026-01-12']], $billing->pluck('id')->all());
+        foreach (['2026-01-11', '2026-01-12'] as $date) {
+            $filtered = app(ClinicService::class)->getPaginated(['contract_date' => $date]);
+            $this->assertContains((int) $this->clinic->id, array_map('intval', $filtered->pluck('id')->all()));
+        }
+        foreach (['2026-01-10', '2026-01-13'] as $date) {
+            $this->assertNotContains((int) $this->clinic->id, array_map('intval', app(ClinicService::class)->getPaginated(['contract_date' => $date])->pluck('id')->all()));
+        }
+        $this->assertSame(
+            ClinicBilling::whereDate('starts_at', '<=', 'not-a-date')->count(),
+            app(BillingService::class)->getPaginatedSubscriptions(['to_date' => 'not-a-date'])->total()
+        );
+        $this->assertSame(
+            ClinicBilling::whereDate('starts_at', '>=', '2026-01-11 12:00:00')->count(),
+            app(BillingService::class)->getPaginatedSubscriptions(['from_date' => '2026-01-11 12:00:00'])->total()
+        );
+        $this->assertSame(
+            Clinic::whereDate('starts_at', '<=', 'not-a-date')->whereDate('ends_at', '>=', 'not-a-date')->count(),
+            app(ClinicService::class)->getPaginated(['contract_date' => 'not-a-date'])->total()
+        );
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -451,6 +495,11 @@ class SuperAdminQueryOptimizationTest extends TestCase
                 && str_contains($q['query'], 'activity_logs')
         ));
         $this->assertSame(1, $contractSelectsOnLogs);
+
+        $reminders = DB::table('activity_logs')->where('action', 'daily_contract_expiry_reminder')->count();
+        $this->assertGreaterThanOrEqual(5, $reminders);
+        app(ClinicService::class)->checkExpiringContracts();
+        $this->assertSame($reminders, DB::table('activity_logs')->where('action', 'daily_contract_expiry_reminder')->count());
 
         DB::flushQueryLog();
         DB::enableQueryLog();

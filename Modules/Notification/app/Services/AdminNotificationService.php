@@ -7,6 +7,7 @@ use Modules\Clinic\Models\ClinicApp;
 use App\Models\User;
 use App\Notifications\Admin\AdminSystemNotification;
 use App\Support\AdminAccess;
+use App\Support\SchemaCache;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\DatabaseNotification;
@@ -58,6 +59,14 @@ class AdminNotificationService
         'clinic_app_build'   => 'admin.clinic-apps.view',
         'subscription_alert' => 'admin.subscriptions.view',
         'general'            => 'admin.dashboard.view',
+    ];
+
+    // Keep in sync with the generated category in the notification migration.
+    private const INDEXED_TYPE_KEYS = [
+        'clinic_created' => 1,
+        'clinic_app_build' => 2,
+        'subscription_alert' => 3,
+        'general' => 4,
     ];
 
     /**
@@ -131,6 +140,9 @@ class AdminNotificationService
         }
 
         if (! AdminAccess::isRoot($user)) {
+            if ($this->hasCategoryIndex($query) && count(array_intersect($allowedTypes, array_keys(self::INDEXED_TYPE_KEYS))) === count($allowedTypes)) {
+                $query->whereIn('perf_notification_category', array_map(fn (string $type): int => self::INDEXED_TYPE_KEYS[$type], $allowedTypes));
+            }
             $driver = $query->getConnection()->getDriverName();
             $typeExpr = $driver === 'sqlite'
                 ? "json_extract(data, '$.type')"
@@ -404,10 +416,31 @@ class AdminNotificationService
         // Filter by notification category type
         if (!empty($filters['type']) && $filters['type'] !== 'all') {
             $type = $filters['type'];
+            if (is_string($type) && isset(self::INDEXED_TYPE_KEYS[$type]) && $this->hasCategoryIndex($query)) {
+                $query->where('perf_notification_category', self::INDEXED_TYPE_KEYS[$type]);
+            }
             $query->where('data->type', $type);
         }
 
         return $query->paginate($perPage);
+    }
+
+    private function hasCategoryIndex(MorphMany $query): bool
+    {
+        $connection = $query->getConnection();
+
+        try {
+            return $connection->getDriverName() === 'mysql'
+                && SchemaCache::hasColumn('notifications', 'perf_notification_category', $connection->getName())
+                && SchemaCache::hasTable('migrations', $connection->getName())
+                && $connection->table('migrations')
+                    ->where('migration', '2026_12_04_120013_add_notification_category_index')
+                    ->exists();
+        } catch (\Illuminate\Database\QueryException) {
+            // A runtime account may be unable to read migration metadata.
+            // The original JSON predicate remains a safe fallback.
+            return false;
+        }
     }
 
     /**

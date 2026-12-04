@@ -31,4 +31,6 @@ Schedule::command('appointments:send-attendance-reminders')->hourly();
 Schedule::command('payments:reconcile')->everyFifteenMinutes();
 Schedule::command('admin:refresh-dashboard-metrics')->everyFiveMinutes();
 Schedule::command('model:prune', ['--model' => [\App\Models\AdminSession::class]])->daily();
+Schedule::call(fn () => app(\App\Services\Admin\TelescopeRetentionService::class)->pruneIfEnabled())
+    ->name('telescope-retention-cleanup')->daily()->withoutOverlapping();
 

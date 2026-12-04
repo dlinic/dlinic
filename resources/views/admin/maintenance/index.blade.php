@@ -113,6 +113,38 @@
                     </form>@endadminRoute
                 </div>
             </div>
+            @if($canManageTelescopeRetention)
+                @php($retentionConflict = $errors->has('telescope_retention_revision'))
+                <div class="tile" id="telescope-retention-settings">
+                    <h3 class="tile-title"><i class="fa fa-database"></i> {{ __('admin.maintenance.telescope_title') }}</h3>
+                    <div class="tile-body">
+                        @if($telescopeRetentionUnavailable)
+                            <div class="alert alert-warning">{{ __('admin.maintenance.telescope_unavailable') }}</div>
+                        @else
+                        <p class="text-muted">{{ __('admin.maintenance.telescope_description') }}</p>
+                        <form method="POST" action="{{ route('admin.maintenance.telescope-retention.update') }}">
+                            @csrf
+                            <input type="hidden" name="telescope_retention_revision" value="{{ $telescopeRetentionRevision }}">
+                            @error('telescope_retention_revision')<div class="alert alert-warning">{{ $message }}</div>@enderror
+                            <input type="hidden" name="telescope_retention_enabled" value="0">
+                            <div class="custom-control custom-switch mb-3">
+                                <input type="checkbox" class="custom-control-input" id="telescopeRetentionEnabled" name="telescope_retention_enabled" value="1" @checked($retentionConflict ? $telescopeRetention['enabled'] : old('telescope_retention_enabled', $telescopeRetention['enabled']))>
+                                <label class="custom-control-label font-weight-bold" for="telescopeRetentionEnabled">{{ __('admin.maintenance.telescope_enabled') }}</label>
+                            </div>
+                            @error('telescope_retention_enabled')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+                            <div class="form-group">
+                                <label class="font-weight-bold" for="telescopeRetentionDays">{{ __('admin.maintenance.telescope_days') }}</label>
+                                <input id="telescopeRetentionDays" type="number" name="telescope_retention_days" class="form-control @error('telescope_retention_days') is-invalid @enderror" min="1" max="3650" step="1" required value="{{ $retentionConflict ? $telescopeRetention['days'] : old('telescope_retention_days', $telescopeRetention['days']) }}">
+                                @error('telescope_retention_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <small class="form-text text-muted">{{ __('admin.maintenance.telescope_days_hint') }}</small>
+                            </div>
+                            <p class="small text-muted">{{ __('admin.maintenance.telescope_scheduler_hint') }}</p>
+                            <button class="btn btn-primary" type="submit"><i class="fa fa-save"></i> {{ __('admin.maintenance.telescope_save') }}</button>
+                        </form>
+                        @endif
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 @endsection
