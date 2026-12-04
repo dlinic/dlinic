@@ -18,6 +18,12 @@ class TwoFactorChallengeController extends Controller
 
     private const LOCKOUT_SECONDS = 300;
 
+    private const MAX_ACCOUNT_ATTEMPTS = 10;
+
+    private const ACCOUNT_LOCKOUT_SECONDS = 900;
+
+    private const MAX_ATTEMPTS_PER_CHALLENGE = 8;
+
     public function __construct(
         private readonly TwoFactorAuthenticationService $twoFactorService,
     ) {}
@@ -58,16 +64,32 @@ class TwoFactorChallengeController extends Controller
         ]);
 
         $rateKey = "admin-2fa:{$user->id}|".($request->ip() ?: '127.0.0.1');
-        if (RateLimiter::tooManyAttempts($rateKey, self::MAX_ATTEMPTS)) {
-            $seconds = RateLimiter::availableIn($rateKey);
-            $message = __('admin.messages.two_factor_throttled', ['seconds' => $seconds]);
-            toastr()->error($message);
+        // Account-wide budget that does not reset when the attacker rotates IP addresses.
+        $accountKey = "admin-2fa-account:{$user->id}";
+        foreach ([[$rateKey, self::MAX_ATTEMPTS], [$accountKey, self::MAX_ACCOUNT_ATTEMPTS]] as [$key, $max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $seconds = RateLimiter::availableIn($key);
+                $message = __('admin.messages.two_factor_throttled', ['seconds' => $seconds]);
+                toastr()->error($message);
 
-            return redirect()->back()->withErrors(['code' => $message]);
+                return redirect()->back()->withErrors(['code' => $message]);
+            }
         }
 
         if (! $this->twoFactorService->verifyLoginChallenge($user, (string) $validated['code'], $request->ip())) {
             RateLimiter::hit($rateKey, self::LOCKOUT_SECONDS);
+            RateLimiter::hit($accountKey, self::ACCOUNT_LOCKOUT_SECONDS);
+
+            // Cap attempts per pending login: after too many wrong codes the password step must be redone.
+            $pending = (array) $request->session()->get('admin_2fa_pending', []);
+            $pending['failed_attempts'] = (int) ($pending['failed_attempts'] ?? 0) + 1;
+            if ($pending['failed_attempts'] >= self::MAX_ATTEMPTS_PER_CHALLENGE) {
+                $request->session()->forget('admin_2fa_pending');
+
+                return redirect()->route('admin.login')
+                    ->withErrors(['login' => __('admin.messages.two_factor_session_expired')]);
+            }
+            $request->session()->put('admin_2fa_pending', $pending);
 
             return redirect()->back()->withErrors([
                 'code' => __('admin.messages.two_factor_invalid_code'),
@@ -75,12 +97,13 @@ class TwoFactorChallengeController extends Controller
         }
 
         RateLimiter::clear($rateKey);
+        RateLimiter::clear($accountKey);
 
         $pending = $request->session()->pull('admin_2fa_pending', []);
         $remember = (bool) ($pending['remember'] ?? false);
 
         auth()->guard('web')->login($user, $remember);
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);
         \App\Support\AdminSessionSecurity::markTwoFactorVerified($user, $request);
 
         toastr()->success(__('admin.messages.two_factor_verified'));

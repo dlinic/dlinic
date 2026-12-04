@@ -30,6 +30,8 @@ return [
     'pending'              => 'معلقة (Pending)',
     'failed'               => 'فشلت (Failed)',
     'refunded'             => 'مسترجعة (Refunded)',
+    'partially_refunded'   => 'مسترجعة جزئيًا',
+    'refund_verifying'     => 'جارٍ التحقق من الاسترداد',
     'from_date'            => 'تاريخ البداية من',
     'to_date'              => 'تاريخ البداية إلى',
     'created_at'           => 'تاريخ الإنشاء',

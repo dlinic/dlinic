@@ -68,6 +68,13 @@ class BillingManagementTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_subscription_create_renders_a_real_previous_invoice_date_placeholder(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.subscriptions.create'))
+            ->assertOk()->assertSee('<span id="lastBillingEndsSpan"></span>', false)
+            ->assertDontSee('&lt;span id=', false);
+    }
+
     /**
      * Test admin can fetch clinic package details via AJAX.
      */
@@ -112,6 +119,64 @@ class BillingManagementTest extends TestCase
         ]);
     }
 
+    public function test_new_invoice_uses_selected_package_for_price_and_included_addons(): void
+    {
+        $feature = \Modules\Clinic\Models\Feature::factory()->create(['price_type' => 'monthly', 'price' => 80]);
+        $newPackage = Package::create(['name' => 'New package', 'price' => 800, 'billing_cycle' => 'monthly', 'is_active' => true]);
+        $newPackage->features()->attach($feature->id);
+        \Modules\Clinic\Models\ClinicFeature::create([
+            'clinic_id' => $this->clinic->id, 'feature_id' => $feature->id, 'price' => 80, 'is_enabled' => true,
+        ]);
+        ClinicBilling::create([
+            'clinic_id' => $this->clinic->id, 'package_id' => $this->package->id, 'amount' => 500,
+            'billing_cycle' => 'monthly', 'starts_at' => now()->toDateString(),
+            'ends_at' => now()->addMonth()->toDateString(), 'months_count' => 1,
+            'gross_amount' => 500, 'net_amount' => 500, 'payment_status' => 'paid',
+        ]);
+        $this->actingAs($this->admin)->post(route('admin.subscriptions.store'), [
+            'clinic_id' => $this->clinic->id, 'package_id' => $newPackage->id,
+            'starts_at' => now()->addMonth()->toDateString(), 'months_count' => 1,
+            'payment_status' => 'pending',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('clinic_billing', [
+            'clinic_id' => $this->clinic->id, 'package_id' => $newPackage->id,
+            'amount' => 800, 'gross_amount' => 800, 'net_amount' => 800,
+        ]);
+    }
+
+    public function test_package_change_rejects_paid_invoice_before_changing_features(): void
+    {
+        $feature = \Modules\Clinic\Models\Feature::factory()->create(['is_active' => true]);
+        $newPackage = Package::create(['name' => 'New package', 'price' => 800, 'billing_cycle' => 'monthly']);
+        $newPackage->features()->attach($feature->id);
+        $invoice = ClinicBilling::create([
+            'clinic_id' => $this->clinic->id, 'package_id' => $this->package->id, 'amount' => 500,
+            'billing_cycle' => 'monthly', 'starts_at' => now()->toDateString(), 'ends_at' => now()->addMonth()->toDateString(),
+            'payment_status' => 'paid',
+        ]);
+        try {
+            app(\Modules\Clinic\Services\ClinicService::class)->confirmPackageChange($this->clinic, $newPackage);
+            $this->fail('Paid invoice should prevent package changes.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('package_id', $exception->errors());
+        }
+        $this->assertSame($this->package->id, $invoice->fresh()->package_id);
+        $this->assertDatabaseMissing('clinic_features', ['clinic_id' => $this->clinic->id, 'feature_id' => $feature->id]);
+    }
+
+    public function test_package_change_keeps_included_features_and_skips_inactive_features(): void
+    {
+        $active = \Modules\Clinic\Models\Feature::factory()->create(['is_active' => true]);
+        $inactive = \Modules\Clinic\Models\Feature::factory()->create(['is_active' => false]);
+        $newPackage = Package::create(['name' => 'New package', 'price' => 800, 'billing_cycle' => 'monthly']);
+        $newPackage->features()->attach([$active->id, $inactive->id]);
+
+        app(\Modules\Clinic\Services\ClinicService::class)->confirmPackageChange($this->clinic, $newPackage, [$active->id]);
+
+        $this->assertDatabaseHas('clinic_features', ['clinic_id' => $this->clinic->id, 'feature_id' => $active->id, 'is_enabled' => true]);
+        $this->assertDatabaseMissing('clinic_features', ['clinic_id' => $this->clinic->id, 'feature_id' => $inactive->id]);
+    }
+
     /**
      * Test validation fails when both discount percentage and amount are provided.
      */
@@ -131,6 +196,20 @@ class BillingManagementTest extends TestCase
             ->post(route('admin.subscriptions.store'), $data);
 
         $response->assertSessionHasErrors(['discount_percent']);
+    }
+
+    public function test_invoice_rejects_excessive_discount_and_duration(): void
+    {
+        $payload = [
+            'clinic_id' => $this->clinic->id, 'package_id' => $this->package->id,
+            'starts_at' => now()->toDateString(), 'months_count' => 1,
+            'discount_amount' => 10000, 'payment_status' => 'pending',
+        ];
+        $this->actingAs($this->admin)->post(route('admin.subscriptions.store'), $payload)->assertSessionHasErrors('discount_amount');
+        $payload['discount_amount'] = 0;
+        $payload['months_count'] = 99999999;
+        $this->actingAs($this->admin)->post(route('admin.subscriptions.store'), $payload)->assertSessionHasErrors('months_count');
+        $this->assertDatabaseMissing('clinic_billing', ['clinic_id' => $this->clinic->id]);
     }
 
     /**
@@ -207,7 +286,7 @@ class BillingManagementTest extends TestCase
         $updateData = [
             'clinic_id' => $this->clinic->id,
             'package_id' => $this->package->id,
-            'amount' => 600.00, // custom amount edit on update
+            'amount' => 600.00, // A forged amount must not replace the invoice price.
             'starts_at' => date('Y-m-d'),
             'months_count' => 2,
             'discount_amount' => 100,
@@ -219,13 +298,13 @@ class BillingManagementTest extends TestCase
 
         $response->assertRedirect(route('admin.subscriptions.index'));
 
-        // Gross = 600 * 2 = 1200. Discount = 100. Net = 1100.
+        // Gross = stored price 500 * 2; discount = 100.
         $this->assertDatabaseHas('clinic_billing', [
             'id' => $billing->id,
-            'amount' => 600.00,
-            'gross_amount' => 1200.00,
+            'amount' => 500.00,
+            'gross_amount' => 1000.00,
             'discount_amount' => 100.00,
-            'net_amount' => 1100.00,
+            'net_amount' => 900.00,
             'payment_status' => 'paid',
         ]);
     }
@@ -326,6 +405,32 @@ class BillingManagementTest extends TestCase
             ->post(route('admin.subscriptions.renew', $olderBilling));
 
         $response->assertSessionHasErrors('renew');
+        $this->assertDatabaseCount('clinic_billing', 2);
+    }
+
+    public function test_renewing_an_older_invoice_with_the_same_end_date_is_blocked(): void
+    {
+        $attributes = [
+            'clinic_id' => $this->clinic->id,
+            'package_id' => $this->package->id,
+            'amount' => 500,
+            'billing_cycle' => 'monthly',
+            'starts_at' => '2026-01-01',
+            'ends_at' => '2026-02-01',
+            'months_count' => 1,
+            'gross_amount' => 500,
+            'net_amount' => 500,
+            'payment_status' => 'paid',
+        ];
+        $older = ClinicBilling::create($attributes);
+        ClinicBilling::create($attributes);
+
+        try {
+            app(\Modules\Payment\Services\BillingService::class)->renewSubscription($older);
+            $this->fail('The older invoice must not be renewable.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('renew', $exception->errors());
+        }
         $this->assertDatabaseCount('clinic_billing', 2);
     }
 
@@ -576,9 +681,9 @@ class BillingManagementTest extends TestCase
 
         $this->assertDatabaseHas('clinic_billing', [
             'id' => $olderBilling->id,
-            'amount' => 450.00,
+            'amount' => 500.00,
             'discount_amount' => 50.00,
-            'net_amount' => 400.00,
+            'net_amount' => 450.00,
             'payment_status' => 'paid',
         ]);
 

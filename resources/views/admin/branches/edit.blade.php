@@ -27,20 +27,15 @@
                         @method('PUT')
 
                         <div class="row">
-                            <!-- Clinic Select Box -->
+                            <!-- Owning clinic (immutable after creation, shown read-only and never submitted) -->
                             <div class="col-md-6 form-group">
-                                <label for="clinic_id">{{ __('branches.clinic') }} <span class="text-danger">*</span></label>
-                                <select name="clinic_id" id="clinic_id" class="form-control @error('clinic_id') is-invalid @enderror" required>
-                                    <option value="">-- {{ __('branches.select_clinic') }} --</option>
-                                    @foreach($clinics as $clinic)
-                                        <option value="{{ $clinic->id }}" {{ (old('clinic_id', $branch->clinic_id) == $clinic->id) ? 'selected' : '' }}>
-                                            {{ $clinic->name }} ({{ $clinic->doctor_name }})
-                                        </option>
-                                    @endforeach
+                                <label for="clinic_id_display">{{ __('branches.clinic') }}</label>
+                                @php($owningClinic = $clinics->firstWhere('id', $branch->clinic_id))
+                                <select id="clinic_id_display" class="form-control" disabled>
+                                    <option selected>
+                                        {{ $owningClinic ? $owningClinic->name.' ('.$owningClinic->doctor_name.')' : '#'.$branch->clinic_id }}
+                                    </option>
                                 </select>
-                                @error('clinic_id')
-                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
-                                @enderror
                             </div>
 
                             <!-- Branch Name -->

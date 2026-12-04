@@ -55,6 +55,10 @@ class AdminRoleController extends Controller
             $role->update(['name' => $data['name']]);
             $role->syncPermissions($data['permissions'] ?? []);
         });
+        $notifService = app(\App\Services\Admin\AdminNotificationService::class);
+        foreach ($role->users()->pluck('users.id') as $adminId) {
+            $notifService->forgetHeaderCacheForUser((int) $adminId);
+        }
         $this->log('updated', $role, $before, $data);
 
         return redirect()->route('admin.roles.index')->with('success', __('admin.messages.role_updated'));
@@ -78,11 +82,20 @@ class AdminRoleController extends Controller
 
     private function form(AdminRole $role)
     {
+        if ($role->exists) {
+            $role->load('permissions:id,name');
+        }
+
+        $assignedPermissionNames = old(
+            'permissions',
+            $role->exists ? $role->permissions->pluck('name')->all() : []
+        ) ?: [];
+
         $groups = collect(config('admin_permissions.permissions'))
             ->reject(fn ($label, $key) => AdminAccess::rootOnly($key))
             ->groupBy(fn ($label) => explode(' — ', $label)[0], preserveKeys: true);
 
-        return view('admin.roles.form', compact('role', 'groups'));
+        return view('admin.roles.form', compact('role', 'groups', 'assignedPermissionNames'));
     }
 
     private function assertEditable(AdminRole $role): void

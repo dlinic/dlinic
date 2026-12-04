@@ -37,14 +37,13 @@ class PermissionController extends Controller
      */
     public function show(Permission $permission)
     {
-        $permission->loadCount('roles');
-        $rolesCount = (int) $permission->roles_count;
         $roles = $permission->roles()
             ->select(['roles.id', 'roles.clinic_id', 'roles.name', 'roles.created_at'])
             ->with('clinic:id,name')
             ->latest('roles.id')
             ->paginate(15, ['*'], 'roles_page')
             ->withQueryString();
+        $rolesCount = $roles->total();
 
         return view('admin.permissions.show', compact('permission', 'roles', 'rolesCount'));
     }

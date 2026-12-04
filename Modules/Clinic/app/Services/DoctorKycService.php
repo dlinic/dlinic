@@ -8,6 +8,7 @@ use App\Models\Clinic;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Services\FileUploadService;
+use App\Services\Storage\StorageConfigService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
@@ -260,17 +261,10 @@ class DoctorKycService
             abort(404);
         }
 
-        $disk = null;
-        foreach (['local', 'public'] as $candidate) {
-            if (Storage::disk($candidate)->exists($path)) {
-                $disk = $candidate;
-                break;
-            }
-        }
-
-        if ($disk === null) {
-            abort(404);
-        }
+        $storageConfig = app(StorageConfigService::class);
+        $storageConfig->applyRuntimeConfig();
+        $disk = $storageConfig->resolveDiskForPath(null, $path, true);
+        abort_unless(Storage::disk($disk)->exists($path), 404);
 
         $mimeType = Storage::disk($disk)->mimeType($path) ?: 'application/octet-stream';
         $inlineSafe = in_array(strtolower($mimeType), self::SAFE_INLINE_MIMES, true);

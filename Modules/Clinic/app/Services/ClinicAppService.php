@@ -168,7 +168,10 @@ class ClinicAppService
                     $data['splash_screen'] = $this->fileUploadService->upload($splashFile, 'clinics/apps/splashes');
                 }
 
-                $data['status'] = $data['status'] ?? ($app ? $app->status : 'draft');
+                // Publishing state and store links are owned by updatePublishingStatus() and the
+                // build pipeline; the configuration form can never set them.
+                unset($data['status'], $data['google_play_url'], $data['app_store_url'], $data['rejection_reason']);
+                $data['status'] = $app ? $app->status : 'draft';
                 $data['version'] = $data['version'] ?? ($app ? $app->version : '1.0.0');
 
                 unset($data['build_number']);
@@ -1144,6 +1147,35 @@ class ClinicAppService
     }
 
     /**
+     * Statuses an admin may set manually. "building" is owned exclusively by the build
+     * pipeline (triggerBuild / queued build jobs): setting it by hand would permanently
+     * block new builds because triggerBuild() refuses to start while an app is building.
+     */
+    public const MANUAL_PUBLISHING_STATUSES = ['draft', 'ready', 'submitted', 'in_review', 'published', 'rejected'];
+
+    protected function assertAllowedPublishingTransition(ClinicApp $app, string $status): void
+    {
+        if (! in_array($status, self::MANUAL_PUBLISHING_STATUSES, true)) {
+            throw ValidationException::withMessages([
+                'status' => __('validation.in', ['attribute' => 'status']),
+            ]);
+        }
+
+        // While a build is running only a manual reset to draft (stuck-build recovery) is allowed.
+        if ($app->status === 'building' && $status !== 'draft') {
+            throw ValidationException::withMessages([
+                'status' => __('apps.build_already_in_progress'),
+            ]);
+        }
+
+        if ($status === 'published' && (int) $app->build_number <= 0) {
+            throw ValidationException::withMessages([
+                'status' => 'لا يمكن تعيين التطبيق كمنشور قبل إتمام عملية بناء واحدة على الأقل.',
+            ]);
+        }
+    }
+
+    /**
      * Update the App Store / Google Play publishing status and links.
      */
     public function updatePublishingStatus(ClinicApp $app, array $data): ClinicApp
@@ -1152,9 +1184,20 @@ class ClinicAppService
             $tenantConn = (new ClinicApp)->getConnectionName();
 
             return DB::connection($tenantConn)->transaction(function () use ($app, $data): ClinicApp {
+                $status = (string) ($data['status'] ?? '');
+
+                /** @var ClinicApp $lockedApp */
+                $lockedApp = ClinicApp::withoutGlobalScopes()
+                    ->whereKey($app->getKey())
+                    ->when($app->clinic_id, fn ($query) => $query->where('clinic_id', $app->clinic_id))
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $this->assertAllowedPublishingTransition($lockedApp, $status);
+
+                $app->setRawAttributes($lockedApp->getAttributes(), true);
                 $clinic = $app->clinic;
 
-                $status = $data['status'];
                 $updateData = [
                     'status' => $status,
                     'google_play_url' => $data['google_play_url'] ?? $app->google_play_url,

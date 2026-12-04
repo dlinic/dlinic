@@ -32,7 +32,7 @@ class BillingRequest extends FormRequest
             'package_id'       => ['nullable', Rule::exists(Package::class, 'id')],
             'amount'           => ['sometimes', 'required', 'numeric', 'min:0'],
             'starts_at'        => ['required', 'date'],
-            'months_count'     => $isAddon ? ['nullable', 'integer', 'min:0'] : ['required', 'integer', 'min:1'],
+            'months_count'     => $isAddon ? ['nullable', 'integer', 'min:0', 'max:120'] : ['required', 'integer', 'min:1', 'max:120'],
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'discount_amount'  => ['nullable', 'numeric', 'min:0'],
             'payment_status'   => ['required', 'in:pending,paid,failed,refunded'],

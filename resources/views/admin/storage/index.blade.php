@@ -121,7 +121,8 @@
                 <div class="p-3 mb-4 rounded border {{ $isR2Enabled ? 'border-success bg-light' : 'border-secondary bg-light' }}">
                     <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
                         <div class="custom-control custom-switch">
-                            <input type="checkbox" class="custom-control-input" id="media_r2_enabled" name="media_r2_enabled" value="1" {{ ($settings['media_r2_enabled'] ?? '0') === '1' ? 'checked' : '' }}>
+                            <input type="hidden" name="media_r2_enabled" value="0">
+                            <input type="checkbox" class="custom-control-input" id="media_r2_enabled" name="media_r2_enabled" value="1" @checked(old('media_r2_enabled', $settings['media_r2_enabled'] ?? '0'))>
                             <label class="custom-control-label font-weight-bold text-dark" for="media_r2_enabled" style="font-size: 16px; cursor: pointer;">
                                 تفعيل التخزين السحابي على Cloudflare R2
                             </label>
@@ -182,7 +183,8 @@
                 <div class="form-row">
                     <div class="form-group col-md-12">
                         <div class="custom-control custom-switch">
-                            <input type="checkbox" class="custom-control-input" id="media_chat_ephemeral_enabled" name="media_chat_ephemeral_enabled" value="1" {{ ($settings['media_chat_ephemeral_enabled'] ?? '1') === '1' ? 'checked' : '' }}>
+                            <input type="hidden" name="media_chat_ephemeral_enabled" value="0">
+                            <input type="checkbox" class="custom-control-input" id="media_chat_ephemeral_enabled" name="media_chat_ephemeral_enabled" value="1" @checked(old('media_chat_ephemeral_enabled', $settings['media_chat_ephemeral_enabled'] ?? '1'))>
                             <label class="custom-control-label font-weight-bold" for="media_chat_ephemeral_enabled">
                                 تفعيل الحذف الفوري لمرفقات الشات بمجرد تحميلها على موبايل الطرف الآخر (ACK)
                             </label>
@@ -205,7 +207,8 @@
                 <h4 class="text-primary mb-3"><i class="fa fa-compress"></i> ضغط الصور والفيديوهات والملفات</h4>
                 <div class="form-group">
                     <div class="custom-control custom-switch">
-                        <input type="checkbox" class="custom-control-input" id="media_compress_images" name="media_compress_images" value="1" {{ ($settings['media_compress_images'] ?? '1') === '1' ? 'checked' : '' }}>
+                        <input type="hidden" name="media_compress_images" value="0">
+                        <input type="checkbox" class="custom-control-input" id="media_compress_images" name="media_compress_images" value="1" @checked(old('media_compress_images', $settings['media_compress_images'] ?? '1'))>
                         <label class="custom-control-label font-weight-bold" for="media_compress_images">
                             تحويل وضغط الصور تلقائياً إلى صيغة WebP قبل التخزين
                         </label>
@@ -251,7 +254,8 @@
                     </div>
                     <div class="form-group col-md-4 d-flex align-items-center pt-3">
                         <div class="custom-control custom-switch">
-                            <input type="checkbox" class="custom-control-input" id="media_ffmpeg_enabled" name="media_ffmpeg_enabled" value="1" {{ ($settings['media_ffmpeg_enabled'] ?? '0') === '1' ? 'checked' : '' }}>
+                            <input type="hidden" name="media_ffmpeg_enabled" value="0">
+                            <input type="checkbox" class="custom-control-input" id="media_ffmpeg_enabled" name="media_ffmpeg_enabled" value="1" @checked(old('media_ffmpeg_enabled', $settings['media_ffmpeg_enabled'] ?? '0'))>
                             <label class="custom-control-label font-weight-bold" for="media_ffmpeg_enabled">ضغط الفيديو بالخلفية (FFmpeg)</label>
                         </div>
                     </div>
@@ -297,7 +301,7 @@
             <p class="text-muted small">تشغيل مهام حذف الملفات المنتهية الصلاحية فوراً لتحرير المساحة في Cloudflare R2.</p>
 
             @adminRoute('admin.storage.cleanup')
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2" data-submit-once onsubmit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="chat">
                 <button type="submit" class="btn btn-outline-warning btn-block text-dark font-weight-bold">
@@ -305,7 +309,7 @@
                 </button>
             </form>
 
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-2" data-submit-once onsubmit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="stories">
                 <button type="submit" class="btn btn-outline-info btn-block font-weight-bold">
@@ -313,7 +317,7 @@
                 </button>
             </form>
 
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-3">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" class="mb-3" data-submit-once onsubmit="return confirm('هل تريد تشغيل تنظيف الملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="videos">
                 <button type="submit" class="btn btn-outline-secondary btn-block font-weight-bold">
@@ -321,7 +325,7 @@
                 </button>
             </form>
 
-            <form action="{{ route('admin.storage.cleanup') }}" method="POST">
+            <form action="{{ route('admin.storage.cleanup') }}" method="POST" data-submit-once onsubmit="return confirm('هل تريد تشغيل التنظيف الشامل للملفات المنتهية؟');">
                 @csrf
                 <input type="hidden" name="scope" value="all">
                 <button type="submit" class="btn btn-danger btn-block font-weight-bold">

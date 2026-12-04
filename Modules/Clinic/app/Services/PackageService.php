@@ -3,6 +3,8 @@
 namespace Modules\Clinic\Services;
 
 use Modules\Clinic\Models\Package;
+use Modules\Payment\Models\ClinicBilling;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 use Illuminate\Support\Facades\Cache;
@@ -31,8 +33,7 @@ class PackageService
     public function getPaginated(array $filters = [], int $perPage = 5): LengthAwarePaginator
     {
         $query = Package::query()
-            ->select(['id', 'name', 'slug', 'price', 'billing_cycle', 'is_active'])
-            ->withCount(['billings as clinics_count']);
+            ->select(['id', 'name', 'slug', 'price', 'billing_cycle', 'is_active']);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
@@ -50,7 +51,23 @@ class PackageService
             $query->where('billing_cycle', $filters['billing_cycle']);
         }
 
-        return $query->latest('id')->paginate($perPage)->withQueryString();
+        $page = $query->latest('id')->paginate($perPage)->withQueryString();
+        $ids = $page->getCollection()->modelKeys();
+        $clinics = [];
+        if ($ids !== []) {
+            app(TenantManager::class)->forEachDatabase(function () use ($ids, &$clinics): void {
+                ClinicBilling::withoutGlobalScopes()->whereIn('package_id', $ids)->whereNotNull('clinic_id')
+                    ->select(['package_id', 'clinic_id'])->distinct()->get()
+                    ->each(function ($billing) use (&$clinics): void {
+                        $clinics[$billing->package_id][$billing->clinic_id] = true;
+                    });
+            }, continueOnError: false);
+        }
+        $page->getCollection()->each(function ($package) use ($clinics): void {
+            $package->clinics_count = count($clinics[$package->id] ?? []);
+        });
+
+        return $page;
     }
 
     /**

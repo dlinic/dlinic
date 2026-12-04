@@ -123,8 +123,9 @@
                                                 @if($video->description)
                                                     <p class="small text-muted mb-1">{{ Str::limit($video->description, 50) }}</p>
                                                 @endif
-                                                @if($video->video_url)
-                                                    <a href="{{ $video->video_url }}" target="_blank" class="badge badge-primary">
+                                                @php $videoUrl = $video->video_url; @endphp
+                                                @if($videoUrl)
+                                                    <a href="{{ $videoUrl }}" target="_blank" rel="noopener noreferrer" class="badge badge-primary">
                                                         <i class="fa fa-play"></i> {{ __('admin.moderation.play_video') }}
                                                     </a>
                                                 @endif
@@ -237,8 +238,9 @@
                                             <td>{{ $loop->iteration }}</td>
                                             <td>
                                                 <strong>{{ $story->title ?? __('admin.moderation.default_story_title') }}</strong>
-                                                @if($story->video_url)
-                                                    <a href="{{ $story->video_url }}" target="_blank" class="badge badge-info d-block mt-1">
+                                                @php $storyVideoUrl = $story->video_url; @endphp
+                                                @if($storyVideoUrl)
+                                                    <a href="{{ $storyVideoUrl }}" target="_blank" rel="noopener noreferrer" class="badge badge-info d-block mt-1">
                                                         <i class="fa fa-play"></i> {{ __('admin.moderation.preview_story') }}
                                                     </a>
                                                 @endif
@@ -389,6 +391,7 @@
                                                     @can('admin.moderation.approve')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline">
                                                         @csrf
                                                         <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
+                                                        <input type="hidden" name="moderation_source" value="{{ $qa->moderation_source ?? '' }}">
                                                         <input type="hidden" name="action" value="approve">
                                                         <button type="submit" class="btn btn-sm btn-success" title="{{ __('admin.moderation.approve_publish_tooltip') }}">
                                                             <i class="fa fa-check"></i> {{ __('admin.moderation.approve_publish_btn') }}
@@ -404,6 +407,7 @@
                                                             @can('admin.moderation.ban')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}">
                                                                 @csrf
                                                                 <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
+                                                                <input type="hidden" name="moderation_source" value="{{ $qa->moderation_source ?? '' }}">
                                                                 <input type="hidden" name="action" value="ban">
                                                                 <div class="modal-content">
                                                                     <div class="modal-header">
@@ -430,6 +434,7 @@
                                                 @can('admin.moderation.delete')<form method="POST" action="{{ route('admin.moderation.update-status', ['type' => 'qa', 'id' => $qa->id]) }}" class="d-inline" onsubmit="return confirm('{{ __('admin.moderation.delete_qa_confirm') }}');">
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $qa->clinic_id }}">
+                                                    <input type="hidden" name="moderation_source" value="{{ $qa->moderation_source ?? '' }}">
                                                     <input type="hidden" name="action" value="delete">
                                                     <button type="submit" class="btn btn-sm btn-danger" title="{{ __('admin.moderation.delete_tooltip') }}">
                                                         <i class="fa fa-trash"></i>

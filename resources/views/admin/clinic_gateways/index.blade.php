@@ -100,16 +100,23 @@
                     @forelse($clinics as $clinic)
                         @php
                             $gateways = $clinic->paymentGateways ?? collect();
-                            $gateway = $gateways->first(fn ($gw) => $gw->is_active && $gw->isConfigured())
-                                ?? $gateways->first(fn ($gw) => $gw->is_active)
-                                ?? $gateways->first(fn ($gw) => $gw->isConfigured())
-                                ?? $gateways->first();
-                            $activeDoctorsCount = $gateways->where('is_active', true)->count();
-                            $totalDoctorsGatewaysCount = $gateways->count();
+                            $gateway = $clinic->getAttribute('overview_primary_gateway');
+                            if (! array_key_exists('overview_is_configured', $clinic->getAttributes())) {
+                                $gateway = $gateways->first(fn ($gw) => $gw->is_active && $gw->isConfigured())
+                                    ?? $gateways->first(fn ($gw) => $gw->is_active)
+                                    ?? $gateways->first(fn ($gw) => $gw->isConfigured())
+                                    ?? $gateways->first();
+                                $isConfigured = $gateway && $gateway->isConfigured();
+                                $activeDoctorsCount = $gateways->where('is_active', true)->count();
+                                $totalDoctorsGatewaysCount = $gateways->count();
+                            } else {
+                                $isConfigured = (bool) $clinic->getAttribute('overview_is_configured');
+                                $activeDoctorsCount = (int) $clinic->getAttribute('overview_active_doctors_count');
+                                $totalDoctorsGatewaysCount = (int) $clinic->getAttribute('overview_total_gateways_count');
+                            }
                             $hasFeature = isset($clinic->has_online_payments)
                                 ? (bool) $clinic->has_online_payments
                                 : $clinic->hasFeature('online-payments');
-                            $isConfigured = $gateway && $gateway->isConfigured();
                             $isActive = $activeDoctorsCount > 0;
                         @endphp
                         <tr>

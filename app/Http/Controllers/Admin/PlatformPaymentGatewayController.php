@@ -206,9 +206,13 @@ class PlatformPaymentGatewayController extends Controller
         }
 
         try {
-            $response = Http::timeout(10)->post('https://accept.paymob.com/api/auth/tokens', [
-                'api_key' => $apiKey,
-            ]);
+            // Never follow redirects: the API key is in the request body and must only ever be
+            // delivered to Paymob's own endpoint.
+            $response = Http::timeout(10)
+                ->withoutRedirecting()
+                ->post('https://accept.paymob.com/api/auth/tokens', [
+                    'api_key' => $apiKey,
+                ]);
 
             if ($response->successful() && !empty($response->json('token'))) {
                 return response()->json([
@@ -217,16 +221,22 @@ class PlatformPaymentGatewayController extends Controller
                 ]);
             }
 
-            $detail = $response->json('detail') ?? $response->body();
+            // The raw upstream body can echo request data or internal details: log it
+            // server-side (truncated) and return only a generic, status-based message.
+            Log::warning('Paymob platform test connection rejected.', [
+                'status' => $response->status(),
+                'body' => mb_substr((string) $response->body(), 0, 500),
+            ]);
+
             return response()->json([
                 'success' => false,
-                'message' => __('admin.messages.platform_paymob_test_failed', ['detail' => $detail]),
+                'message' => __('admin.messages.platform_paymob_test_failed', ['detail' => 'HTTP '.$response->status()]),
             ], 400);
         } catch (\Throwable $e) {
             Log::error('Paymob Platform Test Connection Error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => __('admin.messages.platform_paymob_test_error', ['error' => $e->getMessage()]),
+                'message' => __('admin.messages.platform_paymob_test_error', ['error' => class_basename($e)]),
             ], 500);
         }
     }

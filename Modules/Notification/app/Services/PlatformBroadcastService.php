@@ -172,7 +172,7 @@ class PlatformBroadcastService
     {
         $audience = $data['target_audience'];
         $platform = $data['platform'];
-        $clinicId = ! empty($data['clinic_id']) ? (int) $data['clinic_id'] : null;
+        $clinicId = $audience === 'clinic' && ! empty($data['clinic_id']) ? (int) $data['clinic_id'] : null;
 
         $isMultiDb = app(TenantManager::class)->isMultiDatabaseEnabled();
 

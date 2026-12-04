@@ -16,11 +16,15 @@ use Modules\Payment\Models\ClinicBilling;
 
 class Clinic extends Model
 {
-    use BelongsToCentral, HasFactory, HasLocalizedAttributes;
+    use BelongsToCentral, HasFactory, HasLocalizedAttributes, \App\Traits\GeneratesUniqueSlug;
+
+    protected function slugFallback(): string { return 'clinic'; }
 
     protected $table = 'clinics';
 
-    protected $guarded = ['id'];
+    protected $guarded = ['id', 'deletion_manifest'];
+
+    protected $hidden = ['deletion_manifest'];
 
     /**
      * Base attributes with nullable English sibling columns.
@@ -46,6 +50,7 @@ class Clinic extends Model
         'ends_at' => 'date',
         'archived_at' => 'datetime',
         'write_frozen_at' => 'datetime',
+        'deletion_manifest' => 'array',
     ];
 
     public function isArchived(): bool
@@ -71,6 +76,15 @@ class Clinic extends Model
         return 'slug';
     }
 
+    public function scopeMatchingWorkspaceCode($query, string $code)
+    {
+        $variants = array_values(array_unique([$code, mb_strtoupper($code), mb_strtolower($code)]));
+        return $query->where(function ($query) use ($variants, $code): void {
+            $query->whereIn('workspace_short_code', $variants)
+                ->orWhereRaw('LOWER(workspace_short_code) = ?', [mb_strtolower($code)]);
+        });
+    }
+
     /**
      * Auto-generate slug on model creating event.
      */
@@ -80,13 +94,7 @@ class Clinic extends Model
 
         static::creating(function ($clinic) {
             if (empty($clinic->slug)) {
-                $baseSlug = Str::slug($clinic->name) ?: 'clinic';
-                $slug = $baseSlug;
-                $count = 1;
-                while (static::where('slug', $slug)->exists()) {
-                    $slug = $baseSlug.'-'.$count++;
-                }
-                $clinic->slug = $slug;
+                $clinic->generateSlug('clinic');
             }
 
             if ($clinic->app_type === 'workspace') {
@@ -108,7 +116,7 @@ class Clinic extends Model
      */
     public function doctorOwner()
     {
-        return $this->staff()->where('staff_type', 'doctor')->first();
+        return $this->staff()->where('staff_type', 'doctor')->orderBy('id')->first();
     }
 
     /**
@@ -229,7 +237,7 @@ class Clinic extends Model
             $connection = $instance->getConnectionName();
             $table = $instance->getTable();
 
-            if (! \Illuminate\Support\Facades\Schema::connection($connection)->hasTable($table)) {
+            if (! \App\Support\SchemaCache::hasTable($table, $connection)) {
                 continue;
             }
 
@@ -351,7 +359,7 @@ class Clinic extends Model
             ->where('feature_id', $feature->id)
             ->where('is_enabled', true);
 
-        if (\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active')) {
+        if (\App\Support\SchemaCache::hasColumn('clinic_features', 'is_active', (new ClinicFeature())->getConnectionName())) {
             $query->where('is_active', true);
         }
 

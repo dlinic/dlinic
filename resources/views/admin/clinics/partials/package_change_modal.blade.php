@@ -82,6 +82,8 @@
 <script type="text/javascript">
     $(document).ready(function() {
         var currentClinicSlug = '';
+        var previewSequence = 0;
+        var packageChangeInFlight = false;
 
         function renderFeatureDiffList($list, features, emptyText, emptyClass) {
             $list.empty();
@@ -138,6 +140,7 @@
 
         // Open Package Modal
         $('.open-package-modal').on('click', function() {
+            previewSequence++;
             currentClinicSlug = $(this).data('slug');
             var clinicName = $(this).data('name');
 
@@ -152,8 +155,12 @@
 
         // Package Selection Changed -> Preview Diff via AJAX
         $('#selectNewPackage').on('change', function() {
+            var requestSequence = ++previewSequence;
             var packageId = $(this).val();
+            var clinicSlug = currentClinicSlug;
+            $('#confirmPackageChangeBtn').prop('disabled', true);
             if (!packageId) {
+                $('#previewLoader').addClass('d-none');
                 $('#previewContainer').addClass('d-none');
                 $('#confirmPackageChangeBtn').prop('disabled', true);
                 return;
@@ -172,6 +179,7 @@
                     package_id: packageId
                 },
                 success: function(res) {
+                    if (requestSequence !== previewSequence || clinicSlug !== currentClinicSlug) return;
                     $('#previewLoader').addClass('d-none');
                     if (res.success) {
                         renderFeatureDiffList(
@@ -196,6 +204,7 @@
                     }
                 },
                 error: function() {
+                    if (requestSequence !== previewSequence || clinicSlug !== currentClinicSlug) return;
                     $('#previewLoader').addClass('d-none');
                     if (typeof toastr !== "undefined") {
                         toastr.error(@json(__('clinics.package_preview_error')));
@@ -204,10 +213,22 @@
             });
         });
 
+        $('#packageChangeModal').on('hidden.bs.modal', function() {
+            previewSequence++;
+            $('#previewLoader').addClass('d-none');
+            $('#confirmPackageChangeBtn').prop('disabled', true);
+        });
+
         // Confirm Package Change
         $('#confirmPackageChangeBtn').on('click', function() {
+            var button = $(this);
+            if (button.prop('disabled') || packageChangeInFlight) return;
             var packageId = $('#selectNewPackage').val();
             if (!packageId) return;
+            packageChangeInFlight = true;
+            button.prop('disabled', true);
+            $('#selectNewPackage').prop('disabled', true);
+            var submittedClinic = currentClinicSlug;
 
             var disableFeatureIds = [];
             $('.disable-feat-checkbox:checked').each(function() {
@@ -233,9 +254,16 @@
                         setTimeout(function() {
                             location.reload();
                         }, 1000);
+                    } else {
+                        packageChangeInFlight = false;
+                        $('#selectNewPackage').prop('disabled', false);
+                        if (submittedClinic === currentClinicSlug && $('#selectNewPackage').val() === packageId) button.prop('disabled', false);
                     }
                 },
                 error: function() {
+                    packageChangeInFlight = false;
+                    $('#selectNewPackage').prop('disabled', false);
+                    if (submittedClinic === currentClinicSlug && $('#selectNewPackage').val() === packageId) button.prop('disabled', false);
                     if (typeof toastr !== "undefined") {
                         toastr.error(@json(__('clinics.package_change_error')));
                     }

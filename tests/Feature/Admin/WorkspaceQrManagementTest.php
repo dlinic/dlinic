@@ -167,7 +167,19 @@ class WorkspaceQrManagementTest extends TestCase
 
         $response->assertRedirect();
         $this->workspaceClinic->refresh();
-        $this->assertEquals('ayada-amal #742', $this->workspaceClinic->workspace_short_code);
+        $this->assertEquals('AYADA-AMAL #742', $this->workspaceClinic->workspace_short_code);
+        $this->assertSame($this->workspaceClinic->id, app(\Modules\Clinic\Services\WorkspaceService::class)->resolveQrToken('ayada-amal #742')->id);
+    }
+
+    public function test_legacy_lowercase_short_codes_resolve_and_cannot_be_reused_in_uppercase(): void
+    {
+        $this->workspaceClinic->update(['workspace_short_code' => 'legacy-clinic']);
+        $service = app(\Modules\Clinic\Services\WorkspaceService::class);
+        $this->assertSame($this->workspaceClinic->id, $service->resolveQrToken('LEGACY-CLINIC')->id);
+        $other = Clinic::factory()->create(['user_id' => $this->admin->id, 'app_type' => 'workspace']);
+        $this->actingAs($this->admin)->post(route('admin.clinics.update-short-code', $other), [
+            'workspace_short_code' => 'LEGACY-CLINIC',
+        ])->assertSessionHasErrors('workspace_short_code');
     }
 
     /**

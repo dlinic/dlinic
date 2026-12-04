@@ -54,6 +54,180 @@ class TenancyMigrationIsolationTest extends TestCase
         return $path;
     }
 
+    public function test_performance_indexes_follow_migration_connection_and_preserve_existing_indexes_on_rollback(): void
+    {
+        $this->createTempSqliteConnection('iso_central');
+        $this->createTempSqliteConnection('iso_tenant');
+        config(['tenancy.central_connection' => 'iso_central']);
+
+        Schema::connection('iso_central')->create('clinics', function (Blueprint $table): void {
+            $table->id();
+            $table->string('status');
+            $table->string('app_type');
+            $table->date('starts_at')->nullable();
+            $table->date('ends_at')->nullable();
+            $table->string('name');
+            $table->timestamps();
+            $table->index(['status', 'ends_at', 'id'], 'existing_status_ends_cover');
+        });
+        foreach (['iso_central', 'iso_tenant'] as $connection) {
+            Schema::connection($connection)->create('activity_logs', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('clinic_id')->nullable();
+                $table->string('action');
+                $table->timestamps();
+            });
+        }
+
+        $centralPath = 'database/migrations/2026_12_04_120000_add_central_performance_indexes.php';
+        $tenantPath = 'Modules/Clinic/database/migrations/tenant/2026_12_04_120002_add_clinic_performance_indexes.php';
+        $this->assertSame(0, Artisan::call('migrate', ['--database' => 'iso_central', '--path' => $centralPath, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate', ['--database' => 'iso_tenant', '--path' => $tenantPath, '--force' => true]));
+
+        $central = Schema::connection('iso_central');
+        $tenant = Schema::connection('iso_tenant');
+        $this->assertTrue($central->hasIndex('clinics', 'existing_status_ends_cover'));
+        $this->assertFalse($central->hasIndex('clinics', 'perf_clinics_status_ends'));
+        $this->assertTrue($central->hasIndex('clinics', 'perf_clinics_status_name'));
+        $this->assertTrue($tenant->hasIndex('activity_logs', 'perf_activity_created'));
+        $this->assertFalse($central->hasIndex('activity_logs', 'perf_activity_created'));
+        $this->assertTrue($central->hasIndex('activity_logs', 'perf_central_activity_created'));
+
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--database' => 'iso_tenant', '--path' => $tenantPath, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--database' => 'iso_central', '--path' => $centralPath, '--force' => true]));
+        $this->assertFalse($tenant->hasIndex('activity_logs', 'perf_activity_created'));
+        $this->assertFalse($central->hasIndex('clinics', 'perf_clinics_status_name'));
+        $this->assertTrue($central->hasIndex('clinics', 'existing_status_ends_cover'));
+    }
+
+    public function test_duplicate_indexes_are_removed_only_with_equivalent_unique_indexes_and_restored_on_rollback(): void
+    {
+        $this->createTempSqliteConnection('iso_central');
+        $this->createTempSqliteConnection('iso_tenant');
+        foreach (['iso_central', 'iso_tenant'] as $connection) {
+            Schema::connection($connection)->create('patients', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('clinic_id');
+                $table->string('phone');
+                $table->unique(['clinic_id', 'phone'], 'patients_clinic_phone_unique');
+                $table->index(['clinic_id', 'phone'], 'patients_clinic_phone_idx');
+            });
+            Schema::connection($connection)->create('clinic_policies', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('clinic_id');
+                $table->string('type');
+                $table->index(['clinic_id', 'type'], 'clinic_policies_clinic_id_type_index');
+            });
+        }
+        $paths = [
+            'Modules/Patient/database/migrations/tenant/2026_12_04_120011_remove_duplicate_patient_index.php',
+            'Modules/Clinic/database/migrations/tenant/2026_12_04_120012_remove_duplicate_policy_index.php',
+        ];
+        $this->assertSame(0, Artisan::call('migrate', ['--database' => 'iso_tenant', '--path' => $paths, '--force' => true]));
+        $tenant = Schema::connection('iso_tenant');
+        $central = Schema::connection('iso_central');
+        $this->assertFalse($tenant->hasIndex('patients', 'patients_clinic_phone_idx'));
+        $this->assertTrue($tenant->hasIndex('patients', 'patients_clinic_phone_unique'));
+        $this->assertTrue($tenant->hasIndex('clinic_policies', 'clinic_policies_clinic_id_type_index'));
+        $this->assertTrue($central->hasIndex('patients', 'patients_clinic_phone_idx'));
+
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--database' => 'iso_tenant', '--path' => $paths, '--force' => true]));
+        $this->assertTrue($tenant->hasIndex('patients', 'patients_clinic_phone_idx'));
+        $this->assertTrue($tenant->hasIndex('patients', 'patients_clinic_phone_unique'));
+        $this->assertTrue($tenant->hasIndex('clinic_policies', 'clinic_policies_clinic_id_type_index'));
+    }
+
+    public function test_partial_or_differently_collated_index_does_not_count_as_full_coverage(): void
+    {
+        $this->createTempSqliteConnection('iso_central');
+        config(['tenancy.central_connection' => 'iso_central']);
+        $schema = Schema::connection('iso_central');
+        $schema->create('clinics', function (Blueprint $table): void {
+            $table->id();
+            $table->string('status');
+            $table->string('app_type');
+            $table->date('starts_at')->nullable();
+            $table->date('ends_at')->nullable();
+            $table->string('name');
+            $table->timestamps();
+        });
+        DB::connection('iso_central')->statement("CREATE INDEX existing_partial_status_name ON clinics (status, name) WHERE status = 'active'");
+        DB::connection('iso_central')->statement('CREATE INDEX existing_nocase_name ON clinics (name COLLATE NOCASE)');
+        $path = 'database/migrations/2026_12_04_120000_add_central_performance_indexes.php';
+
+        $this->assertSame(0, Artisan::call('migrate', ['--database' => 'iso_central', '--path' => $path, '--force' => true]));
+        $this->assertTrue($schema->hasIndex('clinics', 'perf_clinics_status_name'));
+        $this->assertTrue($schema->hasIndex('clinics', 'perf_clinics_name'));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--database' => 'iso_central', '--path' => $path, '--force' => true]));
+        $this->assertTrue($schema->hasIndex('clinics', 'existing_partial_status_name'));
+        $this->assertTrue($schema->hasIndex('clinics', 'existing_nocase_name'));
+        $this->assertFalse($schema->hasIndex('clinics', 'perf_clinics_status_name'));
+    }
+
+    public function test_existing_reserved_index_name_stops_migration_before_any_changes(): void
+    {
+        $this->createTempSqliteConnection('iso_central');
+        config(['tenancy.central_connection' => 'iso_central']);
+        $schema = Schema::connection('iso_central');
+        $schema->create('clinics', function (Blueprint $table): void {
+            $table->id();
+            $table->string('status');
+            $table->string('app_type');
+            $table->date('starts_at')->nullable();
+            $table->date('ends_at')->nullable();
+            $table->string('name');
+            $table->timestamps();
+            $table->index(['status', 'name'], 'perf_clinics_status_name');
+        });
+        $path = 'database/migrations/2026_12_04_120000_add_central_performance_indexes.php';
+
+        try {
+            Artisan::call('migrate', ['--database' => 'iso_central', '--path' => $path, '--force' => true]);
+            $this->fail('A migration must not take ownership of an existing index.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('ownership cannot be verified', $exception->getMessage());
+        }
+        $this->assertTrue($schema->hasIndex('clinics', 'perf_clinics_status_name'));
+        $this->assertFalse($schema->hasIndex('clinics', 'perf_clinics_status_ends'));
+    }
+
+    public function test_duplicate_index_is_not_removed_when_the_unique_index_is_partial(): void
+    {
+        $this->createTempSqliteConnection('iso_tenant');
+        $schema = Schema::connection('iso_tenant');
+        $schema->create('patients', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('clinic_id');
+            $table->string('phone');
+            $table->index(['clinic_id', 'phone'], 'patients_clinic_phone_idx');
+        });
+        DB::connection('iso_tenant')->statement("CREATE UNIQUE INDEX partial_patient_unique ON patients (clinic_id, phone) WHERE phone <> ''");
+        $path = 'Modules/Patient/database/migrations/tenant/2026_12_04_120011_remove_duplicate_patient_index.php';
+
+        $this->assertSame(0, Artisan::call('migrate', ['--database' => 'iso_tenant', '--path' => $path, '--force' => true]));
+        $this->assertTrue($schema->hasIndex('patients', 'patients_clinic_phone_idx'));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--database' => 'iso_tenant', '--path' => $path, '--force' => true]));
+        $this->assertTrue($schema->hasIndex('patients', 'patients_clinic_phone_idx'));
+        $this->assertTrue($schema->hasIndex('patients', 'partial_patient_unique'));
+    }
+
+    public function test_duplicate_index_with_special_collation_is_not_removed(): void
+    {
+        $this->createTempSqliteConnection('iso_tenant');
+        $connection = DB::connection('iso_tenant');
+        $connection->statement('CREATE TABLE patients (id INTEGER PRIMARY KEY, clinic_id INTEGER NOT NULL, phone TEXT NOT NULL COLLATE NOCASE)');
+        $connection->statement('CREATE UNIQUE INDEX patients_clinic_phone_unique ON patients (clinic_id, phone)');
+        $connection->statement('CREATE INDEX patients_clinic_phone_idx ON patients (clinic_id, phone)');
+        $schema = Schema::connection('iso_tenant');
+        $path = 'Modules/Patient/database/migrations/tenant/2026_12_04_120011_remove_duplicate_patient_index.php';
+
+        $this->assertSame(0, Artisan::call('migrate', ['--database' => 'iso_tenant', '--path' => $path, '--force' => true]));
+        $this->assertTrue($schema->hasIndex('patients', 'patients_clinic_phone_idx'));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--database' => 'iso_tenant', '--path' => $path, '--force' => true]));
+        $this->assertTrue($schema->hasIndex('patients', 'patients_clinic_phone_idx'));
+        $this->assertTrue($schema->hasIndex('patients', 'patients_clinic_phone_unique'));
+    }
+
     /**
      * C1 regression: In single-database mode, the 4 audit remediation tenant migrations
      * must target the active migration connection rather than hardcoding the `tenant` connection.

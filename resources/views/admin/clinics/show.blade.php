@@ -158,7 +158,7 @@
                                     </td>
                                     <td>
                                         @if($branch->google_maps_url)
-                                            <a href="{{ $branch->google_maps_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <a href="{{ $branch->google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
                                                 <i class="fa fa-map-pin"></i> {{ __('clinics.btn_map') }}
                                             </a>
                                         @else
@@ -352,6 +352,7 @@
                                         @adminRoute('admin.clinics.toggle-feature')<input type="checkbox" class="custom-control-input feature-toggle"
                                                id="featureSwitch-{{ $feature->id }}"
                                                data-feature-id="{{ $feature->id }}"
+                                    data-feature-key="{{ $feature->key }}"
                                                {{ $isEnabled ? 'checked' : '' }}>@endadminRoute
                                         <label class="custom-control-label" for="featureSwitch-{{ $feature->id }}" style="cursor: pointer;">
                                             <span class="badge {{ $isEnabled ? 'badge-success' : 'badge-secondary' }}" id="featureBadge-{{ $feature->id }}">
@@ -370,9 +371,9 @@
                 @can('admin.subscriptions.view')<div class="tab-pane fade" id="subscription" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="text-primary mb-0"><i class="fa fa-credit-card"></i> {{ __('clinics.subscriptions_and_invoices') }}</h5>
-                        <button type="button" class="btn btn-warning btn-sm open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}">
+                        @adminRoute('admin.clinics.change-package')<button type="button" class="btn btn-warning btn-sm open-package-modal" data-slug="{{ $clinic->slug }}" data-name="{{ $clinic->name }}">
                             <i class="fa fa-cubes"></i> {{ __('clinics.btn_package') }}
-                        </button>
+                        </button>@endadminRoute
                     </div>
                     <table class="table table-hover table-bordered">
                         <thead>
@@ -433,7 +434,7 @@
                             <div class="row mb-4">
                                 <div class="col-md-4 text-center">
                                     <div class="p-3 bg-white border rounded d-inline-block shadow-sm" id="qr-container">
-                                        {!! app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic) !!}
+                                        {!! $workspaceQrSvg ?? app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic) !!}
                                         <div class="mt-2 pt-2 border-top text-center">
                                             <small class="text-muted d-block" style="font-size: 11px;">{{ __('clinics.workspace_short_code') }}</small>
                                             <h4 class="font-weight-bold text-primary mb-0" style="letter-spacing: 2px; font-size: 20px;">{{ $clinic->workspace_short_code }}</h4>
@@ -613,17 +614,19 @@
                 <!-- Tab: Paymob account per doctor -->
                 @can('admin.clinic-payment-gateways.view')<div class="tab-pane fade" id="payment-gateway" role="tabpanel">
                     @php
-                        $hasOnlinePaymentFeature = $clinic->relationLoaded('clinicFeatures')
+                        $hasOnlinePaymentFeature = $hasOnlinePaymentFeature ?? ($clinic->relationLoaded('clinicFeatures')
                             ? $clinic->clinicFeatures->contains(fn ($cf) => $cf->is_enabled && ($cf->feature?->key === 'online-payments'))
-                            : $clinic->hasFeature('online-payments');
+                            : $clinic->hasFeature('online-payments'));
                         $doctorsList = $doctorsList ?? $clinic->staff()->where('staff_type', 'doctor')->select(['id', 'clinic_id', 'name', 'specialty'])->orderBy('name')->get();
                         $selectedDoctorId = $selectedDoctorId ?? request('doctor_id');
                         if (!$selectedDoctorId || !$doctorsList->contains('id', (int) $selectedDoctorId)) {
                             $selectedDoctorId = $doctorsList->first()?->id;
                         }
-                        $paymobGateway = $paymobGateway ?? ($selectedDoctorId
-                            ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
-                            : null);
+                        $paymobGateway = ($paymobGatewayResolved ?? false)
+                            ? $paymobGateway
+                            : ($selectedDoctorId
+                                ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
+                                : null);
                         $paymobExtra = $paymobGateway?->extra_settings ?? [];
                         $paymobMode = (string) ($paymobExtra['mode'] ?? 'sandbox_test');
                         $isProductionLiveMode = $paymobMode === 'production_live';
@@ -1005,17 +1008,21 @@
 @push('scripts')
 <script type="text/javascript">
     $(document).ready(function() {
-        if (window.location.hash) {
-            var hashTab = $('#clinicTabs a[href="' + window.location.hash + '"]');
+        // Only accept a plain tab id from the URL fragment (no selector / HTML injection into jQuery).
+        var rawHash = window.location.hash || '';
+        if (/^#[A-Za-z][\w-]{0,63}$/.test(rawHash)) {
+            var hashTab = $('#clinicTabs a').filter(function () {
+                return $(this).attr('href') === rawHash;
+            });
             if (hashTab.length) {
-                hashTab.tab('show');
+                hashTab.first().tab('show');
             }
         }
 
         $('.feature-toggle').on('change', function() {
             var is_enabled = $(this).prop('checked') ? 1 : 0;
             var featureId = $(this).data('feature-id');
-            var url = "{{ route('admin.clinics.toggle-feature', ['clinic' => $clinic->slug, 'feature' => ':featureId']) }}".replace(':featureId', featureId);
+            var url = "{{ route('admin.clinics.toggle-feature', ['clinic' => $clinic->slug, 'feature' => ':featureId']) }}".replace(':featureId', encodeURIComponent($(this).data('feature-key')));
             var switchInput = $(this);
             var badge = $('#featureBadge-' + featureId);
 

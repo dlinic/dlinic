@@ -385,6 +385,17 @@ class AdminMobileOperationsTest extends TestCase
         $this->assertFalse(BlockedPhone::isBlocked($targetPhone));
     }
 
+    public function test_sms_block_rejects_invalid_phone_without_saving_empty_or_partial_numbers(): void
+    {
+        foreach (['abc', 'abc01012345678'] as $phone) {
+            $this->actingAs($this->admin, 'web')->post(route('admin.sms-monitor.block'), [
+                'phone' => $phone, 'reason' => 'Test',
+            ])->assertSessionHasErrors('phone');
+        }
+        $this->assertDatabaseMissing('blocked_phones', ['phone' => '']);
+        $this->assertDatabaseMissing('blocked_phones', ['phone' => '01012345678']);
+    }
+
     /**
      * Requirement 6: Mobile Active Sessions Guard.
      */
@@ -419,6 +430,41 @@ class AdminMobileOperationsTest extends TestCase
             ->delete(route('admin.mobile-sessions.destroy', ['id' => $tokenId, 'clinic_id' => $this->clinic->id]));
         $revokeResponse->assertRedirect(route('admin.mobile-sessions.index'));
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $tokenId]);
+    }
+
+    public function test_mobile_session_filters_and_counts_use_supported_owner_types(): void
+    {
+        $types = [
+            \Modules\Patient\Models\Patient::class,
+            \App\Models\Patient::class,
+            \Modules\Auth\Models\PatientGlobalProfile::class,
+            \App\Models\PatientGlobalProfile::class,
+            \Modules\Clinic\Models\ClinicStaff::class,
+            \App\Models\ClinicStaff::class,
+            \App\Models\User::class,
+        ];
+
+        foreach ($types as $number => $type) {
+            DB::table('personal_access_tokens')->insert([
+                'tokenable_type' => $type,
+                'tokenable_id' => 999999,
+                'name' => 'test-session',
+                'token' => hash('sha256', 'session-type-'.$number),
+                'abilities' => '[]',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $service = app(\Modules\Auth\Services\Admin\MobileSessionService::class);
+        $patients = $service->paginate(['tokenable_type' => 'patient']);
+        $staff = $service->paginate(['tokenable_type' => 'staff']);
+
+        $this->assertSame(7, $patients['totalTokens']);
+        $this->assertSame(4, $patients['patientTokensCount']);
+        $this->assertSame(2, $patients['staffTokensCount']);
+        $this->assertSame(4, $patients['tokens']->total());
+        $this->assertSame(2, $staff['tokens']->total());
     }
 
     /**

@@ -72,12 +72,12 @@
                                         </td>
                                         <td>
                                             @if($version->google_play_url)
-                                                <a href="{{ $version->google_play_url }}" target="_blank" class="badge badge-success p-1 mr-1" title="Google Play">
+                                                <a href="{{ $version->google_play_url }}" target="_blank" rel="noopener noreferrer" class="badge badge-success p-1 mr-1" title="Google Play">
                                                     <i class="fa fa-android"></i> Play Store
                                                 </a>
                                             @endif
                                             @if($version->app_store_url)
-                                                <a href="{{ $version->app_store_url }}" target="_blank" class="badge badge-dark p-1" title="App Store">
+                                                <a href="{{ $version->app_store_url }}" target="_blank" rel="noopener noreferrer" class="badge badge-dark p-1" title="App Store">
                                                     <i class="fa fa-apple"></i> App Store
                                                 </a>
                                             @endif

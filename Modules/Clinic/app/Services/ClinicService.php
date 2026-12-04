@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use App\Support\AdminAccess;
+use App\Support\IndexableDate;
 use Illuminate\Support\Arr;
 
 class ClinicService
@@ -177,9 +178,13 @@ class ClinicService
 
         if (!empty($filters['contract_date'])) {
             $contractDate = $filters['contract_date'];
-            $query->where(function ($q) use ($contractDate) {
-                $q->whereDate('starts_at', '<=', $contractDate)
-                  ->whereDate('ends_at', '>=', $contractDate);
+            $nextDate = IndexableDate::nextDay($contractDate);
+            $query->where(function ($q) use ($contractDate, $nextDate) {
+                if ($nextDate !== null) {
+                    $q->where('starts_at', '<', $nextDate)->where('ends_at', '>=', $contractDate);
+                } else {
+                    $q->whereDate('starts_at', '<=', $contractDate)->whereDate('ends_at', '>=', $contractDate);
+                }
             });
         }
 
@@ -272,28 +277,39 @@ class ClinicService
             $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths): void {
                 $tenantConn = (new ClinicStaff())->getConnectionName();
 
-                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths): void {
+                DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $kycFiles, $package, $temporaryPassword, &$stagedKycPaths, $tenantConn): void {
                     // Fetch Package (used ONLY as a preset template to activate initial feature flags)
-                    if ($package && $package->features) {
-                        foreach ($package->features as $feature) {
-                            ClinicFeature::create([
-                                'clinic_id'  => $clinic->id,
-                                'feature_id' => $feature->id,
-                                'is_enabled' => true,
-                                'price'      => $feature->price,
-                                'enabled_at' => now(),
-                            ]);
-                        }
+                    if ($package && $package->features && $package->features->isNotEmpty()) {
+                        $now = now();
+                        $featureRows = $package->features->map(static fn ($feature): array => [
+                            'clinic_id'  => $clinic->id,
+                            'feature_id' => $feature->id,
+                            'is_enabled' => true,
+                            'price'      => $feature->price,
+                            'enabled_at' => $now,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ])->values()->all();
+
+                        ClinicFeature::withoutEvents(static function () use ($featureRows): void {
+                            ClinicFeature::insert($featureRows);
+                        });
                     }
 
-                    // Create ClinicApp Build config
-                    ClinicApp::create([
-                        'clinic_id'       => $clinic->id,
-                        'app_name'        => $clinic->name,
-                        'primary_color'   => $clinic->primary_color,
-                        'secondary_color' => $clinic->secondary_color,
-                        'status'          => 'draft',
-                    ]);
+                    // Create ClinicApp Build config without redundant per-save cache invalidation
+                    ClinicApp::withoutEvents(static function () use ($clinic): void {
+                        ClinicApp::create([
+                            'clinic_id'       => $clinic->id,
+                            'app_name'        => $clinic->name,
+                            'primary_color'   => $clinic->primary_color,
+                            'secondary_color' => $clinic->secondary_color,
+                            'status'          => 'draft',
+                        ]);
+                    });
+
+                    DB::connection($tenantConn)->afterCommit(static function () use ($clinic): void {
+                        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+                    });
 
                     // Create Doctor Owner Role
                     $role = Role::create([
@@ -474,6 +490,9 @@ class ClinicService
 
     private function updateWithOperationLock(Clinic $clinic, array $data, ?UploadedFile $logoFile = null, array $kycFiles = []): Clinic
     {
+        if (isset($data['doctor_phone']) && is_string($data['doctor_phone']) && preg_match('/^[+\p{Nd}\s().-]+$/u', $data['doctor_phone'])) {
+            $data['doctor_phone'] = \App\Support\PhoneNormalizer::normalize($data['doctor_phone']);
+        }
         // Stage 0: Pre-flight authorization & validation (zero DB or file mutations).
         $this->authorizePermission('admin.clinics.update');
 
@@ -499,7 +518,12 @@ class ClinicService
 
         $tenantManager = app(TenantManager::class);
         $hasDoctor = $tenantManager->runForRequiredClinic((int) $persistedClinic->id, function () use ($persistedClinic, $data, $billingDates): bool {
-            $doctorStaff = $persistedClinic->staff()->where('staff_type', 'doctor')->first();
+            $doctorStaff = $persistedClinic->staff()->where('staff_type', 'doctor')->orderBy('id')->first();
+            if ($doctorStaff && array_key_exists('doctor_phone', $data)
+                && ClinicStaff::withoutGlobalScopes()->where('clinic_id', $persistedClinic->id)
+                    ->where('phone', $data['doctor_phone'])->whereKeyNot($doctorStaff->getKey())->exists()) {
+                throw ValidationException::withMessages(['doctor_phone' => 'رقم الهاتف مستخدم بواسطة أحد موظفي العيادة.']);
+            }
             $kycStatus = $data['kyc_status'] ?? null;
             $kycChanged = $doctorStaff && $kycStatus !== null && $kycStatus !== ''
                 && $kycStatus !== $doctorStaff->kyc_status;
@@ -619,7 +643,7 @@ class ClinicService
                     $stagedDoctorFileUpdates,
                     &$oldFilesToDelete
                 ): void {
-                    $doctorStaff = $updatedClinic->staff()->where('staff_type', 'doctor')->lockForUpdate()->first();
+                    $doctorStaff = $updatedClinic->staff()->where('staff_type', 'doctor')->orderBy('id')->lockForUpdate()->first();
                     $kycStatus = $data['kyc_status'] ?? null;
                     $kycChanged = $doctorStaff && $kycStatus !== null && $kycStatus !== ''
                         && $kycStatus !== $doctorStaff->kyc_status;
@@ -828,7 +852,7 @@ class ClinicService
      */
     public function previewPackageChange(Clinic $clinic, Package $newPackage): array
     {
-        $newPackage->load('features:id');
+        $newPackage->load(['features' => fn ($query) => $query->where('features.is_active', true)->select('features.id')]);
         $newFeatureIds = $newPackage->features->pluck('id')->all();
 
         $activeClinicFeatureIds = app(TenantManager::class)->runInDatabase(
@@ -871,7 +895,16 @@ class ClinicService
      */
     public function confirmPackageChange(Clinic $clinic, Package $newPackage, array $disableFeatureIds = []): bool
     {
-        $newPackage->load('features:id,name,name_en,price');
+        return app(\App\Services\Tenancy\ClinicOperationLock::class)->run(
+            (int) $clinic->id,
+            fn () => $this->confirmPackageChangeWithLock($clinic->fresh(), $newPackage, $disableFeatureIds)
+        );
+    }
+
+    private function confirmPackageChangeWithLock(Clinic $clinic, Package $newPackage, array $disableFeatureIds): bool
+    {
+        $newPackage->load(['features' => fn ($query) => $query->where('features.is_active', true)->select('features.id', 'features.name', 'features.name_en', 'features.price')]);
+        $disableFeatureIds = array_values(array_diff($disableFeatureIds, $newPackage->features->modelKeys()));
         $disabledFeatures = ! empty($disableFeatureIds)
             ? Feature::select(['id', 'name', 'name_en'])->whereIn('id', $disableFeatureIds)->get()->keyBy('id')
             : collect();
@@ -880,47 +913,77 @@ class ClinicService
             $tenantConn = (new ClinicFeature())->getConnectionName();
 
             return DB::connection($tenantConn)->transaction(function () use ($clinic, $newPackage, $disableFeatureIds, $disabledFeatures): bool {
+                $activeSubscription = $clinic->activeSubscription;
+                if ($activeSubscription) {
+                    $activeSubscription = ClinicBilling::whereKey($activeSubscription->id)->lockForUpdate()->firstOrFail();
+                    app(\Modules\Payment\Services\BillingService::class)->assertInvoiceCanBeEdited($activeSubscription);
+                    if ($activeSubscription->payment_status !== 'pending' || $activeSubscription->paymob_transaction_id) {
+                        throw ValidationException::withMessages(['package_id' => 'لا يمكن تغيير باقة فاتورة مدفوعة أو مرتبطة بمعاملة دفع.']);
+                    }
+                }
                 $addedFeatureNames = [];
                 $disabledFeatureNames = [];
 
-                // 1. Activate features included in the new package
-                foreach ($newPackage->features as $feature) {
-                    $clinicFeature = ClinicFeature::firstOrNew([
-                        'clinic_id'  => $clinic->id,
-                        'feature_id' => $feature->id,
-                    ]);
+                $packageFeatureIds = $newPackage->features->pluck('id')->all();
+                $relevantFeatureIds = array_values(array_unique(array_merge($packageFeatureIds, $disableFeatureIds)));
+                $existingClinicFeatures = $relevantFeatureIds !== []
+                    ? ClinicFeature::where('clinic_id', $clinic->id)
+                        ->whereIn('feature_id', $relevantFeatureIds)
+                        ->get()
+                        ->keyBy('feature_id')
+                    : collect();
 
-                    if (! $clinicFeature->is_enabled) {
-                        $addedFeatureNames[] = $feature->name;
-                    }
+                ClinicFeature::withoutEvents(function () use (
+                    $clinic,
+                    $newPackage,
+                    $disableFeatureIds,
+                    $disabledFeatures,
+                    $existingClinicFeatures,
+                    &$addedFeatureNames,
+                    &$disabledFeatureNames
+                ): void {
+                    $now = now();
 
-                    $clinicFeature->is_enabled  = true;
-                    $clinicFeature->price       = $clinicFeature->price ?? $feature->price;
-                    $clinicFeature->enabled_at  = now();
-                    $clinicFeature->disabled_at = null;
-                    $clinicFeature->save();
-                }
+                    // 1. Activate features included in the new package
+                    foreach ($newPackage->features as $feature) {
+                        $clinicFeature = $existingClinicFeatures->get($feature->id) ?? new ClinicFeature([
+                            'clinic_id'  => $clinic->id,
+                            'feature_id' => $feature->id,
+                        ]);
 
-                // 2. Disable ONLY features explicitly selected by Master Admin from disabling candidates list
-                if (! empty($disableFeatureIds)) {
-                    $clinicFeaturesToDisable = ClinicFeature::where('clinic_id', $clinic->id)
-                        ->whereIn('feature_id', $disableFeatureIds)
-                        ->get();
-
-                    foreach ($clinicFeaturesToDisable as $clinicFeature) {
-                        $feature = $disabledFeatures->get($clinicFeature->feature_id);
-                        if ($feature) {
-                            $disabledFeatureNames[] = $feature->name;
+                        if (! $clinicFeature->is_enabled) {
+                            $addedFeatureNames[] = $feature->name;
                         }
 
-                        $clinicFeature->is_enabled = false;
-                        $clinicFeature->disabled_at = now();
+                        $clinicFeature->is_enabled  = true;
+                        $clinicFeature->price       = $clinicFeature->price ?? $feature->price;
+                        $clinicFeature->enabled_at  = $now;
+                        $clinicFeature->disabled_at = null;
                         $clinicFeature->save();
+                        $existingClinicFeatures->put($feature->id, $clinicFeature);
                     }
-                }
+
+                    // 2. Disable ONLY features explicitly selected by Master Admin from disabling candidates list
+                    if (! empty($disableFeatureIds)) {
+                        foreach ($disableFeatureIds as $featureId) {
+                            $clinicFeature = $existingClinicFeatures->get($featureId);
+                            if (! $clinicFeature) {
+                                continue;
+                            }
+
+                            $feature = $disabledFeatures->get($clinicFeature->feature_id);
+                            if ($feature) {
+                                $disabledFeatureNames[] = $feature->name;
+                            }
+
+                            $clinicFeature->is_enabled = false;
+                            $clinicFeature->disabled_at = $now;
+                            $clinicFeature->save();
+                        }
+                    }
+                });
 
                 // 3. Update active subscription's package_id if it exists to keep "Current Package" in sync
-                $activeSubscription = $clinic->activeSubscription;
                 if ($activeSubscription) {
                     $activeSubscription->update([
                         'package_id' => $newPackage->id,
@@ -1033,9 +1096,13 @@ class ClinicService
     private function deleteWithOperationLock(Clinic $clinic): array
     {
         $tenantManager = app(TenantManager::class);
+        if ($clinic->isWriteFrozen() && $clinic->write_freeze_reason !== 'clinic_deletion') {
+            throw ValidationException::withMessages(['clinic' => 'العيادة قيد عملية أخرى ولا يمكن حذفها الآن.']);
+        }
         $tenantManager->freezeClinicWrites($clinic, 'clinic_deletion');
 
         $deleted = false;
+        $cleanupStarted = is_array($clinic->deletion_manifest);
         $blockers = [];
 
         try {
@@ -1045,7 +1112,11 @@ class ClinicService
                 $tenantConn = (new ClinicStaff())->getConnectionName();
 
                 return DB::connection($tenantConn)->transaction(function () use ($clinic): array {
-                    $blockers = $clinic->getDeletionBlockers();
+                    $connection = DB::connection((new ClinicStaff())->getConnectionName());
+                    $blockers = array_merge(
+                        $clinic->getDeletionBlockers(),
+                        app(\App\Services\Tenancy\ClinicDeletionCleanup::class)->additionalBlockers($connection, (int) $clinic->id),
+                    );
                     if ($blockers !== []) {
                         return ['can_delete' => false, 'blockers' => $blockers, 'kyc_paths' => []];
                     }
@@ -1067,7 +1138,7 @@ class ClinicService
             if (! $result['can_delete']) {
                 $blockers = $result['blockers'];
 
-                $this->activityLogService->log(
+                $tenantManager->inMigrationContext(fn () => $tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => $this->activityLogService->log(
                     clinicId: (int) $clinic->id,
                     action: 'clinic.delete_blocked',
                     description: "Blocked deletion of clinic {$clinic->name}",
@@ -1077,7 +1148,7 @@ class ClinicService
                         'clinic_name' => $clinic->name,
                         'blockers' => $blockers,
                     ]
-                );
+                )));
 
                 return ['deleted' => false, 'blockers' => $blockers];
             }
@@ -1088,6 +1159,31 @@ class ClinicService
                 'slug' => $clinic->slug,
                 'status' => $clinic->status,
             ];
+
+            // Persist paths before removing their tenant rows. A failed or interrupted
+            // deletion remains frozen and can be safely retried from this manifest.
+            $manifest = $clinic->deletion_manifest ?? [
+                'kyc_paths' => $result['kyc_paths'],
+                'logo' => $clinic->logo,
+            ];
+            $clinic->deletion_manifest = $manifest;
+            $clinic->saveQuietly();
+            $cleanupStarted = true;
+
+            $tenantManager->inMigrationContext(fn () => $tenantManager->runInDatabase(
+                $clinic->getDatabaseName(),
+                function () use ($clinic): void {
+                    $db = DB::connection((new ClinicStaff())->getConnectionName());
+                    $db->transaction(fn () => app(\App\Services\Tenancy\ClinicDeletionCleanup::class)->removeSetupRows($db, (int) $clinic->id));
+                }
+            ));
+
+            foreach ($manifest['kyc_paths'] ?? [] as $path) {
+                $this->deleteClinicAsset($path, true);
+            }
+            if (! empty($manifest['logo'])) {
+                $this->deleteClinicAsset($manifest['logo'], false);
+            }
 
             $centralConn = $clinic->getConnectionName();
             $deleted = (bool) DB::connection($centralConn)->transaction(function () use ($clinic): bool {
@@ -1100,17 +1196,9 @@ class ClinicService
             });
 
             if ($deleted) {
-                foreach ($result['kyc_paths'] as $path) {
-                    $this->fileUploadService->deletePrivate($path);
-                }
-
-                if ($clinic->logo) {
-                    $this->fileUploadService->delete($clinic->logo);
-                }
-
                 ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
-                $this->activityLogService->log(
+                $tenantManager->inMigrationContext(fn () => $tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => $this->activityLogService->log(
                     clinicId: (int) $clinic->id,
                     action: 'clinic.deleted',
                     description: "Deleted clinic {$oldSnapshot['name']}",
@@ -1118,16 +1206,16 @@ class ClinicService
                     result: 'success',
                     metadata: [
                         'clinic_name' => $oldSnapshot['name'],
-                        'kyc_files_deleted' => count($result['kyc_paths']),
+                        'kyc_files_deleted' => count($manifest['kyc_paths'] ?? []),
                     ],
                     oldValues: $oldSnapshot,
                     newValues: []
-                );
+                )));
             }
 
             return ['deleted' => $deleted, 'blockers' => []];
         } finally {
-            if (! $deleted) {
+            if (! $deleted && ! $cleanupStarted) {
                 $tenantManager->unfreezeClinicWrites($clinic);
             }
         }
@@ -1142,6 +1230,22 @@ class ClinicService
     public function delete(Clinic $clinic): bool
     {
         return $this->deleteWithBlockers($clinic)['deleted'];
+    }
+
+    private function deleteClinicAsset(string $path, bool $private): void
+    {
+        if (! $this->fileUploadService->isSafeRelativePath($path)) {
+            throw new \RuntimeException('Cannot clean an invalid clinic file path.');
+        }
+
+        $storage = app(\App\Services\Storage\StorageConfigService::class);
+        $private ? $this->fileUploadService->deletePrivate($path) : $this->fileUploadService->delete($path);
+        $disks = $private ? [$storage->privateDisk(), 'local', 'public'] : [$storage->publicDisk(), 'public'];
+        foreach (array_unique($disks) as $disk) {
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($path)) {
+                throw new \RuntimeException('Unable to remove a clinic file; deletion can be retried.');
+            }
+        }
     }
 
     /**
@@ -1198,13 +1302,13 @@ class ClinicService
      */
     public function getExpiringContracts(): array
     {
-        $thresholdDate = now()->addDays(7)->toDateString();
+        $nextThresholdDate = now()->addDays(8)->toDateString();
         $expiringClinics = [];
 
         $clinics = Clinic::select(['id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'ends_at', 'database_name'])
             ->where('status', 'active')
             ->whereNotNull('ends_at')
-            ->whereDate('ends_at', '<=', $thresholdDate)
+            ->where('ends_at', '<', $nextThresholdDate)
             ->get();
 
         foreach ($clinics as $clinic) {
@@ -1229,7 +1333,8 @@ class ClinicService
         }
 
         $tenantManager = app(TenantManager::class);
-        $today = now()->toDateString();
+        $dayStart = now()->startOfDay();
+        $nextDayStart = $dayStart->copy()->addDay();
 
         $clinicsByDatabase = collect($expiringClinics)
             ->groupBy(fn (array $item): string => $item['clinic']->getDatabaseName());
@@ -1237,10 +1342,11 @@ class ClinicService
         foreach ($clinicsByDatabase as $databaseName => $items) {
             $dbClinicIds = $items->map(fn (array $item): int => (int) $item['clinic']->id)->all();
 
-            $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $today): void {
+            $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $dayStart, $nextDayStart): void {
                 $alreadyLoggedClinicIds = ActivityLog::whereIn('clinic_id', $dbClinicIds)
                     ->where('action', 'daily_contract_expiry_reminder')
-                    ->whereDate('created_at', $today)
+                    ->where('created_at', '>=', $dayStart)
+                    ->where('created_at', '<', $nextDayStart)
                     ->pluck('clinic_id')
                     ->flip();
 

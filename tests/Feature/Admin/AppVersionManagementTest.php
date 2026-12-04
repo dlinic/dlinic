@@ -13,6 +13,73 @@ class AppVersionManagementTest extends TestCase
 
     protected User $admin;
 
+    public function test_force_update_does_not_block_current_or_newer_clients(): void
+    {
+        $version = new AppVersion([
+            'platform' => 'android', 'min_supported_version' => '1.0.0',
+            'latest_version' => '2.0.0', 'is_force_update' => true,
+        ]);
+
+        $this->assertTrue($version->evaluateUpdate('1.9.0')['force_update']);
+        $this->assertFalse($version->evaluateUpdate('2.0.0')['force_update']);
+        $this->assertFalse($version->evaluateUpdate('2.1.0')['force_update']);
+    }
+
+    public function test_form_can_disable_a_rule_and_rejects_inconsistent_versions(): void
+    {
+        $version = AppVersion::create([
+            'platform' => 'android', 'app_type' => 'patient',
+            'min_supported_version' => '1.0.0', 'latest_version' => '2.0.0', 'is_active' => true,
+        ]);
+        $payload = [
+            'platform' => 'android', 'app_type' => 'patient',
+            'min_supported_version' => '1.0.0', 'latest_version' => '2.0.0',
+        ];
+        $this->actingAs($this->admin)->put('/admin/app-versions/'.$version->id, $payload)->assertSessionHasNoErrors();
+        $this->assertFalse($version->fresh()->is_active);
+
+        $payload['latest_version'] = '0.9.0';
+        $this->actingAs($this->admin)->put('/admin/app-versions/'.$version->id, $payload)->assertSessionHasErrors('latest_version');
+    }
+
+    public function test_seeding_push_defaults_preserves_admin_edits(): void
+    {
+        \Modules\Notification\Models\PushNotificationTemplate::seedDefaultTemplates();
+        $template = \Modules\Notification\Models\PushNotificationTemplate::where('trigger_key', 'appointment_reminder_24h')->firstOrFail();
+        $template->update(['name' => 'Edited template', 'is_active' => false]);
+
+        \Modules\Notification\Models\PushNotificationTemplate::seedDefaultTemplates();
+
+        $this->assertSame('Edited template', $template->fresh()->name);
+        $this->assertFalse($template->fresh()->is_active);
+    }
+
+    public function test_duplicate_active_rules_are_rejected_on_create_update_and_activation(): void
+    {
+        $data = ['platform' => 'android', 'app_type' => 'patient', 'min_supported_version' => '1.0.0', 'latest_version' => '2.0.0'];
+        AppVersion::create($data + ['is_active' => true]);
+        $inactive = AppVersion::create($data + ['is_active' => false]);
+
+        $this->actingAs($this->admin)->post('/admin/app-versions', $data + ['is_active' => '1'])->assertSessionHasErrors('platform');
+        $this->actingAs($this->admin)->put('/admin/app-versions/'.$inactive->id, $data + ['is_active' => '1'])->assertSessionHasErrors('platform');
+        $this->actingAs($this->admin)->post('/admin/app-versions/'.$inactive->id.'/toggle-active')->assertSessionHasErrors('platform');
+        $this->assertFalse($inactive->fresh()->is_active);
+        $this->assertSame(1, AppVersion::where('platform', 'android')->where('app_type', 'patient')->where('is_active', true)->count());
+    }
+
+    public function test_admin_toast_assets_match_flasher_dependencies(): void
+    {
+        $this->actingAs($this->admin)->get('/admin/app-versions')
+            ->assertOk()
+            ->assertSee(asset('admin/js/jquery-3.7.1.min.js'), false)
+            ->assertSee(asset('vendor/flasher/toastr.min.js'), false);
+        $this->assertSame([
+            asset('admin/js/jquery-3.7.1.min.js'),
+            asset('vendor/flasher/toastr.min.js'),
+            asset('vendor/flasher/flasher-toastr.min.js'),
+        ], config('flasher.plugins.toastr.scripts'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

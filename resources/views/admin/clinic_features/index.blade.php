@@ -248,7 +248,7 @@
 <div class="modal fade" id="editFeatureFlagModal" tabindex="-1" role="dialog" aria-labelledby="editFeatureFlagModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            @adminRoute('admin.clinic-features.toggle')<form action="{{ route('admin.clinic-features.toggle') }}" method="POST" id="editFeatureFlagForm">
+            @adminRoute('admin.clinic-features.toggle')<form action="{{ route('admin.clinic-features.toggle') }}" method="POST" id="editFeatureFlagForm" data-submit-once>
                 @csrf
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title" id="editFeatureFlagModalLabel"><i class="fa fa-flag mr-1 ml-1"></i> {{ __('clinics.modal_add_addon_title') }}</h5>
@@ -321,6 +321,15 @@
                 $('#modal_notes').removeAttr('required');
             }
         }
+
+        $('#editFeatureFlagModal').on('hidden.bs.modal', function() {
+            var form = document.getElementById('editFeatureFlagForm');
+            if (!form) return;
+            form.reset();
+            $('#modal_is_enabled option[value="1"]').prop('disabled', false);
+            $('#modal_price').attr('placeholder', @json(__('clinics.modal_custom_price_placeholder')));
+            updateNotesRequiredState();
+        });
 
         $('#modal_is_enabled').on('change', function() {
             updateNotesRequiredState();
@@ -396,6 +405,8 @@
                 notes = reason;
             }
 
+            checkbox.prop('disabled', true);
+
             $.ajax({
                 type: "POST",
                 url: "{{ route('admin.clinic-features.toggle') }}",
@@ -414,6 +425,8 @@
                         }
                         // Update the notes data attribute for subsequent toggles
                         checkbox.data('notes', notes);
+                    } else {
+                        checkbox.prop('checked', !isChecked);
                     }
                 },
                 error: function(xhr) {
@@ -429,7 +442,8 @@
                     if (typeof toastr !== "undefined") {
                         toastr.error(errorMsg);
                     }
-                }
+                },
+                complete: function() { checkbox.prop('disabled', false); }
             });
         });
     });

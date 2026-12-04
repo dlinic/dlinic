@@ -20,6 +20,10 @@ class UpdateMaintenanceModeRequest extends FormRequest
             'mobile_maintenance_message' => ['required', 'string', 'max:1000'],
             'mobile_maintenance_bypass_ips' => ['nullable', 'string', 'max:500'],
             'mobile_maintenance_bypass_key' => ['nullable', 'string', 'min:16', 'max:100', 'not_in:clinic-ops-team'],
+            // The stored key is never rendered back into the form; the form sends keep=1 so an
+            // empty input keeps the current key, and clear=1 to remove it explicitly.
+            'keep_existing_bypass_key' => ['nullable', 'boolean'],
+            'clear_bypass_key' => ['nullable', 'boolean'],
             'mobile_maintenance_end_time' => ['nullable', 'string', 'max:50'],
             'mobile_maintenance_ends_at' => ['nullable', 'date'],
         ];

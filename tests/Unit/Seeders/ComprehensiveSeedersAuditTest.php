@@ -89,7 +89,7 @@ class ComprehensiveSeedersAuditTest extends TestCase
         $this->assertStringNotContainsString("'api_key'", $seederFile);
         $this->assertStringNotContainsString("'integration_id_card'", $seederFile);
         $this->assertStringNotContainsString("'hmac_secret'", $seederFile);
-        $this->assertStringContainsString('AppVersion::updateOrCreate', $seederFile);
+        $this->assertStringContainsString('AppVersion::firstOrCreate', $seederFile);
         $this->assertStringContainsString('InAppBanner::updateOrCreate', $seederFile);
         $this->assertStringContainsString('PushNotificationTemplate::seedDefaultTemplates', $seederFile);
         $this->assertStringContainsString('PlatformBroadcast::updateOrCreate', $seederFile);

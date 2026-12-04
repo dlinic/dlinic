@@ -14,7 +14,9 @@ class Specialty extends Model
         return \Modules\Clinic\Database\Factories\SpecialtyFactory::new();
     }
 
-    use HasFactory, BelongsToCentral, HasLocalizedAttributes;
+    use HasFactory, BelongsToCentral, HasLocalizedAttributes, \App\Traits\GeneratesUniqueSlug;
+
+    protected function slugFallback(): string { return 'specialty'; }
 
     protected $table = 'specialties';
 
@@ -60,25 +62,13 @@ class Specialty extends Model
 
         static::creating(function ($specialty) {
             if (empty($specialty->slug)) {
-                $baseSlug = \Illuminate\Support\Str::slug($specialty->name) ?: 'specialty';
-                $slug = $baseSlug;
-                $count = 1;
-                while (static::where('slug', $slug)->exists()) {
-                    $slug = $baseSlug . '-' . $count++;
-                }
-                $specialty->slug = $slug;
+                $specialty->generateSlug('specialty');
             }
         });
 
         static::updating(function ($specialty) {
             if ($specialty->isDirty('name') && empty($specialty->slug)) {
-                $baseSlug = \Illuminate\Support\Str::slug($specialty->name) ?: 'specialty';
-                $slug = $baseSlug;
-                $count = 1;
-                while (static::where('slug', $slug)->where('id', '!=', $specialty->id)->exists()) {
-                    $slug = $baseSlug . '-' . $count++;
-                }
-                $specialty->slug = $slug;
+                $specialty->generateSlug('specialty');
             }
         });
     }

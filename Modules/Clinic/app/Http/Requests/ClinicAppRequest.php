@@ -32,19 +32,17 @@ class ClinicAppRequest extends FormRequest
             // ملحوظة: لا يوجد build_number هنا عمدًا. هذا الحقل يُدار حصريًا من
             // السيرفر عبر ClinicAppService::triggerBuild()، ولا يُقبل أبدًا من أي
             // Request خارجي (Create/Update) — راجع 1.6، قاعدة "Build Number Read-only".
-            'store_description' => ['required', 'string', 'max:4000'],
-            'store_keywords' => ['nullable', 'string', 'max:1000'],
-            'status' => ['nullable', 'in:draft,building,ready,submitted,in_review,published,rejected'],
+            'store_description'    => ['required', 'string', 'max:4000'],
+            'store_keywords'       => ['nullable', 'string', 'max:1000'],
             // الأيقونة والـ Splash إجباريان فقط عند الإنشاء الأول (POST). عند التعديل
             // (PUT) يظلان اختياريين لأن العيادة غالبًا لديها ملفات مرفوعة بالفعل،
             // ورفع ملف جديد يستبدل القديم فقط عند اختياره صراحة.
             // Store/launcher icon must be at least 512x512 (Google Play listing
             // requirement) and the splash must be a usable landscape panel.
-            'icon' => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:min_width=512,min_height=512'],
-            'splash_screen' => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096', 'dimensions:min_width=640,min_height=640'],
-            'google_play_url' => ['nullable', 'url', 'max:500'],
-            'app_store_url' => ['nullable', 'url', 'max:500'],
-            'rejection_reason' => ['nullable', 'string', 'max:2000'],
+            'icon'                 => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:min_width=512,min_height=512'],
+            'splash_screen'        => [$this->isMethod('POST') ? 'required' : 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:4096', 'dimensions:min_width=640,min_height=640'],
+            // ملحوظة أمنية: status وروابط المتاجر وسبب الرفض لا تُقبل هنا. تُدار حصريًا عبر
+            // updatePublishingStatus (صلاحية مستقلة وانتقالات حالة مسموحة) أو عبر خط البناء.
         ];
     }
 
@@ -61,17 +59,15 @@ class ClinicAppRequest extends FormRequest
             'primary_color.regex' => __('apps.primary_color_regex'),
             'secondary_color.regex' => __('apps.secondary_color_regex'),
             'android_package_name.required' => __('apps.android_package_required'),
-            'android_package_name.regex' => __('apps.android_package_regex'),
-            'ios_bundle_id.required' => __('apps.ios_bundle_required'),
-            'ios_bundle_id.regex' => __('apps.ios_bundle_regex'),
-            'version.required' => __('apps.version_required'),
-            'store_description.required' => __('apps.store_description_required'),
-            'icon.required' => __('apps.icon_required'),
-            'icon.image' => __('apps.icon_image'),
-            'splash_screen.required' => __('apps.splash_required'),
-            'splash_screen.image' => __('apps.splash_image'),
-            'google_play_url.url' => __('apps.google_play_url_invalid'),
-            'app_store_url.url' => __('apps.app_store_url_invalid'),
+            'android_package_name.regex'    => __('apps.android_package_regex'),
+            'ios_bundle_id.required'        => __('apps.ios_bundle_required'),
+            'ios_bundle_id.regex'           => __('apps.ios_bundle_regex'),
+            'version.required'              => __('apps.version_required'),
+            'store_description.required'    => __('apps.store_description_required'),
+            'icon.required'                 => __('apps.icon_required'),
+            'icon.image'                    => __('apps.icon_image'),
+            'splash_screen.required'        => __('apps.splash_required'),
+            'splash_screen.image'           => __('apps.splash_image'),
         ];
     }
 }

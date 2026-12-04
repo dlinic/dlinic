@@ -51,7 +51,8 @@ class InAppBannerRequest extends FormRequest
                     $this->validateLinkAction($value, $fail);
                 },
             ],
-            'background_color' => ['nullable', 'string', 'max:30'],
+            // Rendered inside inline style attributes: only strict hex colours are accepted.
+            'background_color' => ['nullable', 'string', 'max:30', 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/'],
             'display_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['required', 'boolean'],
             'start_date' => ['nullable', 'date'],

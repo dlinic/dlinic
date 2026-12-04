@@ -82,7 +82,7 @@ class PlatformSettingSeeder extends Seeder
         ];
 
         foreach ($versions as $ver) {
-            AppVersion::updateOrCreate(
+            AppVersion::firstOrCreate(
                 ['platform' => $ver['platform'], 'app_type' => $ver['app_type']],
                 $ver
             );

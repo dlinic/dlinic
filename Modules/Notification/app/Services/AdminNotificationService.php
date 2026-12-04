@@ -7,10 +7,12 @@ use Modules\Clinic\Models\ClinicApp;
 use App\Models\User;
 use App\Notifications\Admin\AdminSystemNotification;
 use App\Support\AdminAccess;
+use App\Support\SchemaCache;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -21,6 +23,32 @@ use Illuminate\Support\Facades\Notification;
  */
 class AdminNotificationService
 {
+    private const HEADER_UNREAD_CACHE_PREFIX = 'admin_notif_unread_v1:';
+
+    public static function headerUnreadCacheKey(int $userId): string
+    {
+        return self::HEADER_UNREAD_CACHE_PREFIX.$userId;
+    }
+
+    public function forgetHeaderCacheForUser(int $userId): void
+    {
+        if ($userId > 0) {
+            Cache::forget(self::headerUnreadCacheKey($userId));
+        }
+    }
+
+    public function getCachedUnreadCount(User $user): int
+    {
+        if (! $user->isSuperAdmin() || $user->is_suspended) {
+            return 0;
+        }
+
+        return (int) Cache::remember(
+            self::headerUnreadCacheKey((int) $user->id),
+            60,
+            fn (): int => $this->getUnreadCount($user)
+        );
+    }
     /**
      * Map each notification type to the Spatie permission required to receive/view it.
      *
@@ -31,6 +59,14 @@ class AdminNotificationService
         'clinic_app_build'   => 'admin.clinic-apps.view',
         'subscription_alert' => 'admin.subscriptions.view',
         'general'            => 'admin.dashboard.view',
+    ];
+
+    // Keep in sync with the generated category in the notification migration.
+    private const INDEXED_TYPE_KEYS = [
+        'clinic_created' => 1,
+        'clinic_app_build' => 2,
+        'subscription_alert' => 3,
+        'general' => 4,
     ];
 
     /**
@@ -104,6 +140,9 @@ class AdminNotificationService
         }
 
         if (! AdminAccess::isRoot($user)) {
+            if ($this->hasCategoryIndex($query) && count(array_intersect($allowedTypes, array_keys(self::INDEXED_TYPE_KEYS))) === count($allowedTypes)) {
+                $query->whereIn('perf_notification_category', array_map(fn (string $type): int => self::INDEXED_TYPE_KEYS[$type], $allowedTypes));
+            }
             $driver = $query->getConnection()->getDriverName();
             $typeExpr = $driver === 'sqlite'
                 ? "json_extract(data, '$.type')"
@@ -184,6 +223,10 @@ class AdminNotificationService
                     extra: $extra
                 )
             );
+
+            foreach ($admins as $admin) {
+                $this->forgetHeaderCacheForUser((int) $admin->id);
+            }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Admin notification broadcast error: ' . $e->getMessage());
         }
@@ -373,10 +416,31 @@ class AdminNotificationService
         // Filter by notification category type
         if (!empty($filters['type']) && $filters['type'] !== 'all') {
             $type = $filters['type'];
+            if (is_string($type) && isset(self::INDEXED_TYPE_KEYS[$type]) && $this->hasCategoryIndex($query)) {
+                $query->where('perf_notification_category', self::INDEXED_TYPE_KEYS[$type]);
+            }
             $query->where('data->type', $type);
         }
 
         return $query->paginate($perPage);
+    }
+
+    private function hasCategoryIndex(MorphMany $query): bool
+    {
+        $connection = $query->getConnection();
+
+        try {
+            return $connection->getDriverName() === 'mysql'
+                && SchemaCache::hasColumn('notifications', 'perf_notification_category', $connection->getName())
+                && SchemaCache::hasTable('migrations', $connection->getName())
+                && $connection->table('migrations')
+                    ->where('migration', '2026_12_04_120013_add_notification_category_index')
+                    ->exists();
+        } catch (\Illuminate\Database\QueryException) {
+            // A runtime account may be unable to read migration metadata.
+            // The original JSON predicate remains a safe fallback.
+            return false;
+        }
     }
 
     /**
@@ -390,6 +454,7 @@ class AdminNotificationService
 
         if ($notification && is_null($notification->read_at)) {
             $notification->markAsRead();
+            $this->forgetHeaderCacheForUser((int) $user->id);
         }
 
         return $notification;
@@ -400,8 +465,12 @@ class AdminNotificationService
      */
     public function markAllAsRead(User $user): int
     {
-        return $this->authorizedNotificationsQuery($user, true)
+        $updated = $this->authorizedNotificationsQuery($user, true)
             ->update(['read_at' => now()]);
+
+        $this->forgetHeaderCacheForUser((int) $user->id);
+
+        return $updated;
     }
 
     /**
@@ -409,7 +478,12 @@ class AdminNotificationService
      */
     public function delete(User $user, string $notificationId): bool
     {
-        return (bool) $user->notifications()->where('id', $notificationId)->delete();
+        $deleted = (bool) $user->notifications()->where('id', $notificationId)->delete();
+        if ($deleted) {
+            $this->forgetHeaderCacheForUser((int) $user->id);
+        }
+
+        return $deleted;
     }
 
     /**
@@ -417,6 +491,11 @@ class AdminNotificationService
      */
     public function clearAllRead(User $user): int
     {
-        return $user->readNotifications()->delete();
+        $deleted = $user->readNotifications()->delete();
+        if ($deleted > 0) {
+            $this->forgetHeaderCacheForUser((int) $user->id);
+        }
+
+        return $deleted;
     }
 }

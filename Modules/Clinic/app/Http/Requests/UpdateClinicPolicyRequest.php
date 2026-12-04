@@ -40,7 +40,7 @@ class UpdateClinicPolicyRequest extends FormRequest
                 'address'         => ['required', 'string', 'max:500'],
                 'whatsapp'        => ['nullable', 'string', 'max:30'],
                 'working_hours'   => ['nullable', 'string', 'max:255'],
-                'google_maps_url' => ['nullable', 'url', 'max:500'],
+                'google_maps_url' => ['nullable', 'url:http,https', 'max:500'],
             ];
         }
 

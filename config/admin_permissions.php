@@ -4,7 +4,7 @@
 return [
     'initial_root_emails' => array_values(array_filter(array_map(
         static fn (string $email): string => strtolower(trim($email)),
-        explode(',', (string) env('ADMIN_INITIAL_ROOT_EMAILS', 'islam.hegazy72@gmail.com,dm305233@gmail.com'))
+        explode(',', (string) env('ADMIN_INITIAL_ROOT_EMAILS', ''))
     ))),
 
     'routes' => [
@@ -91,6 +91,7 @@ return [
         'admin.features.update' => 'admin.features.update',
         'admin.maintenance.index' => 'admin.maintenance.view',
         'admin.maintenance.update' => 'admin.maintenance.update',
+        'admin.maintenance.telescope-retention.update' => 'admin.maintenance.update',
         'admin.mobile-sessions.destroy' => 'admin.mobile-sessions.revoke',
         'admin.mobile-sessions.index' => 'admin.mobile-sessions.view',
         'admin.mobile-sessions.revoke-all' => 'admin.mobile-sessions.revoke-all',

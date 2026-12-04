@@ -111,15 +111,16 @@ class MediaStorageController extends Controller
         $this->storageConfig->updateSettings($payload);
 
         $this->activityLog->log(
-            null,
-            'platform_media_storage_updated',
-            sprintf(
+            clinicId: null,
+            action: 'platform_media_storage_updated',
+            description: sprintf(
                 'تحديث إعدادات التخزين السحابي (R2: %s، ضغط الصور: %s، التخزين المؤقت لمرفقات الشات: %s).',
                 $payload['media_r2_enabled'] === '1' ? 'مفعل' : 'محلي',
                 $payload['media_compress_images'] === '1' ? 'مفعل' : 'معطل',
                 $payload['media_chat_ephemeral_enabled'] === '1' ? 'مفعل' : 'معطل'
             ),
-            auth('web')->user()
+            causerType: auth('web')->user() ? get_class(auth('web')->user()) : null,
+            causerId: auth('web')->id(),
         );
 
         return redirect()->route('admin.storage.index')
@@ -157,10 +158,11 @@ class MediaStorageController extends Controller
         }
 
         $this->activityLog->log(
-            null,
-            'platform_media_storage_cleanup',
-            'تشغيل تنظيف يدوي للتخزين السحابي: '.implode(' + ', $messages),
-            auth('web')->user()
+            clinicId: null,
+            action: 'platform_media_storage_cleanup',
+            description: 'تشغيل تنظيف يدوي للتخزين السحابي: '.implode(' + ', $messages),
+            causerType: auth('web')->user() ? get_class(auth('web')->user()) : null,
+            causerId: auth('web')->id(),
         );
 
         return redirect()->route('admin.storage.index')

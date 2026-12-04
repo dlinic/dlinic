@@ -68,8 +68,7 @@ class EnsureMobilePatientAccess
         if (! $this->isPatient($patient)) {
             $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         }
-        if ($this->isPatient($patient) && \Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
-            && \App\Models\BlockedPhone::isBlocked((string) $patient->phone)) {
+        if ($this->isPatient($patient) && \App\Models\BlockedPhone::isBlocked((string) $patient->phone)) {
             $token = $patient->currentAccessToken();
             if ($token) $token->delete();
             if (method_exists(auth('patient'), 'forgetUser')) {

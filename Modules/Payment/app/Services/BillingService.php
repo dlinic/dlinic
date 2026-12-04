@@ -7,6 +7,7 @@ use App\Models\Clinic;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Services\Tenancy\TenantManager;
+use App\Support\IndexableDate;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -39,7 +40,7 @@ class BillingService
                     'id', 'clinic_id', 'package_id', 'feature_id', 'invoice_type',
                     'renewed_from_billing_id', 'billing_cycle', 'months_count', 'starts_at', 'ends_at',
                     'amount', 'gross_amount', 'discount_percent', 'discount_amount',
-                    'net_amount', 'payment_status', 'payment_reference', 'collection_reason',
+                    'net_amount', 'payment_status', 'payment_reference', 'paymob_transaction_id', 'collection_reason',
                     'collected_by', 'collected_at', 'created_at',
                 ])
                 ->with([
@@ -80,10 +81,15 @@ class BillingService
                 $query->where('payment_status', $filters['payment_status']);
             }
             if (! empty($filters['from_date'])) {
-                $query->whereDate('starts_at', '>=', $filters['from_date']);
+                IndexableDate::nextDay($filters['from_date']) !== null
+                    ? $query->where('starts_at', '>=', $filters['from_date'])
+                    : $query->whereDate('starts_at', '>=', $filters['from_date']);
             }
             if (! empty($filters['to_date'])) {
-                $query->whereDate('starts_at', '<=', $filters['to_date']);
+                $nextDate = IndexableDate::nextDay($filters['to_date']);
+                $nextDate !== null
+                    ? $query->where('starts_at', '<', $nextDate)
+                    : $query->whereDate('starts_at', '<=', $filters['to_date']);
             }
 
             return $query->latest('id')->paginate($perPage)->withQueryString();
@@ -119,7 +125,7 @@ class BillingService
                         'id', 'clinic_id', 'package_id', 'feature_id', 'invoice_type',
                         'renewed_from_billing_id', 'billing_cycle', 'months_count', 'starts_at', 'ends_at',
                         'amount', 'gross_amount', 'discount_percent', 'discount_amount',
-                        'net_amount', 'payment_status', 'payment_reference', 'collection_reason',
+                        'net_amount', 'payment_status', 'payment_reference', 'paymob_transaction_id', 'collection_reason',
                         'collected_by', 'collected_at', 'created_at',
                     ])
                     ->withExists('renewal');
@@ -148,10 +154,15 @@ class BillingService
                     $query->where('payment_status', $filters['payment_status']);
                 }
                 if (! empty($filters['from_date'])) {
-                    $query->whereDate('starts_at', '>=', $filters['from_date']);
+                    IndexableDate::nextDay($filters['from_date']) !== null
+                        ? $query->where('starts_at', '>=', $filters['from_date'])
+                        : $query->whereDate('starts_at', '>=', $filters['from_date']);
                 }
                 if (! empty($filters['to_date'])) {
-                    $query->whereDate('starts_at', '<=', $filters['to_date']);
+                    $nextDate = IndexableDate::nextDay($filters['to_date']);
+                    $nextDate !== null
+                        ? $query->where('starts_at', '<', $nextDate)
+                        : $query->whereDate('starts_at', '<=', $filters['to_date']);
                 }
 
                 return $query;
@@ -171,10 +182,10 @@ class BillingService
      * Get clinic current package and active features price breakdown for invoice calculation.
      * Only extra Add-on features (NOT included in the package) are added to the package base price.
      */
-    public function getClinicPackageDetails(Clinic $clinic): array
+    public function getClinicPackageDetails(Clinic $clinic, ?Package $selectedPackage = null): array
     {
-        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): array {
-            $package = $clinic->currentPackage();
+        return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $selectedPackage): array {
+            $package = $selectedPackage ?? $clinic->currentPackage();
             if (! $package) {
                 $package = Package::where('is_active', true)
                     ->select(['id', 'name', 'price', 'billing_cycle'])
@@ -261,9 +272,12 @@ class BillingService
 
             $packageId = $data['package_id'] ?? $details['package_id'];
             $package = Package::select(['id', 'name', 'price', 'billing_cycle'])->findOrFail($packageId);
+            if ((int) $details['package_id'] !== (int) $package->id) {
+                $details = $this->getClinicPackageDetails($clinic, $package);
+            }
 
             $startsAt = Carbon::parse($data['starts_at'])->startOfDay();
-            $monthsCount = max(1, (int) $data['months_count']);
+            $monthsCount = $this->subscriptionMonths($data['months_count'] ?? null);
             $endsAt = $startsAt->copy()->addMonths($monthsCount);
 
             // Clinic Subscription Range Validation: Invoice dates MUST fall within clinic's starts_at and ends_at
@@ -356,7 +370,7 @@ class BillingService
             $discountAmount = ! empty($data['discount_amount']) ? (float) $data['discount_amount'] : 0.0;
 
             if ($lockedBilling->isAddon()) {
-                $unitPrice = isset($data['amount']) ? (float) $data['amount'] : (float) $lockedBilling->amount;
+                $unitPrice = (float) $lockedBilling->amount;
                 $grossAmount = $unitPrice;
                 $discountResult = $this->calculateDiscount($grossAmount, $discountPercent, $discountAmount);
 
@@ -383,7 +397,7 @@ class BillingService
                 return $lockedBilling;
             }
 
-            $monthsCount = max(1, (int) $data['months_count']);
+            $monthsCount = $this->subscriptionMonths($data['months_count'] ?? null);
             $endsAt = $startsAt->copy()->addMonths($monthsCount);
 
             $originalStartsAt = $lockedBilling->starts_at ? Carbon::parse($lockedBilling->starts_at)->toDateString() : null;
@@ -414,7 +428,7 @@ class BillingService
                 );
             }
 
-            $monthlyPrice = isset($data['amount']) ? (float) $data['amount'] : (float) $lockedBilling->amount;
+            $monthlyPrice = (float) $lockedBilling->amount;
             $grossAmount = $monthlyPrice * $monthsCount;
 
             $discountPercent = ! empty($data['discount_percent']) ? (float) $data['discount_percent'] : 0.0;
@@ -538,9 +552,12 @@ class BillingService
                 ->where('id', '!=', $lockedBilling->id)
                 ->where(function ($q) use ($lockedBilling): void {
                     if ($lockedBilling->ends_at) {
-                        $q->whereDate('ends_at', '>', $lockedBilling->ends_at->toDateString())
-                            ->orWhere(function ($q2) use ($lockedBilling): void {
-                                $q2->whereDate('ends_at', '=', $lockedBilling->ends_at->toDateString())
+                        $endDate = $lockedBilling->ends_at->toDateString();
+                        $nextDate = $lockedBilling->ends_at->copy()->addDay()->toDateString();
+                        $q->where('ends_at', '>=', $nextDate)
+                            ->orWhere(function ($q2) use ($lockedBilling, $endDate, $nextDate): void {
+                                $q2->where('ends_at', '>=', $endDate)
+                                    ->where('ends_at', '<', $nextDate)
                                     ->where('id', '>', $lockedBilling->id);
                             });
                     } else {
@@ -738,10 +755,11 @@ class BillingService
                 throw ValidationException::withMessages(['payment_status' => 'لا يمكن حذف فاتورة لها معاملة دفع أو سجل استرداد.']);
             }
 
+            $clinicName = $billing->clinic?->name ?? '-';
             $this->activityLogService->log(
                 $billing->clinic_id,
                 'delete_subscription_invoice',
-                "تم حذف فاتورة الاشتراك #{$billing->id} للعيادة '{$billing->clinic->name}'.",
+                "تم حذف فاتورة الاشتراك #{$billing->id} للعيادة '{$clinicName}'.",
                 $billing
             );
 
@@ -1036,7 +1054,7 @@ class BillingService
                 ->select([
                     'id', 'clinic_id', 'patient_id', 'appointment_id',
                     'transaction_id', 'paymob_order_id', 'payment_method',
-                    'amount', 'status', 'refund_reason', 'created_at',
+                    'amount', 'refunded_amount', 'status', 'refund_reason', 'created_at',
                 ])
                 ->with([
                     'patient:id,clinic_id,name,phone',
@@ -1094,7 +1112,7 @@ class BillingService
                     ->select([
                         'id', 'clinic_id', 'patient_id', 'appointment_id',
                         'transaction_id', 'paymob_order_id', 'payment_method',
-                        'amount', 'status', 'refund_reason', 'created_at',
+                        'amount', 'refunded_amount', 'status', 'refund_reason', 'created_at',
                     ])
                     ->with(['patient:id,clinic_id,name,phone']);
 
@@ -1137,13 +1155,24 @@ class BillingService
         );
     }
 
-    /**
-     * Validate and calculate discount for subscription.
-     *
-     * @throws ValidationException
-     */
+    private function subscriptionMonths(mixed $value): int
+    {
+        if ((! is_int($value) && (! is_string($value) || ! ctype_digit($value))) || (int) $value < 1 || (int) $value > 120) {
+            throw ValidationException::withMessages(['months_count' => 'عدد الشهور يجب أن يكون بين 1 و120.']);
+        }
+
+        return (int) $value;
+    }
+
+    /** Validate and calculate the discount for an invoice. */
     private function calculateDiscount(float $grossAmount, float $discountPercent, float $discountAmount): array
     {
+        if ($discountAmount > $grossAmount || $discountPercent > 100) {
+            throw ValidationException::withMessages([
+                'discount_amount' => 'لا يمكن أن يتجاوز الخصم إجمالي الفاتورة.',
+            ]);
+        }
+
         if ($discountPercent > 0 && $discountAmount > 0) {
             throw ValidationException::withMessages([
                 'discount_percent' => 'لا يمكن إدخال نسبة خصم وقيمة خصم ثابتة معاً. يرجى إدخال أحدهما فقط.',

@@ -9,6 +9,13 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdateClinicShortCodeRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('workspace_short_code'))) {
+            $this->merge(['workspace_short_code' => mb_strtoupper($this->input('workspace_short_code'))]);
+        }
+    }
     public function rules(): array
     {
         $clinic = $this->route('clinic');
@@ -18,6 +25,12 @@ class UpdateClinicShortCodeRequest extends FormRequest
             'workspace_short_code' => [
                 'required', 'string', 'max:50', 'regex:/^[\p{L}\p{N}\s#\-]+$/u',
                 'unique:clinics,workspace_short_code,'.$clinicId,
+                function ($attribute, $value, $fail) use ($clinicId): void {
+                    if (is_string($value) && \App\Models\Clinic::matchingWorkspaceCode($value)
+                        ->when($clinicId, fn ($query) => $query->whereKeyNot($clinicId))->exists()) {
+                        $fail('هذا الكود المختصر مستخدم بالفعل.');
+                    }
+                },
             ],
         ];
     }

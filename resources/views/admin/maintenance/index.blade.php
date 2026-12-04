@@ -44,7 +44,8 @@
                         <!-- Master Toggle -->
                         <div class="card p-3 mb-4 {{ $isMaintenanceMode ? 'border-danger bg-light' : 'border-success' }}">
                             <div class="custom-control custom-switch custom-switch-lg">
-                                <input type="checkbox" class="custom-control-input" id="maintenanceSwitch" name="mobile_maintenance_mode" value="1" {{ $isMaintenanceMode ? 'checked' : '' }}>
+                                <input type="hidden" name="mobile_maintenance_mode" value="0">
+                                <input type="checkbox" class="custom-control-input" id="maintenanceSwitch" name="mobile_maintenance_mode" value="1" @checked(old('mobile_maintenance_mode', $isMaintenanceMode))>
                                 <label class="custom-control-label font-weight-bold text-dark" for="maintenanceSwitch" style="font-size: 16px; cursor: pointer;">
                                     {{ __('admin.maintenance.switch_label') }}
                                 </label>
@@ -85,7 +86,7 @@
                         <div class="form-group">
                             <label class="control-label font-weight-bold">{{ __('admin.maintenance.bypass_key_label') }}</label>
                             <div class="input-group" dir="ltr">
-                                <input type="text" id="mobileMaintenanceBypassKey" name="mobile_maintenance_bypass_key" class="form-control @error('mobile_maintenance_bypass_key') is-invalid @enderror" placeholder="{{ __('admin.maintenance.bypass_key_placeholder') }}" value="{{ old('mobile_maintenance_bypass_key', $bypassKey) }}">
+                                <input type="text" id="mobileMaintenanceBypassKey" name="mobile_maintenance_bypass_key" class="form-control @error('mobile_maintenance_bypass_key') is-invalid @enderror" placeholder="{{ $hasBypassKey ? __('admin.maintenance.bypass_key_configured', ['masked' => $maskedBypassKey]) : __('admin.maintenance.bypass_key_placeholder') }}" value="{{ old('mobile_maintenance_bypass_key') }}" autocomplete="off">
                                 <div class="input-group-append">
                                     <button type="button" class="btn btn-outline-secondary" onclick="const arr = new Uint8Array(16); window.crypto.getRandomValues(arr); document.getElementById('mobileMaintenanceBypassKey').value = Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');">
                                         {{ __('admin.maintenance.generate_key_btn') }}
@@ -95,6 +96,13 @@
                             @error('mobile_maintenance_bypass_key')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                             @enderror
+                            @if($hasBypassKey)
+                                <input type="hidden" name="keep_existing_bypass_key" value="1">
+                                <div class="form-check mt-2">
+                                    <input type="checkbox" class="form-check-input" id="clearBypassKey" name="clear_bypass_key" value="1" @checked(old('clear_bypass_key'))>
+                                    <label class="form-check-label" for="clearBypassKey">{{ __('admin.maintenance.bypass_key_clear') }}</label>
+                                </div>
+                            @endif
                             <small class="form-text text-muted">{!! __('admin.maintenance.bypass_key_hint') !!}</small>
                         </div>
 
@@ -105,6 +113,38 @@
                     </form>@endadminRoute
                 </div>
             </div>
+            @if($canManageTelescopeRetention)
+                @php($retentionConflict = $errors->has('telescope_retention_revision'))
+                <div class="tile" id="telescope-retention-settings">
+                    <h3 class="tile-title"><i class="fa fa-database"></i> {{ __('admin.maintenance.telescope_title') }}</h3>
+                    <div class="tile-body">
+                        @if($telescopeRetentionUnavailable)
+                            <div class="alert alert-warning">{{ __('admin.maintenance.telescope_unavailable') }}</div>
+                        @else
+                        <p class="text-muted">{{ __('admin.maintenance.telescope_description') }}</p>
+                        <form method="POST" action="{{ route('admin.maintenance.telescope-retention.update') }}">
+                            @csrf
+                            <input type="hidden" name="telescope_retention_revision" value="{{ $telescopeRetentionRevision }}">
+                            @error('telescope_retention_revision')<div class="alert alert-warning">{{ $message }}</div>@enderror
+                            <input type="hidden" name="telescope_retention_enabled" value="0">
+                            <div class="custom-control custom-switch mb-3">
+                                <input type="checkbox" class="custom-control-input" id="telescopeRetentionEnabled" name="telescope_retention_enabled" value="1" @checked($retentionConflict ? $telescopeRetention['enabled'] : old('telescope_retention_enabled', $telescopeRetention['enabled']))>
+                                <label class="custom-control-label font-weight-bold" for="telescopeRetentionEnabled">{{ __('admin.maintenance.telescope_enabled') }}</label>
+                            </div>
+                            @error('telescope_retention_enabled')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+                            <div class="form-group">
+                                <label class="font-weight-bold" for="telescopeRetentionDays">{{ __('admin.maintenance.telescope_days') }}</label>
+                                <input id="telescopeRetentionDays" type="number" name="telescope_retention_days" class="form-control @error('telescope_retention_days') is-invalid @enderror" min="1" max="3650" step="1" required value="{{ $retentionConflict ? $telescopeRetention['days'] : old('telescope_retention_days', $telescopeRetention['days']) }}">
+                                @error('telescope_retention_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <small class="form-text text-muted">{{ __('admin.maintenance.telescope_days_hint') }}</small>
+                            </div>
+                            <p class="small text-muted">{{ __('admin.maintenance.telescope_scheduler_hint') }}</p>
+                            <button class="btn btn-primary" type="submit"><i class="fa fa-save"></i> {{ __('admin.maintenance.telescope_save') }}</button>
+                        </form>
+                        @endif
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 @endsection

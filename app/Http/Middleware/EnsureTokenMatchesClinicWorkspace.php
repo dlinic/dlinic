@@ -46,8 +46,7 @@ class EnsureTokenMatchesClinicWorkspace
             abort(403, 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.');
         }
 
-        if (\Illuminate\Support\Facades\Schema::connection(config('database.default'))->hasTable('blocked_phones')
-            && \App\Models\BlockedPhone::isBlocked((string) ($user->phone ?? ''))) {
+        if (\App\Models\BlockedPhone::isBlocked((string) ($user->phone ?? ''))) {
             $user->currentAccessToken()->delete();
             abort(403, 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.');
         }

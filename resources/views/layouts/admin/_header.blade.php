@@ -18,9 +18,7 @@
     <ul class="app-nav">
         <!-- Notifications Dropdown -->
         @php
-            $adminUser = auth('web')->user();
-            $unreadNotificationsCount = $adminUser ? $adminUser->unreadNotifications()->count() : 0;
-            $recentNotifications = $adminUser ? $adminUser->notifications()->take(6)->get(['id', 'data', 'read_at', 'created_at']) : collect();
+            $unreadNotificationsCount = (int) ($unreadNotificationsCount ?? 0);
         @endphp
         <li class="dropdown" id="admin-notifications-dropdown">
             <a class="app-nav__item admin-bell-trigger" href="#" data-toggle="dropdown" aria-label="{{ __('notifications.notifications') }}" id="admin-notifications-bell">
@@ -55,56 +53,20 @@
                     </button>
                 </div>
 
-                <!-- Notifications List -->
+                <!-- Notifications List (Lazy-loaded via AJAX when bell dropdown opens) -->
                 <div class="notification-list-container" id="notification-dropdown-list">
-                    @forelse($recentNotifications as $notif)
-                        @php
-                            $data = $notif->data;
-                            $isUnread = is_null($notif->read_at);
-                            $color = $data['color'] ?? 'primary';
-                            $icon = $data['icon'] ?? 'notifications';
-                            $themeMap = [
-                                'success'   => 'notif-theme-success',
-                                'warning'   => 'notif-theme-warning',
-                                'danger'    => 'notif-theme-danger',
-                                'info'      => 'notif-theme-info',
-                                'primary'   => 'notif-theme-primary',
-                                'secondary' => 'notif-theme-secondary',
-                            ];
-                            $themeClass = $themeMap[$color] ?? $themeMap['primary'];
-                        @endphp
-                        <form action="{{ route('admin.notifications.mark-read', $notif->id) }}" method="POST" class="m-0 p-0">
-                            @csrf
-                            <button type="submit" class="d-flex align-items-start px-3 py-3 border-bottom text-decoration-none notification-dropdown-item {{ $isUnread ? 'is-unread' : 'is-read' }}">
-                                <div class="notification-dropdown-avatar rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mr-3 {{ $themeClass }}">
-                                    <span class="material-symbols-outlined">{{ $icon }}</span>
+                    <div class="p-2" id="notification-dropdown-skeleton">
+                        @for($i = 0; $i < 4; $i++)
+                            <div class="d-flex align-items-start px-2 py-3 border-bottom admin-notif-skeleton-row">
+                                <div class="rounded-circle flex-shrink-0 mr-3 admin-notif-skeleton-avatar"></div>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="admin-notif-skeleton-line w-75 mb-2"></div>
+                                    <div class="admin-notif-skeleton-line w-100 mb-1"></div>
+                                    <div class="admin-notif-skeleton-line w-50"></div>
                                 </div>
-                                <div class="flex-grow-1 overflow-hidden min-w-0">
-                                    <div class="d-flex align-items-center mb-1">
-                                        <span class="text-dark font-weight-bold text-truncate notif-item-title">{{ $data['title'] ?? __('notifications.admin_notification') }}</span>
-                                        @if($isUnread)
-                                            <span class="unread-pulse-dot ml-2" title="{{ __('notifications.unread_notification') }}"></span>
-                                        @endif
-                                    </div>
-                                    <div class="text-secondary notif-body mb-1">
-                                        {{ $data['message'] ?? '' }}
-                                    </div>
-                                    <div class="d-flex align-items-center text-muted notif-item-time">
-                                        <span class="material-symbols-outlined mr-1">schedule</span>
-                                        <span>{{ $notif->created_at ? $notif->created_at->diffForHumans() : '' }}</span>
-                                    </div>
-                                </div>
-                            </button>
-                        </form>
-                    @empty
-                        <div class="text-center py-4 px-3" id="notification-dropdown-empty">
-                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2 notif-empty-icon">
-                                <span class="material-symbols-outlined">notifications_paused</span>
                             </div>
-                            <div class="text-dark font-weight-bold notif-empty-title">{{ __('notifications.no_notifications') }}</div>
-                            <small class="text-muted d-block mt-1">{{ __('notifications.all_operations_smooth') }}</small>
-                        </div>
-                    @endforelse
+                        @endfor
+                    </div>
                 </div>
 
                 <!-- Footer -->
@@ -239,6 +201,100 @@
                 .replace('__NOTIFICATION_ID__', encodeURIComponent(notificationId));
         }
 
+        function renderNotificationItemHtml(notification, markUnreadByDefault) {
+            const themeMap = {
+                'success':   'notif-theme-success',
+                'warning':   'notif-theme-warning',
+                'danger':    'notif-theme-danger',
+                'info':      'notif-theme-info',
+                'primary':   'notif-theme-primary',
+                'secondary': 'notif-theme-secondary'
+            };
+            const themeClass = themeMap[notification.color] || themeMap['primary'];
+            const markReadUrl = notification.url || (notification.id ? buildMarkReadUrl(notification.id) : '');
+            const isUnread = typeof notification.is_read === 'boolean' ? !notification.is_read : Boolean(markUnreadByDefault);
+            const unreadDot = isUnread
+                ? `<span class="unread-pulse-dot ml-2" title="{{ __('notifications.unread_notification') }}"></span>`
+                : '';
+
+            return `
+                <form action="${escapeHtml(markReadUrl)}" method="POST" class="m-0 p-0">
+                    <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="d-flex align-items-start px-3 py-3 border-bottom text-decoration-none notification-dropdown-item ${isUnread ? 'is-unread' : 'is-read'}">
+                        <div class="notification-dropdown-avatar rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 mr-3 ${themeClass}">
+                            <span class="material-symbols-outlined">${escapeHtml(notification.icon || 'notifications')}</span>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden min-w-0">
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="text-dark font-weight-bold text-truncate notif-item-title">${escapeHtml(notification.title || "{{ __('notifications.admin_notification') }}")}</span>
+                                ${unreadDot}
+                            </div>
+                            <div class="text-secondary notif-body mb-1">
+                                ${escapeHtml(notification.message || '')}
+                            </div>
+                            <div class="d-flex align-items-center text-muted notif-item-time">
+                                <span class="material-symbols-outlined mr-1">schedule</span>
+                                <span>${escapeHtml(notification.time_ago || "{{ __('notifications.just_now') }}")}</span>
+                            </div>
+                        </div>
+                    </button>
+                </form>
+            `;
+        }
+
+        function renderEmptyNotificationsHtml() {
+            return `
+                <div class="text-center py-4 px-3" id="notification-dropdown-empty">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2 notif-empty-icon">
+                        <span class="material-symbols-outlined">notifications_paused</span>
+                    </div>
+                    <div class="text-dark font-weight-bold notif-empty-title">{{ __('notifications.no_notifications') }}</div>
+                    <small class="text-muted d-block mt-1">{{ __('notifications.all_operations_smooth') }}</small>
+                </div>
+            `;
+        }
+
+        let dropdownLoaded = false;
+        let dropdownLoading = false;
+        let dropdownDirty = true;
+
+        function loadHeaderNotifications() {
+            if (dropdownLoading || (dropdownLoaded && !dropdownDirty) || !currentAdminId) {
+                return;
+            }
+            dropdownLoading = true;
+
+            $.getJSON("{{ route('admin.notifications.unread-count') }}")
+                .done(function(response) {
+                    const $list = $('#notification-dropdown-list');
+                    const items = Array.isArray(response.recent) ? response.recent.slice(0, 6) : [];
+                    updateBadge(parseInt(response.unread_count || 0, 10));
+
+                    if (items.length === 0) {
+                        $list.html(renderEmptyNotificationsHtml());
+                    } else {
+                        $list.html(items.map(function(item) {
+                            return renderNotificationItemHtml(item, false);
+                        }).join(''));
+                    }
+
+                    dropdownLoaded = true;
+                    dropdownDirty = false;
+                })
+                .fail(function() {
+                    if (!dropdownLoaded) {
+                        $('#notification-dropdown-list').html(renderEmptyNotificationsHtml());
+                    }
+                })
+                .always(function() {
+                    dropdownLoading = false;
+                });
+        }
+
+        $('#admin-notifications-dropdown').on('show.bs.dropdown', function() {
+            loadHeaderNotifications();
+        });
+
         // Submit a CSRF-protected POST request to mark a notification read and follow its validated redirect
         function submitMarkNotificationRead(markReadUrl) {
             if (!markReadUrl) return;
@@ -332,48 +388,16 @@
             // 4. Remove empty state if present
             $('#notification-dropdown-empty').remove();
 
-            // 5. Prepend new item to dropdown
-            const paletteMap = {
-                'success':   { bg: '#ECFDF5', color: '#059669', border: '#A7F3D0' },
-                'warning':   { bg: '#FFFBEB', color: '#D97706', border: '#FDE68A' },
-                'danger':    { bg: '#FEF2F2', color: '#DC2626', border: '#FECACA' },
-                'info':      { bg: '#E0F2FE', color: '#0284C7', border: '#BAE6FD' },
-                'primary':   { bg: '#EFF6FF', color: '#1E6BFF', border: '#BFDBFE' },
-                'secondary': { bg: '#F1F5F9', color: '#475569', border: '#E2E8F0' }
-            };
-            const styleInfo = paletteMap[notification.color] || paletteMap['primary'];
-            const markReadUrl = notification.id ? buildMarkReadUrl(notification.id) : '';
+            // 5. Prepend new item to dropdown if already loaded; otherwise mark dirty so first open fetches latest
+            if (dropdownLoaded) {
+                $('#notification-dropdown-list').prepend(renderNotificationItemHtml(notification, true));
 
-            const itemHtml = `
-                <form action="${escapeHtml(markReadUrl)}" method="POST" class="m-0 p-0">
-                    <input type="hidden" name="_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="d-flex align-items-start px-3 py-3 border-bottom text-decoration-none notification-dropdown-item is-unread" style="transition: all 0.2s ease; color: inherit;">
-                        <div class="notification-dropdown-avatar rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background-color: ${styleInfo.bg}; border: 1px solid ${styleInfo.border}; color: ${styleInfo.color}; margin-inline-end: 14px;">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">${escapeHtml(notification.icon || 'notifications')}</span>
-                        </div>
-                        <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
-                            <div class="d-flex align-items-center mb-1">
-                                <span class="text-dark font-weight-bold text-truncate" style="font-size: 13px; max-width: 240px;">${escapeHtml(notification.title || "{{ __('notifications.admin_notification') }}")}</span>
-                                <span class="unread-pulse-dot" style="margin-inline-start: 8px;" title="{{ __('notifications.unread_notification') }}"></span>
-                            </div>
-                            <div class="text-muted notif-body mb-1" style="font-size: 12px; line-height: 1.5; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #475569 !important;">
-                                ${escapeHtml(notification.message || '')}
-                            </div>
-                            <div class="d-flex align-items-center text-muted" style="font-size: 11px;">
-                                <span class="material-symbols-outlined" style="font-size: 13px; margin-inline-end: 4px; opacity: 0.7;">schedule</span>
-                                <span>${escapeHtml(notification.time_ago || "{{ __('notifications.just_now') }}")}</span>
-                            </div>
-                        </div>
-                    </button>
-                </form>
-            `;
-
-            $('#notification-dropdown-list').prepend(itemHtml);
-
-            // Limit dropdown to 6 items
-            const $items = $('#notification-dropdown-list .notification-dropdown-item');
-            if ($items.length > 6) {
-                $items.last().remove();
+                const $items = $('#notification-dropdown-list form');
+                if ($items.length > 6) {
+                    $items.last().remove();
+                }
+            } else {
+                dropdownDirty = true;
             }
 
             // 6. Show floating toast notification

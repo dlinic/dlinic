@@ -12,23 +12,23 @@ use Spatie\Permission\PermissionRegistrar;
 
 class AdminPermissionSetupService
 {
-    public const INITIAL_ROOT_EMAILS = ['islam.hegazy72@gmail.com', 'dm305233@gmail.com'];
-
     /**
      * Resolve configured root administrator emails for initial permission setup.
+     *
+     * Root accounts come only from ADMIN_INITIAL_ROOT_EMAILS (config/admin_permissions.php);
+     * there is deliberately no hard-coded fallback.
      *
      * @param  array<int, string>|null  $overrideEmails
      * @return array<int, string>
      */
     public function rootEmails(?array $overrideEmails = null): array
     {
-        $raw = $overrideEmails ?? config('admin_permissions.initial_root_emails', self::INITIAL_ROOT_EMAILS);
-        $emails = array_values(array_unique(array_filter(array_map(
+        $raw = $overrideEmails ?? config('admin_permissions.initial_root_emails', []);
+
+        return array_values(array_unique(array_filter(array_map(
             static fn (mixed $email): string => strtolower(trim((string) $email)),
             is_array($raw) ? $raw : []
         ))));
-
-        return $emails !== [] ? $emails : self::INITIAL_ROOT_EMAILS;
     }
 
     public function syncCatalog(): AdminRole
@@ -152,6 +152,10 @@ class AdminPermissionSetupService
     public function initialize(?array $overrideEmails = null): void
     {
         $rootEmails = $this->rootEmails($overrideEmails);
+        if ($rootEmails === []) {
+            // Without at least one root account every administrator would lose all roles.
+            throw new \RuntimeException('Admin permission setup stopped: ADMIN_INITIAL_ROOT_EMAILS is not configured. No legacy columns were removed.');
+        }
         $connection = (new User)->getConnection();
         $connection->transaction(function () use ($rootEmails): void {
             $roots = User::whereIn('email', $rootEmails)->lockForUpdate()->get();

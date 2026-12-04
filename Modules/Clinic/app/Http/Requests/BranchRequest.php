@@ -22,13 +22,15 @@ class BranchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'clinic_id'       => ['required', 'exists:clinics,id'],
+            // A branch's owning clinic is immutable after creation: on update the field is
+            // excluded from validated data entirely (BranchService::update also strips it).
+            'clinic_id'       => $this->isMethod('POST') ? ['required', 'exists:clinics,id'] : ['exclude'],
             'name'            => ['required', 'string', 'max:255'],
             'name_en'         => ['nullable', 'string', 'max:255'],
             'phone'           => ['nullable', 'string', 'max:50'],
             'address'         => ['required', 'string'],
             'address_en'      => ['nullable', 'string', 'max:1000'],
-            'google_maps_url' => ['nullable', 'url', 'max:500'],
+            'google_maps_url' => ['nullable', 'url:http,https', 'max:500'],
             'latitude'        => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
             'longitude'       => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'status'          => ['required', 'in:active,inactive'],

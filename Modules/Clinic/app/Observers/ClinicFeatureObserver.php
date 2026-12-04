@@ -29,7 +29,9 @@ class ClinicFeatureObserver
     protected function clearCache(ClinicFeature $clinicFeature): void
     {
         $clinicId = (int) $clinicFeature->clinic_id;
-        $slug = $clinicFeature->clinic?->slug;
+        $slug = $clinicFeature->relationLoaded('clinic')
+            ? $clinicFeature->clinic?->slug
+            : ($clinicId > 0 ? \App\Models\Clinic::whereKey($clinicId)->value('slug') : null);
 
         ClinicFeatureService::forgetClinicCaches($clinicId, $slug);
     }
