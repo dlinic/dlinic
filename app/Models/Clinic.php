@@ -229,7 +229,7 @@ class Clinic extends Model
             $connection = $instance->getConnectionName();
             $table = $instance->getTable();
 
-            if (! \Illuminate\Support\Facades\Schema::connection($connection)->hasTable($table)) {
+            if (! \App\Support\SchemaCache::hasTable($table, $connection)) {
                 continue;
             }
 
@@ -351,7 +351,7 @@ class Clinic extends Model
             ->where('feature_id', $feature->id)
             ->where('is_enabled', true);
 
-        if (\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active')) {
+        if (\App\Support\SchemaCache::hasColumn('clinic_features', 'is_active', (new ClinicFeature())->getConnectionName())) {
             $query->where('is_active', true);
         }
 

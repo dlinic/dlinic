@@ -8,12 +8,24 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Traits\BelongsToCentral;
 
 class PlatformSetting extends Model
 {
     use BelongsToCentral, HasFactory;
+
+    public const CACHE_KEY_ALL = 'platform_settings_all_v1';
+
+    /**
+     * In-memory request-level memoized map of all platform settings.
+     *
+     * @var array<string, mixed>|null
+     */
+    private static ?array $memoizedAll = null;
+
+    private static ?float $memoizedExpiresAt = null;
 
     protected $table = 'platform_settings';
 
@@ -22,17 +34,77 @@ class PlatformSetting extends Model
         'value',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (PlatformSetting $setting): void {
+            self::forgetCache();
+            if (is_string($setting->key) && str_starts_with($setting->key, 'media_')) {
+                \App\Services\Storage\StorageConfigService::resetInMemoryCache();
+            }
+        });
+
+        static::deleted(static function (PlatformSetting $setting): void {
+            self::forgetCache();
+            if (is_string($setting->key) && str_starts_with($setting->key, 'media_')) {
+                \App\Services\Storage\StorageConfigService::resetInMemoryCache();
+            }
+        });
+    }
+
+    public static function resetInMemoryCache(): void
+    {
+        self::$memoizedAll = null;
+        self::$memoizedExpiresAt = null;
+    }
+
+    public static function forgetCache(): void
+    {
+        self::resetInMemoryCache();
+        Cache::forget(self::CACHE_KEY_ALL);
+    }
+
+    /**
+     * Load all platform settings as a cached associative array [key => value].
+     *
+     * @return array<string, mixed>
+     */
+    public static function allCached(): array
+    {
+        if (self::$memoizedAll !== null
+            && self::$memoizedExpiresAt !== null
+            && microtime(true) < self::$memoizedExpiresAt) {
+            return self::$memoizedAll;
+        }
+
+        $cached = Cache::get(self::CACHE_KEY_ALL);
+        if (is_array($cached)) {
+            self::$memoizedAll = $cached;
+            self::$memoizedExpiresAt = microtime(true) + 300.0;
+
+            return $cached;
+        }
+
+        try {
+            $all = self::query()->pluck('value', 'key')->all();
+        } catch (\Throwable) {
+            return [];
+        }
+
+        Cache::put(self::CACHE_KEY_ALL, $all, 300);
+        self::$memoizedAll = $all;
+        self::$memoizedExpiresAt = microtime(true) + 300.0;
+
+        return $all;
+    }
+
     /**
      * Retrieve a setting by its key.
      */
     public static function get(string $key, mixed $default = null): mixed
     {
-        try {
-            $record = self::where('key', $key)->first();
-            return $record ? $record->value : $default;
-        } catch (\Throwable $e) {
-            return $default;
-        }
+        $all = self::allCached();
+
+        return array_key_exists($key, $all) ? $all[$key] : $default;
     }
 
     /**
@@ -44,6 +116,8 @@ class PlatformSetting extends Model
             ['key' => $key],
             ['value' => is_bool($value) ? ($value ? '1' : '0') : (string) $value]
         );
+
+        self::forgetCache();
     }
 
     /**

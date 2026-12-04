@@ -189,76 +189,116 @@ class BranchService
     public function notifyPatientsForDeactivatedBranch(Branch $branch): int
     {
         $today = now()->toDateString();
+        $dayStart = now()->startOfDay();
+        $dayEnd = now()->endOfDay();
 
-        // Query upcoming appointments booked on this branch
-        $appointments = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()
+        $notifConnection = (new \Modules\Notification\Models\MobilePatientNotification())->getConnectionName();
+        $hasNotifTable = \App\Support\SchemaCache::hasTable('mobile_patient_notifications', $notifConnection);
+
+        $notifiedCount = 0;
+        $hadAppointments = false;
+
+        \Modules\Appointment\Models\Appointment::withoutGlobalScopes()
             ->where('branch_id', $branch->id)
             ->whereIn('status', ['pending', 'confirmed'])
             ->where('appointment_date', '>=', $today)
-            ->with(['patient', 'clinic'])
-            ->get();
+            ->select(['id', 'clinic_id', 'patient_id', 'booking_code', 'appointment_date'])
+            ->orderBy('id')
+            ->chunkById(100, function ($appointments) use ($branch, $dayStart, $dayEnd, $hasNotifTable, &$notifiedCount, &$hadAppointments): void {
+                $hadAppointments = true;
+                $patientIds = $appointments->pluck('patient_id')->filter()->unique()->values()->all();
+                if ($patientIds === []) {
+                    return;
+                }
 
-        if ($appointments->isEmpty()) {
+                $validPatientIds = \Modules\Patient\Models\Patient::withoutGlobalScopes()
+                    ->whereIn('id', $patientIds)
+                    ->pluck('id')
+                    ->flip();
+
+                if ($validPatientIds->isEmpty()) {
+                    return;
+                }
+
+                $alreadyNotifiedKeys = collect();
+                if ($hasNotifTable) {
+                    $appointmentIds = $appointments->pluck('id')->all();
+                    $alreadyNotifiedKeys = \Modules\Notification\Models\MobilePatientNotification::withoutGlobalScopes()
+                        ->where('clinic_id', $branch->clinic_id)
+                        ->where('reference_type', 'appointment')
+                        ->whereIn('reference_id', $appointmentIds)
+                        ->where('type', 'branch_deactivation')
+                        ->whereBetween('created_at', [$dayStart, $dayEnd])
+                        ->get(['patient_id', 'reference_id'])
+                        ->mapWithKeys(static fn ($row): array => ["{$row->patient_id}:{$row->reference_id}" => true]);
+                }
+
+                $now = now();
+                $insertRows = [];
+                $pushPayloads = [];
+
+                foreach ($appointments as $appointment) {
+                    $patientId = (int) $appointment->patient_id;
+                    if (! $validPatientIds->has($patientId)) {
+                        continue;
+                    }
+
+                    $bookingCode = $appointment->booking_code ?? "APT-{$appointment->id}";
+                    $appointmentDate = $appointment->appointment_date
+                        ? \Carbon\Carbon::parse($appointment->appointment_date)->format('Y/m/d')
+                        : '';
+
+                    $title = 'تنبيه بخصوص موعدكم في فرع ' . $branch->name;
+                    $message = "نود إحاطتكم بأنه تم إيقاف العمل مؤقتاً بفرع ({$branch->name}). موعدكم رقم ({$bookingCode}) بتاريخ ({$appointmentDate}) بحاجة إلى إعادة جدولة لفرع آخر أو موعد لاحق.";
+                    $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
+
+                    $dedupeKey = "{$patientId}:{$appointment->id}";
+                    $isNewNotification = $hasNotifTable && ! $alreadyNotifiedKeys->has($dedupeKey);
+
+                    if ($isNewNotification) {
+                        $insertRows[] = [
+                            'clinic_id'      => $branch->clinic_id,
+                            'patient_id'     => $patientId,
+                            'type'           => 'branch_deactivation',
+                            'reference_type' => 'appointment',
+                            'reference_id'   => $appointment->id,
+                            'title'          => $title,
+                            'message'        => $message,
+                            'action_url'     => $actionUrl,
+                            'action_label'   => 'إعادة الجدولة',
+                            'icon'           => 'store',
+                            'color'          => 'amber',
+                            'created_at'     => $now,
+                            'updated_at'     => $now,
+                        ];
+                    }
+
+                    if ($isNewNotification || ! $hasNotifTable) {
+                        $pushPayloads[] = [
+                            'patient_id'     => $patientId,
+                            'title'          => $title,
+                            'message'        => $message,
+                            'action_url'     => $actionUrl,
+                            'appointment_id' => (int) $appointment->id,
+                        ];
+                    }
+                }
+
+                if ($insertRows !== []) {
+                    \Modules\Notification\Models\MobilePatientNotification::insert($insertRows);
+                    $notifiedCount += count($insertRows);
+                }
+
+                if ($pushPayloads !== []) {
+                    \Modules\Clinic\Jobs\SendBranchDeactivationPushJob::dispatch(
+                        (int) $branch->clinic_id,
+                        $pushPayloads
+                    )->afterCommit();
+                }
+            });
+
+        if (! $hadAppointments) {
             return 0;
-        }
-
-        $notifiedCount = 0;
-
-        foreach ($appointments as $appointment) {
-            $patient = $appointment->patient;
-            if (! $patient) {
-                continue;
-            }
-
-            $bookingCode = $appointment->booking_code ?? "APT-{$appointment->id}";
-            $appointmentDate = $appointment->appointment_date ? \Carbon\Carbon::parse($appointment->appointment_date)->format('Y/m/d') : '';
-
-            $title = 'تنبيه بخصوص موعدكم في فرع ' . $branch->name;
-            $message = "نود إحاطتكم بأنه تم إيقاف العمل مؤقتاً بفرع ({$branch->name}). موعدكم رقم ({$bookingCode}) بتاريخ ({$appointmentDate}) بحاجة إلى إعادة جدولة لفرع آخر أو موعد لاحق.";
-            $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
-
-            // 1. In-app Mobile Notification
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
-                $alreadyNotified = \Modules\Notification\Models\MobilePatientNotification::withoutGlobalScopes()
-                    ->where('clinic_id', $branch->clinic_id)
-                    ->where('patient_id', $patient->id)
-                    ->where('reference_type', 'appointment')
-                    ->where('reference_id', $appointment->id)
-                    ->where('type', 'branch_deactivation')
-                    ->whereDate('created_at', now()->toDateString())
-                    ->exists();
-
-                if (! $alreadyNotified) {
-                    \Modules\Notification\Models\MobilePatientNotification::create([
-                        'clinic_id'      => $branch->clinic_id,
-                        'patient_id'     => $patient->id,
-                        'type'           => 'branch_deactivation',
-                        'reference_type' => 'appointment',
-                        'reference_id'   => $appointment->id,
-                        'title'          => $title,
-                        'message'        => $message,
-                        'action_url'     => $actionUrl,
-                        'action_label'   => 'إعادة الجدولة',
-                        'icon'           => 'store',
-                        'color'          => 'amber',
-                    ]);
-                    $notifiedCount++;
-                }
-            }
-
-            // 2. Dispatch push notification / external alert if PushNotificationService is bound
-            try {
-                if (class_exists(\Modules\Notification\Services\PushNotificationService::class) && app()->bound(\Modules\Notification\Services\PushNotificationService::class)) {
-                    app(\Modules\Notification\Services\PushNotificationService::class)->sendToPatient(
-                        $patient->id,
-                        $title,
-                        $message,
-                        ['action_url' => $actionUrl, 'appointment_id' => $appointment->id]
-                    );
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('[BranchDeactivationNotify] Push failed: ' . $e->getMessage());
-            }
         }
 
         $this->activityLogService->log(

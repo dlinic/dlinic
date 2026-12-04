@@ -11,6 +11,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -21,6 +22,32 @@ use Illuminate\Support\Facades\Notification;
  */
 class AdminNotificationService
 {
+    private const HEADER_UNREAD_CACHE_PREFIX = 'admin_notif_unread_v1:';
+
+    public static function headerUnreadCacheKey(int $userId): string
+    {
+        return self::HEADER_UNREAD_CACHE_PREFIX.$userId;
+    }
+
+    public function forgetHeaderCacheForUser(int $userId): void
+    {
+        if ($userId > 0) {
+            Cache::forget(self::headerUnreadCacheKey($userId));
+        }
+    }
+
+    public function getCachedUnreadCount(User $user): int
+    {
+        if (! $user->isSuperAdmin() || $user->is_suspended) {
+            return 0;
+        }
+
+        return (int) Cache::remember(
+            self::headerUnreadCacheKey((int) $user->id),
+            60,
+            fn (): int => $this->getUnreadCount($user)
+        );
+    }
     /**
      * Map each notification type to the Spatie permission required to receive/view it.
      *
@@ -184,6 +211,10 @@ class AdminNotificationService
                     extra: $extra
                 )
             );
+
+            foreach ($admins as $admin) {
+                $this->forgetHeaderCacheForUser((int) $admin->id);
+            }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Admin notification broadcast error: ' . $e->getMessage());
         }
@@ -390,6 +421,7 @@ class AdminNotificationService
 
         if ($notification && is_null($notification->read_at)) {
             $notification->markAsRead();
+            $this->forgetHeaderCacheForUser((int) $user->id);
         }
 
         return $notification;
@@ -400,8 +432,12 @@ class AdminNotificationService
      */
     public function markAllAsRead(User $user): int
     {
-        return $this->authorizedNotificationsQuery($user, true)
+        $updated = $this->authorizedNotificationsQuery($user, true)
             ->update(['read_at' => now()]);
+
+        $this->forgetHeaderCacheForUser((int) $user->id);
+
+        return $updated;
     }
 
     /**
@@ -409,7 +445,12 @@ class AdminNotificationService
      */
     public function delete(User $user, string $notificationId): bool
     {
-        return (bool) $user->notifications()->where('id', $notificationId)->delete();
+        $deleted = (bool) $user->notifications()->where('id', $notificationId)->delete();
+        if ($deleted) {
+            $this->forgetHeaderCacheForUser((int) $user->id);
+        }
+
+        return $deleted;
     }
 
     /**
@@ -417,6 +458,11 @@ class AdminNotificationService
      */
     public function clearAllRead(User $user): int
     {
-        return $user->readNotifications()->delete();
+        $deleted = $user->readNotifications()->delete();
+        if ($deleted > 0) {
+            $this->forgetHeaderCacheForUser((int) $user->id);
+        }
+
+        return $deleted;
     }
 }

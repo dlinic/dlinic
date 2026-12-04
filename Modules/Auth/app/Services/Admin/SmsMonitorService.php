@@ -6,8 +6,8 @@ namespace Modules\Auth\Services\Admin;
 
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Support\SchemaCache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Modules\Auth\Jobs\RevokeBlockedPhoneTokensJob;
 use Modules\Auth\Models\BlockedPhone;
 use Modules\Auth\Models\PatientGlobalProfile;
@@ -33,7 +33,7 @@ class SmsMonitorService
         $suspiciousNumbers = collect();
         $blockedPhoneNumbers = collect();
 
-        if (Schema::hasTable('patient_otps')) {
+        if (SchemaCache::hasTable('patient_otps', (new PatientOtp())->getConnectionName())) {
             $agg = PatientOtp::query()
                 ->selectRaw(
                     'COUNT(*) as total_otps, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_otps, SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END) as month_otps, SUM(CASE WHEN is_used = 1 THEN 1 ELSE 0 END) as used_otps',

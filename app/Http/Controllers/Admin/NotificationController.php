@@ -41,6 +41,11 @@ class NotificationController extends Controller
         }
 
         $unreadCount = $this->notificationService->getUnreadCount($user);
+        \Illuminate\Support\Facades\Cache::put(
+            AdminNotificationService::headerUnreadCacheKey((int) $user->id),
+            $unreadCount,
+            60
+        );
         $recentNotifications = $this->notificationService->getRecent($user, 7)->map(function ($n) use ($request) {
             return [
                 'id'         => $n->id,

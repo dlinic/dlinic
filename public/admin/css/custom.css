@@ -3549,6 +3549,29 @@ input[type="time"].form-control,
     }
 }
 
+/* Header Notification Skeleton Shimmer */
+@keyframes adminNotifShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.admin-notif-skeleton-avatar,
+.admin-notif-skeleton-line {
+    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+    background-size: 200% 100%;
+    animation: adminNotifShimmer 1.4s ease-in-out infinite;
+}
+
+.admin-notif-skeleton-avatar {
+    width: 40px;
+    height: 40px;
+}
+
+.admin-notif-skeleton-line {
+    height: 10px;
+    border-radius: 6px;
+}
+
 /* Respect OS reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
     *,

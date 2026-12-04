@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Clinic\Services;
 
 use App\Models\Clinic;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache;
 use Illuminate\Support\Str;
 use Modules\Clinic\Models\ClinicApp;
 use Modules\Clinic\Models\ClinicAppCrashLog;
@@ -17,7 +17,8 @@ class ClinicAppTelemetryService
     public function reportTelemetry(array $data): array
     {
         $clinic = $this->resolveClinic($data);
-        $app = $clinic && Schema::hasTable('clinic_apps')
+        $clinicAppConn = (new ClinicApp())->getConnectionName();
+        $app = $clinic && SchemaCache::hasTable('clinic_apps', $clinicAppConn)
             ? ClinicApp::where('clinic_id', $clinic->id)->first()
             : null;
 
@@ -44,7 +45,7 @@ class ClinicAppTelemetryService
                 'last_telemetry_ping_at' => now(),
             ];
 
-            if (Schema::hasColumn('clinic_apps', 'build_logs')) {
+            if (SchemaCache::hasColumn('clinic_apps', 'build_logs', $clinicAppConn)) {
                 $updates['build_logs'] = $this->appendBoundedBuildLogLine((string) ($app->build_logs ?? ''), $logEntry);
             }
 
@@ -124,15 +125,18 @@ class ClinicAppTelemetryService
             $clinic = Clinic::find($authUser->clinic_id);
         }
 
-        $app = $clinic && Schema::hasTable('clinic_apps')
+        $clinicAppConn = (new ClinicApp())->getConnectionName();
+        $hasClinicAppsTable = SchemaCache::hasTable('clinic_apps', $clinicAppConn);
+
+        $app = $clinic && $hasClinicAppsTable
             ? ClinicApp::where('clinic_id', $clinic->id)->first()
             : null;
-        if (! $app && Schema::hasTable('clinic_apps')) {
+        if (! $app && $hasClinicAppsTable) {
             $app = ClinicApp::first();
         }
 
         $crashId = null;
-        if (Schema::hasTable('clinic_app_crash_logs')) {
+        if (SchemaCache::hasTable('clinic_app_crash_logs', (new ClinicAppCrashLog())->getConnectionName())) {
             $crash = ClinicAppCrashLog::create([
                 'clinic_app_id' => $app?->id,
                 'clinic_id' => $clinic?->id,
@@ -157,10 +161,10 @@ class ClinicAppTelemetryService
             );
 
             $updates = [];
-            if (Schema::hasColumn('clinic_apps', 'build_logs')) {
+            if (SchemaCache::hasColumn('clinic_apps', 'build_logs', $clinicAppConn)) {
                 $updates['build_logs'] = trim(($app->build_logs ?? '')."\n".$snippet);
             }
-            if (Schema::hasColumn('clinic_apps', 'crash_reports_count')) {
+            if (SchemaCache::hasColumn('clinic_apps', 'crash_reports_count', $clinicAppConn)) {
                 $updates['crash_reports_count'] = ($app->crash_reports_count ?? 0) + 1;
             }
             if ($updates !== []) {

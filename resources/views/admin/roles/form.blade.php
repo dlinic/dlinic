@@ -13,6 +13,10 @@
         </div>
         <input type="hidden" name="permissions" value="">
         <p class="text-muted">{{ __('admin.roles.permissions_hint') }}</p>
+        @php
+            $assignedPermissionNames = $assignedPermissionNames ?? (old('permissions', $role->exists ? $role->permissions->pluck('name')->all() : []) ?: []);
+            $assignedPermissionLookup = array_flip(array_map('strval', $assignedPermissionNames));
+        @endphp
         @foreach($groups as $group => $permissions)
             <fieldset class="border rounded p-3 mb-3">
                 <legend class="h5 w-auto px-2">{{ $group }}</legend>
@@ -21,7 +25,7 @@
                 @foreach($permissions as $key => $label)
                     <label class="col-md-4 mb-2">
                         <input type="checkbox" name="permissions[]" value="{{ $key }}"
-                            @checked(in_array($key, old('permissions', $role->permissions->pluck('name')->all()), true))>
+                            @checked(isset($assignedPermissionLookup[(string) $key]))>
                         {{ explode(' — ', $label, 2)[1] ?? $label }}
                     </label>
                 @endforeach

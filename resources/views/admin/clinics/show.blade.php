@@ -434,7 +434,7 @@
                             <div class="row mb-4">
                                 <div class="col-md-4 text-center">
                                     <div class="p-3 bg-white border rounded d-inline-block shadow-sm" id="qr-container">
-                                        {!! app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic) !!}
+                                        {!! $workspaceQrSvg ?? app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic) !!}
                                         <div class="mt-2 pt-2 border-top text-center">
                                             <small class="text-muted d-block" style="font-size: 11px;">{{ __('clinics.workspace_short_code') }}</small>
                                             <h4 class="font-weight-bold text-primary mb-0" style="letter-spacing: 2px; font-size: 20px;">{{ $clinic->workspace_short_code }}</h4>
@@ -614,17 +614,19 @@
                 <!-- Tab: Paymob account per doctor -->
                 @can('admin.clinic-payment-gateways.view')<div class="tab-pane fade" id="payment-gateway" role="tabpanel">
                     @php
-                        $hasOnlinePaymentFeature = $clinic->relationLoaded('clinicFeatures')
+                        $hasOnlinePaymentFeature = $hasOnlinePaymentFeature ?? ($clinic->relationLoaded('clinicFeatures')
                             ? $clinic->clinicFeatures->contains(fn ($cf) => $cf->is_enabled && ($cf->feature?->key === 'online-payments'))
-                            : $clinic->hasFeature('online-payments');
+                            : $clinic->hasFeature('online-payments'));
                         $doctorsList = $doctorsList ?? $clinic->staff()->where('staff_type', 'doctor')->select(['id', 'clinic_id', 'name', 'specialty'])->orderBy('name')->get();
                         $selectedDoctorId = $selectedDoctorId ?? request('doctor_id');
                         if (!$selectedDoctorId || !$doctorsList->contains('id', (int) $selectedDoctorId)) {
                             $selectedDoctorId = $doctorsList->first()?->id;
                         }
-                        $paymobGateway = $paymobGateway ?? ($selectedDoctorId
-                            ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
-                            : null);
+                        $paymobGateway = ($paymobGatewayResolved ?? false)
+                            ? $paymobGateway
+                            : ($selectedDoctorId
+                                ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
+                                : null);
                         $paymobExtra = $paymobGateway?->extra_settings ?? [];
                         $paymobMode = (string) ($paymobExtra['mode'] ?? 'sandbox_test');
                         $isProductionLiveMode = $paymobMode === 'production_live';

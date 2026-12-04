@@ -18,16 +18,17 @@ class AdminController extends Controller
     public function index(AdminIndexRequest $request)
     {
         $admins = $this->superAdminManagementService->admins($request->validated());
-        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get();
+        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get(['id', 'name']);
 
         return view('admin.admins.index', compact('admins', 'roles'));
     } //end of index
 
     public function create()
     {
-        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get();
+        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get(['id', 'name']);
+        $selectedRoleIds = old('roles', []) ?: [];
 
-        return view('admin.admins.create', compact('roles'));
+        return view('admin.admins.create', compact('roles', 'selectedRoleIds'));
     } //end of create
 
     public function store(AdminRequest $request)
@@ -46,9 +47,11 @@ class AdminController extends Controller
     {
         abort_unless($admin->isSuperAdmin(), 404);
 
-        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get();
+        $admin->load('roles:id');
+        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get(['id', 'name']);
+        $selectedRoleIds = old('roles', $admin->roles->pluck('id')->all()) ?: [];
 
-        return view('admin.admins.edit', compact('admin', 'roles'));
+        return view('admin.admins.edit', compact('admin', 'roles', 'selectedRoleIds'));
     } //end of Ediit
 
     public function update(AdminRequest $request, User $admin)

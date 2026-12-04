@@ -29,5 +29,10 @@ class ClinicObserver
     protected function clearCache(Clinic $clinic): void
     {
         ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+
+        $originalSlug = $clinic->getOriginal('slug');
+        if (is_string($originalSlug) && $originalSlug !== '' && $originalSlug !== $clinic->slug) {
+            ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $originalSlug);
+        }
     }
 }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\Auth\Models;
 
 use App\Support\PhoneNormalizer;
+use App\Support\SchemaCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
 use App\Traits\BelongsToCentral;
 
 class BlockedPhone extends Model
@@ -37,7 +37,7 @@ class BlockedPhone extends Model
         $instance = new static();
 
         try {
-            return Schema::connection($instance->getConnectionName())->hasTable($instance->getTable());
+            return SchemaCache::hasTable($instance->getTable(), $instance->getConnectionName());
         } catch (\Throwable) {
             return false;
         }
