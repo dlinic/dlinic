@@ -43,6 +43,7 @@ class PaymentStateMachine
             self::STATUS_EXPIRED,
             self::STATUS_AMOUNT_MISMATCH,
             self::STATUS_CURRENCY_MISMATCH,
+            self::STATUS_DISPUTED,
         ],
         self::STATUS_FAILED => [
             self::STATUS_PENDING,
@@ -135,6 +136,7 @@ class PaymentStateMachine
         string $metadataKey,
     ): string {
         if (! in_array($payment->status, [
+            self::STATUS_PENDING,
             self::STATUS_FAILED,
             self::STATUS_CANCELLED,
             self::STATUS_EXPIRED,
@@ -167,7 +169,7 @@ class PaymentStateMachine
             return 'duplicate_ignored';
         }
 
-        if (! in_array($payment->status, [self::STATUS_FAILED, self::STATUS_CANCELLED, self::STATUS_EXPIRED], true)
+        if (! in_array($payment->status, [self::STATUS_FAILED, self::STATUS_CANCELLED, self::STATUS_EXPIRED, self::STATUS_PENDING], true)
             || ! self::canTransition($payment->status, self::STATUS_DISPUTED)) {
             return 'out_of_order';
         }

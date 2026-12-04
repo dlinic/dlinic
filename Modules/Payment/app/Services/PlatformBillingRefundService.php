@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Modules\Clinic\Models\ClinicFeature;
 use Modules\Payment\DTO\WebhookResult;
 use Modules\Payment\Gateways\PaymobGateway;
 use Modules\Payment\Models\ClinicBilling;
@@ -584,6 +585,12 @@ class PlatformBillingRefundService
             'refund_reference' => $attempt->provider_refund_id ?? $billing->refund_reference,
         ]);
 
+        // A fully refunded platform invoice must not leave its activated service
+        // period or features behind: the clinic keeps paid time for free.
+        if ($isFullyRefunded) {
+            $this->revokeActivatedEntitlements($billing);
+        }
+
         return [
             'success' => true,
             'status_code' => 200,
@@ -597,6 +604,69 @@ class PlatformBillingRefundService
             'refund_amount' => $refundAmount,
             'provider_refund_id' => $attempt->provider_refund_id,
         ];
+    }
+
+    /**
+     * Revoke the entitlements a fully refunded platform invoice activated.
+     *
+     * Subscription invoices revert the clinic end date to the latest remaining
+     * paid period (or the clinic's own start when nothing paid is left), and
+     * add-on invoices disable the feature when the current package does not
+     * already include it.
+     */
+    private function revokeActivatedEntitlements(ClinicBilling $billing): void
+    {
+        try {
+            $clinic = \App\Models\Clinic::find($billing->clinic_id);
+            if (! $clinic) {
+                return;
+            }
+
+            if ($billing->isAddon() || $billing->feature_id !== null) {
+                $featureId = (int) $billing->feature_id;
+                $packageFeatureIds = [];
+                $package = $clinic->currentPackage();
+                if ($package) {
+                    $packageFeatureIds = $package->features()->pluck('features.id')->all();
+                }
+
+                if (! in_array($featureId, $packageFeatureIds, true)) {
+                    ClinicFeature::withoutGlobalScopes()
+                        ->where('clinic_id', $billing->clinic_id)
+                        ->where('feature_id', $featureId)
+                        ->where('is_enabled', true)
+                        ->get()
+                        ->each(function (ClinicFeature $clinicFeature): void {
+                            $clinicFeature->update([
+                                'is_enabled' => false,
+                                'disabled_at' => now(),
+                            ]);
+                        });
+                }
+
+                return;
+            }
+
+            if ($billing->ends_at) {
+                $remainingPaidEndsAt = ClinicBilling::withoutGlobalScopes()
+                    ->subscriptions()
+                    ->where('clinic_id', $billing->clinic_id)
+                    ->whereKeyNot($billing->getKey())
+                    ->where('payment_status', 'paid')
+                    ->whereNotNull('ends_at')
+                    ->max('ends_at');
+
+                $clinic->update([
+                    'ends_at' => $remainingPaidEndsAt ?: ($clinic->starts_at ?: now()->toDateString()),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed to revoke entitlements after a full platform refund.', [
+                'clinic_id' => $billing->clinic_id,
+                'clinic_billing_id' => $billing->id,
+                'exception' => get_class($e),
+            ]);
+        }
     }
 
     private function resolveBillableTotal(ClinicBilling $billing): float

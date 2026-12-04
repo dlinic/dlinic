@@ -216,6 +216,66 @@ class DoctorSubscriptionTest extends TestCase
             ->assertOk();
     }
 
+    public function test_captured_payment_on_auto_cancelled_self_service_invoice_still_settles(): void
+    {
+        Mail::fake();
+
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'paymob_auth_tok'], 200),
+            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 987654], 200),
+            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'paymob_pay_key'], 200),
+        ]);
+
+        $expectedStart = now()->addDays(15)->toDateString();
+
+        // First renewal checkout: creates pending invoice #1 with a live Paymob link.
+        $this->actingAs($this->doctor, 'staff')
+            ->post('/mobile/doctor-admin/subscription/renew/pay', [
+                'months_count' => 1,
+                'starts_at' => $expectedStart,
+                'payment_method' => 'card',
+            ])
+            ->assertRedirect('https://accept.paymob.com/api/acceptance/iframes/555666?payment_token=paymob_pay_key');
+
+        $firstBilling = ClinicBilling::withoutGlobalScopes()
+            ->where('clinic_id', $this->clinic->id)
+            ->where('payment_status', 'pending')
+            ->latest('id')
+            ->firstOrFail();
+        $firstBillingId = (int) $firstBilling->id;
+
+        // Second renewal checkout: the service auto-cancels pending invoice #1.
+        $this->actingAs($this->doctor, 'staff')
+            ->post('/mobile/doctor-admin/subscription/renew/pay', [
+                'months_count' => 1,
+                'starts_at' => $expectedStart,
+                'payment_method' => 'card',
+            ])
+            ->assertRedirect('https://accept.paymob.com/api/acceptance/iframes/555666?payment_token=paymob_pay_key');
+
+        $firstBilling->refresh();
+        $this->assertSame('failed', $firstBilling->payment_status, 'Invoice #1 should have been auto-cancelled.');
+
+        // The doctor completes the older checkout link: a valid signed capture.
+        $this->sendSignedPaymobPlatformWebhook(
+            billingId: $firstBillingId,
+            transactionId: '777000111',
+            orderId: '987654',
+            amountCents: 50000,
+            integrationId: '111222'
+        )->assertOk();
+
+        // The captured money must settle instead of vanishing in a 409.
+        $firstBilling->refresh();
+        $this->assertSame('paid', $firstBilling->payment_status);
+        $this->assertSame('777000111', $firstBilling->paymob_transaction_id);
+
+        $this->assertDatabaseHas('platform_billing_activation_outbox', [
+            'clinic_id' => $this->clinic->id,
+            'clinic_billing_id' => $firstBillingId,
+        ]);
+    }
+
     public function test_immediate_package_switch_requires_refund_acknowledgement(): void
     {
         $response = $this->actingAs($this->doctor, 'staff')
@@ -228,6 +288,73 @@ class DoctorSubscriptionTest extends TestCase
             ]);
 
         $response->assertSessionHasErrors('acknowledge_no_refund');
+    }
+
+    public function test_full_platform_refund_revokes_activated_subscription_period(): void
+    {
+        Mail::fake();
+
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'paymob_auth_tok'], 200),
+            'https://accept.paymob.com/api/ecommerce/orders' => Http::response(['id' => 987654], 200),
+            'https://accept.paymob.com/api/acceptance/payment_keys' => Http::response(['token' => 'paymob_pay_key'], 200),
+        ]);
+
+        $endsAtBefore = $this->clinic->ends_at->toDateString();
+
+        // Renew for 2 months and settle the invoice via a signed webhook.
+        $this->actingAs($this->doctor, 'staff')
+            ->post('/mobile/doctor-admin/subscription/renew/pay', [
+                'months_count' => 2,
+                'starts_at' => now()->addDays(15)->toDateString(),
+                'payment_method' => 'card',
+            ])
+            ->assertRedirect('https://accept.paymob.com/api/acceptance/iframes/555666?payment_token=paymob_pay_key');
+
+        $billing = ClinicBilling::withoutGlobalScopes()
+            ->where('clinic_id', $this->clinic->id)
+            ->where('payment_status', 'pending')
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->sendSignedPaymobPlatformWebhook(
+            billingId: (int) $billing->id,
+            transactionId: '777888999',
+            orderId: '987654',
+            amountCents: 100000,
+            integrationId: '111222'
+        )->assertOk();
+
+        $this->clinic->refresh();
+        $this->assertNotSame($endsAtBefore, $this->clinic->ends_at->toDateString(), 'Renewal must extend the period first.');
+
+        // Full refund through the platform refund service.
+        Http::fake([
+            'https://accept.paymob.com/api/auth/tokens' => Http::response(['token' => 'paymob_auth_tok'], 200),
+            'https://accept.paymob.com/api/acceptance/void_refund/refund' => Http::response(
+                \Tests\Support\PaymobRefundFixture::succeeded([
+                    'transaction_id' => '777888999',
+                    'amount_cents' => 100000,
+                ], 'REFUND-SUB-01'),
+                200
+            ),
+        ]);
+
+        $refund = app(\Modules\Payment\Services\PlatformBillingRefundService::class)->executeRefund(
+            billingId: (int) $billing->id,
+            clinicId: (int) $this->clinic->id,
+            amount: 1000.00,
+            reason: 'استرداد كامل لاختبار إلغاء المدة'
+        );
+
+        $this->assertTrue((bool) ($refund['success'] ?? false), json_encode($refund));
+
+        $billing->refresh();
+        $this->assertSame('refunded', $billing->payment_status);
+
+        // A fully refunded renewal must not leave the clinic with free service time.
+        $this->clinic->refresh();
+        $this->assertSame($endsAtBefore, $this->clinic->ends_at->toDateString());
     }
 
     public function test_renewal_paymob_checkout_and_webhook_settles_extends_clinic_and_dispatches_notifications(): void

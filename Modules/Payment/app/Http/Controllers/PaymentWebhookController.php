@@ -577,6 +577,22 @@ class PaymentWebhookController extends Controller
                 $status = PaymentStateMachine::settleCapturedPaymob(
                     $lockedPayment, $lockedAppointment, $result, $sanitizedPayload, 'last_webhook',
                 );
+                if ($status === 'out_of_order'
+                    && in_array($lockedAppointment->status, ['rejected', 'cancelled', 'completed', 'no_show'], true)) {
+                    // The capture is valid but the booking is closed (e.g. the payment
+                    // deadline cancelled it seconds earlier). Record the captured
+                    // money for financial review instead of dropping it silently.
+                    $reviewStatus = PaymentStateMachine::recordLateCaptureForReview(
+                        $lockedPayment,
+                        $lockedAppointment,
+                        $result,
+                        $sanitizedPayload,
+                        'late_capture_webhook',
+                    );
+                    if ($reviewStatus === 'late_capture_review') {
+                        return 'late_capture_review';
+                    }
+                }
                 if ($status !== 'processed') {
                     return $status;
                 }

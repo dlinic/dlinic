@@ -72,12 +72,32 @@ class ClinicAppBuildFactoryTest extends TestCase
         return [$clinic, $app];
     }
 
-    public function test_env_example_and_default_config_enable_simulate_build_safely(): void
+    public function test_env_example_and_default_config_keep_simulate_build_off(): void
     {
+        // A delivery-ready default: simulated builds (fake artifacts marked
+        // "ready") must never be the shipping default for a fresh install.
         $envExample = file_get_contents(base_path('.env.example'));
         $this->assertNotFalse($envExample);
-        $this->assertStringContainsString('CLINIC_APPS_SIMULATE_BUILD=true', $envExample);
-        $this->assertTrue((bool) config('clinicapps.simulate_build'));
+        $this->assertStringContainsString('CLINIC_APPS_SIMULATE_BUILD=false', $envExample);
+
+        config()->offsetUnset('clinicapps.simulate_build');
+        $this->assertFalse((bool) config('clinicapps.simulate_build', false));
+    }
+
+    public function test_simulated_builds_are_disabled_in_production(): void
+    {
+        [$clinic, $app] = $this->createClinicWithApp(
+            'Sim Guard Clinic',
+            'sim-guard-clinic',
+            'com.myclinic.simguard',
+            'com.myclinic.simguard.ios'
+        );
+
+        config(['clinicapps.simulate_build' => true]);
+        app()->instance('env', 'production');
+
+        $this->expectException(ValidationException::class);
+        app(ClinicAppService::class)->triggerBuild($app, 'android');
     }
 
     public function test_real_build_dispatches_async_job_and_blocks_duplicate_triggers(): void
