@@ -73,9 +73,9 @@ the scripted journeys complete against the local backend.
 
 ### Execution for User Story 2
 
-- [ ] T014 [US2] Configure the local trusted origin for the NativePHP debug variant (env `NATIVEPHP_ANDROID_TRUSTED_ORIGIN` + `NATIVEPHP_ANDROID_ALLOW_LOCAL_PREVIEW`), produce the **single approved debug Gradle build**, and record the APK path + hash in `tests/evidence/round4-results.md`
-- [ ] T015 [US2] Install the debug APK on the Android emulator, run the scripted S1–S6/S8 journeys against `php artisan serve`, and capture screenshots under `tests/evidence/round4-emulator-<date>/` (PNG files are tracked by the existing evidence `.gitignore` exception)
-- [ ] T016 [US2] Run `node scripts/verify_android_final_signoff.mjs --snapshot <run-dir>` against the build and store the gate output (source fingerprint + environment rows) in the run record
+- [x] T014 [US2] Configure the local trusted origin for the NativePHP debug variant (env `NATIVEPHP_ANDROID_TRUSTED_ORIGIN` + `NATIVEPHP_ANDROID_ALLOW_LOCAL_PREVIEW`), produce the **single approved debug Gradle build**, and record the APK path + hash in `tests/evidence/round4-results.md`
+- [x] T015 [US2] Install the debug APK on the Android emulator, run the scripted S1–S6/S8 journeys against `php artisan serve`, and capture screenshots under `tests/evidence/round4-emulator-<date>/` (PNG files are tracked by the existing evidence `.gitignore` exception)
+- [x] T016 [US2] Run `node scripts/verify_android_final_signoff.mjs --snapshot <run-dir>` against the build and store the gate output (source fingerprint + environment rows) in the run record
 
 **Checkpoint**: Emulator rows `pass`; build reference captured once.
 

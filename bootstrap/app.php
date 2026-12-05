@@ -47,6 +47,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(\App\Http\Middleware\ProtectClinicRequestWrites::class);
 
+        // Trust the reverse proxy / tunnel in front of the app when explicitly
+        // configured (Cloudflare, Cloudflare Tunnel, load balancer). This keeps
+        // generated redirects on HTTPS and preserves the client IP.
+        if ($trustedProxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $trustedProxies === '*' ? '*' : explode(',', (string) $trustedProxies));
+        }
+
         // NativePHP raw-body normalization must stay global so CSRF / validation see parsed input.
         $middleware->append(\App\Http\Middleware\NormalizeNativeRequestBody::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);

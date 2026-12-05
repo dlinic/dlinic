@@ -8,7 +8,6 @@ use App\Models\Clinic;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Services\Tenancy\TenantManager;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +35,7 @@ class MobileSessionService
 
             $this->applyTokenFilters($query, $filters);
 
-            $tokens = $query->simplePaginate(20)->withQueryString();
+            $tokens = $query->paginate(20)->withQueryString();
             $this->hydrateTokensFromActiveConnection($tokens->getCollection());
             $this->attachClinicsToHydratedTokens($tokens->getCollection());
 
@@ -60,7 +59,7 @@ class MobileSessionService
 
         $tokens = $tenantManager->paginateAcrossDatabases(
             queryFactory: function (string $dbName) use ($filters): Builder {
-                $tenantConn = (new Patient())->getConnectionName();
+                $tenantConn = (new Patient)->getConnectionName();
                 $query = DB::connection($tenantConn)
                     ->table('personal_access_tokens')
                     ->select(['id', 'tokenable_type', 'tokenable_id', 'name', 'abilities', 'last_used_at', 'created_at'])
@@ -73,7 +72,7 @@ class MobileSessionService
             perPage: 20,
             orderBy: [['last_used_at', 'desc'], ['id', 'desc']],
             onDatabase: function () use (&$totalTokens, &$patientTokensCount, &$staffTokensCount): void {
-                $tenantConn = (new Patient())->getConnectionName();
+                $tenantConn = (new Patient)->getConnectionName();
                 $tokenCounts = DB::connection($tenantConn)
                     ->table('personal_access_tokens')
                     ->selectRaw('COUNT(*) as total_tokens')
@@ -189,7 +188,7 @@ class MobileSessionService
     public function revoke(int $id, ?int $clinicId = null, ?int $actorId = null): void
     {
         $revoked = app(TenantManager::class)->runForRequiredClinic($clinicId, function () use ($id, $clinicId): bool {
-            $query = DB::connection((new Patient())->getConnectionName())->table('personal_access_tokens')->where('id', $id);
+            $query = DB::connection((new Patient)->getConnectionName())->table('personal_access_tokens')->where('id', $id);
             $deleted = $this->scopeTokensToClinic($query, $clinicId)->delete();
             abort_if($deleted === 0, 404);
 
@@ -216,7 +215,7 @@ class MobileSessionService
                 throw ValidationException::withMessages(['clinic_id' => __('validation.prohibited', ['attribute' => 'clinic_id'])]);
             }
             PatientGlobalProfile::query()->findOrFail($tokenableId);
-            $globalConn = (new PatientGlobalProfile())->getConnectionName();
+            $globalConn = (new PatientGlobalProfile)->getConnectionName();
             $deletedCount = DB::connection($globalConn)
                 ->table('personal_access_tokens')
                 ->whereIn('tokenable_type', $allowedTypes)
@@ -226,7 +225,7 @@ class MobileSessionService
             $deletedCount = app(TenantManager::class)->runForRequiredClinic($clinicId, function () use ($allowedTypes, $tokenableId, $clinicId): int {
                 $ownerClass = in_array(Patient::class, $allowedTypes, true) ? Patient::class : ClinicStaff::class;
                 $ownerClass::withoutGlobalScopes()->where('clinic_id', $clinicId)->findOrFail($tokenableId);
-                $tenantConn = (new Patient())->getConnectionName();
+                $tenantConn = (new Patient)->getConnectionName();
                 $query = DB::connection($tenantConn)->table('personal_access_tokens')
                     ->whereIn('tokenable_type', $allowedTypes)
                     ->where('tokenable_id', $tokenableId);

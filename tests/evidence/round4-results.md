@@ -65,7 +65,35 @@ Infrastructure notes:
 - `tests/DuskTestCase.php` now flushes the shared file cache before each test so repeated runs do not accumulate the `/mobile/auth/session` 12/min throttle (observed as HTTP 429).
 - `tests/Browser/Concerns/SeedsDemoClinics.php` resets the patient **global profile** password (aggregator login path), doctor KYC approval, and enables online-booking / video-consultations / medical-chat per clinic.
 
+## Phase B — Android emulator (2026-12-06)
+
+- Emulator: `GoogleApiAVD`, Android 14 (API 34), `emulator-5554`.
+- APK: `nativephp/android/app/build/outputs/apk/debug/app-debug.apk` (debug, 126 MB), SHA-256 `34543eab76159b811ea2a86664902bba0bb8fc87820e533ce35a55447791c4e5`.
+- Backend: local Dusk server exposed through a **cloudflared HTTPS quick tunnel** (ephemeral URL, not committed). NativePHP accepts only a bare HTTPS trusted origin; `http://10.0.2.2:9516` is rejected by `LaravelEnvironment.getTrustedBackendOrigin()` and the WebView hands the page to Chrome.
+- Added a conditional `TRUSTED_PROXIES` hook in `bootstrap/app.php` (empty by default, `*` only in the local `.env`) so Laravel generates HTTPS redirects behind the tunnel. Rebuilt the debug APK after this change.
+- Runner: `tests/round4_emulator_journeys.py` over WebView CDP (`adb forward tcp:9223`).
+
+Result: **S1, S2, S3, S4, S5, S6, S8 all pass** (S7 FCM is device-only; S9/S10 are production phases).
+Screenshots: `tests/evidence/round4-emulator-2026-12-05/round4-emulator-s{1..6}-*.png`
+(machine-readable: `tests/evidence/round4-emulator-results.json`).
+
+Signoff snapshot gate (T016):
+`node scripts/verify_android_final_signoff.mjs --snapshot /tmp/myclinic-android-release/round4-7WusNV`
+→ recorded source SHA-256 `42289784c4ead6f5ea499674af9447243c48311f24148a5d5b043e12d760af3f`
+(`source-manifest.json`), exit 0. This is the source snapshot only; the full
+release decision still requires the physical-phone and provider gates.
+
+Notes / deviations:
+- The debug build stage was retried three times while resolving the HTTPS
+  trusted-origin requirement (same approved debug stage, no release/signed
+  build was produced).
+- Emulator evidence is **not** release acceptance; `specs/032` requires the
+  physical phone for that.
+- The tunnel URL is ephemeral and must be replaced (new tunnel + rebuild)
+  before the physical-phone phase.
+
 Remaining phases (emulator build, physical phone, production Paymob) are
 blocked on the single approved build, the phone, and production credentials —
 not executed in this run.
+
 
