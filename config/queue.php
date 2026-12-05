@@ -50,7 +50,7 @@ return [
             'queue' => env('CLINIC_APPS_BUILD_QUEUE', 'builds'),
             'retry_after' => max(
                 (int) env('DB_BUILDS_QUEUE_RETRY_AFTER', 4200),
-                (max(60, (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 1800)) * 2) + 600
+                (max(60, (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 3600)) * 2) + 600
             ),
             'after_commit' => false,
         ],
@@ -88,7 +88,7 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('CLINIC_APPS_BUILD_QUEUE', 'builds'),
-            'retry_after' => max((int) env('REDIS_BUILDS_QUEUE_RETRY_AFTER', 4200), (max(60, (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 1800)) * 2) + 600),
+            'retry_after' => max((int) env('REDIS_BUILDS_QUEUE_RETRY_AFTER', 4200), (max(60, (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 3600)) * 2) + 600),
             'block_for' => null,
             'after_commit' => false,
         ],

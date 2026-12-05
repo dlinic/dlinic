@@ -25,19 +25,23 @@ class HomeService
     public function getHomeData(Request $request): array
     {
         // 1. Resolve Active Clinic Context
-        $activeClinicId = $request->query('clinic_id')
-            ?? session('active_clinic_id')
-            ?? $request->cookie('active_clinic_id')
-            ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
-
         $clinic = null;
-        if ($activeClinicId) {
-            $clinic = Clinic::where('id', $activeClinicId)->where('status', 'active')->first();
-        }
-
-        // Fallback: Default to first active clinic only in dedicated white_label mode
-        if (! $clinic && config('clinicapps.app_mode', 'aggregator') === 'white_label') {
-            $clinic = Clinic::where('status', 'active')->first();
+        if (config('tenancy.mode') === 'dedicated') {
+            $slug = config('tenancy.dedicated_clinic_slug');
+            if (is_string($slug) && $slug !== '') {
+                $clinic = Clinic::where('slug', $slug)->where('status', 'active')->first();
+            }
+        } else {
+            $activeClinicId = $request->query('clinic_id')
+                ?? session('active_clinic_id')
+                ?? $request->cookie('active_clinic_id')
+                ?? (auth('patient')->check() ? auth('patient')->user()?->clinic_id : null);
+            if ($activeClinicId) {
+                $clinic = Clinic::where('id', $activeClinicId)->where('status', 'active')->first();
+            }
+            if (! $clinic && config('clinicapps.app_mode', 'aggregator') === 'white_label') {
+                $clinic = Clinic::where('status', 'active')->first();
+            }
         }
 
         // 2. Resolve Authenticated Patient

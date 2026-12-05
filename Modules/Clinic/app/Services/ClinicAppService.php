@@ -456,6 +456,9 @@ class ClinicAppService
                 $newBuildNumber = ($lockedApp->build_number > 0) ? $lockedApp->build_number + 1 : 1;
                 $timestamp = now()->format('Y-m-d H:i:s');
                 $configJsonPayload = $this->buildConfigJsonPayload($lockedApp, $clinic, $newBuildNumber, $timestamp);
+                if (! $simulate && isset($assetPaths['icon_sha256'], $assetPaths['splash_screen_sha256'])) {
+                    $configJsonPayload['_build_assets'] = $assetPaths;
+                }
                 $existingLogs = $lockedApp->build_logs ? $lockedApp->build_logs."\n\n" : '';
                 $clinicName = $clinic ? $clinic->name : ('Clinic #'.$lockedApp->clinic_id);
                 $causerType = auth()->check() ? get_class(auth()->user()) : null;
@@ -603,13 +606,14 @@ class ClinicAppService
         $comparableApplication = $application === false ? '' : rtrim(PHP_OS_FAMILY === 'Windows' ? strtolower($application) : $application, '/\\');
         $connection = $this->resolveBuildQueueConnection() ?: config('queue.default');
         $queue = config('queue.connections.'.$connection, []);
-        $timeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800)) * ($platform === 'both' ? 2 : 1) + 300;
+        $timeout = max(60, (int) config('clinicapps.platform_build_timeout', 3600)) * ($platform === 'both' ? 2 : 1) + 300;
 
-        if (! $project || ! $application || str_starts_with($comparableProject.DIRECTORY_SEPARATOR, $comparableApplication.DIRECTORY_SEPARATOR)
-            || str_starts_with($comparableApplication.DIRECTORY_SEPARATOR, $comparableProject.DIRECTORY_SEPARATOR)
+        if (! $project || ! $application || ($comparableProject !== $comparableApplication
+            && (str_starts_with($comparableProject.DIRECTORY_SEPARATOR, $comparableApplication.DIRECTORY_SEPARATOR)
+                || str_starts_with($comparableApplication.DIRECTORY_SEPARATOR, $comparableProject.DIRECTORY_SEPARATOR)))
             || ! is_file($project.DIRECTORY_SEPARATOR.'fastlane'.DIRECTORY_SEPARATOR.'Fastfile')
             || (! is_dir($project.DIRECTORY_SEPARATOR.'.git') && ! is_file($project.DIRECTORY_SEPARATOR.'.git'))) {
-            throw ValidationException::withMessages(['status' => 'يلزم مشروع بناء Git مستقل يحتوي على fastlane/Fastfile.']);
+            throw ValidationException::withMessages(['status' => 'يلزم مشروع Git يحتوي على fastlane/Fastfile ويمكن استنساخه للبناء المعزول.']);
         }
         if (! in_array($queue['driver'] ?? null, ['database', 'redis', 'beanstalkd'], true)
             || (int) ($queue['retry_after'] ?? 0) <= $timeout) {
@@ -626,11 +630,12 @@ class ClinicAppService
             throw ValidationException::withMessages(['platform' => 'بناء iOS يتطلب خادم macOS.']);
         }
         $binaries = ['git', 'ruby', 'fastlane'];
-        if (in_array($platform, ['android', 'both'], true)) $binaries[] = 'java';
+        if (in_array($platform, ['android', 'both'], true)) array_push($binaries, 'java', 'jarsigner', 'php', 'composer', 'npm');
+        $toolDirectories = $this->buildToolDirectories();
         if (in_array($platform, ['ios', 'both'], true)) $binaries[] = 'xcodebuild';
         foreach ($binaries as $binary) {
             $finder = new \Symfony\Component\Process\ExecutableFinder();
-            if (! $finder->find($binary)) {
+            if (! $finder->find($binary, null, $toolDirectories)) {
                 throw ValidationException::withMessages(['status' => "أداة البناء المطلوبة غير متاحة: {$binary}"]);
             }
         }
@@ -640,8 +645,9 @@ class ClinicAppService
             $installedTools = [];
             try {
                 if ($sdk && is_dir($sdk.DIRECTORY_SEPARATOR.'platforms') && is_dir($sdk.DIRECTORY_SEPARATOR.'build-tools')) {
-                    $validPlatforms = array_filter(File::directories($sdk.DIRECTORY_SEPARATOR.'platforms'), fn (string $path): bool =>
-                        str_starts_with(basename($path), 'android-') && is_file($path.DIRECTORY_SEPARATOR.'android.jar'));
+                    $compileSdk = (int) config('nativephp.android.compile_sdk', 36);
+                    $platformDir = $sdk.DIRECTORY_SEPARATOR.'platforms'.DIRECTORY_SEPARATOR.'android-'.$compileSdk;
+                    if ($compileSdk > 0 && is_file($platformDir.DIRECTORY_SEPARATOR.'android.jar')) $validPlatforms = [$platformDir];
                     $installedTools = array_filter(File::directories($sdk.DIRECTORY_SEPARATOR.'build-tools'), fn (string $path): bool =>
                         preg_match('/^\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)*$/', basename($path)) === 1
                         && is_file($path.DIRECTORY_SEPARATOR.'source.properties')
@@ -652,9 +658,23 @@ class ClinicAppService
                 // Report unavailable SDK directories as an actionable validation error.
             }
             if (empty($validPlatforms) || empty($installedTools)) {
-                throw ValidationException::withMessages(['status' => 'جهّز Android SDK وعرّف ANDROID_HOME أو ANDROID_SDK_ROOT قبل البناء.']);
+                throw ValidationException::withMessages(['status' => 'جهّز Android SDK للإصدار '.(int) config('nativephp.android.compile_sdk', 36).' وأدوات البناء، وعرّف ANDROID_HOME أو ANDROID_SDK_ROOT.']);
             }
         }
+    }
+
+    /** Build-only PATH entries must already exist; never modify the worker's global PATH. */
+    protected function buildToolDirectories(): array
+    {
+        $directories = [];
+        foreach ((array) config('clinicapps.build_tool_paths', []) as $path) {
+            $resolved = is_string($path) ? realpath($path) : false;
+            if ($resolved === false || ! is_dir($resolved) || str_contains($resolved, PATH_SEPARATOR)) {
+                throw ValidationException::withMessages(['status' => 'مسار إحدى أدوات البناء غير صالح أو غير متاح.']);
+            }
+            $directories[] = $resolved;
+        }
+        return $directories;
     }
 
     /** Validate stored assets before opening the build transaction, including legacy uploads. */
@@ -681,6 +701,7 @@ class ClinicAppService
                 if (! $image || $image[0] !== $width || $image[1] !== $height || ! in_array($image['mime'] ?? '', ['image/png', 'image/jpeg'], true)) {
                     throw new \RuntimeException('Invalid image.');
                 }
+                $paths[$field.'_sha256'] = hash('sha256', $bytes);
             } catch (\Throwable) {
                 throw ValidationException::withMessages([$field => "الصورة مفقودة أو غير صالحة؛ ارفع PNG أو JPEG بمقاس {$width}×{$height} والحجم المسموح."]);
             }
@@ -739,7 +760,7 @@ class ClinicAppService
                 Log::warning('Skipped clinic app build with mismatched payload tenant.', ['clinic_id' => $resolvedClinicId, 'app_id' => $clinicAppId]);
                 return;
             }
-            $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800));
+            $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 3600));
             $lockTtl = ($platformTimeout * ($targetPlatform === 'both' ? 2 : 1)) + 600;
             $appLock = Cache::lock($this->buildSessionLockKey($resolvedClinicId, (int) $app->id), $lockTtl);
 
@@ -833,7 +854,7 @@ class ClinicAppService
     public function recoverStaleBuilds(): void
     {
         $queuedBefore = now()->subSeconds(max(3600, (int) config('clinicapps.build_queue_stale_after', 86400)));
-        $startedBefore = now()->subSeconds((max(60, (int) config('clinicapps.platform_build_timeout', 1800)) * 2) + 900);
+        $startedBefore = now()->subSeconds((max(60, (int) config('clinicapps.platform_build_timeout', 3600)) * 2) + 900);
         app(TenantManager::class)->forEachDatabase(function () use ($queuedBefore, $startedBefore): void {
             ClinicApp::withoutGlobalScopes()->where('status', 'building')
                 ->where(function ($query) use ($queuedBefore, $startedBefore): void {
@@ -907,7 +928,7 @@ class ClinicAppService
     {
         $root = realpath(storage_path('app/tmp/build_sessions'));
         if ($root === false || ! is_dir($root)) return;
-        $age = max(86400, (max(60, (int) config('clinicapps.platform_build_timeout', 1800)) * 2) + 3600);
+        $age = max(86400, (max(60, (int) config('clinicapps.platform_build_timeout', 3600)) * 2) + 3600);
         foreach (File::directories($root) as $directory) {
             $name = basename($directory);
             if (! preg_match('/^([0-9]+)_([0-9]+)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $name, $matches)) continue;
@@ -1041,7 +1062,7 @@ class ClinicAppService
         $names = $this->resolveArtifactFilenames($app, $clinic, $buildNumber, $configJsonPayload);
         $safeSlug = $names['safe_slug'];
         $version = $names['version'];
-        $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800));
+        $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 3600));
 
         $sessionToken = "{$app->clinic_id}_{$buildNumber}_".Str::uuid();
         $workspace = storage_path("app/tmp/build_sessions/{$sessionToken}");
@@ -1063,6 +1084,10 @@ class ClinicAppService
             if (empty($configJsonPayload)) {
                 $configJsonPayload = $this->buildConfigJsonPayload($app, $clinic, $buildNumber, $ts);
             }
+
+            $buildAssets = $configJsonPayload['_build_assets'] ?? null;
+            unset($configJsonPayload['_build_assets']);
+            $assetFiles = is_array($buildAssets) ? $this->stageBuildAssets($workspace, $buildAssets) : [];
 
             $configPath = $workspace.DIRECTORY_SEPARATOR.'nativephp.php';
             $configContent = "<?php\n\nreturn ".var_export([
@@ -1090,7 +1115,11 @@ class ClinicAppService
                 $value = getenv($key);
                 if ($value !== false) $processEnv[$key] = $value;
             }
-            $signingKeys = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD',
+            $toolDirectories = $this->buildToolDirectories();
+            if ($toolDirectories !== []) {
+                $processEnv['PATH'] = implode(PATH_SEPARATOR, $toolDirectories).PATH_SEPARATOR.($processEnv['PATH'] ?? '');
+            }
+            $signingKeys = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_FILE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD',
                 'MATCH_PASSWORD', 'MATCH_GIT_BASIC_AUTHORIZATION', 'MATCH_GIT_BEARER_AUTHORIZATION',
                 'APP_STORE_CONNECT_API_KEY_ID', 'APP_STORE_CONNECT_API_ISSUER_ID', 'APP_STORE_CONNECT_API_KEY_PATH',
                 'FASTLANE_PASSWORD', 'FASTLANE_SESSION'];
@@ -1108,7 +1137,19 @@ class ClinicAppService
                 'ANDROID_OUTPUT_PATH' => $expectedAndroidOutput,
                 'IOS_OUTPUT_PATH' => $expectedIosOutput,
                 'GRADLE_USER_HOME' => $workspace.DIRECTORY_SEPARATOR.'gradle',
+                'COMPOSER_HOME' => $workspace.DIRECTORY_SEPARATOR.'composer-home',
+                'COMPOSER_CACHE_DIR' => $workspace.DIRECTORY_SEPARATOR.'composer-cache',
+                'npm_config_cache' => $workspace.DIRECTORY_SEPARATOR.'npm-cache',
+                'npm_config_userconfig' => $workspace.DIRECTORY_SEPARATOR.'npm-user-config',
             ]);
+            if ($assetFiles !== []) {
+                $processEnv['CLINIC_ICON_PATH'] = $assetFiles['icon'];
+                $processEnv['CLINIC_SPLASH_PATH'] = $assetFiles['splash_screen'];
+            }
+            $trustedOrigin = config('nativephp.android.trusted_origin');
+            if (is_string($trustedOrigin) && $trustedOrigin !== '') {
+                $processEnv['NATIVEPHP_ANDROID_TRUSTED_ORIGIN'] = $trustedOrigin;
+            }
             $cloneEnv = array_merge($processEnv, ['GIT_CONFIG_NOSYSTEM' => '1', 'GIT_CONFIG_GLOBAL' => PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null']);
             foreach ($signingKeys as $key) $cloneEnv[$key] = false;
             $clone = Process::env($cloneEnv)->timeout(120)->run(['git', 'clone', '--no-local', '--', (string) config('clinicapps.build_project_path'), $buildProjectPath]);
@@ -1257,6 +1298,49 @@ class ClinicAppService
         } finally {
             $archive->close();
         }
+    }
+
+    /** Copy the queued, validated images into the isolated build session as PNG files. */
+    protected function stageBuildAssets(string $workspace, array $assets): array
+    {
+        if (! function_exists('imagecreatefromstring') || ! function_exists('imagepng')) {
+            throw new \RuntimeException('The PHP GD extension is required for clinic build images.');
+        }
+        $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+        $storageConfig->applyRuntimeConfig();
+        $result = [];
+        foreach (['icon' => 2 * 1024 * 1024, 'splash_screen' => 4 * 1024 * 1024] as $field => $limit) {
+            $path = $assets[$field] ?? null;
+            $expectedHash = $assets[$field.'_sha256'] ?? null;
+            if (! is_string($path) || $path === '' || str_contains($path, '..') || str_contains($path, '\\')
+                || str_contains($path, ':') || str_starts_with($path, '/')
+                || ! is_string($expectedHash) || ! preg_match('/^[a-f0-9]{64}$/', $expectedHash)) {
+                throw new \RuntimeException('Clinic build image snapshot is invalid.');
+            }
+            $disk = Storage::disk('public')->exists($path) ? 'public' : $storageConfig->publicDisk();
+            $stream = Storage::disk($disk)->readStream($path);
+            if (! is_resource($stream)) throw new \RuntimeException('A clinic build image is unavailable.');
+            try {
+                $bytes = stream_get_contents($stream, $limit + 1);
+            } finally {
+                fclose($stream);
+            }
+            if (! is_string($bytes) || strlen($bytes) > $limit || ! hash_equals($expectedHash, hash('sha256', $bytes))) {
+                throw new \RuntimeException('A clinic build image changed after the build was queued.');
+            }
+            $image = @imagecreatefromstring($bytes);
+            if ($image === false) throw new \RuntimeException('A clinic build image is invalid.');
+            $destination = $workspace.DIRECTORY_SEPARATOR.($field === 'icon' ? 'clinic-icon.png' : 'clinic-splash.png');
+            try {
+                imagealphablending($image, false);
+                imagesavealpha($image, true);
+                if (! imagepng($image, $destination)) throw new \RuntimeException('Could not prepare clinic build images.');
+            } finally {
+                imagedestroy($image);
+            }
+            $result[$field] = $destination;
+        }
+        return $result;
     }
 
     /** Resolve only the expected clinic directory beneath the configured private disk. */

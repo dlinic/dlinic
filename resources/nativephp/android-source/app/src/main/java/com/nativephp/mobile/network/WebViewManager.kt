@@ -19,7 +19,6 @@ import androidx.core.content.ContextCompat
 import android.webkit.PermissionRequest
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import com.acsbendi.requestinspectorwebview.RequestInspectorWebViewClient
 import com.nativephp.mobile.bridge.PHPBridge
 import com.nativephp.mobile.ui.MainActivity
 import com.nativephp.mobile.ui.NativeUIState
@@ -260,7 +259,6 @@ class WebViewManager(
 
     private fun createCustomWebViewClient(): WebViewClient {
         return object : WebViewClient() {
-            private val requestInspector = RequestInspectorWebViewClient(webView)
             private val phpHandler = PHPWebViewClient(phpBridge, context as MainActivity)
 
             override fun shouldOverrideUrlLoading(

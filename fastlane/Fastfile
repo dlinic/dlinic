@@ -1,0 +1,15 @@
+require_relative 'clinic_android'
+
+default_platform(:android)
+
+platform :android do
+  desc 'Build a signed, isolated NativePHP Android bundle for one clinic'
+  lane :build do |options|
+    builder = ClinicAndroidBuild.new(
+      project_root: File.expand_path('..', __dir__),
+      environment: ENV,
+      runner: ->(*command) { sh(*command) }
+    )
+    builder.run(options)
+  end
+end
