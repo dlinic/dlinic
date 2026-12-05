@@ -265,11 +265,11 @@ export function initTheme() {
     root.style.removeProperty('--clinic-border');
     root.style.removeProperty('--clinic-border-subtle');
 
-    // 1. Dark / Light Mode Evaluation
+    // 1. Dark / Light Mode Evaluation (light is the default; only an explicit
+    // saved dark preference switches the app to dark mode)
     const savedMode = localStorage.getItem('myclinic_theme_mode');
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-    if (savedMode === 'dark' || (!savedMode && prefersDark)) {
+    if (savedMode === 'dark') {
         root.classList.add('dark');
         syncNativeStatusBar(true);
     } else {

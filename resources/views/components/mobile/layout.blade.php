@@ -5,9 +5,11 @@
 ])
 @php
     $pageTitle = $title ?: __('mobile.common.app_title');
+    $initialTheme = request()->cookie('myclinic_theme_mode') ?? session('theme_mode') ?? 'light';
+    $initialTheme = in_array($initialTheme, ['light', 'dark'], true) ? $initialTheme : 'light';
 @endphp
     <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}" class="dark">
+<html lang="{{ app()->getLocale() }}" dir="{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}" @class(['dark' => $initialTheme === 'dark'])>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -143,8 +145,9 @@
             function applyThemeMode() {
                 try {
                     var savedMode = localStorage.getItem('myclinic_theme_mode');
-                    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                    if (savedMode === 'dark' || (!savedMode && prefersDark)) {
+                    // Default to light (matches the preferences screen) and only
+                    // switch to dark when the user explicitly saved dark mode.
+                    if (savedMode === 'dark') {
                         document.documentElement.classList.add('dark');
                     } else if (savedMode === 'light') {
                         document.documentElement.classList.remove('dark');

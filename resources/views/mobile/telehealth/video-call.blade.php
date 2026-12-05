@@ -301,8 +301,7 @@
     function restoreThemeOnExit() {
         try {
             var savedMode = localStorage.getItem('myclinic_theme_mode');
-            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            var isDark = savedMode === 'dark' || (!savedMode && prefersDark);
+            var isDark = savedMode === 'dark';
             if (isDark) {
                 document.documentElement.classList.add('dark');
             } else {
