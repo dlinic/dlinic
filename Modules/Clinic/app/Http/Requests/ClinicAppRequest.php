@@ -53,12 +53,12 @@ class ClinicAppRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'clinic_id.required'            => __('apps.clinic_required'),
-            'clinic_id.exists'              => __('apps.clinic_exists'),
-            'app_name.required'             => __('apps.app_name_required'),
-            'primary_color.required'        => __('apps.primary_color_required'),
-            'primary_color.regex'           => __('apps.primary_color_regex'),
-            'secondary_color.regex'         => __('apps.secondary_color_regex'),
+            'clinic_id.required' => __('apps.clinic_required'),
+            'clinic_id.exists' => __('apps.clinic_exists'),
+            'app_name.required' => __('apps.app_name_required'),
+            'primary_color.required' => __('apps.primary_color_required'),
+            'primary_color.regex' => __('apps.primary_color_regex'),
+            'secondary_color.regex' => __('apps.secondary_color_regex'),
             'android_package_name.required' => __('apps.android_package_required'),
             'android_package_name.regex'    => __('apps.android_package_regex'),
             'ios_bundle_id.required'        => __('apps.ios_bundle_required'),

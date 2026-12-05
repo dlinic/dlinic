@@ -79,3 +79,11 @@ specs/032-android-release-readiness/contracts/*
 *.p8
 *.mobileprovision
 *.cer
+
+# Runtime clinic operation locks must never be committed
+/storage/framework/clinic-operation-locks/
+
+# Local cleanup archive: keep archived artifacts on disk without bloating Git.
+# Files that were tracked before the move stay tracked; new local artifacts are ignored.
+/archive/*
+!/archive/README.md

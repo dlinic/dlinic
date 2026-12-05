@@ -107,6 +107,9 @@ return [
         'database/seeders/*',
         'scripts',
         'scripts/*',
+        // Local cleanup archive (emulator, design and obsolete artifacts).
+        'archive',
+        'archive/*',
         'android-app-audit',
         'android-app-audit/*',
         'tests/evidence',

@@ -21,6 +21,7 @@ return new class extends Migration
             $table->foreignId('patient_id')->constrained()->cascadeOnDelete(); // معرف المريض
             $table->foreignId('clinic_staff_id')->nullable()->constrained('clinic_staff')->nullOnDelete(); // آخر موظف تعامل مع المحادثة
             $table->timestamp('last_message_at')->nullable(); // وقت آخر رسالة في المحادثة (لترتيب القائمة)
+            $table->index(['clinic_id', 'last_message_at'], 'chat_conversations_clinic_last_message_idx'); // ترتيب صندوق الوارد لكل عيادة
             $table->timestamps(); // تاريخ الإنشاء والتحديث
         });
     }

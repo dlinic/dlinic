@@ -25,6 +25,11 @@ class MediaCompressionService
         'html', 'htm', 'xhtml', 'shtml', 'svg', 'svgz',
         'js', 'mjs', 'cjs', 'exe', 'dll', 'sh', 'bash',
         'bat', 'cmd', 'vbs', 'ps1', 'cgi', 'pl', 'py', 'asp', 'aspx', 'jsp',
+        // Less common web-active formats still served as text/html or script
+        // by some server configurations (SSI, XSLT, MHTML, XML/XHTML variants).
+        'shtm', 'stm', 'xht', 'xml', 'xsl', 'xslt', 'mht', 'mhtml',
+        // Windows script/help payloads and Java archives.
+        'wsf', 'wsh', 'hta', 'jar', 'class', 'scr', 'com', 'msi', 'reg',
     ];
 
     private const DANGEROUS_MIMES = [

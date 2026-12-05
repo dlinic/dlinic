@@ -4,11 +4,9 @@ namespace Modules\Clinic\Services;
 
 use App\Models\ActivityLog;
 use App\Models\Clinic;
-use Modules\Clinic\Models\ClinicApp;
 use App\Services\FileUploadService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Clinic\Jobs\BuildClinicAppJob;
+use Modules\Clinic\Models\ClinicApp;
 
 class ClinicAppService
 {
@@ -222,7 +221,7 @@ class ClinicAppService
 
                     // Publishing state and store links are owned by updatePublishingStatus() and the
                     // build pipeline; the configuration form can never set them.
-                    unset($data['status'], $data['google_play_url'], $data['app_store_url'], $data['rejection_reason']);
+                    unset($data['status'], $data['google_play_url'], $data['app_store_url'], $data['rejection_reason'], $data['build_artifacts'], $data['build_logs']);
                     $data['status'] = $app ? $app->status : 'draft';
                     $data['version'] = $data['version'] ?? ($app ? $app->version : '1.0.0');
 
@@ -230,7 +229,39 @@ class ClinicAppService
                     $data['build_number'] = $app ? $app->build_number : 0;
 
                     if ($app) {
-                        $app->update($data);
+                        // Branding/identifier edits invalidate a previously built
+                        // artifact: the stored bundle no longer reflects the config.
+                        // Reset readiness so nobody downloads or publishes a stale
+                        // build believing it matches the current app settings.
+                        $buildRelevantKeys = [
+                            'app_name', 'android_package_name', 'ios_bundle_id', 'version',
+                            'primary_color', 'secondary_color', 'icon', 'splash_screen', 'app_mode',
+                        ];
+
+                        $invalidatesBuild = $app->status !== 'draft'
+                            && collect($buildRelevantKeys)
+                                ->contains(fn (string $key): bool => array_key_exists($key, $data)
+                                    && (string) $data[$key] !== (string) ($app->{$key} ?? ''));
+
+                        if ($invalidatesBuild) {
+                            $data['status'] = 'draft';
+
+                            $artifacts = is_array($app->build_artifacts) ? $app->build_artifacts : [];
+                            $artifacts['superseded'] = true;
+                            $artifacts['superseded_at'] = now()->toIso8601String();
+                            $data['build_artifacts'] = $artifacts;
+
+                            $app->update($data);
+                            $app->update([
+                                'build_logs' => $this->sanitizeBuildLog(
+                                    ($app->build_logs ? $app->build_logs."\n" : '')
+                                    .'['.now()->format('Y-m-d H:i:s').'] Build #'.$app->build_number
+                                    .' marked superseded: app configuration changed after this build.'
+                                ),
+                            ]);
+                        } else {
+                            $app->update($data);
+                        }
                     } else {
                         $app = ClinicApp::create($data);
                     }
@@ -280,6 +311,59 @@ class ClinicAppService
     }
 
     /**
+     * Revert an app stuck in "building" back to draft so new builds can start.
+     */
+    public function revertStuckBuildingApp(int $clinicAppId, int $buildNumber, string $reason): void
+    {
+        try {
+            $app = ClinicApp::withoutGlobalScopes()->whereKey($clinicAppId)->first();
+
+            if (! $app || $app->status !== 'building') {
+                return;
+            }
+
+            $timestamp = now()->format('Y-m-d H:i:s');
+            $app->update([
+                'status' => 'draft',
+                'build_logs' => ($app->build_logs ? $app->build_logs."\n" : '')
+                    ."[{$timestamp}] Build #{$buildNumber} aborted: {$reason}",
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to revert a stuck clinic app build.', [
+                'clinic_app_id' => $clinicAppId,
+                'exception' => get_class($e),
+            ]);
+        }
+    }
+
+    /**
+     * Reap apps stuck in "building" longer than the given threshold.
+     *
+     * @return int Number of reverted apps.
+     */
+    public function reapStaleBuilds(int $olderThanHours = 2): int
+    {
+        $threshold = now()->subHours(max(1, $olderThanHours));
+        $reverted = 0;
+
+        ClinicApp::withoutGlobalScopes()
+            ->where('status', 'building')
+            ->where('updated_at', '<', $threshold)
+            ->get()
+            ->each(function (ClinicApp $app) use (&$reverted): void {
+                $originalConnection = $app->getConnectionName();
+                $originalModelConnection = $app->connection;
+                $app->connection = null;
+                $app->setConnection($originalConnection);
+                $this->revertStuckBuildingApp((int) $app->id, (int) $app->build_number, 'تجاوز مهلة البناء المسموحة بدون اكتمال (stale build reaper).');
+                $app->connection = $originalModelConnection;
+                $reverted++;
+            });
+
+        return $reverted;
+    }
+
+    /**
      * Trigger a new automated build for Android & iOS (Build Factory).
      */
     public function triggerBuild(ClinicApp $app, string $targetPlatform = 'both'): ClinicApp
@@ -320,6 +404,26 @@ class ClinicAppService
                 if ($lockedApp->status === 'building') {
                     throw ValidationException::withMessages([
                         'status' => __('apps.build_already_in_progress'),
+                    ]);
+                }
+
+                // Readiness gate: a build without its platform identifiers or
+                // version burns a build number and can only fail or produce a
+                // broken white-label app.
+                $missingRequirements = [];
+                if (in_array($targetPlatform, ['android', 'both'], true) && ! $lockedApp->android_package_name) {
+                    $missingRequirements[] = 'Android Package Name';
+                }
+                if (in_array($targetPlatform, ['ios', 'both'], true) && ! $lockedApp->ios_bundle_id) {
+                    $missingRequirements[] = 'iOS Bundle ID';
+                }
+                if (! $lockedApp->version) {
+                    $missingRequirements[] = 'App Version';
+                }
+                if ($missingRequirements !== []) {
+                    throw ValidationException::withMessages([
+                        'status' => 'بيانات البناء ناقصة: '.implode('، ', $missingRequirements)
+                            .'. أكمل إعدادات التطبيق قبل بدء عملية البناء.',
                     ]);
                 }
 
@@ -1588,7 +1692,7 @@ class ClinicAppService
     public function updatePublishingStatus(ClinicApp $app, array $data): ClinicApp
     {
         return app(TenantManager::class)->runForClinicId($app->clinic_id ? (int) $app->clinic_id : null, function () use ($app, $data): ClinicApp {
-            $tenantConn = (new ClinicApp())->getConnectionName();
+            $tenantConn = (new ClinicApp)->getConnectionName();
 
             return DB::connection($tenantConn)->transaction(function () use ($app, $data): ClinicApp {
                 $status = (string) ($data['status'] ?? '');

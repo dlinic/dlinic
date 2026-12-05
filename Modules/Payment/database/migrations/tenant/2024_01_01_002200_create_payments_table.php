@@ -40,6 +40,7 @@ return new class extends Migration
             $table->timestamps(); // تاريخ الإنشاء والتحديث
 
             $table->index(['clinic_id', 'status'], 'payments_clinic_status_idx');
+            $table->index(['clinic_id', 'paid_at'], 'payments_clinic_paid_at_idx');
         });
     }
 

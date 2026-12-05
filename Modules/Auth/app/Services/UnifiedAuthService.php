@@ -5,15 +5,6 @@ declare(strict_types=1);
 namespace Modules\Auth\Services;
 
 use App\Models\Clinic;
-use Modules\Clinic\Models\ClinicFeature;
-use Modules\Clinic\Models\ClinicStaff;
-use Modules\Notification\Models\DeviceToken;
-use Modules\Patient\Models\Patient;
-use Modules\Auth\Models\PatientGlobalProfile;
-use Modules\Auth\Models\PatientOtp;
-use Modules\Clinic\Services\WorkspaceService;
-use Modules\Auth\Services\OtpSenderService;
-use Modules\Notification\Services\ClinicStaffNotificationService;
 use App\Support\PhoneNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +12,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Auth\Models\PatientGlobalProfile;
+use Modules\Auth\Models\PatientOtp;
+use Modules\Clinic\Models\ClinicFeature;
+use Modules\Clinic\Models\ClinicStaff;
+use Modules\Clinic\Services\WorkspaceService;
+use Modules\Notification\Models\DeviceToken;
+use Modules\Notification\Services\ClinicStaffNotificationService;
+use Modules\Patient\Models\Patient;
 
 class UnifiedAuthService
 {
@@ -329,7 +328,8 @@ class UnifiedAuthService
         string $purpose = 'registration',
         ?int $staffId = null,
         ?int $clinicId = null,
-        ?int $patientId = null
+        ?int $patientId = null,
+        bool $deliverAsync = false
     ): array {
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
@@ -424,7 +424,15 @@ class UnifiedAuthService
             // Send OTP via OtpSenderService if available (outside DB transaction)
             if ($this->otpSenderService) {
                 try {
-                    $sent = $this->otpSenderService->send($phone, $otpCode, 'sms');
+                    if ($deliverAsync) {
+                        // Queue the provider call so the HTTP response time does
+                        // not depend on external SMS/WhatsApp latency (timing
+                        // oracle prevention for password-reset requests).
+                        \Modules\Auth\Jobs\SendOtpMessageJob::dispatch($phone, $otpCode, 'sms');
+                        $sent = true;
+                    } else {
+                        $sent = $this->otpSenderService->send($phone, $otpCode, 'sms');
+                    }
                     if (! $sent) {
                         $activeOtp->update(['is_used' => true]);
 
@@ -579,6 +587,7 @@ class UnifiedAuthService
 
         if (! $staff || ! $this->verifyPassword($password, $staff->password)) {
             $this->logAuthEvent('auth.login.denied', $clinicId, 'staff', null, 'invalid_credentials');
+
             return $this->errorResponse(
                 'INVALID_CREDENTIALS',
                 'بيانات الدخول غير صحيحة.',
@@ -589,6 +598,7 @@ class UnifiedAuthService
 
         if (! $staff->is_active) {
             $this->logAuthEvent('auth.login.denied', $clinicId, 'staff', $staff->id, 'disabled_account');
+
             return $this->errorResponse(
                 'ACCOUNT_DISABLED',
                 'عذراً، هذا الحساب معطل حالياً من قِبل الإدارة.',
@@ -640,6 +650,7 @@ class UnifiedAuthService
         }
 
         $this->logAuthEvent('auth.login.success', $clinicId, 'staff', $staff->id, $mustChangePassword ? 'force_password_change' : 'success');
+
         return [
             'success' => true,
             'status_code' => 200,
@@ -688,8 +699,8 @@ class UnifiedAuthService
 
             return [
                 'enabled_feature_ids' => $enabledFeatureIds,
-                'permissions'         => $permissions,
-                'abilities'           => $abilities,
+                'permissions' => $permissions,
+                'abilities' => $abilities,
             ];
         }
 
@@ -703,8 +714,8 @@ class UnifiedAuthService
 
         return [
             'enabled_feature_ids' => $enabledFeatureIds,
-            'permissions'         => $permissions,
-            'abilities'           => $abilities,
+            'permissions' => $permissions,
+            'abilities' => $abilities,
         ];
     }
 
@@ -1099,6 +1110,7 @@ class UnifiedAuthService
 
             if (! $globalProfile || ! $this->verifyPassword($password, $globalProfile->password)) {
                 $this->logAuthEvent('auth.login.denied', $clinicId, 'patient', null, 'invalid_credentials');
+
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
                     'بيانات الدخول غير صحيحة.',
@@ -1139,6 +1151,7 @@ class UnifiedAuthService
 
             if (! $patient || ! $this->verifyPassword($password, $patient->password)) {
                 $this->logAuthEvent('auth.login.denied', $clinicId, 'patient', null, 'invalid_credentials');
+
                 return $this->errorResponse(
                     'INVALID_CREDENTIALS',
                     'بيانات الدخول غير صحيحة.',
@@ -1196,6 +1209,7 @@ class UnifiedAuthService
         }
 
         $this->logAuthEvent('auth.login.success', $patient?->clinic_id ?: $clinicId, 'patient', $tokenSubject->id, 'success');
+
         return [
             'success' => true,
             'status_code' => 200,
@@ -1278,7 +1292,7 @@ class UnifiedAuthService
         // indistinguishable from the unknown-account response. This prevents
         // delivery failures, cooldowns, and account state from becoming a
         // phone-enumeration oracle.
-        $delivery = $this->generateAndSendOtp($phone, 'password_reset', $staffId, $clinicId, $patientId);
+        $delivery = $this->generateAndSendOtp($phone, 'password_reset', $staffId, $clinicId, $patientId, deliverAsync: true);
 
         $response = [
             'success' => true,
@@ -1714,9 +1728,9 @@ class UnifiedAuthService
 
             if ($targetType === 'staff' && $targetStaff) {
                 $targetStaff->update([
-                    'password'             => Hash::make($password),
+                    'password' => Hash::make($password),
                     'must_change_password' => false,
-                    'password_changed_at'  => now(),
+                    'password_changed_at' => now(),
                 ]);
                 $targetStaff->tokens()->delete();
 
@@ -2030,6 +2044,7 @@ class UnifiedAuthService
         }
 
         $this->logAuthEvent('auth.logout', $user?->clinic_id, $user ? (str_contains(get_class($user), 'ClinicStaff') ? 'staff' : 'patient') : null, $user?->id, 'success');
+
         return [
             'success' => true,
             'status_code' => 200,
@@ -2181,9 +2196,9 @@ class UnifiedAuthService
 
             $freshStaff = DB::transaction(function () use ($user, $hashedPassword) {
                 $user->update([
-                    'password'             => $hashedPassword,
+                    'password' => $hashedPassword,
                     'must_change_password' => false,
-                    'password_changed_at'  => now(),
+                    'password_changed_at' => now(),
                 ]);
 
                 // Revoke all temporary or previous tokens before issuing full-privilege credentials
@@ -2198,15 +2213,15 @@ class UnifiedAuthService
             $this->logAuthEvent('auth.password.changed', (int) $clinic->id, 'staff', (int) $freshStaff->id, 'success');
 
             return [
-                'success'              => true,
-                'status_code'          => 200,
-                'message'              => self::isEnglish() ? 'Password changed successfully.' : 'تم تغيير كلمة المرور بنجاح.',
-                'guard'                => 'staff',
-                'token'                => $token,
-                'user'                 => $freshStaff,
-                'clinic_id'            => (int) $clinic->id,
+                'success' => true,
+                'status_code' => 200,
+                'message' => self::isEnglish() ? 'Password changed successfully.' : 'تم تغيير كلمة المرور بنجاح.',
+                'guard' => 'staff',
+                'token' => $token,
+                'user' => $freshStaff,
+                'clinic_id' => (int) $clinic->id,
                 'must_change_password' => false,
-                'enabled_feature_ids'  => $tokenContext['enabled_feature_ids'],
+                'enabled_feature_ids' => $tokenContext['enabled_feature_ids'],
             ];
         }
 
@@ -2230,9 +2245,9 @@ class UnifiedAuthService
             });
 
             return [
-                'success'     => true,
+                'success' => true,
                 'status_code' => 200,
-                'message'     => self::isEnglish() ? 'Password changed successfully.' : 'تم تغيير كلمة المرور بنجاح.',
+                'message' => self::isEnglish() ? 'Password changed successfully.' : 'تم تغيير كلمة المرور بنجاح.',
             ];
         }
 

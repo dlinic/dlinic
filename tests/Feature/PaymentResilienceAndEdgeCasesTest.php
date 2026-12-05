@@ -693,6 +693,40 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertSame(true, $payment->gateway_response['late_capture_review']['recovery_required'] ?? null);
     }
 
+    public function test_successful_retry_after_definitive_failure_is_recorded_for_review(): void
+    {
+        $orderId = 'RETRY-AFTER-FAIL-01';
+        [$appointment, $payment] = $this->createWebhookPayment($orderId);
+
+        // Attempt T1: definitive decline -> payment failed, transaction T1 stored.
+        $this->sendSignedPaymobWebhook(
+            $this->validPaymobWebhookPayload($orderId, [
+                'id' => 'TX-RETRY-FAIL-1',
+                'success' => 'false',
+                'error_occured' => 'true',
+            ])
+        )->assertOk();
+
+        $payment->refresh();
+        $this->assertSame('failed', $payment->status);
+        $this->assertSame('TX-RETRY-FAIL-1', (string) $payment->transaction_id);
+
+        // Attempt T2: the customer retries on the same order and succeeds.
+        $this->sendSignedPaymobWebhook(
+            $this->validPaymobWebhookPayload($orderId, [
+                'id' => 'TX-RETRY-SUCCESS-2',
+            ])
+        )->assertOk()->assertJsonPath('status', 'late_capture_review');
+
+        $payment->refresh();
+        $this->assertSame('disputed', $payment->status, 'The captured retry must be flagged for review.');
+        $this->assertSame('TX-RETRY-SUCCESS-2', (string) $payment->transaction_id);
+        $this->assertTrue((bool) ($payment->gateway_response['late_capture_review']['recovery_required'] ?? false));
+
+        // The booking itself is NOT auto-fulfilled from the reviewed capture.
+        $this->assertSame('pending', $appointment->fresh()->payment_status);
+    }
+
     public function test_integration_scoped_processed_callback_requires_the_signed_integration_to_match_the_route(): void
     {
         $orderId = 'INTEGRATION-ROUTE-MISMATCH';
