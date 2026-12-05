@@ -364,7 +364,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.addEventListener('DOMContentLoaded', function () {
     const testBtn = document.getElementById('btnTestR2Connection');
     const resultBox = document.getElementById('r2TestResultBox');

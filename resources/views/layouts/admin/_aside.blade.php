@@ -4,6 +4,16 @@
         ['admin.admins.index', __('admin.menu.admins'), 'admin_panel_settings'],
         ['admin.roles.index', __('admin.menu.roles'), 'security'],
     ])->filter(fn ($item) => \App\Support\AdminAccess::routeAllowed($currentAdmin, $item[0]));
+    $landingMenu = collect([
+        ['admin.landing-page.index', __('admin.menu.landing_page'), 'web'],
+        ['admin.landing-messages.index', __('admin.menu.landing_messages'), 'mail'],
+    ])->filter(fn ($item) => \App\Support\AdminAccess::routeAllowed($currentAdmin, $item[0]));
+    $unreadLandingMessages = 0;
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('landing_contact_messages')) {
+            $unreadLandingMessages = \App\Models\LandingContactMessage::where('status', 'new')->count();
+        }
+    } catch (\Throwable) {}
     $adminMenu = [
         ['admin.dashboard', __('admin.menu.dashboard'), 'grid_view'],
         ['admin.clinics.index', __('admin.menu.clinics'), 'local_hospital'],
@@ -60,6 +70,20 @@
                     <a class="app-menu__item {{ request()->routeIs($menuRoute) ? 'active' : '' }}" href="{{ route($menuRoute) }}">
                         <span class="material-symbols-outlined app-menu__icon">{{ $menuIcon }}</span>
                         <span class="app-menu__label">{{ $menuLabel }}</span>
+                    </a>
+                </li>
+            @endforeach
+        @endif
+        @if($landingMenu->isNotEmpty())
+            <li class="app-menu__section"><span>{{ __('admin.menu.landing_section') }}</span></li>
+            @foreach($landingMenu as [$menuRoute, $menuLabel, $menuIcon])
+                <li>
+                    <a class="app-menu__item {{ request()->routeIs($menuRoute === 'admin.landing-messages.index' ? 'admin.landing-messages.*' : $menuRoute) ? 'active' : '' }}" href="{{ route($menuRoute) }}">
+                        <span class="material-symbols-outlined app-menu__icon">{{ $menuIcon }}</span>
+                        <span class="app-menu__label">{{ $menuLabel }}</span>
+                        @if($menuRoute === 'admin.landing-messages.index' && $unreadLandingMessages > 0)
+                            <span class="badge badge-danger ml-auto">{{ $unreadLandingMessages }}</span>
+                        @endif
                     </a>
                 </li>
             @endforeach

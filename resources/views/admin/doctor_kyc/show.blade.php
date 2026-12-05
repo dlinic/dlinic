@@ -272,7 +272,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.kyc-doc-img').forEach(function(img) {
             if (img.complete) {

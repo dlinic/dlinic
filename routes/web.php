@@ -20,8 +20,16 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
-Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index'])
-    ->middleware(\App\Http\Middleware\EnsureNativeAppRequest::class);
+Route::get('/', [\App\Http\Controllers\LandingController::class, 'index'])
+    ->name('landing.home');
+Route::get('/landing', [\App\Http\Controllers\LandingController::class, 'preview'])
+    ->name('landing.preview');
+Route::get('/landing/locale/{locale}', [\App\Http\Controllers\LandingController::class, 'switchLocale'])
+    ->whereIn('locale', ['ar', 'en'])
+    ->name('landing.locale');
+Route::post('/landing/contact', [\App\Http\Controllers\LandingController::class, 'submitContact'])
+    ->middleware('throttle:10,1')
+    ->name('landing.contact');
 
 Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)
     ->middleware(['auth', 'auth.session', 'verified'])
@@ -62,7 +70,8 @@ Route::group([
             Route::get('/dashboard', [DashboardController::class, 'index'])
                 ->name('dashboard');
             Route::view('/access', 'admin.access')->name('access');
-            Route::resource('roles', \App\Http\Controllers\Admin\AdminRoleController::class)->except(['show']);
+            Route::resource('roles', \App\Http\Controllers\Admin\AdminRoleController::class)->only(['index', 'create', 'edit']);
+            Route::resource('roles', \App\Http\Controllers\Admin\AdminRoleController::class)->only(['store', 'update', 'destroy'])->middleware('throttle:sensitive-action');
             // auth
             Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
@@ -79,7 +88,10 @@ Route::group([
 
             // Panel administrators and roles are managed by the protected root role.
             Route::resource('admins', AdminController::class)
-                ->except(['show']);
+                ->only(['index', 'create', 'edit']);
+            Route::resource('admins', AdminController::class)
+                ->only(['store', 'update', 'destroy'])
+                ->middleware('throttle:sensitive-action');
 
             // specialties
             Route::group([], function () {
@@ -131,12 +143,12 @@ Route::group([
                 Route::post('clinics', [ClinicController::class, 'store'])->name('clinics.store');
                 Route::get('clinics/{clinic}/edit', [ClinicController::class, 'edit'])->name('clinics.edit');
                 Route::match(['put', 'patch'], 'clinics/{clinic}', [ClinicController::class, 'update'])->name('clinics.update');
-                Route::delete('clinics/{clinic}', [ClinicController::class, 'destroy'])->name('clinics.destroy');
+                Route::delete('clinics/{clinic}', [ClinicController::class, 'destroy'])->middleware('throttle:sensitive-action')->name('clinics.destroy');
                 Route::post('clinics/toggle-status/{clinic}', [ClinicController::class, 'toggleStatus'])->name('clinics.toggle-status');
-                Route::post('clinics/archive/{clinic}', [ClinicController::class, 'archive'])->name('clinics.archive');
+                Route::post('clinics/archive/{clinic}', [ClinicController::class, 'archive'])->middleware('throttle:sensitive-action')->name('clinics.archive');
                 Route::post('clinics/{clinic}/toggle-feature/{feature}', [ClinicController::class, 'toggleFeature'])->name('clinics.toggle-feature');
                 Route::post('clinics/{clinic}/preview-package-change', [ClinicController::class, 'previewPackageChange'])->name('clinics.preview-package-change');
-                Route::post('clinics/{clinic}/change-package', [ClinicController::class, 'changePackage'])->name('clinics.change-package');
+                Route::post('clinics/{clinic}/change-package', [ClinicController::class, 'changePackage'])->middleware('throttle:sensitive-action')->name('clinics.change-package');
                 Route::post('clinics/{clinic}/change-app-type', [ClinicController::class, 'changeAppType'])->middleware('throttle:sensitive-action')->name('clinics.change-app-type');
                 Route::post('clinics/{clinic}/regenerate-qr-token', [ClinicController::class, 'regenerateQrToken'])->name('clinics.regenerate-qr-token');
                 Route::post('clinics/{clinic}/update-short-code', [ClinicController::class, 'updateShortCode'])->name('clinics.update-short-code');
@@ -145,7 +157,7 @@ Route::group([
             Route::get('clinics/{clinic}', [ClinicController::class, 'show'])
                 ->name('clinics.show');
             Route::group([], function () {
-                Route::post('clinics/{clinic}/payment-gateway', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'update'])->name('clinics.payment-gateway.update');
+                Route::post('clinics/{clinic}/payment-gateway', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'update'])->middleware('throttle:sensitive-action')->name('clinics.payment-gateway.update');
                 Route::post('clinics/{clinic}/payment-gateway/test', [\App\Http\Controllers\Admin\ClinicPaymentGatewayController::class, 'testConnection'])->middleware('throttle:sensitive-action')->name('clinics.payment-gateway.test');
             });
 
@@ -178,11 +190,12 @@ Route::group([
             // clinic subscriptions, invoices, and patient payment reconciliation
             Route::group([], function () {
                 Route::get('subscriptions/clinic-package-details/{clinic:id}', [BillingController::class, 'getClinicPackageDetails'])->name('subscriptions.clinic-package-details');
-                Route::post('subscriptions/renew/{subscription}', [BillingController::class, 'renew'])->name('subscriptions.renew');
-                Route::post('subscriptions/update-status/{subscription}', [BillingController::class, 'updateStatus'])->name('subscriptions.update-status');
+                Route::post('subscriptions/renew/{subscription}', [BillingController::class, 'renew'])->middleware('throttle:sensitive-action')->name('subscriptions.renew');
+                Route::post('subscriptions/update-status/{subscription}', [BillingController::class, 'updateStatus'])->middleware('throttle:sensitive-action')->name('subscriptions.update-status');
                 Route::post('subscriptions/{subscription}/refund', [BillingController::class, 'refundSubscription'])->middleware('throttle:sensitive-action')->name('subscriptions.refund');
                 Route::get('subscriptions/{subscription}/invoice', [BillingController::class, 'invoice'])->name('subscriptions.invoice');
-                Route::resource('subscriptions', BillingController::class)->except(['show']);
+                Route::resource('subscriptions', BillingController::class)->except(['show', 'destroy']);
+                Route::delete('subscriptions/{subscription}', [BillingController::class, 'destroy'])->middleware('throttle:sensitive-action')->name('subscriptions.destroy');
 
                 Route::get('patient-payments', [BillingController::class, 'patientPayments'])->name('patient-payments.index');
                 Route::post('patient-payments/{payment}/refund', [BillingController::class, 'refundPatientPayment'])->middleware('throttle:sensitive-action')->name('patient-payments.refund');
@@ -191,7 +204,7 @@ Route::group([
             // platform subscription payment gateway settings (SaaS Owner Paymob)
             Route::group([], function () {
                 Route::get('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'index'])->name('platform-payment.index');
-                Route::post('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'update'])->name('platform-payment.update');
+                Route::post('platform-payment', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'update'])->middleware('throttle:sensitive-action')->name('platform-payment.update');
                 Route::post('platform-payment/test', [\App\Http\Controllers\Admin\PlatformPaymentGatewayController::class, 'testConnection'])->middleware('throttle:sensitive-action')->name('platform-payment.test');
             });
 
@@ -213,6 +226,7 @@ Route::group([
                 Route::post('clinic-apps/telemetry/{id}/status', [ClinicAppController::class, 'updateCrashStatus'])->name('clinic-apps.telemetry.status');
             });
             Route::post('clinic-apps/telemetry/purge', [ClinicAppController::class, 'purgeTelemetry'])
+                ->middleware('throttle:sensitive-action')
                 ->name('clinic-apps.telemetry.purge');
             Route::get('clinic-apps', [ClinicAppController::class, 'index'])
                 ->name('clinic-apps.index');
@@ -221,7 +235,7 @@ Route::group([
                 Route::post('clinic-apps', [ClinicAppController::class, 'store'])->name('clinic-apps.store');
                 Route::get('clinic-apps/{clinic_app}/edit', [ClinicAppController::class, 'edit'])->name('clinic-apps.edit');
                 Route::match(['put', 'patch'], 'clinic-apps/{clinic_app}', [ClinicAppController::class, 'update'])->name('clinic-apps.update');
-                Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->name('clinic-apps.trigger-build');
+                Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->middleware('throttle:sensitive-action')->name('clinic-apps.trigger-build');
                 Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
         Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->whereIn('type', ['aab', 'ipa', 'json'])->name('clinic-apps.download-artifact');
             });
@@ -231,8 +245,8 @@ Route::group([
             // Mobile Active Sessions Guard
             Route::group([], function () {
                 Route::get('mobile-sessions', [\App\Http\Controllers\Admin\MobileSessionController::class, 'index'])->name('mobile-sessions.index');
-            Route::delete('mobile-sessions/{id}', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->whereNumber('id')->name('mobile-sessions.destroy');
-                Route::post('mobile-sessions/revoke-all', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revokeAllForUser'])->name('mobile-sessions.revoke-all');
+            Route::delete('mobile-sessions/{id}', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->whereNumber('id')->middleware('throttle:sensitive-action')->name('mobile-sessions.destroy');
+                Route::post('mobile-sessions/revoke-all', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revokeAllForUser'])->middleware('throttle:sensitive-action')->name('mobile-sessions.revoke-all');
             });
 
             // personal admin notifications management
@@ -245,14 +259,15 @@ Route::group([
 
             // Platform Push Broadcast & Triggers
             Route::group([], function () {
-                Route::resource('platform-broadcasts', PlatformBroadcastController::class)->only(['index', 'create', 'store', 'show']);
+                Route::resource('platform-broadcasts', PlatformBroadcastController::class)->only(['index', 'create', 'show']);
+                Route::post('platform-broadcasts', [PlatformBroadcastController::class, 'store'])->middleware('throttle:sensitive-action')->name('platform-broadcasts.store');
                 Route::post('push-templates/{push_template}/toggle-status', [\App\Http\Controllers\Admin\PushTemplateController::class, 'toggleStatus'])->name('push-templates.toggle-status');
                 Route::resource('push-templates', \App\Http\Controllers\Admin\PushTemplateController::class)->only(['index', 'edit', 'update']);
             });
 
             Route::group([], function () {
                 Route::get('account-deletion-requests', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'index'])->name('account-deletion-requests.index');
-                Route::post('account-deletion-requests/{id}', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'update'])->whereNumber('id')->name('account-deletion-requests.update');
+                Route::post('account-deletion-requests/{id}', [\App\Http\Controllers\Admin\AccountDeletionRequestController::class, 'update'])->whereNumber('id')->middleware('throttle:sensitive-action')->name('account-deletion-requests.update');
             });
 
             Route::group([], function () {
@@ -268,8 +283,8 @@ Route::group([
             Route::get('sms-monitor', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'index'])
                 ->name('sms-monitor.index');
             Route::group([], function () {
-                Route::post('sms-monitor/block', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'blockPhone'])->name('sms-monitor.block');
-            Route::delete('sms-monitor/unblock/{id}', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->whereNumber('id')->name('sms-monitor.unblock');
+                Route::post('sms-monitor/block', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'blockPhone'])->middleware('throttle:sensitive-action')->name('sms-monitor.block');
+            Route::delete('sms-monitor/unblock/{id}', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->whereNumber('id')->middleware('throttle:sensitive-action')->name('sms-monitor.unblock');
             });
 
             // Mobile App Versioning & Force Update Engine
@@ -288,22 +303,38 @@ Route::group([
             // Global Mobile Maintenance Mode
             Route::group([], function () {
                 Route::get('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'index'])->name('maintenance.index');
-                Route::post('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'update'])->name('maintenance.update');
-                Route::post('maintenance/telescope-retention', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'updateTelescopeRetention'])->name('maintenance.telescope-retention.update');
+                Route::post('maintenance', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'update'])->middleware('throttle:sensitive-action')->name('maintenance.update');
+                Route::post('maintenance/telescope-retention', [\App\Http\Controllers\Admin\MaintenanceModeController::class, 'updateTelescopeRetention'])->middleware('throttle:sensitive-action')->name('maintenance.telescope-retention.update');
             });
 
             // Cloudflare R2, Media Compression & Ephemeral Chat Storage Settings
             Route::group([], function () {
                 Route::get('storage', [\App\Http\Controllers\Admin\MediaStorageController::class, 'index'])->name('storage.index');
-                Route::post('storage', [\App\Http\Controllers\Admin\MediaStorageController::class, 'update'])->name('storage.update');
+                Route::post('storage', [\App\Http\Controllers\Admin\MediaStorageController::class, 'update'])->middleware('throttle:sensitive-action')->name('storage.update');
                 Route::post('storage/test', [\App\Http\Controllers\Admin\MediaStorageController::class, 'testConnection'])->middleware('throttle:sensitive-action')->name('storage.test');
-                Route::post('storage/cleanup', [\App\Http\Controllers\Admin\MediaStorageController::class, 'runCleanup'])->name('storage.cleanup');
+                Route::post('storage/cleanup', [\App\Http\Controllers\Admin\MediaStorageController::class, 'runCleanup'])->middleware('throttle:sensitive-action')->name('storage.cleanup');
             });
 
             // Medical Content Moderation Queue
             Route::group([], function () {
                 Route::get('moderation', [\App\Http\Controllers\Admin\ContentModerationController::class, 'index'])->name('moderation.index');
                 Route::post('moderation/{type}/{id}/status', [\App\Http\Controllers\Admin\ContentModerationController::class, 'updateStatus'])->name('moderation.update-status');
+            });
+
+            // Public Landing Page CMS & Contact Messages
+            Route::group([], function () {
+                Route::get('landing-page', [\App\Http\Controllers\Admin\LandingPageController::class, 'index'])->name('landing-page.index');
+                Route::post('landing-page/settings', [\App\Http\Controllers\Admin\LandingPageController::class, 'updateSettings'])->name('landing-page.update-settings');
+                Route::post('landing-page/items', [\App\Http\Controllers\Admin\LandingPageController::class, 'storeItem'])->name('landing-page.items.store');
+                Route::put('landing-page/items/{item}', [\App\Http\Controllers\Admin\LandingPageController::class, 'updateItem'])->name('landing-page.items.update');
+                Route::post('landing-page/items/{item}/toggle', [\App\Http\Controllers\Admin\LandingPageController::class, 'toggleItem'])->name('landing-page.items.toggle');
+                Route::delete('landing-page/items/{item}', [\App\Http\Controllers\Admin\LandingPageController::class, 'destroyItem'])->name('landing-page.items.destroy');
+                Route::post('landing-page/reset-defaults', [\App\Http\Controllers\Admin\LandingPageController::class, 'resetDefaults'])->middleware('throttle:sensitive-action')->name('landing-page.reset-defaults');
+
+                Route::get('landing-messages', [\App\Http\Controllers\Admin\LandingContactMessageController::class, 'index'])->name('landing-messages.index');
+                Route::get('landing-messages/{message}', [\App\Http\Controllers\Admin\LandingContactMessageController::class, 'show'])->name('landing-messages.show');
+                Route::put('landing-messages/{message}', [\App\Http\Controllers\Admin\LandingContactMessageController::class, 'update'])->name('landing-messages.update');
+                Route::delete('landing-messages/{message}', [\App\Http\Controllers\Admin\LandingContactMessageController::class, 'destroy'])->name('landing-messages.destroy');
             });
         });
 

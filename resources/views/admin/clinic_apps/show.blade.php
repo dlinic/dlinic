@@ -35,6 +35,11 @@
                         <div>
                             <span class="badge badge-info p-1">v{{ $app->version ?: '1.0.0' }}</span>
                             <span class="badge badge-secondary p-1">Build #{{ $app->build_number ?: 1 }}</span>
+                            @if(!empty($app->build_artifacts['source_commit_sha']))
+                                <span class="badge badge-light border p-1 font-monospace" title="{{ $app->build_artifacts['source_commit_sha'] }}">
+                                    {{ substr((string) $app->build_artifacts['source_commit_sha'], 0, 7) }}
+                                </span>
+                            @endif
                             @php
                                 $statusBadges = [
                                     'draft'     => 'badge-secondary',
@@ -182,7 +187,12 @@
                     <h4 class="tile-title text-dark mb-0"><i class="fa fa-terminal"></i> {{ __('apps.live_build_logs') }}</h4>
                     <span class="badge badge-dark">Console Log</span>
                 </div>
-                <pre class="bg-dark text-success p-3 rounded font-monospace" style="max-height: 350px; overflow-y: auto; white-space: pre-wrap; font-size: 13px;">{{ $app->build_logs ? app(\Modules\Clinic\Services\ClinicAppService::class)->sanitizeBuildLog($app->build_logs) : __('apps.no_build_logs_yet') }}</pre>
+                <div id="buildLogsSkeleton" class="admin-skeleton-card {{ $app->status === 'building' ? '' : 'is-skeleton-hidden' }} mb-3" @if($app->status === 'building') data-skeleton-persist="true" @endif>
+                    <div class="skeleton skeleton-line mb-2" style="width: 75%; height: 14px;"></div>
+                    <div class="skeleton skeleton-line mb-2" style="width: 90%; height: 14px;"></div>
+                    <div class="skeleton skeleton-line mb-0" style="width: 60%; height: 14px;"></div>
+                </div>
+                <pre id="buildLogsConsole" data-admin-kpi-real class="bg-dark text-success p-3 rounded font-monospace" style="max-height: 350px; overflow-y: auto; white-space: pre-wrap; font-size: 13px;">{{ $app->build_logs ? app(\Modules\Clinic\Services\ClinicAppService::class)->sanitizeBuildLog($app->build_logs) : __('apps.no_build_logs_yet') }}</pre>
             </div>
         </div>
     </div>
@@ -352,7 +362,16 @@
                 <i class="fa fa-cogs fa-3x text-success mb-3"></i>
                 <h5 class="mb-2">{{ __('apps.confirm_build_prompt') }}</h5>
                 <label for="buildPlatform">المنصة</label>
-                <select id="buildPlatform" class="form-control mb-3"><option value="android">Android</option><option value="ios">iOS</option><option value="both">Android + iOS</option></select>
+                <select id="buildPlatform" class="form-control mb-2">
+                    <option value="android">Android</option>
+                    @if($iosBuildSupported ?? false)
+                        <option value="ios">iOS</option>
+                        <option value="both">Android + iOS</option>
+                    @endif
+                </select>
+                @if(! ($iosBuildSupported ?? false))
+                    <small class="text-muted d-block mb-3">بناء iOS غير مفعّل حالياً على هذا الخادم؛ متاح Android فقط.</small>
+                @endif
                 <p class="text-primary font-weight-bold mb-1">{{ $app->app_name }}</p>
                 <small class="text-muted">{{ __('apps.build_confirm_note') }}</small>
             </div>
@@ -366,7 +385,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         $('#triggerShowBuildModal').on('click', function() {
             $('#buildConfirmModal').modal('show');
@@ -374,6 +393,7 @@
 
         $('#confirmShowBuildBtn').on('click', function() {
             $('#buildPlatformValue').val($('#buildPlatform').val());
+            $('#buildLogsSkeleton').removeClass('is-skeleton-hidden d-none');
             $('#showBuildForm').submit();
         });
     });

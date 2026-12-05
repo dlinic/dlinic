@@ -307,7 +307,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         var $modalClinic = $('#modal_clinic_id');
         var $filterClinic = $('#filter_clinic_id');

@@ -133,7 +133,7 @@
 <div id="admin-toast-container" class="admin-toast-container"></div>
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     $(document).ready(function() {
         const currentAdminId = {{ (int) (auth('web')->id() ?? 0) }};
 
@@ -489,6 +489,11 @@
                     $('.notification-dropdown-item').removeClass('is-unread').addClass('is-read');
                     $('.unread-pulse-dot').remove();
                 },
+                complete: function() {
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
     });
 </script>
 @endpush

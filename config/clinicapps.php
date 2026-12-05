@@ -22,6 +22,7 @@ return [
     |
     */
     'simulate_build' => env('CLINIC_APPS_SIMULATE_BUILD', false),
+    'ios_build_enabled' => (bool) env('CLINIC_APPS_IOS_BUILD_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------

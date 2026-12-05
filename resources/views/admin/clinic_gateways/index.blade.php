@@ -197,7 +197,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.test-gateway-btn').forEach(function (button) {
             button.addEventListener('click', function () {

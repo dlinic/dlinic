@@ -49,8 +49,14 @@ class SuperAdminManagementService
     {
         return User::select(['id', 'uuid', 'name', 'email', 'phone', 'is_super_admin', 'is_suspended', 'two_factor_confirmed_at'])
             ->where('is_super_admin', true)->with('roles:id,name')
-            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q
-                ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))
+            ->when($filters['search'] ?? null, function ($q, $search) {
+                $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $search));
+
+                return $q->where(fn ($q) => $q
+                    ->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%")
+                    ->orWhere('phone', 'like', "%{$escaped}%"));
+            })
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_suspended', $status === 'suspended'))
             ->when($filters['role'] ?? null, fn ($q, $role) => $q->whereHas('roles', fn ($q) => $q->where('admin_roles.id', $role)->where('guard_name', 'web')))
             ->latest('id')->paginate(10)->withQueryString();

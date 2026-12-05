@@ -1003,7 +1003,7 @@
     @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         // Only accept a plain tab id from the URL fragment (no selector / HTML injection into jQuery).
         var rawHash = window.location.hash || '';

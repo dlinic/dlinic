@@ -262,7 +262,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     function toggleSecretVisibility(inputId, btn) {
         var input = document.getElementById(inputId);
         var icon = btn.querySelector('i');

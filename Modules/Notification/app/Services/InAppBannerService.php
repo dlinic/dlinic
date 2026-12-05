@@ -46,7 +46,7 @@ class InAppBannerService
             $query->where('is_active', $filters['status'] === 'active');
         }
         if (! empty($filters['search'])) {
-            $search = $filters['search'];
+            $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $filters['search']));
             $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")
                 ->orWhere('title_en', 'like', "%{$search}%")
                 ->orWhere('subtitle', 'like', "%{$search}%")
