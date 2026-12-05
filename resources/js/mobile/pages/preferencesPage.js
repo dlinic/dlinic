@@ -5,8 +5,9 @@
  */
 
 export function initPreferencesPage() {
-    let selectedLocale = localStorage.getItem('myclinic_locale') || 'ar';
-    let selectedTheme = localStorage.getItem('myclinic_theme_mode') || 'light';
+    let selectedLocale = localStorage.getItem('myclinic_locale') || document.documentElement.lang || 'ar';
+    let selectedTheme = localStorage.getItem('myclinic_theme_mode')
+        || (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
 
     const cardLangAr = document.getElementById('card-lang-ar');
     const cardLangEn = document.getElementById('card-lang-en');

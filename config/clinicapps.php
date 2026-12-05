@@ -25,6 +25,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Public Website / App-only Mobile UI
+    |--------------------------------------------------------------------------
+    |
+    | The /mobile screens are the WebView UI used by the installed NativePHP
+    | app. They must not be reachable from a normal browser. Set
+    | PUBLIC_SITE_URL to redirect web visitors at / to a marketing site, or
+    | leave it empty to show the built-in "app only" page. MOBILE_PREVIEW_TOKEN
+    | allows a temporary link such as /mobile/preferences?preview_token=...
+    | for testing on a production server.
+    |
+    */
+    'public_site_url' => env('PUBLIC_SITE_URL'),
+    'mobile_preview_token' => env('MOBILE_PREVIEW_TOKEN'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Real Build Queue & Isolation Settings
     |--------------------------------------------------------------------------
     */

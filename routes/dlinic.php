@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('dlinic')->name('dlinic.')->middleware([\App\Http\Middleware\EnsureClinicIsActive::class])->group(function () {
-    $mobileEntry = static fn () => redirect()->route('mobile.onboarding');
+    $mobileEntry = static fn () => redirect('/');
 
     Route::get('/', $mobileEntry);
     Route::get('/home', $mobileEntry)->name('home');
