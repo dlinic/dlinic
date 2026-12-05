@@ -190,6 +190,13 @@ class SyncNativeAndroidConfigTest extends TestCase
         $this->assertStringContainsString('scripts/patch_nativephp_android_cookie_logs.php', $patchHook);
     }
 
+    public function test_tracked_android_webview_source_does_not_reference_removed_request_inspector(): void
+    {
+        $source = (string) file_get_contents(base_path('resources/nativephp/android-source/app/src/main/java/com/nativephp/mobile/network/WebViewManager.kt'));
+        $this->assertStringNotContainsString('RequestInspectorWebViewClient', $source);
+        $this->assertStringNotContainsString('com.acsbendi.requestinspectorwebview', $source);
+    }
+
     public function test_console_events_are_registered_for_native_commands(): void
     {
         $hasStarting = Event::hasListeners(CommandStarting::class);

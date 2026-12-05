@@ -27,6 +27,18 @@ foreach (array_unique($targets) as $target) {
 
     if (str_contains($contents, $inspectorCall)) {
         $contents = str_replace($inspectorCall, $safeReplacement, $contents);
+    }
+    if (str_contains($contents, 'Disabled: the inspector logs raw request headers.')) {
+        $contents = preg_replace('/^import com\\.acsbendi\\.requestinspectorwebview\\.RequestInspectorWebViewClient\\R/m', '', $contents);
+        if (! is_string($contents)) {
+            fwrite(STDERR, "Unable to patch NativePHP WebViewManager: {$target}\n");
+            exit(1);
+        }
+        $contents = preg_replace('/^\s*private val requestInspector = RequestInspectorWebViewClient\(webView\)\R/m', "\n", $contents);
+        if (! is_string($contents)) {
+            fwrite(STDERR, "Unable to patch NativePHP WebViewManager: {$target}\n");
+            exit(1);
+        }
         if (file_put_contents($target, $contents) === false) {
             fwrite(STDERR, "Unable to patch NativePHP WebViewManager: {$target}\n");
             exit(1);
@@ -36,10 +48,8 @@ foreach (array_unique($targets) as $target) {
         continue;
     }
 
-    if (! str_contains($contents, 'Disabled: the inspector logs raw request headers.')) {
-        fwrite(STDERR, "NativePHP WebViewManager changed; review request logging before building: {$target}\n");
-        exit(1);
-    }
+    fwrite(STDERR, "NativePHP WebViewManager changed; review request logging before building: {$target}\n");
+    exit(1);
 }
 
 if ($patched > 0) {
