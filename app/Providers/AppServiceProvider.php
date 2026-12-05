@@ -6,6 +6,7 @@ use App\Models\Clinic;
 use App\Models\ClinicApp as LegacyClinicApp;
 use App\Models\ClinicBilling as LegacyClinicBilling;
 use App\Models\ClinicFeature as LegacyClinicFeature;
+use App\Models\Feature as LegacyFeature;
 use App\Models\Package as LegacyPackage;
 use App\Models\Specialty as LegacySpecialty;
 use App\Services\Admin\ClinicFeatureService;
@@ -23,11 +24,13 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Clinic\Models\ClinicApp as ModularClinicApp;
 use Modules\Clinic\Models\ClinicFeature as ModularClinicFeature;
+use Modules\Clinic\Models\Feature as ModularFeature;
 use Modules\Clinic\Models\Package as ModularPackage;
 use Modules\Clinic\Models\Specialty as ModularSpecialty;
 use Modules\Clinic\Observers\ClinicAppObserver;
 use Modules\Clinic\Observers\ClinicFeatureObserver;
 use Modules\Clinic\Observers\ClinicObserver;
+use Modules\Clinic\Observers\FeatureObserver;
 use Modules\Clinic\Observers\PackageObserver;
 use Modules\Clinic\Observers\SpecialtyObserver;
 use Modules\Payment\Models\ClinicBilling as ModularClinicBilling;
@@ -42,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
     {
         \App\Models\PlatformSetting::resetInMemoryCache();
         \App\Services\Storage\StorageConfigService::resetInMemoryCache();
+        \App\Services\Storage\MediaCompressionService::resetFfmpegCache();
         \App\Support\SchemaCache::reset();
         $this->app->singleton(\App\Services\Storage\StorageConfigService::class);
     }
@@ -132,11 +136,13 @@ class AppServiceProvider extends ServiceProvider
         ModularClinicFeature::observe(ClinicFeatureObserver::class);
         ModularClinicApp::observe(ClinicAppObserver::class);
         ModularClinicBilling::observe(ClinicBillingObserver::class);
+        ModularFeature::observe(FeatureObserver::class);
         ModularPackage::observe(PackageObserver::class);
         ModularSpecialty::observe(SpecialtyObserver::class);
         LegacyClinicFeature::observe(ClinicFeatureObserver::class);
         LegacyClinicApp::observe(ClinicAppObserver::class);
         LegacyClinicBilling::observe(ClinicBillingObserver::class);
+        LegacyFeature::observe(FeatureObserver::class);
         LegacyPackage::observe(PackageObserver::class);
         LegacySpecialty::observe(SpecialtyObserver::class);
 

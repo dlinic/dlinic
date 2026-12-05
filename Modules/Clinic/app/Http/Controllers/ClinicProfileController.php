@@ -123,7 +123,7 @@ class ClinicProfileController extends Controller
                 // Upload replacement logo before deleting the previous one; delete old logo only after commit.
                 if ($request->hasFile('logo')) {
                     $oldLogoPath = $clinic->logo;
-                    $newLogoPath = $this->fileUploadService->upload($request->file('logo'), 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id);
+                    $newLogoPath = $this->fileUploadService->upload($request->file('logo'), 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id, 96);
                     $clinic->logo = $newLogoPath;
                     $changes[] = "تحديث شعار العيادة";
                     $identityChanged = true;

@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.css') }}?v=1">
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.min.css') }}?v={{ file_exists(public_path('admin/css/main.min.css')) ? filemtime(public_path('admin/css/main.min.css')) : '1' }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/custom.min.css') }}?v={{ file_exists(public_path('admin/css/custom.min.css')) ? filemtime(public_path('admin/css/custom.min.css')) : '1' }}">
     @if (app()->getLocale() == 'ar')
         <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Cairo:400,600&display=swap">
     @endif
@@ -21,7 +21,7 @@
     </section>
     <section class="login-content">
         <div class="logo text-center mb-4">
-            <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}" alt="Dlinic Logo" style="max-height: 90px; width: auto; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.25));">
+            <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.webp') }}" alt="Dlinic Logo" width="108" height="90" fetchpriority="high" decoding="async" style="max-height: 90px; width: auto; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.25));">
         </div>
 
         <div class="login-box">

@@ -66,6 +66,54 @@ class DashboardMultiDatabaseTest extends TestCase
         return $path;
     }
 
+    public function test_build_failure_is_scoped_to_the_correct_tenant_when_ids_overlap(): void
+    {
+        $dbA = $this->createTempSqliteFile('build_tenant_a');
+        $dbB = $this->createTempSqliteFile('build_tenant_b');
+        config([
+            'tenancy.central_connection' => 'sqlite',
+            'tenancy.tenant_connection' => 'tenant',
+            'database.connections.tenant' => ['driver' => 'sqlite', 'database' => $dbA, 'prefix' => '', 'foreign_key_constraints' => true],
+            'tenancy.multi_database' => true,
+            'tenancy.simulate_multi_database_in_tests' => true,
+            'tenancy.test_database_paths' => ['dlinic_app' => $dbA, 'build_tenant_b' => $dbB],
+        ]);
+        DB::purge('tenant');
+        $manager = app(TenantManager::class);
+        foreach (['dlinic_app', 'build_tenant_b'] as $database) {
+            $manager->switchDatabase($database);
+            $exit = Artisan::call('migrate', ['--database' => 'tenant', '--path' => [
+                'Modules/Clinic/database/migrations/tenant/2024_01_01_000900_create_clinic_apps_table.php',
+                'Modules/Clinic/database/migrations/tenant/2024_01_01_002800_create_activity_logs_table.php',
+                'Modules/Clinic/database/migrations/tenant/2026_12_04_120020_add_clinic_app_build_timestamps.php',
+                'Modules/Clinic/database/migrations/tenant/2026_12_04_120021_add_failed_clinic_app_status.php',
+            ], '--force' => true]);
+            $this->assertSame(0, $exit);
+        }
+        $manager->switchCentral();
+        $admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
+        $clinicA = Clinic::create(['user_id' => $admin->id, 'name' => 'Build A', 'slug' => 'build-a', 'doctor_name' => 'A', 'doctor_phone' => '01011112221', 'primary_color' => '#111111', 'status' => 'active']);
+        $clinicB = Clinic::create(['user_id' => $admin->id, 'name' => 'Build B', 'slug' => 'build-b', 'doctor_name' => 'B', 'doctor_phone' => '01011112222', 'primary_color' => '#222222', 'status' => 'active', 'database_name' => 'build_tenant_b']);
+        $appA = $manager->runInDatabase('dlinic_app', fn () => ClinicApp::create(['clinic_id' => $clinicA->id, 'app_name' => 'A', 'primary_color' => '#111111', 'status' => 'building', 'build_number' => 7]));
+        $appB = $manager->runInDatabase('build_tenant_b', fn () => ClinicApp::create(['clinic_id' => $clinicB->id, 'app_name' => 'B', 'primary_color' => '#222222', 'status' => 'building', 'build_number' => 7]));
+        $this->assertSame($appA->id, $appB->id);
+
+        $manager->setTenant($clinicB);
+        $service = app(\Modules\Clinic\Services\ClinicAppService::class);
+        $service->handleQueuedBuildFailure($appA->id, 7, new \RuntimeException('fixture failure'), $clinicA->id);
+        $this->assertSame($clinicB->id, $manager->getTenantId());
+        $this->assertSame('failed', $manager->runInDatabase('dlinic_app', fn () => ClinicApp::withoutGlobalScopes()->findOrFail($appA->id)->status));
+        $this->assertSame('building', $manager->runInDatabase('build_tenant_b', fn () => ClinicApp::withoutGlobalScopes()->findOrFail($appB->id)->status));
+        $service->handleQueuedBuildFailure($appB->id, 7, new \RuntimeException('fixture failure'), null);
+        \Illuminate\Support\Facades\Process::fake();
+        $service->processQueuedRealBuild($appB->id, 7, 'android', [], null);
+        $mismatchedJob = new \Modules\Clinic\Jobs\BuildClinicAppJob($appB->id, 7, 'android', ['clinic_id' => $clinicA->id], $clinicB->id);
+        $mismatchedJob->handle($service);
+        $mismatchedJob->failed(new \RuntimeException('fixture failure'));
+        \Illuminate\Support\Facades\Process::assertNothingRan();
+        $this->assertSame('building', $manager->runInDatabase('build_tenant_b', fn () => ClinicApp::withoutGlobalScopes()->findOrFail($appB->id)->status));
+    }
+
     public function test_dashboard_service_aggregates_all_tenant_metrics_and_overdue_subscriptions_across_databases(): void
     {
         $sharedDbPath = $this->createTempSqliteFile('dash_shared');

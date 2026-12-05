@@ -63,6 +63,17 @@ class QaQuestion extends Model
         'published_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \Modules\ClinicVideo\Services\ContentModerationService::forgetStatsCache();
+        });
+
+        static::deleted(static function (): void {
+            \Modules\ClinicVideo\Services\ContentModerationService::forgetStatsCache();
+        });
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(QaCategory::class, 'category_id');

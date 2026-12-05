@@ -92,7 +92,7 @@
                 <div class="row">
                     <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm px-4"><i class="fa fa-search"></i> {{ __('clinics.search') }}</button>
-                        @adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}" class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> {{ __('clinics.reset_btn') }}</a>@endadminRoute
+                        @adminRoute('admin.clinics.index')<a href="{{ route('admin.clinics.index') }}" data-admin-skeleton-trigger class="btn btn-secondary btn-sm px-4"><i class="fa fa-refresh"></i> {{ __('clinics.reset_btn') }}</a>@endadminRoute
                     </div>
                 </div>
             </form>@endadminRoute
@@ -135,7 +135,7 @@
                                     <td>
                                         <div class="d-flex align-items-center" style="gap: 10px; white-space: nowrap;">
                                             @if($clinic->logo)
-                                                <img src="{{ asset('storage/' . $clinic->logo) }}" alt="Logo" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover;">
+                                                <img src="{{ $clinic->logo_thumbnail_url }}" data-fallback-src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}" width="32" height="32" loading="lazy" decoding="async" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover;">
                                             @else
                                                 <span class="badge badge-secondary flex-shrink-0" style="background-color: {{ $clinic->primary_color }}; color: #fff; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;">
                                                     <i class="fa fa-hospital-o"></i>
@@ -218,6 +218,7 @@
                                 </tr>
                                 @endforelse
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="13" />
                         </table>
                     </div>
 

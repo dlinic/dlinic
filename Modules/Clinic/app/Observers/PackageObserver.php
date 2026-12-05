@@ -3,7 +3,7 @@
 namespace Modules\Clinic\Observers;
 
 use Modules\Clinic\Models\Package;
-use Illuminate\Support\Facades\Cache;
+use Modules\Clinic\Services\PackageService;
 
 class PackageObserver
 {
@@ -28,7 +28,6 @@ class PackageObserver
      */
     protected function clearCache(): void
     {
-        Cache::forget('all_active_packages');
-        Cache::forget('admin_dashboard_stats_v5');
+        PackageService::forgetCaches();
     }
 }

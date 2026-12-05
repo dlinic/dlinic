@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Notifications\Admin\AdminSystemNotification;
 use App\Support\AdminAccess;
 use App\Support\SchemaCache;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
@@ -262,6 +262,7 @@ class AdminNotificationService
         $statusLabels = [
             'draft'      => ['label' => 'مسودة جديدة', 'color' => 'secondary', 'icon' => 'edit_note'],
             'building'   => ['label' => 'بدء بناء التطبيق الآلي', 'color' => 'info', 'icon' => 'construction'],
+            'failed'     => ['label' => 'فشل بناء التطبيق', 'color' => 'danger', 'icon' => 'cancel'],
             'ready'      => ['label' => 'التطبيق جاهز للتحميل', 'color' => 'success', 'icon' => 'check_circle'],
             'submitted'  => ['label' => 'تم رفع التطبيق للمتجر', 'color' => 'primary', 'icon' => 'upload'],
             'in_review'  => ['label' => 'التطبيق قيد مراجعة المتجر', 'color' => 'warning', 'icon' => 'pending'],
@@ -399,7 +400,7 @@ class AdminNotificationService
     /**
      * Get paginated notifications with optional filtering (filtered by current Spatie permissions).
      */
-    public function getPaginated(User $user, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    public function getPaginated(User $user, array $filters = [], int $perPage = 15): Paginator
     {
         $query = $this->authorizedNotificationsQuery($user)
             ->select(['id', 'data', 'read_at', 'created_at']);
@@ -422,7 +423,7 @@ class AdminNotificationService
             $query->where('data->type', $type);
         }
 
-        return $query->paginate($perPage);
+        return $query->simplePaginate($perPage);
     }
 
     private function hasCategoryIndex(MorphMany $query): bool

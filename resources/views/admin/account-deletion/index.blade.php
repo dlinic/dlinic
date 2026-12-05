@@ -76,6 +76,7 @@
                     </tr>
                 @endforelse
             </tbody>
+            <x-admin.table-skeleton :rows="6" :cols="5" />
         </table>
     </div>
     {{ $requests->links() }}

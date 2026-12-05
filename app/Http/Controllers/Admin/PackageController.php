@@ -42,7 +42,7 @@ class PackageController extends Controller
      */
     public function create()
     {
-        $features = Feature::active()->select(['id', 'name', 'key'])->get();
+        $features = app(\Modules\Clinic\Services\FeatureService::class)->getAllActive();
         return view('admin.packages.create', compact('features'));
     }
 
@@ -77,36 +77,25 @@ class PackageController extends Controller
                 ->withQueryString();
             $billingsCount = $billings->total();
         } else {
-            $clinicsById = Clinic::select(['id', 'name', 'doctor_name'])->get()->keyBy('id');
-            $collected = collect();
-
-            $tenantManager->forEachDatabase(function () use ($package, $clinicsById, &$collected): void {
-                $rows = ClinicBilling::withoutGlobalScopes()
+            $billings = $tenantManager->paginateAcrossDatabases(
+                queryFactory: static fn () => ClinicBilling::withoutGlobalScopes()
                     ->select(['id', 'clinic_id', 'package_id', 'starts_at', 'ends_at'])
-                    ->where('package_id', $package->id)
-                    ->latest('id')
-                    ->get();
+                    ->where('package_id', $package->id),
+                perPage: 15,
+                orderBy: [['id', 'desc']],
+                pageName: 'billings_page'
+            );
 
-                foreach ($rows as $row) {
-                    $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
-                    $collected->push($row);
-                }
-            });
+            $pageClinicIds = $billings->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+            $clinicsById = $pageClinicIds !== []
+                ? Clinic::select(['id', 'name', 'doctor_name'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+                : collect();
 
-            $sorted = $collected->sortByDesc('id')->values();
-            $billingsCount = $sorted->count();
-            $perPage = 15;
-            $page = LengthAwarePaginator::resolveCurrentPage('billings_page');
-            $billings = (new LengthAwarePaginator(
-                $sorted->slice(($page - 1) * $perPage, $perPage)->values(),
-                $billingsCount,
-                $perPage,
-                $page,
-                [
-                    'path' => LengthAwarePaginator::resolveCurrentPath(),
-                    'pageName' => 'billings_page',
-                ]
-            ))->withQueryString();
+            foreach ($billings->getCollection() as $billing) {
+                $billing->setRelation('clinic', $clinicsById->get($billing->clinic_id));
+            }
+
+            $billingsCount = $billings->total();
         }
 
         return view('admin.packages.show', compact('package', 'billings', 'billingsCount'));
@@ -117,7 +106,7 @@ class PackageController extends Controller
      */
     public function edit(Package $package)
     {
-        $features = Feature::active()->select(['id', 'name', 'key'])->get();
+        $features = app(\Modules\Clinic\Services\FeatureService::class)->getAllActive();
         $package->load(['features:id']);
         return view('admin.packages.edit', compact('package', 'features'));
     }

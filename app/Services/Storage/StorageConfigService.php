@@ -29,6 +29,13 @@ class StorageConfigService
 
     private static ?float $memoizedExpiresAt = null;
 
+    /**
+     * Request-level memoized disk existence checks to avoid repeated filesystem/S3 probes.
+     *
+     * @var array<string, bool>
+     */
+    private static array $diskExistsMemo = [];
+
     public const DEFAULT_SETTINGS = [
         'media_r2_enabled' => '0',
         'media_r2_account_id' => '',
@@ -183,6 +190,41 @@ class StorageConfigService
     {
         self::$memoizedSettings = null;
         self::$memoizedExpiresAt = null;
+        self::$diskExistsMemo = [];
+    }
+
+    public static function forgetPublicExistsCache(?string $disk = null, ?string $path = null): void
+    {
+        if ($disk === null || $path === null) {
+            self::$diskExistsMemo = [];
+
+            return;
+        }
+
+        unset(self::$diskExistsMemo[$disk.':'.ltrim($path, '/')]);
+    }
+
+    public function publicFileExists(string $path, string $disk = 'public'): bool
+    {
+        $cleanPath = ltrim($path, '/');
+        if ($cleanPath === '') {
+            return false;
+        }
+
+        $key = $disk.':'.$cleanPath;
+        if (array_key_exists($key, self::$diskExistsMemo)) {
+            return self::$diskExistsMemo[$key];
+        }
+
+        try {
+            $exists = Storage::disk($disk)->exists($cleanPath);
+        } catch (\Throwable) {
+            $exists = false;
+        }
+
+        self::$diskExistsMemo[$key] = $exists;
+
+        return $exists;
     }
 
     public function forgetCache(): void
@@ -345,6 +387,78 @@ class StorageConfigService
     }
 
     /**
+     * Resolve a public asset URL supporting both local public storage and Cloudflare R2,
+     * falling back to local public storage for legacy files uploaded prior to R2.
+     */
+    public function resolvePublicAssetUrl(?string $path, bool $useAssetHelper = true): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        $trimmed = trim($path);
+        if ($trimmed === '' || str_contains($trimmed, '..') || str_contains($trimmed, '\\') || str_starts_with($trimmed, '//')) {
+            return null;
+        }
+
+        if (str_contains($trimmed, ':')) {
+            $scheme = strtolower((string) parse_url($trimmed, PHP_URL_SCHEME));
+
+            return in_array($scheme, ['http', 'https'], true) && filter_var($trimmed, FILTER_VALIDATE_URL) !== false
+                ? $trimmed
+                : null;
+        }
+
+        $cleanPath = ltrim($trimmed, '/');
+        if ($this->publicDisk() === 'r2_public' && ! $this->publicFileExists($cleanPath, 'public')) {
+            return $this->publicUrl($cleanPath, 'r2_public');
+        }
+
+        return $useAssetHelper ? asset('storage/'.$cleanPath) : '/storage/'.$cleanPath;
+    }
+
+    /**
+     * Resolve the WebP thumbnail URL for a public raster asset, falling back to the
+     * full-size asset URL when no thumbnail is present (e.g. legacy uploads).
+     */
+    public function resolvePublicThumbnailUrl(?string $path, bool $useAssetHelper = true): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        $trimmed = trim($path);
+        if ($trimmed === '' || str_contains($trimmed, '..') || str_contains($trimmed, '\\') || str_starts_with($trimmed, '//')) {
+            return null;
+        }
+
+        if (str_contains($trimmed, ':')) {
+            return $this->resolvePublicAssetUrl($trimmed, $useAssetHelper);
+        }
+
+        $cleanPath = ltrim($trimmed, '/');
+        $thumbPath = MediaCompressionService::thumbnailPathFor($cleanPath);
+
+        if ($thumbPath === null) {
+            return $this->resolvePublicAssetUrl($cleanPath, $useAssetHelper);
+        }
+
+        if ($this->publicDisk() === 'r2_public' && ! $this->publicFileExists($cleanPath, 'public')) {
+            if ($this->isFakedLocalDisk('r2_public') && ! $this->publicFileExists($thumbPath, 'r2_public')) {
+                return $this->publicUrl($cleanPath, 'r2_public');
+            }
+
+            return $this->publicUrl($thumbPath, 'r2_public');
+        }
+
+        if ($this->publicFileExists($thumbPath, 'public')) {
+            return $useAssetHelper ? asset('storage/'.$thumbPath) : '/storage/'.$thumbPath;
+        }
+
+        return $this->resolvePublicAssetUrl($cleanPath, $useAssetHelper);
+    }
+
+    /**
      * Build a public URL for public assets (R2 CDN URL or local /storage/... URL).
      */
     public function publicUrl(?string $path, ?string $storedDisk = null): ?string
@@ -472,6 +586,10 @@ class StorageConfigService
         $settings = $this->getSettings();
 
         return match ($profile) {
+            'store_asset' => [
+                'quality' => 95,
+                'max_px' => 4096,
+            ],
             'avatar' => [
                 'quality' => max(40, min(95, (int) ($settings['media_standard_image_quality'] ?? 80))),
                 'max_px' => max(128, min(1024, (int) ($settings['media_avatar_image_max_px'] ?? 512))),

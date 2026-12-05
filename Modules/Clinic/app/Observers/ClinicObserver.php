@@ -3,7 +3,12 @@
 namespace Modules\Clinic\Observers;
 
 use App\Models\Clinic;
+use App\Services\Tenancy\TenantManager;
 use Modules\Clinic\Services\ClinicFeatureService;
+use Modules\Clinic\Services\ClinicService;
+use Modules\Clinic\Services\DoctorKycService;
+use Modules\ClinicVideo\Services\ContentModerationService;
+use Modules\Payment\Services\BillingService;
 
 class ClinicObserver
 {
@@ -28,6 +33,12 @@ class ClinicObserver
      */
     protected function clearCache(Clinic $clinic): void
     {
+        ClinicService::forgetDropdownCaches();
+        ClinicService::forgetExpiringContractsCache();
+        BillingService::forgetExpiringSubscriptionsCache();
+        TenantManager::forgetDistinctDatabasesCache();
+        DoctorKycService::forgetStatsCache();
+        ContentModerationService::forgetStatsCache();
         ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
 
         $originalSlug = $clinic->getOriginal('slug');

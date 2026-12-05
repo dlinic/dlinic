@@ -23,7 +23,7 @@
             <div class="tile">
                 <div class="d-flex align-items-center">
                     @if($app->icon)
-                        <img src="{{ asset('storage/' . $app->icon) }}" class="rounded shadow mr-3" style="width: 80px; height: 80px; object-fit: cover;">
+                        <img src="{{ $app->icon_thumbnail_url }}" data-fallback-src="{{ $app->icon_url }}" alt="{{ $app->app_name }}" width="80" height="80" loading="lazy" decoding="async" class="rounded shadow mr-3" style="width: 80px; height: 80px; object-fit: cover;">
                     @else
                         <div class="rounded d-flex align-items-center justify-content-center bg-primary text-white font-weight-bold mr-3" style="width: 80px; height: 80px;">
                             <i class="fa fa-mobile fa-3x"></i>
@@ -39,6 +39,7 @@
                                 $statusBadges = [
                                     'draft'     => 'badge-secondary',
                                     'building'  => 'badge-warning',
+                                    'failed'    => 'badge-danger',
                                     'ready'     => 'badge-info',
                                     'submitted' => 'badge-primary',
                                     'in_review' => 'badge-dark',
@@ -61,6 +62,7 @@
                 @adminRoute('admin.clinic-apps.trigger-build')<form id="showBuildForm" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id, 'clinic_id' => $app->clinic_id]) }}" method="POST" class="d-none">
                     @csrf
                     <input type="hidden" name="clinic_id" value="{{ $app->clinic_id }}">
+                    <input type="hidden" name="platform" id="buildPlatformValue" value="android">
                 </form>@endadminRoute
                 @adminRoute('admin.clinic-apps.trigger-build')<button type="button" class="btn btn-block btn-success btn-lg font-weight-bold py-2 mb-2" id="triggerShowBuildModal" @if($app->status === 'building') disabled @endif>
                     <i class="fa fa-play mr-1"></i> {{ $app->status === 'building' ? __('apps.status_building') : __('apps.trigger_build') }}
@@ -180,7 +182,7 @@
                     <h4 class="tile-title text-dark mb-0"><i class="fa fa-terminal"></i> {{ __('apps.live_build_logs') }}</h4>
                     <span class="badge badge-dark">Console Log</span>
                 </div>
-                <pre class="bg-dark text-success p-3 rounded font-monospace" style="max-height: 350px; overflow-y: auto; white-space: pre-wrap; font-size: 13px;">{{ $app->build_logs ?: __('apps.no_build_logs_yet') }}</pre>
+                <pre class="bg-dark text-success p-3 rounded font-monospace" style="max-height: 350px; overflow-y: auto; white-space: pre-wrap; font-size: 13px;">{{ $app->build_logs ? app(\Modules\Clinic\Services\ClinicAppService::class)->sanitizeBuildLog($app->build_logs) : __('apps.no_build_logs_yet') }}</pre>
             </div>
         </div>
     </div>
@@ -294,24 +296,33 @@
         <div class="col-md-12">
             <div class="tile border-left border-success">
                 <h4 class="tile-title text-success"><i class="fa fa-download"></i> {{ __('apps.build_artifacts_title') }}</h4>
+                @php($artifactVersion = data_get($app->build_artifacts, 'config_payload.version'))
+                @if(is_string($artifactVersion) && $artifactVersion !== '' && $artifactVersion !== (string) $app->version)
+                    <div class="alert alert-warning">{{ __('apps.artifact_version_mismatch', ['built' => $artifactVersion, 'current' => $app->version]) }}</div>
+                @endif
+                @if(!empty($app->build_artifacts['simulated']))
+                    <div class="alert alert-warning">{{ __('apps.simulated_build_notice') }}</div>
+                @elseif(is_array($app->build_artifacts['failed_platforms'] ?? null) && !empty($app->build_artifacts['failed_platforms']))
+                    <div class="alert alert-warning">{{ __('apps.partial_build_notice', ['platforms' => implode(', ', array_map('strtoupper', array_filter($app->build_artifacts['failed_platforms'], 'is_string')))]) }}</div>
+                @endif
                 <div class="row text-center">
-                    <div class="col-md-4 mb-2">
+                    @if(!empty($app->build_artifacts['android_aab_url']))<div class="col-md-4 mb-2">
                         <div class="card p-3 shadow-sm border-success">
                             <i class="fa fa-android fa-3x text-success mb-2"></i>
                             <h6 class="font-weight-bold">Android App Bundle (AAB)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.android_aab_desc') }}</small>
                             @adminRoute('admin.clinic-apps.download-artifact')<a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab', 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-success"><i class="fa fa-download"></i> {{ __('apps.download_aab') }}</a>@endadminRoute
                         </div>
-                    </div>
+                    </div>@endif
 
-                    <div class="col-md-4 mb-2">
+                    @if(!empty($app->build_artifacts['ios_ipa_url']))<div class="col-md-4 mb-2">
                         <div class="card p-3 shadow-sm border-primary">
                             <i class="fa fa-apple fa-3x text-primary mb-2"></i>
                             <h6 class="font-weight-bold">iOS Package (IPA)</h6>
                             <small class="text-muted mb-2 d-block">{{ __('apps.ios_ipa_desc') }}</small>
                             @adminRoute('admin.clinic-apps.download-artifact')<a href="{{ route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa', 'clinic_id' => $app->clinic_id]) }}" class="btn btn-sm btn-primary"><i class="fa fa-download"></i> {{ __('apps.download_ipa') }}</a>@endadminRoute
                         </div>
-                    </div>
+                    </div>@endif
 
                     <div class="col-md-4 mb-2">
                         <div class="card p-3 shadow-sm border-dark">
@@ -340,6 +351,8 @@
             <div class="modal-body text-center py-4">
                 <i class="fa fa-cogs fa-3x text-success mb-3"></i>
                 <h5 class="mb-2">{{ __('apps.confirm_build_prompt') }}</h5>
+                <label for="buildPlatform">المنصة</label>
+                <select id="buildPlatform" class="form-control mb-3"><option value="android">Android</option><option value="ios">iOS</option><option value="both">Android + iOS</option></select>
                 <p class="text-primary font-weight-bold mb-1">{{ $app->app_name }}</p>
                 <small class="text-muted">{{ __('apps.build_confirm_note') }}</small>
             </div>
@@ -360,6 +373,7 @@
         });
 
         $('#confirmShowBuildBtn').on('click', function() {
+            $('#buildPlatformValue').val($('#buildPlatform').val());
             $('#showBuildForm').submit();
         });
     });

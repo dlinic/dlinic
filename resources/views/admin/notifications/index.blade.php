@@ -17,51 +17,56 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="row">
+    <div class="row" data-admin-kpi-grid>
         <div class="col-12 col-sm-6 col-md-4 col-xl-3 mb-4">
-            <div class="widget-small primary coloured-icon">
+            <div class="widget-small primary coloured-icon" data-admin-kpi-real>
                 <i class="icon material-symbols-outlined">notifications</i>
                 <div class="info">
                     <h4>{{ __('notifications.total') }}</h4>
                     <p><b>{{ $stats['total'] }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-12 col-sm-6 col-md-4 col-xl-3 mb-4">
-            <div class="widget-small danger coloured-icon">
+            <div class="widget-small danger coloured-icon" data-admin-kpi-real>
                 <i class="icon material-symbols-outlined">mark_email_unread</i>
                 <div class="info">
                     <h4>{{ __('notifications.unread') }}</h4>
                     <p><b>{{ $stats['unread'] }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-12 col-sm-6 col-md-4 col-xl-2 mb-4">
-            <div class="widget-small success coloured-icon">
+            <div class="widget-small success coloured-icon" data-admin-kpi-real>
                 <i class="icon material-symbols-outlined">add_business</i>
                 <div class="info">
                     <h4>{{ __('notifications.clinics') }}</h4>
                     <p><b>{{ $stats['clinics'] }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-12 col-sm-6 col-md-6 col-xl-2 mb-4">
-            <div class="widget-small info coloured-icon">
+            <div class="widget-small info coloured-icon" data-admin-kpi-real>
                 <i class="icon material-symbols-outlined">phone_android</i>
                 <div class="info">
                     <h4>{{ __('notifications.apps') }}</h4>
                     <p><b>{{ $stats['apps'] }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-12 col-sm-12 col-md-6 col-xl-2 mb-4">
-            <div class="widget-small warning coloured-icon">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real>
                 <i class="icon material-symbols-outlined">schedule</i>
                 <div class="info">
                     <h4>{{ __('notifications.subscriptions') }}</h4>
                     <p><b>{{ $stats['subscriptions'] }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -71,23 +76,23 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <!-- Filters Nav -->
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('admin.notifications.index') }}"
+                    <a href="{{ route('admin.notifications.index') }}" data-admin-skeleton-trigger
                        class="btn btn-sm {{ !request('type') && !request('status') ? 'btn-primary active font-weight-bold' : 'btn-outline-secondary' }}">
                         {{ __('notifications.all') }} ({{ $stats['total'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['status' => 'unread']) }}"
+                    <a href="{{ route('admin.notifications.index', ['status' => 'unread']) }}" data-admin-skeleton-trigger
                        class="btn btn-sm {{ request('status') === 'unread' ? 'btn-danger active font-weight-bold' : 'btn-outline-danger' }}">
                         {{ __('notifications.unread') }} ({{ $stats['unread'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_created']) }}"
+                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_created']) }}" data-admin-skeleton-trigger
                        class="btn btn-sm {{ request('type') === 'clinic_created' ? 'btn-success active font-weight-bold' : 'btn-outline-success' }}">
                         {{ __('notifications.clinics') }} ({{ $stats['clinics'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_app_build']) }}"
+                    <a href="{{ route('admin.notifications.index', ['type' => 'clinic_app_build']) }}" data-admin-skeleton-trigger
                        class="btn btn-sm {{ request('type') === 'clinic_app_build' ? 'btn-info active font-weight-bold' : 'btn-outline-info' }}">
                         {{ __('notifications.apps') }} ({{ $stats['apps'] }})
                     </a>
-                    <a href="{{ route('admin.notifications.index', ['type' => 'subscription_alert']) }}"
+                    <a href="{{ route('admin.notifications.index', ['type' => 'subscription_alert']) }}" data-admin-skeleton-trigger
                        class="btn btn-sm {{ request('type') === 'subscription_alert' ? 'btn-warning active font-weight-bold' : 'btn-outline-warning' }}">
                         {{ __('notifications.subscriptions') }} ({{ $stats['subscriptions'] }})
                     </a>
@@ -117,9 +122,28 @@
         </div>
     </div>
 
+    <!-- Notifications Stream Skeleton -->
+    <div id="notificationsStreamSkeleton" class="notifications-stream mb-4 is-skeleton-hidden" aria-hidden="true">
+        @for($i = 0; $i < 6; $i++)
+            <div class="notification-card">
+                <div class="d-flex align-items-start" style="flex: 1; min-width: 0;">
+                    <span class="skeleton skeleton-avatar" style="margin-inline-end: 16px;"></span>
+                    <div style="flex: 1; min-width: 0;">
+                        <span class="skeleton skeleton-text w-50 mb-2"></span>
+                        <span class="skeleton skeleton-text w-100 mb-2"></span>
+                        <span class="skeleton skeleton-text-sm w-25"></span>
+                    </div>
+                </div>
+                <div class="notification-actions">
+                    <span class="skeleton skeleton-btn"></span>
+                </div>
+            </div>
+        @endfor
+    </div>
+
     <!-- Notifications Stream -->
     @if($notifications->count() > 0)
-        <div class="notifications-stream mb-4">
+        <div class="notifications-stream mb-4" id="notificationsStream">
             @foreach($notifications as $notification)
                 @php
                     $data = $notification->data;

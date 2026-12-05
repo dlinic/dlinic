@@ -89,9 +89,7 @@ class ClinicAppService
                 ->all();
         }
 
-        $clinicsById = Clinic::select(['id', 'name', 'doctor_name'])->get()->keyBy('id');
-
-        return $tenantManager->paginateAcrossDatabases(
+        $apps = $tenantManager->paginateAcrossDatabases(
             queryFactory: function () use ($filters, $matchingClinicIds) {
                 $query = ClinicApp::withoutGlobalScopes()
                     ->select([
@@ -124,11 +122,22 @@ class ClinicAppService
             },
             perPage: $perPage,
             databases: $targetDatabases,
-            orderBy: [['id', 'desc']],
-            hydrator: static function (ClinicApp $app) use ($clinicsById): void {
-                $app->setRelation('clinic', $clinicsById->get($app->clinic_id));
-            }
+            orderBy: [['id', 'desc']]
         );
+
+        $pageClinicIds = $apps->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name', 'name_en', 'doctor_name', 'doctor_name_en'])
+                ->whereIn('id', $pageClinicIds)
+                ->get()
+                ->keyBy('id')
+            : collect();
+
+        foreach ($apps->getCollection() as $app) {
+            $app->setRelation('clinic', $clinicsById->get($app->clinic_id));
+        }
+
+        return $apps;
     }
 
     /**
@@ -148,64 +157,126 @@ class ClinicAppService
         $this->validateUniquePackageAndBundle($data, $existingAppId, (int) $clinic->id);
         $this->validateUniqueAppName($data, $existingAppId, (int) $clinic->id);
 
-        return $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $iconFile, $splashFile): ClinicApp {
-            $tenantConn = (new ClinicApp())->getConnectionName();
+        // Stage replacement assets before any DB mutation so existing files are never lost on failure.
+        $stagedFiles = [];
+        try {
+            if ($iconFile) {
+                $data['icon'] = $this->fileUploadService->upload(
+                    file: $iconFile,
+                    folder: 'clinics/apps/icons',
+                    disk: 'public',
+                    compressionProfile: 'store_asset',
+                    ledgerCategory: 'clinic_photo',
+                    clinicId: (int) $clinic->id,
+                    thumbnailMaxPx: 160
+                );
+                $stagedFiles[] = $data['icon'];
+            }
 
-            return DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $iconFile, $splashFile): ClinicApp {
-                $app = ClinicApp::withoutGlobalScopes()->where('clinic_id', $clinic->id)->first();
+            if ($splashFile) {
+                $data['splash_screen'] = $this->fileUploadService->upload(
+                    file: $splashFile,
+                    folder: 'clinics/apps/splashes',
+                    disk: 'public',
+                    compressionProfile: 'store_asset',
+                    ledgerCategory: 'clinic_photo',
+                    clinicId: (int) $clinic->id,
+                    thumbnailMaxPx: 160
+                );
+                $stagedFiles[] = $data['splash_screen'];
+            }
+        } catch (\Throwable $e) {
+            foreach ($stagedFiles as $stagedPath) {
+                try {
+                    $this->fileUploadService->delete($stagedPath);
+                } catch (\Throwable) {
+                }
+            }
+            throw $e;
+        }
 
-                // Handle uploads via FileUploadService
-                if ($iconFile) {
-                    if ($app && $app->icon) {
-                        $this->fileUploadService->delete($app->icon);
+        $oldFilesToDelete = [];
+
+        try {
+            $savedApp = $tenantManager->runInDatabase($clinic->getDatabaseName(), function () use ($clinic, $data, $iconFile, $splashFile, &$oldFilesToDelete): ClinicApp {
+                $tenantConn = (new ClinicApp())->getConnectionName();
+
+                return DB::connection($tenantConn)->transaction(function () use ($clinic, $data, $iconFile, $splashFile, &$oldFilesToDelete): ClinicApp {
+                    $app = ClinicApp::withoutGlobalScopes()->where('clinic_id', $clinic->id)->lockForUpdate()->first();
+
+                    if ($app && $app->status === 'building') {
+                        throw ValidationException::withMessages(['status' => __('apps.build_already_in_progress')]);
                     }
-                    $data['icon'] = $this->fileUploadService->upload($iconFile, 'clinics/apps/icons');
-                }
 
-                if ($splashFile) {
-                    if ($app && $app->splash_screen) {
-                        $this->fileUploadService->delete($app->splash_screen);
+                    if ($app && ! empty($app->version) && ! empty($data['version']) && version_compare($data['version'], $app->version, '<')) {
+                        throw ValidationException::withMessages(['version' => 'لا يمكن تخفيض إصدار التطبيق.']);
                     }
-                    $data['splash_screen'] = $this->fileUploadService->upload($splashFile, 'clinics/apps/splashes');
-                }
 
-                // Publishing state and store links are owned by updatePublishingStatus() and the
-                // build pipeline; the configuration form can never set them.
-                unset($data['status'], $data['google_play_url'], $data['app_store_url'], $data['rejection_reason']);
-                $data['status'] = $app ? $app->status : 'draft';
-                $data['version'] = $data['version'] ?? ($app ? $app->version : '1.0.0');
+                    if ($iconFile && $app && $app->icon && $app->icon !== ($data['icon'] ?? null)) {
+                        $oldFilesToDelete[] = $app->icon;
+                    }
 
-                unset($data['build_number']);
-                $data['build_number'] = $app ? $app->build_number : 0;
+                    if ($splashFile && $app && $app->splash_screen && $app->splash_screen !== ($data['splash_screen'] ?? null)) {
+                        $oldFilesToDelete[] = $app->splash_screen;
+                    }
 
-                if ($app) {
-                    $app->update($data);
-                } else {
-                    $app = ClinicApp::create($data);
-                }
+                    // Publishing state and store links are owned by updatePublishingStatus() and the
+                    // build pipeline; the configuration form can never set them.
+                    unset($data['status'], $data['google_play_url'], $data['app_store_url'], $data['rejection_reason']);
+                    $data['status'] = $app ? $app->status : 'draft';
+                    $data['version'] = $data['version'] ?? ($app ? $app->version : '1.0.0');
 
-                // Sync visual branding with main Clinic model if provided
-                $clinic->update([
-                    'primary_color' => $data['primary_color'] ?? $clinic->primary_color,
-                    'secondary_color' => $data['secondary_color'] ?? $clinic->secondary_color,
-                ]);
+                    unset($data['build_number']);
+                    $data['build_number'] = $app ? $app->build_number : 0;
 
-                // Clear related caches
-                ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+                    if ($app) {
+                        $app->update($data);
+                    } else {
+                        $app = ClinicApp::create($data);
+                    }
 
-                ActivityLog::create([
-                    'clinic_id' => $clinic->id,
-                    'causer_type' => auth()->check() ? get_class(auth()->user()) : null,
-                    'causer_id' => auth()->id(),
-                    'subject_type' => ClinicApp::class,
-                    'subject_id' => $app->id,
-                    'action' => 'save_app_config',
-                    'description' => "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
-                ]);
+                    // Sync visual branding with main Clinic model if provided
+                    $clinic->update([
+                        'primary_color' => $data['primary_color'] ?? $clinic->primary_color,
+                        'secondary_color' => $data['secondary_color'] ?? $clinic->secondary_color,
+                    ]);
 
-                return $app;
+                    // Clear related caches
+                    ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+
+                    ActivityLog::create([
+                        'clinic_id' => $clinic->id,
+                        'causer_type' => auth()->check() ? get_class(auth()->user()) : null,
+                        'causer_id' => auth()->id(),
+                        'subject_type' => ClinicApp::class,
+                        'subject_id' => $app->id,
+                        'action' => 'save_app_config',
+                        'description' => "تم حفظ وإعداد بيانات تطبيق White-label '{$app->app_name}' للعيادة '{$clinic->name}'.",
+                    ]);
+
+                    return $app;
+                });
             });
-        });
+        } catch (\Throwable $e) {
+            foreach ($stagedFiles as $stagedPath) {
+                try {
+                    $this->fileUploadService->delete($stagedPath);
+                } catch (\Throwable) {
+                }
+            }
+            throw $e;
+        }
+
+        // Delete superseded assets only after the DB transaction has committed.
+        foreach ($oldFilesToDelete as $oldPath) {
+            try {
+                $this->fileUploadService->delete($oldPath);
+            } catch (\Throwable $e) {
+                Log::warning('[ClinicAppService] Failed to delete superseded app asset after commit: '.$e->getMessage());
+            }
+        }
+
+        return $savedApp;
     }
 
     /**
@@ -221,16 +292,28 @@ class ClinicAppService
                 'status' => 'البناء التجريبي (Simulate) معطل في بيئة الإنتاج. عيّن CLINIC_APPS_SIMULATE_BUILD=false أو اربط مشروع Fastlane الحقيقي.',
             ]);
         }
+        if (! in_array($targetPlatform, ['android', 'ios', 'both'], true)) {
+            throw ValidationException::withMessages(['platform' => 'منصة البناء غير صالحة.']);
+        }
+        $assetPaths = [];
+        if (! $simulate) {
+            $this->assertRealBuildReady($targetPlatform);
+            $assetPaths = $this->assertBuildAssetsReady($app);
+        }
         $tenantManager = app(TenantManager::class);
         $clinic = $app->clinic_id ? Clinic::find($app->clinic_id) : null;
-        $targetDb = $clinic ? $clinic->getDatabaseName() : $tenantManager->getDefaultTenantDatabaseName();
+        if (! $clinic) {
+            throw ValidationException::withMessages(['clinic_id' => 'تعذر العثور على العيادة المرتبطة بالتطبيق.']);
+        }
+        $targetDb = $clinic->getDatabaseName();
 
-        $state = $tenantManager->runInDatabase($targetDb, function () use ($app, $targetPlatform, $simulate): array {
+        $state = $tenantManager->runInDatabase($targetDb, function () use ($app, $targetPlatform, $simulate, $assetPaths): array {
             $tenantConn = (new ClinicApp())->getConnectionName();
 
-            return DB::connection($tenantConn)->transaction(function () use ($app, $targetPlatform, $simulate): array {
+            return DB::connection($tenantConn)->transaction(function () use ($app, $targetPlatform, $simulate, $assetPaths): array {
                 $lockedApp = ClinicApp::withoutGlobalScopes()
                     ->whereKey($app->id)
+                    ->where('clinic_id', $app->clinic_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -238,6 +321,30 @@ class ClinicAppService
                     throw ValidationException::withMessages([
                         'status' => __('apps.build_already_in_progress'),
                     ]);
+                }
+
+                if (! $simulate) {
+                    if ($lockedApp->icon !== $assetPaths['icon'] || $lockedApp->splash_screen !== $assetPaths['splash_screen']) {
+                        throw ValidationException::withMessages(['status' => 'تغيرت صور التطبيق أثناء فحص البناء؛ يرجى المحاولة مرة أخرى.']);
+                    }
+                    $connection = DB::connection($lockedApp->getConnectionName());
+                    $schema = $connection->getSchemaBuilder();
+                    $needsMigration = ! $schema->hasColumns('clinic_apps', ['build_queued_at', 'build_started_at']);
+                    if (! $needsMigration && $connection->getDriverName() === 'mysql') {
+                        $statusType = strtolower($schema->getColumnType('clinic_apps', 'status', true));
+                        $needsMigration = str_starts_with($statusType, 'enum(') && ! str_contains($statusType, "'failed'");
+                    }
+                    if ($needsMigration) {
+                        throw ValidationException::withMessages(['status' => 'يلزم تطبيق ترحيلات حالة بناء التطبيقات على قاعدة بيانات العيادة قبل بدء البناء.']);
+                    }
+                    $rules = (new \Modules\Clinic\Http\Requests\ClinicAppRequest())->rules();
+                    $fields = ['app_name', 'primary_color', 'secondary_color', 'version'];
+                    if (in_array($targetPlatform, ['android', 'both'], true)) $fields[] = 'android_package_name';
+                    if (in_array($targetPlatform, ['ios', 'both'], true)) $fields[] = 'ios_bundle_id';
+                    $validationRules = array_intersect_key($rules, array_flip($fields));
+                    $validationRules['icon'] = ['required', 'string'];
+                    $validationRules['splash_screen'] = ['required', 'string'];
+                    \Illuminate\Support\Facades\Validator::make($lockedApp->toArray(), $validationRules)->validate();
                 }
 
                 $clinic = $lockedApp->clinic ?? ($lockedApp->clinic_id ? Clinic::find($lockedApp->clinic_id) : null);
@@ -258,11 +365,11 @@ class ClinicAppService
                     $newLog .= "[{$timestamp}] [SIMULATED] Validating iOS Bundle ID: {$lockedApp->ios_bundle_id}\n";
                     $newLog .= "[{$timestamp}] [SIMULATED] Injected {$activeFeaturesCount} active Feature Flags into Core Codebase.\n";
                     $newLog .= "[{$timestamp}] [SIMULATED] Compiling White-Label Assets & Colors ({$lockedApp->primary_color})...\n";
-                    $newLog .= "[{$timestamp}] [SIMULATED] Gradle Build Android AAB: SUCCESS (no real Gradle process executed).\n";
-                    $newLog .= "[{$timestamp}] [SIMULATED] Xcode Build iOS IPA: SUCCESS (no real Xcode process executed).\n";
+                    if (in_array($targetPlatform, ['android', 'both'], true)) $newLog .= "[{$timestamp}] [SIMULATED] Android placeholder generated (no Gradle process executed).\n";
+                    if (in_array($targetPlatform, ['ios', 'both'], true)) $newLog .= "[{$timestamp}] [SIMULATED] iOS placeholder generated (no Xcode process executed).\n";
                     $newLog .= "[{$timestamp}] [SIMULATED] Build #{$newBuildNumber} Completed (simulation only, not a real artifact)!\n";
 
-                    $updatedLogs = $existingLogs.$newLog;
+                    $updatedLogs = $this->sanitizeBuildLog($existingLogs.$newLog);
                     $artifacts = $this->generatePhysicalBuildArtifacts($lockedApp, $newBuildNumber, $configJsonPayload, $targetPlatform);
                     // Mark the stored payload so the panel/store flow can tell a
                     // simulated artifact from a real bundle at a glance.
@@ -282,7 +389,7 @@ class ClinicAppService
                         'subject_type' => ClinicApp::class,
                         'subject_id' => $lockedApp->id,
                         'action' => 'trigger_app_build',
-                        'description' => "تم بدء وإنهاء عملية البناء (Build #{$newBuildNumber}) لتطبيق العيادة '{$lockedApp->app_name}' وتوليد الملفات جاهزة للنشر.",
+                        'description' => "تم إنشاء ملفات تجريبية غير قابلة للنشر (Build #{$newBuildNumber}) لتطبيق العيادة '{$lockedApp->app_name}'.",
                     ]);
 
                     return [
@@ -303,7 +410,9 @@ class ClinicAppService
                 $lockedApp->update([
                     'status' => 'building',
                     'build_number' => $newBuildNumber,
-                    'build_logs' => $existingLogs.$queuedLog,
+                    'build_logs' => $this->sanitizeBuildLog($existingLogs.$queuedLog),
+                    'build_queued_at' => now(),
+                    'build_started_at' => null,
                 ]);
 
                 ActivityLog::create([
@@ -346,7 +455,12 @@ class ClinicAppService
                 $job->onConnection($buildConnection);
             }
 
-            app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch($job);
+            try {
+                app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch($job);
+            } catch (\Throwable $exception) {
+                $this->handleQueuedBuildFailure((int) $state['app']->id, (int) $state['build_number'], $exception, $state['clinic_id'] ? (int) $state['clinic_id'] : null);
+                throw $exception;
+            }
         }
 
         return $tenantManager->runInDatabase(
@@ -369,7 +483,105 @@ class ClinicAppService
             return 'database_builds';
         }
 
+        if (config('queue.default') === 'redis' && config('queue.connections.redis_builds')) {
+            return 'redis_builds';
+        }
+
         return null;
+    }
+
+    protected function assertRealBuildReady(string $platform): void
+    {
+        $path = config('clinicapps.build_project_path');
+        $project = is_string($path) ? realpath($path) : false;
+        $application = realpath(base_path());
+        $comparableProject = $project === false ? '' : rtrim(PHP_OS_FAMILY === 'Windows' ? strtolower($project) : $project, '/\\');
+        $comparableApplication = $application === false ? '' : rtrim(PHP_OS_FAMILY === 'Windows' ? strtolower($application) : $application, '/\\');
+        $connection = $this->resolveBuildQueueConnection() ?: config('queue.default');
+        $queue = config('queue.connections.'.$connection, []);
+        $timeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800)) * ($platform === 'both' ? 2 : 1) + 300;
+
+        if (! $project || ! $application || str_starts_with($comparableProject.DIRECTORY_SEPARATOR, $comparableApplication.DIRECTORY_SEPARATOR)
+            || str_starts_with($comparableApplication.DIRECTORY_SEPARATOR, $comparableProject.DIRECTORY_SEPARATOR)
+            || ! is_file($project.DIRECTORY_SEPARATOR.'fastlane'.DIRECTORY_SEPARATOR.'Fastfile')
+            || (! is_dir($project.DIRECTORY_SEPARATOR.'.git') && ! is_file($project.DIRECTORY_SEPARATOR.'.git'))) {
+            throw ValidationException::withMessages(['status' => 'يلزم مشروع بناء Git مستقل يحتوي على fastlane/Fastfile.']);
+        }
+        if (! in_array($queue['driver'] ?? null, ['database', 'redis', 'beanstalkd'], true)
+            || (int) ($queue['retry_after'] ?? 0) <= $timeout) {
+            throw ValidationException::withMessages(['status' => 'يلزم اتصال طابور غير متزامن بمهلة retry_after أكبر من مهلة البناء.']);
+        }
+        if (! class_exists(\ZipArchive::class)) {
+            throw ValidationException::withMessages(['status' => 'امتداد PHP zip مطلوب للتحقق من حزم البناء.']);
+        }
+        $cacheDriver = config('cache.stores.'.config('cache.default').'.driver');
+        if (! in_array($cacheDriver, ['database', 'redis', 'memcached', 'dynamodb', 'file'], true)) {
+            throw ValidationException::withMessages(['status' => 'يلزم مخزن أقفال مشترك بين عمال البناء؛ مخزن array أو null غير مناسب.']);
+        }
+        if (in_array($platform, ['ios', 'both'], true) && PHP_OS_FAMILY !== 'Darwin') {
+            throw ValidationException::withMessages(['platform' => 'بناء iOS يتطلب خادم macOS.']);
+        }
+        $binaries = ['git', 'ruby', 'fastlane'];
+        if (in_array($platform, ['android', 'both'], true)) $binaries[] = 'java';
+        if (in_array($platform, ['ios', 'both'], true)) $binaries[] = 'xcodebuild';
+        foreach ($binaries as $binary) {
+            $finder = new \Symfony\Component\Process\ExecutableFinder();
+            if (! $finder->find($binary)) {
+                throw ValidationException::withMessages(['status' => "أداة البناء المطلوبة غير متاحة: {$binary}"]);
+            }
+        }
+        if (in_array($platform, ['android', 'both'], true)) {
+            $sdk = getenv('ANDROID_SDK_ROOT') ?: getenv('ANDROID_HOME');
+            $validPlatforms = [];
+            $installedTools = [];
+            try {
+                if ($sdk && is_dir($sdk.DIRECTORY_SEPARATOR.'platforms') && is_dir($sdk.DIRECTORY_SEPARATOR.'build-tools')) {
+                    $validPlatforms = array_filter(File::directories($sdk.DIRECTORY_SEPARATOR.'platforms'), fn (string $path): bool =>
+                        str_starts_with(basename($path), 'android-') && is_file($path.DIRECTORY_SEPARATOR.'android.jar'));
+                    $installedTools = array_filter(File::directories($sdk.DIRECTORY_SEPARATOR.'build-tools'), fn (string $path): bool =>
+                        preg_match('/^\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)*$/', basename($path)) === 1
+                        && is_file($path.DIRECTORY_SEPARATOR.'source.properties')
+                        && (is_file($path.DIRECTORY_SEPARATOR.'aapt') || is_file($path.DIRECTORY_SEPARATOR.'aapt.exe')
+                            || is_file($path.DIRECTORY_SEPARATOR.'aapt2') || is_file($path.DIRECTORY_SEPARATOR.'aapt2.exe')));
+                }
+            } catch (\Throwable) {
+                // Report unavailable SDK directories as an actionable validation error.
+            }
+            if (empty($validPlatforms) || empty($installedTools)) {
+                throw ValidationException::withMessages(['status' => 'جهّز Android SDK وعرّف ANDROID_HOME أو ANDROID_SDK_ROOT قبل البناء.']);
+            }
+        }
+    }
+
+    /** Validate stored assets before opening the build transaction, including legacy uploads. */
+    protected function assertBuildAssetsReady(ClinicApp $app): array
+    {
+        $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+        $storageConfig->applyRuntimeConfig();
+        $paths = ['icon' => $app->icon, 'splash_screen' => $app->splash_screen];
+        foreach (['icon' => [1024, 1024, 2 * 1024 * 1024], 'splash_screen' => [2732, 2732, 4 * 1024 * 1024]] as $field => [$width, $height, $maxBytes]) {
+            $path = $paths[$field];
+            if (! is_string($path) || $path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_contains($path, ':') || str_starts_with($path, '/')) {
+                throw ValidationException::withMessages([$field => 'أعد رفع صورة صالحة ومحفوظة للتطبيق قبل البناء.']);
+            }
+            try {
+                $disk = Storage::disk('public')->exists($path) ? 'public' : $storageConfig->publicDisk();
+                $stream = Storage::disk($disk)->readStream($path);
+                if (! is_resource($stream)) throw new \RuntimeException('Asset unavailable.');
+                try {
+                    $bytes = stream_get_contents($stream, $maxBytes + 1);
+                } finally {
+                    fclose($stream);
+                }
+                $image = is_string($bytes) && strlen($bytes) <= $maxBytes ? @getimagesizefromstring($bytes) : false;
+                if (! $image || $image[0] !== $width || $image[1] !== $height || ! in_array($image['mime'] ?? '', ['image/png', 'image/jpeg'], true)) {
+                    throw new \RuntimeException('Invalid image.');
+                }
+            } catch (\Throwable) {
+                throw ValidationException::withMessages([$field => "الصورة مفقودة أو غير صالحة؛ ارفع PNG أو JPEG بمقاس {$width}×{$height} والحجم المسموح."]);
+            }
+        }
+        return $paths;
     }
 
     /**
@@ -403,7 +615,10 @@ class ClinicAppService
             $causerType,
             $rescheduleAttempt
         ): void {
-            $app = ClinicApp::withoutGlobalScopes()->with('clinic')->find($clinicAppId);
+            $app = ClinicApp::withoutGlobalScopes()->with('clinic')
+                ->whereKey($clinicAppId)
+                ->when($clinicId, fn ($query) => $query->where('clinic_id', $clinicId))
+                ->first();
             if (! $app) {
                 Log::warning("BuildClinicAppJob: ClinicApp [{$clinicAppId}] not found.");
 
@@ -415,64 +630,27 @@ class ClinicAppService
             }
 
             $resolvedClinicId = (int) ($clinicId ?? $app->clinic_id ?? 0);
+            if (array_key_exists('clinic_id', $configJsonPayload)
+                && (int) $configJsonPayload['clinic_id'] !== $resolvedClinicId) {
+                Log::warning('Skipped clinic app build with mismatched payload tenant.', ['clinic_id' => $resolvedClinicId, 'app_id' => $clinicAppId]);
+                return;
+            }
             $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800));
-            $lockTtl = ($platformTimeout * ($targetPlatform === 'both' ? 2 : 1)) + 300;
+            $lockTtl = ($platformTimeout * ($targetPlatform === 'both' ? 2 : 1)) + 600;
             $appLock = Cache::lock($this->buildSessionLockKey($resolvedClinicId, (int) $app->id), $lockTtl);
 
             if (! $appLock->get()) {
-                if ((int) $app->build_number !== $buildNumber) {
-                    Log::info("BuildClinicAppJob: Stale overlapping build #{$buildNumber} skipped because current build_number is {$app->build_number}.");
-
-                    return;
-                }
-
-                $maxReschedules = 12;
-                $buildConnection = $this->resolveBuildQueueConnection();
-                $effectiveConnection = $buildConnection ?? (string) config('queue.default', 'sync');
-                $isSync = $effectiveConnection === 'sync'
-                    && ! (\Illuminate\Support\Facades\Queue::getFacadeRoot() instanceof \Illuminate\Support\Testing\Fakes\QueueFake);
-
-                if (! $isSync && $rescheduleAttempt < $maxReschedules) {
-                    $delaySeconds = 30;
-                    $nextAttempt = $rescheduleAttempt + 1;
-                    $rescheduledJob = (new BuildClinicAppJob(
-                        $clinicAppId,
-                        $buildNumber,
-                        $targetPlatform,
-                        $configJsonPayload,
-                        $resolvedClinicId ?: null,
-                        $causerId,
-                        $causerType,
-                        $nextAttempt,
-                    ))->onQueue((string) config('clinicapps.build_queue', 'builds'))
-                        ->delay(now()->addSeconds($delaySeconds));
-
-                    if (! empty($buildConnection)) {
-                        $rescheduledJob->onConnection($buildConnection);
-                    }
-
-                    app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch($rescheduledJob);
-
-                    Log::warning("BuildClinicAppJob: Lock conflict for Clinic [{$resolvedClinicId}] App [{$app->id}] build #{$buildNumber}; rescheduled attempt {$nextAttempt}/{$maxReschedules}.");
-
-                    return;
-                }
-
-                Log::error("BuildClinicAppJob: Lock conflict for Clinic [{$resolvedClinicId}] App [{$app->id}] build #{$buildNumber} could not be rescheduled (attempt {$rescheduleAttempt}).");
-                $this->handleQueuedBuildFailure(
-                    $clinicAppId,
-                    $buildNumber,
-                    new \RuntimeException('تعذر بدء البناء بسبب تعارض قفل جلسة البناء وتجاوز الحد الأقصى لإعادة الجدولة.'),
-                    $resolvedClinicId ?: null,
-                    $causerId,
-                    $causerType,
-                );
-
-                return;
+                // This may be a newer build queued after a manual reset. Retrying
+                // later is required; treating it as a duplicate would lose it.
+                throw new \Modules\Clinic\Exceptions\BuildLockBusyException('Clinic app build lock is busy.');
             }
 
             try {
-                if ((int) $app->build_number !== $buildNumber) {
+                $claimed = ClinicApp::withoutGlobalScopes()->whereKey($app->id)
+                    ->where('clinic_id', $resolvedClinicId)
+                    ->where('status', 'building')->where('build_number', $buildNumber)
+                    ->update(['build_started_at' => now()]);
+                if (! $claimed) {
                     Log::info("BuildClinicAppJob: Stale build #{$buildNumber} skipped because current build_number is {$app->build_number}.");
 
                     return;
@@ -490,18 +668,19 @@ class ClinicAppService
                 // Re-establish DB connection cleanly if MySQL dropped it during the long build.
                 $this->ensureFreshDatabaseConnection($app->getConnectionName());
 
-                $finalApp = DB::transaction(function () use ($app, $buildNumber, $result, $causerId, $causerType): ?ClinicApp {
+                $finalApp = DB::connection($app->getConnectionName())->transaction(function () use ($app, $buildNumber, $result, $causerId, $causerType, $resolvedClinicId): ?ClinicApp {
                     $freshApp = ClinicApp::withoutGlobalScopes()
                         ->whereKey($app->id)
+                        ->where('clinic_id', $resolvedClinicId)
                         ->lockForUpdate()
                         ->first();
 
-                    if (! $freshApp || (int) $freshApp->build_number !== $buildNumber) {
+                    if (! $freshApp || (int) $freshApp->build_number !== $buildNumber || $freshApp->status !== 'building') {
                         return null;
                     }
 
                     $existingLogs = $freshApp->build_logs ? rtrim($freshApp->build_logs)."\n" : '';
-                    $updatedLogs = $existingLogs.$result['log'];
+                    $updatedLogs = $this->sanitizeBuildLog($existingLogs.$result['log']);
 
                     if ($result['success']) {
                         $freshApp->update([
@@ -510,10 +689,12 @@ class ClinicAppService
                             'build_artifacts' => $result['artifacts'],
                         ]);
                     } else {
-                        $freshApp->update([
-                            'status' => 'draft',
+                        $failedUpdate = [
+                            'status' => 'failed',
                             'build_logs' => $updatedLogs,
-                        ]);
+                        ];
+                        if (! empty($result['artifacts'])) $failedUpdate['build_artifacts'] = $result['artifacts'];
+                        $freshApp->update($failedUpdate);
                     }
 
                     ActivityLog::create([
@@ -533,11 +714,116 @@ class ClinicAppService
 
                 if ($finalApp) {
                     $this->notifyAdminsSafely($finalApp, $finalApp->status);
+                } else {
+                    // The transaction confirmed this result is stale; it was never attached
+                    // to the application. Do not do this on an uncertain commit exception.
+                    $this->discardCreatedBuildArtifacts($resolvedClinicId, $result['_created_artifacts'] ?? []);
                 }
             } finally {
                 $appLock->release();
             }
         });
+    }
+
+    /** Recover abandoned jobs without interfering with an active worker. */
+    public function recoverStaleBuilds(): void
+    {
+        $queuedBefore = now()->subSeconds(max(3600, (int) config('clinicapps.build_queue_stale_after', 86400)));
+        $startedBefore = now()->subSeconds((max(60, (int) config('clinicapps.platform_build_timeout', 1800)) * 2) + 900);
+        app(TenantManager::class)->forEachDatabase(function () use ($queuedBefore, $startedBefore): void {
+            ClinicApp::withoutGlobalScopes()->where('status', 'building')
+                ->where(function ($query) use ($queuedBefore, $startedBefore): void {
+                    $query->where('build_started_at', '<', $startedBefore)
+                        ->orWhere(function ($query) use ($queuedBefore): void {
+                            $query->whereNull('build_started_at')->where('build_queued_at', '<', $queuedBefore);
+                        })->orWhere(function ($query) use ($queuedBefore): void {
+                            $query->whereNull('build_started_at')->whereNull('build_queued_at')->where('updated_at', '<', $queuedBefore);
+                        });
+                })->chunkById(100, function ($apps) use ($queuedBefore, $startedBefore): void {
+                    foreach ($apps as $candidate) {
+                        $lock = Cache::lock($this->buildSessionLockKey((int) $candidate->clinic_id, (int) $candidate->id), 60);
+                        if (! $lock->get()) continue;
+                        try {
+                            $updated = ClinicApp::withoutGlobalScopes()->whereKey($candidate->id)
+                                ->where('status', 'building')->where('build_number', $candidate->build_number)
+                                ->where(function ($query) use ($queuedBefore, $startedBefore): void {
+                                    $query->where('build_started_at', '<', $startedBefore)
+                                        ->orWhere(function ($query) use ($queuedBefore): void {
+                                            $query->whereNull('build_started_at')->where('build_queued_at', '<', $queuedBefore);
+                                        })->orWhere(function ($query) use ($queuedBefore): void {
+                                            $query->whereNull('build_started_at')->whereNull('build_queued_at')->where('updated_at', '<', $queuedBefore);
+                                        });
+                                })->update([
+                                    'status' => 'failed',
+                                    'build_logs' => $this->sanitizeBuildLog((string) $candidate->build_logs."\n[".now()->format('Y-m-d H:i:s')."] BUILD JOB FAILED: worker or queue did not complete before the recovery deadline.\n"),
+                                ]);
+                            if ($updated) Log::warning('Recovered abandoned clinic app build.', ['clinic_id' => $candidate->clinic_id, 'app_id' => $candidate->id, 'build_number' => $candidate->build_number]);
+                        } finally {
+                            $lock->release();
+                        }
+                    }
+                });
+        });
+    }
+
+    /** Remove only recognized old build outputs, preserving the currently referenced build. */
+    public function pruneOldBuildArtifacts(): void
+    {
+        $days = max(7, (int) config('clinicapps.artifact_retention_days', 90));
+        $cutoff = now()->subDays($days)->getTimestamp();
+        app(TenantManager::class)->forEachDatabase(function () use ($cutoff): void {
+            ClinicApp::withoutGlobalScopes()->whereNotNull('clinic_id')->chunkById(100, function ($apps) use ($cutoff): void {
+                foreach ($apps as $app) {
+                    $directory = 'builds/'.(int) $app->clinic_id;
+                    if ($this->privateBuildDirectory((int) $app->clinic_id, false) === null) continue;
+                    $artifacts = $app->build_artifacts ?? [];
+                    $currentBuild = (int) ($artifacts['build_number'] ?? 0);
+                    if ($currentBuild <= 0) continue;
+                    $currentPaths = array_filter([
+                        $artifacts['android_aab_path'] ?? null,
+                        $artifacts['ios_ipa_path'] ?? null,
+                        $artifacts['config_json_path'] ?? null,
+                    ], 'is_string');
+                    foreach (Storage::disk('local')->files($directory) as $path) {
+                        $name = basename($path);
+                        if (! preg_match('/^(?:.+_v[A-Za-z0-9._-]+_b([0-9]+)(?:_[0-9a-f-]{36})?\.(?:aab|ipa)|.+_config_b([0-9]+)(?:_[0-9a-f-]{36})?\.json)$/i', $name, $matches)) continue;
+                        $fileBuild = (int) (($matches[1] ?? '') !== '' ? $matches[1] : ($matches[2] ?? 0));
+                        if ($fileBuild >= $currentBuild || in_array($path, $currentPaths, true)) continue;
+                        if (Storage::disk('local')->lastModified($path) < $cutoff && ! Storage::disk('local')->delete($path)) {
+                            Log::warning('Unable to delete expired clinic app artifact.', ['clinic_id' => $app->clinic_id, 'filename' => $name]);
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    /** Remove abandoned session directories only when their clinic build lock is free. */
+    public function pruneAbandonedBuildWorkspaces(): void
+    {
+        $root = realpath(storage_path('app/tmp/build_sessions'));
+        if ($root === false || ! is_dir($root)) return;
+        $age = max(86400, (max(60, (int) config('clinicapps.platform_build_timeout', 1800)) * 2) + 3600);
+        foreach (File::directories($root) as $directory) {
+            $name = basename($directory);
+            if (! preg_match('/^([0-9]+)_([0-9]+)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $name, $matches)) continue;
+            $resolved = realpath($directory);
+            if (is_link($directory) || $resolved === false || dirname($resolved) !== $root || filemtime($resolved) > time() - $age) continue;
+            $clinicId = (int) $matches[1];
+            $clinic = Clinic::find($clinicId);
+            if (! $clinic) continue;
+            app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinicId, $resolved): void {
+                $appId = ClinicApp::withoutGlobalScopes()->where('clinic_id', $clinicId)->value('id');
+                if (! $appId) return;
+                $lock = Cache::lock($this->buildSessionLockKey($clinicId, (int) $appId), 60);
+                if (! $lock->get()) return;
+                try {
+                    $this->deleteBuildWorkspace($resolved);
+                } finally {
+                    $lock->release();
+                }
+            });
+        }
     }
 
     /**
@@ -552,17 +838,19 @@ class ClinicAppService
         ?string $causerType = null,
     ): void {
         try {
-            $this->withTenantContext($clinicId, function () use ($clinicAppId, $buildNumber, $exception, $causerId, $causerType): void {
-                $app = ClinicApp::withoutGlobalScopes()->find($clinicAppId);
+            $this->withTenantContext($clinicId, function () use ($clinicAppId, $buildNumber, $exception, $causerId, $causerType, $clinicId): void {
+                $app = ClinicApp::withoutGlobalScopes()->whereKey($clinicAppId)
+                    ->when($clinicId, fn ($query) => $query->where('clinic_id', $clinicId))->first();
                 if (! $app) {
                     return;
                 }
 
                 $this->ensureFreshDatabaseConnection($app->getConnectionName());
 
-                $updatedApp = DB::transaction(function () use ($clinicAppId, $buildNumber, $exception, $causerId, $causerType): ?ClinicApp {
+                $updatedApp = DB::connection($app->getConnectionName())->transaction(function () use ($clinicAppId, $buildNumber, $exception, $causerId, $causerType, $app): ?ClinicApp {
                     $freshApp = ClinicApp::withoutGlobalScopes()
                         ->whereKey($clinicAppId)
+                        ->where('clinic_id', $app->clinic_id)
                         ->lockForUpdate()
                         ->first();
 
@@ -575,8 +863,8 @@ class ClinicAppService
                     $failureLog = "[{$ts}] BUILD JOB FAILED: {$exception->getMessage()}\n";
 
                     $freshApp->update([
-                        'status' => 'draft',
-                        'build_logs' => $existingLogs.$failureLog,
+                        'status' => 'failed',
+                        'build_logs' => $this->sanitizeBuildLog($existingLogs.$failureLog),
                     ]);
 
                     ActivityLog::create([
@@ -586,14 +874,14 @@ class ClinicAppService
                         'subject_type' => ClinicApp::class,
                         'subject_id' => $freshApp->id,
                         'action' => 'fail_app_build',
-                        'description' => "توقفت عملية البناء (Build #{$buildNumber}) لتطبيق العيادة '{$freshApp->app_name}': {$exception->getMessage()}",
+                        'description' => "توقفت عملية البناء (Build #{$buildNumber}) لتطبيق العيادة '{$freshApp->app_name}'.",
                     ]);
 
                     return $freshApp;
                 });
 
                 if ($updatedApp) {
-                    $this->notifyAdminsSafely($updatedApp, 'draft', $exception->getMessage());
+                    $this->notifyAdminsSafely($updatedApp, 'failed');
                 }
             });
         } catch (\Throwable $e) {
@@ -613,9 +901,14 @@ class ClinicAppService
         try {
             if ($clinicId) {
                 $clinic = Clinic::find($clinicId);
-                if ($clinic) {
-                    $tenantManager->setTenant($clinic);
+                if (! $clinic) {
+                    Log::warning('Skipped clinic app build because the clinic no longer exists.', ['clinic_id' => $clinicId]);
+                    return;
                 }
+                $tenantManager->setTenant($clinic);
+            } elseif ($tenantManager->isMultiDatabaseEnabled()) {
+                Log::warning('Skipped clinic app build without a tenant identifier.');
+                return;
             }
 
             $callback();
@@ -641,7 +934,7 @@ class ClinicAppService
     protected function runRealBuild(ClinicApp $app, int $buildNumber, string $targetPlatform, array $configJsonPayload = []): array
     {
         $clinic = $app->clinic ?? ($app->clinic_id ? Clinic::find($app->clinic_id) : null);
-        $names = $this->resolveArtifactFilenames($app, $clinic, $buildNumber);
+        $names = $this->resolveArtifactFilenames($app, $clinic, $buildNumber, $configJsonPayload);
         $safeSlug = $names['safe_slug'];
         $version = $names['version'];
         $platformTimeout = max(60, (int) config('clinicapps.platform_build_timeout', 1800));
@@ -657,12 +950,10 @@ class ClinicAppService
         $expectedIosOutput = $outputDir.DIRECTORY_SEPARATOR.$iosFileName;
 
         $log = '';
+        $createdArtifacts = [];
         $ts = now()->format('Y-m-d H:i:s');
         $clinicName = $clinic ? $clinic->name : ('Clinic #'.$app->clinic_id);
         $log .= "[{$ts}] Starting REAL Build Session #{$buildNumber} for Clinic: {$clinicName}...\n";
-
-        $runnerLock = null;
-        $runnerLockAcquired = false;
 
         try {
             if (empty($configJsonPayload)) {
@@ -670,38 +961,39 @@ class ClinicAppService
             }
 
             $configPath = $workspace.DIRECTORY_SEPARATOR.'nativephp.php';
-            $configContent = "<?php\n\nreturn [\n"
-                ."    'clinic_id' => ".((int) $app->clinic_id).",\n"
-                ."    'clinic_slug' => '".addslashes($safeSlug)."',\n"
-                ."    'app_id' => '".addslashes((string) $app->android_package_name)."',\n"
-                ."    'ios_bundle_id' => '".addslashes((string) $app->ios_bundle_id)."',\n"
-                ."    'app_name' => '".addslashes((string) $app->app_name)."',\n"
-                ."    'version' => '".addslashes((string) $version)."',\n"
-                ."    'build_number' => {$buildNumber},\n"
-                ."    'primary_color' => '".addslashes((string) $app->primary_color)."',\n"
-                ."    'secondary_color' => '".addslashes((string) ($app->secondary_color ?? ''))."',\n"
-                ."];\n";
-            file_put_contents($configPath, $configContent);
+            $configContent = "<?php\n\nreturn ".var_export([
+                'clinic_id' => (int) $app->clinic_id, 'clinic_slug' => $safeSlug,
+                'app_id' => (string) ($configJsonPayload['android_package_name'] ?? $app->android_package_name),
+                'ios_bundle_id' => (string) ($configJsonPayload['ios_bundle_id'] ?? $app->ios_bundle_id),
+                'app_name' => (string) ($configJsonPayload['app_name'] ?? $app->app_name), 'version' => (string) $version,
+                'build_number' => $buildNumber, 'primary_color' => (string) ($configJsonPayload['primary_color'] ?? $app->primary_color),
+                'secondary_color' => (string) (array_key_exists('secondary_color', $configJsonPayload)
+                    ? $configJsonPayload['secondary_color'] : ($app->secondary_color ?? '')),
+            ], true).";\n";
+            if (file_put_contents($configPath, $configContent) === false) throw new \RuntimeException('Could not write build configuration.');
 
             $configJsonPath = $workspace.DIRECTORY_SEPARATOR.'clinic_config.json';
-            file_put_contents(
+            if (file_put_contents(
                 $configJsonPath,
-                json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
-            );
+                json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            ) === false) throw new \RuntimeException('Could not write build configuration JSON.');
 
             $log .= "[{$ts}] Generated isolated workspace config at: {$workspace}\n";
 
-            $buildProjectPath = (string) (config('clinicapps.build_project_path') ?: base_path());
-            $allowParallel = (bool) config('clinicapps.allow_parallel_builds', false);
-
-            if (! $allowParallel) {
-                $runnerLockTtl = ($platformTimeout * ($targetPlatform === 'both' ? 2 : 1)) + 300;
-                $runnerLock = Cache::lock('clinic_app_build_runner', $runnerLockTtl);
-                $runnerLock->block($runnerLockTtl);
-                $runnerLockAcquired = true;
+            $buildProjectPath = $workspace.DIRECTORY_SEPARATOR.'project';
+            $processEnv = array_fill_keys(array_unique(array_merge(array_keys($_SERVER), array_keys($_ENV), array_keys(getenv()))), false);
+            foreach (['PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'TEMP', 'TMP', 'JAVA_HOME', 'ANDROID_HOME', 'ANDROID_SDK_ROOT', 'LANG', 'LC_ALL'] as $key) {
+                $value = getenv($key);
+                if ($value !== false) $processEnv[$key] = $value;
             }
-
-            $processEnv = [
+            $signingKeys = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD',
+                'MATCH_PASSWORD', 'MATCH_GIT_BASIC_AUTHORIZATION', 'MATCH_GIT_BEARER_AUTHORIZATION',
+                'APP_STORE_CONNECT_API_KEY_ID', 'APP_STORE_CONNECT_API_ISSUER_ID', 'APP_STORE_CONNECT_API_KEY_PATH',
+                'FASTLANE_PASSWORD', 'FASTLANE_SESSION'];
+            foreach ((array) config('clinicapps.build_signing_env', []) as $key) {
+                if (in_array($key, $signingKeys, true) && ($value = getenv($key)) !== false) $processEnv[$key] = $value;
+            }
+            $processEnv = array_merge($processEnv, [
                 'CLINIC_ID' => (string) $app->clinic_id,
                 'CLINIC_SLUG' => $safeSlug,
                 'BUILD_NUMBER' => (string) $buildNumber,
@@ -711,60 +1003,85 @@ class ClinicAppService
                 'BUILD_OUTPUT_DIR' => $outputDir,
                 'ANDROID_OUTPUT_PATH' => $expectedAndroidOutput,
                 'IOS_OUTPUT_PATH' => $expectedIosOutput,
-            ];
+                'GRADLE_USER_HOME' => $workspace.DIRECTORY_SEPARATOR.'gradle',
+            ]);
+            $cloneEnv = array_merge($processEnv, ['GIT_CONFIG_NOSYSTEM' => '1', 'GIT_CONFIG_GLOBAL' => PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null']);
+            foreach ($signingKeys as $key) $cloneEnv[$key] = false;
+            $clone = Process::env($cloneEnv)->timeout(120)->run(['git', 'clone', '--no-local', '--', (string) config('clinicapps.build_project_path'), $buildProjectPath]);
+            if (! $clone->successful() || ! is_dir($buildProjectPath)) {
+                throw new \RuntimeException('Could not create isolated build checkout.');
+            }
+            if (! is_file($buildProjectPath.DIRECTORY_SEPARATOR.'fastlane'.DIRECTORY_SEPARATOR.'Fastfile')) {
+                throw new \RuntimeException('The committed build project does not contain fastlane/Fastfile.');
+            }
 
+            $builtAndroid = false;
+            $builtIos = false;
+            $platformErrors = [];
             if (in_array($targetPlatform, ['android', 'both'], true)) {
-                $result = Process::path($buildProjectPath)
-                    ->env($processEnv)
-                    ->timeout($platformTimeout)
-                    ->run([
-                        'fastlane',
-                        'android',
-                        'build',
-                        "clinic_config_path:{$configPath}",
-                        "clinic_json_path:{$configJsonPath}",
-                        "output_dir:{$outputDir}",
-                        "output_name:{$androidFileName}",
-                    ]);
+                try {
+                    $result = Process::path($buildProjectPath)
+                        ->env($processEnv)
+                        ->timeout($platformTimeout)
+                        ->run([
+                            'fastlane',
+                            'android',
+                            'build',
+                            "clinic_config_path:{$configPath}",
+                            "clinic_json_path:{$configJsonPath}",
+                            "output_dir:{$outputDir}",
+                            "output_name:{$androidFileName}",
+                        ]);
 
-                $log .= "[{$ts}] Fastlane Android Output:\n".$result->output()."\n";
-
-                if (! $result->successful()) {
-                    throw new \RuntimeException('Android build failed: '.$result->errorOutput());
-                }
-
-                if (! is_file($expectedAndroidOutput) || filesize($expectedAndroidOutput) === 0) {
-                    throw new \RuntimeException("Android build did not produce isolated artifact at: {$expectedAndroidOutput}");
+                    $log .= "[{$ts}] Fastlane Android process finished.\n";
+                    if (! $result->successful()) {
+                        throw new \RuntimeException('Android build failed.');
+                    }
+                    if (! $this->isValidBuildArchive($expectedAndroidOutput, $outputDir, 'android')) {
+                        throw new \RuntimeException("Android build did not produce isolated artifact at: {$expectedAndroidOutput}");
+                    }
+                    $builtAndroid = true;
+                } catch (\Throwable $exception) {
+                    $platformErrors['android'] = $exception->getMessage();
+                    $log .= "[{$ts}] Android build failed.\n";
                 }
             }
 
             if (in_array($targetPlatform, ['ios', 'both'], true)) {
-                $result = Process::path($buildProjectPath)
-                    ->env($processEnv)
-                    ->timeout($platformTimeout)
-                    ->run([
-                        'fastlane',
-                        'ios',
-                        'build',
-                        "clinic_config_path:{$configPath}",
-                        "clinic_json_path:{$configJsonPath}",
-                        "output_dir:{$outputDir}",
-                        "output_name:{$iosFileName}",
-                    ]);
+                try {
+                    $result = Process::path($buildProjectPath)
+                        ->env($processEnv)
+                        ->timeout($platformTimeout)
+                        ->run([
+                            'fastlane',
+                            'ios',
+                            'build',
+                            "clinic_config_path:{$configPath}",
+                            "clinic_json_path:{$configJsonPath}",
+                            "output_dir:{$outputDir}",
+                            "output_name:{$iosFileName}",
+                        ]);
 
-                $log .= "[{$ts}] Fastlane iOS Output:\n".$result->output()."\n";
-
-                if (! $result->successful()) {
-                    throw new \RuntimeException('iOS build failed: '.$result->errorOutput());
-                }
-
-                if (! is_file($expectedIosOutput) || filesize($expectedIosOutput) === 0) {
-                    throw new \RuntimeException("iOS build did not produce isolated artifact at: {$expectedIosOutput}");
+                    $log .= "[{$ts}] Fastlane iOS process finished.\n";
+                    if (! $result->successful()) {
+                        throw new \RuntimeException('iOS build failed.');
+                    }
+                    if (! $this->isValidBuildArchive($expectedIosOutput, $outputDir, 'ios')) {
+                        throw new \RuntimeException("iOS build did not produce isolated artifact at: {$expectedIosOutput}");
+                    }
+                    $builtIos = true;
+                } catch (\Throwable $exception) {
+                    $platformErrors['ios'] = $exception->getMessage();
+                    $log .= "[{$ts}] iOS build failed.\n";
                 }
             }
 
+            if (! $builtAndroid && ! $builtIos) throw new \RuntimeException(implode('; ', $platformErrors));
+
             $buildsDir = $names['builds_dir'];
-            Storage::disk('local')->makeDirectory($buildsDir);
+            if ($this->privateBuildDirectory((int) $app->clinic_id, true) === null) {
+                throw new \RuntimeException('Private build storage is unavailable or unsafe.');
+            }
 
             $artifacts = [
                 'build_number' => $buildNumber,
@@ -772,44 +1089,226 @@ class ClinicAppService
                 'config_json_url' => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json', 'clinic_id' => $app->clinic_id]),
                 'config_payload' => $configJsonPayload,
                 'completed_at' => now()->format('Y-m-d H:i:s'),
+                'failed_platforms' => array_keys($platformErrors),
             ];
 
-            if (in_array($targetPlatform, ['android', 'both'], true)) {
-                $destRelative = "{$buildsDir}/{$androidFileName}";
-                File::copy($expectedAndroidOutput, Storage::disk('local')->path($destRelative));
+            if ($builtAndroid) {
+                $destRelative = $this->persistTrackedBuildArtifact($createdArtifacts, (int) $app->clinic_id, $androidFileName, $expectedAndroidOutput, true);
                 $artifacts['android_aab_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab', 'clinic_id' => $app->clinic_id]);
+                $artifacts['android_aab_path'] = $destRelative;
                 $log .= "[{$ts}] Copied isolated AAB to permanent private storage: {$destRelative}\n";
             }
 
-            if (in_array($targetPlatform, ['ios', 'both'], true)) {
-                $destRelative = "{$buildsDir}/{$iosFileName}";
-                File::copy($expectedIosOutput, Storage::disk('local')->path($destRelative));
+            if ($builtIos) {
+                $destRelative = $this->persistTrackedBuildArtifact($createdArtifacts, (int) $app->clinic_id, $iosFileName, $expectedIosOutput, true);
                 $artifacts['ios_ipa_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa', 'clinic_id' => $app->clinic_id]);
+                $artifacts['ios_ipa_path'] = $destRelative;
                 $log .= "[{$ts}] Copied isolated IPA to permanent private storage: {$destRelative}\n";
             }
 
-            $jsonRelative = "{$buildsDir}/{$names['json']}";
-            Storage::disk('local')->put(
-                $jsonRelative,
-                json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
-            );
+            $jsonRelative = $this->persistTrackedBuildArtifact($createdArtifacts, (int) $app->clinic_id, $names['json'], json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            $artifacts['config_json_path'] = $jsonRelative;
 
-            $log .= '['.now()->format('Y-m-d H:i:s')."] Build #{$buildNumber} completed successfully (REAL BUILD).\n";
+            $log .= '['.now()->format('Y-m-d H:i:s').'] Build #'.$buildNumber.($platformErrors === [] ? " completed successfully (REAL BUILD).\n" : " completed partially; at least one platform failed.\n");
 
-            return ['success' => true, 'log' => $log, 'artifacts' => $artifacts];
+            return ['success' => $platformErrors === [], 'log' => $log, 'artifacts' => $artifacts, '_created_artifacts' => $createdArtifacts];
         } catch (\Throwable $e) {
+            $this->discardCreatedBuildArtifacts((int) $app->clinic_id, $createdArtifacts);
             $log .= '['.now()->format('Y-m-d H:i:s').'] BUILD FAILED: '.$e->getMessage()."\n";
 
             return ['success' => false, 'log' => $log, 'artifacts' => []];
         } finally {
-            if ($runnerLockAcquired && $runnerLock) {
-                $runnerLock->release();
-            }
+            if (File::isDirectory($workspace)) $this->deleteBuildWorkspace($workspace);
+        }
+    }
 
-            if (File::isDirectory($workspace)) {
-                File::deleteDirectory($workspace);
+    /** Check archive structure and reject output paths that resolve outside the session. */
+    protected function isValidBuildArchive(string $file, string $outputDir, string $platform): bool
+    {
+        $sessionRoot = realpath(storage_path('app/tmp/build_sessions'));
+        $workspace = realpath(dirname($outputDir));
+        $root = realpath($outputDir);
+        $resolved = realpath($file);
+        if ($sessionRoot === false || $workspace === false || $root === false || $resolved === false || is_link($file)) return false;
+        $samePath = static fn (string $left, string $right): bool => PHP_OS_FAMILY === 'Windows'
+            ? strcasecmp($left, $right) === 0
+            : $left === $right;
+        if (! $samePath($workspace, $sessionRoot.DIRECTORY_SEPARATOR.basename(dirname($outputDir)))
+            || ! $samePath($root, $workspace.DIRECTORY_SEPARATOR.'outputs')
+            || ! $samePath(dirname($resolved), $root)
+            || ! is_file($resolved) || ! class_exists(\ZipArchive::class)) return false;
+        $archive = new \ZipArchive();
+        if ($archive->open($resolved, \ZipArchive::RDONLY) !== true) return false;
+        try {
+            if ($platform === 'android') {
+                return $archive->locateName('BundleConfig.pb') !== false
+                    && $archive->locateName('base/manifest/AndroidManifest.xml') !== false;
+            }
+            if ($platform === 'ios') {
+                for ($i = 0; $i < $archive->numFiles; $i++) {
+                    if (preg_match('~^Payload/[^/]+\.app/Info\.plist$~', (string) $archive->getNameIndex($i))) return true;
+                }
+            }
+            return false;
+        } finally {
+            $archive->close();
+        }
+    }
+
+    /** Resolve only the expected clinic directory beneath the configured private disk. */
+    protected function privateBuildDirectory(int $clinicId, bool $create): ?string
+    {
+        if ($clinicId <= 0) return null;
+        $disk = Storage::disk('local');
+        $root = realpath($disk->path(''));
+        if ($root === false) return null;
+        $samePath = static fn (string $left, string $right): bool => PHP_OS_FAMILY === 'Windows'
+            ? strcasecmp($left, $right) === 0
+            : $left === $right;
+        $basePath = $disk->path('builds');
+        if (! file_exists($basePath) && ! is_link($basePath) && $create) $disk->makeDirectory('builds');
+        $base = realpath($basePath);
+        if ($base === false || ! $samePath($base, $root.DIRECTORY_SEPARATOR.'builds')) return null;
+        $relative = 'builds/'.$clinicId;
+        $clinicPath = $disk->path($relative);
+        if (! file_exists($clinicPath) && ! is_link($clinicPath) && $create) $disk->makeDirectory($relative);
+        $clinicDir = realpath($clinicPath);
+        if ($clinicDir === false || ! is_dir($clinicDir) || ! $samePath($clinicDir, $base.DIRECTORY_SEPARATOR.$clinicId)) return null;
+        return $clinicDir;
+    }
+
+    /** Create a new artifact without following or overwriting an existing path. */
+    protected function persistPrivateBuildArtifact(int $clinicId, string $filename, string $content, bool $sourceFile = false): string
+    {
+        $directory = $this->privateBuildDirectory($clinicId, true);
+        if ($directory === null || basename($filename) !== $filename || str_contains($filename, '\\') || str_contains($filename, '/')) {
+            throw new \RuntimeException('Private build storage is unavailable or unsafe.');
+        }
+        $input = $sourceFile ? @fopen($content, 'rb') : fopen('php://temp', 'w+b');
+        if ($input === false) throw new \RuntimeException('Could not read build artifact.');
+        try {
+            if (! $sourceFile) {
+                if (fwrite($input, $content) !== strlen($content) || ! rewind($input)) throw new \RuntimeException('Could not prepare build artifact.');
+            }
+            $size = fstat($input)['size'];
+            for ($attempt = 0; $attempt < 5; $attempt++) {
+                $candidate = $attempt === 0 ? $filename : pathinfo($filename, PATHINFO_FILENAME).'_'.(string) \Illuminate\Support\Str::uuid().'.'.pathinfo($filename, PATHINFO_EXTENSION);
+                $path = $directory.DIRECTORY_SEPARATOR.$candidate;
+                $output = @fopen($path, 'xb');
+                if ($output === false) {
+                    if (file_exists($path) || is_link($path)) continue;
+                    throw new \RuntimeException('Could not create build artifact.');
+                }
+                $success = false;
+                try {
+                    $success = stream_copy_to_stream($input, $output) === $size && fflush($output);
+                } finally {
+                    fclose($output);
+                    if (! $success) @unlink($path);
+                }
+                if (! $success) throw new \RuntimeException('Could not write build artifact.');
+                return 'builds/'.$clinicId.'/'.$candidate;
+            }
+            throw new \RuntimeException('Could not allocate a unique build artifact.');
+        } finally {
+            fclose($input);
+        }
+    }
+
+    /** Track only newly created files, so a later write failure can discard them safely. */
+    protected function persistTrackedBuildArtifact(array &$created, int $clinicId, string $filename, string $content, bool $sourceFile = false): string
+    {
+        $relative = $this->persistPrivateBuildArtifact($clinicId, $filename, $content, $sourceFile);
+        $path = Storage::disk('local')->path($relative);
+        clearstatcache(true, $path);
+        $stat = @stat($path);
+        if ($stat !== false && ! empty($stat['ino'])) $created[$relative] = [$stat['dev'], $stat['ino']];
+        return $relative;
+    }
+
+    protected function discardCreatedBuildArtifacts(int $clinicId, array $created): void
+    {
+        $directory = $this->privateBuildDirectory($clinicId, false);
+        if ($directory === null) return;
+        foreach ($created as $relative => $identity) {
+            $prefix = 'builds/'.$clinicId.'/';
+            if (! str_starts_with($relative, $prefix) || basename($relative) !== substr($relative, strlen($prefix))) continue;
+            $path = $directory.DIRECTORY_SEPARATOR.basename($relative);
+            clearstatcache(true, $path);
+            $stat = @lstat($path);
+            if ($stat === false || is_link($path) || ! is_file($path)
+                || [$stat['dev'], $stat['ino']] !== $identity) continue;
+            if (! @unlink($path)) Log::warning('Unable to remove incomplete build artifact.', ['clinic_id' => $clinicId, 'filename' => basename($path)]);
+        }
+    }
+
+    /** Delete only a direct session child; never follow a link out of that session. */
+    protected function deleteBuildWorkspace(string $workspace): void
+    {
+        $root = realpath(storage_path('app/tmp/build_sessions'));
+        $session = realpath($workspace);
+        if ($root === false || $session === false || is_link($workspace)
+            || dirname($session) !== $root
+            || ! preg_match('/^[0-9]+_[0-9]+_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', basename($session))) {
+            Log::warning('Refused to remove an invalid clinic build workspace.');
+            return;
+        }
+
+        $remove = function (string $directory) use (&$remove, $session): void {
+            foreach (new \DirectoryIterator($directory) as $item) {
+                if ($item->isDot()) continue;
+                $path = $item->getPathname();
+                if ($item->isLink()) {
+                    if (PHP_OS_FAMILY === 'Windows' && $item->isDir()) {
+                        @rmdir($path);
+                    } else {
+                        @unlink($path);
+                    }
+                    continue;
+                }
+                $resolved = realpath($path);
+                $prefix = $session.DIRECTORY_SEPARATOR;
+                $inside = $resolved !== false && (PHP_OS_FAMILY === 'Windows'
+                    ? strncasecmp($resolved, $prefix, strlen($prefix)) === 0
+                    : str_starts_with($resolved, $prefix));
+                if (! $inside) {
+                    // PHP may report Windows junctions as an unknown file type, even
+                    // though realpath resolves their target. rmdir removes the junction
+                    // itself and does not recurse into its target.
+                    if (PHP_OS_FAMILY === 'Windows' && $resolved !== false) @rmdir($path);
+                    continue;
+                }
+                if ($item->isDir()) {
+                    $remove($path);
+                } else {
+                    // Git pack files are read-only on Windows and cannot be unlinked until writable.
+                    if (PHP_OS_FAMILY === 'Windows') @chmod($path, 0666);
+                    @unlink($path);
+                }
+            }
+            @rmdir($directory);
+        };
+        try {
+            $remove($session);
+        } catch (\Throwable) {
+            Log::warning('Unable to inspect clinic build workspace for cleanup.', ['workspace' => basename($session)]);
+        }
+        if (is_dir($session)) Log::warning('Could not completely remove clinic build workspace.', ['workspace' => basename($session)]);
+    }
+
+    public function sanitizeBuildLog(string $log): string
+    {
+        $log = preg_replace('/(?im)\b(authorization\s*[:=]\s*)[^\r\n]+/', '$1[REDACTED]', $log) ?? '';
+        $log = preg_replace('/(?i)(password|secret|token|api[_-]?key|authorization|keystore)(\s*[:=]\s*)([^\s,;]+)/', '$1$2[REDACTED]', $log) ?? '';
+        foreach (array_merge((array) getenv(), $_ENV, $_SERVER) as $name => $value) {
+            if (is_string($name) && preg_match('/(?:KEY|SECRET|PASSWORD|TOKEN|CREDENTIAL|PRIVATE)/i', $name) && is_string($value) && strlen($value) >= 6) {
+                $log = str_replace($value, '[REDACTED]', $log);
             }
         }
+        foreach (array_filter([base_path(), storage_path(), (string) config('clinicapps.build_project_path')]) as $path) {
+            $log = str_ireplace($path, '[PATH]', $log);
+        }
+        return mb_strcut($log, max(0, strlen($log) - 65536), 65536, 'UTF-8');
     }
 
     /**
@@ -830,8 +1329,8 @@ class ClinicAppService
             'ios_bundle_id' => $app->ios_bundle_id,
             'primary_color' => $app->primary_color,
             'secondary_color' => $app->secondary_color,
-            'icon_url' => $app->icon ? asset('storage/'.$app->icon) : null,
-            'splash_url' => $app->splash_screen ? asset('storage/'.$app->splash_screen) : null,
+            'icon_url' => $app->icon_url,
+            'splash_url' => $app->splash_url,
             'active_features' => array_keys($activeFeatures),
             'multi_language_enabled' => $clinic ? $this->clinicFeatureService->isMultiLanguageEnabled($clinic) : false,
             'generated_at' => $timestamp,
@@ -885,6 +1384,10 @@ class ClinicAppService
     protected function notifyAdminsSafely(ClinicApp $app, string $status, ?string $notes = null): void
     {
         try {
+            if ($status === 'ready' && ! empty(($app->build_artifacts ?? [])['simulated'])
+                && (int) (($app->build_artifacts ?? [])['build_number'] ?? 0) === (int) $app->build_number) {
+                $notes = trim(($notes ? $notes.' ' : '').__('apps.simulated_build_notice'));
+            }
             app(\Modules\Notification\Services\AdminNotificationService::class)->notifyAppStatusChanged($app, $status, $notes);
         } catch (\Throwable $e) {
             Log::warning('[AdminNotification] Failed to notify app build: '.$e->getMessage());
@@ -897,11 +1400,11 @@ class ClinicAppService
      *
      * @return array{safe_slug: string, version: string, builds_dir: string, aab: string, ipa: string, json: string}
      */
-    protected function resolveArtifactFilenames(ClinicApp $app, ?Clinic $clinic, int $buildNumber): array
+    protected function resolveArtifactFilenames(ClinicApp $app, ?Clinic $clinic, int $buildNumber, array $snapshot = []): array
     {
-        $slug = $clinic ? $clinic->slug : 'clinic_'.$app->clinic_id;
+        $slug = $snapshot['clinic_slug'] ?? ($clinic ? $clinic->slug : 'clinic_'.$app->clinic_id);
         $safeSlug = Str::slug((string) $slug, '_') ?: 'clinic_'.$app->clinic_id;
-        $version = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($app->version ?: '1.0.0')) ?: '1.0.0';
+        $version = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($snapshot['version'] ?? $app->version ?: '1.0.0')) ?: '1.0.0';
 
         return [
             'safe_slug' => $safeSlug,
@@ -909,7 +1412,7 @@ class ClinicAppService
             'builds_dir' => "builds/{$app->clinic_id}",
             'aab' => "{$safeSlug}_v{$version}_b{$buildNumber}.aab",
             'ipa' => "{$safeSlug}_v{$version}_b{$buildNumber}.ipa",
-            'json' => "{$safeSlug}_config.json",
+            'json' => "{$safeSlug}_config_b{$buildNumber}.json",
         ];
     }
 
@@ -924,7 +1427,9 @@ class ClinicAppService
 
         // Private local storage directory — never exposed via public URL directly.
         $buildsDir = $names['builds_dir'];
-        Storage::disk('local')->makeDirectory($buildsDir);
+        if ($this->privateBuildDirectory((int) $app->clinic_id, true) === null) {
+            throw new \RuntimeException('Private build storage is unavailable or unsafe.');
+        }
 
         $aabFileName = "{$buildsDir}/{$names['aab']}";
         $ipaFileName = "{$buildsDir}/{$names['ipa']}";
@@ -956,19 +1461,34 @@ class ClinicAppService
         $ipaContent .= 'Generated At: '.now()->toIso8601String()."\n";
         $ipaContent .= "====================================================\n";
 
-        \Illuminate\Support\Facades\Storage::disk('local')->put($aabFileName, $aabContent);
-        \Illuminate\Support\Facades\Storage::disk('local')->put($ipaFileName, $ipaContent);
-        \Illuminate\Support\Facades\Storage::disk('local')->put($jsonFileName, json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        $jsonContent = json_encode($configJsonPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $createdArtifacts = [];
+        try {
+            if (in_array($targetPlatform, ['android', 'both'], true)) $aabFileName = $this->persistTrackedBuildArtifact($createdArtifacts, (int) $app->clinic_id, $names['aab'], $aabContent);
+            if (in_array($targetPlatform, ['ios', 'both'], true)) $ipaFileName = $this->persistTrackedBuildArtifact($createdArtifacts, (int) $app->clinic_id, $names['ipa'], $ipaContent);
+            $jsonFileName = $this->persistTrackedBuildArtifact($createdArtifacts, (int) $app->clinic_id, $names['json'], $jsonContent);
+        } catch (\Throwable $exception) {
+            $this->discardCreatedBuildArtifacts((int) $app->clinic_id, $createdArtifacts);
+            throw $exception;
+        }
 
-        return [
+        $artifacts = [
             'build_number' => $buildNumber,
             'platform' => $targetPlatform,
-            'android_aab_url' => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab', 'clinic_id' => $app->clinic_id]),
-            'ios_ipa_url' => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa', 'clinic_id' => $app->clinic_id]),
             'config_json_url' => route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'json', 'clinic_id' => $app->clinic_id]),
+            'config_json_path' => $jsonFileName,
             'config_payload' => $configJsonPayload,
             'completed_at' => now()->format('Y-m-d H:i:s'),
         ];
+        if (in_array($targetPlatform, ['android', 'both'], true)) {
+            $artifacts['android_aab_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'aab', 'clinic_id' => $app->clinic_id]);
+            $artifacts['android_aab_path'] = $aabFileName;
+        }
+        if (in_array($targetPlatform, ['ios', 'both'], true)) {
+            $artifacts['ios_ipa_url'] = route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'type' => 'ipa', 'clinic_id' => $app->clinic_id]);
+            $artifacts['ios_ipa_path'] = $ipaFileName;
+        }
+        return $artifacts;
     }
 
     /**
@@ -983,13 +1503,14 @@ class ClinicAppService
             $clinic = Clinic::find($app->clinic_id);
         }
 
-        $buildNumber = $app->build_number ?: 1;
+        $artifacts = $app->build_artifacts ?? [];
+        $buildNumber = (int) ($artifacts['build_number'] ?? $app->build_number ?: 1);
         $names = $this->resolveArtifactFilenames($app, $clinic, $buildNumber);
-        $simulate = (bool) config('clinicapps.simulate_build', true);
 
         // Private storage directory — files are served only after controller authorization checks.
         $buildsDir = $names['builds_dir'];
-        Storage::disk('local')->makeDirectory($buildsDir);
+        $clinicDir = $this->privateBuildDirectory((int) $app->clinic_id, false);
+        abort_if($clinicDir === null, 404, __('apps.artifact_not_found'));
 
         $artifactSpecs = [
             'aab' => ['filename' => $names['aab'], 'content_type' => 'application/octet-stream'],
@@ -997,28 +1518,34 @@ class ClinicAppService
             'json' => ['filename' => $names['json'], 'content_type' => 'application/json'],
         ];
 
-        $spec = $artifactSpecs[$type] ?? $artifactSpecs['json'];
-        $relativePath = "{$buildsDir}/{$spec['filename']}";
-        $fullPath = Storage::disk('local')->path($relativePath);
-
-        if (! file_exists($fullPath)) {
-            $payload = $this->buildConfigJsonPayload($app, $clinic, $buildNumber, now()->format('Y-m-d H:i:s'));
-
-            if (! $simulate) {
-                if (in_array($type, ['aab', 'ipa'], true)) {
-                    abort(404, __('apps.artifact_not_found'));
-                }
-
-                Storage::disk('local')->put(
-                    $relativePath,
-                    json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
-                );
-            } else {
-                $this->generatePhysicalBuildArtifacts($app, $buildNumber, $payload);
-            }
+        abort_unless(isset($artifactSpecs[$type]), 404);
+        $spec = $artifactSpecs[$type];
+        $key = ['aab' => 'android_aab', 'ipa' => 'ios_ipa', 'json' => 'config_json'][$type];
+        abort_unless(! empty($artifacts[$key.'_url']) || ! empty($artifacts[$key.'_path']), 404);
+        $legacyPayload = is_array($artifacts['config_payload'] ?? null) ? $artifacts['config_payload'] : [];
+        $legacySlug = Str::slug((string) ($legacyPayload['clinic_slug'] ?? $names['safe_slug']), '_') ?: $names['safe_slug'];
+        $legacyVersion = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($legacyPayload['version'] ?? $names['version'])) ?: '1.0.0';
+        $legacyName = match ($type) {
+            'json' => $legacySlug.'_config.json',
+            'aab', 'ipa' => "{$legacySlug}_v{$legacyVersion}_b{$buildNumber}.{$type}",
+        };
+        $relativePath = $artifacts[$key.'_path'] ?? "{$buildsDir}/{$legacyName}";
+        if (empty($artifacts[$key.'_path']) && ! Storage::disk('local')->exists($relativePath)) {
+            $pattern = $type === 'json'
+                ? '/^.+_config\.json$/'
+                : '/^.+_v[A-Za-z0-9._-]+_b'.preg_quote((string) $buildNumber, '/').'\.'.preg_quote($type, '/').'$/';
+            $matches = array_values(array_filter(Storage::disk('local')->files($buildsDir), fn (string $path): bool => preg_match($pattern, basename($path)) === 1));
+            if (count($matches) === 1) $relativePath = $matches[0];
         }
+        abort_unless(is_string($relativePath) && str_starts_with($relativePath, $buildsDir.'/') && basename($relativePath) === substr($relativePath, strlen($buildsDir) + 1), 404);
+        $fullPath = Storage::disk('local')->path($relativePath);
+        $resolvedFile = realpath($fullPath);
+        $sameDirectory = $resolvedFile !== false && (PHP_OS_FAMILY === 'Windows'
+            ? strcasecmp(dirname($resolvedFile), $clinicDir) === 0
+            : dirname($resolvedFile) === $clinicDir);
+        abort_unless($sameDirectory && ! is_link($fullPath) && is_file($fullPath), 404, __('apps.artifact_not_found'));
 
-        return Storage::disk('local')->download($relativePath, $spec['filename'], [
+        return Storage::disk('local')->download($relativePath, basename($relativePath), [
             'Content-Type' => $spec['content_type'],
         ]);
     }
@@ -1049,6 +1576,9 @@ class ClinicAppService
             throw ValidationException::withMessages([
                 'status' => 'لا يمكن تعيين التطبيق كمنشور قبل إتمام عملية بناء واحدة على الأقل.',
             ]);
+        }
+        if (in_array($status, ['submitted', 'in_review', 'published'], true) && ! empty(($app->build_artifacts ?? [])['simulated'])) {
+            throw ValidationException::withMessages(['status' => __('apps.simulated_publish_blocked')]);
         }
     }
 
@@ -1131,15 +1661,13 @@ class ClinicAppService
      */
     protected function validatePackageAndBundleFormat(array $data): void
     {
-        $pattern = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i';
-
-        if (! empty($data['android_package_name']) && ! preg_match($pattern, $data['android_package_name'])) {
+        if (! empty($data['android_package_name']) && ! preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/', $data['android_package_name'])) {
             throw ValidationException::withMessages([
                 'android_package_name' => 'صيغة اسم حزمة أندرويد غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).',
             ]);
         }
 
-        if (! empty($data['ios_bundle_id']) && ! preg_match($pattern, $data['ios_bundle_id'])) {
+        if (! empty($data['ios_bundle_id']) && ! preg_match('/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/', $data['ios_bundle_id'])) {
             throw ValidationException::withMessages([
                 'ios_bundle_id' => 'صيغة معرّف حزمة iOS غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).',
             ]);

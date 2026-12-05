@@ -25,6 +25,7 @@
     $dbSucceeded = (int) ($snapshotMeta['databases_succeeded'] ?? 0);
     $dbFailed = (int) ($snapshotMeta['databases_failed'] ?? 0);
     $unavailableLabel = 'غير متاح';
+    $isSnapshotPending = $snapshotStatus === 'pending';
 @endphp
 
 <!-- Header Controls -->
@@ -46,7 +47,7 @@
         </div>
     </div>
     <div class="col-md-4 d-flex justify-content-start justify-content-md-end">
-        <a href="?refresh=1" class="btn btn-outline-primary">
+        <a href="?refresh=1" id="dashboardRefreshBtn" data-admin-skeleton-trigger class="btn btn-outline-primary">
             <span class="material-symbols-outlined sm">refresh</span> {{ __('dashboard.refresh') }}
         </a>
     </div>
@@ -62,7 +63,7 @@
             $clinicSuspended = $stats['clinics']['suspended'];
             $activePercent = $clinicTotal > 0 ? round(($clinicActive / $clinicTotal) * 100) : 0;
         @endphp
-        <div class="kpi-card primary">
+        <div class="kpi-card primary {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -88,11 +89,12 @@
                 </span>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 
     <!-- Financial Revenues Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="kpi-card success">
+        <div class="kpi-card success {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -124,11 +126,12 @@
                 </span>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 
     <!-- Total Platform Users Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="kpi-card indigo">
+        <div class="kpi-card indigo {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -155,11 +158,12 @@
                 </span>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 
     <!-- Mobile Build Factory Apps Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="kpi-card teal">
+        <div class="kpi-card teal {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -182,6 +186,7 @@
                 </span>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 </div>
 
@@ -189,7 +194,7 @@
 <div class="row">
     <!-- Overdue Clinics Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="kpi-card danger">
+        <div class="kpi-card danger {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -209,11 +214,12 @@
                 <strong class="text-danger">{{ number_format($stats['revenues']['unpaid_amount'], 2) }} {{ __('dashboard.currency') }}</strong>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 
     <!-- Feature Flags & Addons Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="kpi-card info">
+        <div class="kpi-card info {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -233,11 +239,12 @@
                 </span>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 
     <!-- ARPU & Popular Package Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="kpi-card warning">
+        <div class="kpi-card warning {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -260,11 +267,12 @@
                 </span>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 
     <!-- Appointments & Bookings Card -->
     <div class="col-12 col-sm-6 col-xl-3 mb-4">
-        <div class="kpi-card primary">
+        <div class="kpi-card primary {{ $isSnapshotPending ? 'is-skeleton-hidden' : '' }}" data-admin-kpi-real @if($isSnapshotPending) data-skeleton-persist="true" @endif>
             <div>
                 <div class="kpi-card__header">
                     <div class="kpi-card__info">
@@ -283,6 +291,7 @@
                 </span>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="kpi" :hidden="!$isSnapshotPending" :persist="$isSnapshotPending" />
     </div>
 </div>
 
@@ -331,6 +340,22 @@
 
             <!-- Canvas Container -->
             <div class="chart-canvas-wrapper">
+                <div id="mainAnalyticsChartSkeleton" class="chart-skeleton-overlay" aria-hidden="true">
+                    <div class="chart-skeleton-legend">
+                        <span class="skeleton skeleton-badge"></span>
+                        <span class="skeleton skeleton-badge"></span>
+                    </div>
+                    <div class="chart-skeleton-bars">
+                        @foreach([42, 65, 52, 78, 60, 88, 72, 94, 68, 82, 74, 90] as $barPct)
+                            <div class="skeleton chart-skeleton-bar" style="height: {{ $barPct }}%;"></div>
+                        @endforeach
+                    </div>
+                    <div class="chart-skeleton-axis">
+                        @for($m = 0; $m < 12; $m++)
+                            <span class="skeleton skeleton-text-sm" style="flex: 1;"></span>
+                        @endfor
+                    </div>
+                </div>
                 <canvas id="mainAnalyticsChart"></canvas>
             </div>
         </div>
@@ -345,6 +370,7 @@
         $buildingCount = $stats['apps']['building'] ?? 0;
         $draftCount = $stats['apps']['draft'] ?? 0;
         $rejectedCount = $stats['apps']['rejected'] ?? 0;
+        $failedCount = $stats['apps']['failed'] ?? 0;
     @endphp
     <div class="col-12 col-lg-4 mb-4">
         <div class="chart-card h-100 mb-0 d-flex flex-column justify-content-between">
@@ -366,6 +392,14 @@
 
                 <!-- Donut Chart with Center Hero Value -->
                 <div class="donut-chart-wrapper">
+                    <div id="appStatusChartSkeleton" class="donut-skeleton-overlay" aria-hidden="true">
+                        <div class="skeleton donut-skeleton-ring">
+                            <div class="donut-skeleton-cutout">
+                                <span class="skeleton skeleton-title w-50"></span>
+                                <span class="skeleton skeleton-text-sm w-75"></span>
+                            </div>
+                        </div>
+                    </div>
                     <canvas id="appStatusChart"></canvas>
                     <div class="donut-center-badge">
                         <div class="donut-center-value">{{ $totalApps }}</div>
@@ -447,6 +481,10 @@
                         <span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($rejectedCount / $totalApps) * 100) : 0 }}%)</span>
                     </div>
                 </div>
+                <div class="app-status-pill">
+                    <div class="app-status-pill-info"><span class="app-status-pill-dot" style="background: #991B1B;"></span><span class="app-status-pill-title">{{ __('dashboard.app_status_failed') }}</span></div>
+                    <div class="app-status-pill-count"><span>{{ $failedCount }}</span><span class="app-status-pill-pct">({{ $totalApps > 0 ? round(($failedCount / $totalApps) * 100) : 0 }}%)</span></div>
+                </div>
             </div>
         </div>
     </div>
@@ -468,7 +506,20 @@
                 </a>@endadminRoute
             </div>
             <div class="tile-body">
-                @if(count($stats['overdue_clinics_list']) > 0)
+                @if($isSnapshotPending)
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                        <thead class="table-danger">
+                            <tr>
+                                <th>{{ __('dashboard.clinic') }}</th>
+                                <th>{{ __('dashboard.expiry_date') }}</th>
+                                <th class="text-center">{{ __('dashboard.action') }}</th>
+                            </tr>
+                        </thead>
+                        <x-admin.table-skeleton :rows="4" :cols="3" :hidden="false" data-skeleton-persist="true" />
+                    </table>
+                </div>
+                @elseif(count($stats['overdue_clinics_list']) > 0)
                 <div class="table-responsive">
                     <table class="table table-hover table-striped">
                         <thead class="table-danger">
@@ -497,6 +548,7 @@
                             </tr>
                             @endforeach
                         </tbody>
+                        <x-admin.table-skeleton :rows="4" :cols="3" />
                     </table>
                 </div>
                 @else
@@ -519,7 +571,20 @@
                 </h3>
             </div>
             <div class="tile-body">
-                @if(count($stats['recent_activities']) > 0)
+                @if($isSnapshotPending)
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>{{ __('dashboard.action') }}</th>
+                                <th>{{ __('dashboard.clinic') }}</th>
+                                <th>{{ __('dashboard.date') }}</th>
+                            </tr>
+                        </thead>
+                        <x-admin.table-skeleton :rows="4" :cols="3" :hidden="false" data-skeleton-persist="true" />
+                    </table>
+                </div>
+                @elseif(count($stats['recent_activities']) > 0)
                 <div class="table-responsive">
                     <table class="table table-hover table-sm">
                         <thead>
@@ -544,6 +609,7 @@
                             </tr>
                             @endforeach
                         </tbody>
+                        <x-admin.table-skeleton :rows="4" :cols="3" />
                     </table>
                 </div>
                 @else
@@ -562,6 +628,76 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.js" integrity="sha384-6v90QmS9/d+iHiRNobeYCJN+p/WKobPtPwLJrBayxAjyYXYyzWmXX9/GQBoNDYki" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script type="text/javascript">
     document.addEventListener("DOMContentLoaded", function() {
+        var isSnapshotPending = @json($isSnapshotPending);
+        var dashboardBaseUrl = @json(route('admin.dashboard'));
+        var dashboardPollUrl = @json(route('admin.dashboard', ['poll' => 1]));
+
+        function hideChartSkeleton(elementId) {
+            var el = document.getElementById(elementId);
+            if (el) {
+                el.classList.add('is-skeleton-hidden');
+            }
+        }
+
+        function showChartSkeleton(elementId) {
+            var el = document.getElementById(elementId);
+            if (el) {
+                el.classList.remove('is-skeleton-hidden');
+            }
+        }
+
+        var refreshBtn = document.getElementById('dashboardRefreshBtn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function() {
+                showChartSkeleton('mainAnalyticsChartSkeleton');
+                showChartSkeleton('appStatusChartSkeleton');
+            });
+        }
+
+        if (isSnapshotPending) {
+            var pollAttempts = 0;
+            var maxPollAttempts = 24;
+            var pollTimer = null;
+
+            function pollSnapshotStatus() {
+                if (pollAttempts >= maxPollAttempts) {
+                    return;
+                }
+                pollAttempts++;
+
+                $.ajax({
+                    url: dashboardPollUrl,
+                    type: 'GET',
+                    dataType: 'json',
+                    headers: { 'Accept': 'application/json' },
+                    success: function(res) {
+                        if (res && res.status && res.status !== 'pending') {
+                            window.location.replace(dashboardBaseUrl);
+                            return;
+                        }
+                        pollTimer = setTimeout(pollSnapshotStatus, 2500);
+                    },
+                    error: function() {
+                        pollTimer = setTimeout(pollSnapshotStatus, 3500);
+                    }
+                });
+            }
+
+            pollTimer = setTimeout(pollSnapshotStatus, 2000);
+            window.addEventListener('beforeunload', function() {
+                if (pollTimer) {
+                    clearTimeout(pollTimer);
+                }
+            });
+            return;
+        }
+
+        if (typeof Chart === 'undefined') {
+            hideChartSkeleton('mainAnalyticsChartSkeleton');
+            hideChartSkeleton('appStatusChartSkeleton');
+            return;
+        }
+
         var isRtl = document.documentElement.dir === 'rtl';
         var currencyText = "{{ __('dashboard.currency') }}";
         var clinicsText = "{{ __('dashboard.clinics') }}";
@@ -743,6 +879,10 @@
                 }
             });
 
+            requestAnimationFrame(function() {
+                hideChartSkeleton('mainAnalyticsChartSkeleton');
+            });
+
             // Interactive Tab Filters
             var filterButtons = document.querySelectorAll('#chartFilterTabs .chart-tab-btn');
             filterButtons.forEach(function(btn) {
@@ -785,7 +925,8 @@
                         "{{ __('dashboard.app_status_ready') }}",
                         "{{ __('dashboard.app_status_building') }}",
                         "{{ __('dashboard.app_status_draft') }}",
-                        "{{ __('dashboard.app_status_rejected') }}"
+                        "{{ __('dashboard.app_status_rejected') }}",
+                        "{{ __('dashboard.app_status_failed') }}"
                     ],
                     datasets: [{
                         data: @json($stats['charts']['app_status_distribution']),
@@ -795,7 +936,8 @@
                             '#06B6D4', // Ready (Cyan)
                             '#F59E0B', // Building (Amber)
                             '#64748B', // Draft (Slate)
-                            '#EF4444'  // Rejected (Coral)
+                            '#EF4444', // Rejected (Coral)
+                            '#991B1B'  // Failed build
                         ],
                         borderWidth: 0,
                         borderRadius: 6,
@@ -841,6 +983,10 @@
                         }
                     }
                 }
+            });
+
+            requestAnimationFrame(function() {
+                hideChartSkeleton('appStatusChartSkeleton');
             });
         }
     });

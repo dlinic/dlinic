@@ -15,33 +15,36 @@
     </div>
 
     <!-- Metrics Row -->
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="widget-small primary coloured-icon">
+    <div class="row mb-4" data-admin-kpi-grid>
+        <div class="col-md-4 mb-3 mb-md-0">
+            <div class="widget-small primary coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-tablet fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.mobile_sessions.total_active') }}</h4>
                     <p><b>{{ number_format($totalTokens) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-4">
-            <div class="widget-small info coloured-icon">
+        <div class="col-md-4 mb-3 mb-md-0">
+            <div class="widget-small info coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-users fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.mobile_sessions.patient_sessions') }}</h4>
                     <p><b>{{ number_format($patientTokensCount) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-md-4">
-            <div class="widget-small warning coloured-icon">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-user-md fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.mobile_sessions.staff_sessions') }}</h4>
                     <p><b>{{ number_format($staffTokensCount) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -68,7 +71,7 @@
                     </div>
                     <div class="col-md-3 form-group mb-0 d-flex align-items-end" style="gap: 6px;">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('admin.mobile_sessions.filter_btn') }}</button>
-                        @adminRoute('admin.mobile-sessions.index')<a href="{{ route('admin.mobile-sessions.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('admin.mobile_sessions.reset_btn') }}</a>@endadminRoute
+                        @adminRoute('admin.mobile-sessions.index')<a href="{{ route('admin.mobile-sessions.index') }}" data-admin-skeleton-trigger class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('admin.mobile_sessions.reset_btn') }}</a>@endadminRoute
                     </div>
                 </div>
             </form>@endadminRoute
@@ -168,6 +171,7 @@
                             </tr>
                         @endforelse
                     </tbody>
+                    <x-admin.table-skeleton :rows="6" :cols="9" />
                 </table>
             </div>
 

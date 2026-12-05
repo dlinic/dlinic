@@ -30,7 +30,7 @@
                 @adminRoute('admin.clinic-apps.index')<form method="GET" action="{{ route('admin.clinic-apps.index') }}" class="row">
                     <div class="col-md-4 form-group">
                         <label><strong>{{ __('apps.clinic') }}</strong></label>
-                        <select name="clinic_id" class="form-control select2">
+                        <select name="clinic_id" class="form-control">
                             <option value="">-- {{ __('apps.all_clinics') }} --</option>
                             @foreach($clinics as $c)
                                 <option value="{{ $c->id }}" {{ isset($filters['clinic_id']) && $filters['clinic_id'] == $c->id ? 'selected' : '' }}>
@@ -45,7 +45,8 @@
                         <select name="status" class="form-control">
                             <option value="">-- {{ __('apps.all_statuses') }} --</option>
                             <option value="draft" {{ isset($filters['status']) && $filters['status'] === 'draft' ? 'selected' : '' }}>{{ __('apps.status_draft') }}</option>
-                            <option value="building" {{ isset($filters['status']) && $filters['status'] === 'building' ? 'selected' : '' }}>{{ __('apps.status_building') }}</option>
+                                <option value="building" {{ isset($filters['status']) && $filters['status'] === 'building' ? 'selected' : '' }}>{{ __('apps.status_building') }}</option>
+                                <option value="failed" {{ isset($filters['status']) && $filters['status'] === 'failed' ? 'selected' : '' }}>{{ __('apps.status_failed') }}</option>
                             <option value="ready" {{ isset($filters['status']) && $filters['status'] === 'ready' ? 'selected' : '' }}>{{ __('apps.status_ready') }}</option>
                             <option value="submitted" {{ isset($filters['status']) && $filters['status'] === 'submitted' ? 'selected' : '' }}>{{ __('apps.status_submitted') }}</option>
                             <option value="in_review" {{ isset($filters['status']) && $filters['status'] === 'in_review' ? 'selected' : '' }}>{{ __('apps.status_in_review') }}</option>
@@ -95,7 +96,7 @@
                                     <td>{{ $apps->firstItem() + $index }}</td>
                                     <td>
                                         @if($app->icon)
-                                            <img src="{{ asset('storage/' . $app->icon) }}" alt="{{ $app->app_name }}" class="rounded shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
+                                            <img src="{{ $app->icon_thumbnail_url }}" data-fallback-src="{{ $app->icon_url }}" alt="{{ $app->app_name }}" width="48" height="48" loading="lazy" decoding="async" class="rounded shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
                                         @else
                                             <div class="rounded d-inline-flex align-items-center justify-content-center bg-secondary text-white font-weight-bold" style="width: 48px; height: 48px;">
                                                 <i class="fa fa-mobile fa-2x"></i>
@@ -127,6 +128,7 @@
                                             $statusBadges = [
                                                 'draft'     => 'badge-secondary',
                                                 'building'  => 'badge-warning',
+                                                'failed'    => 'badge-danger',
                                                 'ready'     => 'badge-info',
                                                 'submitted' => 'badge-primary',
                                                 'in_review' => 'badge-dark',
@@ -145,6 +147,7 @@
                                         @adminRoute('admin.clinic-apps.trigger-build')<form id="buildForm-{{ $app->clinic_id }}-{{ $app->id }}" action="{{ route('admin.clinic-apps.trigger-build', ['clinic_app' => $app->id, 'clinic_id' => $app->clinic_id]) }}" method="POST" class="d-inline">
                                             @csrf
                                             <input type="hidden" name="clinic_id" value="{{ $app->clinic_id }}">
+                                            <input type="hidden" name="platform" value="android">
                                         </form>@endadminRoute
                                         @adminRoute('admin.clinic-apps.trigger-build')<button type="button" class="btn btn-sm btn-outline-success font-weight-bold open-build-modal" data-id="{{ $app->clinic_id }}-{{ $app->id }}" data-name="{{ $app->app_name }}" title="{{ __('apps.trigger_build') }}" @if($app->status === 'building') disabled @endif>
                                             <i class="fa fa-play mr-1"></i> {{ $app->status === 'building' ? __('apps.status_building') : __('apps.build_aab_ipa') }}
@@ -166,6 +169,7 @@
                                 </tr>
                                 @endforeach
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="9" />
                         </table>
                     </div>
                     <div class="d-flex justify-content-center">
@@ -243,6 +247,8 @@
             <div class="modal-body text-center py-4">
                 <i class="fa fa-cogs fa-3x text-success mb-3"></i>
                 <h5 class="mb-2">{{ __('apps.confirm_build_prompt') }}</h5>
+                <label for="indexBuildPlatform">المنصة</label>
+                <select id="indexBuildPlatform" class="form-control mb-3"><option value="android">Android</option><option value="ios">iOS</option><option value="both">Android + iOS</option></select>
                 <p class="text-primary font-weight-bold mb-1" id="buildAppNameDisplay"></p>
                 <small class="text-muted">{{ __('apps.build_confirm_note') }}</small>
             </div>
@@ -269,6 +275,7 @@
 
         $('#confirmBuildBtn').on('click', function() {
             if (appIdToBuild) {
+                $('#buildForm-' + appIdToBuild).find('[name=platform]').val($('#indexBuildPlatform').val());
                 $('#buildForm-' + appIdToBuild).submit();
             }
         });

@@ -63,6 +63,7 @@ return [
     'app_status_in_review'      => 'In Review',
     'app_status_ready'          => 'Ready',
     'app_status_building'       => 'Building',
+    'app_status_failed'         => 'Build failed',
     'app_status_draft'          => 'Draft',
     'app_status_rejected'       => 'Rejected',
     'revenue_and_growth_subtitle'=> 'Financial trajectory and clinic onboarding metrics',

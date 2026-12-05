@@ -440,35 +440,41 @@ class StoryService
     public function deleteExpiredStories(): array
     {
         $this->storageConfig->applyRuntimeConfig();
-        $expiredStories = Story::where('expires_at', '<=', now())->get();
         $deletedCount = 0;
         $failedCount = 0;
+        $totalCount = 0;
 
-        foreach ($expiredStories as $story) {
-            $deletedFromStorage = false;
+        Story::where('expires_at', '<=', now())
+            ->orderBy('id')
+            ->chunkById(100, function ($expiredStories) use (&$deletedCount, &$failedCount, &$totalCount): void {
+                $totalCount += $expiredStories->count();
 
-            for ($attempt = 1; $attempt <= 3; $attempt++) {
-                if ($this->deleteStoryFile((string) $story->video_path)) {
-                    $deletedFromStorage = true;
-                    break;
+                foreach ($expiredStories as $story) {
+                    $deletedFromStorage = false;
+
+                    for ($attempt = 1; $attempt <= 3; $attempt++) {
+                        if ($this->deleteStoryFile((string) $story->video_path)) {
+                            $deletedFromStorage = true;
+                            break;
+                        }
+
+                        usleep(100000);
+                    }
+
+                    if ($deletedFromStorage) {
+                        $story->delete();
+                        $deletedCount++;
+                    } else {
+                        Log::warning("StoryService: Failed to delete expired story file from storage: [ID: {$story->id}, Path: {$story->video_path}]");
+                        $failedCount++;
+                    }
                 }
-
-                usleep(100000);
-            }
-
-            if ($deletedFromStorage) {
-                $story->delete();
-                $deletedCount++;
-            } else {
-                Log::warning("StoryService: Failed to delete expired story file from storage: [ID: {$story->id}, Path: {$story->video_path}]");
-                $failedCount++;
-            }
-        }
+            });
 
         return [
             'deleted' => $deletedCount,
             'failed'  => $failedCount,
-            'total'   => $expiredStories->count(),
+            'total'   => $totalCount,
         ];
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\RunMediaStorageCleanupJob;
 use App\Services\ActivityLogService;
 use App\Services\Storage\MediaCompressionService;
 use App\Services\Storage\MediaStorageLedgerService;
@@ -12,7 +13,6 @@ use App\Services\Storage\StorageConfigService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
@@ -143,29 +143,28 @@ class MediaStorageController extends Controller
         $messages = [];
 
         if (in_array($scope, ['chat', 'all'], true)) {
-            Artisan::call('chat-attachments:delete-expired');
             $messages[] = 'تنظيف مرفقات الشات المنتهية';
         }
 
         if (in_array($scope, ['stories', 'all'], true)) {
-            Artisan::call('clinic-stories:delete-expired');
             $messages[] = 'تنظيف الستوريز المنتهية';
         }
 
         if (in_array($scope, ['videos', 'all'], true)) {
-            Artisan::call('clinic-videos:delete-expired');
             $messages[] = 'تنظيف الفيديوهات المنتهية';
         }
+
+        RunMediaStorageCleanupJob::dispatch($scope);
 
         $this->activityLog->log(
             clinicId: null,
             action: 'platform_media_storage_cleanup',
-            description: 'تشغيل تنظيف يدوي للتخزين السحابي: '.implode(' + ', $messages),
+            description: 'جدولة تنظيف التخزين السحابي: '.implode(' + ', $messages),
             causerType: auth('web')->user() ? get_class(auth('web')->user()) : null,
             causerId: auth('web')->id(),
         );
 
         return redirect()->route('admin.storage.index')
-            ->with('success', 'تم تنفيذ التنظيف بنجاح: '.implode('، ', $messages).'.');
+            ->with('success', 'تم جدولة التنظيف في الخلفية بنجاح: '.implode('، ', $messages).'.');
     }
 }

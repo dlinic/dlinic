@@ -73,3 +73,9 @@ specs/032-android-release-readiness/contracts/*
 
 .env.dusk
 .env.dusk.*
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.cer

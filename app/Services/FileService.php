@@ -41,7 +41,8 @@ class FileService
         string $disk = 'public',
         string $compressionProfile = 'standard',
         ?string $ledgerCategory = null,
-        ?int $clinicId = null
+        ?int $clinicId = null,
+        ?int $thumbnailMaxPx = null
     ): array {
         $this->storageConfig->applyRuntimeConfig();
 
@@ -96,6 +97,8 @@ class FileService
             throw new \RuntimeException('Unable to store uploaded file.');
         }
 
+        StorageConfigService::forgetPublicExistsCache($targetDisk, $path);
+
         if ($ledgerCategory !== null) {
             $this->ledger->recordUpload(
                 category: $ledgerCategory,
@@ -105,6 +108,22 @@ class FileService
                 originalSizeBytes: $processed['original_size'],
                 clinicId: $clinicId,
                 mimeType: $processed['mime_type']
+            );
+        }
+
+        if ($thumbnailMaxPx !== null
+            && $thumbnailMaxPx > 0
+            && in_array($targetDisk, ['r2_public', 'public'], true)
+            && is_string($processed['bytes'])
+            && $processed['bytes'] !== ''
+            && $this->compression->isSupportedRasterImage((string) $processed['extension'], (string) $processed['mime_type'])) {
+            $this->storeThumbnail(
+                sourceBytes: $processed['bytes'],
+                originalPath: $path,
+                targetDisk: $targetDisk,
+                maxPx: $thumbnailMaxPx,
+                ledgerCategory: $ledgerCategory,
+                clinicId: $clinicId
             );
         }
 
@@ -159,6 +178,7 @@ class FileService
         }
 
         $this->storageConfig->applyRuntimeConfig();
+        StorageConfigService::forgetPublicExistsCache();
         $deleted = false;
 
         $candidates = array_values(array_unique(array_filter([
@@ -177,6 +197,17 @@ class FileService
                 }
             } catch (\Throwable) {
                 // Continue trying remaining fallback disks.
+            }
+
+            $thumbPath = MediaCompressionService::thumbnailPathFor($filePath);
+            if ($thumbPath !== null) {
+                try {
+                    if (Storage::disk($candidate)->exists($thumbPath) && Storage::disk($candidate)->delete($thumbPath)) {
+                        $this->ledger->markPurged($candidate, $thumbPath);
+                    }
+                } catch (\Throwable) {
+                    // Continue trying remaining fallback disks.
+                }
             }
         }
 
@@ -238,5 +269,46 @@ class FileService
             && ! str_starts_with($path, '\\')
             && ! str_starts_with($path, 'http://')
             && ! str_starts_with($path, 'https://');
+    }
+
+    private function storeThumbnail(
+        string $sourceBytes,
+        string $originalPath,
+        string $targetDisk,
+        int $maxPx,
+        ?string $ledgerCategory,
+        ?int $clinicId
+    ): void {
+        $thumbPath = MediaCompressionService::thumbnailPathFor($originalPath);
+        if ($thumbPath === null) {
+            return;
+        }
+
+        $thumbBytes = $this->compression->generateThumbnail($sourceBytes, $maxPx);
+        if (! is_string($thumbBytes) || $thumbBytes === '') {
+            return;
+        }
+
+        $options = ['visibility' => 'public'];
+        if ($targetDisk === 'r2_public') {
+            $options['ContentType'] = 'image/webp';
+            $options['CacheControl'] = 'public, max-age=31536000';
+        }
+
+        try {
+            if (Storage::disk($targetDisk)->put($thumbPath, $thumbBytes, $options) && $ledgerCategory !== null) {
+                $this->ledger->recordUpload(
+                    category: $ledgerCategory,
+                    disk: $targetDisk,
+                    path: $thumbPath,
+                    storedSizeBytes: strlen($thumbBytes),
+                    originalSizeBytes: strlen($thumbBytes),
+                    clinicId: $clinicId,
+                    mimeType: 'image/webp'
+                );
+            }
+        } catch (\Throwable) {
+            // Non-blocking: original image remains stored and fallback resolves to it.
+        }
     }
 }

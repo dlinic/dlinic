@@ -47,7 +47,7 @@
                     </div>
                     <div class="col-12 col-xl-2 form-group mb-0 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('subscriptions.search') }}</button>
-                        @adminRoute('admin.patient-payments.index')<a href="{{ route('admin.patient-payments.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>@endadminRoute
+                        @adminRoute('admin.patient-payments.index')<a href="{{ route('admin.patient-payments.index') }}" data-admin-skeleton-trigger class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('subscriptions.reset') }}</a>@endadminRoute
                     </div>
                 </div>
             </form>@endadminRoute
@@ -185,6 +185,7 @@
                                 </tr>
                                 @endforelse
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="9" />
                         </table>
                     </div>
 

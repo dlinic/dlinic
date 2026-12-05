@@ -67,14 +67,6 @@
     </div>
 </div>
 
-@if($errors->has('password') || $errors->has('scope'))
-<script>
-    $(function () {
-        $('#purgeTelemetryModal').modal('show');
-    });
-</script>
-@endif
-
 @if(($crashRate ?? 0) > 2.0)
 <div class="alert alert-danger shadow-sm border-0 d-flex align-items-center mb-4" role="alert">
     <i class="fa fa-exclamation-triangle fa-2x mr-3 text-danger"></i>
@@ -86,42 +78,46 @@
 @endif
 
 <!-- Summary Metrics Cards -->
-<div class="row">
-    <div class="col-md-3">
-        <div class="widget-small primary coloured-icon">
+<div class="row" data-admin-kpi-grid>
+    <div class="col-md-3 mb-4">
+        <div class="widget-small primary coloured-icon" data-admin-kpi-real>
             <i class="icon fa fa-mobile fa-3x"></i>
             <div class="info">
                 <h4>{{ __('apps.connected_apps') }}</h4>
-                <p><b>{{ $appsWithTelemetry->count() }}</b></p>
+                <p><b>{{ $appsWithTelemetry->total() }}</b></p>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="widget" />
     </div>
-    <div class="col-md-3">
-        <div class="widget-small danger coloured-icon">
+    <div class="col-md-3 mb-4">
+        <div class="widget-small danger coloured-icon" data-admin-kpi-real>
             <i class="icon fa fa-bug fa-3x"></i>
             <div class="info">
                 <h4>{{ __('apps.total_crashes_widget') }}</h4>
-                <p><b>{{ $crashes->total() }}</b></p>
+                <p><b>{{ $totalCrashes ?? $crashes->count() }}</b></p>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="widget" />
     </div>
-    <div class="col-md-3">
-        <div class="widget-small warning coloured-icon">
+    <div class="col-md-3 mb-4">
+        <div class="widget-small warning coloured-icon" data-admin-kpi-real>
             <i class="icon fa fa-exclamation-triangle fa-3x"></i>
             <div class="info">
                 <h4>{{ __('apps.open_crashes_widget') }}</h4>
                             <p><b>{{ $openCrashesCount }}</b></p>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="widget" />
     </div>
-    <div class="col-md-3">
-        <div class="widget-small {{ ($crashRate ?? 0) > 2.0 ? 'danger' : 'info' }} coloured-icon">
+    <div class="col-md-3 mb-4">
+        <div class="widget-small {{ ($crashRate ?? 0) > 2.0 ? 'danger' : 'info' }} coloured-icon" data-admin-kpi-real>
             <i class="icon fa fa-tachometer fa-3x"></i>
             <div class="info">
                 <h4>{{ __('apps.crash_rate_widget') }}</h4>
                 <p><b>{{ number_format($crashRate ?? 0, 1) }}%</b></p>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="widget" />
     </div>
 </div>
 
@@ -188,8 +184,14 @@
                             </tr>
                         @endforelse
                     </tbody>
+                    <x-admin.table-skeleton :rows="6" :cols="8" />
                 </table>
             </div>
+            @if($appsWithTelemetry->hasPages())
+                <div class="d-flex justify-content-center mt-3">
+                    {{ $appsWithTelemetry->links() }}
+                </div>
+            @endif
         </div>
     </div>
 </div>
@@ -297,25 +299,16 @@
                                                 </div>
                                             </div>
 
-                                            @if(!empty($crash->device_info))
-                                                <div class="small text-muted mb-2 border-top pt-2">
-                                                    <i class="fa fa-tablet"></i> <strong>{{ __('apps.device_screen_info') }}</strong>
-                                                    @if(!empty($crash->device_info['userAgent']))
-                                                        <span class="ml-2 font-monospace">{{ Str::limit($crash->device_info['userAgent'], 100) }}</span>
-                                                    @endif
-                                                    @if(!empty($crash->device_info['screenWidth']) && !empty($crash->device_info['screenHeight']))
-                                                        <span class="badge badge-light border ml-1">{{ $crash->device_info['screenWidth'] }}x{{ $crash->device_info['screenHeight'] }}</span>
-                                                    @endif
-                                                    @if(!empty($crash->device_info['url']))
-                                                        <div class="mt-1 font-monospace text-primary">{{ __('apps.url_path_label', ['url' => $crash->device_info['url']]) }}</div>
-                                                    @endif
-                                                </div>
-                                            @endif
-
-                                            @if($crash->stack_trace)
-                                                <div class="border-top pt-2">
-                                                    <strong class="text-danger small mb-1 d-block"><i class="fa fa-code"></i> Stack Trace:</strong>
-                                                    <pre class="bg-dark text-danger p-2 rounded small mb-0 font-monospace" style="max-height: 220px; overflow-y: auto; white-space: pre-wrap;">{{ $crash->stack_trace }}</pre>
+                                            @if(!empty($crash->device_info) || !empty($crash->has_stack_trace))
+                                                <div class="crash-details-dynamic border-top pt-2"
+                                                     data-crash-id="{{ $crash->id }}"
+                                                     data-details-url="{{ route('admin.clinic-apps.telemetry.details', $crash->id) }}"
+                                                     data-loaded="0">
+                                                    <div class="crash-details-skeleton py-2">
+                                                        <div class="admin-notif-skeleton-line w-75 mb-2"></div>
+                                                        <div class="admin-notif-skeleton-line w-50 mb-2"></div>
+                                                        <div class="admin-notif-skeleton-line w-100" style="height: 48px;"></div>
+                                                    </div>
                                                 </div>
                                             @endif
                                         </div>
@@ -331,6 +324,7 @@
                             </tr>
                         @endforelse
                     </tbody>
+                    <x-admin.table-skeleton :rows="6" :cols="7" />
                 </table>
             </div>
 
@@ -341,3 +335,54 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    $(function () {
+        @if($errors->has('password') || $errors->has('scope'))
+            $('#purgeTelemetryModal').modal('show');
+        @endif
+
+        $('.collapse[id^="crashDetail"]').on('show.bs.collapse', function () {
+            var $container = $(this).find('.crash-details-dynamic');
+            if (!$container.length || $container.data('loaded') === 1 || $container.data('loading') === 1) {
+                return;
+            }
+            $container.data('loading', 1);
+            var url = $container.data('details-url');
+            $.getJSON(url)
+                .done(function (data) {
+                    $container.empty();
+                    var device = data && data.device_info ? data.device_info : {};
+                    if (device.userAgent || (device.screenWidth && device.screenHeight) || device.url) {
+                        var $deviceWrap = $('<div class="small text-muted mb-2">');
+                        $deviceWrap.append($('<i class="fa fa-tablet"></i>')).append(' ').append($('<strong>').text(@json(__('apps.device_screen_info'))));
+                        if (device.userAgent) {
+                            $deviceWrap.append(' ').append($('<span class="ml-2 font-monospace">').text(String(device.userAgent).slice(0, 100)));
+                        }
+                        if (device.screenWidth && device.screenHeight) {
+                            $deviceWrap.append(' ').append($('<span class="badge badge-light border ml-1">').text(device.screenWidth + 'x' + device.screenHeight));
+                        }
+                        if (device.url) {
+                            $deviceWrap.append($('<div class="mt-1 font-monospace text-primary">').text(String(device.url)));
+                        }
+                        $container.append($deviceWrap);
+                    }
+                    if (data && data.stack_trace) {
+                        var $traceWrap = $('<div class="pt-1">');
+                        $traceWrap.append($('<strong class="text-danger small mb-1 d-block"><i class="fa fa-code"></i> Stack Trace:</strong>'));
+                        $traceWrap.append($('<pre class="bg-dark text-danger p-2 rounded small mb-0 font-monospace" style="max-height: 220px; overflow-y: auto; white-space: pre-wrap;">').text(String(data.stack_trace)));
+                        $container.append($traceWrap);
+                    }
+                    $container.data('loaded', 1);
+                })
+                .fail(function () {
+                    $container.html('<div class="text-danger small">تعذر تحميل تفاصيل العطل.</div>');
+                })
+                .always(function () {
+                    $container.data('loading', 0);
+                });
+        });
+    });
+</script>
+@endpush

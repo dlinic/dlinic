@@ -15,42 +15,46 @@
     </div>
 
     <!-- Stats Row -->
-    <div class="row mb-4">
-        <div class="col-md-6 col-lg-3">
-            <div class="widget-small primary coloured-icon">
+    <div class="row mb-4" data-admin-kpi-grid>
+        <div class="col-md-6 col-lg-3 mb-3 mb-lg-0">
+            <div class="widget-small primary coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-mobile fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.broadcasts.total_devices') }}</h4>
                     <p><b>{{ number_format($totalAllTokens) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="widget-small info coloured-icon">
+        <div class="col-md-6 col-lg-3 mb-3 mb-lg-0">
+            <div class="widget-small info coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-user-plus fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.broadcasts.patient_devices') }}</h4>
                     <p><b>{{ number_format($totalPatientTokens) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="widget-small warning coloured-icon">
+        <div class="col-md-6 col-lg-3 mb-3 mb-md-0">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-user-md fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.broadcasts.staff_devices') }}</h4>
                     <p><b>{{ number_format($totalStaffTokens) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-md-6 col-lg-3">
-            <div class="widget-small danger coloured-icon">
+            <div class="widget-small danger coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-paper-plane fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.broadcasts.past_campaigns') }}</h4>
                     <p><b>{{ number_format($totalBroadcasts) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -141,6 +145,7 @@
                                     </tr>
                                 @endforelse
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="9" />
                         </table>
                     </div>
 

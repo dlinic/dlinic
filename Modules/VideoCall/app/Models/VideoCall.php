@@ -63,6 +63,17 @@ class VideoCall extends Model
         'paid_amount'         => 'decimal:2',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \App\Services\Admin\PlatformMonitorService::forgetTelehealthStatsCache();
+        });
+
+        static::deleted(static function (): void {
+            \App\Services\Admin\PlatformMonitorService::forgetTelehealthStatsCache();
+        });
+    }
+
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);

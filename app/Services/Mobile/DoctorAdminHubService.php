@@ -1787,6 +1787,7 @@ HTML;
             'ready' => ['label' => 'جاهز للنشر على المتاجر', 'color' => 'blue'],
             'needs_update' => ['label' => 'بانتظار بناء تحديث الهوية', 'color' => 'amber'],
             'building' => ['label' => 'قيد إنشاء حزمة البناء', 'color' => 'indigo'],
+            'failed' => ['label' => 'فشل إنشاء حزمة البناء', 'color' => 'rose'],
             'in_review' => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
             'under_review' => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
             'draft' => ['label' => 'مسودة هوية العيادة', 'color' => 'slate'],

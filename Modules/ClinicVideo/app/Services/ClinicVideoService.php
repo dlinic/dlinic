@@ -603,36 +603,42 @@ class ClinicVideoService
     public function deleteExpiredVideos(): array
     {
         $this->storageConfig->applyRuntimeConfig();
-        $expiredVideos = ClinicVideo::where('expires_at', '<=', now())->get();
         $deletedCount = 0;
         $failedCount = 0;
+        $totalCount = 0;
 
-        foreach ($expiredVideos as $video) {
-            $deletedFromStorage = false;
+        ClinicVideo::where('expires_at', '<=', now())
+            ->orderBy('id')
+            ->chunkById(100, function ($expiredVideos) use (&$deletedCount, &$failedCount, &$totalCount): void {
+                $totalCount += $expiredVideos->count();
 
-            // Retry up to 3 times if file deletion from storage fails
-            for ($attempt = 1; $attempt <= 3; $attempt++) {
-                if ($this->deleteVideoFile((string) $video->video_path)) {
-                    $deletedFromStorage = true;
-                    break;
+                foreach ($expiredVideos as $video) {
+                    $deletedFromStorage = false;
+
+                    // Retry up to 3 times if file deletion from storage fails
+                    for ($attempt = 1; $attempt <= 3; $attempt++) {
+                        if ($this->deleteVideoFile((string) $video->video_path)) {
+                            $deletedFromStorage = true;
+                            break;
+                        }
+
+                        usleep(100000); // Wait 100ms before retrying
+                    }
+
+                    if ($deletedFromStorage) {
+                        $video->delete();
+                        $deletedCount++;
+                    } else {
+                        Log::warning("ClinicVideoService: Failed to delete expired video file from storage after 3 attempts: [ID: {$video->id}, Path: {$video->video_path}]");
+                        $failedCount++;
+                    }
                 }
-
-                usleep(100000); // Wait 100ms before retrying
-            }
-
-            if ($deletedFromStorage) {
-                $video->delete();
-                $deletedCount++;
-            } else {
-                Log::warning("ClinicVideoService: Failed to delete expired video file from storage after 3 attempts: [ID: {$video->id}, Path: {$video->video_path}]");
-                $failedCount++;
-            }
-        }
+            });
 
         return [
             'deleted' => $deletedCount,
             'failed'  => $failedCount,
-            'total'   => $expiredVideos->count(),
+            'total'   => $totalCount,
         ];
     }
 

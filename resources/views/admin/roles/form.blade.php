@@ -36,6 +36,7 @@
         @adminRoute('admin.roles.index')<a class="btn btn-secondary" href="{{ route('admin.roles.index') }}">{{ __('admin.roles.back') }}</a>@endadminRoute
     </form>@endadminRoute
 </div>
+@push('scripts')
 <script>
 document.querySelectorAll('[data-permission-group]').forEach(function (toggle) {
     const boxes = toggle.closest('fieldset').querySelectorAll('input[name="permissions[]"]');
@@ -49,4 +50,5 @@ document.querySelectorAll('[data-permission-group]').forEach(function (toggle) {
     refresh();
 });
 </script>
+@endpush
 @endsection

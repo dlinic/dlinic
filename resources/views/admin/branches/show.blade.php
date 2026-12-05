@@ -38,30 +38,33 @@
     </div>
 
     <!-- Summary Widgets -->
-    <div class="row">
-        <div class="col-md-4">
-            <div class="widget-small primary coloured-icon"><i class="icon fa fa-calendar fa-3x"></i>
+    <div class="row" data-admin-kpi-grid>
+        <div class="col-md-4 mb-4">
+            <div class="widget-small primary coloured-icon" data-admin-kpi-real><i class="icon fa fa-calendar fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('branches.appointments_count') }}</h4>
                     <p><b>{{ $branch->appointments_count }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-4">
-            <div class="widget-small info coloured-icon"><i class="icon fa fa-users fa-3x"></i>
+        <div class="col-md-4 mb-4">
+            <div class="widget-small info coloured-icon" data-admin-kpi-real><i class="icon fa fa-users fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('branches.staff_and_coordinators') }}</h4>
                     <p><b>{{ $branch->staff_count }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-4">
-            <div class="widget-small warning coloured-icon"><i class="icon fa fa-clock-o fa-3x"></i>
+        <div class="col-md-4 mb-4">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real><i class="icon fa fa-clock-o fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('branches.working_schedule') }}</h4>
                     <p><b>{{ $branch->schedules_count }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -180,6 +183,7 @@
                             </tr>
                             @endforelse
                         </tbody>
+                        <x-admin.table-skeleton :rows="6" :cols="7" />
                     </table>
                 </div>
             </div>

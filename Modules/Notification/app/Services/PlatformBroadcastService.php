@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Clinic\Models\ClinicStaff;
+use Modules\Clinic\Services\ClinicService;
 use Modules\Notification\Jobs\RefreshPlatformBroadcastTokenCountsJob;
 use Modules\Notification\Jobs\SendPlatformBroadcastJob;
 use Modules\Notification\Models\DeviceToken;
@@ -65,14 +66,14 @@ class PlatformBroadcastService
             'totalStaffTokens' => $tokenCounts['doctors'],
             'totalAllTokens' => $tokenCounts['all'],
             'totalBroadcasts' => PlatformBroadcast::count(),
-            'clinics' => Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']),
+            'clinics' => app(ClinicService::class)->getDropdownOptions(true),
         ];
     }
 
     public function createData(): array
     {
         return [
-            'clinics' => Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']),
+            'clinics' => app(ClinicService::class)->getDropdownOptions(true),
             'counts' => $this->getTokenCountsByRole(),
         ];
     }
@@ -101,7 +102,9 @@ class PlatformBroadcastService
             ];
         }
 
-        RefreshPlatformBroadcastTokenCountsJob::dispatch();
+        if (Cache::add(self::TOKEN_COUNTS_CACHE_KEY.':refreshing', 1, 60)) {
+            RefreshPlatformBroadcastTokenCountsJob::dispatch();
+        }
 
         $populated = Cache::get(self::TOKEN_COUNTS_CACHE_KEY);
         if (is_array($populated)) {
@@ -124,25 +127,29 @@ class PlatformBroadcastService
     {
         $tenantManager = app(TenantManager::class);
 
-        if (! $tenantManager->isMultiDatabaseEnabled()) {
-            $totals = $this->queryActiveDatabaseTokenCounts();
+        try {
+            if (! $tenantManager->isMultiDatabaseEnabled()) {
+                $totals = $this->queryActiveDatabaseTokenCounts();
+                Cache::put(self::TOKEN_COUNTS_CACHE_KEY, $totals, now()->addHours(24));
+
+                return $totals;
+            }
+
+            $totals = ['all' => 0, 'patients' => 0, 'doctors' => 0];
+
+            $tenantManager->forEachDatabase(function () use (&$totals): void {
+                $counts = $this->queryActiveDatabaseTokenCounts();
+                $totals['all'] += $counts['all'];
+                $totals['patients'] += $counts['patients'];
+                $totals['doctors'] += $counts['doctors'];
+            });
+
             Cache::put(self::TOKEN_COUNTS_CACHE_KEY, $totals, now()->addHours(24));
 
             return $totals;
+        } finally {
+            Cache::forget(self::TOKEN_COUNTS_CACHE_KEY.':refreshing');
         }
-
-        $totals = ['all' => 0, 'patients' => 0, 'doctors' => 0];
-
-        $tenantManager->forEachDatabase(function () use (&$totals): void {
-            $counts = $this->queryActiveDatabaseTokenCounts();
-            $totals['all'] += $counts['all'];
-            $totals['patients'] += $counts['patients'];
-            $totals['doctors'] += $counts['doctors'];
-        });
-
-        Cache::put(self::TOKEN_COUNTS_CACHE_KEY, $totals, now()->addHours(24));
-
-        return $totals;
     }
 
     /**

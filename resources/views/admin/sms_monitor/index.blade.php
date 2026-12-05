@@ -15,42 +15,46 @@
     </div>
 
     <!-- Gateway Health & KPI Row -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="widget-small {{ $twilioConfigured ? 'primary' : 'danger' }} coloured-icon">
+    <div class="row mb-4" data-admin-kpi-grid>
+        <div class="col-md-3 mb-3 mb-md-0">
+            <div class="widget-small {{ $twilioConfigured ? 'primary' : 'danger' }} coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-commenting fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.sms_monitor.twilio_gateway') }}</h4>
                     <p><b>{{ $twilioConfigured ? __('admin.sms_monitor.twilio_connected') : __('admin.sms_monitor.twilio_disconnected') }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-3">
-            <div class="widget-small {{ $ultramsgConfigured ? 'success' : 'warning' }} coloured-icon">
+        <div class="col-md-3 mb-3 mb-md-0">
+            <div class="widget-small {{ $ultramsgConfigured ? 'success' : 'warning' }} coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-whatsapp fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.sms_monitor.whatsapp_gateway') }}</h4>
                     <p><b>{{ $ultramsgConfigured ? __('admin.sms_monitor.whatsapp_active') : __('admin.sms_monitor.whatsapp_pending') }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-3">
-            <div class="widget-small info coloured-icon">
+        <div class="col-md-3 mb-3 mb-md-0">
+            <div class="widget-small info coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-calendar-check-o fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.sms_monitor.today_otps') }}</h4>
                     <p><b>{{ number_format($todayOtps) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-md-3">
-            <div class="widget-small warning coloured-icon">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-shield fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.sms_monitor.success_rate') }}</h4>
                     <p><b>{{ $successRate }}%</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -112,6 +116,7 @@
                                     </tr>
                                 @endforelse
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="4" />
                         </table>
                     </div>
                 </div>
@@ -190,6 +195,7 @@
                             </tr>
                         @endforelse
                     </tbody>
+                    <x-admin.table-skeleton :rows="6" :cols="6" />
                 </table>
             </div>
 

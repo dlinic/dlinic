@@ -30,6 +30,12 @@ Schedule::command('appointments:send-payment-reminders')->everyFifteenMinutes();
 Schedule::command('appointments:send-attendance-reminders')->hourly();
 Schedule::command('payments:reconcile')->everyFifteenMinutes();
 Schedule::command('admin:refresh-dashboard-metrics')->everyFiveMinutes();
+Schedule::call(fn () => app(\Modules\Clinic\Services\ClinicAppService::class)->recoverStaleBuilds())
+    ->name('clinic-app-build-recovery')->everyFiveMinutes()->withoutOverlapping();
+Schedule::call(fn () => app(\Modules\Clinic\Services\ClinicAppService::class)->pruneOldBuildArtifacts())
+    ->name('clinic-app-artifact-retention')->daily()->withoutOverlapping();
+Schedule::call(fn () => app(\Modules\Clinic\Services\ClinicAppService::class)->pruneAbandonedBuildWorkspaces())
+    ->name('clinic-app-workspace-cleanup')->daily()->withoutOverlapping();
 Schedule::command('model:prune', ['--model' => [\App\Models\AdminSession::class]])->daily();
 Schedule::call(fn () => app(\App\Services\Admin\TelescopeRetentionService::class)->pruneIfEnabled())
     ->name('telescope-retention-cleanup')->daily()->withoutOverlapping();

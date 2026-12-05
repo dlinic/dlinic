@@ -6,12 +6,15 @@ namespace Modules\Notification\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use App\Traits\BelongsToCentral;
 use App\Traits\HasLocalizedAttributes;
 
 class PushNotificationTemplate extends Model
 {
     use BelongsToCentral, HasFactory, HasLocalizedAttributes;
+
+    public const SEEDED_CACHE_KEY = 'push_templates_seeded_v1';
 
     protected $table = 'push_notification_templates';
 
@@ -65,8 +68,12 @@ class PushNotificationTemplate extends Model
     /**
      * Seed default operational push templates if they do not exist.
      */
-    public static function seedDefaultTemplates(): void
+    public static function seedDefaultTemplates(bool $force = false): void
     {
+        if (! $force && Cache::get(self::SEEDED_CACHE_KEY) === true) {
+            return;
+        }
+
         $defaults = [
             [
                 'trigger_key'     => 'appointment_reminder_24h',
@@ -106,8 +113,17 @@ class PushNotificationTemplate extends Model
             ],
         ];
 
-        foreach ($defaults as $item) {
+        $keys = array_column($defaults, 'trigger_key');
+        $existingKeys = self::whereIn('trigger_key', $keys)->pluck('trigger_key')->all();
+        $missing = array_values(array_filter(
+            $defaults,
+            static fn (array $item): bool => ! in_array($item['trigger_key'], $existingKeys, true)
+        ));
+
+        foreach ($missing as $item) {
             self::firstOrCreate(['trigger_key' => $item['trigger_key']], $item);
         }
+
+        Cache::put(self::SEEDED_CACHE_KEY, true, 3600);
     }
 }

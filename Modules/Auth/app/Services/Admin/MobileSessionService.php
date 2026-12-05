@@ -31,19 +31,14 @@ class MobileSessionService
         if (! $tenantManager->isMultiDatabaseEnabled()) {
             $query = DB::table('personal_access_tokens')
                 ->select(['id', 'tokenable_type', 'tokenable_id', 'name', 'abilities', 'last_used_at', 'created_at'])
-                ->latest('last_used_at');
+                ->latest('last_used_at')
+                ->latest('id');
 
-            if (! empty($filters['token_name'])) {
-                $query->where('name', $filters['token_name']);
-            }
-            if (($filters['tokenable_type'] ?? null) === 'patient') {
-                $query->whereIn('tokenable_type', self::PATIENT_TYPES);
-            } elseif (($filters['tokenable_type'] ?? null) === 'staff') {
-                $query->whereIn('tokenable_type', self::STAFF_TYPES);
-            }
+            $this->applyTokenFilters($query, $filters);
 
-            $tokens = $query->paginate(20)->withQueryString();
-            $this->hydrateTokensFromActiveConnection($tokens->getCollection(), Clinic::select(['id', 'name'])->get()->keyBy('id'));
+            $tokens = $query->simplePaginate(20)->withQueryString();
+            $this->hydrateTokensFromActiveConnection($tokens->getCollection());
+            $this->attachClinicsToHydratedTokens($tokens->getCollection());
 
             $tokenCounts = DB::table('personal_access_tokens')
                 ->selectRaw('COUNT(*) as total_tokens')
@@ -59,79 +54,76 @@ class MobileSessionService
             ];
         }
 
-        $clinicsById = Clinic::select(['id', 'name'])->get()->keyBy('id');
-        $collected = collect();
         $totalTokens = 0;
         $patientTokensCount = 0;
         $staffTokensCount = 0;
 
-        $tenantManager->forEachDatabase(function () use (
-            $filters,
-            $clinicsById,
-            &$collected,
-            &$totalTokens,
-            &$patientTokensCount,
-            &$staffTokensCount
-        ): void {
-            $tenantConn = (new Patient())->getConnectionName();
-            $tokenCounts = DB::connection($tenantConn)
-                ->table('personal_access_tokens')
-                ->selectRaw('COUNT(*) as total_tokens')
-                ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?, ?, ?) THEN 1 ELSE 0 END) as patient_tokens', self::PATIENT_TYPES)
-                ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as staff_tokens', self::STAFF_TYPES)
-                ->first();
+        $tokens = $tenantManager->paginateAcrossDatabases(
+            queryFactory: function (string $dbName) use ($filters): Builder {
+                $tenantConn = (new Patient())->getConnectionName();
+                $query = DB::connection($tenantConn)
+                    ->table('personal_access_tokens')
+                    ->select(['id', 'tokenable_type', 'tokenable_id', 'name', 'abilities', 'last_used_at', 'created_at'])
+                    ->selectRaw('? as _tenant_db', [$dbName]);
 
-            $totalTokens += (int) ($tokenCounts->total_tokens ?? 0);
-            $patientTokensCount += (int) ($tokenCounts->patient_tokens ?? 0);
-            $staffTokensCount += (int) ($tokenCounts->staff_tokens ?? 0);
+                $this->applyTokenFilters($query, $filters);
 
-            $query = DB::connection($tenantConn)
-                ->table('personal_access_tokens')
-                ->select(['id', 'tokenable_type', 'tokenable_id', 'name', 'abilities', 'last_used_at', 'created_at']);
+                return $query;
+            },
+            perPage: 20,
+            orderBy: [['last_used_at', 'desc'], ['id', 'desc']],
+            onDatabase: function () use (&$totalTokens, &$patientTokensCount, &$staffTokensCount): void {
+                $tenantConn = (new Patient())->getConnectionName();
+                $tokenCounts = DB::connection($tenantConn)
+                    ->table('personal_access_tokens')
+                    ->selectRaw('COUNT(*) as total_tokens')
+                    ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?, ?, ?) THEN 1 ELSE 0 END) as patient_tokens', self::PATIENT_TYPES)
+                    ->selectRaw('SUM(CASE WHEN tokenable_type IN (?, ?) THEN 1 ELSE 0 END) as staff_tokens', self::STAFF_TYPES)
+                    ->first();
 
-            if (! empty($filters['token_name'])) {
-                $query->where('name', $filters['token_name']);
+                $totalTokens += (int) ($tokenCounts->total_tokens ?? 0);
+                $patientTokensCount += (int) ($tokenCounts->patient_tokens ?? 0);
+                $staffTokensCount += (int) ($tokenCounts->staff_tokens ?? 0);
             }
-            if (($filters['tokenable_type'] ?? null) === 'patient') {
-                $query->whereIn('tokenable_type', self::PATIENT_TYPES);
-            } elseif (($filters['tokenable_type'] ?? null) === 'staff') {
-                $query->whereIn('tokenable_type', self::STAFF_TYPES);
-            }
+        );
 
-            $rows = $query->get();
-            $this->hydrateTokensFromActiveConnection($rows, $clinicsById);
-
-            foreach ($rows as $row) {
-                $collected->push($row);
-            }
-        });
-
-        $sorted = $collected
-            ->sortByDesc(fn ($token) => $token->last_used_at ?? '')
-            ->values();
-        $perPage = 20;
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $items = $sorted->slice(($page - 1) * $perPage, $perPage)->values();
+        $pageTokens = $tokens->getCollection();
+        foreach ($pageTokens->groupBy('_tenant_db') as $dbName => $dbTokens) {
+            $tenantManager->runInDatabase((string) $dbName, function () use ($dbTokens): void {
+                $this->hydrateTokensFromActiveConnection($dbTokens);
+            });
+        }
+        $this->attachClinicsToHydratedTokens($pageTokens);
+        foreach ($pageTokens as $token) {
+            unset($token->_tenant_db);
+        }
 
         return [
-            'tokens' => (new LengthAwarePaginator(
-                $items,
-                $sorted->count(),
-                $perPage,
-                $page,
-                ['path' => LengthAwarePaginator::resolveCurrentPath()]
-            ))->withQueryString(),
+            'tokens' => $tokens,
             'totalTokens' => $totalTokens,
             'patientTokensCount' => $patientTokensCount,
             'staffTokensCount' => $staffTokensCount,
         ];
     }
 
+    protected function applyTokenFilters(Builder $query, array $filters): void
+    {
+        if (! empty($filters['token_name'])) {
+            $query->where('name', $filters['token_name']);
+        }
+        if (($filters['tokenable_type'] ?? null) === 'patient') {
+            $query->whereIn('tokenable_type', self::PATIENT_TYPES);
+        } elseif (($filters['tokenable_type'] ?? null) === 'staff') {
+            $query->whereIn('tokenable_type', self::STAFF_TYPES);
+        }
+    }
+
     /**
+     * Hydrate tokenable user records (Patient / ClinicStaff) from the currently active tenant DB connection.
+     *
      * @param  \Illuminate\Support\Collection<int, object>  $tokens
-     * @param  \Illuminate\Support\Collection<int, Clinic>  $clinicsById
      */
-    protected function hydrateTokensFromActiveConnection($tokens, $clinicsById): void
+    protected function hydrateTokensFromActiveConnection($tokens): void
     {
         $patientIds = [];
         $staffIds = [];
@@ -150,7 +142,6 @@ class MobileSessionService
                 ->select(['id', 'clinic_id', 'name', 'phone'])
                 ->whereIn('id', array_unique($patientIds))
                 ->get()
-                ->each(fn ($p) => $p->setRelation('clinic', $clinicsById->get($p->clinic_id)))
                 ->keyBy('id');
 
         $staffs = $staffIds === []
@@ -159,7 +150,6 @@ class MobileSessionService
                 ->select(['id', 'clinic_id', 'name', 'phone'])
                 ->whereIn('id', array_unique($staffIds))
                 ->get()
-                ->each(fn ($s) => $s->setRelation('clinic', $clinicsById->get($s->clinic_id)))
                 ->keyBy('id');
 
         foreach ($tokens as $token) {
@@ -174,6 +164,25 @@ class MobileSessionService
                 $token->role_label = 'مستخدم نظام';
             }
             $token->clinic_id = $token->user?->clinic_id;
+        }
+    }
+
+    /**
+     * Attach central Clinic models only for the clinics referenced on the current page.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $tokens
+     */
+    protected function attachClinicsToHydratedTokens($tokens): void
+    {
+        $pageClinicIds = $tokens->pluck('clinic_id')->filter()->unique()->values()->all();
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+            : collect();
+
+        foreach ($tokens as $token) {
+            if ($token->user !== null) {
+                $token->user->setRelation('clinic', $clinicsById->get($token->user->clinic_id));
+            }
         }
     }
 

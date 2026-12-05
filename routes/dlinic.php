@@ -11,10 +11,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('dlinic')->name('dlinic.')->middleware([\App\Http\Middleware\EnsureClinicIsActive::class])->group(function () {
-    $mobileEntry = static fn () => redirect()->route('mobile.onboarding');
-
-    Route::get('/', $mobileEntry);
-    Route::get('/home', $mobileEntry)->name('home');
-    Route::get('/doctor-profile', $mobileEntry)->name('doctor-profile');
-    Route::get('/ui-kit', $mobileEntry)->name('ui-kit');
+    Route::get('/', \App\Http\Controllers\Mobile\LegacyDlinicRedirectController::class);
+    Route::get('/home', \App\Http\Controllers\Mobile\LegacyDlinicRedirectController::class)->name('home');
+    Route::get('/doctor-profile', \App\Http\Controllers\Mobile\LegacyDlinicRedirectController::class)->name('doctor-profile');
+    Route::get('/ui-kit', \App\Http\Controllers\Mobile\LegacyDlinicRedirectController::class)->name('ui-kit');
 });

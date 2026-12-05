@@ -8,36 +8,83 @@ use App\Models\Clinic;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
+use Modules\Clinic\Services\ClinicService;
 use Modules\ClinicVideo\Models\ClinicVideo;
 use Modules\ClinicVideo\Models\Story;
 use Modules\Patient\Models\QaQuestion;
 
 class ContentModerationService
 {
+    public const STATS_CACHE_KEY = 'admin_moderation_stats_v1';
+
+    public static function forgetStatsCache(): void
+    {
+        Cache::forget(self::STATS_CACHE_KEY.':single');
+        Cache::forget(self::STATS_CACHE_KEY.':multi');
+    }
+
+    /**
+     * @return array{total_videos: int, banned_videos: int, total_stories: int, banned_stories: int, total_qa: int, banned_qa: int}
+     */
+    private function getCachedStats(TenantManager $tenantManager): array
+    {
+        $isMultiDb = $tenantManager->isMultiDatabaseEnabled();
+        $cacheKey = self::STATS_CACHE_KEY.':'.($isMultiDb ? 'multi' : 'single');
+
+        return Cache::remember($cacheKey, 120, static function () use ($tenantManager, $isMultiDb): array {
+            $stats = [
+                'total_videos' => 0,
+                'banned_videos' => 0,
+                'total_stories' => 0,
+                'banned_stories' => 0,
+                'total_qa' => 0,
+                'banned_qa' => 0,
+            ];
+
+            $accumulate = static function () use (&$stats): void {
+                $videoStats = ClinicVideo::withoutGlobalScopes()
+                    ->selectRaw("COUNT(*) as total_videos, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_videos")
+                    ->first();
+                $storyStats = Story::withoutGlobalScopes()
+                    ->selectRaw("COUNT(*) as total_stories, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_stories")
+                    ->first();
+                $qaStats = QaQuestion::withoutGlobalScopes()
+                    ->selectRaw("COUNT(*) as total_qa, SUM(CASE WHEN status = 'rejected' OR is_published = 0 THEN 1 ELSE 0 END) as banned_qa")
+                    ->first();
+
+                $stats['total_videos'] += (int) ($videoStats->total_videos ?? 0);
+                $stats['banned_videos'] += (int) ($videoStats->banned_videos ?? 0);
+                $stats['total_stories'] += (int) ($storyStats->total_stories ?? 0);
+                $stats['banned_stories'] += (int) ($storyStats->banned_stories ?? 0);
+                $stats['total_qa'] += (int) ($qaStats->total_qa ?? 0);
+                $stats['banned_qa'] += (int) ($qaStats->banned_qa ?? 0);
+            };
+
+            if (! $isMultiDb) {
+                $accumulate();
+
+                return $stats;
+            }
+
+            $databases = array_values(array_unique([
+                $tenantManager->getDefaultTenantDatabaseName(),
+                ...$tenantManager->getDistinctDatabases(),
+            ]));
+
+            $tenantManager->forEachDatabase($accumulate, $databases);
+
+            return $stats;
+        });
+    }
+
     public function listing(string $tab, string $status, ?string $clinicId, ?string $search): array
     {
         $tenantManager = app(TenantManager::class);
 
         if (! $tenantManager->isMultiDatabaseEnabled()) {
-            $videoStats = ClinicVideo::query()
-                ->selectRaw("COUNT(*) as total_videos, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_videos")
-                ->first();
-            $storyStats = Story::query()
-                ->selectRaw("COUNT(*) as total_stories, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_stories")
-                ->first();
-            $qaStats = QaQuestion::query()
-                ->selectRaw("COUNT(*) as total_qa, SUM(CASE WHEN status = 'rejected' OR is_published = 0 THEN 1 ELSE 0 END) as banned_qa")
-                ->first();
-
-            $stats = [
-                'total_videos' => (int) ($videoStats->total_videos ?? 0),
-                'banned_videos' => (int) ($videoStats->banned_videos ?? 0),
-                'total_stories' => (int) ($storyStats->total_stories ?? 0),
-                'banned_stories' => (int) ($storyStats->banned_stories ?? 0),
-                'total_qa' => (int) ($qaStats->total_qa ?? 0),
-                'banned_qa' => (int) ($qaStats->banned_qa ?? 0),
-            ];
-            $clinics = Clinic::where('status', 'active')->orderBy('name')->get(['id', 'name']);
+            $stats = $this->getCachedStats($tenantManager);
+            $clinics = app(ClinicService::class)->getDropdownOptions(true);
             $items = match ($tab) {
                 'stories' => $this->storiesQuery($status, $clinicId, $search)->paginate(12)->withQueryString(),
                 'qa' => $this->qaQuery($status, $clinicId, $search)->paginate(15)->withQueryString(),
@@ -47,21 +94,14 @@ class ContentModerationService
             return compact('items', 'tab', 'stats', 'clinics', 'status', 'clinicId', 'search');
         }
 
-        $clinicsById = Clinic::orderBy('name')->get(['id', 'name', 'status', 'database_name'])->keyBy('id');
-        $clinics = $clinicsById->where('status', 'active')->values();
+        $clinics = app(ClinicService::class)->getDropdownOptions(true);
         $filterClinicId = $clinicId ? (int) $clinicId : null;
-        $filterDb = $filterClinicId && $clinicsById->has($filterClinicId)
-            ? $clinicsById->get($filterClinicId)->getDatabaseName()
+        $filterClinic = $filterClinicId
+            ? Clinic::select(['id', 'database_name'])->find($filterClinicId)
             : null;
+        $filterDb = $filterClinic ? $filterClinic->getDatabaseName() : null;
 
-        $stats = [
-            'total_videos' => 0,
-            'banned_videos' => 0,
-            'total_stories' => 0,
-            'banned_stories' => 0,
-            'total_qa' => 0,
-            'banned_qa' => 0,
-        ];
+        $stats = $this->getCachedStats($tenantManager);
         $perPage = $tab === 'qa' ? 15 : 12;
         $databases = $tenantManager->getDistinctDatabases();
         if ($tab === 'qa') {
@@ -88,29 +128,16 @@ class ContentModerationService
             },
             perPage: $perPage,
             databases: $databases,
-            orderBy: [['created_at', 'desc'], ['id', 'desc']],
-            hydrator: static function ($row) use ($clinicsById): void {
-                $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
-            },
-            onDatabase: function () use (&$stats): void {
-                $videoStats = ClinicVideo::withoutGlobalScopes()
-                    ->selectRaw("COUNT(*) as total_videos, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_videos")
-                    ->first();
-                $storyStats = Story::withoutGlobalScopes()
-                    ->selectRaw("COUNT(*) as total_stories, SUM(CASE WHEN moderation_status = 'banned' THEN 1 ELSE 0 END) as banned_stories")
-                    ->first();
-                $qaStats = QaQuestion::withoutGlobalScopes()
-                    ->selectRaw("COUNT(*) as total_qa, SUM(CASE WHEN status = 'rejected' OR is_published = 0 THEN 1 ELSE 0 END) as banned_qa")
-                    ->first();
-
-                $stats['total_videos'] += (int) ($videoStats->total_videos ?? 0);
-                $stats['banned_videos'] += (int) ($videoStats->banned_videos ?? 0);
-                $stats['total_stories'] += (int) ($storyStats->total_stories ?? 0);
-                $stats['banned_stories'] += (int) ($storyStats->banned_stories ?? 0);
-                $stats['total_qa'] += (int) ($qaStats->total_qa ?? 0);
-                $stats['banned_qa'] += (int) ($qaStats->banned_qa ?? 0);
-            }
+            orderBy: [['created_at', 'desc'], ['id', 'desc']]
         );
+
+        $pageClinicIds = $items->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name', 'name_en'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+            : collect();
+        foreach ($items->getCollection() as $row) {
+            $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
+        }
 
         return compact('items', 'tab', 'stats', 'clinics', 'status', 'clinicId', 'search');
     }
@@ -128,7 +155,10 @@ class ContentModerationService
 
         if ($type === 'qa' && $clinicId === null) {
             if (! $tenantManager->isMultiDatabaseEnabled()) {
-                return $executeModeration();
+                $result = $executeModeration();
+                self::forgetStatsCache();
+
+                return $result;
             }
             try {
                 $database = \Illuminate\Support\Facades\Crypt::decryptString($source ?? '');
@@ -137,12 +167,18 @@ class ContentModerationService
             }
             $allowedDatabases = [$tenantManager->getDefaultTenantDatabaseName(), ...$tenantManager->getDistinctDatabases()];
             abort_unless(in_array($database, $allowedDatabases, true), 404);
-            return app(\App\Services\Tenancy\ClinicOperationLock::class)->runForDatabase(
+            $result = app(\App\Services\Tenancy\ClinicOperationLock::class)->runForDatabase(
                 $database, fn () => $tenantManager->runInDatabase($database, $executeModeration)
             );
+            self::forgetStatsCache();
+
+            return $result;
         }
 
-        return $tenantManager->runForRequiredClinic($clinicId, $executeModeration);
+        $result = $tenantManager->runForRequiredClinic($clinicId, $executeModeration);
+        self::forgetStatsCache();
+
+        return $result;
     }
 
     private function moderateVideo(int $id, string $action, ?string $reason, int $clinicId): string

@@ -106,6 +106,7 @@ class ClinicFeatureService
         }
 
         Cache::forget('admin_dashboard_stats_v5');
+        Cache::forget('admin_dashboard_tenant_metrics_v1');
     }
 
     /**
@@ -174,10 +175,7 @@ class ClinicFeatureService
                 ->all();
         }
 
-        $clinicsById = Clinic::select(['id', 'name', 'name_en', 'doctor_name', 'doctor_name_en'])->get()->keyBy('id');
-        $featuresById = Feature::select(['id', 'name', 'name_en', 'key', 'price', 'is_active'])->get()->keyBy('id');
-
-        return $tenantManager->paginateAcrossDatabases(
+        $clinicFeatures = $tenantManager->paginateAcrossDatabases(
             queryFactory: function () use ($filters, $matchingClinicIds, $matchingFeatureIds) {
                 $query = ClinicFeature::withoutGlobalScopes()
                     ->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price', 'notes', 'updated_at']);
@@ -204,12 +202,31 @@ class ClinicFeatureService
             },
             perPage: $perPage,
             databases: $targetDatabases,
-            orderBy: [['updated_at', 'desc'], ['id', 'desc']],
-            hydrator: static function (ClinicFeature $row) use ($clinicsById, $featuresById): void {
-                $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
-                $row->setRelation('feature', $featuresById->get($row->feature_id));
-            }
+            orderBy: [['updated_at', 'desc'], ['id', 'desc']]
         );
+
+        $pageClinicIds = $clinicFeatures->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+        $pageFeatureIds = $clinicFeatures->getCollection()->pluck('feature_id')->filter()->unique()->values()->all();
+
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name', 'name_en', 'doctor_name', 'doctor_name_en'])
+                ->whereIn('id', $pageClinicIds)
+                ->get()
+                ->keyBy('id')
+            : collect();
+        $featuresById = $pageFeatureIds !== []
+            ? Feature::select(['id', 'name', 'name_en', 'key', 'price', 'is_active'])
+                ->whereIn('id', $pageFeatureIds)
+                ->get()
+                ->keyBy('id')
+            : collect();
+
+        foreach ($clinicFeatures->getCollection() as $row) {
+            $row->setRelation('clinic', $clinicsById->get($row->clinic_id));
+            $row->setRelation('feature', $featuresById->get($row->feature_id));
+        }
+
+        return $clinicFeatures;
     }
 
     /**
