@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Regression test for icon/splash dimension validation (B4):
- * a low-resolution launcher icon (below the 512x512 store requirement)
+ * a low-resolution launcher icon (below the 1024x1024 store requirement)
  * must be rejected before it reaches a white-label build.
  */
 class ClinicAppIconDimensionsValidationTest extends TestCase
@@ -33,7 +33,7 @@ class ClinicAppIconDimensionsValidationTest extends TestCase
             'version' => '1.0.0',
             'store_description' => 'وصف المتجر',
             'icon' => UploadedFile::fake()->image('icon.png', 64, 64),
-            'splash_screen' => UploadedFile::fake()->image('splash.png', 1200, 1200),
+            'splash_screen' => UploadedFile::fake()->image('splash.png', 2732, 2732),
         ], $rules);
 
         $this->assertTrue($validator->fails());
@@ -54,8 +54,8 @@ class ClinicAppIconDimensionsValidationTest extends TestCase
             'ios_bundle_id' => 'com.myclinic.dimensions.ok.ios',
             'version' => '1.0.0',
             'store_description' => 'وصف المتجر',
-            'icon' => UploadedFile::fake()->image('icon.png', 512, 512),
-            'splash_screen' => UploadedFile::fake()->image('splash.png', 1280, 1280),
+            'icon' => UploadedFile::fake()->image('icon.png', 1024, 1024),
+            'splash_screen' => UploadedFile::fake()->image('splash.png', 2732, 2732),
         ], $rules);
 
         $this->assertFalse($validator->fails(), json_encode($validator->errors()->toArray(), JSON_UNESCAPED_UNICODE));
