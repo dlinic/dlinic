@@ -15,7 +15,7 @@ use App\Http\Controllers\Mobile\LocaleController;
 use App\Http\Middleware\SetMobileLocale;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('mobile')->name('mobile.')->middleware([SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])->group(function () {
+Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\EnsureNativeAppRequest::class, SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])->group(function () {
     // Mobile Language Switcher Route
     Route::match(['get', 'post'], '/set-locale/{locale?}', [LocaleController::class, 'setLocale'])->name('set-locale');
     Route::match(['get', 'post'], '/locale/{locale?}', [LocaleController::class, 'setLocale'])->name('locale');

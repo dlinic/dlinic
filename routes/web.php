@@ -20,7 +20,8 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
-Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index']);
+Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index'])
+    ->middleware(\App\Http\Middleware\EnsureNativeAppRequest::class);
 
 Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)
     ->middleware(['auth', 'auth.session', 'verified'])
