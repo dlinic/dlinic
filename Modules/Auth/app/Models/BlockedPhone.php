@@ -27,6 +27,17 @@ class BlockedPhone extends Model
         'expires_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \Modules\Auth\Services\Admin\SmsMonitorService::forgetMetricsCache();
+        });
+
+        static::deleted(static function (): void {
+            \Modules\Auth\Services\Admin\SmsMonitorService::forgetMetricsCache();
+        });
+    }
+
     /**
      * Whether the blocked_phones table exists on THIS model's connection (the central DB).
      * Checking the default connection is wrong once a request has switched it to a tenant

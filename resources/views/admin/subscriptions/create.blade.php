@@ -50,6 +50,34 @@
                             </div>
                         </div>
 
+                        <!-- Price Breakdown Skeleton -->
+                        <div id="priceBreakdownSkeleton" class="card mb-4 border-info d-none admin-price-breakdown-skeleton" aria-hidden="true">
+                            <div class="card-header bg-light py-2">
+                                <span class="skeleton skeleton-text w-50" style="height: 16px;"></span>
+                            </div>
+                            <div class="card-body py-3">
+                                <div class="row">
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <span class="skeleton skeleton-text-sm w-50 mb-2"></span>
+                                        <span class="skeleton skeleton-title w-75"></span>
+                                    </div>
+                                    <div class="col-md-4 mb-2 mb-md-0">
+                                        <span class="skeleton skeleton-text-sm w-50 mb-2"></span>
+                                        <span class="skeleton skeleton-title w-75"></span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="skeleton skeleton-text-sm w-50 mb-2"></span>
+                                        <span class="skeleton skeleton-title w-75"></span>
+                                    </div>
+                                </div>
+                                <div class="mt-3 pt-2 border-top d-flex flex-wrap gap-2">
+                                    <span class="skeleton skeleton-badge" style="width: 110px;"></span>
+                                    <span class="skeleton skeleton-badge" style="width: 95px;"></span>
+                                    <span class="skeleton skeleton-badge" style="width: 120px;"></span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Price Breakdown Card -->
                         <div id="priceBreakdownCard" class="card mb-4 border-info d-none">
                             <div class="card-header bg-info text-white font-weight-bold py-2">
@@ -188,6 +216,7 @@
         var currentMonthlyPrice = 0;
         var clinicStartsAtStr = null;
         var clinicEndsAtStr = null;
+        var clinicDetailsSequence = 0;
 
         function recalculate() {
             var startsAtStr = $('#starts_at').val();
@@ -245,10 +274,12 @@
 
         // Fetch Clinic Details & Package info via AJAX
         $('#clinic_id').on('change', function() {
+            var requestSequence = ++clinicDetailsSequence;
             var clinicId = $(this).val();
             if (!clinicId) {
                 $('#packageNameInput').val("{{ __('subscriptions.select_clinic_to_fetch') }}");
                 $('#package_id').val('');
+                $('#priceBreakdownSkeleton').addClass('d-none');
                 $('#priceBreakdownCard').addClass('d-none');
                 $('#clinicDateRangeAlert').addClass('d-none');
                 $('#clinicDateRangeWarning').addClass('d-none');
@@ -259,12 +290,19 @@
                 return;
             }
 
+            $('#priceBreakdownCard').addClass('d-none');
+            $('#priceBreakdownSkeleton').removeClass('d-none');
+            $('#clinicDateRangeAlert').addClass('d-none');
+            $('#clinicDateRangeWarning').addClass('d-none');
+
             var url = "{{ route('admin.subscriptions.clinic-package-details', ':id') }}".replace(':id', clinicId);
 
             $.ajax({
                 type: "GET",
                 url: url,
                 success: function(res) {
+                    if (requestSequence !== clinicDetailsSequence) return;
+                    $('#priceBreakdownSkeleton').addClass('d-none');
                     if (res.success) {
                         var d = res.details;
                         $('#packageNameInput').val(d.package_name + ' (' + d.package_base_price.toFixed(2) + " {{ __('clinics.egp') }}/{{ __('subscriptions.month_singular') }})");
@@ -355,6 +393,8 @@
                     }
                 },
                 error: function() {
+                    if (requestSequence !== clinicDetailsSequence) return;
+                    $('#priceBreakdownSkeleton').addClass('d-none');
                     if (typeof toastr !== "undefined") {
                         toastr.error("{{ __('subscriptions.fetch_package_error') }}");
                     }

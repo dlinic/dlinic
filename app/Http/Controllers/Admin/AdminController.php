@@ -7,7 +7,6 @@ use App\Http\Requests\Admin\AdminIndexRequest;
 use App\Http\Requests\Admin\AdminRequest;
 use App\Models\User;
 use App\Services\Admin\SuperAdminManagementService;
-use App\Models\AdminRole;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -18,14 +17,14 @@ class AdminController extends Controller
     public function index(AdminIndexRequest $request)
     {
         $admins = $this->superAdminManagementService->admins($request->validated());
-        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get(['id', 'name']);
+        $roles = $this->superAdminManagementService->getRolesDropdown();
 
         return view('admin.admins.index', compact('admins', 'roles'));
     } //end of index
 
     public function create()
     {
-        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get(['id', 'name']);
+        $roles = $this->superAdminManagementService->getRolesDropdown();
         $selectedRoleIds = old('roles', []) ?: [];
 
         return view('admin.admins.create', compact('roles', 'selectedRoleIds'));
@@ -48,7 +47,7 @@ class AdminController extends Controller
         abort_unless($admin->isSuperAdmin(), 404);
 
         $admin->load('roles:id');
-        $roles = AdminRole::where('guard_name', 'web')->orderBy('name')->get(['id', 'name']);
+        $roles = $this->superAdminManagementService->getRolesDropdown();
         $selectedRoleIds = old('roles', $admin->roles->pluck('id')->all()) ?: [];
 
         return view('admin.admins.edit', compact('admin', 'roles', 'selectedRoleIds'));

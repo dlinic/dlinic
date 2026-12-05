@@ -24,6 +24,17 @@ class DeviceToken extends Model
         'platform',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \App\Services\Admin\PlatformMonitorService::forgetDeviceStatsCache();
+        });
+
+        static::deleted(static function (): void {
+            \App\Services\Admin\PlatformMonitorService::forgetDeviceStatsCache();
+        });
+    }
+
     /**
      * Relationship: Polymorphic relation to tokenable (Patient or ClinicStaff).
      */

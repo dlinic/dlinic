@@ -31,7 +31,7 @@ class BranchController extends Controller
             'clinic_id' => $request->clinic_id,
         ]);
 
-        $clinics = Clinic::select(['id', 'name'])->orderBy('name')->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
 
         return view('admin.branches.index', compact('branches', 'clinics'));
     }
@@ -41,7 +41,7 @@ class BranchController extends Controller
      */
     public function create(Request $request)
     {
-        $clinics = Clinic::select(['id', 'name', 'doctor_name'])->orderBy('name')->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
         $selectedClinicId = $request->query('clinic_id');
 
         return view('admin.branches.create', compact('clinics', 'selectedClinicId'));
@@ -93,7 +93,7 @@ class BranchController extends Controller
      */
     public function edit(Branch $branch)
     {
-        $clinics = Clinic::select(['id', 'name', 'doctor_name'])->orderBy('name')->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
 
         return view('admin.branches.edit', compact('branch', 'clinics'));
     }

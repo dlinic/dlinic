@@ -15,33 +15,36 @@
     </div>
 
     <!-- Status KPI Widgets -->
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="widget-small warning coloured-icon">
+    <div class="row mb-4" data-admin-kpi-grid>
+        <div class="col-md-4 mb-3 mb-md-0">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-clock-o fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.doctor_kyc.pending_count') }}</h4>
                     <p><b>{{ number_format($pendingCount) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-4">
-            <div class="widget-small success coloured-icon">
+        <div class="col-md-4 mb-3 mb-md-0">
+            <div class="widget-small success coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-check-circle fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.doctor_kyc.approved_count') }}</h4>
                     <p><b>{{ number_format($approvedCount) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-md-4">
-            <div class="widget-small danger coloured-icon">
+            <div class="widget-small danger coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-times-circle fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.doctor_kyc.rejected_count') }}</h4>
                     <p><b>{{ number_format($rejectedCount) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -74,7 +77,7 @@
                     </div>
                     <div class="col-12 col-xl-2 form-group mb-0 d-flex align-items-end gap-2">
                         <button type="submit" class="btn btn-primary btn-sm flex-fill"><i class="fa fa-search"></i> {{ __('admin.doctor_kyc.filter_btn') }}</button>
-                        @adminRoute('admin.doctor-kyc.index')<a href="{{ route('admin.doctor-kyc.index') }}" class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('admin.doctor_kyc.reset_btn') }}</a>@endadminRoute
+                        @adminRoute('admin.doctor-kyc.index')<a href="{{ route('admin.doctor-kyc.index') }}" data-admin-skeleton-trigger class="btn btn-secondary btn-sm flex-fill"><i class="fa fa-refresh"></i> {{ __('admin.doctor_kyc.reset_btn') }}</a>@endadminRoute
                     </div>
                 </div>
             </form>@endadminRoute
@@ -166,6 +169,7 @@
                             </tr>
                         @endforelse
                     </tbody>
+                    <x-admin.table-skeleton :rows="6" :cols="9" />
                 </table>
             </div>
 

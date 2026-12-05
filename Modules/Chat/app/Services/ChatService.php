@@ -638,35 +638,39 @@ class ChatService
     {
         $this->storageConfig->applyRuntimeConfig();
 
-        $expired = ChatMessage::query()
+        $purgedCount = 0;
+        $failedCount = 0;
+        $totalCount = 0;
+
+        ChatMessage::query()
             ->whereNotNull('attachment_path')
             ->whereNull('attachment_purged_at')
             ->whereNotNull('attachment_expires_at')
             ->where('attachment_expires_at', '<=', now())
-            ->get();
+            ->orderBy('id')
+            ->chunkById(100, function ($expired) use (&$purgedCount, &$failedCount, &$totalCount): void {
+                $totalCount += $expired->count();
 
-        $purgedCount = 0;
-        $failedCount = 0;
-
-        foreach ($expired as $message) {
-            try {
-                if ($this->deleteAttachmentFiles($message)) {
-                    $message->attachment_purged_at = now();
-                    $message->save();
-                    $purgedCount++;
-                } else {
-                    $failedCount++;
+                foreach ($expired as $message) {
+                    try {
+                        if ($this->deleteAttachmentFiles($message)) {
+                            $message->attachment_purged_at = now();
+                            $message->save();
+                            $purgedCount++;
+                        } else {
+                            $failedCount++;
+                        }
+                    } catch (\Throwable $e) {
+                        $failedCount++;
+                        Log::warning("ChatService: Failed purging expired chat message [{$message->id}]: ".$e->getMessage());
+                    }
                 }
-            } catch (\Throwable $e) {
-                $failedCount++;
-                Log::warning("ChatService: Failed purging expired chat message [{$message->id}]: ".$e->getMessage());
-            }
-        }
+            });
 
         return [
             'purged' => $purgedCount,
             'failed' => $failedCount,
-            'total' => $expired->count(),
+            'total' => $totalCount,
         ];
     }
 

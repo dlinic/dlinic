@@ -1,11 +1,11 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\Auth\Http\Controllers\PatientAuthController;
+use Modules\Auth\Http\Controllers\PatientMeController;
 use Modules\Auth\Http\Controllers\StaffAuthController;
+use Modules\Auth\Http\Controllers\StaffMeController;
 use Modules\Auth\Http\Controllers\UnifiedAuthController;
-use Modules\Auth\Http\Resources\AuthApiPayloadResource;
 
 // --- UNIFIED AUTHENTICATION (SECTION 2.0) ---
 Route::prefix('v1/auth')->group(function () {
@@ -55,11 +55,7 @@ Route::post('/staff/login', [StaffAuthController::class, 'login'])
 Route::middleware('auth:staff')->group(function () {
     Route::post('/staff/logout', [StaffAuthController::class, 'logout']);
 
-    Route::get('/staff/me', function (Request $request) {
-        return AuthApiPayloadResource::make([
-            'staff' => $request->user(),
-        ]);
-    });
+    Route::get('/staff/me', StaffMeController::class);
 });
 
 Route::post('/patient/otp/request', [PatientAuthController::class, 'requestOtp'])
@@ -70,9 +66,5 @@ Route::post('/patient/otp/verify', [PatientAuthController::class, 'verifyOtp'])
 Route::middleware('auth:patient')->group(function () {
     Route::post('/patient/logout', [PatientAuthController::class, 'logout']);
 
-    Route::get('/patient/me', function (Request $request) {
-        return AuthApiPayloadResource::make([
-            'patient' => $request->user(),
-        ]);
-    });
+    Route::get('/patient/me', PatientMeController::class);
 });

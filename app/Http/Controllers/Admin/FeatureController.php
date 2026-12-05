@@ -73,42 +73,56 @@ class FeatureController extends Controller
                 ->paginate(15, ['*'], 'clinics_page')
                 ->withQueryString();
         } else {
-            $pivotsByClinicId = [];
-            $tenantManager->forEachDatabase(function () use ($feature, &$pivotsByClinicId): void {
-                $rows = \Modules\Clinic\Models\ClinicFeature::withoutGlobalScopes()
-                    ->select(['clinic_id', 'is_enabled'])
+            $matchingClinicIds = [];
+            $tenantManager->forEachDatabase(function () use ($feature, &$matchingClinicIds): void {
+                $ids = \Modules\Clinic\Models\ClinicFeature::withoutGlobalScopes()
                     ->where('feature_id', $feature->id)
-                    ->get();
-                foreach ($rows as $row) {
-                    $pivotsByClinicId[(int) $row->clinic_id] = (bool) $row->is_enabled;
+                    ->pluck('clinic_id')
+                    ->all();
+                foreach ($ids as $cId) {
+                    $matchingClinicIds[(int) $cId] = true;
                 }
             });
 
-            $clinicIds = array_keys($pivotsByClinicId);
-            $matchedClinics = $clinicIds !== []
-                ? \App\Models\Clinic::select(['id', 'name', 'doctor_name'])
-                    ->whereIn('id', $clinicIds)
+            $uniqueClinicIds = array_keys($matchingClinicIds);
+            $clinics = $uniqueClinicIds !== []
+                ? \App\Models\Clinic::select(['id', 'name', 'doctor_name', 'database_name'])
+                    ->whereIntegerInRaw('id', $uniqueClinicIds)
                     ->orderBy('name')
-                    ->get()
-                    ->each(function ($clinic) use ($pivotsByClinicId): void {
-                        $clinic->setRelation('pivot', (object) [
-                            'is_enabled' => $pivotsByClinicId[(int) $clinic->id] ?? false,
-                        ]);
-                    })
-                : collect();
+                    ->paginate(15, ['*'], 'clinics_page')
+                    ->withQueryString()
+                : (new LengthAwarePaginator(
+                    [],
+                    0,
+                    15,
+                    LengthAwarePaginator::resolveCurrentPage('clinics_page'),
+                    [
+                        'path' => LengthAwarePaginator::resolveCurrentPath(),
+                        'pageName' => 'clinics_page',
+                    ]
+                ))->withQueryString();
 
-            $perPage = 15;
-            $page = LengthAwarePaginator::resolveCurrentPage('clinics_page');
-            $clinics = (new LengthAwarePaginator(
-                $matchedClinics->slice(($page - 1) * $perPage, $perPage)->values(),
-                $matchedClinics->count(),
-                $perPage,
-                $page,
-                [
-                    'path' => LengthAwarePaginator::resolveCurrentPath(),
-                    'pageName' => 'clinics_page',
-                ]
-            ))->withQueryString();
+            if ($clinics->isNotEmpty()) {
+                $pivotsByClinicId = [];
+                foreach ($clinics->getCollection()->groupBy(fn ($c): string => $c->getDatabaseName()) as $dbName => $dbClinics) {
+                    $pageDbClinicIds = $dbClinics->pluck('id')->all();
+                    $tenantManager->runInDatabase((string) $dbName, function () use ($feature, $pageDbClinicIds, &$pivotsByClinicId): void {
+                        $rows = \Modules\Clinic\Models\ClinicFeature::withoutGlobalScopes()
+                            ->where('feature_id', $feature->id)
+                            ->whereIn('clinic_id', $pageDbClinicIds)
+                            ->pluck('is_enabled', 'clinic_id');
+                        foreach ($rows as $cId => $isEnabled) {
+                            $pivotsByClinicId[(int) $cId] = (bool) $isEnabled;
+                        }
+                    });
+                }
+
+                foreach ($clinics->getCollection() as $clinic) {
+                    $clinic->setRelation('pivot', (object) [
+                        'is_enabled' => $pivotsByClinicId[(int) $clinic->id] ?? false,
+                    ]);
+                }
+            }
         }
 
         return view('admin.features.show', compact('feature', 'packages', 'clinics'));

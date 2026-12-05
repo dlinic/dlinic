@@ -15,42 +15,46 @@
     </div>
 
     <!-- Statistics Row -->
-    <div class="row">
+    <div class="row" data-admin-kpi-grid>
         <div class="col-12 col-sm-6 col-xl-3 mb-4">
-            <div class="widget-small primary coloured-icon">
+            <div class="widget-small primary coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-hospital-o fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.clinic_gateways.total_clinics') }}</h4>
                     <p><b>{{ number_format($totalClinics) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-12 col-sm-6 col-xl-3 mb-4">
-            <div class="widget-small success coloured-icon">
+            <div class="widget-small success coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-check-circle fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.clinic_gateways.active_gateways') }}</h4>
                     <p><b>{{ number_format($activeGateways) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-12 col-sm-6 col-xl-3 mb-4">
-            <div class="widget-small info coloured-icon">
+            <div class="widget-small info coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-credit-card-alt fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.clinic_gateways.paymob_active_accounts') }}</h4>
                     <p><b>{{ number_format($paymobSubAccounts) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-12 col-sm-6 col-xl-3 mb-4">
-            <div class="widget-small warning coloured-icon">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-exclamation-triangle fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.clinic_gateways.unconfigured_clinics') }}</h4>
                     <p><b>{{ number_format($unconfiguredCount) }}</b></p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -77,7 +81,7 @@
             <div class="col-12 col-xl-2 mb-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary flex-grow-1"><i class="fa fa-filter"></i> {{ __('admin.clinic_gateways.filter_btn') }}</button>
                 @if($search || $gatewayFilter || $statusFilter)
-                    @adminRoute('admin.clinic-payment-gateways.index')<a href="{{ route('admin.clinic-payment-gateways.index') }}" class="btn btn-secondary"><i class="fa fa-times"></i></a>@endadminRoute
+                    @adminRoute('admin.clinic-payment-gateways.index')<a href="{{ route('admin.clinic-payment-gateways.index') }}" data-admin-skeleton-trigger class="btn btn-secondary"><i class="fa fa-times"></i></a>@endadminRoute
                 @endif
             </div>
         </form>@endadminRoute
@@ -182,6 +186,7 @@
                         </tr>
                     @endforelse
                 </tbody>
+                <x-admin.table-skeleton :rows="6" :cols="8" />
             </table>
         </div>
 

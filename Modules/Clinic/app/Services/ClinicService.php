@@ -19,6 +19,7 @@ use App\Services\Tenancy\TenantManager;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -96,6 +97,107 @@ class ClinicService
         }
 
         return implode('', $chars);
+    }
+
+    public const DROPDOWN_ALL_CACHE_KEY = 'admin_clinics_dropdown_all_v1';
+
+    public const DROPDOWN_ACTIVE_CACHE_KEY = 'admin_clinics_dropdown_active_v1';
+
+    /**
+     * Return cached lightweight clinic options ([id, slug, name, name_en, doctor_name, doctor_name_en, database_name]) for admin dropdowns.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, slug: string, name: string, name_en: ?string, doctor_name: string, doctor_name_en: ?string, database_name: string}>
+     */
+    public function getDropdownOptions(bool $activeOnly = false): \Illuminate\Support\Collection
+    {
+        return collect($this->getDropdownRows($activeOnly))
+            ->map(static fn (array $row): object => (object) $row);
+    }
+
+    /**
+     * Return cached clinics hydrated as lightweight non-queried Clinic models (keyed by id) for Multi-DB relation hydration.
+     *
+     * @return \Illuminate\Support\Collection<int, Clinic>
+     */
+    public function getDropdownModels(bool $activeOnly = false): \Illuminate\Support\Collection
+    {
+        return collect($this->getDropdownRows($activeOnly))
+            ->map(static function (array $row): Clinic {
+                $clinic = (new Clinic())->forceFill($row);
+                $clinic->exists = true;
+
+                return $clinic;
+            })
+            ->keyBy('id');
+    }
+
+    /**
+     * @return array<int, array{id: int, slug: string, name: string, name_en: ?string, doctor_name: string, doctor_name_en: ?string, database_name: string}>
+     */
+    private function getDropdownRows(bool $activeOnly = false): array
+    {
+        $cacheKey = $activeOnly ? self::DROPDOWN_ACTIVE_CACHE_KEY : self::DROPDOWN_ALL_CACHE_KEY;
+
+        return Cache::remember($cacheKey, 600, static function () use ($activeOnly): array {
+            $query = Clinic::query()
+                ->select(['id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'database_name'])
+                ->orderBy('name');
+
+            if ($activeOnly) {
+                $query->where('status', 'active');
+            }
+
+            return $query->get()
+                ->map(static fn (Clinic $clinic): array => [
+                    'id' => (int) $clinic->id,
+                    'slug' => (string) ($clinic->slug ?? ''),
+                    'name' => (string) $clinic->name,
+                    'name_en' => $clinic->name_en,
+                    'doctor_name' => (string) ($clinic->doctor_name ?? ''),
+                    'doctor_name_en' => $clinic->doctor_name_en,
+                    'database_name' => (string) ($clinic->database_name ?? ''),
+                ])
+                ->all();
+        });
+    }
+
+    /**
+     * Search clinics for Select2 AJAX autocomplete without loading the full table.
+     *
+     * @return array<int, array{id: int, text: string}>
+     */
+    public function searchDropdownOptions(?string $term, int $limit = 20): array
+    {
+        $limit = max(1, min(50, $limit));
+        $query = Clinic::query()
+            ->select(['id', 'name', 'doctor_name'])
+            ->orderBy('name')
+            ->limit($limit);
+
+        $trimmed = trim((string) $term);
+        if ($trimmed !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $trimmed);
+            $query->where(function ($q) use ($escaped): void {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('doctor_name', 'like', "%{$escaped}%");
+            });
+        }
+
+        return $query->get()
+            ->map(static fn (Clinic $clinic): array => [
+                'id' => (int) $clinic->id,
+                'text' => $clinic->doctor_name
+                    ? "{$clinic->name} ({$clinic->doctor_name})"
+                    : (string) $clinic->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public static function forgetDropdownCaches(): void
+    {
+        Cache::forget(self::DROPDOWN_ALL_CACHE_KEY);
+        Cache::forget(self::DROPDOWN_ACTIVE_CACHE_KEY);
     }
 
     /**
@@ -192,11 +294,12 @@ class ClinicService
 
         if ($isMultiDb && $paginator->isNotEmpty()) {
             $groupedByDb = $paginator->getCollection()->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName());
-            $packages = Package::select(['id', 'name', 'name_en'])->get()->keyBy('id');
+            $billingsByClinicId = [];
+            $appsByClinicId = [];
 
             foreach ($groupedByDb as $dbName => $clinicsInDb) {
                 $clinicIds = $clinicsInDb->pluck('id')->all();
-                $tenantManager->runInDatabase((string) $dbName, function () use ($clinicsInDb, $clinicIds, $packages): void {
+                $tenantManager->runInDatabase((string) $dbName, function () use ($clinicIds, &$appsByClinicId, &$billingsByClinicId): void {
                     $apps = ClinicApp::withoutGlobalScopes()
                         ->select(['id', 'clinic_id', 'status'])
                         ->whereIn('clinic_id', $clinicIds)
@@ -205,21 +308,40 @@ class ClinicService
 
                     $billings = ClinicBilling::withoutGlobalScopes()
                         ->select(['id', 'clinic_id', 'package_id'])
-                        ->whereIn('clinic_id', $clinicIds)
-                        ->orderByDesc('id')
+                        ->whereIn('id', function ($sub) use ($clinicIds): void {
+                            $sub->selectRaw('MAX(id)')
+                                ->from('clinic_billing')
+                                ->whereIn('clinic_id', $clinicIds)
+                                ->where(function ($q): void {
+                                    $q->where('invoice_type', ClinicBilling::TYPE_SUBSCRIPTION)
+                                        ->orWhereNull('invoice_type');
+                                })
+                                ->groupBy('clinic_id');
+                        })
                         ->get()
-                        ->unique('clinic_id')
                         ->keyBy('clinic_id');
 
-                    foreach ($clinicsInDb as $clinic) {
-                        $clinic->setRelation('app', $apps->get($clinic->id));
-                        $billing = $billings->get($clinic->id);
-                        if ($billing && $billing->package_id) {
-                            $billing->setRelation('package', $packages->get($billing->package_id));
-                        }
-                        $clinic->setRelation('activeSubscription', $billing);
+                    foreach ($apps as $cId => $app) {
+                        $appsByClinicId[$cId] = $app;
+                    }
+                    foreach ($billings as $cId => $billing) {
+                        $billingsByClinicId[$cId] = $billing;
                     }
                 });
+            }
+
+            $packageIds = collect($billingsByClinicId)->pluck('package_id')->filter()->unique()->values()->all();
+            $packages = $packageIds !== []
+                ? Package::select(['id', 'name', 'name_en'])->whereIn('id', $packageIds)->get()->keyBy('id')
+                : collect();
+
+            foreach ($paginator->getCollection() as $clinic) {
+                $clinic->setRelation('app', $appsByClinicId[$clinic->id] ?? null);
+                $billing = $billingsByClinicId[$clinic->id] ?? null;
+                if ($billing && $billing->package_id) {
+                    $billing->setRelation('package', $packages->get($billing->package_id));
+                }
+                $clinic->setRelation('activeSubscription', $billing);
             }
         }
 
@@ -245,7 +367,7 @@ class ClinicService
         $tenantManager = app(TenantManager::class);
 
         if ($logoFile) {
-            $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo');
+            $data['logo'] = $this->fileUploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo', null, 96);
         }
 
         $package = Package::with('features')->find($data['package_id']);
@@ -555,7 +677,7 @@ class ClinicService
 
         try {
             if ($logoFile instanceof UploadedFile) {
-                $newLogoPath = $this->fileUploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id);
+                $newLogoPath = $this->fileUploadService->upload($logoFile, 'clinics/logos', 'public', 'avatar', 'clinic_photo', (int) $clinic->id, 96);
                 $stagedFiles[] = ['type' => 'public', 'path' => $newLogoPath];
                 $clinicData['logo'] = $newLogoPath;
             }
@@ -1297,28 +1419,57 @@ class ClinicService
         return $clinic->fresh();
     }
 
+    public const EXPIRING_CONTRACTS_CACHE_KEY = 'admin_expiring_contracts_v1';
+
+    public static function forgetExpiringContractsCache(): void
+    {
+        Cache::forget(self::EXPIRING_CONTRACTS_CACHE_KEY);
+    }
+
     /**
      * Read-only lookup of active clinics whose contracts expire within 7 days (safe for GET requests).
      */
     public function getExpiringContracts(): array
     {
-        $nextThresholdDate = now()->addDays(8)->toDateString();
-        $expiringClinics = [];
+        $rows = Cache::remember(self::EXPIRING_CONTRACTS_CACHE_KEY, 120, static function (): array {
+            $nextThresholdDate = now()->addDays(8)->toDateString();
+            $expiring = [];
 
-        $clinics = Clinic::select(['id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'ends_at', 'database_name'])
-            ->where('status', 'active')
-            ->whereNotNull('ends_at')
-            ->where('ends_at', '<', $nextThresholdDate)
-            ->get();
+            Clinic::select(['id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'ends_at', 'database_name'])
+                ->where('status', 'active')
+                ->whereNotNull('ends_at')
+                ->where('ends_at', '<', $nextThresholdDate)
+                ->orderBy('id')
+                ->chunkById(100, static function ($clinics) use (&$expiring): void {
+                    foreach ($clinics as $clinic) {
+                        $expiring[] = [
+                            'clinic' => [
+                                'id' => (int) $clinic->id,
+                                'slug' => (string) ($clinic->slug ?? ''),
+                                'name' => (string) $clinic->name,
+                                'name_en' => $clinic->name_en,
+                                'doctor_name' => $clinic->doctor_name,
+                                'doctor_name_en' => $clinic->doctor_name_en,
+                                'ends_at' => $clinic->ends_at?->toDateString(),
+                                'database_name' => $clinic->database_name,
+                            ],
+                            'days_remaining' => now()->diffInDays($clinic->ends_at, false),
+                        ];
+                    }
+                });
 
-        foreach ($clinics as $clinic) {
-            $expiringClinics[] = [
-                'clinic'         => $clinic,
-                'days_remaining' => now()->diffInDays($clinic->ends_at, false),
+            return $expiring;
+        });
+
+        return array_map(static function (array $row): array {
+            $clinic = (new Clinic())->forceFill($row['clinic']);
+            $clinic->exists = true;
+
+            return [
+                'clinic' => $clinic,
+                'days_remaining' => $clinic->ends_at ? now()->diffInDays($clinic->ends_at, false) : (int) ($row['days_remaining'] ?? 0),
             ];
-        }
-
-        return $expiringClinics;
+        }, $rows);
     }
 
     /**
@@ -1326,47 +1477,60 @@ class ClinicService
      */
     public function checkExpiringContracts(): array
     {
-        $expiringClinics = $this->getExpiringContracts();
-
-        if ($expiringClinics === []) {
-            return [];
-        }
-
+        $nextThresholdDate = now()->addDays(8)->toDateString();
+        $expiringClinics = [];
         $tenantManager = app(TenantManager::class);
         $dayStart = now()->startOfDay();
         $nextDayStart = $dayStart->copy()->addDay();
 
-        $clinicsByDatabase = collect($expiringClinics)
-            ->groupBy(fn (array $item): string => $item['clinic']->getDatabaseName());
+        Clinic::select(['id', 'slug', 'name', 'name_en', 'doctor_name', 'doctor_name_en', 'ends_at', 'database_name'])
+            ->where('status', 'active')
+            ->whereNotNull('ends_at')
+            ->where('ends_at', '<', $nextThresholdDate)
+            ->orderBy('id')
+            ->chunkById(100, function ($clinics) use ($tenantManager, $dayStart, $nextDayStart, &$expiringClinics): void {
+                $chunkItems = [];
+                foreach ($clinics as $clinic) {
+                    $item = [
+                        'clinic'         => $clinic,
+                        'days_remaining' => now()->diffInDays($clinic->ends_at, false),
+                    ];
+                    $chunkItems[] = $item;
+                    $expiringClinics[] = $item;
+                }
 
-        foreach ($clinicsByDatabase as $databaseName => $items) {
-            $dbClinicIds = $items->map(fn (array $item): int => (int) $item['clinic']->id)->all();
+                $clinicsByDatabase = collect($chunkItems)
+                    ->groupBy(fn (array $item): string => $item['clinic']->getDatabaseName());
 
-            $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $dayStart, $nextDayStart): void {
-                $alreadyLoggedClinicIds = ActivityLog::whereIn('clinic_id', $dbClinicIds)
-                    ->where('action', 'daily_contract_expiry_reminder')
-                    ->where('created_at', '>=', $dayStart)
-                    ->where('created_at', '<', $nextDayStart)
-                    ->pluck('clinic_id')
-                    ->flip();
+                foreach ($clinicsByDatabase as $databaseName => $items) {
+                    $dbClinicIds = $items->map(fn (array $item): int => (int) $item['clinic']->id)->all();
 
-                foreach ($items as $item) {
-                    /** @var Clinic $clinic */
-                    $clinic = $item['clinic'];
+                    $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $dayStart, $nextDayStart): void {
+                        $alreadyLoggedClinicIds = ActivityLog::whereIn('clinic_id', $dbClinicIds)
+                            ->where('action', 'daily_contract_expiry_reminder')
+                            ->where('created_at', '>=', $dayStart)
+                            ->where('created_at', '<', $nextDayStart)
+                            ->pluck('clinic_id')
+                            ->flip();
 
-                    if (! $alreadyLoggedClinicIds->has($clinic->id)) {
-                        $this->activityLogService->log(
-                            $clinic->id,
-                            'daily_contract_expiry_reminder',
-                            "تنبيه يومي: اقتراب انتهاء العقد الكلي للعيادة '{$clinic->name}' بتاريخ {$clinic->ends_at->format('Y-m-d')}. يرجى تجديد العقد من لوحة التحكم.",
-                            $clinic,
-                            'System',
-                            0
-                        );
-                    }
+                        foreach ($items as $item) {
+                            /** @var Clinic $clinic */
+                            $clinic = $item['clinic'];
+
+                            if (! $alreadyLoggedClinicIds->has($clinic->id)) {
+                                $this->activityLogService->log(
+                                    $clinic->id,
+                                    'daily_contract_expiry_reminder',
+                                    "تنبيه يومي: اقتراب انتهاء العقد الكلي للعيادة '{$clinic->name}' بتاريخ {$clinic->ends_at->format('Y-m-d')}. يرجى تجديد العقد من لوحة التحكم.",
+                                    $clinic,
+                                    'System',
+                                    0
+                                );
+                            }
+                        }
+                    });
                 }
             });
-        }
 
         return $expiringClinics;
     }

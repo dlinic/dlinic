@@ -13,6 +13,8 @@ use App\Models\Feature;
 use App\Models\Package;
 use App\Models\Patient;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -62,178 +64,309 @@ class DashboardService
      */
     public function getStats(bool $forceRefresh = false): array
     {
+        $refreshLockKey = self::TENANT_METRICS_CACHE_KEY.':refreshing';
+
         if ($forceRefresh) {
             Cache::forget(self::STATS_CACHE_KEY);
 
-            if ($this->usesMultiDatabaseTenancy()) {
+            if ($this->usesMultiDatabaseTenancy() && Cache::add($refreshLockKey, 1, 60)) {
                 \App\Jobs\RefreshAdminDashboardTenantMetricsJob::dispatch();
             }
         }
 
-        return Cache::remember(self::STATS_CACHE_KEY, 300, function () {
-            $now = now();
-            $currentYear = $now->year;
+        $cached = Cache::get(self::STATS_CACHE_KEY);
+        if (is_array($cached) && ($cached['snapshot_meta']['status'] ?? 'complete') !== 'pending') {
+            return $this->hydrateStatsPayload($cached);
+        }
 
-            // 1. Clinics Metrics (Central - single aggregate scan)
-            $clinicAgg = Clinic::query()
-                ->selectRaw(
-                    "COUNT(*) as total_clinics,
-                     SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_clinics,
-                     SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) as suspended_clinics,
-                     SUM(CASE WHEN ends_at IS NOT NULL AND ends_at < ? THEN 1 ELSE 0 END) as overdue_clinics",
-                    [$now->toDateString()]
-                )
-                ->first();
+        $stats = $this->buildStatsPayload();
 
-            $totalClinics = (int) ($clinicAgg->total_clinics ?? 0);
-            $activeClinics = (int) ($clinicAgg->active_clinics ?? 0);
-            $suspendedClinics = (int) ($clinicAgg->suspended_clinics ?? 0);
-            $overdueClinicsCount = (int) ($clinicAgg->overdue_clinics ?? 0);
+        // Never cache transient pending/unavailable snapshots for 5 minutes; otherwise
+        // ?refresh=1 pins an empty dashboard even after the background job finishes.
+        if (($stats['snapshot_meta']['status'] ?? 'complete') !== 'pending'
+            && (bool) ($stats['snapshot_meta']['is_available'] ?? true)) {
+            Cache::put(self::STATS_CACHE_KEY, $stats, 300);
+        } else {
+            Cache::forget(self::STATS_CACHE_KEY);
+        }
 
-            // 2. Cross-Tenant Metrics (Billing, Staff/Patients/Appointments, Apps, Features, Package Counts)
-            $totalMasterUsers = User::count();
-            $tenantMetrics = $this->usesMultiDatabaseTenancy()
-                ? $this->getCachedTenantMetrics()
-                : $this->queryActiveDatabaseTenantMetrics();
+        return $this->hydrateStatsPayload($stats);
+    }
 
-            $totalRevenue = (float) ($tenantMetrics['total_revenue'] ?? 0);
-            $monthlyRevenue = (float) ($tenantMetrics['monthly_revenue'] ?? 0);
-            $annualRevenue = (float) ($tenantMetrics['annual_revenue'] ?? 0);
-            $unpaidInvoicesCount = (int) ($tenantMetrics['unpaid_invoices_count'] ?? 0);
-            $unpaidInvoicesAmount = (float) ($tenantMetrics['unpaid_invoices_amount'] ?? 0);
-            $avgRevenuePerClinic = $totalClinics > 0 ? round($totalRevenue / $totalClinics, 2) : 0;
+    /**
+     * Build plain-array dashboard statistics payload suitable for cache serialization.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildStatsPayload(): array
+    {
+        $now = now();
 
-            $totalStaff = (int) ($tenantMetrics['total_staff'] ?? 0);
-            $totalDoctors = (int) ($tenantMetrics['total_doctors'] ?? 0);
-            $totalSecretaries = (int) ($tenantMetrics['total_secretaries'] ?? 0);
-            $totalPatients = (int) ($tenantMetrics['total_patients'] ?? 0);
-            $totalAppointments = (int) ($tenantMetrics['total_appointments'] ?? 0);
+        // 1. Clinics Metrics (Central - single aggregate scan)
+        $clinicAgg = Clinic::query()
+            ->selectRaw(
+                "COUNT(*) as total_clinics,
+                 SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_clinics,
+                 SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) as suspended_clinics,
+                 SUM(CASE WHEN ends_at IS NOT NULL AND ends_at < ? THEN 1 ELSE 0 END) as overdue_clinics",
+                [$now->toDateString()]
+            )
+            ->first();
 
-            // 3. White-label Build Factory Metrics (Section 1.6)
-            $totalApps = (int) ($tenantMetrics['total_apps'] ?? 0);
-            $publishedApps = (int) ($tenantMetrics['published_apps'] ?? 0);
-            $inReviewApps = (int) ($tenantMetrics['in_review_apps'] ?? 0);
-            $buildingApps = (int) ($tenantMetrics['building_apps'] ?? 0);
-            $draftApps = (int) ($tenantMetrics['draft_apps'] ?? 0);
-            $readyApps = (int) ($tenantMetrics['ready_apps'] ?? 0);
-            $rejectedApps = (int) ($tenantMetrics['rejected_apps'] ?? 0);
-            $totalBuildsTriggered = (int) ($tenantMetrics['total_builds'] ?? 0);
+        $totalClinics = (int) ($clinicAgg->total_clinics ?? 0);
+        $activeClinics = (int) ($clinicAgg->active_clinics ?? 0);
+        $suspendedClinics = (int) ($clinicAgg->suspended_clinics ?? 0);
+        $overdueClinicsCount = (int) ($clinicAgg->overdue_clinics ?? 0);
 
-            // 4. Feature Flags Metrics (Section 1.5)
-            $totalActiveAddons = (int) ($tenantMetrics['total_addons'] ?? 0);
-            $mostPopularAddonName = $this->resolveMostPopularModelName(
-                Feature::class,
-                $tenantMetrics['feature_addon_counts'] ?? []
-            );
+        // 2. Cross-Tenant Metrics (Billing, Staff/Patients/Appointments, Apps, Features, Package Counts)
+        $totalMasterUsers = User::count();
+        $tenantMetrics = $this->usesMultiDatabaseTenancy()
+            ? $this->getCachedTenantMetrics()
+            : $this->queryActiveDatabaseTenantMetrics();
 
-            // 5. Packages Distribution
-            [$mostPopularPackageName, $mostPopularPackageCount] = $this->resolveMostPopularModelWithCount(
-                Package::class,
-                $tenantMetrics['package_billing_counts'] ?? []
-            );
+        $totalRevenue = (float) ($tenantMetrics['total_revenue'] ?? 0);
+        $monthlyRevenue = (float) ($tenantMetrics['monthly_revenue'] ?? 0);
+        $annualRevenue = (float) ($tenantMetrics['annual_revenue'] ?? 0);
+        $unpaidInvoicesCount = (int) ($tenantMetrics['unpaid_invoices_count'] ?? 0);
+        $unpaidInvoicesAmount = (float) ($tenantMetrics['unpaid_invoices_amount'] ?? 0);
+        $avgRevenuePerClinic = $totalClinics > 0 ? round($totalRevenue / $totalClinics, 2) : 0;
 
-            // 6. Monthly Revenue Chart (12 Months)
-            $monthlyRevenueChart = array_values(array_map(
-                'floatval',
-                $tenantMetrics['monthly_revenue_chart'] ?? array_fill(0, 12, 0.0)
-            ));
+        $totalStaff = (int) ($tenantMetrics['total_staff'] ?? 0);
+        $totalDoctors = (int) ($tenantMetrics['total_doctors'] ?? 0);
+        $totalSecretaries = (int) ($tenantMetrics['total_secretaries'] ?? 0);
+        $totalPatients = (int) ($tenantMetrics['total_patients'] ?? 0);
+        $totalAppointments = (int) ($tenantMetrics['total_appointments'] ?? 0);
 
-            // 7. Monthly Clinic Growth Chart (12 Months - Central)
-            $isSqlite = DB::connection()->getDriverName() === 'sqlite';
-            $monthSql = $isSqlite ? "CAST(strftime('%m', created_at) AS INTEGER) as month" : 'MONTH(created_at) as month';
+        // 3. White-label Build Factory Metrics (Section 1.6)
+        $totalApps = (int) ($tenantMetrics['total_apps'] ?? 0);
+        $publishedApps = (int) ($tenantMetrics['published_apps'] ?? 0);
+        $inReviewApps = (int) ($tenantMetrics['in_review_apps'] ?? 0);
+        $buildingApps = (int) ($tenantMetrics['building_apps'] ?? 0);
+        $draftApps = (int) ($tenantMetrics['draft_apps'] ?? 0);
+        $readyApps = (int) ($tenantMetrics['ready_apps'] ?? 0);
+        $rejectedApps = (int) ($tenantMetrics['rejected_apps'] ?? 0);
+        $failedApps = (int) ($tenantMetrics['failed_apps'] ?? 0);
+        $totalBuildsTriggered = (int) ($tenantMetrics['total_builds'] ?? 0);
 
-            $yearStart = $now->copy()->startOfYear();
-            $yearEnd = $now->copy()->endOfYear();
+        // 4. Feature Flags Metrics (Section 1.5)
+        $totalActiveAddons = (int) ($tenantMetrics['total_addons'] ?? 0);
+        $mostPopularAddonName = $this->resolveMostPopularModelName(
+            Feature::class,
+            $tenantMetrics['feature_addon_counts'] ?? []
+        );
 
-            $monthlyClinicGrowthChart = array_fill(0, 12, 0);
-            $monthlyClinicData = Clinic::whereBetween('created_at', [$yearStart, $yearEnd])
-                ->select(
-                    DB::raw($monthSql),
-                    DB::raw('COUNT(id) as total')
-                )
-                ->groupBy('month')
-                ->pluck('total', 'month')
-                ->toArray();
+        // 5. Packages Distribution
+        [$mostPopularPackageName, $mostPopularPackageCount] = $this->resolveMostPopularModelWithCount(
+            Package::class,
+            $tenantMetrics['package_billing_counts'] ?? []
+        );
 
-            for ($m = 1; $m <= 12; $m++) {
-                $monthlyClinicGrowthChart[$m - 1] = isset($monthlyClinicData[$m]) ? (int) $monthlyClinicData[$m] : 0;
-            }
+        // 6. Monthly Revenue Chart (12 Months)
+        $monthlyRevenueChart = array_values(array_map(
+            'floatval',
+            $tenantMetrics['monthly_revenue_chart'] ?? array_fill(0, 12, 0.0)
+        ));
 
-            // 8. Recent Activity Logs (Central) & Overdue Clinics Table (Cross-DB activeSubscription)
-            $recentActivities = ActivityLog::select(['id', 'clinic_id', 'action', 'description', 'created_at'])
-                ->with(['clinic:id,name'])
-                ->latest()
-                ->take(6)
-                ->get();
+        // 7. Monthly Clinic Growth Chart (12 Months - Central)
+        $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+        $monthSql = $isSqlite ? "CAST(strftime('%m', created_at) AS INTEGER) as month" : 'MONTH(created_at) as month';
 
-            $overdueClinicsList = $this->getOverdueClinicsList($now->toDateString());
+        $yearStart = $now->copy()->startOfYear();
+        $yearEnd = $now->copy()->endOfYear();
 
-            return [
-                'clinics' => [
-                    'total' => $totalClinics,
-                    'active' => $activeClinics,
-                    'suspended' => $suspendedClinics,
-                    'overdue' => $overdueClinicsCount,
+        $monthlyClinicGrowthChart = array_fill(0, 12, 0);
+        $monthlyClinicData = Clinic::whereBetween('created_at', [$yearStart, $yearEnd])
+            ->select(
+                DB::raw($monthSql),
+                DB::raw('COUNT(id) as total')
+            )
+            ->groupBy('month')
+            ->pluck('total', 'month')
+            ->toArray();
+
+        for ($m = 1; $m <= 12; $m++) {
+            $monthlyClinicGrowthChart[$m - 1] = isset($monthlyClinicData[$m]) ? (int) $monthlyClinicData[$m] : 0;
+        }
+
+        // 8. Recent Activity Logs (Central) & Overdue Clinics Table (serialized as plain arrays)
+        $recentActivities = ActivityLog::select(['id', 'clinic_id', 'action', 'description', 'created_at'])
+            ->with(['clinic:id,name'])
+            ->latest()
+            ->take(6)
+            ->get()
+            ->map(static fn (ActivityLog $log): array => [
+                'id' => (int) $log->id,
+                'clinic_id' => $log->clinic_id !== null ? (int) $log->clinic_id : null,
+                'clinic_name' => $log->clinic?->name,
+                'action' => (string) $log->action,
+                'description' => $log->description,
+                'created_at' => $log->created_at?->toIso8601String(),
+            ])
+            ->all();
+
+        $overdueClinicsList = $this->getOverdueClinicsList($now->toDateString())
+            ->map(static fn (Clinic $clinic): array => [
+                'id' => (int) $clinic->id,
+                'slug' => (string) ($clinic->slug ?? ''),
+                'name' => (string) $clinic->name,
+                'ends_at' => $clinic->ends_at?->toDateString(),
+                'active_subscription' => $clinic->activeSubscription ? [
+                    'id' => (int) $clinic->activeSubscription->id,
+                    'clinic_id' => (int) $clinic->activeSubscription->clinic_id,
+                    'package_id' => $clinic->activeSubscription->package_id !== null ? (int) $clinic->activeSubscription->package_id : null,
+                    'package_name' => $clinic->activeSubscription->package?->name,
+                ] : null,
+            ])
+            ->all();
+
+        return [
+            'clinics' => [
+                'total' => $totalClinics,
+                'active' => $activeClinics,
+                'suspended' => $suspendedClinics,
+                'overdue' => $overdueClinicsCount,
+            ],
+            'revenues' => [
+                'total' => $totalRevenue,
+                'monthly' => $monthlyRevenue,
+                'annual' => $annualRevenue,
+                'unpaid_count' => $unpaidInvoicesCount,
+                'unpaid_amount' => $unpaidInvoicesAmount,
+                'arpu' => $avgRevenuePerClinic,
+            ],
+            'users_and_staff' => [
+                'master_users' => $totalMasterUsers,
+                'total_staff' => $totalStaff,
+                'doctors' => $totalDoctors,
+                'secretaries' => $totalSecretaries,
+                'patients' => $totalPatients,
+                'appointments' => $totalAppointments,
+            ],
+            'apps' => [
+                'total' => $totalApps,
+                'published' => $publishedApps,
+                'in_review' => $inReviewApps,
+                'building' => $buildingApps,
+                'draft' => $draftApps,
+                'ready' => $readyApps,
+                'rejected' => $rejectedApps,
+                'failed' => $failedApps,
+                'total_builds' => $totalBuildsTriggered,
+            ],
+            'features' => [
+                'total_addons' => $totalActiveAddons,
+                'popular_addon' => $mostPopularAddonName,
+            ],
+            'packages' => [
+                'popular_package' => $mostPopularPackageName,
+                'popular_package_count' => $mostPopularPackageCount,
+            ],
+            'charts' => [
+                'revenue_monthly' => $monthlyRevenueChart,
+                'clinic_growth' => $monthlyClinicGrowthChart,
+                'app_status_distribution' => [
+                    $publishedApps,
+                    $inReviewApps,
+                    $readyApps,
+                    $buildingApps,
+                    $draftApps,
+                    $rejectedApps,
+                    $failedApps,
                 ],
-                'revenues' => [
-                    'total' => $totalRevenue,
-                    'monthly' => $monthlyRevenue,
-                    'annual' => $annualRevenue,
-                    'unpaid_count' => $unpaidInvoicesCount,
-                    'unpaid_amount' => $unpaidInvoicesAmount,
-                    'arpu' => $avgRevenuePerClinic,
-                ],
-                'users_and_staff' => [
-                    'master_users' => $totalMasterUsers,
-                    'total_staff' => $totalStaff,
-                    'doctors' => $totalDoctors,
-                    'secretaries' => $totalSecretaries,
-                    'patients' => $totalPatients,
-                    'appointments' => $totalAppointments,
-                ],
-                'apps' => [
-                    'total' => $totalApps,
-                    'published' => $publishedApps,
-                    'in_review' => $inReviewApps,
-                    'building' => $buildingApps,
-                    'draft' => $draftApps,
-                    'ready' => $readyApps,
-                    'rejected' => $rejectedApps,
-                    'total_builds' => $totalBuildsTriggered,
-                ],
-                'features' => [
-                    'total_addons' => $totalActiveAddons,
-                    'popular_addon' => $mostPopularAddonName,
-                ],
-                'packages' => [
-                    'popular_package' => $mostPopularPackageName,
-                    'popular_package_count' => $mostPopularPackageCount,
-                ],
-                'charts' => [
-                    'revenue_monthly' => $monthlyRevenueChart,
-                    'clinic_growth' => $monthlyClinicGrowthChart,
-                    'app_status_distribution' => [
-                        $publishedApps,
-                        $inReviewApps,
-                        $readyApps,
-                        $buildingApps,
-                        $draftApps,
-                        $rejectedApps,
-                    ],
-                ],
-                'recent_activities' => $recentActivities,
-                'overdue_clinics_list' => $overdueClinicsList,
-                'snapshot_meta' => [
-                    'status' => (string) ($tenantMetrics['snapshot_status'] ?? 'complete'),
-                    'is_available' => (bool) ($tenantMetrics['is_available'] ?? true),
-                    'updated_at' => $tenantMetrics['snapshot_updated_at'] ?? null,
-                    'databases_total' => (int) ($tenantMetrics['databases_total'] ?? 0),
-                    'databases_succeeded' => (int) ($tenantMetrics['databases_succeeded'] ?? 0),
-                    'databases_failed' => (int) ($tenantMetrics['databases_failed'] ?? 0),
-                    'failed_databases' => array_keys((array) ($tenantMetrics['failed_databases'] ?? [])),
-                ],
-            ];
-        });
+            ],
+            'recent_activities' => $recentActivities,
+            'overdue_clinics_list' => $overdueClinicsList,
+            'snapshot_meta' => [
+                'status' => (string) ($tenantMetrics['snapshot_status'] ?? 'complete'),
+                'is_available' => (bool) ($tenantMetrics['is_available'] ?? true),
+                'updated_at' => $tenantMetrics['snapshot_updated_at'] ?? null,
+                'databases_total' => (int) ($tenantMetrics['databases_total'] ?? 0),
+                'databases_succeeded' => (int) ($tenantMetrics['databases_succeeded'] ?? 0),
+                'databases_failed' => (int) ($tenantMetrics['databases_failed'] ?? 0),
+                'failed_databases' => array_keys((array) ($tenantMetrics['failed_databases'] ?? [])),
+            ],
+        ];
+    }
+
+    /**
+     * Hydrate cached plain-array dashboard lists into lightweight non-queried model collections for views/callers.
+     *
+     * @param  array<string, mixed>  $stats
+     * @return array<string, mixed>
+     */
+    private function hydrateStatsPayload(array $stats): array
+    {
+        $recentRaw = $stats['recent_activities'] ?? [];
+        if (is_array($recentRaw)) {
+            $stats['recent_activities'] = collect($recentRaw)->map(static function ($row): ActivityLog {
+                if ($row instanceof ActivityLog) {
+                    return $row;
+                }
+
+                $row = (array) $row;
+                $log = (new ActivityLog())->forceFill([
+                    'id' => $row['id'] ?? null,
+                    'clinic_id' => $row['clinic_id'] ?? null,
+                    'action' => $row['action'] ?? '',
+                    'description' => $row['description'] ?? null,
+                    'created_at' => ! empty($row['created_at']) ? Carbon::parse($row['created_at']) : null,
+                ]);
+                $log->exists = true;
+
+                $clinic = ! empty($row['clinic_name'])
+                    ? (new Clinic())->forceFill([
+                        'id' => $row['clinic_id'] ?? null,
+                        'name' => $row['clinic_name'],
+                    ])
+                    : null;
+                $log->setRelation('clinic', $clinic);
+
+                return $log;
+            });
+        }
+
+        $overdueRaw = $stats['overdue_clinics_list'] ?? [];
+        if (is_array($overdueRaw)) {
+            $stats['overdue_clinics_list'] = collect($overdueRaw)->map(static function ($row): Clinic {
+                if ($row instanceof Clinic) {
+                    return $row;
+                }
+
+                $row = (array) $row;
+                $clinic = (new Clinic())->forceFill([
+                    'id' => $row['id'] ?? null,
+                    'slug' => $row['slug'] ?? '',
+                    'name' => $row['name'] ?? '',
+                    'ends_at' => $row['ends_at'] ?? null,
+                ]);
+                $clinic->exists = true;
+
+                $subData = $row['active_subscription'] ?? null;
+                $subscription = null;
+                if (is_array($subData)) {
+                    $subscription = (new ClinicBilling())->forceFill([
+                        'id' => $subData['id'] ?? null,
+                        'clinic_id' => $subData['clinic_id'] ?? null,
+                        'package_id' => $subData['package_id'] ?? null,
+                    ]);
+                    $subscription->exists = true;
+
+                    $package = ! empty($subData['package_name'])
+                        ? (new Package())->forceFill([
+                            'id' => $subData['package_id'] ?? null,
+                            'name' => $subData['package_name'],
+                        ])
+                        : null;
+                    $subscription->setRelation('package', $package);
+                }
+
+                $clinic->setRelation('activeSubscription', $subscription);
+
+                return $clinic;
+            });
+        }
+
+        return $stats;
     }
 
     /**
@@ -246,51 +379,55 @@ class DashboardService
         $totals = $this->defaultTenantMetrics();
         $updatedAt = now()->toIso8601String();
 
-        if (! $this->usesMultiDatabaseTenancy()) {
-            $totals = array_merge($totals, $this->queryActiveDatabaseTenantMetrics());
-            $totals['snapshot_status'] = 'complete';
-            $totals['is_available'] = true;
+        try {
+            if (! $this->usesMultiDatabaseTenancy()) {
+                $totals = array_merge($totals, $this->queryActiveDatabaseTenantMetrics());
+                $totals['snapshot_status'] = 'complete';
+                $totals['is_available'] = true;
+                $totals['snapshot_updated_at'] = $updatedAt;
+                $totals['databases_total'] = 1;
+                $totals['databases_succeeded'] = 1;
+                $totals['databases_failed'] = 0;
+                $totals['failed_databases'] = [];
+
+                Cache::put(self::TENANT_METRICS_CACHE_KEY, $totals, now()->addHours(24));
+                Cache::forget(self::STATS_CACHE_KEY);
+
+                return $totals;
+            }
+
+            $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+            $report = $tenantManager->forEachDatabaseWithReport(function () use (&$totals): void {
+                $dbMetrics = $this->queryActiveDatabaseTenantMetrics();
+                $this->mergeTenantMetrics($totals, $dbMetrics);
+            });
+
+            $succeededCount = count($report['succeeded']);
+            $failedCount = count($report['failed']);
+            $totalCount = (int) $report['total'];
+
+            $snapshotStatus = 'complete';
+            if ($totalCount > 0 && $succeededCount === 0 && $failedCount > 0) {
+                $snapshotStatus = 'unavailable';
+            } elseif ($failedCount > 0) {
+                $snapshotStatus = 'partial';
+            }
+
+            $totals['snapshot_status'] = $snapshotStatus;
+            $totals['is_available'] = $snapshotStatus !== 'unavailable';
             $totals['snapshot_updated_at'] = $updatedAt;
-            $totals['databases_total'] = 1;
-            $totals['databases_succeeded'] = 1;
-            $totals['databases_failed'] = 0;
-            $totals['failed_databases'] = [];
+            $totals['databases_total'] = $totalCount;
+            $totals['databases_succeeded'] = $succeededCount;
+            $totals['databases_failed'] = $failedCount;
+            $totals['failed_databases'] = $report['failed'];
 
             Cache::put(self::TENANT_METRICS_CACHE_KEY, $totals, now()->addHours(24));
             Cache::forget(self::STATS_CACHE_KEY);
 
             return $totals;
+        } finally {
+            Cache::forget(self::TENANT_METRICS_CACHE_KEY.':refreshing');
         }
-
-        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
-        $report = $tenantManager->forEachDatabaseWithReport(function () use (&$totals): void {
-            $dbMetrics = $this->queryActiveDatabaseTenantMetrics();
-            $this->mergeTenantMetrics($totals, $dbMetrics);
-        });
-
-        $succeededCount = count($report['succeeded']);
-        $failedCount = count($report['failed']);
-        $totalCount = (int) $report['total'];
-
-        $snapshotStatus = 'complete';
-        if ($totalCount > 0 && $succeededCount === 0 && $failedCount > 0) {
-            $snapshotStatus = 'unavailable';
-        } elseif ($failedCount > 0) {
-            $snapshotStatus = 'partial';
-        }
-
-        $totals['snapshot_status'] = $snapshotStatus;
-        $totals['is_available'] = $snapshotStatus !== 'unavailable';
-        $totals['snapshot_updated_at'] = $updatedAt;
-        $totals['databases_total'] = $totalCount;
-        $totals['databases_succeeded'] = $succeededCount;
-        $totals['databases_failed'] = $failedCount;
-        $totals['failed_databases'] = $report['failed'];
-
-        Cache::put(self::TENANT_METRICS_CACHE_KEY, $totals, now()->addHours(24));
-        Cache::forget(self::STATS_CACHE_KEY);
-
-        return $totals;
     }
 
     protected function usesMultiDatabaseTenancy(): bool
@@ -310,7 +447,9 @@ class DashboardService
             return array_merge($this->defaultTenantMetrics(), $cached);
         }
 
-        \App\Jobs\RefreshAdminDashboardTenantMetricsJob::dispatch();
+        if (Cache::add(self::TENANT_METRICS_CACHE_KEY.':refreshing', 1, 60)) {
+            \App\Jobs\RefreshAdminDashboardTenantMetricsJob::dispatch();
+        }
 
         $populated = Cache::get(self::TENANT_METRICS_CACHE_KEY);
         if (is_array($populated)) {
@@ -358,6 +497,7 @@ class DashboardService
             'draft_apps' => 0,
             'ready_apps' => 0,
             'rejected_apps' => 0,
+            'failed_apps' => 0,
             'total_builds' => 0,
             'total_addons' => 0,
             'feature_addon_counts' => [],
@@ -388,6 +528,7 @@ class DashboardService
             'draft_apps',
             'ready_apps',
             'rejected_apps',
+            'failed_apps',
             'total_builds',
             'total_addons',
         ];
@@ -499,6 +640,7 @@ class DashboardService
                  SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft_apps,
                  SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) as ready_apps,
                  SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected_apps,
+                 SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed_apps,
                  COALESCE(SUM(build_number), 0) as total_builds"
             )
             ->first();
@@ -536,6 +678,7 @@ class DashboardService
             'draft_apps' => (int) ($appAgg->draft_apps ?? 0),
             'ready_apps' => (int) ($appAgg->ready_apps ?? 0),
             'rejected_apps' => (int) ($appAgg->rejected_apps ?? 0),
+            'failed_apps' => (int) ($appAgg->failed_apps ?? 0),
             'total_builds' => (int) ($appAgg->total_builds ?? 0),
             'total_addons' => $totalActiveAddons,
             'feature_addon_counts' => $featureAddonCounts,
@@ -624,14 +767,17 @@ class DashboardService
                 $rows = $tenantManager->runInDatabase((string) $databaseName, function () use ($clinicIds) {
                     return ClinicBilling::withoutGlobalScopes()
                         ->select(['id', 'clinic_id', 'package_id'])
-                        ->whereIn('clinic_id', $clinicIds)
-                        ->where(function ($q): void {
-                            $q->where('invoice_type', ClinicBilling::TYPE_SUBSCRIPTION)
-                                ->orWhereNull('invoice_type');
+                        ->whereIn('id', function ($sub) use ($clinicIds): void {
+                            $sub->selectRaw('MAX(id)')
+                                ->from('clinic_billing')
+                                ->whereIn('clinic_id', $clinicIds)
+                                ->where(function ($q): void {
+                                    $q->where('invoice_type', ClinicBilling::TYPE_SUBSCRIPTION)
+                                        ->orWhereNull('invoice_type');
+                                })
+                                ->groupBy('clinic_id');
                         })
-                        ->orderByDesc('id')
-                        ->get()
-                        ->unique('clinic_id');
+                        ->get();
                 });
 
                 foreach ($rows as $row) {

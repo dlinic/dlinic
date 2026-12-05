@@ -33,7 +33,13 @@ class InAppBannerRequest extends FormRequest
             'subtitle_en' => ['nullable', 'string', 'max:500'],
             'badge_text' => ['nullable', 'string', 'max:50'],
             'badge_text_en' => ['nullable', 'string', 'max:50'],
-            'image' => ['nullable', 'image', 'max:4096'],
+            'image' => [
+                'nullable',
+                'image',
+                'mimes:jpeg,png,jpg,webp',
+                'max:4096',
+                'dimensions:min_width=200,min_height=100,max_width=4000,max_height=4000',
+            ],
             'image_path' => [
                 'nullable',
                 'string',
@@ -187,5 +193,15 @@ class InAppBannerRequest extends FormRequest
         }
 
         return true;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.image' => 'ملف البنر المرفوع يجب أن يكون صورة صالحة.',
+            'image.mimes' => 'صيغ صور البنر المسموح بها هي: JPEG, PNG, JPG, WebP فقط.',
+            'image.max' => 'حجم صورة البنر يجب ألا يتجاوز 4 ميجابايت.',
+            'image.dimensions' => 'أبعاد صورة البنر يجب أن تكون بين 200×100 و 4000×4000 بكسل.',
+        ];
     }
 }

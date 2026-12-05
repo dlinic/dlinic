@@ -3,8 +3,6 @@
  * Powered by Google Material Symbols, Deep Slate Palette & Royal Blue Tokens
  * ============================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
-
 :root {
     /* — السطوح والخلفيات — */
     --clinic-bg:            #F8FAFC;
@@ -3550,16 +3548,231 @@ input[type="time"].form-control,
 }
 
 /* Header Notification Skeleton Shimmer */
+@keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
 @keyframes adminNotifShimmer {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
 }
 
+.skeleton,
 .admin-notif-skeleton-avatar,
 .admin-notif-skeleton-line {
     background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
     background-size: 200% 100%;
-    animation: adminNotifShimmer 1.4s ease-in-out infinite;
+    animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton {
+    display: block;
+    border-radius: 8px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.skeleton-text {
+    height: 12px;
+    border-radius: 6px;
+}
+
+.skeleton-text-sm {
+    height: 10px;
+    border-radius: 5px;
+}
+
+.skeleton-title {
+    height: 22px;
+    border-radius: 8px;
+}
+
+.skeleton-badge {
+    display: inline-block;
+    height: 22px;
+    width: 72px;
+    border-radius: 999px;
+}
+
+.skeleton-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    flex-shrink: 0;
+}
+
+.skeleton-circle {
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.skeleton-btn {
+    display: inline-block;
+    height: 30px;
+    width: 84px;
+    border-radius: 8px;
+}
+
+/* Shared Admin KPI Skeleton Card */
+.admin-skeleton-card {
+    background: var(--clinic-card, #FFFFFF) !important;
+    border: 1px solid var(--clinic-border, #E2E8F0) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02),
+                0 6px 16px -4px rgba(15, 23, 42, 0.04) !important;
+    padding: 22px 24px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    min-height: 165px !important;
+    height: 100% !important;
+    position: relative;
+    overflow: hidden;
+}
+
+.admin-skeleton-card--compact {
+    min-height: 96px !important;
+    padding: 16px 18px !important;
+    border-radius: 14px !important;
+}
+
+.admin-skeleton-card__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.admin-skeleton-card__info {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-skeleton-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+/* Table Skeleton Rows */
+.admin-table-skeleton-row td {
+    vertical-align: middle !important;
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+}
+
+/* Dashboard Chart Skeletons */
+.chart-skeleton-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 16px 12px 10px;
+    gap: 12px;
+}
+
+.chart-skeleton-legend {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: auto;
+}
+
+.chart-skeleton-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    height: 210px;
+    padding: 0 8px;
+    border-bottom: 1px dashed #E2E8F0;
+}
+
+.chart-skeleton-bar {
+    flex: 1;
+    border-radius: 6px 6px 0 0;
+    min-width: 10px;
+}
+
+.chart-skeleton-axis {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 8px;
+}
+
+.donut-skeleton-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.donut-skeleton-ring {
+    position: relative;
+    width: 164px;
+    height: 164px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.donut-skeleton-cutout {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* Doctor KYC Fixed-Height Document Image Skeleton */
+.kyc-doc-image-frame {
+    position: relative;
+    height: 220px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: #F8FAFC;
+}
+
+.kyc-doc-skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 8px;
+}
+
+.kyc-doc-img {
+    position: relative;
+    z-index: 2;
+    max-height: 220px;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+
+.kyc-doc-img.is-loaded {
+    opacity: 1;
 }
 
 .admin-notif-skeleton-avatar {
@@ -3570,6 +3783,18 @@ input[type="time"].form-control,
 .admin-notif-skeleton-line {
     height: 10px;
     border-radius: 6px;
+}
+
+/* Deterministic skeleton visibility toggle (overrides .kpi-card/.widget-small flex !important) */
+.is-skeleton-hidden,
+.kpi-card.is-skeleton-hidden,
+.widget-small.is-skeleton-hidden,
+.admin-skeleton-card.is-skeleton-hidden,
+.admin-table-skeleton.is-skeleton-hidden,
+.chart-skeleton-overlay.is-skeleton-hidden,
+.donut-skeleton-overlay.is-skeleton-hidden,
+.kyc-doc-skeleton.is-skeleton-hidden {
+    display: none !important;
 }
 
 /* Respect OS reduced-motion preference */

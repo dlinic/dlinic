@@ -40,6 +40,17 @@ class AppVersion extends Model
         'is_active'       => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \Modules\Clinic\Services\AppVersionService::forgetCheckCache();
+        });
+
+        static::deleted(static function (): void {
+            \Modules\Clinic\Services\AppVersionService::forgetCheckCache();
+        });
+    }
+
     /**
      * Compare client version against minimum supported and latest version.
      */

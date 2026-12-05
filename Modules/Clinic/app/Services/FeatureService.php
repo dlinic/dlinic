@@ -6,10 +6,72 @@ use App\Models\Clinic;
 use Modules\Clinic\Models\ClinicFeature;
 use Modules\Clinic\Models\Feature;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class FeatureService
 {
+    public const ACTIVE_CACHE_KEY = 'all_active_features_v1';
+
+    public const DROPDOWN_ALL_CACHE_KEY = 'all_features_dropdown_v1';
+
+    public static function forgetCaches(): void
+    {
+        Cache::forget(self::ACTIVE_CACHE_KEY);
+        Cache::forget(self::DROPDOWN_ALL_CACHE_KEY);
+        Cache::forget('admin_dashboard_stats_v5');
+    }
+
+    /**
+     * Get all active features cached as plain arrays for select dropdowns.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string, name_en: ?string, key: string, price: float, price_type: string}>
+     */
+    public function getAllActive(): \Illuminate\Support\Collection
+    {
+        $rows = Cache::remember(self::ACTIVE_CACHE_KEY, 600, static function (): array {
+            return Feature::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'name_en', 'key', 'price', 'price_type'])
+                ->map(static fn (Feature $feature): array => [
+                    'id' => (int) $feature->id,
+                    'name' => (string) $feature->name,
+                    'name_en' => $feature->name_en,
+                    'key' => (string) $feature->key,
+                    'price' => (float) $feature->price,
+                    'price_type' => (string) $feature->price_type,
+                ])
+                ->all();
+        });
+
+        return collect($rows)->map(static fn (array $row): object => (object) $row);
+    }
+
+    /**
+     * Get all features (active and inactive) cached as plain arrays for filters/lookups.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string, name_en: ?string, key: string, price: float, price_type: string, is_active: bool}>
+     */
+    public function getAllForDropdown(): \Illuminate\Support\Collection
+    {
+        $rows = Cache::remember(self::DROPDOWN_ALL_CACHE_KEY, 600, static function (): array {
+            return Feature::query()
+                ->orderBy('name')
+                ->get(['id', 'name', 'name_en', 'key', 'price', 'price_type', 'is_active'])
+                ->map(static fn (Feature $feature): array => [
+                    'id' => (int) $feature->id,
+                    'name' => (string) $feature->name,
+                    'name_en' => $feature->name_en,
+                    'key' => (string) $feature->key,
+                    'price' => (float) $feature->price,
+                    'price_type' => (string) $feature->price_type,
+                    'is_active' => (bool) $feature->is_active,
+                ])
+                ->all();
+        });
+
+        return collect($rows)->map(static fn (array $row): object => (object) $row);
+    }
     /**
      * Get paginated features with search and filters.
      *

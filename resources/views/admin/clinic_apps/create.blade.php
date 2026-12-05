@@ -48,7 +48,7 @@
                             <!-- Android Package Name -->
                             <div class="col-md-6 form-group">
                                 <label for="android_package_name" class="control-label"><strong>{{ __('apps.android_package_name') }} <span class="text-danger">*</span></strong></label>
-                                <input type="text" name="android_package_name" id="android_package_name" class="form-control font-monospace @error('android_package_name') is-invalid @enderror" value="{{ old('android_package_name', 'com.myclinic.' . Str::slug($clinic->name, '_')) }}" placeholder="com.myclinic.dr_name" required>
+                                <input type="text" name="android_package_name" id="android_package_name" class="form-control font-monospace @error('android_package_name') is-invalid @enderror" value="{{ old('android_package_name', 'com.myclinic.clinic' . $clinic->id) }}" placeholder="com.myclinic.clinic1" required>
                                 <small class="form-text text-muted">{{ __('apps.android_package_hint') }}</small>
                                 @error('android_package_name')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -58,7 +58,7 @@
                             <!-- iOS Bundle ID -->
                             <div class="col-md-6 form-group">
                                 <label for="ios_bundle_id" class="control-label"><strong>{{ __('apps.ios_bundle_id') }} <span class="text-danger">*</span></strong></label>
-                                <input type="text" name="ios_bundle_id" id="ios_bundle_id" class="form-control font-monospace @error('ios_bundle_id') is-invalid @enderror" value="{{ old('ios_bundle_id', 'com.myclinic.' . Str::slug($clinic->name, '_')) }}" placeholder="com.myclinic.dr_name" required>
+                                <input type="text" name="ios_bundle_id" id="ios_bundle_id" class="form-control font-monospace @error('ios_bundle_id') is-invalid @enderror" value="{{ old('ios_bundle_id', 'com.myclinic.clinic' . $clinic->id) }}" placeholder="com.myclinic.clinic1" required>
                                 <small class="form-text text-muted">{{ __('apps.ios_bundle_hint') }}</small>
                                 @error('ios_bundle_id')
                                     <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
@@ -115,7 +115,7 @@
                             <!-- App Icon Upload (إجباري) -->
                             <div class="col-md-6 form-group">
                                 <label for="icon" class="control-label"><strong>{{ __('apps.icon') }} <span class="text-danger">*</span> <small class="text-muted">{{ __('apps.icon_dimensions_hint') }}</small></strong></label>
-                                <input type="file" name="icon" id="icon" class="form-control-file @error('icon') is-invalid @enderror" accept="image/*" required>
+                                <input type="file" name="icon" id="icon" class="form-control-file @error('icon') is-invalid @enderror" accept="image/png,image/jpeg,image/jpg" required>
                                 @error('icon')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -124,7 +124,7 @@
                             <!-- Splash Screen Upload (إجباري) -->
                             <div class="col-md-6 form-group">
                                 <label for="splash_screen" class="control-label"><strong>{{ __('apps.splash_screen') }} <span class="text-danger">*</span> <small class="text-muted">{{ __('apps.splash_dimensions_hint') }}</small></strong></label>
-                                <input type="file" name="splash_screen" id="splash_screen" class="form-control-file @error('splash_screen') is-invalid @enderror" accept="image/*" required>
+                                <input type="file" name="splash_screen" id="splash_screen" class="form-control-file @error('splash_screen') is-invalid @enderror" accept="image/png,image/jpeg,image/jpg" required>
                                 @error('splash_screen')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
                                 @enderror

@@ -63,6 +63,17 @@ class Story extends Model
         'remaining_hours',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \Modules\ClinicVideo\Services\ContentModerationService::forgetStatsCache();
+        });
+
+        static::deleted(static function (): void {
+            \Modules\ClinicVideo\Services\ContentModerationService::forgetStatsCache();
+        });
+    }
+
     /**
      * Get accessible public URL for the story video.
      */
@@ -77,7 +88,7 @@ class Story extends Model
         }
 
         $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
-        if ($storageConfig->publicDisk() === 'r2_public' && ! Storage::disk('public')->exists($this->video_path)) {
+        if ($storageConfig->publicDisk() === 'r2_public' && ! $storageConfig->publicFileExists($this->video_path, 'public')) {
             return $storageConfig->publicUrl($this->video_path, 'r2_public');
         }
 

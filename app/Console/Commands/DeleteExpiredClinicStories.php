@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Clinic;
 use App\Services\Clinic\StoryService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Console\Command;
@@ -22,40 +21,20 @@ class DeleteExpiredClinicStories extends Command
         $failed = 0;
         $total = 0;
 
-        $multiDatabase = (bool) config('tenancy.multi_database', true)
-            && config('database.default') !== 'sqlite'
-            && ! app()->runningUnitTests();
-
-        if (! $multiDatabase) {
-            if (Schema::hasTable('stories')) {
-                $res = $storyService->deleteExpiredStories();
-                $deleted += $res['deleted'];
-                $failed += $res['failed'];
-                $total += $res['total'];
+        $report = $tenantManager->forEachDatabaseWithReport(function () use ($storyService, &$deleted, &$failed, &$total): void {
+            if (! Schema::hasTable('stories')) {
+                return;
             }
-        } else {
-            try {
-                foreach (Clinic::query()->get() as $clinic) {
-                    try {
-                        $tenantManager->switchDatabase($clinic->getDatabaseName());
-                        $tenantManager->setTenant($clinic);
 
-                        if (! Schema::connection('tenant')->hasTable('stories')) {
-                            continue;
-                        }
+            $res = $storyService->deleteExpiredStories();
+            $deleted += $res['deleted'];
+            $failed += $res['failed'];
+            $total += $res['total'];
+        });
 
-                        $res = $storyService->deleteExpiredStories();
-                        $deleted += $res['deleted'];
-                        $failed += $res['failed'];
-                        $total += $res['total'];
-                    } catch (\Throwable $e) {
-                        $failed++;
-                        $this->warn("Clinic {$clinic->id}: ".$e->getMessage());
-                    }
-                }
-            } finally {
-                $tenantManager->enableCentralBypass();
-            }
+        foreach ($report['failed'] as $database => $error) {
+            $failed++;
+            $this->warn("Database {$database}: {$error}");
         }
 
         $this->info("تمت المعالجة بنجاح: تم حذف {$deleted} ستوري منتهية من إجمالي {$total} ستوري.");

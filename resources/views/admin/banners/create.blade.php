@@ -90,7 +90,7 @@
                         <div class="row">
                             <div class="col-md-6 form-group">
                                 <label class="control-label font-weight-bold">{{ __('admin.banners.upload_image_label') }}</label>
-                                <input type="file" name="image" class="form-control-file @error('image') is-invalid @enderror" accept="image/*">
+                                <input type="file" name="image" class="form-control-file @error('image') is-invalid @enderror" accept="image/png,image/jpeg,image/jpg,image/webp">
                                 <small class="form-text text-muted">{{ __('admin.banners.upload_image_hint') }}</small>
                                 @error('image')
                                     <div class="invalid-feedback">{{ $message }}</div>

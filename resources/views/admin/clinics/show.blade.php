@@ -174,6 +174,7 @@
                                 <tr><td colspan="7" class="text-center text-muted p-4">{{ __('clinics.no_branches') }}</td></tr>
                                 @endforelse
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="7" />
                         </table>
                     </div>
                     @if(($branches ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
@@ -238,6 +239,7 @@
                             <tr><td colspan="8" class="text-center text-muted">{{ __('clinics.no_staff') }}</td></tr>
                             @endforelse
                         </tbody>
+                        <x-admin.table-skeleton :rows="6" :cols="8" />
                     </table>
                     @if(($staffMembers ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
@@ -275,6 +277,7 @@
                             <tr><td colspan="5" class="text-center text-muted">{{ __('clinics.no_patients') }}</td></tr>
                             @endforelse
                         </tbody>
+                        <x-admin.table-skeleton :rows="6" :cols="5" />
                     </table>
                     @if(($patients ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
@@ -314,6 +317,7 @@
                             <tr><td colspan="6" class="text-center text-muted">{{ __('clinics.no_appointments') }}</td></tr>
                             @endforelse
                         </tbody>
+                        <x-admin.table-skeleton :rows="6" :cols="6" />
                     </table>
                     @if(($appointments ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
@@ -417,6 +421,7 @@
                             <tr><td colspan="7" class="text-center text-muted">{{ __('clinics.no_subscriptions') }}</td></tr>
                             @endforelse
                         </tbody>
+                        <x-admin.table-skeleton :rows="6" :cols="7" />
                     </table>
                     @if(($billings ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
@@ -434,7 +439,7 @@
                             <div class="row mb-4">
                                 <div class="col-md-4 text-center">
                                     <div class="p-3 bg-white border rounded d-inline-block shadow-sm" id="qr-container">
-                                        {!! $workspaceQrSvg ?? app(\App\Services\Admin\WorkspaceService::class)->buildQrImageSvg($clinic) !!}
+                                        {!! $workspaceQrSvg ?? '' !!}
                                         <div class="mt-2 pt-2 border-top text-center">
                                             <small class="text-muted d-block" style="font-size: 11px;">{{ __('clinics.workspace_short_code') }}</small>
                                             <h4 class="font-weight-bold text-primary mb-0" style="letter-spacing: 2px; font-size: 20px;">{{ $clinic->workspace_short_code }}</h4>
@@ -603,6 +608,7 @@
                             <tr><td colspan="5" class="text-center text-muted">{{ __('clinics.no_activities') }}</td></tr>
                             @endforelse
                         </tbody>
+                        <x-admin.table-skeleton :rows="6" :cols="5" />
                     </table>
                     @if(($activityLogs ?? null) instanceof \Illuminate\Pagination\AbstractPaginator)
                         <div class="d-flex justify-content-center mt-3">
@@ -614,19 +620,10 @@
                 <!-- Tab: Paymob account per doctor -->
                 @can('admin.clinic-payment-gateways.view')<div class="tab-pane fade" id="payment-gateway" role="tabpanel">
                     @php
-                        $hasOnlinePaymentFeature = $hasOnlinePaymentFeature ?? ($clinic->relationLoaded('clinicFeatures')
-                            ? $clinic->clinicFeatures->contains(fn ($cf) => $cf->is_enabled && ($cf->feature?->key === 'online-payments'))
-                            : $clinic->hasFeature('online-payments'));
-                        $doctorsList = $doctorsList ?? $clinic->staff()->where('staff_type', 'doctor')->select(['id', 'clinic_id', 'name', 'specialty'])->orderBy('name')->get();
-                        $selectedDoctorId = $selectedDoctorId ?? request('doctor_id');
-                        if (!$selectedDoctorId || !$doctorsList->contains('id', (int) $selectedDoctorId)) {
-                            $selectedDoctorId = $doctorsList->first()?->id;
-                        }
-                        $paymobGateway = ($paymobGatewayResolved ?? false)
-                            ? $paymobGateway
-                            : ($selectedDoctorId
-                                ? \Modules\Payment\Models\ClinicPaymentGateway::where('clinic_id', $clinic->id)->where('clinic_staff_id', $selectedDoctorId)->where('gateway_name', 'paymob')->first()
-                                : null);
+                        $hasOnlinePaymentFeature = (bool) ($hasOnlinePaymentFeature ?? false);
+                        $doctorsList = $doctorsList ?? collect();
+                        $selectedDoctorId = $selectedDoctorId ?? null;
+                        $paymobGateway = $paymobGateway ?? null;
                         $paymobExtra = $paymobGateway?->extra_settings ?? [];
                         $paymobMode = (string) ($paymobExtra['mode'] ?? 'sandbox_test');
                         $isProductionLiveMode = $paymobMode === 'production_live';

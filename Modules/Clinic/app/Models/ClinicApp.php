@@ -42,6 +42,8 @@ class ClinicApp extends Model
         'rejection_reason',
         'build_logs',
         'build_artifacts',
+        'build_queued_at',
+        'build_started_at',
         'last_reported_version',
         'last_reported_build_id',
         'last_telemetry_ping_at',
@@ -58,6 +60,8 @@ class ClinicApp extends Model
     protected $casts = [
         'build_number'           => 'integer',
         'build_artifacts'        => 'array',
+        'build_queued_at'        => 'datetime',
+        'build_started_at'       => 'datetime',
         'last_telemetry_ping_at' => 'datetime',
         'crash_reports_count'    => 'integer',
     ];
@@ -76,5 +80,25 @@ class ClinicApp extends Model
     public function crashLogs()
     {
         return $this->hasMany(\Modules\Clinic\Models\ClinicAppCrashLog::class, 'clinic_app_id');
+    }
+
+    public function getIconUrlAttribute(): ?string
+    {
+        return app(\App\Services\Storage\StorageConfigService::class)->resolvePublicAssetUrl($this->icon);
+    }
+
+    public function getIconThumbnailUrlAttribute(): ?string
+    {
+        return app(\App\Services\Storage\StorageConfigService::class)->resolvePublicThumbnailUrl($this->icon);
+    }
+
+    public function getSplashUrlAttribute(): ?string
+    {
+        return app(\App\Services\Storage\StorageConfigService::class)->resolvePublicAssetUrl($this->splash_screen);
+    }
+
+    public function getSplashThumbnailUrlAttribute(): ?string
+    {
+        return app(\App\Services\Storage\StorageConfigService::class)->resolvePublicThumbnailUrl($this->splash_screen);
     }
 }

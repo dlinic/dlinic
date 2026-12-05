@@ -7,6 +7,7 @@ namespace Modules\Auth\Services\Admin;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Support\SchemaCache;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Jobs\RevokeBlockedPhoneTokensJob;
 use Modules\Auth\Models\BlockedPhone;
@@ -18,6 +19,13 @@ use Modules\Patient\Models\Patient;
 
 class SmsMonitorService
 {
+    public const METRICS_CACHE_KEY = 'admin_sms_monitor_metrics_v1';
+
+    public static function forgetMetricsCache(): void
+    {
+        Cache::forget(self::METRICS_CACHE_KEY);
+    }
+
     public function gatewayStatus(): array
     {
         return [
@@ -28,48 +36,67 @@ class SmsMonitorService
 
     public function metrics(): array
     {
-        $todayOtps = $monthOtps = $usedOtps = $totalOtps = 0;
-        $successRate = 0.0;
-        $suspiciousNumbers = collect();
-        $blockedPhoneNumbers = collect();
+        $cached = Cache::remember(self::METRICS_CACHE_KEY, 60, static function (): array {
+            $todayOtps = $monthOtps = $usedOtps = $totalOtps = 0;
+            $successRate = 0.0;
+            $suspiciousNumbers = [];
+            $blockedPhoneNumbers = [];
 
-        if (SchemaCache::hasTable('patient_otps', (new PatientOtp())->getConnectionName())) {
-            $agg = PatientOtp::query()
-                ->selectRaw(
-                    'COUNT(*) as total_otps, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_otps, SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END) as month_otps, SUM(CASE WHEN is_used = 1 THEN 1 ELSE 0 END) as used_otps',
-                    [now()->startOfDay(), now()->startOfMonth(), now()->endOfMonth()]
-                )
-                ->first();
+            if (SchemaCache::hasTable('patient_otps', (new PatientOtp())->getConnectionName())) {
+                $agg = PatientOtp::query()
+                    ->selectRaw(
+                        'COUNT(*) as total_otps, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_otps, SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END) as month_otps, SUM(CASE WHEN is_used = 1 THEN 1 ELSE 0 END) as used_otps',
+                        [now()->startOfDay(), now()->startOfMonth(), now()->endOfMonth()]
+                    )
+                    ->first();
 
-            $totalOtps = (int) ($agg->total_otps ?? 0);
-            $todayOtps = (int) ($agg->today_otps ?? 0);
-            $monthOtps = (int) ($agg->month_otps ?? 0);
-            $usedOtps = (int) ($agg->used_otps ?? 0);
-            $successRate = $totalOtps > 0 ? round(($usedOtps / $totalOtps) * 100, 1) : 0.0;
+                $totalOtps = (int) ($agg->total_otps ?? 0);
+                $todayOtps = (int) ($agg->today_otps ?? 0);
+                $monthOtps = (int) ($agg->month_otps ?? 0);
+                $usedOtps = (int) ($agg->used_otps ?? 0);
+                $successRate = $totalOtps > 0 ? round(($usedOtps / $totalOtps) * 100, 1) : 0.0;
 
-            $suspiciousNumbers = PatientOtp::select('phone', DB::raw('count(*) as attempts_count'), DB::raw('max(created_at) as last_attempt_at'))
-                ->where('created_at', '>=', now()->subHours(24))
-                ->groupBy('phone')
-                ->having('attempts_count', '>=', 3)
-                ->orderByDesc('attempts_count')
-                ->limit(20)
-                ->get();
+                $rows = PatientOtp::select('phone', DB::raw('count(*) as attempts_count'), DB::raw('max(created_at) as last_attempt_at'))
+                    ->where('created_at', '>=', now()->subHours(24))
+                    ->groupBy('phone')
+                    ->having('attempts_count', '>=', 3)
+                    ->orderByDesc('attempts_count')
+                    ->limit(20)
+                    ->get();
 
-            $rawPhones = $suspiciousNumbers->pluck('phone')->filter()->all();
-            if ($rawPhones !== [] && BlockedPhone::tableExists()) {
-                $lookupPhones = array_values(array_unique(array_merge(
-                    ...array_map(static fn (string $p): array => BlockedPhone::lookupVariants($p), $rawPhones)
-                )));
+                $suspiciousNumbers = $rows->map(static fn ($row): array => [
+                    'phone' => (string) $row->phone,
+                    'attempts_count' => (int) $row->attempts_count,
+                    'last_attempt_at' => $row->last_attempt_at ? (string) $row->last_attempt_at : null,
+                ])->all();
 
-                $blockedPhoneNumbers = BlockedPhone::query()
-                    ->whereIn('phone', $lookupPhones)
-                    ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-                    ->pluck('phone')
-                    ->flip();
+                $rawPhones = array_values(array_filter(array_column($suspiciousNumbers, 'phone')));
+                if ($rawPhones !== [] && BlockedPhone::tableExists()) {
+                    $lookupPhones = array_values(array_unique(array_merge(
+                        ...array_map(static fn (string $p): array => BlockedPhone::lookupVariants($p), $rawPhones)
+                    )));
+
+                    $blockedPhoneNumbers = BlockedPhone::query()
+                        ->whereIn('phone', $lookupPhones)
+                        ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                        ->pluck('phone')
+                        ->flip()
+                        ->all();
+                }
             }
-        }
 
-        return compact('todayOtps', 'monthOtps', 'usedOtps', 'totalOtps', 'successRate', 'suspiciousNumbers', 'blockedPhoneNumbers');
+            return compact('todayOtps', 'monthOtps', 'usedOtps', 'totalOtps', 'successRate', 'suspiciousNumbers', 'blockedPhoneNumbers');
+        });
+
+        return [
+            'todayOtps' => (int) ($cached['todayOtps'] ?? 0),
+            'monthOtps' => (int) ($cached['monthOtps'] ?? 0),
+            'usedOtps' => (int) ($cached['usedOtps'] ?? 0),
+            'totalOtps' => (int) ($cached['totalOtps'] ?? 0),
+            'successRate' => (float) ($cached['successRate'] ?? 0.0),
+            'suspiciousNumbers' => collect($cached['suspiciousNumbers'] ?? [])->map(static fn (array $row): object => (object) $row),
+            'blockedPhoneNumbers' => collect($cached['blockedPhoneNumbers'] ?? []),
+        ];
     }
 
     public function blockedPhones()
@@ -90,6 +117,7 @@ class SmsMonitorService
         );
 
         $this->revokeSessionsForPhone($phone);
+        self::forgetMetricsCache();
 
         app(ActivityLogService::class)->log(
             clinicId: null,
@@ -114,6 +142,7 @@ class SmsMonitorService
         $blocked = BlockedPhone::findOrFail($id);
         $phone = $blocked->phone;
         $blocked->delete();
+        self::forgetMetricsCache();
 
         $resolvedActorId = $actorId ?? auth('web')->id();
         app(ActivityLogService::class)->log(

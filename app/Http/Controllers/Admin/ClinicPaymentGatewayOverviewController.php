@@ -103,19 +103,21 @@ class ClinicPaymentGatewayOverviewController extends Controller
                   ->orWhere('doctor_phone', 'like', "%{$search}%");
             });
         }
-        $allClinics = $allClinicsQuery->get();
 
-        $onlinePaymentsFeatureId = Feature::where('key', 'online-payments')->value('id');
-        $gatewaysByClinic = collect();
-        $hasOnlinePaymentsByClinic = [];
+        $needsGatewayFilter = $gatewayFilter === 'paymob'
+            || in_array($statusFilter, ['active', 'inactive', 'not_configured'], true);
+        $configuredClinicIds = [];
+        $activeClinicIds = [];
+        $paymobClinicIds = [];
         $configuredClinics = 0;
         $activeGateways = 0;
         $paymobSubAccounts = 0;
 
         $tenantManager->forEachDatabase(function () use (
-            $onlinePaymentsFeatureId,
-            &$gatewaysByClinic,
-            &$hasOnlinePaymentsByClinic,
+            $needsGatewayFilter,
+            &$configuredClinicIds,
+            &$activeClinicIds,
+            &$paymobClinicIds,
             &$configuredClinics,
             &$activeGateways,
             &$paymobSubAccounts
@@ -129,58 +131,89 @@ class ClinicPaymentGatewayOverviewController extends Controller
             $activeGateways += (int) ($stats->active_gateways ?? 0);
             $paymobSubAccounts += (int) ($stats->paymob_sub_accounts ?? 0);
 
-            $rows = ClinicPaymentGateway::withoutGlobalScopes()
-                ->select(['id', 'clinic_id', 'clinic_staff_id', 'gateway_name', 'is_active', 'api_key', 'integration_id_card', 'integration_id_wallet', 'hmac_secret', 'currency', 'extra_settings'])
-                ->get()
-                ->groupBy('clinic_id');
-            foreach ($rows as $cId => $list) {
-                $gatewaysByClinic->put($cId, $list);
-            }
+            if ($needsGatewayFilter) {
+                $perClinic = ClinicPaymentGateway::withoutGlobalScopes()
+                    ->select('clinic_id')
+                    ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_cnt')
+                    ->selectRaw("SUM(CASE WHEN gateway_name = 'paymob' THEN 1 ELSE 0 END) as paymob_cnt")
+                    ->groupBy('clinic_id')
+                    ->get();
 
-            if ($onlinePaymentsFeatureId) {
-                $hasIsActive = SchemaCache::hasColumn('clinic_features', 'is_active', (new ClinicFeature())->getConnectionName());
-                $enabledClinicIds = ClinicFeature::withoutGlobalScopes()
-                    ->where('feature_id', $onlinePaymentsFeatureId)
-                    ->where('is_enabled', true)
-                    ->when($hasIsActive, fn ($q) => $q->where('is_active', true))
-                    ->pluck('clinic_id')
-                    ->all();
-                foreach ($enabledClinicIds as $cId) {
-                    $hasOnlinePaymentsByClinic[(int) $cId] = true;
+                foreach ($perClinic as $row) {
+                    $cId = (int) $row->clinic_id;
+                    $configuredClinicIds[] = $cId;
+                    if ((int) $row->active_cnt > 0) {
+                        $activeClinicIds[] = $cId;
+                    }
+                    if ((int) $row->paymob_cnt > 0) {
+                        $paymobClinicIds[] = $cId;
+                    }
                 }
             }
         });
 
-        $filtered = $allClinics->filter(function (Clinic $clinic) use ($gatewayFilter, $statusFilter, $gatewaysByClinic, $hasOnlinePaymentsByClinic): bool {
-            $gateways = $gatewaysByClinic->get($clinic->id, collect());
-            $clinic->setRelation('paymentGateways', $gateways);
-            $clinic->setAttribute('has_online_payments', isset($hasOnlinePaymentsByClinic[(int) $clinic->id]));
+        if ($gatewayFilter === 'paymob') {
+            $allClinicsQuery->whereIntegerInRaw('id', array_values(array_unique($paymobClinicIds)) ?: [0]);
+        }
 
-            if ($gatewayFilter === 'paymob' && ! $gateways->contains('gateway_name', 'paymob')) {
-                return false;
+        if ($statusFilter === 'active') {
+            $allClinicsQuery->whereIntegerInRaw('id', array_values(array_unique($activeClinicIds)) ?: [0]);
+        } elseif ($statusFilter === 'inactive') {
+            $inactiveIds = array_values(array_diff(array_unique($configuredClinicIds), array_unique($activeClinicIds)));
+            $allClinicsQuery->whereIntegerInRaw('id', $inactiveIds ?: [0]);
+        } elseif ($statusFilter === 'not_configured') {
+            $uniqueConfigured = array_values(array_unique($configuredClinicIds));
+            if ($uniqueConfigured !== []) {
+                $allClinicsQuery->whereIntegerNotInRaw('id', $uniqueConfigured);
             }
-            if ($statusFilter === 'active' && ! $gateways->contains('is_active', true)) {
-                return false;
-            }
-            if ($statusFilter === 'inactive' && ($gateways->isEmpty() || $gateways->contains('is_active', true))) {
-                return false;
-            }
-            if ($statusFilter === 'not_configured' && $gateways->isNotEmpty()) {
-                return false;
+        }
+
+        $clinics = $allClinicsQuery->paginate(15)->withQueryString();
+
+        if ($clinics->isNotEmpty()) {
+            $onlinePaymentsFeatureId = Feature::where('key', 'online-payments')->value('id');
+            $gatewaysByClinic = collect();
+            $hasOnlinePaymentsByClinic = [];
+
+            foreach ($clinics->getCollection()->groupBy(fn (Clinic $c): string => $c->getDatabaseName()) as $dbName => $dbClinics) {
+                $pageDbClinicIds = $dbClinics->pluck('id')->all();
+                $tenantManager->runInDatabase((string) $dbName, function () use (
+                    $pageDbClinicIds,
+                    $onlinePaymentsFeatureId,
+                    &$gatewaysByClinic,
+                    &$hasOnlinePaymentsByClinic
+                ): void {
+                    $rows = ClinicPaymentGateway::withoutGlobalScopes()
+                        ->select(['id', 'clinic_id', 'clinic_staff_id', 'gateway_name', 'is_active', 'api_key', 'integration_id_card', 'integration_id_wallet', 'hmac_secret', 'currency', 'extra_settings'])
+                        ->whereIn('clinic_id', $pageDbClinicIds)
+                        ->get()
+                        ->groupBy('clinic_id');
+                    foreach ($rows as $cId => $list) {
+                        $gatewaysByClinic->put($cId, $list);
+                    }
+
+                    if ($onlinePaymentsFeatureId) {
+                        $hasIsActive = SchemaCache::hasColumn('clinic_features', 'is_active', (new ClinicFeature())->getConnectionName());
+                        $enabledClinicIds = ClinicFeature::withoutGlobalScopes()
+                            ->where('feature_id', $onlinePaymentsFeatureId)
+                            ->whereIn('clinic_id', $pageDbClinicIds)
+                            ->where('is_enabled', true)
+                            ->when($hasIsActive, fn ($q) => $q->where('is_active', true))
+                            ->pluck('clinic_id')
+                            ->all();
+                        foreach ($enabledClinicIds as $cId) {
+                            $hasOnlinePaymentsByClinic[(int) $cId] = true;
+                        }
+                    }
+                });
             }
 
-            return true;
-        })->values();
+            foreach ($clinics->getCollection() as $clinic) {
+                $clinic->setRelation('paymentGateways', $gatewaysByClinic->get($clinic->id, collect()));
+                $clinic->setAttribute('has_online_payments', isset($hasOnlinePaymentsByClinic[(int) $clinic->id]));
+            }
+        }
 
-        $perPage = 15;
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $clinics = (new LengthAwarePaginator(
-            $filtered->slice(($page - 1) * $perPage, $perPage)->values(),
-            $filtered->count(),
-            $perPage,
-            $page,
-            ['path' => LengthAwarePaginator::resolveCurrentPath()]
-        ))->withQueryString();
         $this->attachGatewayOverviewMetadata($clinics->getCollection());
 
         $totalClinics = Clinic::count();

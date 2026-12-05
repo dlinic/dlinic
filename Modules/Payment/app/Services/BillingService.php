@@ -11,6 +11,7 @@ use App\Support\IndexableDate;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Clinic\Models\ClinicFeature;
@@ -114,11 +115,7 @@ class BillingService
             $matchingFeatureIds = \Modules\Clinic\Models\Feature::query()->where('name', 'like', "%{$search}%")->pluck('id')->all();
         }
 
-        $clinicsById = Clinic::select(['id', 'name', 'slug'])->get()->keyBy('id');
-        $packagesById = Package::select(['id', 'name'])->get()->keyBy('id');
-        $featuresById = \Modules\Clinic\Models\Feature::select(['id', 'name'])->get()->keyBy('id');
-
-        return $tenantManager->paginateAcrossDatabases(
+        $subscriptions = $tenantManager->paginateAcrossDatabases(
             queryFactory: function () use ($filters, $matchingClinicIds, $matchingPackageIds, $matchingFeatureIds) {
                 $query = ClinicBilling::withoutGlobalScopes()
                     ->select([
@@ -169,13 +166,30 @@ class BillingService
             },
             perPage: $perPage,
             databases: $targetDatabases,
-            orderBy: [['created_at', 'desc'], ['id', 'desc']],
-            hydrator: static function (ClinicBilling $sub) use ($clinicsById, $packagesById, $featuresById): void {
-                $sub->setRelation('clinic', $clinicsById->get($sub->clinic_id));
-                $sub->setRelation('package', $packagesById->get($sub->package_id));
-                $sub->setRelation('feature', $featuresById->get($sub->feature_id));
-            }
+            orderBy: [['created_at', 'desc'], ['id', 'desc']]
         );
+
+        $pageClinicIds = $subscriptions->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+        $pagePackageIds = $subscriptions->getCollection()->pluck('package_id')->filter()->unique()->values()->all();
+        $pageFeatureIds = $subscriptions->getCollection()->pluck('feature_id')->filter()->unique()->values()->all();
+
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name', 'slug'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+            : collect();
+        $packagesById = $pagePackageIds !== []
+            ? Package::select(['id', 'name'])->whereIn('id', $pagePackageIds)->get()->keyBy('id')
+            : collect();
+        $featuresById = $pageFeatureIds !== []
+            ? \Modules\Clinic\Models\Feature::select(['id', 'name'])->whereIn('id', $pageFeatureIds)->get()->keyBy('id')
+            : collect();
+
+        foreach ($subscriptions->getCollection() as $sub) {
+            $sub->setRelation('clinic', $clinicsById->get($sub->clinic_id));
+            $sub->setRelation('package', $packagesById->get($sub->package_id));
+            $sub->setRelation('feature', $featuresById->get($sub->feature_id));
+        }
+
+        return $subscriptions;
     }
 
     /**
@@ -814,63 +828,114 @@ class BillingService
         }
     }
 
+    public const EXPIRING_SUBSCRIPTIONS_CACHE_KEY = 'admin_expiring_subscriptions_v1';
+
+    public static function forgetExpiringSubscriptionsCache(): void
+    {
+        Cache::forget(self::EXPIRING_SUBSCRIPTIONS_CACHE_KEY.':single');
+        Cache::forget(self::EXPIRING_SUBSCRIPTIONS_CACHE_KEY.':multi');
+    }
+
     /**
      * Read-only lookup of active clinics whose subscriptions are expired or expiring within 7 days (safe for GET requests).
      */
     public function getExpiringSubscriptions(): array
     {
-        $thresholdDate = now()->addDays(7);
-        $expiringClinics = [];
-
-        $clinics = Clinic::select(['id', 'slug', 'name', 'doctor_name', 'doctor_phone', 'database_name'])
-            ->where('status', 'active')
-            ->get();
-
-        if ($clinics->isEmpty()) {
-            return [];
-        }
-
         $tenantManager = app(TenantManager::class);
+        $isMultiDb = $tenantManager->isMultiDatabaseEnabled();
+        $cacheKey = self::EXPIRING_SUBSCRIPTIONS_CACHE_KEY.':'.($isMultiDb ? 'multi' : 'single');
+
+        $rows = Cache::remember($cacheKey, 120, function () use ($tenantManager, $isMultiDb): array {
+            $thresholdDate = now()->addDays(7);
+            $expiring = [];
+
+            Clinic::select(['id', 'slug', 'name', 'doctor_name', 'doctor_phone', 'database_name'])
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->chunkById(100, function ($clinics) use ($thresholdDate, $tenantManager, $isMultiDb, &$expiring): void {
+                    $latestBillingEndDates = $this->resolveLatestSubscriptionEndDatesForClinics($clinics, $tenantManager, $isMultiDb);
+
+                    foreach ($clinics as $clinic) {
+                        $maxEndsAt = $latestBillingEndDates->get($clinic->id);
+                        $endsAtCarbon = $maxEndsAt ? Carbon::parse($maxEndsAt) : null;
+
+                        if (! $endsAtCarbon || $endsAtCarbon->lte($thresholdDate)) {
+                            $expiring[] = [
+                                'clinic' => [
+                                    'id' => (int) $clinic->id,
+                                    'slug' => (string) ($clinic->slug ?? ''),
+                                    'name' => (string) $clinic->name,
+                                    'doctor_name' => $clinic->doctor_name,
+                                    'doctor_phone' => $clinic->doctor_phone,
+                                    'database_name' => $clinic->database_name,
+                                ],
+                                'last_billing_ends_at' => $endsAtCarbon?->toDateTimeString(),
+                                'days_remaining' => $endsAtCarbon ? now()->diffInDays($endsAtCarbon, false) : 0,
+                                'needs_new_invoice' => true,
+                            ];
+                        }
+                    }
+                });
+
+            return $expiring;
+        });
+
+        return array_map(static function (array $row): array {
+            $clinic = (new Clinic())->forceFill($row['clinic']);
+            $clinic->exists = true;
+
+            $lastBilling = ! empty($row['last_billing_ends_at'])
+                ? (object) ['ends_at' => Carbon::parse($row['last_billing_ends_at'])]
+                : null;
+
+            return [
+                'clinic' => $clinic,
+                'last_billing' => $lastBilling,
+                'days_remaining' => $lastBilling ? now()->diffInDays($lastBilling->ends_at, false) : (int) ($row['days_remaining'] ?? 0),
+                'needs_new_invoice' => (bool) ($row['needs_new_invoice'] ?? true),
+            ];
+        }, $rows);
+    }
+
+    /**
+     * Resolve latest subscription ends_at per clinic for a bounded chunk of clinics.
+     *
+     * @param  \Illuminate\Support\Collection<int, Clinic>  $clinics
+     * @return \Illuminate\Support\Collection<int, mixed>
+     */
+    private function resolveLatestSubscriptionEndDatesForClinics($clinics, TenantManager $tenantManager, bool $isMultiDb)
+    {
         $latestBillingEndDates = collect();
 
-        if (! $tenantManager->isMultiDatabaseEnabled()) {
-            $clinicIds = $clinics->pluck('id');
-            $latestBillingEndDates = ClinicBilling::subscriptions()
+        if ($clinics->isEmpty()) {
+            return $latestBillingEndDates;
+        }
+
+        if (! $isMultiDb) {
+            $clinicIds = $clinics->pluck('id')->all();
+
+            return ClinicBilling::subscriptions()
                 ->whereIn('clinic_id', $clinicIds)
                 ->select('clinic_id', DB::raw('MAX(ends_at) as max_ends_at'))
                 ->groupBy('clinic_id')
                 ->pluck('max_ends_at', 'clinic_id');
-        } else {
-            foreach ($clinics->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName()) as $dbName => $dbClinics) {
-                $dbClinicIds = $dbClinics->pluck('id')->all();
-                $rows = $tenantManager->runInDatabase((string) $dbName, function () use ($dbClinicIds) {
-                    return ClinicBilling::subscriptions()
-                        ->whereIn('clinic_id', $dbClinicIds)
-                        ->select('clinic_id', DB::raw('MAX(ends_at) as max_ends_at'))
-                        ->groupBy('clinic_id')
-                        ->pluck('max_ends_at', 'clinic_id');
-                });
-                foreach ($rows as $cId => $maxEnd) {
-                    $latestBillingEndDates->put($cId, $maxEnd);
-                }
+        }
+
+        foreach ($clinics->groupBy(fn (Clinic $clinic) => $clinic->getDatabaseName()) as $dbName => $dbClinics) {
+            $dbClinicIds = $dbClinics->pluck('id')->all();
+            $rows = $tenantManager->runInDatabase((string) $dbName, function () use ($dbClinicIds) {
+                return ClinicBilling::subscriptions()
+                    ->whereIn('clinic_id', $dbClinicIds)
+                    ->select('clinic_id', DB::raw('MAX(ends_at) as max_ends_at'))
+                    ->groupBy('clinic_id')
+                    ->pluck('max_ends_at', 'clinic_id');
+            });
+            foreach ($rows as $cId => $maxEnd) {
+                $latestBillingEndDates->put($cId, $maxEnd);
             }
         }
 
-        foreach ($clinics as $clinic) {
-            $maxEndsAt = $latestBillingEndDates->get($clinic->id);
-            $lastBilling = $maxEndsAt ? (object) ['ends_at' => Carbon::parse($maxEndsAt)] : null;
-
-            if (! $lastBilling || $lastBilling->ends_at->lte($thresholdDate)) {
-                $expiringClinics[] = [
-                    'clinic' => $clinic,
-                    'last_billing' => $lastBilling,
-                    'days_remaining' => $lastBilling ? now()->diffInDays($lastBilling->ends_at, false) : 0,
-                    'needs_new_invoice' => true,
-                ];
-            }
-        }
-
-        return $expiringClinics;
+        return $latestBillingEndDates;
     }
 
     /**
@@ -878,73 +943,98 @@ class BillingService
      */
     public function checkExpiringSubscriptions(): array
     {
-        $expiringClinics = $this->getExpiringSubscriptions();
-
-        if ($expiringClinics === []) {
-            return [];
-        }
-
+        $thresholdDate = now()->addDays(7);
+        $expiringClinics = [];
         $tenantManager = app(TenantManager::class);
+        $isMultiDb = $tenantManager->isMultiDatabaseEnabled();
         $today = now()->toDateString();
 
-        $clinicsByDatabase = collect($expiringClinics)
-            ->groupBy(fn (array $item): string => $item['clinic']->getDatabaseName());
+        Clinic::select(['id', 'slug', 'name', 'doctor_name', 'doctor_phone', 'database_name'])
+            ->where('status', 'active')
+            ->orderBy('id')
+            ->chunkById(100, function ($clinics) use ($thresholdDate, $tenantManager, $isMultiDb, $today, &$expiringClinics): void {
+                $latestBillingEndDates = $this->resolveLatestSubscriptionEndDatesForClinics($clinics, $tenantManager, $isMultiDb);
+                $chunkExpiring = [];
 
-        foreach ($clinicsByDatabase as $databaseName => $items) {
-            $dbClinicIds = $items->map(fn (array $item): int => (int) $item['clinic']->id)->all();
+                foreach ($clinics as $clinic) {
+                    $maxEndsAt = $latestBillingEndDates->get($clinic->id);
+                    $lastBilling = $maxEndsAt ? (object) ['ends_at' => Carbon::parse($maxEndsAt)] : null;
 
-            $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $today): void {
-                $logs = ActivityLog::whereIn('clinic_id', $dbClinicIds)
-                    ->whereIn('action', ['daily_subscription_expiry_reminder', 'subscription_expiry_sms_sent'])
-                    ->select(['clinic_id', 'action', 'description', 'created_at'])
-                    ->get();
-
-                $alreadyLoggedClinicIds = $logs
-                    ->where('action', 'daily_subscription_expiry_reminder')
-                    ->filter(fn (ActivityLog $log): bool => $log->created_at?->toDateString() === $today)
-                    ->pluck('clinic_id')
-                    ->flip();
-
-                $smsSentLogsByClinic = $logs
-                    ->where('action', 'subscription_expiry_sms_sent')
-                    ->groupBy('clinic_id');
-
-                foreach ($items as $item) {
-                    /** @var Clinic $clinic */
-                    $clinic = $item['clinic'];
-                    $lastBilling = $item['last_billing'];
-
-                    if (! $alreadyLoggedClinicIds->has($clinic->id)) {
-                        $this->activityLogService->log(
-                            $clinic->id,
-                            'daily_subscription_expiry_reminder',
-                            "تنبيه يومي: اقتراب/انتهاء اشتراك العيادة '{$clinic->name}' دون تسجيل فاتورة تغطي الفترة التالية.",
-                            $clinic,
-                            'System',
-                            0
-                        );
-
-                        $days = $lastBilling ? (int) now()->diffInDays($lastBilling->ends_at, false) : 0;
-                        $cycleKey = $lastBilling ? $lastBilling->ends_at->format('Y-m-d') : 'no_billing';
-                        $alreadySentSmsForCycle = $smsSentLogsByClinic
-                            ->get($clinic->id, collect())
-                            ->contains(fn (ActivityLog $log): bool => str_contains((string) $log->description, "[cycle:{$cycleKey}]"));
-
-                        try {
-                            if ($days <= 0) {
-                                app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpired($clinic);
-                            } else {
-                                app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpiring($clinic, $days);
-                            }
-                        } catch (\Throwable $e) {
-                            \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify subscription expiry: '.$e->getMessage());
-                        }
-
-                        $this->notifyDoctorOfSubscriptionExpiry($clinic, $days, ! $alreadySentSmsForCycle, $cycleKey);
+                    if (! $lastBilling || $lastBilling->ends_at->lte($thresholdDate)) {
+                        $item = [
+                            'clinic'             => $clinic,
+                            'last_billing'       => $lastBilling,
+                            'days_remaining'     => $lastBilling ? now()->diffInDays($lastBilling->ends_at, false) : 0,
+                            'needs_new_invoice'  => true,
+                        ];
+                        $chunkExpiring[] = $item;
+                        $expiringClinics[] = $item;
                     }
                 }
+
+                if ($chunkExpiring === []) {
+                    return;
+                }
+
+                $clinicsByDatabase = collect($chunkExpiring)
+                    ->groupBy(fn (array $item): string => $item['clinic']->getDatabaseName());
+
+                foreach ($clinicsByDatabase as $databaseName => $items) {
+                    $dbClinicIds = $items->map(fn (array $item): int => (int) $item['clinic']->id)->all();
+
+                    $tenantManager->runInDatabase((string) $databaseName, function () use ($items, $dbClinicIds, $today): void {
+                        $logs = ActivityLog::whereIn('clinic_id', $dbClinicIds)
+                            ->whereIn('action', ['daily_subscription_expiry_reminder', 'subscription_expiry_sms_sent'])
+                            ->select(['clinic_id', 'action', 'description', 'created_at'])
+                            ->get();
+
+                        $alreadyLoggedClinicIds = $logs
+                            ->where('action', 'daily_subscription_expiry_reminder')
+                            ->filter(fn (ActivityLog $log): bool => $log->created_at?->toDateString() === $today)
+                            ->pluck('clinic_id')
+                            ->flip();
+
+                        $smsSentLogsByClinic = $logs
+                            ->where('action', 'subscription_expiry_sms_sent')
+                            ->groupBy('clinic_id');
+
+                        foreach ($items as $item) {
+                            /** @var Clinic $clinic */
+                            $clinic = $item['clinic'];
+                            $lastBilling = $item['last_billing'];
+
+                            if (! $alreadyLoggedClinicIds->has($clinic->id)) {
+                                $this->activityLogService->log(
+                                    $clinic->id,
+                                    'daily_subscription_expiry_reminder',
+                                    "تنبيه يومي: اقتراب/انتهاء اشتراك العيادة '{$clinic->name}' دون تسجيل فاتورة تغطي الفترة التالية.",
+                                    $clinic,
+                                    'System',
+                                    0
+                                );
+
+                                $days = $lastBilling ? (int) now()->diffInDays($lastBilling->ends_at, false) : 0;
+                                $cycleKey = $lastBilling ? $lastBilling->ends_at->format('Y-m-d') : 'no_billing';
+                                $alreadySentSmsForCycle = $smsSentLogsByClinic
+                                    ->get($clinic->id, collect())
+                                    ->contains(fn (ActivityLog $log): bool => str_contains((string) $log->description, "[cycle:{$cycleKey}]"));
+
+                                try {
+                                    if ($days <= 0) {
+                                        app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpired($clinic);
+                                    } else {
+                                        app(\Modules\Notification\Services\AdminNotificationService::class)->notifySubscriptionExpiring($clinic, $days);
+                                    }
+                                } catch (\Throwable $e) {
+                                    \Illuminate\Support\Facades\Log::warning('[AdminNotification] Failed to notify subscription expiry: ' . $e->getMessage());
+                                }
+
+                                $this->notifyDoctorOfSubscriptionExpiry($clinic, $days, ! $alreadySentSmsForCycle, $cycleKey);
+                            }
+                        }
+                    });
+                }
             });
-        }
 
         return $expiringClinics;
     }
@@ -1099,14 +1189,13 @@ class BillingService
             $targetDatabases = $targetClinic ? [$targetClinic->getDatabaseName()] : [];
         }
 
-        $clinicsById = Clinic::select(['id', 'name'])->get()->keyBy('id');
         $matchingClinicIds = null;
         if (! empty($filters['search'])) {
             $search = $filters['search'];
             $matchingClinicIds = Clinic::where('name', 'like', "%{$search}%")->pluck('id')->all();
         }
 
-        return $tenantManager->paginateAcrossDatabases(
+        $payments = $tenantManager->paginateAcrossDatabases(
             queryFactory: function () use ($filters, $matchingClinicIds) {
                 $query = Payment::withoutGlobalScopes()
                     ->select([
@@ -1146,13 +1235,26 @@ class BillingService
             },
             perPage: $perPage,
             databases: $targetDatabases,
-            orderBy: [['created_at', 'desc'], ['id', 'desc']],
-            hydrator: static function (Payment $payment) use ($clinicsById): void {
-                if ($payment->patient) {
-                    $payment->patient->setRelation('clinic', $clinicsById->get($payment->patient->clinic_id));
-                }
-            }
+            orderBy: [['created_at', 'desc'], ['id', 'desc']]
         );
+
+        $pageClinicIds = $payments->getCollection()
+            ->map(static fn (Payment $payment): ?int => $payment->patient?->clinic_id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+            : collect();
+
+        foreach ($payments->getCollection() as $payment) {
+            if ($payment->patient) {
+                $payment->patient->setRelation('clinic', $clinicsById->get($payment->patient->clinic_id));
+            }
+        }
+
+        return $payments;
     }
 
     private function subscriptionMonths(mixed $value): int

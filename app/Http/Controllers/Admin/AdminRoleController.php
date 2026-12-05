@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminPermission;
 use App\Models\AdminRole;
 use App\Services\ActivityLogService;
+use App\Services\Admin\SuperAdminManagementService;
 use App\Support\AdminAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -34,6 +35,7 @@ class AdminRoleController extends Controller
 
             return $role;
         });
+        SuperAdminManagementService::forgetRolesCache();
         $this->log('created', $role, [], $data);
 
         return redirect()->route('admin.roles.index')->with('success', __('admin.messages.role_created'));
@@ -59,6 +61,7 @@ class AdminRoleController extends Controller
         foreach ($role->users()->pluck('users.id') as $adminId) {
             $notifService->forgetHeaderCacheForUser((int) $adminId);
         }
+        SuperAdminManagementService::forgetRolesCache();
         $this->log('updated', $role, $before, $data);
 
         return redirect()->route('admin.roles.index')->with('success', __('admin.messages.role_updated'));
@@ -75,6 +78,7 @@ class AdminRoleController extends Controller
             }
             $locked->delete();
         });
+        SuperAdminManagementService::forgetRolesCache();
         $this->log('deleted', null, $before, []);
 
         return redirect()->route('admin.roles.index')->with('success', __('admin.messages.role_deleted'));

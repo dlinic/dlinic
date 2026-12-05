@@ -10,16 +10,34 @@ use Illuminate\Support\Facades\Cache;
 
 class SpecialtyService
 {
-    /**
-     * Get all active specialties cached for select dropdowns.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    public function getAllActive()
+    public const ACTIVE_CACHE_KEY = 'all_active_specialties';
+
+    public static function forgetCaches(): void
     {
-        return Cache::remember('all_active_specialties', 600, function () {
-            return Specialty::where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug']);
+        Cache::forget(self::ACTIVE_CACHE_KEY);
+    }
+
+    /**
+     * Get all active specialties cached as plain arrays for select dropdowns.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string, name_en: ?string, slug: string}>
+     */
+    public function getAllActive(): \Illuminate\Support\Collection
+    {
+        $rows = Cache::remember(self::ACTIVE_CACHE_KEY, 600, static function (): array {
+            return Specialty::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'name_en', 'slug'])
+                ->map(static fn (Specialty $specialty): array => [
+                    'id' => (int) $specialty->id,
+                    'name' => (string) $specialty->name,
+                    'name_en' => $specialty->name_en,
+                    'slug' => (string) $specialty->slug,
+                ])
+                ->all();
         });
+
+        return collect($rows)->map(static fn (array $row): object => (object) $row);
     }
 
     /**

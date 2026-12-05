@@ -82,7 +82,7 @@ class ClinicAppTelemetryTest extends TestCase
         $this->assertEquals('1.0.3', $this->clinicApp->last_reported_version);
         $this->assertEquals('7', $this->clinicApp->last_reported_build_id);
         $this->assertNotNull($this->clinicApp->last_telemetry_ping_at);
-        $this->assertStringContainsString('Telemetry Ping: App v1.0.3 (Build #7)', $this->clinicApp->build_logs);
+        $this->assertStringNotContainsString('Telemetry Ping', (string) $this->clinicApp->build_logs);
     }
 
     /**
@@ -115,7 +115,7 @@ class ClinicAppTelemetryTest extends TestCase
 
         $this->clinicApp->refresh();
         $this->assertEquals(1, $this->clinicApp->crash_reports_count);
-        $this->assertStringContainsString('CRASH REPORT: App v1.0.3 (Build #7)', $this->clinicApp->build_logs);
+        $this->assertStringNotContainsString('CRASH REPORT', (string) $this->clinicApp->build_logs);
     }
 
     /**

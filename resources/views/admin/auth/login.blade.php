@@ -6,8 +6,8 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- Main CSS-->
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.css') }}?v=1">
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.min.css') }}?v={{ file_exists(public_path('admin/css/main.min.css')) ? filemtime(public_path('admin/css/main.min.css')) : '1' }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/custom.min.css') }}?v={{ file_exists(public_path('admin/css/custom.min.css')) ? filemtime(public_path('admin/css/custom.min.css')) : '1' }}">
     @if (app()->getLocale() == 'ar')
         <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Cairo:400,600&display=swap">
     @endif
@@ -34,7 +34,7 @@
     <section class="login-content">
         <div class="logo text-center mb-4">
             <a href="#" title="Dlinic - Care Closer To You">
-                <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}" alt="Dlinic Logo" style="max-height: 90px; width: auto; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.25));">
+                <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.webp') }}" alt="Dlinic Logo" width="108" height="90" fetchpriority="high" decoding="async" style="max-height: 90px; width: auto; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.25));">
             </a>
         </div>
         {{-- @include('admin.partials.success')
@@ -101,20 +101,6 @@
             </p>
         </div>
     </section>
-    <!-- Essential javascripts for application to work-->
-    <script src="{{ asset('admin/js/jquery-3.7.1.min.js') }}"></script>
-    <script src="{{ asset('admin/js/popper.min.js') }}"></script>
-    <script src="{{ asset('admin/js/bootstrap.min.js') }}"></script>
-    <script src="{{ asset('admin/js/main.js') }}"></script>
-    <!-- The javascript plugin to display page loading on top-->
-    <script src="{{ asset('admin/js/plugins/pace.min.js') }}"></script>
-    <script type="text/javascript">
-        // Login Page Flipbox control
-        $('.login-content [data-toggle="flip"]').click(function() {
-            $('.login-box').toggleClass('flipped');
-            return false;
-        });
-    </script>
 </body>
 
 </html>

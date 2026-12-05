@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Clinic;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
@@ -22,41 +21,20 @@ class DeleteExpiredChatAttachments extends Command
         $totalFailed = 0;
         $totalProcessed = 0;
 
-        $multiDatabase = (bool) config('tenancy.multi_database', true)
-            && config('database.default') !== 'sqlite'
-            && ! app()->runningUnitTests();
-
-        if (! $multiDatabase) {
-            if (Schema::hasTable('chat_messages')) {
-                $res = $chatService->purgeExpiredAttachments();
-                $totalPurged += $res['purged'];
-                $totalFailed += $res['failed'];
-                $totalProcessed += $res['total'];
+        $report = $tenantManager->forEachDatabaseWithReport(function () use ($chatService, &$totalPurged, &$totalFailed, &$totalProcessed): void {
+            if (! Schema::hasTable('chat_messages')) {
+                return;
             }
-        } else {
-            try {
-                $clinics = Clinic::query()->get();
-                foreach ($clinics as $clinic) {
-                    try {
-                        $tenantManager->switchDatabase($clinic->getDatabaseName());
-                        $tenantManager->setTenant($clinic);
 
-                        if (! Schema::connection('tenant')->hasTable('chat_messages')) {
-                            continue;
-                        }
+            $res = $chatService->purgeExpiredAttachments();
+            $totalPurged += $res['purged'];
+            $totalFailed += $res['failed'];
+            $totalProcessed += $res['total'];
+        });
 
-                        $res = $chatService->purgeExpiredAttachments();
-                        $totalPurged += $res['purged'];
-                        $totalFailed += $res['failed'];
-                        $totalProcessed += $res['total'];
-                    } catch (\Throwable $e) {
-                        $totalFailed++;
-                        $this->warn("Clinic {$clinic->id}: ".$e->getMessage());
-                    }
-                }
-            } finally {
-                $tenantManager->enableCentralBypass();
-            }
+        foreach ($report['failed'] as $database => $error) {
+            $totalFailed++;
+            $this->warn("Database {$database}: {$error}");
         }
 
         $this->info("Purged {$totalPurged} of {$totalProcessed} expired chat attachments (failed: {$totalFailed}).");
