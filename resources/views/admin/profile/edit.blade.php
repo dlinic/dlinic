@@ -299,6 +299,11 @@
                 @endif
 
                 @if (! $admin->hasTwoFactorEnabled())
+                    @if (config('auth.admin_require_two_factor', true))
+                        <div class="alert alert-warning mb-3" style="border-radius: 10px;">
+                            <strong>{{ __('admin.messages.two_factor_setup_required') }}</strong>
+                        </div>
+                    @endif
                     @if (! empty($qrCodeSvg) && ! empty($setupSecret))
                         <div class="border rounded p-3 mb-3 bg-light">
                             <p class="font-weight-bold mb-2">{{ __('admin.two_factor.scan_qr') }}</p>
@@ -382,7 +387,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     $(document).ready(function() {
         $('.toggle-password').on('click', function() {
             var targetId = $(this).data('target');

@@ -195,7 +195,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         // Status Toggle Confirmation
         let targetSwitch = null;

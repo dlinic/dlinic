@@ -6,6 +6,7 @@ return [
     'menu' => [
         'system_section' => 'System Management',
         'dashboard_section' => 'Control Panel',
+        'landing_section' => 'Landing Website',
         'admins' => 'Panel Administrators',
         'roles' => 'Admin Roles & Permissions',
         'dashboard' => 'Dashboard',
@@ -27,6 +28,8 @@ return [
         'crash_reports' => 'Crash Reports',
         'mobile_sessions' => 'Mobile Sessions',
         'banners' => 'Banners',
+        'landing_page' => 'Landing Page CMS',
+        'landing_messages' => 'Landing Messages',
         'media_storage' => 'Cloud Storage (R2)',
         'maintenance' => 'Maintenance',
         'broadcasts' => 'Bulk Broadcasts',
@@ -851,5 +854,6 @@ return [
         'two_factor_throttled' => 'Too many verification attempts. Try again in :seconds seconds.',
         'two_factor_invalid_code' => 'Verification code or recovery code is invalid.',
         'two_factor_verified' => 'Verified and signed in to the control panel successfully.',
+        'two_factor_setup_required' => 'You must enable two-factor authentication (2FA) on your account before accessing the control panel.',
     ],
 ];

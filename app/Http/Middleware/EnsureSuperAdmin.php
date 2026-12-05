@@ -94,6 +94,30 @@ class EnsureSuperAdmin
             return redirect()->route('admin.two-factor.challenge');
         }
 
+        if (config('auth.admin_require_two_factor', true) && ! $user->hasTwoFactorEnabled()) {
+            $allowedSetupRoutes = [
+                'admin.profile.edit',
+                'admin.profile.two-factor.prepare',
+                'admin.profile.two-factor.confirm',
+                'admin.logout',
+                'logout',
+            ];
+
+            if (! $request->routeIs($allowedSetupRoutes)) {
+                $message = __('admin.messages.two_factor_setup_required');
+
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $message,
+                    ], 403);
+                }
+
+                return redirect()->route('admin.profile.edit')
+                    ->with('warning', $message);
+            }
+        }
+
         return $next($request);
     }
 }

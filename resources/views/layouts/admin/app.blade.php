@@ -48,7 +48,7 @@
             && filled(config('broadcasting.connections.reverb.key'));
     @endphp
     <!-- Laravel Config for Echo & WebSockets -->
-    <script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         window.Laravel = {
             csrfToken: '{{ csrf_token() }}',
             authEndpoint: '{{ url('/broadcasting/auth') }}',
@@ -138,11 +138,15 @@
     @stack('plugin_scripts')
 
     <!-- Global Delete Handler Script -->
-    <script type="text/javascript">
+    <script type="text/javascript" nonce="{{ $cspNonce ?? '' }}">
         $(document).ready(function() {
-            $(document).on('submit', 'form[data-submit-once]', function(event) {
+            $(document).on('submit', '.app-content form, .modal form', function(event) {
                 if (event.isDefaultPrevented()) return;
                 var form = $(this);
+                var method = String(form.attr('method') || 'GET').toUpperCase();
+                if (method === 'GET' || form.is('[data-allow-resubmit]') || form.attr('target') === '_blank') {
+                    return;
+                }
                 if (form.data('submitting')) {
                     event.preventDefault();
                     return;
@@ -152,7 +156,7 @@
             });
             $(window).on('pageshow', function(event) {
                 if (event.originalEvent && event.originalEvent.persisted) {
-                    $('form[data-submit-once]').removeData('submitting').find(':submit').prop('disabled', false);
+                    $('.app-content form, .modal form').removeData('submitting').find(':submit').prop('disabled', false);
                 }
             });
             let deleteFormToSubmit = null;
@@ -286,7 +290,7 @@
 
     @stack('scripts')
 
-    <script type="text/javascript">
+    <script type="text/javascript" nonce="{{ $cspNonce ?? '' }}">
         document.addEventListener('error', function(e) {
             var img = e.target;
             if (img && img.tagName === 'IMG' && img.dataset.fallbackSrc && !img.dataset.fallbackApplied) {

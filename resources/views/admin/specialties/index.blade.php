@@ -119,7 +119,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         // Toggle status handler via AJAX
         $('.toggle-status').on('change', function() {

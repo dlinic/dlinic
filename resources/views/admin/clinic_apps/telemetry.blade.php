@@ -337,7 +337,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     $(function () {
         @if($errors->has('password') || $errors->has('scope'))
             $('#purgeTelemetryModal').modal('show');

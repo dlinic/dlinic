@@ -13,13 +13,14 @@ use Modules\Clinic\Services\ClinicAppService;
  */
 class ReapStaleClinicAppBuilds extends Command
 {
-    protected $signature = 'clinic-apps:reap-stale-builds {--hours=2 : Revert builds older than this many hours}';
+    protected $signature = 'clinic-apps:reap-stale-builds {--hours= : Revert builds older than this many hours (defaults to config-safe build timeout)}';
 
     protected $description = 'Revert white-label apps stuck in building state back to draft';
 
     public function handle(ClinicAppService $appService): int
     {
-        $hours = (int) $this->option('hours');
+        $hoursOption = $this->option('hours');
+        $hours = $hoursOption !== null && $hoursOption !== '' ? (int) $hoursOption : null;
 
         $reverted = $appService->reapStaleBuilds($hours);
 

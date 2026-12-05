@@ -37,6 +37,7 @@
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="AUTH_PASSWORD_THROTTLE" value="0"/>
+        <env name="ADMIN_REQUIRE_TWO_FACTOR" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="CLINIC_MULTI_LANGUAGE_ENABLED" value="false"/>

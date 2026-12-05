@@ -16,7 +16,11 @@ class SuperAdminLoginService
 
     private const MAX_IP_ATTEMPTS = 15;
 
+    private const MAX_ACCOUNT_ATTEMPTS = 20;
+
     private const LOCKOUT_DECAY_SECONDS = 300;
+
+    private const ACCOUNT_LOCKOUT_DECAY_SECONDS = 900;
 
     private static ?string $dummyHash = null;
 
@@ -34,6 +38,7 @@ class SuperAdminLoginService
 
         $accountIpKey = 'admin-login:'.Str::transliterate(Str::lower($normalizedLogin)).'|'.$clientIp;
         $ipKey = 'admin-login-ip:'.$clientIp;
+        $accountKey = 'admin-login-account:'.Str::transliterate(Str::lower($normalizedLogin));
 
         // Enforce rate limits before any database query or credential check.
         if (RateLimiter::tooManyAttempts($accountIpKey, self::MAX_ACCOUNT_IP_ATTEMPTS)) {
@@ -50,6 +55,13 @@ class SuperAdminLoginService
             ];
         }
 
+        if (RateLimiter::tooManyAttempts($accountKey, self::MAX_ACCOUNT_ATTEMPTS)) {
+            return [
+                'status' => 'throttled',
+                'seconds' => RateLimiter::availableIn($accountKey),
+            ];
+        }
+
         $user = User::where($loginType, $normalizedLogin)->first();
 
         // Always perform a password hash verification to prevent timing-based user enumeration.
@@ -60,6 +72,7 @@ class SuperAdminLoginService
         if (! $user || ! $passwordMatches || ! $user->isSuperAdmin() || $user->is_suspended) {
             RateLimiter::hit($accountIpKey, self::LOCKOUT_DECAY_SECONDS);
             RateLimiter::hit($ipKey, self::LOCKOUT_DECAY_SECONDS);
+            RateLimiter::hit($accountKey, self::ACCOUNT_LOCKOUT_DECAY_SECONDS);
 
             return ['status' => 'failed'];
         }
@@ -67,6 +80,7 @@ class SuperAdminLoginService
         if ($user->requiresTwoFactorRecovery()) {
             RateLimiter::hit($accountIpKey, self::LOCKOUT_DECAY_SECONDS);
             RateLimiter::hit($ipKey, self::LOCKOUT_DECAY_SECONDS);
+            RateLimiter::hit($accountKey, self::ACCOUNT_LOCKOUT_DECAY_SECONDS);
             app(TwoFactorAuthenticationService::class)->beginRecovery($user, $resolvedRequest);
 
             return ['status' => 'two_factor_recovery_required'];
@@ -74,6 +88,7 @@ class SuperAdminLoginService
 
         if ($user->hasTwoFactorEnabled()) {
             RateLimiter::clear($accountIpKey);
+            RateLimiter::clear($accountKey);
 
             if ($resolvedRequest && $resolvedRequest->hasSession()) {
                 $resolvedRequest->session()->forget(['admin_2fa_verified_user_id', 'admin_2fa_verified_version', 'admin_2fa_setup_secret']);
@@ -91,6 +106,7 @@ class SuperAdminLoginService
 
         if (auth()->guard('web')->attempt([$loginType => $normalizedLogin, 'password' => $password], $remember)) {
             RateLimiter::clear($accountIpKey);
+            RateLimiter::clear($accountKey);
 
             if ($resolvedRequest && $resolvedRequest->hasSession()) {
                 $resolvedRequest->session()->regenerate(true);
@@ -102,6 +118,7 @@ class SuperAdminLoginService
 
         RateLimiter::hit($accountIpKey, self::LOCKOUT_DECAY_SECONDS);
         RateLimiter::hit($ipKey, self::LOCKOUT_DECAY_SECONDS);
+        RateLimiter::hit($accountKey, self::ACCOUNT_LOCKOUT_DECAY_SECONDS);
 
         return ['status' => 'failed'];
     }
