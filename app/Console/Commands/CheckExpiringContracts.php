@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Admin\ClinicService;
+use Modules\Clinic\Jobs\CheckExpiringContractsJob;
 use Illuminate\Console\Command;
 
 class CheckExpiringContracts extends Command
@@ -24,14 +24,13 @@ class CheckExpiringContracts extends Command
     /**
      * Execute the console command.
      */
-    public function handle(ClinicService $clinicService): int
+    public function handle(): int
     {
         $this->info('جاري فحص عقود العيادات التي تقترب من الانتهاء...');
 
-        $expiring = $clinicService->checkExpiringContracts();
-        $count = count($expiring);
+        CheckExpiringContractsJob::dispatch();
 
-        $this->info("تم فحص العقود بنجاح: تم العثور على {$count} عيادة تقترب عقودها من الانتهاء.");
+        $this->info('تم جدولة فحص عقود العيادات بنجاح.');
 
         return Command::SUCCESS;
     }

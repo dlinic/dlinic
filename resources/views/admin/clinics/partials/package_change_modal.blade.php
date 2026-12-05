@@ -23,10 +23,20 @@
                         </select>
                     </div>
 
-                    <!-- Spinner Loader -->
-                    <div id="previewLoader" class="text-center my-4 d-none">
-                        <i class="fa fa-spinner fa-spin fa-2x text-warning"></i>
-                        <p class="text-muted mt-2">{{ __('clinics.analyzing_package_diff') }}</p>
+                    <!-- 3-Card Package Preview Skeleton -->
+                    <div id="previewLoader" class="d-none my-3 admin-package-preview-skeleton" aria-hidden="true">
+                        <span class="skeleton skeleton-text w-100 mb-3" style="height: 36px; border-radius: 10px;"></span>
+                        @foreach(['border-success', 'border-info', 'border-danger'] as $cardBorder)
+                            <div class="card mb-3 {{ $cardBorder }}">
+                                <div class="card-header bg-light py-2">
+                                    <span class="skeleton skeleton-text w-50" style="height: 16px;"></span>
+                                </div>
+                                <div class="card-body py-3">
+                                    <span class="skeleton skeleton-text w-75 mb-2"></span>
+                                    <span class="skeleton skeleton-text w-50"></span>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
 
                     <!-- Preview Container -->

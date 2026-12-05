@@ -91,6 +91,7 @@
                                 </tr>
                                 @endforelse
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="7" />
                         </table>
                     </div>
 

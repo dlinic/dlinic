@@ -30,7 +30,7 @@
                 @adminRoute('admin.clinic-features.index')<form method="GET" action="{{ route('admin.clinic-features.index') }}" class="row">
                     <div class="col-md-3 form-group">
                         <label><strong>{{ __('features.clinic') }}</strong></label>
-                        <select name="clinic_id" class="form-control select2" id="filter_clinic_id">
+                        <select name="clinic_id" class="form-control" id="filter_clinic_id">
                             <option value="">{{ __('features.select_clinic') }}</option>
                             @foreach($clinics as $c)
                                 <option value="{{ $c->id }}" {{ isset($filters['clinic_id']) && $filters['clinic_id'] == $c->id ? 'selected' : '' }}>
@@ -42,7 +42,7 @@
 
                     <div class="col-md-3 form-group">
                         <label><strong>{{ __('features.feature') }}</strong></label>
-                        <select name="feature_id" class="form-control select2">
+                        <select name="feature_id" class="form-control">
                             <option value="">{{ __('features.select_feature') }}</option>
                             @foreach($features as $f)
                                 <option value="{{ $f->id }}" {{ isset($filters['feature_id']) && $filters['feature_id'] == $f->id ? 'selected' : '' }}>
@@ -69,7 +69,7 @@
                     <div class="col-md-2 form-group d-flex align-items-end">
                         <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> {{ __('clinics.btn_filter') }}</button>
                         @if(!empty($filters))
-                            @adminRoute('admin.clinic-features.index')<a href="{{ route('admin.clinic-features.index') }}" class="btn btn-secondary ml-1" title="{{ __('clinics.btn_reset') }}"><i class="fa fa-undo"></i></a>@endadminRoute
+                            @adminRoute('admin.clinic-features.index')<a href="{{ route('admin.clinic-features.index') }}" data-admin-skeleton-trigger class="btn btn-secondary ml-1" title="{{ __('clinics.btn_reset') }}"><i class="fa fa-undo"></i></a>@endadminRoute
                         @endif
                     </div>
                 </form>@endadminRoute
@@ -145,6 +145,7 @@
                             </tr>
                             @endforeach
                         </tbody>
+                        <x-admin.table-skeleton :rows="6" :cols="9" />
                     </table>
                 </div>
             </div>
@@ -228,6 +229,7 @@
                                 </tr>
                                 @endforeach
                             </tbody>
+                            <x-admin.table-skeleton :rows="6" :cols="10" />
                         </table>
                     </div>
                     <div class="d-flex justify-content-center">
@@ -261,9 +263,6 @@
                         <label for="modal_clinic_id" class="control-label"><strong>{{ __('features.clinic') }} <span class="text-danger">*</span></strong></label>
                         <select name="clinic_id" id="modal_clinic_id" class="form-control" required>
                             <option value="">-- {{ __('features.select_clinic') }} --</option>
-                            @foreach($clinics as $c)
-                                <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->doctor_name }})</option>
-                            @endforeach
                         </select>
                     </div>
 
@@ -310,6 +309,15 @@
 @push('scripts')
 <script type="text/javascript">
     $(document).ready(function() {
+        var $modalClinic = $('#modal_clinic_id');
+        var $filterClinic = $('#filter_clinic_id');
+        if ($modalClinic.length && $filterClinic.length && $modalClinic.find('option').length <= 1) {
+            $filterClinic.find('option').each(function() {
+                if ($(this).val() !== '') {
+                    $modalClinic.append($(this).clone().prop('selected', false));
+                }
+            });
+        }
 
         function updateNotesRequiredState() {
             var isEnabled = $('#modal_is_enabled').val();

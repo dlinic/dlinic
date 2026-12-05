@@ -112,10 +112,10 @@
                                 <label for="icon" class="control-label"><strong>{{ __('apps.icon') }}</strong></label>
                                 @if($app->icon)
                                     <div class="mb-2">
-                                        <img src="{{ asset('storage/' . $app->icon) }}" class="rounded shadow-sm" style="max-height: 60px;">
+                                        <img src="{{ $app->icon_thumbnail_url }}" data-fallback-src="{{ $app->icon_url }}" alt="{{ $app->app_name }} - {{ __('apps.icon') }}" width="60" height="60" loading="lazy" decoding="async" class="rounded shadow-sm" style="width: 60px; height: 60px; object-fit: cover;">
                                     </div>
                                 @endif
-                                <input type="file" name="icon" id="icon" class="form-control-file @error('icon') is-invalid @enderror" accept="image/*">
+                                <input type="file" name="icon" id="icon" class="form-control-file @error('icon') is-invalid @enderror" accept="image/png,image/jpeg,image/jpg">
                                 @error('icon')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
                                 @enderror
@@ -126,10 +126,10 @@
                                 <label for="splash_screen" class="control-label"><strong>{{ __('apps.splash_screen') }}</strong></label>
                                 @if($app->splash_screen)
                                     <div class="mb-2">
-                                        <img src="{{ asset('storage/' . $app->splash_screen) }}" class="rounded shadow-sm" style="max-height: 60px;">
+                                        <img src="{{ $app->splash_thumbnail_url }}" data-fallback-src="{{ $app->splash_url }}" alt="{{ $app->app_name }} - {{ __('apps.splash_screen') }}" width="60" height="60" loading="lazy" decoding="async" class="rounded shadow-sm" style="width: 60px; height: 60px; object-fit: cover;">
                                     </div>
                                 @endif
-                                <input type="file" name="splash_screen" id="splash_screen" class="form-control-file @error('splash_screen') is-invalid @enderror" accept="image/*">
+                                <input type="file" name="splash_screen" id="splash_screen" class="form-control-file @error('splash_screen') is-invalid @enderror" accept="image/png,image/jpeg,image/jpg">
                                 @error('splash_screen')
                                     <span class="invalid-feedback d-block"><strong>{{ $message }}</strong></span>
                                 @enderror

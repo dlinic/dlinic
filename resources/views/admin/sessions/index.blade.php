@@ -8,7 +8,7 @@
         <p>{{ __('sessions.description') }}</p>
         <a href="{{ route('admin.profile.edit') }}">{{ __('auth.profile') }}</a>
         @if(\App\Support\AdminAccess::isRoot(auth('web')->user()))
-            <a class="btn btn-link" href="{{ route('admin.sessions.index', ['all' => ! $all]) }}">{{ $all ? __('sessions.mine') : __('sessions.all') }}</a>
+            <a class="btn btn-link" data-admin-skeleton-trigger href="{{ route('admin.sessions.index', ['all' => ! $all]) }}">{{ $all ? __('sessions.mine') : __('sessions.all') }}</a>
         @endif
         @if(session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
@@ -45,6 +45,7 @@
                     <tr><td colspan="5">{{ __('sessions.empty') }}</td></tr>
                 @endforelse
                 </tbody>
+                <x-admin.table-skeleton :rows="6" :cols="5" />
             </table>
         </div>
         {{ $sessions->links() }}

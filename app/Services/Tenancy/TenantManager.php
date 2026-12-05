@@ -177,6 +177,7 @@ class TenantManager
         if (empty($clinic->database_name) || $clinic->database_name !== $dbName) {
             $clinic->database_name = $dbName;
             $clinic->saveQuietly();
+            self::forgetDistinctDatabasesCache();
         }
 
         $this->validateDatabaseIdentifier($dbName);
@@ -306,6 +307,15 @@ class TenantManager
         }
     }
 
+    public const DISTINCT_DATABASES_CACHE_KEY = 'tenancy_distinct_databases_v1';
+
+    public static function forgetDistinctDatabasesCache(?string $defaultDb = null): void
+    {
+        $resolvedDefault = $defaultDb ?? (string) config('tenancy.default_tenant_database', 'dlinic_app');
+        Cache::forget(self::DISTINCT_DATABASES_CACHE_KEY);
+        Cache::forget(self::DISTINCT_DATABASES_CACHE_KEY.':'.$resolvedDefault);
+    }
+
     /**
      * Return all distinct physical tenant database names registered across clinics.
      *
@@ -319,20 +329,22 @@ class TenantManager
             return [$defaultDb];
         }
 
-        $databases = Clinic::query()
-            ->select(['id', 'database_name'])
-            ->get()
-            ->map(fn (Clinic $clinic): string => $clinic->getDatabaseName())
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        return Cache::remember(
+            self::DISTINCT_DATABASES_CACHE_KEY.':'.$defaultDb,
+            300,
+            static function () use ($defaultDb): array {
+                $databases = Clinic::query()
+                    ->select(['id', 'database_name'])
+                    ->get()
+                    ->map(static fn (Clinic $clinic): string => $clinic->getDatabaseName())
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
 
-        if ($databases === []) {
-            return [$defaultDb];
-        }
-
-        return $databases;
+                return $databases === [] ? [$defaultDb] : $databases;
+            }
+        );
     }
 
     public const MAX_CROSS_DB_PER_PAGE = 100;
@@ -424,7 +436,7 @@ class TenantManager
      * Paginate an Eloquent query across target tenant databases using bounded per-database
      * top-N windowing so memory and query costs stay strictly capped on deep pages.
      *
-     * @param  callable(string): ?Builder  $queryFactory
+     * @param  callable(string): (\Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder|null)  $queryFactory
      * @param  array<int, string>|null  $databases
      * @param  array<int, array{0: string, 1: 'asc'|'desc'}>  $orderBy
      * @param  callable(mixed): void|null  $hydrator
@@ -437,10 +449,11 @@ class TenantManager
         array $orderBy = [['created_at', 'desc'], ['id', 'desc']],
         ?callable $hydrator = null,
         ?callable $onDatabase = null,
+        string $pageName = 'page',
     ): LengthAwarePaginator {
         $perPage = min(max(1, $perPage), self::MAX_CROSS_DB_PER_PAGE);
         $maxPage = min(self::MAX_CROSS_DB_PAGE, max(1, (int) floor(self::MAX_CROSS_DB_WINDOW / $perPage)));
-        $requestedPage = max(1, (int) LengthAwarePaginator::resolveCurrentPage());
+        $requestedPage = max(1, (int) LengthAwarePaginator::resolveCurrentPage($pageName));
         $page = min($requestedPage, $maxPage);
         $isBeyondMaxPage = $requestedPage > $maxPage;
         $windowLimit = min($page * $perPage, self::MAX_CROSS_DB_WINDOW);
@@ -528,7 +541,10 @@ class TenantManager
             min($total, $maxPage * $perPage),
             $perPage,
             $requestedPage,
-            ['path' => LengthAwarePaginator::resolveCurrentPath()]
+            [
+                'path' => LengthAwarePaginator::resolveCurrentPath(),
+                'pageName' => $pageName,
+            ]
         ))->withQueryString();
     }
 

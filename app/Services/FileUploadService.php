@@ -38,7 +38,8 @@ class FileUploadService
         string $disk = 'public',
         string $compressionProfile = 'standard',
         ?string $ledgerCategory = 'clinic_photo',
-        ?int $clinicId = null
+        ?int $clinicId = null,
+        ?int $thumbnailMaxPx = null
     ): string {
         $this->storageConfig->applyRuntimeConfig();
 
@@ -93,6 +94,8 @@ class FileUploadService
             throw new \RuntimeException('Failed to store uploaded file.');
         }
 
+        StorageConfigService::forgetPublicExistsCache($targetDisk, $path);
+
         if ($ledgerCategory !== null) {
             $this->ledger->recordUpload(
                 category: $ledgerCategory,
@@ -102,6 +105,22 @@ class FileUploadService
                 originalSizeBytes: $processed['original_size'],
                 clinicId: $clinicId,
                 mimeType: $processed['mime_type']
+            );
+        }
+
+        if ($thumbnailMaxPx !== null
+            && $thumbnailMaxPx > 0
+            && in_array($targetDisk, ['r2_public', 'public'], true)
+            && is_string($processed['bytes'])
+            && $processed['bytes'] !== ''
+            && $this->compression->isSupportedRasterImage((string) $processed['extension'], (string) $processed['mime_type'])) {
+            $this->storeThumbnail(
+                sourceBytes: $processed['bytes'],
+                originalPath: $path,
+                targetDisk: $targetDisk,
+                maxPx: $thumbnailMaxPx,
+                ledgerCategory: $ledgerCategory,
+                clinicId: $clinicId
             );
         }
 
@@ -126,6 +145,7 @@ class FileUploadService
         }
 
         $this->storageConfig->applyRuntimeConfig();
+        StorageConfigService::forgetPublicExistsCache();
         $deleted = false;
 
         foreach (array_values(array_unique([$disk, $this->storageConfig->publicDisk(), 'public'])) as $candidate) {
@@ -136,6 +156,17 @@ class FileUploadService
                 }
             } catch (\Throwable) {
                 // Continue across fallback disks.
+            }
+
+            $thumbPath = MediaCompressionService::thumbnailPathFor($path);
+            if ($thumbPath !== null) {
+                try {
+                    if (Storage::disk($candidate)->exists($thumbPath) && Storage::disk($candidate)->delete($thumbPath)) {
+                        $this->ledger->markPurged($candidate, $thumbPath);
+                    }
+                } catch (\Throwable) {
+                    // Continue across fallback disks.
+                }
             }
         }
 
@@ -152,6 +183,7 @@ class FileUploadService
         }
 
         $this->storageConfig->applyRuntimeConfig();
+        StorageConfigService::forgetPublicExistsCache();
         $deleted = false;
 
         foreach (array_values(array_unique([$this->storageConfig->privateDisk(), 'local', 'public'])) as $disk) {
@@ -187,5 +219,46 @@ class FileUploadService
         }
 
         return true;
+    }
+
+    private function storeThumbnail(
+        string $sourceBytes,
+        string $originalPath,
+        string $targetDisk,
+        int $maxPx,
+        ?string $ledgerCategory,
+        ?int $clinicId
+    ): void {
+        $thumbPath = MediaCompressionService::thumbnailPathFor($originalPath);
+        if ($thumbPath === null) {
+            return;
+        }
+
+        $thumbBytes = $this->compression->generateThumbnail($sourceBytes, $maxPx);
+        if (! is_string($thumbBytes) || $thumbBytes === '') {
+            return;
+        }
+
+        $options = ['visibility' => 'public'];
+        if ($targetDisk === 'r2_public') {
+            $options['ContentType'] = 'image/webp';
+            $options['CacheControl'] = 'public, max-age=31536000';
+        }
+
+        try {
+            if (Storage::disk($targetDisk)->put($thumbPath, $thumbBytes, $options) && $ledgerCategory !== null) {
+                $this->ledger->recordUpload(
+                    category: $ledgerCategory,
+                    disk: $targetDisk,
+                    path: $thumbPath,
+                    storedSizeBytes: strlen($thumbBytes),
+                    originalSizeBytes: strlen($thumbBytes),
+                    clinicId: $clinicId,
+                    mimeType: 'image/webp'
+                );
+            }
+        } catch (\Throwable) {
+            // Non-blocking: original image remains stored and fallback resolves to it.
+        }
     }
 }

@@ -2,8 +2,9 @@
 
 namespace Modules\Payment\Observers;
 
-use Modules\Payment\Models\ClinicBilling;
 use Illuminate\Support\Facades\Cache;
+use Modules\Payment\Models\ClinicBilling;
+use Modules\Payment\Services\BillingService;
 
 class ClinicBillingObserver
 {
@@ -12,7 +13,7 @@ class ClinicBillingObserver
      */
     public function saved(ClinicBilling $billing): void
     {
-        Cache::forget('admin_dashboard_stats_v5');
+        $this->clearCache();
     }
 
     /**
@@ -20,6 +21,13 @@ class ClinicBillingObserver
      */
     public function deleted(ClinicBilling $billing): void
     {
+        $this->clearCache();
+    }
+
+    protected function clearCache(): void
+    {
         Cache::forget('admin_dashboard_stats_v5');
+        Cache::forget('admin_dashboard_tenant_metrics_v1');
+        BillingService::forgetExpiringSubscriptionsCache();
     }
 }

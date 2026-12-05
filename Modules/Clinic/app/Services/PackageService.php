@@ -11,16 +11,65 @@ use Illuminate\Support\Facades\Cache;
 
 class PackageService
 {
-    /**
-     * Get all active packages cached for select dropdowns and forms.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    public function getAllActive()
+    public const ACTIVE_CACHE_KEY = 'all_active_packages';
+
+    public const DROPDOWN_ALL_CACHE_KEY = 'all_packages_dropdown_v1';
+
+    public static function forgetCaches(): void
     {
-        return Cache::remember('all_active_packages', 600, function () {
-            return Package::where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'price']);
+        Cache::forget(self::ACTIVE_CACHE_KEY);
+        Cache::forget(self::DROPDOWN_ALL_CACHE_KEY);
+        Cache::forget('admin_dashboard_stats_v5');
+        Cache::forget('admin_dashboard_tenant_metrics_v1');
+    }
+
+    /**
+     * Get all active packages cached as plain arrays for select dropdowns and forms.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string, name_en: ?string, slug: string, price: float, billing_cycle: string}>
+     */
+    public function getAllActive(): \Illuminate\Support\Collection
+    {
+        $rows = Cache::remember(self::ACTIVE_CACHE_KEY, 600, static function (): array {
+            return Package::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'name_en', 'slug', 'price', 'billing_cycle'])
+                ->map(static fn (Package $package): array => [
+                    'id' => (int) $package->id,
+                    'name' => (string) $package->name,
+                    'name_en' => $package->name_en,
+                    'slug' => (string) $package->slug,
+                    'price' => (float) $package->price,
+                    'billing_cycle' => (string) $package->billing_cycle,
+                ])
+                ->all();
         });
+
+        return collect($rows)->map(static fn (array $row): object => (object) $row);
+    }
+
+    /**
+     * Get all packages (active and inactive) cached as plain arrays for lookup maps.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string, name_en: ?string, price: float, is_active: bool}>
+     */
+    public function getAllForDropdown(): \Illuminate\Support\Collection
+    {
+        $rows = Cache::remember(self::DROPDOWN_ALL_CACHE_KEY, 600, static function (): array {
+            return Package::query()
+                ->orderBy('name')
+                ->get(['id', 'name', 'name_en', 'price', 'is_active'])
+                ->map(static fn (Package $package): array => [
+                    'id' => (int) $package->id,
+                    'name' => (string) $package->name,
+                    'name_en' => $package->name_en,
+                    'price' => (float) $package->price,
+                    'is_active' => (bool) $package->is_active,
+                ])
+                ->all();
+        });
+
+        return collect($rows)->map(static fn (array $row): object => (object) $row);
     }
 
     /**
@@ -87,6 +136,8 @@ class PackageService
             $package->features()->sync($features);
         }
 
+        self::forgetCaches();
+
         return $package;
     }
 
@@ -104,6 +155,9 @@ class PackageService
 
         $package->update($data);
         $package->features()->sync($features);
+
+        // sync() on the pivot table does not fire PackageObserver when package columns are unchanged.
+        self::forgetCaches();
 
         return $package;
     }

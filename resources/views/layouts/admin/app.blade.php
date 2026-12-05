@@ -23,19 +23,16 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/dlinic/favicon-180x180.png') }}">
     <link rel="shortcut icon" href="{{ asset('images/dlinic/favicon-32x32.png') }}">
     <!-- Main CSS-->
-    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.css') }}?v=1">
+    <link rel="stylesheet" type="text/css" href="{{ asset('admin/css/main.min.css') }}?v={{ file_exists(public_path('admin/css/main.min.css')) ? filemtime(public_path('admin/css/main.min.css')) : '1' }}">
 
     <!-- Google Fonts: Cairo (Arabic) & Plus Jakarta Sans (English/Latin) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    {{-- jquery --}}
-    <script src="{{ asset('admin/js/jquery-3.7.1.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('vendor/flasher/toastr.min.css') }}">
-    <script src="{{ asset('vendor/flasher/toastr.min.js') }}"></script>
 
-    <link rel="stylesheet" href="{{ asset('admin/css/custom.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('admin/css/custom.min.css') }}?v={{ file_exists(public_path('admin/css/custom.min.css')) ? filemtime(public_path('admin/css/custom.min.css')) : '1' }}">
 
     <!-- Google Material Symbols Outlined (Modern Icons) -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
@@ -46,15 +43,22 @@
         integrity="sha384-wvfXpqpZZVQGK6TAh5PVlGOfQNHSoD2xbE+QkPxCAFlNEevoEH3Sl0sibVcOQVnN"
         crossorigin="anonymous">
 
+    @php
+        $reverbEnabled = config('broadcasting.default') === 'reverb'
+            && filled(config('broadcasting.connections.reverb.key'));
+    @endphp
     <!-- Laravel Config for Echo & WebSockets -->
     <script>
         window.Laravel = {
             csrfToken: '{{ csrf_token() }}',
             authEndpoint: '{{ url('/broadcasting/auth') }}',
-            adminId: {{ (int) (auth('web')->id() ?? 0) }}
+            adminId: {{ (int) (auth('web')->id() ?? 0) }},
+            echoEnabled: {{ $reverbEnabled ? 'true' : 'false' }}
         };
     </script>
-    @vite(['resources/js/echo.js'])
+    @if($reverbEnabled)
+        @vite(['resources/js/echo.js'])
+    @endif
 </head>
 
 <body class="app sidebar-mini {{ app()->getLocale() == 'ar' ? 'rtl' : '' }}">
@@ -123,17 +127,13 @@
     </main><!-- end of main -->
 
 
+    <script src="{{ asset('admin/js/jquery-3.7.1.min.js') }}"></script>
+    <script src="{{ asset('vendor/flasher/toastr.min.js') }}"></script>
     <script src="{{ asset('admin/js/popper.min.js') }}"></script>
     <script src="{{ asset('admin/js/bootstrap.min.js') }}"></script>
     <script src="{{ asset('admin/js/main.js') }}"></script>
     <!-- The javascript plugin to display page loading on top-->
     <script src="{{ asset('admin/js/plugins/pace.min.js') }}"></script>
-
-    @hasSection('use_datatables')
-        <!-- Page-scoped DataTables plugins -->
-        <script type="text/javascript" src="{{ asset('admin/js/plugins/jquery.dataTables.min.js') }}"></script>
-        <script type="text/javascript" src="{{ asset('admin/js/plugins/dataTables.bootstrap.min.js') }}"></script>
-    @endif
 
     @stack('plugin_scripts')
 
@@ -212,9 +212,89 @@
                 }
             });
         });
+
+        window.AdminSkeleton = (function() {
+            function getRoot(scope) {
+                return scope ? $(scope) : $(document);
+            }
+
+            function showTableSkeletons(scope) {
+                var $root = getRoot(scope);
+                $root.find('tbody.admin-table-skeleton').each(function() {
+                    var $skeletonBody = $(this);
+                    var $table = $skeletonBody.closest('table');
+                    $table.find('tbody').not($skeletonBody).addClass('is-skeleton-hidden');
+                    $skeletonBody.removeClass('is-skeleton-hidden d-none');
+                });
+                $root.find('#notificationsStream').addClass('is-skeleton-hidden');
+                $root.find('#notificationsStreamSkeleton').removeClass('is-skeleton-hidden d-none');
+            }
+
+            function showKpiSkeletons(scope) {
+                var $root = getRoot(scope);
+                $root.find('[data-admin-kpi-real]').addClass('is-skeleton-hidden');
+                $root.find('.admin-skeleton-card').removeClass('is-skeleton-hidden d-none');
+            }
+
+            function showAll(scope) {
+                showTableSkeletons(scope);
+                showKpiSkeletons(scope);
+            }
+
+            function reset(scope) {
+                var $root = getRoot(scope);
+                $root.find('tbody.admin-table-skeleton:not([data-skeleton-persist="true"])').each(function() {
+                    var $skeletonBody = $(this);
+                    var $table = $skeletonBody.closest('table');
+                    $skeletonBody.addClass('is-skeleton-hidden');
+                    $table.find('tbody').not($skeletonBody).removeClass('is-skeleton-hidden');
+                });
+                $root.find('[data-admin-kpi-real]:not([data-skeleton-persist="true"])').removeClass('is-skeleton-hidden');
+                $root.find('.admin-skeleton-card:not([data-skeleton-persist="true"])').addClass('is-skeleton-hidden');
+                $root.find('#notificationsStream').removeClass('is-skeleton-hidden');
+                $root.find('#notificationsStreamSkeleton').addClass('is-skeleton-hidden');
+            }
+
+            return {
+                showTableSkeletons: showTableSkeletons,
+                showKpiSkeletons: showKpiSkeletons,
+                showAll: showAll,
+                reset: reset
+            };
+        })();
+
+        $(document).ready(function() {
+            $(document).on('submit', '.app-content form[method="get"], .app-content form[method="GET"]', function(event) {
+                if (event.isDefaultPrevented()) return;
+                if ($(this).attr('target') === '_blank' || $(this).is('[data-no-skeleton]')) return;
+                window.AdminSkeleton.showAll();
+            });
+
+            $(document).on('click', '.app-content .pagination a.page-link, .app-content a[data-admin-skeleton-trigger], .app-content .nav-tabs a.nav-link[href]:not([data-toggle="tab"])', function(event) {
+                if (event.isDefaultPrevented()) return;
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.which === 2) return;
+                var href = $(this).attr('href');
+                if (!href || href === '#' || href.indexOf('javascript:') === 0 || $(this).attr('target') === '_blank') return;
+                window.AdminSkeleton.showAll();
+            });
+
+            $(window).on('pageshow', function() {
+                window.AdminSkeleton.reset();
+            });
+        });
     </script>
 
     @stack('scripts')
+
+    <script type="text/javascript">
+        document.addEventListener('error', function(e) {
+            var img = e.target;
+            if (img && img.tagName === 'IMG' && img.dataset.fallbackSrc && !img.dataset.fallbackApplied) {
+                img.dataset.fallbackApplied = '1';
+                img.src = img.dataset.fallbackSrc;
+            }
+        }, true);
+    </script>
 
 </body>
 

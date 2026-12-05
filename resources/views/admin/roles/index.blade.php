@@ -28,6 +28,7 @@
                 </tr>
             @endforeach
             </tbody>
+            <x-admin.table-skeleton :rows="6" :cols="4" />
         </table>
     </div>
     {{ $roles->links() }}

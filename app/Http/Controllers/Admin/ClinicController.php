@@ -14,10 +14,12 @@ use App\Models\Clinic;
 use App\Models\ClinicFeature;
 use App\Models\Feature;
 use App\Models\Package;
-use App\Models\Specialty;
 use App\Services\Admin\ClinicService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
+use Modules\Clinic\Services\FeatureService;
+use Modules\Clinic\Services\PackageService;
+use Modules\Clinic\Services\SpecialtyService;
 
 class ClinicController extends Controller
 {
@@ -42,11 +44,24 @@ class ClinicController extends Controller
             'contract_date' => $request->contract_date,
         ]);
 
-        $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
-        $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
+        $specialties = app(SpecialtyService::class)->getAllActive();
+        $packages = app(PackageService::class)->getAllActive();
         $expiringContracts = $this->clinicService->getExpiringContracts();
 
         return view('admin.clinics.index', compact('clinics', 'specialties', 'packages', 'expiringContracts'));
+    }
+
+    /**
+     * AJAX autocomplete endpoint for clinic filter/form dropdowns.
+     */
+    public function search(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $term = $request->query('q');
+        $term = is_string($term) ? $term : null;
+
+        return response()->json([
+            'results' => $this->clinicService->searchDropdownOptions($term),
+        ]);
     }
 
     /**
@@ -54,8 +69,8 @@ class ClinicController extends Controller
      */
     public function create()
     {
-        $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
-        $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
+        $specialties = app(SpecialtyService::class)->getAllActive();
+        $packages = app(PackageService::class)->getAllActive();
 
         return view('admin.clinics.create', compact('specialties', 'packages'));
     }
@@ -102,7 +117,8 @@ class ClinicController extends Controller
             function () use ($clinic, $request): array {
                 $can = fn (string $key): bool => \App\Support\AdminAccess::allows($request->user('web'), $key);
                 $clinic->load([
-                    'app' => fn ($q) => $q->select(['id', 'clinic_id', 'app_name', 'status', 'android_package_name', 'ios_bundle_id'])->when(! $can('admin.clinic-apps.view'), fn ($q) => $q->whereRaw('1 = 0')),
+                    'app' => fn ($q) => $q->select(['id', 'clinic_id', 'app_name', 'status', 'android_package_name', 'ios_bundle_id'])
+                        ->when($clinic->app_type === 'workspace' || ! $can('admin.clinic-apps.view'), fn ($q) => $q->whereRaw('1 = 0')),
                     'clinicFeatures' => fn ($q) => $q->select(['id', 'clinic_id', 'feature_id', 'is_enabled', 'price'])->when(! $can('admin.clinic-features.view'), fn ($q) => $q->whereRaw('1 = 0')),
                     'clinicFeatures.feature:id,name,key',
                 ]);
@@ -112,18 +128,18 @@ class ClinicController extends Controller
                     ->select(['id', 'clinic_id', 'package_id', 'feature_id', 'invoice_type', 'amount', 'net_amount', 'billing_cycle', 'starts_at', 'ends_at', 'payment_status'])
                     ->with(['package:id,name', 'feature:id,name'])
                     ->latest('id')
-                    ->paginate(15, ['*'], 'billings_page')
+                    ->simplePaginate(15, ['*'], 'billings_page')
                     ->withQueryString()
-                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+                    : new \Illuminate\Pagination\Paginator([], 15);
 
                 $activityLogs = $can('admin.clinics.activity')
                     ? $clinic->activityLogs()
                     ->select(['id', 'clinic_id', 'causer_type', 'causer_id', 'action', 'description', 'created_at'])
                     ->with('causer')
                     ->latest('id')
-                    ->paginate(20, ['*'], 'activity_page')
+                    ->simplePaginate(20, ['*'], 'activity_page')
                     ->withQueryString()
-                    : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+                    : new \Illuminate\Pagination\Paginator([], 15);
 
                 $branches = $can('admin.branches.view')
                     ? $clinic->branches()
@@ -224,9 +240,9 @@ class ClinicController extends Controller
         );
 
         $allFeatures = \App\Support\AdminAccess::allows($request->user('web'), 'admin.clinic-features.view')
-            ? Feature::active()->select(['id', 'name', 'key', 'price'])->get() : collect();
+            ? app(FeatureService::class)->getAllActive() : collect();
         $packages = \App\Support\AdminAccess::allows($request->user('web'), 'admin.clinics.change-package')
-            ? Package::active()->select(['id', 'name', 'price'])->get() : collect();
+            ? app(PackageService::class)->getAllActive() : collect();
         $workspaceQrSvg = ($clinic->app_type === 'workspace'
             && $clinic->status === 'active'
             && \App\Support\AdminAccess::allows($request->user('web'), 'admin.clinic-apps.view'))
@@ -269,8 +285,8 @@ class ClinicController extends Controller
                 ->where('staff_type', 'doctor')
                 ->first();
         });
-        $specialties = Specialty::active()->select(['id', 'name'])->orderBy('name')->get();
-        $packages = Package::active()->select(['id', 'name', 'price'])->orderBy('name')->get();
+        $specialties = app(SpecialtyService::class)->getAllActive();
+        $packages = app(PackageService::class)->getAllActive();
         $doctorStaffLoaded = true;
 
         return view('admin.clinics.edit', compact('clinic', 'specialties', 'packages', 'doctorStaff', 'doctorStaffLoaded'));

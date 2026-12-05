@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Admin\BillingService;
+use Modules\Payment\Jobs\CheckExpiringSubscriptionsJob;
 use Illuminate\Console\Command;
 
 class CheckExpiringSubscriptions extends Command
@@ -24,14 +24,13 @@ class CheckExpiringSubscriptions extends Command
     /**
      * Execute the console command.
      */
-    public function handle(BillingService $billingService): int
+    public function handle(): int
     {
         $this->info('جاري فحص اشتراكات العيادات المنتهية والتي تقترب من الانتهاء...');
 
-        $expiring = $billingService->checkExpiringSubscriptions();
-        $count = count($expiring);
+        CheckExpiringSubscriptionsJob::dispatch();
 
-        $this->info("تم فحص العيادات بنجاح: تم العثور على {$count} عيادة بحاجة إلى تسجيل فاتورة جديدة.");
+        $this->info('تم جدولة فحص اشتراكات العيادات بنجاح.');
 
         return Command::SUCCESS;
     }

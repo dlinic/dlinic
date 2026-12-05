@@ -6,15 +6,44 @@ use App\Models\AdminRole;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Support\AdminAccess;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class SuperAdminManagementService
 {
+    public const ROLES_DROPDOWN_CACHE_KEY = 'admin_roles_dropdown_v1';
+
     public function __construct(
         private readonly ?ActivityLogService $activityLogService = null,
         private readonly ?AdminSecurityAlertService $securityAlertService = null,
     ) {}
+
+    public static function forgetRolesCache(): void
+    {
+        Cache::forget(self::ROLES_DROPDOWN_CACHE_KEY);
+    }
+
+    /**
+     * Return cached admin roles ([id, name]) as plain arrays mapped to lightweight objects.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string}>
+     */
+    public function getRolesDropdown(): \Illuminate\Support\Collection
+    {
+        $rows = Cache::remember(self::ROLES_DROPDOWN_CACHE_KEY, 600, static function (): array {
+            return AdminRole::where('guard_name', 'web')
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(static fn (AdminRole $role): array => [
+                    'id' => (int) $role->id,
+                    'name' => (string) $role->name,
+                ])
+                ->all();
+        });
+
+        return collect($rows)->map(static fn (array $row): object => (object) $row);
+    }
 
     public function admins(array $filters)
     {

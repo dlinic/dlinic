@@ -44,7 +44,7 @@ return [
             'table' => env('DB_CACHE_TABLE', 'cache'),
             // Booking locks must remain shared when the default connection is
             // switched to a tenant database for a request or queue job.
-            'lock_connection' => env('DB_CACHE_LOCK_CONNECTION', config('tenancy.central_connection', 'central')),
+            'lock_connection' => env('DB_CACHE_LOCK_CONNECTION', env('TENANCY_CENTRAL_CONNECTION', 'central')),
             'lock_table' => env('DB_CACHE_LOCK_TABLE'),
         ],
 

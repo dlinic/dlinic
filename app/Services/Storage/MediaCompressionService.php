@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Storage;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -15,6 +16,10 @@ use Illuminate\Support\Facades\Log;
  */
 class MediaCompressionService
 {
+    public const FFMPEG_CACHE_KEY = 'media_ffmpeg_available_v1';
+
+    private static ?bool $ffmpegAvailableMemo = null;
+
     private const DANGEROUS_EXTENSIONS = [
         'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'pht',
         'html', 'htm', 'xhtml', 'shtml', 'svg', 'svgz',
@@ -200,7 +205,7 @@ class MediaCompressionService
         $actualDiskSize = ($realPath && is_file($realPath)) ? (int) (@filesize($realPath) ?: 0) : 0;
         $effectiveSize = $actualDiskSize > 0 ? $actualDiskSize : $reportedSize;
 
-        $isRasterCandidate = $this->isRasterImageCandidate($extension, $mimeType);
+        $isRasterCandidate = $this->isSupportedRasterImage($extension, $mimeType);
 
         // Avoid loading large non-image files (e.g. 20 MB videos or PDFs) into PHP memory.
         if (! $isRasterCandidate || $actualDiskSize === 0 || $actualDiskSize > 25 * 1024 * 1024) {
@@ -226,7 +231,8 @@ class MediaCompressionService
     }
 
     /**
-     * Compress raw binary bytes if they represent a supported raster image.
+     * Compress raw binary bytes if they represent a supported raster image,
+     * guaranteeing EXIF/GPS/XMP metadata stripping for all valid raster images.
      *
      * @return array{
      *     bytes: string,
@@ -249,7 +255,7 @@ class MediaCompressionService
         $cleanExt = $this->sanitizeExtension($extension, 'bin');
         $cleanMime = strtolower($mimeType);
 
-        if (! $this->shouldCompressImage($rawBytes, $cleanExt, $cleanMime)) {
+        if ($rawBytes === '' || ! $this->isSupportedRasterImage($cleanExt, $cleanMime)) {
             return [
                 'bytes' => $rawBytes,
                 'extension' => $cleanExt,
@@ -261,9 +267,79 @@ class MediaCompressionService
             ];
         }
 
+        $preserveOriginalFormat = $profile === 'store_asset'
+            || ! $this->storageConfig->isImageCompressionEnabled()
+            || ! function_exists('imagewebp');
+
+        if ($preserveOriginalFormat) {
+            // Preserve native PNG/JPG format and full store dimensions (e.g. 1024x1024 / 2732x2732)
+            // while still applying EXIF orientation and stripping all EXIF/GPS/XMP metadata via GD.
+            $quality = $profile === 'store_asset' ? 95 : 92;
+            $strippedBytes = $this->reencodeWithoutMetadata($rawBytes, $cleanExt, $quality, null);
+            if ($strippedBytes !== null && strlen($strippedBytes) > 0) {
+                $storedSize = strlen($strippedBytes);
+
+                return [
+                    'bytes' => $strippedBytes,
+                    'extension' => $cleanExt,
+                    'mime_type' => $cleanMime,
+                    'file_name' => $fileName,
+                    'original_size' => $originalSize,
+                    'stored_size' => $storedSize,
+                    'compressed' => $storedSize < $originalSize,
+                ];
+            }
+
+            return [
+                'bytes' => $rawBytes,
+                'extension' => $cleanExt,
+                'mime_type' => $cleanMime,
+                'file_name' => $fileName,
+                'original_size' => $originalSize,
+                'stored_size' => $originalSize,
+                'compressed' => false,
+            ];
+        }
+
+        $profileConfig = $this->storageConfig->compressionProfile($profile);
         $webpBytes = $this->convertToWebp($rawBytes, $cleanMime, $profile);
-        if ($webpBytes !== null && strlen($webpBytes) > 0 && strlen($webpBytes) < $originalSize) {
-            $baseName = pathinfo($fileName, PATHINFO_FILENAME) ?: 'image';
+        $baseName = pathinfo($fileName, PATHINFO_FILENAME) ?: 'image';
+
+        if ($webpBytes !== null && strlen($webpBytes) > 0) {
+            if (strlen($webpBytes) < $originalSize) {
+                return [
+                    'bytes' => $webpBytes,
+                    'extension' => 'webp',
+                    'mime_type' => 'image/webp',
+                    'file_name' => $baseName.'.webp',
+                    'original_size' => $originalSize,
+                    'stored_size' => strlen($webpBytes),
+                    'compressed' => true,
+                ];
+            }
+
+            // Never fall back to unstripped $rawBytes: re-encode in the original format via GD
+            // so EXIF/GPS/XMP metadata is always stripped, and keep whichever clean output is smaller.
+            $strippedOriginal = $this->reencodeWithoutMetadata(
+                $rawBytes,
+                $cleanExt,
+                $profileConfig['quality'],
+                $profileConfig['max_px']
+            );
+
+            if ($strippedOriginal !== null && strlen($strippedOriginal) > 0 && strlen($strippedOriginal) <= strlen($webpBytes)) {
+                $storedSize = strlen($strippedOriginal);
+
+                return [
+                    'bytes' => $strippedOriginal,
+                    'extension' => $cleanExt,
+                    'mime_type' => $cleanMime,
+                    'file_name' => $fileName,
+                    'original_size' => $originalSize,
+                    'stored_size' => $storedSize,
+                    'compressed' => $storedSize < $originalSize,
+                ];
+            }
 
             return [
                 'bytes' => $webpBytes,
@@ -272,7 +348,7 @@ class MediaCompressionService
                 'file_name' => $baseName.'.webp',
                 'original_size' => $originalSize,
                 'stored_size' => strlen($webpBytes),
-                'compressed' => true,
+                'compressed' => false,
             ];
         }
 
@@ -288,52 +364,140 @@ class MediaCompressionService
     }
 
     /**
-     * Detect whether the FFmpeg binary is available on this host.
+     * Derive the deterministic WebP thumbnail path for a stored raster image path.
      */
-    public function isFfmpegAvailable(): bool
+    public static function thumbnailPathFor(?string $originalPath): ?string
     {
-        if (! function_exists('exec')) {
-            return false;
+        if (! is_string($originalPath) || trim($originalPath) === '') {
+            return null;
         }
 
-        try {
-            $command = PHP_OS_FAMILY === 'Windows' ? 'where ffmpeg 2>NUL' : 'command -v ffmpeg 2>/dev/null';
-            $output = [];
-            $exitCode = 1;
-            @exec($command, $output, $exitCode);
-
-            return $exitCode === 0 && ! empty($output);
-        } catch (\Throwable) {
-            return false;
+        $clean = ltrim(trim($originalPath), '/');
+        if (str_contains($clean, '/thumbs/') || str_starts_with($clean, 'thumbs/')) {
+            return null;
         }
+
+        $ext = strtolower(pathinfo($clean, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return null;
+        }
+
+        $dir = pathinfo($clean, PATHINFO_DIRNAME);
+        $baseName = pathinfo($clean, PATHINFO_FILENAME);
+        if ($baseName === '') {
+            return null;
+        }
+
+        $prefix = ($dir !== '' && $dir !== '.') ? $dir.'/thumbs/' : 'thumbs/';
+
+        return $prefix.$baseName.'.webp';
     }
 
-    private function isRasterImageCandidate(string $extension, string $mimeType): bool
+    /**
+     * Generate a lightweight WebP thumbnail from raw image bytes.
+     */
+    public function generateThumbnail(string $rawBytes, int $maxPx = 160, int $quality = 78): ?string
     {
-        if (! $this->storageConfig->isImageCompressionEnabled() || ! function_exists('imagewebp')) {
-            return false;
+        if ($rawBytes === '' || $maxPx <= 0 || ! function_exists('imagewebp')) {
+            return null;
         }
 
+        return $this->encodeViaGd($rawBytes, IMAGETYPE_WEBP, $maxPx, $quality);
+    }
+
+    /**
+     * Check whether the file is a supported raster image (JPG/PNG/WebP), excluding SVG/GIF/BMP.
+     */
+    public function isSupportedRasterImage(string $extension, string $mimeType): bool
+    {
+        $cleanExt = strtolower($extension);
+        $cleanMime = strtolower($mimeType);
         $rasterMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
         $rasterExts = ['jpg', 'jpeg', 'png', 'webp'];
 
-        if (in_array($mimeType, ['image/svg+xml', 'image/gif'], true) || in_array($extension, ['svg', 'gif'], true)) {
+        if (in_array($cleanMime, ['image/svg+xml', 'image/gif', 'image/bmp', 'image/x-ms-bmp'], true)
+            || in_array($cleanExt, ['svg', 'gif', 'bmp'], true)) {
             return false;
         }
 
-        return in_array($mimeType, $rasterMimes, true) || in_array($extension, $rasterExts, true);
+        return in_array($cleanMime, $rasterMimes, true) || in_array($cleanExt, $rasterExts, true);
     }
 
-    private function shouldCompressImage(string $rawBytes, string $extension, string $mimeType): bool
+    public static function resetFfmpegCache(): void
     {
-        if ($rawBytes === '') {
-            return false;
+        self::$ffmpegAvailableMemo = null;
+    }
+
+    /**
+     * Detect whether the FFmpeg binary is available on this host (memoized + cached).
+     */
+    public function isFfmpegAvailable(): bool
+    {
+        if (self::$ffmpegAvailableMemo !== null) {
+            return self::$ffmpegAvailableMemo;
         }
 
-        return $this->isRasterImageCandidate($extension, $mimeType);
+        $cached = Cache::get(self::FFMPEG_CACHE_KEY);
+        if (is_bool($cached)) {
+            self::$ffmpegAvailableMemo = $cached;
+
+            return $cached;
+        }
+
+        $available = false;
+        if (function_exists('exec')) {
+            try {
+                $command = PHP_OS_FAMILY === 'Windows' ? 'where ffmpeg 2>NUL' : 'command -v ffmpeg 2>/dev/null';
+                $output = [];
+                $exitCode = 1;
+                @exec($command, $output, $exitCode);
+                $available = $exitCode === 0 && ! empty($output);
+            } catch (\Throwable) {
+                $available = false;
+            }
+        }
+
+        Cache::put(self::FFMPEG_CACHE_KEY, $available, 600);
+        self::$ffmpegAvailableMemo = $available;
+
+        return $available;
     }
 
     private function convertToWebp(string $rawBytes, string $mimeType, string $profile): ?string
+    {
+        $profileConfig = $this->storageConfig->compressionProfile($profile);
+
+        return $this->encodeViaGd(
+            $rawBytes,
+            IMAGETYPE_WEBP,
+            $profileConfig['max_px'],
+            $profileConfig['quality']
+        );
+    }
+
+    private function reencodeWithoutMetadata(string $rawBytes, string $extension, int $quality, ?int $maxPx): ?string
+    {
+        $info = @getimagesizefromstring($rawBytes);
+        $detectedType = is_array($info) ? (int) ($info[2] ?? 0) : 0;
+
+        $targetType = match ($detectedType) {
+            IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP => $detectedType,
+            default => match (strtolower($extension)) {
+                'jpg', 'jpeg' => IMAGETYPE_JPEG,
+                'png' => IMAGETYPE_PNG,
+                'webp' => IMAGETYPE_WEBP,
+                default => 0,
+            },
+        };
+
+        if ($targetType === 0) {
+            return null;
+        }
+
+        return $this->encodeViaGd($rawBytes, $targetType, $maxPx, $quality);
+    }
+
+    private function encodeViaGd(string $rawBytes, int $targetImageType, ?int $maxPx, int $quality): ?string
     {
         try {
             $info = @getimagesizefromstring($rawBytes);
@@ -342,6 +506,8 @@ class MediaCompressionService
             }
 
             [$width, $height] = [(int) $info[0], (int) $info[1]];
+            $sourceType = (int) ($info[2] ?? 0);
+
             // Guard against decompression bombs that would exhaust PHP memory.
             if ($width > 12000 || $height > 12000 || ($width * $height * 5) > 134217728) {
                 return null;
@@ -352,7 +518,7 @@ class MediaCompressionService
                 return null;
             }
 
-            if (in_array($mimeType, ['image/jpeg', 'image/jpg'], true) && function_exists('exif_read_data')) {
+            if ($sourceType === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
                 $source = $this->applyExifOrientation($source, $rawBytes);
                 $width = imagesx($source);
                 $height = imagesy($source);
@@ -364,12 +530,8 @@ class MediaCompressionService
             imagealphablending($source, false);
             imagesavealpha($source, true);
 
-            $profileConfig = $this->storageConfig->compressionProfile($profile);
-            $maxPx = $profileConfig['max_px'];
-            $quality = $profileConfig['quality'];
-
             $target = $source;
-            if (max($width, $height) > $maxPx) {
+            if ($maxPx !== null && $maxPx > 0 && max($width, $height) > $maxPx) {
                 $ratio = $maxPx / max($width, $height);
                 $newW = max(1, (int) round($width * $ratio));
                 $newH = max(1, (int) round($height * $ratio));
@@ -386,18 +548,23 @@ class MediaCompressionService
             }
 
             ob_start();
-            $encoded = @imagewebp($target, null, $quality);
-            $webpBytes = ob_get_clean();
+            $encoded = match ($targetImageType) {
+                IMAGETYPE_WEBP => function_exists('imagewebp') ? @imagewebp($target, null, $quality) : false,
+                IMAGETYPE_PNG => function_exists('imagepng') ? @imagepng($target, null, 6) : false,
+                IMAGETYPE_JPEG => function_exists('imagejpeg') ? @imagejpeg($target, null, $quality) : false,
+                default => false,
+            };
+            $encodedBytes = ob_get_clean();
 
             unset($target, $source);
 
-            if (! $encoded || ! is_string($webpBytes) || $webpBytes === '') {
+            if (! $encoded || ! is_string($encodedBytes) || $encodedBytes === '') {
                 return null;
             }
 
-            return $webpBytes;
+            return $encodedBytes;
         } catch (\Throwable $e) {
-            Log::debug('MediaCompressionService::convertToWebp fallback to original: '.$e->getMessage());
+            Log::debug('MediaCompressionService::encodeViaGd fallback to original: '.$e->getMessage());
 
             return null;
         }

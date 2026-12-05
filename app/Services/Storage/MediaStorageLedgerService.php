@@ -18,6 +18,10 @@ use Modules\Notification\Services\AdminNotificationService;
  */
 class MediaStorageLedgerService
 {
+    public const USED_BYTES_CACHE_KEY = 'media_storage_used_bytes_v1';
+
+    public const QUOTA_ALERT_SENT_CACHE_KEY = 'media_storage_quota_alert_sent';
+
     public const CATEGORY_LABELS = [
         'chat' => 'مرفقات الشات المؤقتة',
         'story' => 'ستوريز العيادات (24 ساعة)',
@@ -75,6 +79,13 @@ class MediaStorageLedgerService
 
             $cleanPath = ltrim($path, '/');
             $hash = MediaStorageEntry::hashPath($disk, $cleanPath);
+            $newStoredBytes = max(0, $storedSizeBytes);
+
+            $existing = MediaStorageEntry::where('path_hash', $hash)
+                ->first(['stored_size_bytes', 'purged_at']);
+            $previousBytes = ($existing && $existing->purged_at === null)
+                ? (int) $existing->stored_size_bytes
+                : 0;
 
             MediaStorageEntry::updateOrCreate(
                 ['path_hash' => $hash],
@@ -84,13 +95,19 @@ class MediaStorageLedgerService
                     'disk' => $disk,
                     'path' => $cleanPath,
                     'original_size_bytes' => max(0, $originalSizeBytes ?? $storedSizeBytes),
-                    'stored_size_bytes' => max(0, $storedSizeBytes),
+                    'stored_size_bytes' => $newStoredBytes,
                     'mime_type' => $mimeType ? mb_substr($mimeType, 0, 100) : null,
                     'entity_type' => $entityType ? mb_substr($entityType, 0, 80) : null,
                     'entity_id' => $entityId,
                     'purged_at' => null,
                 ]
             );
+
+            $cachedUsed = Cache::get(self::USED_BYTES_CACHE_KEY);
+            if ($cachedUsed !== null) {
+                $delta = $newStoredBytes - $previousBytes;
+                Cache::put(self::USED_BYTES_CACHE_KEY, max(0, (int) $cachedUsed + $delta), 300);
+            }
 
             $this->checkQuotaAlert();
         } catch (\Throwable $e) {
@@ -113,9 +130,24 @@ class MediaStorageLedgerService
             $cleanPath = ltrim($path, '/');
             $hash = MediaStorageEntry::hashPath($disk, $cleanPath);
 
-            MediaStorageEntry::where('path_hash', $hash)
+            $entry = MediaStorageEntry::where('path_hash', $hash)
                 ->whereNull('purged_at')
-                ->update(['purged_at' => now()]);
+                ->first(['id', 'stored_size_bytes']);
+
+            if ($entry) {
+                MediaStorageEntry::whereKey($entry->id)
+                    ->whereNull('purged_at')
+                    ->update(['purged_at' => now()]);
+
+                $cachedUsed = Cache::get(self::USED_BYTES_CACHE_KEY);
+                if ($cachedUsed !== null) {
+                    Cache::put(
+                        self::USED_BYTES_CACHE_KEY,
+                        max(0, (int) $cachedUsed - (int) $entry->stored_size_bytes),
+                        300
+                    );
+                }
+            }
         } catch (\Throwable $e) {
             Log::debug('MediaStorageLedgerService::markPurged skipped: '.$e->getMessage());
         }
@@ -246,19 +278,27 @@ class MediaStorageLedgerService
         ];
     }
 
+    public function getCachedUsedBytes(): int
+    {
+        $connection = (new MediaStorageEntry())->getConnectionName();
+
+        return (int) Cache::remember(self::USED_BYTES_CACHE_KEY, 300, static function () use ($connection): int {
+            return (int) MediaStorageEntry::on($connection)
+                ->whereNull('purged_at')
+                ->sum('stored_size_bytes');
+        });
+    }
+
     private function checkQuotaAlert(): void
     {
         if (app()->runningUnitTests()) {
             return;
         }
 
-        $cacheKey = 'media_storage_quota_alert_sent';
-        if (Cache::has($cacheKey)) {
+        if (Cache::has(self::QUOTA_ALERT_SENT_CACHE_KEY)) {
             return;
         }
 
-        $connection = (new MediaStorageEntry())->getConnectionName();
-        $usedBytes = (int) MediaStorageEntry::on($connection)->whereNull('purged_at')->sum('stored_size_bytes');
         $limitBytes = $this->storageConfig->quotaLimitBytes();
         $alertPercent = $this->storageConfig->quotaAlertPercent();
 
@@ -266,12 +306,13 @@ class MediaStorageLedgerService
             return;
         }
 
+        $usedBytes = $this->getCachedUsedBytes();
         $currentPercent = ($usedBytes / $limitBytes) * 100;
         if ($currentPercent < $alertPercent) {
             return;
         }
 
-        Cache::put($cacheKey, true, now()->addHours(24));
+        Cache::put(self::QUOTA_ALERT_SENT_CACHE_KEY, true, now()->addHours(24));
 
         try {
             app(AdminNotificationService::class)->sendToAdmins(

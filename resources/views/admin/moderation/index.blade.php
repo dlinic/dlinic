@@ -15,33 +15,36 @@
     </div>
 
     <!-- Stats Row -->
-    <div class="row mb-4">
-        <div class="col-md-6 col-lg-4">
-            <div class="widget-small primary coloured-icon">
+    <div class="row mb-4" data-admin-kpi-grid>
+        <div class="col-md-6 col-lg-4 mb-3 mb-lg-0">
+            <div class="widget-small primary coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-video-camera fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.moderation.medical_videos') }}</h4>
                     <p><b>{{ number_format($stats['total_videos']) }}</b> ({{ __('admin.moderation.banned_label') }} <span class="text-danger">{{ $stats['banned_videos'] }}</span>)</p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
-        <div class="col-md-6 col-lg-4">
-            <div class="widget-small info coloured-icon">
+        <div class="col-md-6 col-lg-4 mb-3 mb-lg-0">
+            <div class="widget-small info coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-play-circle fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.moderation.stories_24h') }}</h4>
                     <p><b>{{ number_format($stats['total_stories']) }}</b> ({{ __('admin.moderation.banned_label') }} <span class="text-danger">{{ $stats['banned_stories'] }}</span>)</p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
         <div class="col-md-6 col-lg-4">
-            <div class="widget-small warning coloured-icon">
+            <div class="widget-small warning coloured-icon" data-admin-kpi-real>
                 <i class="icon fa fa-question-circle fa-3x"></i>
                 <div class="info">
                     <h4>{{ __('admin.moderation.qa_consultations') }}</h4>
                     <p><b>{{ number_format($stats['total_qa']) }}</b> ({{ __('admin.moderation.pending_rejected_label') }} <span class="text-danger">{{ $stats['banned_qa'] }}</span>)</p>
                 </div>
             </div>
+            <x-admin.kpi-skeleton-card variant="widget" />
         </div>
     </div>
 
@@ -212,6 +215,7 @@
                                         </tr>
                                     @endforelse
                                 </tbody>
+                                <x-admin.table-skeleton :rows="6" :cols="8" />
                             </table>
                         </div>
                     @endif
@@ -329,6 +333,7 @@
                                         </tr>
                                     @endforelse
                                 </tbody>
+                                <x-admin.table-skeleton :rows="6" :cols="8" />
                             </table>
                         </div>
                     @endif
@@ -448,6 +453,7 @@
                                         </tr>
                                     @endforelse
                                 </tbody>
+                                <x-admin.table-skeleton :rows="6" :cols="7" />
                             </table>
                         </div>
                     @endif

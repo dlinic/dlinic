@@ -63,9 +63,7 @@ class BranchService
             $targetDatabases = $targetClinic ? [$targetClinic->getDatabaseName()] : [];
         }
 
-        $clinicsById = Clinic::select(['id', 'name', 'name_en', 'slug'])->get()->keyBy('id');
-
-        return $tenantManager->paginateAcrossDatabases(
+        $branches = $tenantManager->paginateAcrossDatabases(
             queryFactory: function () use ($filters) {
                 $query = Branch::withoutGlobalScopes()
                     ->select(['id', 'clinic_id', 'name', 'name_en', 'phone', 'address', 'address_en', 'status', 'created_at', 'updated_at'])
@@ -92,11 +90,19 @@ class BranchService
             },
             perPage: $perPage,
             databases: $targetDatabases,
-            orderBy: [['created_at', 'desc'], ['id', 'desc']],
-            hydrator: static function (Branch $branch) use ($clinicsById): void {
-                $branch->setRelation('clinic', $clinicsById->get($branch->clinic_id));
-            }
+            orderBy: [['created_at', 'desc'], ['id', 'desc']]
         );
+
+        $pageClinicIds = $branches->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name', 'name_en', 'slug'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+            : collect();
+
+        foreach ($branches->getCollection() as $branch) {
+            $branch->setRelation('clinic', $clinicsById->get($branch->clinic_id));
+        }
+
+        return $branches;
     }
 
     /**
@@ -145,7 +151,7 @@ class BranchService
             );
 
             if ($oldStatus === 'active' && isset($data['status']) && $data['status'] === 'inactive') {
-                $this->notifyPatientsForDeactivatedBranch($branch);
+                \Modules\Clinic\Jobs\NotifyDeactivatedBranchPatientsJob::dispatch((int) $branch->clinic_id, (int) $branch->id)->afterCommit();
             }
 
             return $branch;
@@ -173,7 +179,7 @@ class BranchService
             );
 
             if ($oldStatus === 'active' && $status === 'inactive') {
-                $this->notifyPatientsForDeactivatedBranch($branch);
+                \Modules\Clinic\Jobs\NotifyDeactivatedBranchPatientsJob::dispatch((int) $branch->clinic_id, (int) $branch->id)->afterCommit();
             }
 
             return $branch;

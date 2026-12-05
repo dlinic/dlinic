@@ -204,7 +204,7 @@
                                 <input class="form-control-file @error('logo') is-invalid @enderror" id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/jpg,image/webp">
                                 @if($clinic->logo)
                                     <div class="mt-2">
-                                        <img src="{{ asset('storage/' . $clinic->logo) }}" alt="Logo" style="height: 45px;" class="rounded border p-1">
+                                        <img src="{{ $clinic->logo_thumbnail_url }}" data-fallback-src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}" width="45" height="45" loading="lazy" decoding="async" style="width: 45px; height: 45px; object-fit: cover;" class="rounded border p-1">
                                     </div>
                                 @endif
                                 @error('logo')

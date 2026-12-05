@@ -45,53 +45,12 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     Route::get('/auth-welcome', [\App\Http\Controllers\Mobile\WelcomeController::class, 'authWelcome'])->name('auth-welcome');
 
     // Mobile Logout Handler
-    Route::match(['get', 'post'], '/logout', function (\Illuminate\Http\Request $request) {
-        try {
-            app(\App\Services\Mobile\MobileBrowserSession::class)->revoke($request);
-
-            if (auth()->guard('web')->check()) {
-                auth()->guard('web')->logout();
-            }
-
-            // Sanctum guards (patient & staff) resolve to RequestGuard which does not have ->logout()
-            if (auth()->guard('patient')->check()) {
-                $patient = auth()->guard('patient')->user();
-                if ($patient && method_exists($patient, 'currentAccessToken') && $patient->currentAccessToken()) {
-                    $patient->currentAccessToken()->delete();
-                }
-                if (method_exists(auth()->guard('patient'), 'forgetUser')) {
-                    auth()->guard('patient')->forgetUser();
-                }
-            }
-
-            if (auth()->guard('staff')->check()) {
-                $staff = auth()->guard('staff')->user();
-                if ($staff && method_exists($staff, 'currentAccessToken') && $staff->currentAccessToken()) {
-                    $staff->currentAccessToken()->delete();
-                }
-                if (method_exists(auth()->guard('staff'), 'forgetUser')) {
-                    auth()->guard('staff')->forgetUser();
-                }
-            }
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('[MobileLogout] Handled logout exception.');
-        }
-
-        $clinicId = $request->query('clinic_id');
-        $params = ($clinicId && is_scalar($clinicId) && preg_match('/^[1-9][0-9]*$/', (string) $clinicId))
-            ? ['clinic_id' => $clinicId]
-            : [];
-
-        return redirect()->route('mobile.login', $params);
-    })->name('logout');
+    Route::match(['get', 'post'], '/logout', \App\Http\Controllers\Mobile\MobileLogoutController::class)->name('logout');
 
     // 06_LoginScreen (Direct Login)
-    Route::get('/login', fn (\Illuminate\Http\Request $request) => view('mobile.auth.login', ['role' => in_array($request->query('role'), ['patient', 'doctor'], true) ? $request->query('role') : 'patient']))->name('login');
-    Route::get('/patient-login', fn (\Illuminate\Http\Request $request) => redirect()->route('mobile.login', array_merge($request->query(), ['role' => 'patient'])))->name('patient-login');
-    Route::get('/doctor-login', fn (\Illuminate\Http\Request $request) => redirect()->route('mobile.login', array_merge($request->query(), ['role' => 'doctor'])))->name('doctor-login');
+    Route::get('/login', \App\Http\Controllers\Mobile\MobileLoginViewController::class)->name('login');
+    Route::get('/patient-login', \App\Http\Controllers\Mobile\MobilePatientLoginRedirectController::class)->name('patient-login');
+    Route::get('/doctor-login', \App\Http\Controllers\Mobile\MobileDoctorLoginRedirectController::class)->name('doctor-login');
     Route::post('/auth/session', [\App\Http\Controllers\Mobile\MobileAuthSessionController::class, 'establish'])
         ->middleware(['auth:sanctum', 'throttle:12,1'])
         ->name('auth.session');
@@ -123,106 +82,10 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         ->get('/home', [\App\Http\Controllers\Mobile\HomeController::class, 'index'])->name('home');
 
     // Doctor Profile, Bio & Branches Screen
-    Route::get('/doctor-profile', function (\Illuminate\Http\Request $request, \App\Services\Mobile\BookingService $bookingService) {
-        $patient = auth('patient')->user() ?? $request->user();
-        $rawClinicId = $patient instanceof \App\Models\Patient
-            ? $patient->clinic_id
-            : ($request->query('clinic_id') ?? session('active_clinic_id') ?? $request->cookie('active_clinic_id'));
-        $rawDoctorId = $request->query('doctor_id');
-
-        foreach (['clinic_id' => $rawClinicId, 'doctor_id' => $rawDoctorId] as $field => $value) {
-            if ($value !== null && (! is_scalar($value) || ! preg_match('/^[1-9][0-9]*$/', (string) $value))) {
-                throw \Illuminate\Validation\ValidationException::withMessages([$field => 'المعرف غير صالح.']);
-            }
-        }
-
-        $clinic = $rawClinicId
-            ? \App\Models\Clinic::whereKey((int) $rawClinicId)->where('status', 'active')->first()
-            : null;
-        $doctorQuery = \App\Models\ClinicStaff::query()
-            ->where('staff_type', 'doctor')
-            ->where('is_active', true);
-
-        if ($clinic) {
-            $doctorQuery->where('clinic_id', $clinic->id);
-        }
-        if ($rawDoctorId !== null) {
-            $doctorQuery->whereKey((int) $rawDoctorId);
-        }
-
-        $doctor = ($clinic || $rawDoctorId !== null) ? $doctorQuery->first() : null;
-        if ($doctor && ! $clinic) {
-            $clinic = $doctor->clinic()->where('status', 'active')->first();
-        }
-        if ($clinic && $doctor && (int) $doctor->clinic_id !== (int) $clinic->id) {
-            $doctor = null;
-        }
-
-        $branches = $clinic
-            ? $clinic->branches()->where('status', 'active')->orderBy('name')->get()
-            : collect();
-        $coupons = $clinic ? $clinic->coupons()->where('is_active', true)
-            ->where(fn ($query) => $query->whereNull('start_date')->orWhereDate('start_date', '<=', now()->toDateString()))
-            ->where(fn ($query) => $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', now()->toDateString()))
-            ->where(fn ($query) => $query->whereNull('max_uses')->orWhereColumn('used_count', '<', 'max_uses'))
-            ->latest()->get() : collect();
-        $services = $bookingService->getAvailableServices($clinic?->id);
-        $services = array_values(array_filter($services, function ($service) {
-            return ! isset($service['is_active']) || (bool) $service['is_active'] === true;
-        }));
-
-        foreach ($services as &$service) {
-            $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
-            $service['instructions'] = $service['instructions'] ?? [];
-            $service['booking_url'] = $clinic
-                ? route('mobile.booking', ['clinic_id' => $clinic->id, 'doctor_id' => $doctor?->id, 'service_id' => $service['id']])
-                : null;
-            $service['button_text'] = __('mobile.booking.book_service_now');
-        }
-        unset($service);
-
-        return view('mobile.doctor-profile', compact('doctor', 'clinic', 'branches', 'services', 'coupons'));
-    })->name('doctor-profile');
+    Route::get('/doctor-profile', \App\Http\Controllers\Mobile\MobileDoctorProfileController::class)->name('doctor-profile');
 
     // Clinic services are scoped to the current workspace and sourced from its catalog.
-    Route::get('/services', function (\Illuminate\Http\Request $request, \App\Services\Mobile\BookingService $bookingService) {
-        $patient = auth('patient')->user() ?? $request->user();
-        $rawClinicId = $patient instanceof \App\Models\Patient
-            ? $patient->clinic_id
-            : ($request->query('clinic_id') ?? session('active_clinic_id') ?? $request->cookie('active_clinic_id'));
-
-        if ($rawClinicId !== null && (! is_scalar($rawClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId))) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['clinic_id' => 'معرف العيادة غير صالح.']);
-        }
-
-        $clinic = $rawClinicId
-            ? \App\Models\Clinic::whereKey((int) $rawClinicId)->where('status', 'active')->first()
-            : null;
-
-        // Fallback to active clinic in preview/simulator or single clinic mode
-        if (! $clinic && (! app()->environment('production') || config('clinicapps.app_mode') === 'single_clinic')) {
-            $clinic = \App\Models\Clinic::where('status', 'active')->first();
-        }
-
-        $services = $bookingService->getAvailableServices($clinic?->id);
-
-        // التأكد التام من استبعاد أي خدمة غير مفعلة من العرض للمريض
-        $services = array_values(array_filter($services, function ($service) {
-            return ! isset($service['is_active']) || (bool) $service['is_active'] === true;
-        }));
-
-        foreach ($services as &$service) {
-            $service['price'] = $service['price_formatted'] ?? (string) ($service['price'] ?? '');
-            $service['instructions'] = $service['instructions'] ?? [];
-            $service['booking_url'] = $clinic
-                ? route('mobile.booking', ['clinic_id' => $clinic->id, 'service_id' => $service['id']])
-                : null;
-            $service['button_text'] = __('mobile.booking.book_service_now');
-        }
-        unset($service);
-
-        return view('mobile.services.index', compact('clinic', 'services'));
-    })->name('services');
+    Route::get('/services', \App\Http\Controllers\Mobile\MobileServicesController::class)->name('services');
 
     // 11_MyAppointmentsScreen (Patient Appointments & Consultations History)
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
@@ -300,9 +163,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
 
     // Section 4: Telehealth & Consultations Flow
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':video-consultations'])->group(function () {
-        Route::get('/video-waiting-room', function () {
-            return redirect()->route('mobile.telehealth.video-call');
-        })->name('video-waiting-room');
+        Route::get('/video-waiting-room', \App\Http\Controllers\Mobile\MobileVideoWaitingRoomController::class)->name('video-waiting-room');
         Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
             Route::get('/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('chat');
             Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
@@ -342,11 +203,11 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     });
 
     // Navigation Shortcuts & Aliases (Prevents any 404 from deep links or drawer actions)
-    Route::get('/waitlist', fn () => redirect()->route('mobile.booking.waitlist'))->name('waitlist');
-    Route::get('/reports', fn () => redirect()->route('mobile.profile.lab-reports'))->name('reports');
-    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->get('/tracker', fn () => redirect()->route('mobile.profile.blood-pressure'))->name('tracker');
-    Route::get('/nutrition', fn () => redirect()->route('mobile.profile.diet-instructions'))->name('nutrition');
-    Route::get('/branches', fn () => redirect()->route('mobile.doctor-profile'))->name('branches');
+    Route::get('/waitlist', \App\Http\Controllers\Mobile\MobileWaitlistRedirectController::class)->name('waitlist');
+    Route::get('/reports', \App\Http\Controllers\Mobile\MobileReportsRedirectController::class)->name('reports');
+    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->get('/tracker', \App\Http\Controllers\Mobile\MobileTrackerRedirectController::class)->name('tracker');
+    Route::get('/nutrition', \App\Http\Controllers\Mobile\MobileNutritionRedirectController::class)->name('nutrition');
+    Route::get('/branches', \App\Http\Controllers\Mobile\MobileBranchesRedirectController::class)->name('branches');
 
     // Section 5: Clinic Store & Medical Supplies Flow
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':clinic-store'])->group(function () {
@@ -432,16 +293,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/stories/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteStory'])->name('doctor-admin.stories.delete-post');
 
         // Aliases & Redirects for backward compatibility
-        Route::get('/doctor-admin/stories-upload', function (\Illuminate\Http\Request $request) {
-            // Keep the historical redirect for the video-module integration,
-            // while the doctor admin alias renders a real 200 screen in the
-            // normal session based section-6 navigation.
-            if ($request->header('X-Clinic-ID')) {
-                return redirect('/mobile/doctor-admin/videos-upload');
-            }
-
-            return app(\App\Http\Controllers\Mobile\DoctorAdminHubController::class)->stories();
-        })->name('doctor-admin.stories-upload');
+        Route::get('/doctor-admin/stories-upload', \App\Http\Controllers\Mobile\MobileStoriesUploadAliasController::class)->name('doctor-admin.stories-upload');
         Route::post('/doctor-admin/stories-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeStory'])->name('doctor-admin.stories-upload.store');
         Route::get('/doctor-admin/payments', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'payments'])->name('doctor-admin.payments');
         Route::post('/doctor-admin/payments/{id}/refund', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'refundPayment'])->whereNumber('id')->name('doctor-admin.payments.refund');
@@ -549,8 +401,8 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     // Phase 0: Design System & Foundation Showcase
     Route::view('/foundation', 'mobile.foundation')->name('foundation');
     Route::view('/ui-kit', 'mobile.ui-kit')->name('ui-kit');
-    Route::get('/suspended-preview', fn () => response()->view('mobile.clinic-suspended', ['clinic' => \App\Models\Clinic::first()]))->name('clinic-suspended.preview');
-    Route::get('/feature-disabled-preview', fn () => response()->view('mobile.feature-disabled', ['clinic' => \App\Models\Clinic::first(), 'featureKey' => 'video-consultations', 'featureName' => 'مكالمات الفيديو والاستشارات الطبية (Telehealth)']))->name('feature-disabled.preview');
+    Route::get('/suspended-preview', \App\Http\Controllers\Mobile\ClinicSuspendedPreviewController::class)->name('clinic-suspended.preview');
+    Route::get('/feature-disabled-preview', \App\Http\Controllers\Mobile\FeatureDisabledPreviewController::class)->name('feature-disabled.preview');
 
     // Unified Mobile App Preview
     Route::view('/clinic-app', 'clinic_app.unified_app')->name('clinic-app.preview');

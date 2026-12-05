@@ -37,8 +37,8 @@ class BillingController extends Controller
             'to_date'        => $request->to_date,
         ]);
 
-        $clinics = Clinic::select(['id', 'name'])->orderBy('name')->get();
-        $packages = Package::active()->select(['id', 'name'])->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
+        $packages = app(\Modules\Clinic\Services\PackageService::class)->getAllActive();
         $expiringClinics = $this->billingService->getExpiringSubscriptions();
 
         return view('admin.subscriptions.index', compact('subscriptions', 'clinics', 'packages', 'expiringClinics'));
@@ -49,7 +49,7 @@ class BillingController extends Controller
      */
     public function create(Request $request)
     {
-        $clinics = Clinic::select(['id', 'name', 'doctor_name'])->orderBy('name')->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
         $selectedClinicId = $request->query('clinic_id');
 
         return view('admin.subscriptions.create', compact('clinics', 'selectedClinicId'));
@@ -255,7 +255,7 @@ class BillingController extends Controller
             'status'    => $request->status,
         ]);
 
-        $clinics = Clinic::select(['id', 'name'])->orderBy('name')->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
 
         return view('admin.subscriptions.patient_payments', compact('payments', 'clinics'));
     }

@@ -141,6 +141,21 @@ class InAppBanner extends Model
     }
 
     /**
+     * Resolve lightweight WebP thumbnail URL (falling back to full image URL when absent).
+     */
+    public function getImageThumbnailUrlAttribute(): string
+    {
+        if (empty($this->image_path)) {
+            return asset('images/default-banner.png');
+        }
+
+        $resolved = app(\App\Services\Storage\StorageConfigService::class)
+            ->resolvePublicThumbnailUrl((string) $this->image_path);
+
+        return $resolved ?: asset('images/default-banner.png');
+    }
+
+    /**
      * Resolve a safe action URL for rendering in mobile web views.
      */
     public function getSafeLinkUrlAttribute(): ?string

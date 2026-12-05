@@ -35,7 +35,7 @@ class ClinicAppController extends Controller
         $filters = $request->only(['search', 'clinic_id', 'status']);
         $apps = $this->clinicAppService->getPaginated($filters, 10);
 
-        $clinics = Clinic::select(['id', 'name', 'doctor_name'])->orderBy('name')->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
 
         return view('admin.clinic_apps.index', compact('apps', 'clinics', 'filters'));
     }
@@ -129,7 +129,7 @@ class ClinicAppController extends Controller
 
         $message = $updatedApp->status === 'building'
             ? __('apps.build_queued_success')
-            : __('apps.build_started_success');
+            : (! empty(($updatedApp->build_artifacts ?? [])['simulated']) ? __('apps.simulated_build_notice') : __('apps.build_started_success'));
 
         if ($request->ajax()) {
             return response()->json([
@@ -190,8 +190,12 @@ class ClinicAppController extends Controller
     public function downloadArtifact(ClinicApp $clinic_app, string $type)
     {
         $allowedStatuses = ['ready', 'submitted', 'in_review', 'published'];
+        $artifacts = $clinic_app->build_artifacts ?? [];
+        $partialBuild = $clinic_app->status === 'failed'
+            && (int) ($artifacts['build_number'] ?? 0) === (int) $clinic_app->build_number
+            && ! empty($artifacts['failed_platforms']);
 
-        if (!in_array($clinic_app->status, $allowedStatuses)) {
+        if (! in_array($clinic_app->status, $allowedStatuses, true) && ! $partialBuild) {
             abort(403, __('apps.download_not_allowed_before_build'));
         }
 
@@ -207,24 +211,18 @@ class ClinicAppController extends Controller
 
         $crashes = \App\Models\ClinicAppCrashLog::select([
             'id', 'clinic_app_id', 'clinic_id', 'app_version', 'build_id',
-            'platform', 'error_message', 'status', 'device_info', 'stack_trace', 'created_at',
+            'platform', 'error_message', 'status', 'device_info', 'created_at',
         ])
+            ->selectRaw("CASE WHEN stack_trace IS NOT NULL AND stack_trace != '' THEN 1 ELSE 0 END as has_stack_trace")
             ->with(['clinic:id,name'])
             ->latest()
-            ->paginate(15);
+            ->simplePaginate(15)
+            ->withQueryString();
 
-        $clinicsById = Clinic::select(['id', 'name'])->get()->keyBy('id');
-        $appsWithTelemetry = collect();
-        $appsByClinicAndId = [];
         $pingedAppsCount = 0;
-        $neededAppIds = $crashes->pluck('clinic_app_id')->filter()->unique()->values()->all();
 
-        $tenantManager->forEachDatabase(function () use (&$appsWithTelemetry, &$appsByClinicAndId, &$pingedAppsCount, $clinicsById, $neededAppIds): void {
-            $pingedAppsCount += ClinicApp::withoutGlobalScopes()
-                ->whereNotNull('last_telemetry_ping_at')
-                ->count();
-
-            $dbApps = ClinicApp::withoutGlobalScopes()
+        $appsWithTelemetry = $tenantManager->paginateAcrossDatabases(
+            queryFactory: static fn () => ClinicApp::withoutGlobalScopes()
                 ->select([
                     'id', 'clinic_id', 'app_name', 'version',
                     'last_reported_version', 'last_reported_build_id',
@@ -233,40 +231,115 @@ class ClinicAppController extends Controller
                 ->where(function ($q): void {
                     $q->whereNotNull('last_telemetry_ping_at')
                         ->orWhere('crash_reports_count', '>', 0);
-                })
-                ->get();
+                }),
+            perPage: 15,
+            orderBy: [['last_telemetry_ping_at', 'desc'], ['id', 'desc']],
+            onDatabase: static function () use (&$pingedAppsCount): void {
+                $pingedAppsCount += ClinicApp::withoutGlobalScopes()
+                    ->whereNotNull('last_telemetry_ping_at')
+                    ->count();
+            },
+            pageName: 'apps_page'
+        );
 
-            foreach ($dbApps as $dbApp) {
-                $dbApp->setRelation('clinic', $clinicsById->get($dbApp->clinic_id));
-                $appsWithTelemetry->push($dbApp);
-                $appsByClinicAndId["{$dbApp->clinic_id}:{$dbApp->id}"] = $dbApp;
+        $pageClinicIds = $appsWithTelemetry->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+            : collect();
+
+        $appsByClinicAndId = [];
+        foreach ($appsWithTelemetry->getCollection() as $dbApp) {
+            $dbApp->setRelation('clinic', $clinicsById->get($dbApp->clinic_id));
+            $appsByClinicAndId["{$dbApp->clinic_id}:{$dbApp->id}"] = $dbApp;
+        }
+
+        $missingAppIdsByClinic = [];
+        foreach ($crashes as $crash) {
+            if (! $crash->clinic_app_id) {
+                continue;
             }
+            $key = "{$crash->clinic_id}:{$crash->clinic_app_id}";
+            if (! isset($appsByClinicAndId[$key])) {
+                $missingAppIdsByClinic[(int) ($crash->clinic_id ?? 0)][] = (int) $crash->clinic_app_id;
+            }
+        }
 
-            if ($neededAppIds !== []) {
+        if ($missingAppIdsByClinic !== []) {
+            if (! $tenantManager->isMultiDatabaseEnabled()) {
+                $allMissingAppIds = array_values(array_unique(array_merge(...array_values($missingAppIdsByClinic))));
                 ClinicApp::withoutGlobalScopes()
                     ->select(['id', 'clinic_id', 'app_name'])
-                    ->whereIn('id', $neededAppIds)
+                    ->whereIn('id', $allMissingAppIds)
                     ->get()
-                    ->each(function ($app) use (&$appsByClinicAndId): void {
+                    ->each(static function ($app) use (&$appsByClinicAndId): void {
                         $appsByClinicAndId["{$app->clinic_id}:{$app->id}"] ??= $app;
                     });
+            } else {
+                $missingClinicIds = array_values(array_filter(array_keys($missingAppIdsByClinic)));
+                $clinicDbMap = $missingClinicIds !== []
+                    ? Clinic::select(['id', 'database_name'])
+                        ->whereIn('id', $missingClinicIds)
+                        ->get()
+                        ->mapWithKeys(static fn (Clinic $c): array => [(int) $c->id => $c->getDatabaseName()])
+                        ->all()
+                    : [];
+
+                $defaultDb = $tenantManager->getDefaultTenantDatabaseName();
+                $appIdsByDb = [];
+                foreach ($missingAppIdsByClinic as $cId => $appIds) {
+                    $dbName = $cId > 0 && isset($clinicDbMap[$cId]) ? $clinicDbMap[$cId] : $defaultDb;
+                    foreach ($appIds as $appId) {
+                        $appIdsByDb[$dbName][$appId] = $appId;
+                    }
+                }
+
+                foreach ($appIdsByDb as $dbName => $dbAppIds) {
+                    $tenantManager->runInDatabase((string) $dbName, static function () use ($dbAppIds, &$appsByClinicAndId): void {
+                        ClinicApp::withoutGlobalScopes()
+                            ->select(['id', 'clinic_id', 'app_name'])
+                            ->whereIn('id', array_values($dbAppIds))
+                            ->get()
+                            ->each(static function ($app) use (&$appsByClinicAndId): void {
+                                $appsByClinicAndId["{$app->clinic_id}:{$app->id}"] ??= $app;
+                            });
+                    });
+                }
             }
-        });
+        }
 
         foreach ($crashes as $crash) {
             $crash->setRelation('clinicApp', $appsByClinicAndId["{$crash->clinic_id}:{$crash->clinic_app_id}"] ?? null);
         }
 
-        $appsWithTelemetry = $appsWithTelemetry
-            ->sortByDesc('last_telemetry_ping_at')
-            ->values();
-
-        $totalCrashes = \App\Models\ClinicAppCrashLog::count();
-        $openCrashesCount = \App\Models\ClinicAppCrashLog::where('status', 'open')->count();
+        $crashStats = \App\Models\ClinicAppCrashLog::query()
+            ->selectRaw("COUNT(*) as total_crashes, SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) as open_crashes")
+            ->first();
+        $totalCrashes = (int) ($crashStats->total_crashes ?? 0);
+        $openCrashesCount = (int) ($crashStats->open_crashes ?? 0);
         $totalPings = max(1, $pingedAppsCount * 50 + $totalCrashes);
         $crashRate = round(($totalCrashes / $totalPings) * 100, 2);
 
-        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry', 'crashRate', 'openCrashesCount'));
+        return view('admin.clinic_apps.telemetry', compact('crashes', 'appsWithTelemetry', 'crashRate', 'openCrashesCount', 'totalCrashes'));
+    }
+
+    /**
+     * Lazy-load full stack trace & device diagnostics for a single crash log row.
+     */
+    public function crashDetails(int $id): \Illuminate\Http\JsonResponse
+    {
+        $crash = ClinicAppCrashLog::select(['id', 'device_info', 'stack_trace'])->findOrFail($id);
+        $deviceInfo = is_array($crash->device_info) ? $crash->device_info : [];
+
+        return response()->json([
+            'id' => $crash->id,
+            'device_info' => [
+                'userAgent' => $deviceInfo['userAgent'] ?? null,
+                'screenWidth' => $deviceInfo['screenWidth'] ?? null,
+                'screenHeight' => $deviceInfo['screenHeight'] ?? null,
+                'url' => $deviceInfo['url'] ?? null,
+            ],
+            'stack_trace' => $crash->stack_trace,
+        ]);
     }
 
     /**

@@ -622,4 +622,12 @@ class Clinic extends Model
 
         return '/storage/'.$cleanPath;
     }
+
+    /**
+     * Get the resolved WebP thumbnail URL for the clinic logo (with fallback to full logo URL).
+     */
+    public function getLogoThumbnailUrlAttribute(): ?string
+    {
+        return app(\App\Services\Storage\StorageConfigService::class)->resolvePublicThumbnailUrl($this->logo);
+    }
 }

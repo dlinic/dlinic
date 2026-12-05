@@ -18,9 +18,9 @@
 </div>
 
 <!-- Status Summary Row -->
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="tile p-3 mb-0 border-left border-primary" style="border-left-width: 4px !important;">
+<div class="row mb-4" data-admin-kpi-grid>
+    <div class="col-md-4 mb-3 mb-md-0">
+        <div class="tile p-3 mb-0 border-left border-primary" data-admin-kpi-real style="border-left-width: 4px !important;">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="text-muted mb-1 font-weight-bold">{{ __('payment_gateways.gateway_status') }}</h6>
@@ -35,9 +35,10 @@
                 <div class="text-primary display-4"><i class="fa fa-toggle-on"></i></div>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="compact" />
     </div>
-    <div class="col-md-4">
-        <div class="tile p-3 mb-0 border-left border-warning" style="border-left-width: 4px !important;">
+    <div class="col-md-4 mb-3 mb-md-0">
+        <div class="tile p-3 mb-0 border-left border-warning" data-admin-kpi-real style="border-left-width: 4px !important;">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="text-muted mb-1 font-weight-bold">{{ __('payment_gateways.mode_label') }}</h6>
@@ -52,9 +53,10 @@
                 <div class="text-warning display-4"><i class="fa fa-vial"></i></div>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="compact" />
     </div>
     <div class="col-md-4">
-        <div class="tile p-3 mb-0 border-left border-info" style="border-left-width: 4px !important;">
+        <div class="tile p-3 mb-0 border-left border-info" data-admin-kpi-real style="border-left-width: 4px !important;">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="text-muted mb-1 font-weight-bold">{{ __('payment_gateways.processor_label') }}</h6>
@@ -63,6 +65,7 @@
                 <div class="text-info display-4"><i class="fa fa-credit-card"></i></div>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="compact" />
     </div>
 </div>
 

@@ -90,11 +90,11 @@
                         <div class="row">
                             <div class="col-md-6 form-group">
                                 <label class="control-label font-weight-bold">{{ __('admin.banners.replace_image_label') }}</label>
-                                <input type="file" name="image" class="form-control-file @error('image') is-invalid @enderror" accept="image/*">
+                                <input type="file" name="image" class="form-control-file @error('image') is-invalid @enderror" accept="image/png,image/jpeg,image/jpg,image/webp">
                                 @if($banner->image_path)
                                     <div class="mt-2">
                                         <span class="text-muted small">{{ __('admin.banners.current_image_label') }}</span>
-                                        <img src="{{ $banner->image_url }}" alt="Preview" style="max-height: 60px; border-radius: 4px;" class="d-block mt-1">
+                                        <img src="{{ $banner->image_thumbnail_url }}" data-fallback-src="{{ $banner->image_url }}" alt="{{ $banner->title }}" width="144" height="60" loading="lazy" decoding="async" style="width: 144px; height: 60px; object-fit: cover; border-radius: 4px;" class="d-block mt-1">
                                     </div>
                                 @endif
                                 @error('image')

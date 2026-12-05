@@ -11,11 +11,55 @@ use App\Services\FileUploadService;
 use App\Services\Storage\StorageConfigService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Modules\Clinic\Models\ClinicStaff;
 
 class DoctorKycService
 {
+    public const STATS_CACHE_KEY = 'admin_doctor_kyc_stats_v1';
+
+    public static function forgetStatsCache(): void
+    {
+        Cache::forget(self::STATS_CACHE_KEY.':single');
+        Cache::forget(self::STATS_CACHE_KEY.':multi');
+    }
+
+    /**
+     * @return array{pendingCount: int, approvedCount: int, rejectedCount: int}
+     */
+    private function getCachedStatusCounts(TenantManager $tenantManager): array
+    {
+        $isMultiDb = $tenantManager->isMultiDatabaseEnabled();
+        $cacheKey = self::STATS_CACHE_KEY.':'.($isMultiDb ? 'multi' : 'single');
+
+        return Cache::remember($cacheKey, 120, static function () use ($tenantManager, $isMultiDb): array {
+            $counts = ['pendingCount' => 0, 'approvedCount' => 0, 'rejectedCount' => 0];
+
+            $accumulate = static function () use (&$counts): void {
+                $statusCounts = ClinicStaff::withoutGlobalScopes()
+                    ->where('staff_type', 'doctor')
+                    ->selectRaw("SUM(CASE WHEN kyc_status = 'pending' THEN 1 ELSE 0 END) as pending_count")
+                    ->selectRaw("SUM(CASE WHEN kyc_status = 'approved' THEN 1 ELSE 0 END) as approved_count")
+                    ->selectRaw("SUM(CASE WHEN kyc_status = 'rejected' THEN 1 ELSE 0 END) as rejected_count")
+                    ->first();
+
+                $counts['pendingCount'] += (int) ($statusCounts->pending_count ?? 0);
+                $counts['approvedCount'] += (int) ($statusCounts->approved_count ?? 0);
+                $counts['rejectedCount'] += (int) ($statusCounts->rejected_count ?? 0);
+            };
+
+            if (! $isMultiDb) {
+                $accumulate();
+
+                return $counts;
+            }
+
+            $tenantManager->forEachDatabase($accumulate);
+
+            return $counts;
+        });
+    }
     private const DOCUMENT_COLUMNS = [
         'syndicate' => 'syndicate_card_path',
         'license'   => 'medical_license_path',
@@ -60,29 +104,22 @@ class DoctorKycService
                     ->orWhere('medical_license_number', 'like', "%{$search}%"));
             }
 
-            $statusCounts = ClinicStaff::where('staff_type', 'doctor')
-                ->selectRaw("SUM(CASE WHEN kyc_status = 'pending' THEN 1 ELSE 0 END) as pending_count")
-                ->selectRaw("SUM(CASE WHEN kyc_status = 'approved' THEN 1 ELSE 0 END) as approved_count")
-                ->selectRaw("SUM(CASE WHEN kyc_status = 'rejected' THEN 1 ELSE 0 END) as rejected_count")
-                ->first();
+            $counts = $this->getCachedStatusCounts($tenantManager);
 
             return [
                 'doctors' => $query->paginate(15)->withQueryString(),
-                'clinics' => Clinic::orderBy('name')->get(['id', 'name']),
-                'pendingCount' => (int) ($statusCounts->pending_count ?? 0),
-                'approvedCount' => (int) ($statusCounts->approved_count ?? 0),
-                'rejectedCount' => (int) ($statusCounts->rejected_count ?? 0),
+                'clinics' => app(ClinicService::class)->getDropdownOptions(),
+                'pendingCount' => $counts['pendingCount'],
+                'approvedCount' => $counts['approvedCount'],
+                'rejectedCount' => $counts['rejectedCount'],
             ];
         }
 
-        $clinicsById = Clinic::orderBy('name')->get(['id', 'name', 'database_name'])->keyBy('id');
-        $pendingCount = 0;
-        $approvedCount = 0;
-        $rejectedCount = 0;
         $filterClinicId = ! empty($filters['clinic_id']) ? (int) $filters['clinic_id'] : null;
-        $filterDb = $filterClinicId && $clinicsById->has($filterClinicId)
-            ? $clinicsById->get($filterClinicId)->getDatabaseName()
+        $filterClinic = $filterClinicId
+            ? Clinic::select(['id', 'database_name'])->find($filterClinicId)
             : null;
+        $filterDb = $filterClinic ? $filterClinic->getDatabaseName() : null;
 
         $doctors = $tenantManager->paginateAcrossDatabases(
             queryFactory: function (string $dbName) use ($filters, $filterClinicId, $filterDb) {
@@ -115,29 +152,24 @@ class DoctorKycService
             },
             perPage: 15,
             orderBy: [['created_at', 'desc'], ['id', 'desc']],
-            hydrator: static function (ClinicStaff $doctor) use ($clinicsById): void {
-                $doctor->setRelation('clinic', $clinicsById->get($doctor->clinic_id));
-            },
-            onDatabase: function () use (&$pendingCount, &$approvedCount, &$rejectedCount): void {
-                $statusCounts = ClinicStaff::withoutGlobalScopes()
-                    ->where('staff_type', 'doctor')
-                    ->selectRaw("SUM(CASE WHEN kyc_status = 'pending' THEN 1 ELSE 0 END) as pending_count")
-                    ->selectRaw("SUM(CASE WHEN kyc_status = 'approved' THEN 1 ELSE 0 END) as approved_count")
-                    ->selectRaw("SUM(CASE WHEN kyc_status = 'rejected' THEN 1 ELSE 0 END) as rejected_count")
-                    ->first();
-
-                $pendingCount += (int) ($statusCounts->pending_count ?? 0);
-                $approvedCount += (int) ($statusCounts->approved_count ?? 0);
-                $rejectedCount += (int) ($statusCounts->rejected_count ?? 0);
-            }
         );
+
+        $pageClinicIds = $doctors->getCollection()->pluck('clinic_id')->filter()->unique()->values()->all();
+        $clinicsById = $pageClinicIds !== []
+            ? Clinic::select(['id', 'name', 'name_en'])->whereIn('id', $pageClinicIds)->get()->keyBy('id')
+            : collect();
+        foreach ($doctors->getCollection() as $doctor) {
+            $doctor->setRelation('clinic', $clinicsById->get($doctor->clinic_id));
+        }
+
+        $counts = $this->getCachedStatusCounts($tenantManager);
 
         return [
             'doctors' => $doctors,
-            'clinics' => $clinicsById->values(),
-            'pendingCount' => $pendingCount,
-            'approvedCount' => $approvedCount,
-            'rejectedCount' => $rejectedCount,
+            'clinics' => app(ClinicService::class)->getDropdownOptions(),
+            'pendingCount' => $counts['pendingCount'],
+            'approvedCount' => $counts['approvedCount'],
+            'rejectedCount' => $counts['rejectedCount'],
         ];
     }
 
@@ -191,6 +223,8 @@ class DoctorKycService
                 ]
             );
 
+            self::forgetStatsCache();
+
             return $doctor;
         });
     }
@@ -235,6 +269,8 @@ class DoctorKycService
                     'is_active' => false,
                 ]
             );
+
+            self::forgetStatsCache();
 
             return $doctor;
         });

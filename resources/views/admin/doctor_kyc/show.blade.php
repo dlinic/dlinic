@@ -22,7 +22,7 @@
                 <h3 class="tile-title"><i class="fa fa-info-circle"></i> {{ __('admin.doctor_kyc.personal_info_title') }}</h3>
                 <div class="tile-body">
                     <div class="text-center mb-3">
-                        <img src="{{ $doctor->avatar_url }}" alt="{{ $doctor->name }}" class="rounded-circle border" style="width: 90px; height: 90px; object-fit: cover;">
+                        <img src="{{ $doctor->avatar_url }}" alt="{{ $doctor->name }}" width="90" height="90" loading="lazy" decoding="async" class="rounded-circle border" style="width: 90px; height: 90px; object-fit: cover;">
                         <h4 class="mt-2 mb-0 font-weight-bold">{{ $doctor->name }}</h4>
                         <span class="text-muted">{{ $doctor->title ?? __('admin.doctor_kyc.default_title') }} - {{ $doctor->specialty ?? __('admin.doctor_kyc.general_medicine') }}</span>
                     </div>
@@ -127,8 +127,9 @@
                                         </div>
                                     </div>
                                 @else
-                                    <a href="{{ $syndicateDocUrl }}" target="_blank" rel="noopener">
-                                        <img src="{{ $syndicateDocUrl }}" alt="Syndicate Card" style="max-height: 220px; max-width: 100%; object-fit: contain;">
+                                    <a href="{{ $syndicateDocUrl }}" target="_blank" rel="noopener" class="d-flex align-items-center justify-content-center kyc-doc-image-frame" style="height: 220px;">
+                                        <span class="kyc-doc-skeleton skeleton" aria-hidden="true"></span>
+                                        <img src="{{ $syndicateDocUrl }}" alt="Syndicate Card" width="320" height="220" loading="lazy" decoding="async" class="kyc-doc-img" onload="this.classList.add('is-loaded'); if (this.previousElementSibling) { this.previousElementSibling.classList.add('is-skeleton-hidden'); }" onerror="this.classList.add('is-loaded'); if (this.previousElementSibling) { this.previousElementSibling.classList.add('is-skeleton-hidden'); }">
                                     </a>
                                     <div class="mt-1">
                                         <small class="text-muted"><i class="fa fa-search-plus"></i> {{ __('admin.doctor_kyc.click_to_zoom') }}</small>
@@ -174,8 +175,9 @@
                                         </div>
                                     </div>
                                 @else
-                                    <a href="{{ $licenseDocUrl }}" target="_blank" rel="noopener">
-                                        <img src="{{ $licenseDocUrl }}" alt="Medical License" style="max-height: 220px; max-width: 100%; object-fit: contain;">
+                                    <a href="{{ $licenseDocUrl }}" target="_blank" rel="noopener" class="d-flex align-items-center justify-content-center kyc-doc-image-frame" style="height: 220px;">
+                                        <span class="kyc-doc-skeleton skeleton" aria-hidden="true"></span>
+                                        <img src="{{ $licenseDocUrl }}" alt="Medical License" width="320" height="220" loading="lazy" decoding="async" class="kyc-doc-img" onload="this.classList.add('is-loaded'); if (this.previousElementSibling) { this.previousElementSibling.classList.add('is-skeleton-hidden'); }" onerror="this.classList.add('is-loaded'); if (this.previousElementSibling) { this.previousElementSibling.classList.add('is-skeleton-hidden'); }">
                                     </a>
                                     <div class="mt-1">
                                         <small class="text-muted"><i class="fa fa-search-plus"></i> {{ __('admin.doctor_kyc.click_to_zoom') }}</small>
@@ -218,8 +220,9 @@
                                         </div>
                                     </div>
                                 @else
-                                    <a href="{{ $facilityDocUrl }}" target="_blank" rel="noopener">
-                                        <img src="{{ $facilityDocUrl }}" alt="Facility License" style="max-height: 220px; max-width: 100%; object-fit: contain;">
+                                    <a href="{{ $facilityDocUrl }}" target="_blank" rel="noopener" class="d-flex align-items-center justify-content-center kyc-doc-image-frame" style="height: 220px;">
+                                        <span class="kyc-doc-skeleton skeleton" aria-hidden="true"></span>
+                                        <img src="{{ $facilityDocUrl }}" alt="Facility License" width="320" height="220" loading="lazy" decoding="async" class="kyc-doc-img" onload="this.classList.add('is-loaded'); if (this.previousElementSibling) { this.previousElementSibling.classList.add('is-skeleton-hidden'); }" onerror="this.classList.add('is-loaded'); if (this.previousElementSibling) { this.previousElementSibling.classList.add('is-skeleton-hidden'); }">
                                     </a>
                                     <div class="mt-1">
                                         <small class="text-muted"><i class="fa fa-search-plus"></i> {{ __('admin.doctor_kyc.click_to_zoom') }}</small>
@@ -267,3 +270,18 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.kyc-doc-img').forEach(function(img) {
+            if (img.complete) {
+                img.classList.add('is-loaded');
+                if (img.previousElementSibling && img.previousElementSibling.classList.contains('kyc-doc-skeleton')) {
+                    img.previousElementSibling.classList.add('is-skeleton-hidden');
+                }
+            }
+        });
+    });
+</script>
+@endpush

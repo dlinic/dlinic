@@ -15,9 +15,9 @@
 </div>
 
 <!-- Top KPI Summary -->
-<div class="row mb-4">
+<div class="row mb-4" data-admin-kpi-grid>
     <div class="col-md-3 mb-3 mb-md-0">
-        <div class="tile p-3 mb-0 border-start border-primary h-100" style="border-inline-start: 4px solid #009688 !important;">
+        <div class="tile p-3 mb-0 border-start border-primary h-100" data-admin-kpi-real style="border-inline-start: 4px solid #009688 !important;">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="text-muted mb-1 font-weight-bold">وضع التخزين النشط</h6>
@@ -32,10 +32,11 @@
                 <div class="text-primary h2 mb-0"><i class="fa fa-server"></i></div>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="compact" />
     </div>
 
     <div class="col-md-3 mb-3 mb-md-0">
-        <div class="tile p-3 mb-0 h-100" style="border-inline-start: 4px solid {{ $quota['is_alert'] ? '#dc3545' : '#17a2b8' }} !important;">
+        <div class="tile p-3 mb-0 h-100" data-admin-kpi-real style="border-inline-start: 4px solid {{ $quota['is_alert'] ? '#dc3545' : '#17a2b8' }} !important;">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="text-muted mb-1 font-weight-bold">استهلاك الباقة المجانية</h6>
@@ -45,10 +46,11 @@
                 <div class="{{ $quota['is_alert'] ? 'text-danger' : 'text-info' }} h2 mb-0"><i class="fa fa-pie-chart"></i></div>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="compact" />
     </div>
 
     <div class="col-md-3 mb-3 mb-md-0">
-        <div class="tile p-3 mb-0 h-100" style="border-inline-start: 4px solid #28a745 !important;">
+        <div class="tile p-3 mb-0 h-100" data-admin-kpi-real style="border-inline-start: 4px solid #28a745 !important;">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="text-muted mb-1 font-weight-bold">المساحة الموفرة بالضغط</h6>
@@ -58,10 +60,11 @@
                 <div class="text-success h2 mb-0"><i class="fa fa-compress"></i></div>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="compact" />
     </div>
 
     <div class="col-md-3">
-        <div class="tile p-3 mb-0 h-100" style="border-inline-start: 4px solid #6c757d !important;">
+        <div class="tile p-3 mb-0 h-100" data-admin-kpi-real style="border-inline-start: 4px solid #6c757d !important;">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="text-muted mb-1 font-weight-bold">محركات الضغط بالسيرفر</h6>
@@ -73,6 +76,7 @@
                 <div class="text-secondary h2 mb-0"><i class="fa fa-cogs"></i></div>
             </div>
         </div>
+        <x-admin.kpi-skeleton-card variant="compact" />
     </div>
 </div>
 
@@ -134,6 +138,17 @@
                         @endadminRoute
                     </div>
                     <small class="text-muted d-block">عند الإيقاف، يرجع النظام تلقائياً للتخزين المحلي (Local/Public) دون التأثير على الملفات الموجودة مسبقاً.</small>
+                    <div id="r2TestSkeleton" class="mt-2 p-3 bg-white border rounded d-none admin-r2-test-skeleton" aria-hidden="true">
+                        <span class="skeleton skeleton-text w-50 mb-2"></span>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                            <span class="skeleton skeleton-text-sm w-75"></span>
+                            <span class="skeleton skeleton-badge"></span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <span class="skeleton skeleton-text-sm w-75"></span>
+                            <span class="skeleton skeleton-badge"></span>
+                        </div>
+                    </div>
                     <div id="r2TestResultBox" class="mt-2 d-none"></div>
                 </div>
 
@@ -353,14 +368,18 @@
 document.addEventListener('DOMContentLoaded', function () {
     const testBtn = document.getElementById('btnTestR2Connection');
     const resultBox = document.getElementById('r2TestResultBox');
+    const skeletonBox = document.getElementById('r2TestSkeleton');
     if (!testBtn || !resultBox) return;
 
     testBtn.addEventListener('click', async function () {
         testBtn.disabled = true;
         const originalHtml = testBtn.innerHTML;
         testBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> جاري الاختبار...';
-        resultBox.className = 'mt-2 alert alert-info mb-0';
-        resultBox.textContent = 'جاري اختبار الاتصال بالـ Buckets...';
+        resultBox.className = 'mt-2 d-none';
+        resultBox.textContent = '';
+        if (skeletonBox) {
+            skeletonBox.classList.remove('d-none');
+        }
 
         try {
             const response = await fetch('{{ route('admin.storage.test') }}', {
@@ -371,6 +390,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
             const data = await response.json().catch(() => ({}));
+            if (skeletonBox) {
+                skeletonBox.classList.add('d-none');
+            }
             resultBox.className = 'mt-2 alert mb-0 ' + (response.ok && data.success ? 'alert-success' : 'alert-danger');
             resultBox.textContent = '';
 
@@ -394,6 +416,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 resultBox.appendChild(list);
             }
         } catch (err) {
+            if (skeletonBox) {
+                skeletonBox.classList.add('d-none');
+            }
             resultBox.className = 'mt-2 alert alert-danger mb-0';
             resultBox.textContent = 'حدث خطأ أثناء الاتصال بالخادم.';
         } finally {

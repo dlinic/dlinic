@@ -63,6 +63,7 @@ return [
     'app_status_in_review'      => 'قيد المراجعة',
     'app_status_ready'          => 'جاهز للنشر',
     'app_status_building'       => 'قيد البناء',
+    'app_status_failed'         => 'فشل البناء',
     'app_status_draft'          => 'مسودة',
     'app_status_rejected'       => 'مرفوض',
     'revenue_and_growth_subtitle'=> 'مؤشرات الأداء المالي ومسار نمو العيادات المشتركة',

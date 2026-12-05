@@ -34,6 +34,17 @@ class PatientOtp extends Model
         'is_used' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \Modules\Auth\Services\Admin\SmsMonitorService::forgetMetricsCache();
+        });
+
+        static::deleted(static function (): void {
+            \Modules\Auth\Services\Admin\SmsMonitorService::forgetMetricsCache();
+        });
+    }
+
     /**
      * Relationship: PatientOtp belongs to Patient.
      */

@@ -38,6 +38,21 @@ class ClinicStaff extends Authenticatable
         'must_change_password' => false,
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (ClinicStaff $staff): void {
+            if ($staff->staff_type === 'doctor' || $staff->getOriginal('staff_type') === 'doctor') {
+                \Modules\Clinic\Services\DoctorKycService::forgetStatsCache();
+            }
+        });
+
+        static::deleted(static function (ClinicStaff $staff): void {
+            if ($staff->staff_type === 'doctor') {
+                \Modules\Clinic\Services\DoctorKycService::forgetStatsCache();
+            }
+        });
+    }
+
     protected $fillable = [
         'clinic_id',
         'role_id',

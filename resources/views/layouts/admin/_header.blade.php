@@ -2,7 +2,7 @@
 <header class="app-header">
     @adminRoute('admin.dashboard')<a class="app-header__logo" href="{{ route('admin.dashboard') }}" title="Dlinic - Care Closer To You">
         <span class="app-header__logo-badge">
-            <img src="{{ asset('images/dlinic/Dlinic_Symbol_Transparent.png') }}" alt="Dlinic Logo" class="app-header__logo-img">
+            <img src="{{ asset('images/dlinic/Dlinic_Symbol_Transparent.webp') }}" alt="Dlinic Logo" width="32" height="32" fetchpriority="high" decoding="async" class="app-header__logo-img">
         </span>
         <span class="app-header__brand-name">
             Dlinic<span class="brand-dot">.</span>
@@ -132,6 +132,7 @@
 <!-- Floating Toast Container for Real-time Admin Notifications -->
 <div id="admin-toast-container" class="admin-toast-container"></div>
 
+@push('scripts')
 <script>
     $(document).ready(function() {
         const currentAdminId = {{ (int) (auth('web')->id() ?? 0) }};
@@ -450,21 +451,23 @@
             }
         }
 
-        // 1. Try immediately if window.Echo is already defined
-        if (!subscribeAdminChannel()) {
-            // 2. Listen for custom 'echo:ready' event from echo.js
-            window.addEventListener('echo:ready', function() {
-                subscribeAdminChannel();
-            });
+        // 1. Subscribe only when Reverb broadcasting is enabled
+        if (window.Laravel && window.Laravel.echoEnabled) {
+            if (!subscribeAdminChannel()) {
+                // 2. Listen for custom 'echo:ready' event from echo.js
+                window.addEventListener('echo:ready', function() {
+                    subscribeAdminChannel();
+                });
 
-            // 3. Fallback poll every 100ms up to 40 times (4 seconds)
-            let pollAttempts = 0;
-            const echoPoll = setInterval(function() {
-                pollAttempts++;
-                if (subscribeAdminChannel() || pollAttempts >= 40) {
-                    clearInterval(echoPoll);
-                }
-            }, 100);
+                // 3. Fallback poll every 100ms up to 40 times (4 seconds)
+                let pollAttempts = 0;
+                const echoPoll = setInterval(function() {
+                    pollAttempts++;
+                    if (subscribeAdminChannel() || pollAttempts >= 40) {
+                        clearInterval(echoPoll);
+                    }
+                }, 100);
+            }
         }
 
         // Mark all notifications as read via AJAX
@@ -486,11 +489,7 @@
                     $('.notification-dropdown-item').removeClass('is-unread').addClass('is-read');
                     $('.unread-pulse-dot').remove();
                 },
-                complete: function() {
-                    $btn.prop('disabled', false);
-                }
-            });
-        });
     });
 </script>
+@endpush
 

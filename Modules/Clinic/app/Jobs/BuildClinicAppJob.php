@@ -9,7 +9,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Modules\Clinic\Services\ClinicAppService;
+use Modules\Clinic\Exceptions\BuildLockBusyException;
 
 /**
  * BuildClinicAppJob
@@ -21,7 +23,8 @@ class BuildClinicAppJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $tries = 1;
+    // Lock contention releases the job; do not exhaust attempts while waiting.
+    public int $tries = 0;
 
     public int $timeout;
 
@@ -44,20 +47,40 @@ class BuildClinicAppJob implements ShouldQueue
 
     public function handle(ClinicAppService $clinicAppService): void
     {
-        $clinicAppService->processQueuedRealBuild(
-            $this->clinicAppId,
-            $this->buildNumber,
-            $this->targetPlatform,
-            $this->configJsonPayload,
-            $this->clinicId,
-            $this->causerId,
-            $this->causerType,
-            $this->rescheduleAttempt,
-        );
+        $lock = null;
+        if (! config('clinicapps.allow_parallel_builds', false)) {
+            $lock = Cache::lock('clinic_app_build_runner', $this->timeout + 300);
+            if (! $lock->get()) {
+                $this->release(30);
+                return;
+            }
+        }
+        try {
+            try {
+                $clinicAppService->processQueuedRealBuild(
+                    $this->clinicAppId,
+                    $this->buildNumber,
+                    $this->targetPlatform,
+                    $this->configJsonPayload,
+                    $this->clinicId,
+                    $this->causerId,
+                    $this->causerType,
+                    $this->rescheduleAttempt,
+                );
+            } catch (BuildLockBusyException) {
+                $this->release(30);
+            }
+        } finally {
+            $lock?->release();
+        }
     }
 
     public function failed(\Throwable $exception): void
     {
+        if ($this->clinicId && array_key_exists('clinic_id', $this->configJsonPayload)
+            && (int) $this->configJsonPayload['clinic_id'] !== $this->clinicId) {
+            return;
+        }
         app(ClinicAppService::class)->handleQueuedBuildFailure(
             $this->clinicAppId,
             $this->buildNumber,

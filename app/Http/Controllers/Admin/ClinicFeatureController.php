@@ -27,15 +27,14 @@ class ClinicFeatureController extends Controller
         $filters = $request->only(['search', 'clinic_id', 'feature_id', 'is_enabled']);
         $clinicFeatures = $this->clinicFeatureService->getPaginatedClinicFeatures($filters, 10);
 
-        $clinics = Clinic::select(['id', 'name', 'doctor_name'])->orderBy('name')->get();
-        $features = Feature::select(['id', 'name', 'key'])->orderBy('name')->get();
+        $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
+        $features = app(\Modules\Clinic\Services\FeatureService::class)->getAllForDropdown();
 
         $selectedClinic = null;
         $clinicMatrix = [];
         if ($request->filled('clinic_id')) {
             $selectedClinicId = (int) $request->clinic_id;
-            $selectedClinic = $clinics->firstWhere('id', $selectedClinicId)
-                ?? Clinic::select(['id', 'name', 'doctor_name'])->find($selectedClinicId);
+            $selectedClinic = Clinic::select(['id', 'name', 'doctor_name', 'database_name'])->find($selectedClinicId);
             if ($selectedClinic) {
                 $clinicMatrix = $this->clinicFeatureService->getClinicFeaturesMatrix($selectedClinic);
             }

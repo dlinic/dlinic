@@ -177,14 +177,11 @@ class SecurityAndReliabilityFixesTest extends TestCase
         $this->assertTrue($lock->get());
 
         try {
-            $appService->processQueuedRealBuild($app->id, 5, 'android', [], $clinic->id, null, null, 0);
-
-            Queue::assertPushed(BuildClinicAppJob::class, function (BuildClinicAppJob $job) use ($app, $clinic): bool {
-                return $job->clinicAppId === $app->id
-                    && $job->clinicId === $clinic->id
-                    && $job->buildNumber === 5
-                    && $job->rescheduleAttempt === 1;
-            });
+            $job = (new BuildClinicAppJob($app->id, 5, 'android', [], $clinic->id))->withFakeQueueInteractions();
+            $job->handle($appService);
+            $job->assertReleased(30);
+            Queue::assertNothingPushed();
+            $this->assertSame('building', $app->fresh()->status);
         } finally {
             $lock->release();
         }
@@ -363,7 +360,7 @@ class SecurityAndReliabilityFixesTest extends TestCase
 
         $this->assertSame(0, $notifService->getUnreadCount($limitedAdmin));
         $this->assertCount(0, $notifService->getRecent($limitedAdmin));
-        $this->assertSame(0, $notifService->getPaginated($limitedAdmin)->total());
+        $this->assertCount(0, $notifService->getPaginated($limitedAdmin)->items());
         $this->assertSame(0, $notifService->getStats($limitedAdmin)['total']);
     }
 }

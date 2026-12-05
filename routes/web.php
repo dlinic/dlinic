@@ -23,9 +23,9 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 Route::get('/', [\App\Http\Controllers\Mobile\WelcomeController::class, 'index'])
     ->middleware(\App\Http\Middleware\EnsureNativeAppRequest::class);
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'auth.session', 'verified'])->name('dashboard');
+Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)
+    ->middleware(['auth', 'auth.session', 'verified'])
+    ->name('dashboard');
 
 Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -124,6 +124,8 @@ Route::group([
             // clinics & doctor owner management
             Route::get('clinics', [ClinicController::class, 'index'])
                 ->name('clinics.index');
+            Route::get('clinics/search', [ClinicController::class, 'search'])
+                ->name('clinics.search');
             Route::group([], function () {
                 Route::get('clinics/create', [ClinicController::class, 'create'])->name('clinics.create');
                 Route::post('clinics', [ClinicController::class, 'store'])->name('clinics.store');
@@ -207,6 +209,7 @@ Route::group([
             // clinic mobile apps management & crash telemetry
             Route::group([], function () {
                 Route::get('clinic-apps/telemetry/overview', [ClinicAppController::class, 'telemetryOverview'])->name('clinic-apps.telemetry');
+                Route::get('clinic-apps/telemetry/{id}/details', [ClinicAppController::class, 'crashDetails'])->whereNumber('id')->name('clinic-apps.telemetry.details');
                 Route::post('clinic-apps/telemetry/{id}/status', [ClinicAppController::class, 'updateCrashStatus'])->name('clinic-apps.telemetry.status');
             });
             Route::post('clinic-apps/telemetry/purge', [ClinicAppController::class, 'purgeTelemetry'])
@@ -220,7 +223,7 @@ Route::group([
                 Route::match(['put', 'patch'], 'clinic-apps/{clinic_app}', [ClinicAppController::class, 'update'])->name('clinic-apps.update');
                 Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->name('clinic-apps.trigger-build');
                 Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
-                Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->name('clinic-apps.download-artifact');
+        Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->whereIn('type', ['aab', 'ipa', 'json'])->name('clinic-apps.download-artifact');
             });
             Route::get('clinic-apps/{clinic_app}', [ClinicAppController::class, 'show'])
                 ->name('clinic-apps.show');
