@@ -13,7 +13,7 @@ $destination = $temporary.'/ios-copy-check';
 if (! mkdir($destination, 0700) && ! is_dir($destination)) {
     throw new RuntimeException('Could not create isolated copy directory.');
 }
-$command = ['rsync', '-a', '--copy-links'];
+$command = ['rsync', '-av', '--copy-links'];
 foreach (Native\Mobile\Support\BundleFileManager::excludes(config('nativephp.cleanup_exclude_files', []), $source) as $pattern) {
     $command[] = '--exclude='.$pattern;
 }
@@ -25,6 +25,8 @@ $process->run();
 if (! $process->isSuccessful()) {
     fwrite(STDERR, 'Bundle copy failed with exit code '.$process->getExitCode().PHP_EOL);
     fwrite(STDERR, $process->getErrorOutput());
+    $lines = preg_split('/\R/', $process->getOutput()) ?: [];
+    fwrite(STDERR, implode(PHP_EOL, array_slice($lines, -35)).PHP_EOL);
     exit(1);
 }
 echo "Isolated bundle copy succeeded.\n";
