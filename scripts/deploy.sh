@@ -20,7 +20,11 @@ npm ci --omit=dev
 npm run build
 
 php artisan migrate --force
+php artisan route:trans:clear
 php artisan optimize:clear
-php artisan optimize
+php artisan config:cache
+php artisan event:cache
+php artisan view:cache
+php artisan route:trans:cache
 php artisan queue:restart
 php artisan horizon:terminate 2>/dev/null || true

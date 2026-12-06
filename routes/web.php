@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\SpecialtyController;
 use App\Http\Controllers\Admin\TwoFactorChallengeController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 Route::get('/', [\App\Http\Controllers\LandingController::class, 'index'])
     ->name('landing.home');
@@ -42,8 +43,11 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
 require __DIR__.'/auth.php';
 
-// --- Admin Routes (language-aware, but without a locale URL prefix) ---
-Route::group(['middleware' => [\App\Http\Middleware\SetAdminLocale::class, 'localeViewPath']], function () {
+// --- Localized Admin Routes ---
+Route::group([
+    'prefix' => LaravelLocalization::setLocale(),
+    'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath'],
+], function () {
 
     Route::prefix('admin')
         ->as('admin.')
@@ -335,24 +339,3 @@ Route::group(['middleware' => [\App\Http\Middleware\SetAdminLocale::class, 'loca
         });
 
 });
-
-// /ar/admin/* and /en/admin/* keep the locale in the URL and serve the same
-// admin route through an internal sub-request (no duplicated route table).
-Route::any('/{locale}/admin/{any?}', function (string $locale, ?string $any = null) {
-    abort_unless(in_array($locale, ['ar', 'en'], true), 404);
-
-    \Mcamara\LaravelLocalization\Facades\LaravelLocalization::setLocale($locale);
-    app()->setLocale($locale);
-
-    $path = '/admin/'.ltrim((string) $any, '/');
-    $query = request()->getQueryString();
-    $subRequest = \Illuminate\Http\Request::create(
-        $path.($query ? '?'.$query : ''),
-        request()->getMethod(),
-        request()->all()
-    );
-    $subRequest->headers->replace(request()->headers->all());
-    $subRequest->setLaravelSession(request()->session());
-
-    return app()->handle($subRequest);
-})->where('locale', 'ar|en')->where('any', '.*')->name('admin.localized');
