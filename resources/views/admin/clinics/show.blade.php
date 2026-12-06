@@ -310,7 +310,7 @@
                                 <td><strong>{{ $appointment->patient ? $appointment->patient->name : '-' }}</strong></td>
                                 <td>{{ $appointment->appointment_date }}</td>
                                 <td>{{ $appointment->start_time }}</td>
-                                <td><span class="badge badge-light border">{{ $appointment->type }}</span></td>
+                                <td><span class="badge badge-light border">{{ $appointment->consultation_type ?? '-' }}</span></td>
                                 <td><span class="badge badge-info">{{ $appointment->status }}</span></td>
                             </tr>
                             @empty

@@ -168,7 +168,7 @@ class ClinicController extends Controller
 
                 $appointments = $can('admin.clinics.appointments')
                     ? $clinic->appointments()
-                    ->select(['id', 'clinic_id', 'patient_id', 'appointment_date', 'start_time', 'type', 'status'])
+                    ->select(['id', 'clinic_id', 'patient_id', 'appointment_date', 'start_time', 'consultation_type', 'status'])
                     ->with('patient:id,name')
                     ->orderByDesc('appointment_date')
                     ->orderByDesc('start_time')
