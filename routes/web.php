@@ -42,14 +42,6 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
 require __DIR__.'/auth.php';
 
-// Legacy/bookmarked locale-prefixed admin links redirect to the stable path.
-Route::get('/{locale}/admin/{any?}', function (string $locale, ?string $any = null) {
-    $target = '/admin/'.ltrim((string) $any, '/');
-    $query = request()->getQueryString();
-
-    return redirect($target.($query ? '?'.$query : ''));
-})->whereIn('locale', ['ar', 'en'])->where('any', '.*')->name('admin.localized-legacy');
-
 // --- Admin Routes (language-aware, but without a locale URL prefix) ---
 Route::group(['middleware' => [\App\Http\Middleware\SetAdminLocale::class, 'localeViewPath']], function () {
 
@@ -343,3 +335,24 @@ Route::group(['middleware' => [\App\Http\Middleware\SetAdminLocale::class, 'loca
         });
 
 });
+
+// /ar/admin/* and /en/admin/* keep the locale in the URL and serve the same
+// admin route through an internal sub-request (no duplicated route table).
+Route::any('/{locale}/admin/{any?}', function (string $locale, ?string $any = null) {
+    abort_unless(in_array($locale, ['ar', 'en'], true), 404);
+
+    \Mcamara\LaravelLocalization\Facades\LaravelLocalization::setLocale($locale);
+    app()->setLocale($locale);
+
+    $path = '/admin/'.ltrim((string) $any, '/');
+    $query = request()->getQueryString();
+    $subRequest = \Illuminate\Http\Request::create(
+        $path.($query ? '?'.$query : ''),
+        request()->getMethod(),
+        request()->all()
+    );
+    $subRequest->headers->replace(request()->headers->all());
+    $subRequest->setLaravelSession(request()->session());
+
+    return app()->handle($subRequest);
+})->where('locale', 'ar|en')->where('any', '.*')->name('admin.localized');
