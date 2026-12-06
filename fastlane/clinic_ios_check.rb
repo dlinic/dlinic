@@ -20,7 +20,7 @@ class ClinicIosCheck
     raise 'Invalid clinic app name.' if @name.empty? || @name.length > 30 || @name.match?(/[\x00-\x1f]/)
     raise 'Invalid iOS bundle ID.' unless @bundle_id.match?(/\A[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\z/)
     raise 'Invalid clinic slug.' unless @slug.match?(/\A[a-z0-9][a-z0-9-]*\z/i)
-    raise 'Invalid app version.' unless @version.match?(/\A\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)*\z/)
+    raise 'Invalid app version.' unless @version.match?(/\A\d+\.\d+\.\d+\z/)
     raise 'Invalid build number.' unless @number.match?(/\A[1-9][0-9]{0,8}\z/)
     raise 'A white-label clinic is required.' unless @config['app_mode'] == 'white_label'
     @icon = check_png('clinic-icon.png', 1024, 1024)

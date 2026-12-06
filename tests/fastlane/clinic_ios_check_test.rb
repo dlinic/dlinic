@@ -48,6 +48,12 @@ class ClinicIosCheckTest < Minitest::Test
     assert_raises(RuntimeError) { checker }
   end
 
+  def test_rejects_non_numeric_ios_versions
+    @config[:version] = '1.2.3-beta'
+    write_config
+    assert_raises(RuntimeError) { checker }
+  end
+
   private
 
   def checker
