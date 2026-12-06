@@ -26,7 +26,8 @@ if (! $process->isSuccessful()) {
     fwrite(STDERR, 'Bundle copy failed with exit code '.$process->getExitCode().PHP_EOL);
     fwrite(STDERR, $process->getErrorOutput());
     $lines = preg_split('/\R/', $process->getOutput()) ?: [];
-    fwrite(STDERR, implode(PHP_EOL, array_slice($lines, -35)).PHP_EOL);
+    $errors = array_values(array_filter($lines, static fn ($line) => preg_match('/rsync|error|failed|permission denied|no such file/i', $line) === 1));
+    fwrite(STDERR, implode(PHP_EOL, array_slice($errors, -35)).PHP_EOL);
     exit(1);
 }
 echo "Isolated bundle copy succeeded.\n";
