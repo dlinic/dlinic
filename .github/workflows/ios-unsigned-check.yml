@@ -142,12 +142,16 @@ jobs:
           fi
           sleep 30
           xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/clinic-ios-check.png"
+          xcrun simctl spawn "$simulator" log show --last 5m --style compact \
+            --predicate 'process CONTAINS[c] "NativePHP"' > "$RUNNER_TEMP/clinic-ios-check.log" || true
 
       - name: Save sample simulator screen
         uses: actions/upload-artifact@v4
         with:
           name: sample-clinic-ios-screen
-          path: ${{ runner.temp }}/clinic-ios-check.png
+          path: |
+            ${{ runner.temp }}/clinic-ios-check.png
+            ${{ runner.temp }}/clinic-ios-check.log
           retention-days: 1
           if-no-files-found: error
 
