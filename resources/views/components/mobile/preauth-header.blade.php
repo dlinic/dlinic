@@ -17,6 +17,19 @@
     $appName = 'Dlinic';
     $defaultSubtitle = $isAr ? 'منظومة الرعاية الصحية الذكية' : 'Smart Healthcare Platform';
 
+    // Inside a clinic's own app, the default Dlinic identity becomes the clinic's.
+    $whiteLabelBranding = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->brandingForRequest(request());
+    if ($whiteLabelBranding) {
+        if ($avatarImage === $appLogoPng) {
+            $avatarImage = null;
+        }
+        $appLogoPng = $whiteLabelBranding['logo_url'] ?? $appLogoPng;
+        $appName = $whiteLabelBranding['name'];
+        if ($title === 'Dlinic') {
+            $title = null;
+        }
+    }
+
     $displayTitle = $title ?: $appName;
     $displaySubtitle = $subtitle ?: $defaultSubtitle;
     $displayAvatar = $avatarImage ?: ($avatarIcon ? null : $appLogoPng);

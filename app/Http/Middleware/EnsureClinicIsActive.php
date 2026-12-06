@@ -184,7 +184,11 @@ class EnsureClinicIsActive
 
         if (! $clinicId && config('clinicapps.app_mode') === 'white_label') {
             try {
-                $whiteLabelClinic = Clinic::where('app_type', 'white_label')->first() ?? Clinic::first();
+                // A dedicated build (or a clinic's own app on the shared server) names its clinic.
+                $dedicatedSlug = config('tenancy.dedicated_clinic_slug');
+                $whiteLabelClinic = is_string($dedicatedSlug) && $dedicatedSlug !== ''
+                    ? Clinic::where('slug', $dedicatedSlug)->first()
+                    : (Clinic::where('app_type', 'white_label')->first() ?? Clinic::first());
                 if ($whiteLabelClinic) {
                     return $whiteLabelClinic;
                 }

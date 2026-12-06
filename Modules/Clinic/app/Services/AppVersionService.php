@@ -109,6 +109,37 @@ class AppVersionService
         self::forgetCheckCache();
     }
 
+    /**
+     * Update policy for a clinic's own (white-label) app: it follows that clinic app's
+     * published version and store listing, never the shared Dlinic app's rules.
+     *
+     * @param  array{app_name:string, version:?string, status:?string, google_play_url:?string, app_store_url:?string}  $app
+     */
+    public function checkWhiteLabelApp(array $app, string $platform, string $clientVersion): ?array
+    {
+        $latest = (string) ($app['version'] ?? '');
+        $storeUrl = $platform === 'ios' ? ($app['app_store_url'] ?? null) : ($app['google_play_url'] ?? null);
+
+        // Only a version that is live in the store can be offered; a fresh build may still be in review.
+        if (($app['status'] ?? null) !== 'published' || ! $storeUrl
+            || preg_match('/^\d+\.\d+\.\d+$/', $latest) !== 1 || preg_match('/^\d+\.\d+\.\d+$/', $clientVersion) !== 1) {
+            return null;
+        }
+
+        $replacements = ['app' => $app['app_name'], 'version' => $latest];
+
+        return [
+            'force_update' => false,
+            'update_available' => version_compare($clientVersion, $latest, '<'),
+            'client_version' => $clientVersion,
+            'min_supported_version' => $clientVersion,
+            'latest_version' => $latest,
+            'store_url' => $storeUrl,
+            'title' => __('mobile.updates.clinic_app_update_title', $replacements),
+            'message' => __('mobile.updates.clinic_app_update_msg', $replacements),
+        ];
+    }
+
     public function check(string $platform, string $appType, string $clientVersion): ?array
     {
         $rules = Cache::remember(self::ACTIVE_RULES_CACHE_KEY, 300, static function (): array {

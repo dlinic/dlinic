@@ -5,6 +5,8 @@ namespace Modules\Clinic\Http\Controllers;
 use App\Http\Controllers\Concerns\SerializesModuleApiPayload;
 
 use App\Http\Controllers\Controller;
+use App\Services\Mobile\WhiteLabelAppResolver;
+use App\Support\NativeShellIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Clinic\Http\Resources\AppVersionCheckResource;
@@ -14,7 +16,10 @@ class AppVersionCheckController extends Controller
 {
     use SerializesModuleApiPayload;
 
-    public function __construct(protected AppVersionService $versions) {}
+    public function __construct(
+        protected AppVersionService $versions,
+        protected WhiteLabelAppResolver $whiteLabelApps,
+    ) {}
     /**
      * Check mobile application version against platform version policy.
      *
@@ -29,7 +34,17 @@ class AppVersionCheckController extends Controller
         $appType       = strtolower((string) ($request->query('app_type') ?: 'patient'));
         $clientVersion = (string) ($request->query('version') ?: '1.0.0');
 
-        $result = $this->versions->check($platform, $appType, $clientVersion);
+        // The installed app reports its real version in its user agent; the page's
+        // version meta only reflects the server, so prefer the app's own report.
+        $shell = NativeShellIdentity::fromRequest($request);
+        if ($shell !== null) {
+            $clientVersion = $shell->version;
+        }
+
+        $whiteLabelApp = $this->whiteLabelApps->forRequest($request);
+        $result = $whiteLabelApp !== null
+            ? $this->versions->checkWhiteLabelApp($whiteLabelApp, $platform, $clientVersion)
+            : $this->versions->check($platform, $appType, $clientVersion);
 
         $isMaintenance = \App\Models\PlatformSetting::isMaintenanceMode();
         $isBypassed = \App\Models\PlatformSetting::isBypassed($request);

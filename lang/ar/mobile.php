@@ -739,6 +739,8 @@ return [
     'updates' => [
         'mandatory_badge' => 'إجباري',
         'new_update_title' => 'تحديث جديد متوفر',
+        'clinic_app_update_title' => 'تحديث جديد لتطبيق :app',
+        'clinic_app_update_msg' => 'يتوفر إصدار أحدث من تطبيق :app (نسخة :version). حدّثه من المتجر للحصول على أحدث التحسينات.',
         'mandatory_update_title' => 'تحديث إجباري للتطبيق',
         'maintenance_title' => 'التطبيق تحت الصيانة',
         'maintenance_msg' => 'التطبيق متوقف مؤقتاً لأعمال الصيانة.',

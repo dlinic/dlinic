@@ -739,6 +739,8 @@ return [
     'updates' => [
         'mandatory_badge' => 'Required',
         'new_update_title' => 'New Update Available',
+        'clinic_app_update_title' => 'New update for :app',
+        'clinic_app_update_msg' => 'A newer version of :app (:version) is available. Update it from the store to get the latest improvements.',
         'mandatory_update_title' => 'Mandatory App Update',
         'maintenance_title' => 'App Under Maintenance',
         'maintenance_msg' => 'The application is temporarily unavailable for maintenance.',

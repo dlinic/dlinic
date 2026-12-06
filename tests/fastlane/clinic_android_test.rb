@@ -18,7 +18,7 @@ class ClinicAndroidBuildTest < Minitest::Test
     @config_path = File.join(@workspace, 'clinic_config.json')
     File.write(@config_path, JSON.generate({
       app_name: 'عيادة النور', android_package_name: 'com.example.clinic', version: '1.2.3',
-      clinic_slug: 'clinic-one', app_mode: 'white_label'
+      clinic_slug: 'clinic-one', app_mode: 'white_label', build_number: 7
     }))
     @keystore = File.join(@temporary, 'test-keystore')
     File.write(@keystore, 'fixture')
@@ -67,6 +67,7 @@ class ClinicAndroidBuildTest < Minitest::Test
     assert_includes content, 'DB_CONNECTION="sqlite"'
     assert_includes content, 'DB_DATABASE=":memory:"'
     assert_includes content, 'TENANCY_MULTI_DATABASE="false"'
+    assert_includes content, 'NATIVEPHP_APP_VERSION_CODE="7"'
     refute_includes content, 'test-secret'
     assert_equal 'com.example.clinic', @environment['NATIVEPHP_APP_ID']
     assert @commands.any? { |command| command.include?('native:install') }
@@ -92,6 +93,17 @@ class ClinicAndroidBuildTest < Minitest::Test
     assert_match(/PHP binaries are missing/, error.message)
     refute @commands.any? { |command| command.include?('clinic-apps:prepare-android') }
     refute @commands.any? { |command| command.include?('bundleRelease') }
+  end
+
+  def test_missing_or_invalid_build_number_stops_before_modifying_the_checkout
+    [nil, 0, -1, 'abc', 1.5, 2_100_000_001].each do |value|
+      config = JSON.parse(File.read(@config_path))
+      value.nil? ? config.delete('build_number') : config['build_number'] = value
+      File.write(@config_path, JSON.generate(config))
+      assert_match(/build number/, assert_raises(RuntimeError) { builder.run(@options) }.message, "value #{value.inspect}")
+      refute File.exist?(File.join(@project, '.env'))
+      assert_empty @commands
+    end
   end
 
   def test_existing_output_is_not_overwritten

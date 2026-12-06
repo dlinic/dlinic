@@ -174,7 +174,7 @@
                             name="hmac_secret"
                             value=""
                             autocomplete="new-password"
-                            placeholder="{{ $hasHmacSecret ? __('payment_gateways.secret_keep_existing_placeholder', ['masked' => $maskedHmacSecret]) : '0BC3F8A597FF431458A184DF5F0ADE02' }}"
+                            placeholder="{{ $hasHmacSecret ? __('payment_gateways.secret_keep_existing_placeholder', ['masked' => $maskedHmacSecret]) : 'A1B2C3D4E5F6...' }}"
                             dir="ltr"
                         >
                         <div class="input-group-append">

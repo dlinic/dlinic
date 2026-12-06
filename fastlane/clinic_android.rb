@@ -42,6 +42,10 @@ class ClinicAndroidBuild
     raise 'Invalid Android package name.' unless app_id.match?(/\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\z/)
     raise 'Invalid app version.' unless version.match?(/\A\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)*\z/)
     raise 'Invalid clinic slug.' unless slug.match?(/\A[a-z0-9][a-z0-9-]*\z/i)
+    # Google Play rejects any upload that reuses a versionCode, so each build must carry its own number.
+    version_code = config['build_number']
+    version_code = Integer(version_code, 10) if version_code.is_a?(String) && version_code.match?(/\A\d+\z/)
+    raise 'Invalid Android build number.' unless version_code.is_a?(Integer) && version_code.between?(1, 2_100_000_000)
     raise 'The clinic app is not configured as white label.' unless config['app_mode'] == 'white_label'
     %w[ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD].each { |key| required_env(key) }
     raise 'Invalid Android signing key alias.' unless @env['ANDROID_KEY_ALIAS'].match?(/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/)
@@ -65,6 +69,7 @@ class ClinicAndroidBuild
     raise 'An isolated .env template is required.' unless File.file?(template) && !File.exist?(env_file) && !File.symlink?(env_file)
     settings = {
       'APP_NAME' => name, 'NATIVEPHP_APP_ID' => app_id, 'NATIVEPHP_APP_VERSION' => version,
+      'NATIVEPHP_APP_VERSION_CODE' => version_code.to_s,
       'MOBILE_APP_MODE' => 'white_label', 'TENANCY_MODE' => 'dedicated', 'DEDICATED_CLINIC_SLUG' => slug,
       'NATIVEPHP_ANDROID_TRUSTED_ORIGIN' => origin.to_s.sub(%r{/$}, ''),
       'NATIVEPHP_ANDROID_ALLOW_LOCAL_PREVIEW' => 'false',

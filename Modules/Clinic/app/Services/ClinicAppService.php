@@ -1301,6 +1301,7 @@ class ClinicAppService
 
                     $log .= "[{$ts}] Fastlane Android process finished.\n";
                     if (! $result->successful()) {
+                        $this->logBuildProcessFailure('android', $result, $processEnv, (int) $app->clinic_id, (int) $app->id, $buildNumber);
                         throw new \RuntimeException('Android build failed.');
                     }
                     if (! $this->isValidBuildArchive($expectedAndroidOutput, $outputDir, 'android')) {
@@ -1330,6 +1331,7 @@ class ClinicAppService
 
                     $log .= "[{$ts}] Fastlane iOS process finished.\n";
                     if (! $result->successful()) {
+                        $this->logBuildProcessFailure('ios', $result, $processEnv, (int) $app->clinic_id, (int) $app->id, $buildNumber);
                         throw new \RuntimeException('iOS build failed.');
                     }
                     if (! $this->isValidBuildArchive($expectedIosOutput, $outputDir, 'ios')) {
@@ -1435,12 +1437,51 @@ class ClinicAppService
         }
     }
 
+    /**
+     * Keep the tail of a failed Fastlane run in the server log (never the admin-visible build log),
+     * with every secret-looking environment value redacted, so failures can be diagnosed after the
+     * isolated workspace is cleaned up.
+     */
+    protected function logBuildProcessFailure(string $platform, \Illuminate\Contracts\Process\ProcessResult $result, array $processEnv, int $clinicId, int $appId, int $buildNumber): void
+    {
+        $output = trim($result->output()."\n".$result->errorOutput());
+        foreach ($processEnv as $name => $value) {
+            if (is_string($value) && strlen($value) >= 4
+                && preg_match('/PASS|SECRET|TOKEN|KEY|CREDENTIAL|AUTH|CERT|P12|SESSION/i', (string) $name) === 1) {
+                $output = str_replace($value, '[REDACTED]', $output);
+            }
+        }
+        $lines = preg_split('/\R/', $output) ?: [];
+        Log::warning("Clinic app {$platform} build process failed.", [
+            'clinic_id' => $clinicId,
+            'app_id' => $appId,
+            'build_number' => $buildNumber,
+            'exit_code' => $result->exitCode(),
+            'output_tail' => implode("\n", array_slice($lines, -80)),
+        ]);
+    }
+
+    /** Raise (never lower) the PHP memory limit for this process. */
+    protected function ensureMinimumMemoryLimit(int $minimumBytes): void
+    {
+        $current = trim((string) ini_get('memory_limit'));
+        if ($current === '' || $current === '-1') {
+            return;
+        }
+        if (ini_parse_quantity($current) < $minimumBytes) {
+            @ini_set('memory_limit', (string) $minimumBytes);
+        }
+    }
+
     /** Copy the queued, validated images into the isolated build session as PNG files. */
     protected function stageBuildAssets(string $workspace, array $assets): array
     {
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagepng')) {
             throw new \RuntimeException('The PHP GD extension is required for clinic build images.');
         }
+        // A 2732x2732 splash decodes to ~30 MB in GD on top of the worker's framework footprint,
+        // which exhausts PHP's common 128M default and kills the queue worker mid-build.
+        $this->ensureMinimumMemoryLimit(512 * 1024 * 1024);
         $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
         $storageConfig->applyRuntimeConfig();
         $result = [];

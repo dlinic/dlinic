@@ -77,6 +77,20 @@ class UnifiedAuthService
         // Only fall back to a default clinic if the app is in dedicated White-Label mode
         $appMode = config('clinicapps.app_mode', 'aggregator');
         if ($appMode === 'white_label') {
+            // A dedicated build (or a clinic's own app on the shared server) names its clinic;
+            // never fall back to a different clinic then.
+            $dedicatedSlug = config('tenancy.dedicated_clinic_slug');
+            if (is_string($dedicatedSlug) && $dedicatedSlug !== '') {
+                $dedicatedClinic = Clinic::where('slug', $dedicatedSlug)->where('status', 'active')->first();
+                if (! $dedicatedClinic) {
+                    throw ValidationException::withMessages([
+                        'clinic_id' => [self::isEnglish() ? 'The selected clinic does not exist or is inactive.' : 'العيادة المحددة غير موجودة أو غير نشطة.'],
+                    ]);
+                }
+
+                return (int) $dedicatedClinic->id;
+            }
+
             $whiteLabelClinic = Clinic::where('app_type', 'white_label')->where('status', 'active')->first()
                 ?? Clinic::where('status', 'active')->first();
             if ($whiteLabelClinic) {
