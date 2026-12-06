@@ -47,7 +47,7 @@ jobs:
         run: |
           printf 'NATIVEPHP_APP_ID=com.dlinic.ioscheck\n' > .env
           php artisan native:install ios --no-interaction
-          test -s nativephp/ios/Libraries/libphp.a
+          test -s nativephp/ios/Libraries/iphoneos/libphp.a
           test -d nativephp/ios/NativePHP.xcodeproj
 
       - name: Install iOS native dependencies
