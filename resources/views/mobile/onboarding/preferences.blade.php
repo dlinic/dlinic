@@ -27,7 +27,9 @@
 
         <!-- 🔹 Top Brand Header -->
         <header class="w-full pb-3 px-6 flex items-center justify-center shrink-0 pt-safe-header" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
-            @php($whiteLabelBranding = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->brandingForRequest(request()))
+            @php
+                $whiteLabelBranding = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->brandingForRequest(request());
+            @endphp
             <img src="{{ $whiteLabelBranding['logo_url'] ?? asset('images/dlinic/Dlinic_Logo_Transparent.png') }}"
                  alt="{{ $whiteLabelBranding['name'] ?? 'Dlinic' }}"
                  class="h-28 w-auto object-contain drop-shadow-sm" />
