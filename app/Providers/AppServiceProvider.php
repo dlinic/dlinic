@@ -16,12 +16,14 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Mcamara\LaravelLocalization\Traits\LoadsTranslatedCachedRoutes;
 use Modules\Clinic\Models\ClinicApp as ModularClinicApp;
 use Modules\Clinic\Models\ClinicFeature as ModularClinicFeature;
 use Modules\Clinic\Models\Feature as ModularFeature;
@@ -38,6 +40,8 @@ use Modules\Payment\Observers\ClinicBillingObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
+    use LoadsTranslatedCachedRoutes;
+
     /**
      * Register any application services.
      */
@@ -55,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RouteServiceProvider::loadCachedRoutesUsing(fn () => $this->loadCachedRoutes());
+
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(! app()->isProduction());
 
         // Production is served over HTTPS; force generated asset/URL schemes so
