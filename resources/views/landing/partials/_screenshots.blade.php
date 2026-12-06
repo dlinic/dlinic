@@ -36,8 +36,8 @@
         </div>
 
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-7">
-            @foreach($items['screenshot'] as $shot)
-                <div class="rounded-3xl p-5 bg-white/[0.06] border border-white/10 backdrop-blur-md flex flex-col items-center text-center hover:bg-white/[0.1] hover:-translate-y-1 transition duration-200">
+            @foreach($items['screenshot'] as $idx => $shot)
+                <div data-reveal="scale" style="transition-delay: {{ $idx * 100 }}ms" class="rounded-3xl p-5 bg-white/[0.06] border border-white/10 backdrop-blur-md flex flex-col items-center text-center hover:bg-white/[0.1] hover:-translate-y-2 transition duration-300 {{ $idx % 2 === 0 ? 'lp-float' : 'lp-float-delay' }}">
                     <div class="w-full max-w-[215px] rounded-[2rem] p-2 bg-slate-950 border-[4px] border-slate-800 shadow-2xl mb-5">
                         <div class="rounded-[1.5rem] overflow-hidden aspect-[9/19.5] bg-slate-900">
                             @if($shot->image_path)

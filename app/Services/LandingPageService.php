@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 
 class LandingPageService
 {
-    public const CACHE_KEY_PAYLOAD = 'landing_page_payload_v1';
+    public const CACHE_KEY_PAYLOAD = 'landing_page_payload_v2';
 
     public const DEFAULT_SECTIONS_CONFIG = [
         'hero'        => ['visible' => true, 'order' => 1],
@@ -159,7 +159,7 @@ class LandingPageService
     public static function isLandingEnabled(): bool
     {
         try {
-            if (! Schema::hasTable('platform_settings')) {
+            if (! Schema::connection((new PlatformSetting())->getConnectionName())->hasTable('platform_settings')) {
                 return true;
             }
             $val = PlatformSetting::get('landing_enabled', '1');
@@ -184,7 +184,7 @@ class LandingPageService
 
             $packages = collect();
             try {
-                if (Schema::hasTable('packages')) {
+                if (Schema::connection((new Package())->getConnectionName())->hasTable('packages')) {
                     $packages = Package::query()
                         ->with(['features' => fn ($q) => $q->where('is_active', true)])
                         ->where('is_active', true)
@@ -216,7 +216,7 @@ class LandingPageService
         $stored = [];
 
         try {
-            if (Schema::hasTable('platform_settings')) {
+            if (Schema::connection((new PlatformSetting())->getConnectionName())->hasTable('platform_settings')) {
                 $all = PlatformSetting::allCached();
                 foreach (array_keys($defaults) as $key) {
                     if (array_key_exists($key, $all) && $all[$key] !== null && $all[$key] !== '') {
@@ -272,7 +272,7 @@ class LandingPageService
         }
 
         try {
-            if (! Schema::hasTable('landing_items')) {
+            if (! Schema::connection((new LandingItem())->getConnectionName())->hasTable('landing_items')) {
                 return $grouped;
             }
 

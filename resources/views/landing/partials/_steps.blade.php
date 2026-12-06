@@ -15,8 +15,8 @@
             <div class="hidden md:block absolute top-11 left-16 right-16 h-0.5 border-t-2 border-dashed lp-border pointer-events-none"></div>
 
             @foreach($items['step'] as $idx => $step)
-                <div data-reveal style="transition-delay: {{ $idx * 120 }}ms" class="relative lp-card rounded-3xl p-8 text-center shadow-sm hover:shadow-md transition">
-                    <div class="w-16 h-16 rounded-2xl mx-auto mb-6 flex items-center justify-center text-white shadow-lg relative z-10"
+                <div data-reveal style="transition-delay: {{ $idx * 120 }}ms" class="relative lp-card lp-card-hover rounded-3xl p-8 text-center shadow-sm">
+                    <div class="lp-icon-box w-16 h-16 rounded-2xl mx-auto mb-6 flex items-center justify-center text-white shadow-lg relative z-10 lp-pulse-glow"
                          style="background: linear-gradient(135deg, var(--lp-primary), var(--lp-accent));">
                         <span class="material-symbols-outlined text-[28px]">{{ $step->icon ?: 'check' }}</span>
                         <span class="absolute -top-2 {{ $isAr ? '-right-2' : '-left-2' }} w-7 h-7 rounded-full lp-card text-xs font-black flex items-center justify-center shadow" dir="ltr">
