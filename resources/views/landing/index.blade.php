@@ -246,6 +246,18 @@
             animation: lpTabCardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
+        @keyframes lpChatWiggle {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            15% { transform: rotate(-14deg) scale(1.1); }
+            30% { transform: rotate(14deg) scale(1.12); }
+            45% { transform: rotate(-12deg) scale(1.1); }
+            60% { transform: rotate(10deg) scale(1.06); }
+            75% { transform: rotate(-6deg) scale(1.03); }
+        }
+        .lp-chat-wiggle {
+            animation: lpChatWiggle 0.85s ease-in-out 2;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             #lp-preloader { display: none !important; }
             .lp-float, .lp-float-delay, .lp-shimmer::after, .lp-ekg-path, .lp-orb, .lp-orb-delay, .lp-pulse-glow, .lp-gradient-animate, .lp-dash-flow { animation: none !important; }
@@ -311,6 +323,8 @@
     </main>
 
     @include('landing.partials._footer')
+
+    @include('landing.partials._chatbot')
 
     {{-- Floating Back-to-Top Button --}}
     <button id="lp-back-top" type="button"

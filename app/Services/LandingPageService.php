@@ -22,13 +22,15 @@ class LandingPageService
         'hero'        => ['visible' => true, 'order' => 1],
         'stats'       => ['visible' => true, 'order' => 2],
         'about'       => ['visible' => true, 'order' => 3],
-        'features'    => ['visible' => true, 'order' => 4],
-        'screenshots' => ['visible' => true, 'order' => 5],
-        'steps'       => ['visible' => true, 'order' => 6],
-        'packages'    => ['visible' => true, 'order' => 7],
-        'faq'         => ['visible' => true, 'order' => 8],
-        'contact'     => ['visible' => true, 'order' => 9],
-        'cta'         => ['visible' => true, 'order' => 10],
+        'comparison'  => ['visible' => true, 'order' => 4],
+        'features'    => ['visible' => true, 'order' => 5],
+        'roi'         => ['visible' => true, 'order' => 6],
+        'screenshots' => ['visible' => true, 'order' => 7],
+        'steps'       => ['visible' => true, 'order' => 8],
+        'packages'    => ['visible' => true, 'order' => 9],
+        'faq'         => ['visible' => true, 'order' => 10],
+        'contact'     => ['visible' => true, 'order' => 11],
+        'cta'         => ['visible' => true, 'order' => 12],
     ];
 
     /**
@@ -151,6 +153,13 @@ class LandingPageService
             'landing_privacy_url' => '/mobile/privacy-policy',
             'landing_terms_url' => '/mobile/terms',
 
+            // Interactive Chatbot (100% Free Rule-Based for Doctors/Clinics)
+            'landing_chatbot_enabled' => '1',
+            'landing_chatbot_welcome_ar' => 'أهلاً بك دكتور في دلينيك! أنا مساعدك التفاعلي. اختر من الأزرار التالية لمعرفة التفاصيل فوراً:',
+            'landing_chatbot_welcome_en' => 'Welcome Doctor to Dlinic! I am your interactive assistant. Pick a topic below to get instant details:',
+            'landing_chatbot_add_clinic_ar' => "لإضافة عيادتك إلى منظومة دلينيك:\n1️⃣ أرسل اسمك واسم العيادة ورقمك في نموذج التواصل بالأسفل.\n2️⃣ يتواصل معك فريقنا لتحديد الباقة المناسبة (تطبيق موحد أو White-Label خاص).\n3️⃣ يتم تفعيل عيادتك ولوحة التحكم ورمز QR خلال 24 ساعة.",
+            'landing_chatbot_add_clinic_en' => "To onboard your clinic to Dlinic:\n1️⃣ Submit your name, clinic name, and phone in the contact form below.\n2️⃣ Our team helps you pick the right plan (Unified or White-Label app).\n3️⃣ Your clinic dashboard and QR code go live within 24 hours.",
+
             // Sections Visibility & Order
             'landing_sections_config' => json_encode(self::DEFAULT_SECTIONS_CONFIG),
         ];
@@ -196,11 +205,40 @@ class LandingPageService
                 $packages = collect();
             }
 
+            $clinicsPublic = collect();
+            try {
+                if (Schema::connection((new \App\Models\Clinic())->getConnectionName())->hasTable('clinics')) {
+                    // STRICT WHITELIST: Only public clinic & doctor names. No emails, phones, IDs, or sensitive data.
+                    $clinicsPublic = \App\Models\Clinic::query()
+                        ->where('status', 'active')
+                        ->orderBy('name')
+                        ->take(20)
+                        ->get(['name', 'name_en', 'doctor_name', 'doctor_name_en']);
+                }
+            } catch (\Throwable) {
+                $clinicsPublic = collect();
+            }
+
+            $specialtiesPublic = collect();
+            try {
+                if (Schema::connection((new \App\Models\Specialty())->getConnectionName())->hasTable('specialties')) {
+                    $specialtiesPublic = \App\Models\Specialty::query()
+                        ->where('is_active', true)
+                        ->orderBy('name')
+                        ->take(30)
+                        ->get(['name', 'name_en']);
+                }
+            } catch (\Throwable) {
+                $specialtiesPublic = collect();
+            }
+
             return [
                 'settings' => $settings,
                 'items' => $items,
                 'sections' => $sections,
                 'packages' => $packages,
+                'clinicsPublic' => $clinicsPublic,
+                'specialtiesPublic' => $specialtiesPublic,
             ];
         });
     }

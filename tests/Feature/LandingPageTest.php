@@ -61,6 +61,9 @@ class LandingPageTest extends TestCase
         $response->assertSee('support@dlinic.com');
         $response->assertSee('الباقة الاحترافية');
         $response->assertSee('lp-preloader');
+        $response->assertSee('lp-chatbot-root');
+        $response->assertDontSee('deletion_manifest');
+        $response->assertDontSee('database_name');
     }
 
     public function test_landing_page_switches_to_english_ltr(): void
