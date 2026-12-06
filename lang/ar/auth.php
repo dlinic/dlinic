@@ -6,7 +6,7 @@ return [
     'throttle' => 'عدد محاولات تسجيل الدخول كثيرة جداً. يرجى المحاولة مرة أخرى بعد :seconds ثانية.',
 
     // Custom Admin Login keys
-    'login_title' => 'تسجيل الدخول | Dlinic',
+    'login_title' => 'تسجيل الدخول',
     'login_header' => 'تسجيل الدخول',
     'login_subtitle' => 'أدخل بيانات الاعتماد للوصول إلى لوحة الإدارة',
     'login_input_label' => 'البريد الإلكتروني أو رقم الهاتف',
