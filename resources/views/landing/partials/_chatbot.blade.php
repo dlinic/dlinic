@@ -116,7 +116,7 @@
         <span x-show="!open" class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white dark:border-slate-900 animate-pulse"></span>
     </button>
 
-    {{-- Chat Window --}}
+    {{-- Chat Window (Fixed above the button, centered on mobile, anchored on tablet/desktop) --}}
     <div x-show="open" x-cloak
          x-transition:enter="transition ease-out duration-250"
          x-transition:enter-start="opacity-0 translate-y-4 scale-95"
@@ -124,7 +124,8 @@
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
          x-transition:leave-end="opacity-0 translate-y-4 scale-95"
-         class="absolute bottom-16 {{ $isAr ? 'right-0' : 'left-0' }} w-[calc(100vw-2.5rem)] sm:w-[390px] max-h-[75vh] lp-card rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+         style="bottom: 5.75rem;"
+         class="fixed inset-x-4 sm:inset-x-auto {{ $isAr ? 'sm:right-6' : 'sm:left-6' }} sm:w-[390px] max-h-[calc(100dvh-7.5rem)] z-50 lp-card rounded-3xl shadow-2xl flex flex-col overflow-hidden">
 
         {{-- Header --}}
         <div class="px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0"
