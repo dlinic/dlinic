@@ -1,9 +1,9 @@
 <section id="hero" class="relative overflow-hidden pt-14 pb-24 lg:pt-20 lg:pb-32 lp-dot-grid">
     {{-- Ambient Radial Glows --}}
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
-        <div class="absolute -top-28 {{ $isAr ? '-left-28' : '-right-28' }} w-[520px] h-[520px] rounded-full opacity-20 blur-3xl"
+        <div class="lp-orb absolute -top-28 {{ $isAr ? '-left-28' : '-right-28' }} w-[520px] h-[520px] rounded-full opacity-20 blur-3xl"
              style="background: radial-gradient(circle, var(--lp-primary), transparent 68%);"></div>
-        <div class="absolute -bottom-24 {{ $isAr ? '-right-24' : '-left-24' }} w-[460px] h-[460px] rounded-full opacity-15 blur-3xl"
+        <div class="lp-orb-delay absolute -bottom-24 {{ $isAr ? '-right-24' : '-left-24' }} w-[460px] h-[460px] rounded-full opacity-15 blur-3xl"
              style="background: radial-gradient(circle, var(--lp-accent), transparent 68%);"></div>
     </div>
 
@@ -112,7 +112,7 @@
                     </div>
 
                     {{-- Floating Bottom Card --}}
-                    <div class="hidden sm:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl lp-card shadow-xl absolute -bottom-4 {{ $isAr ? '-right-8' : '-left-8' }}">
+                    <div class="hidden sm:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl lp-card shadow-xl absolute -bottom-4 {{ $isAr ? '-right-8' : '-left-8' }} lp-float">
                         <span class="w-9 h-9 rounded-xl flex items-center justify-center text-white" style="background-color: var(--lp-accent);">
                             <span class="material-symbols-outlined text-[20px]">contrast</span>
                         </span>

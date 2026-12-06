@@ -37,9 +37,9 @@
                         ['icon' => 'workspace_premium', 'ar_t' => 'تطبيق خاص لعيادتك', 'en_t' => 'White-Label Ready', 'ar_d' => 'إمكانية إطلاق تطبيق مستقل باسم وشعار عيادتك.', 'en_d' => 'Launch a dedicated app with your clinic name and branding.'],
                     ];
                 @endphp
-                @foreach($pillars as $pillar)
-                    <div class="lp-card rounded-2xl p-5 shadow-sm hover:-translate-y-0.5 transition">
-                        <div class="w-11 h-11 rounded-xl mb-3 flex items-center justify-center"
+                @foreach($pillars as $idx => $pillar)
+                    <div data-reveal="scale" style="transition-delay: {{ $idx * 90 }}ms" class="lp-card lp-card-hover rounded-2xl p-5 shadow-sm">
+                        <div class="lp-icon-box w-11 h-11 rounded-xl mb-3 flex items-center justify-center"
                              style="background-color: color-mix(in srgb, var(--lp-primary) 12%, transparent); color: var(--lp-primary);">
                             <span class="material-symbols-outlined text-[22px]">{{ $pillar['icon'] }}</span>
                         </div>

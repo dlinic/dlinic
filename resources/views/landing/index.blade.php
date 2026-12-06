@@ -38,6 +38,22 @@
                     document.documentElement.classList.remove('dark');
                 }
             } catch (e) {}
+            // Scroll Progress & Back-to-Top
+            var progressBar = document.getElementById('lp-scroll-progress');
+            var backTopBtn = document.getElementById('lp-back-top');
+            window.addEventListener('scroll', function () {
+                var scrollTop = window.scrollY || document.documentElement.scrollTop;
+                var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                if (progressBar && docHeight > 0) {
+                    progressBar.style.width = Math.min(100, (scrollTop / docHeight) * 100) + '%';
+                }
+                if (backTopBtn) {
+                    var show = scrollTop > 420;
+                    backTopBtn.classList.toggle('opacity-0', !show);
+                    backTopBtn.classList.toggle('translate-y-4', !show);
+                    backTopBtn.classList.toggle('pointer-events-none', !show);
+                }
+            }, { passive: true });
         })();
     </script>
 
@@ -156,20 +172,83 @@
             100% { left: 160%; }
         }
 
-        /* Scroll Reveal */
+        /* Scroll Reveal Variants (Safe Progressive Enhancement) */
         [data-reveal] {
             opacity: 0;
-            transform: translateY(26px);
-            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translateY(20px);
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
+        }
+        [data-reveal="scale"] {
+            transform: scale(0.95) translateY(14px);
+        }
+        [data-reveal="left"] {
+            transform: translateX(-24px);
+        }
+        [data-reveal="right"] {
+            transform: translateX(24px);
         }
         [data-reveal].is-visible {
-            opacity: 1;
-            transform: translateY(0);
+            opacity: 1 !important;
+            transform: translate(0, 0) scale(1) !important;
+        }
+
+        /* Ambient Orb Drift & Interactive Card Micro-Animations */
+        @keyframes lpOrbDrift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(18px, -14px) scale(1.06); }
+        }
+        .lp-orb { animation: lpOrbDrift 9s ease-in-out infinite; }
+        .lp-orb-delay { animation: lpOrbDrift 11s ease-in-out 2s infinite reverse; }
+
+        .lp-card-hover {
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .lp-card-hover:hover {
+            transform: translateY(-6px);
+        }
+        .lp-icon-box {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .lp-card-hover:hover .lp-icon-box {
+            transform: scale(1.12) rotate(-5deg);
+        }
+
+        @keyframes lpPulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lp-primary) 28%, transparent); }
+            50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--lp-primary) 0%, transparent); }
+        }
+        .lp-pulse-glow { animation: lpPulseGlow 2.8s ease-in-out infinite; }
+
+        @keyframes lpGradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .lp-gradient-animate {
+            background-size: 200% 200%;
+            animation: lpGradientFlow 7s ease infinite;
+        }
+
+        @keyframes lpDashFlow {
+            to { stroke-dashoffset: -40; }
+        }
+        .lp-dash-flow {
+            stroke-dasharray: 8 6;
+            animation: lpDashFlow 1.8s linear infinite;
+        }
+
+        @keyframes lpTabCardIn {
+            0% { opacity: 0; transform: translateY(18px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .lp-tab-card-in {
+            animation: lpTabCardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         @media (prefers-reduced-motion: reduce) {
             #lp-preloader { display: none !important; }
-            .lp-float, .lp-float-delay, .lp-shimmer::after, .lp-ekg-path { animation: none !important; }
+            .lp-float, .lp-float-delay, .lp-shimmer::after, .lp-ekg-path, .lp-orb, .lp-orb-delay, .lp-pulse-glow, .lp-gradient-animate, .lp-dash-flow { animation: none !important; }
             [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
         }
     </style>
@@ -184,6 +263,10 @@
               try { localStorage.setItem('dlinic_landing_theme', this.dark ? 'dark' : 'light'); } catch (e) {}
           }
       }">
+
+    {{-- Top Reading Progress Bar --}}
+    <div id="lp-scroll-progress" class="fixed top-0 left-0 h-[3px] z-[60] transition-[width] duration-75"
+         style="width: 0%; background: linear-gradient(90deg, var(--lp-primary), var(--lp-accent));"></div>
 
     {{-- Eye-Catching Intro Splash Preloader (Theme-Matched) --}}
     <div id="lp-preloader" aria-hidden="true">
@@ -229,6 +312,14 @@
 
     @include('landing.partials._footer')
 
+    {{-- Floating Back-to-Top Button --}}
+    <button id="lp-back-top" type="button"
+            onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+            aria-label="{{ $isAr ? 'العودة للأعلى' : 'Back to top' }}"
+            class="fixed bottom-6 {{ $isAr ? 'left-6' : 'right-6' }} z-40 w-11 h-11 rounded-2xl lp-btn-primary shadow-xl flex items-center justify-center opacity-0 translate-y-4 pointer-events-none transition-all duration-300 cursor-pointer">
+        <span class="material-symbols-outlined text-[22px]">keyboard_arrow_up</span>
+    </button>
+
     <script>
         (function () {
             var preloader = document.getElementById('lp-preloader');
@@ -245,8 +336,18 @@
             });
             setTimeout(hidePreloader, 2400);
 
-            // Scroll Reveal Observer
-            var revealEls = document.querySelectorAll('[data-reveal]');
+            // Scroll Reveal Observer + Scroll Fallback (never leaves elements hidden)
+            var revealEls = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
+            function revealVisible() {
+                var vh = window.innerHeight || document.documentElement.clientHeight;
+                revealEls.forEach(function (el) {
+                    if (el.classList.contains('is-visible')) return;
+                    var rect = el.getBoundingClientRect();
+                    if (rect.top <= vh + 40) {
+                        el.classList.add('is-visible');
+                    }
+                });
+            }
             if ('IntersectionObserver' in window && revealEls.length) {
                 var observer = new IntersectionObserver(function (entries) {
                     entries.forEach(function (entry) {
@@ -255,8 +356,13 @@
                             observer.unobserve(entry.target);
                         }
                     });
-                }, { threshold: 0.12 });
+                }, { threshold: 0.01, rootMargin: '0px 0px 40px 0px' });
                 revealEls.forEach(function (el) { observer.observe(el); });
+                window.addEventListener('scroll', revealVisible, { passive: true });
+                setTimeout(revealVisible, 120);
+                setTimeout(function () {
+                    revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+                }, 3500);
             } else {
                 revealEls.forEach(function (el) { el.classList.add('is-visible'); });
             }
@@ -288,6 +394,22 @@
                 }, { threshold: 0.3 });
                 counters.forEach(function (el) { cObserver.observe(el); });
             }
+            // Scroll Progress & Back-to-Top
+            var progressBar = document.getElementById('lp-scroll-progress');
+            var backTopBtn = document.getElementById('lp-back-top');
+            window.addEventListener('scroll', function () {
+                var scrollTop = window.scrollY || document.documentElement.scrollTop;
+                var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                if (progressBar && docHeight > 0) {
+                    progressBar.style.width = Math.min(100, (scrollTop / docHeight) * 100) + '%';
+                }
+                if (backTopBtn) {
+                    var show = scrollTop > 420;
+                    backTopBtn.classList.toggle('opacity-0', !show);
+                    backTopBtn.classList.toggle('translate-y-4', !show);
+                    backTopBtn.classList.toggle('pointer-events-none', !show);
+                }
+            }, { passive: true });
         })();
     </script>
 </body>

@@ -23,9 +23,11 @@
             <div class="md:col-span-3 space-y-3">
                 <div class="font-extrabold text-sm text-white">{{ $isAr ? 'تواصل معنا' : 'Connect' }}</div>
                 @if(!empty($settings['landing_contact_email']))
-                    <a href="mailto:{{ $settings['landing_contact_email'] }}" class="text-sm text-sky-400 hover:text-sky-300 font-semibold block" dir="ltr">
-                        {{ $settings['landing_contact_email'] }}
-                    </a>
+                    <div>
+                        <a href="mailto:{{ $settings['landing_contact_email'] }}" class="text-sm text-sky-400 hover:text-sky-300 font-semibold inline-block" dir="ltr">
+                            {{ $settings['landing_contact_email'] }}
+                        </a>
+                    </div>
                 @endif
                 @if($items['social_link']->isNotEmpty())
                     <div class="flex flex-wrap gap-2 pt-1">
