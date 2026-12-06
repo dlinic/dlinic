@@ -57,6 +57,12 @@ jobs:
         working-directory: nativephp/ios
         run: pod install --repo-update
 
+      - name: Remove server-only broken link from the disposable checkout
+        run: |
+          if [ -L public/images/chat ] && [ ! -e public/images/chat ]; then
+            rm public/images/chat
+          fi
+
       - name: Check isolated Laravel bundle copy
         run: php .github/scripts/diagnose-ios-copy.php
 
