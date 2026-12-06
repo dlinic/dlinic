@@ -278,6 +278,34 @@
                                 <label class="custom-control-label font-weight-bold" for="contactFormSwitch">{{ $isAr ? 'تفعيل نموذج التواصل (حفظ الرسائل في لوحة السوبر أدمن)' : 'Enable Contact Form' }}</label>
                             </div>
                         </div>
+
+                        <hr>
+                        <h5 class="mb-3">{{ $isAr ? 'الشات بوت التفاعلي (للأطباء والعيادات)' : 'Interactive Chatbot (Doctors & Clinics)' }}</h5>
+                        <div class="form-group">
+                            <div class="custom-control custom-switch">
+                                <input type="hidden" name="landing_chatbot_enabled" value="0">
+                                <input type="checkbox" class="custom-control-input" id="chatbotSwitch" name="landing_chatbot_enabled" value="1" @checked(($settings['landing_chatbot_enabled'] ?? '1') == '1')>
+                                <label class="custom-control-label font-weight-bold" for="chatbotSwitch">{{ $isAr ? 'تفعيل الشات بوت في صفحة الهبوط' : 'Enable Landing Page Chatbot' }}</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{ $isAr ? 'رسالة الترحيب (عربي)' : 'Welcome Message (AR)' }}</label>
+                                <textarea name="landing_chatbot_welcome_ar" rows="2" class="form-control">{{ $settings['landing_chatbot_welcome_ar'] ?? '' }}</textarea>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{ $isAr ? 'رسالة الترحيب (إنجليزي)' : 'Welcome Message (EN)' }}</label>
+                                <textarea name="landing_chatbot_welcome_en" rows="2" class="form-control" dir="ltr">{{ $settings['landing_chatbot_welcome_en'] ?? '' }}</textarea>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{ $isAr ? 'رد خطوات إضافة عيادة (عربي)' : 'Add Clinic Reply (AR)' }}</label>
+                                <textarea name="landing_chatbot_add_clinic_ar" rows="3" class="form-control">{{ $settings['landing_chatbot_add_clinic_ar'] ?? '' }}</textarea>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{ $isAr ? 'رد خطوات إضافة عيادة (إنجليزي)' : 'Add Clinic Reply (EN)' }}</label>
+                                <textarea name="landing_chatbot_add_clinic_en" rows="3" class="form-control" dir="ltr">{{ $settings['landing_chatbot_add_clinic_en'] ?? '' }}</textarea>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -360,7 +388,9 @@
                 'hero' => $isAr ? 'قسم البداية (Hero)' : 'Hero Section',
                 'stats' => $isAr ? 'شريط الإحصائيات (Stats)' : 'Statistics Bar',
                 'about' => $isAr ? 'فكرة المشروع (About)' : 'About Project',
+                'comparison' => $isAr ? 'مقارنة قبل وبعد دلينيك (Before & After)' : 'Before & After Comparison',
                 'features' => $isAr ? 'المميزات (للمريض والطبيب)' : 'Features (Patient & Doctor)',
+                'roi' => $isAr ? 'حاسبة العائد للعيادة (ROI Calculator)' : 'Clinic ROI Calculator',
                 'screenshots' => $isAr ? 'معرض صور التطبيق (Screenshots)' : 'App Screenshots',
                 'steps' => $isAr ? 'كيف يعمل التطبيق (Steps)' : 'How It Works',
                 'packages' => $isAr ? 'الباقات والخطط (Packages)' : 'Packages Preview',

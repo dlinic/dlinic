@@ -90,12 +90,14 @@ class LandingController extends Controller
         $payload = $this->landingPageService->getPublicPayload();
 
         return view('landing.index', [
-            'settings' => $payload['settings'],
-            'items'    => $payload['items'],
-            'sections' => $payload['sections'],
-            'packages' => $payload['packages'],
-            'locale'   => $locale,
-            'isAr'     => $locale === 'ar',
+            'settings'          => $payload['settings'],
+            'items'             => $payload['items'],
+            'sections'          => $payload['sections'],
+            'packages'          => $payload['packages'],
+            'clinicsPublic'     => $payload['clinicsPublic'] ?? collect(),
+            'specialtiesPublic' => $payload['specialtiesPublic'] ?? collect(),
+            'locale'            => $locale,
+            'isAr'              => $locale === 'ar',
         ]);
     }
 
