@@ -150,27 +150,7 @@ class LaravelEnvironment(private val context: Context) {
          */
         fun getTrustedBackendOrigin(context: Context): String? {
             return try {
-                val bundledEnv = context.assets.open(BUNDLE_ZIP).use { bundle ->
-                    ZipInputStream(BufferedInputStream(bundle)).use { zip ->
-                        var envText: String? = null
-                        while (true) {
-                            val entry = zip.nextEntry ?: break
-                            if (!entry.isDirectory && entry.name == ".env") {
-                                envText = buildString {
-                                    val buffer = ByteArray(4096)
-                                    while (true) {
-                                        val count = zip.read(buffer)
-                                        if (count < 0) break
-                                        append(String(buffer, 0, count, Charsets.UTF_8))
-                                    }
-                                }
-                                break
-                            }
-                            zip.closeEntry()
-                        }
-                        envText
-                    }
-                } ?: return null
+                val bundledEnv = readBundledEnv(context) ?: return null
                 val match = Regex("""(?m)^NATIVEPHP_ANDROID_TRUSTED_ORIGIN\s*=\s*([^\r\n]+)\s*$""")
                     .find(bundledEnv) ?: return null
                 val value = match.groupValues[1].trim().trim('"', '\'')
@@ -195,6 +175,72 @@ class LaravelEnvironment(private val context: Context) {
             } catch (_: Exception) {
                 null
             }
+        }
+
+        /**
+         * User-agent tokens that tell the backend which installed app is talking:
+         * "DlinicShell/<versionName>+<versionCode> DlinicPkg/<package>" and, for
+         * white-label builds only, "DlinicClinic/<clinic slug>". The server uses
+         * them to lock a clinic's own app to that clinic and to check its updates.
+         */
+        fun getShellUserAgentTokens(context: Context): String {
+            val safe = Regex("""[^A-Za-z0-9._-]""")
+            val packageName = context.packageName.replace(safe, "")
+            var versionName = "0.0.0"
+            var versionCode = 0L
+            try {
+                val info = context.packageManager.getPackageInfo(context.packageName, 0)
+                versionName = info.versionName ?: versionName
+                versionCode = info.longVersionCode // minSdk is 30
+            } catch (_: Exception) {
+            }
+            val version = Regex("""^\d+\.\d+\.\d+""").find(versionName)?.value ?: "0.0.0"
+            val tokens = StringBuilder("DlinicShell/").append(version)
+            if (versionCode > 0) tokens.append('+').append(versionCode)
+            tokens.append(" DlinicPkg/").append(packageName)
+
+            val env = try { readBundledEnv(context) } catch (_: Exception) { null }
+            if (env != null && readEnvValue(env, "MOBILE_APP_MODE") == "white_label") {
+                val slug = readEnvValue(env, "DEDICATED_CLINIC_SLUG")?.replace(safe, "")
+                if (!slug.isNullOrEmpty()) tokens.append(" DlinicClinic/").append(slug)
+            }
+            return tokens.toString()
+        }
+
+        private fun readEnvValue(env: String, key: String): String? {
+            val match = Regex("""(?m)^${Regex.escape(key)}\s*=\s*([^\r\n]*)$""").find(env) ?: return null
+            return match.groupValues[1].trim().trim('"', '\'').ifEmpty { null }
+        }
+
+        @Volatile
+        private var bundledEnvCache: String? = null
+
+        /** The .env shipped inside the app bundle (read once; it cannot change at runtime). */
+        private fun readBundledEnv(context: Context): String? {
+            bundledEnvCache?.let { return it }
+            val text = context.assets.open(BUNDLE_ZIP).use { bundle ->
+                    ZipInputStream(BufferedInputStream(bundle)).use { zip ->
+                        var envText: String? = null
+                        while (true) {
+                            val entry = zip.nextEntry ?: break
+                            if (!entry.isDirectory && entry.name == ".env") {
+                                envText = buildString {
+                                    val buffer = ByteArray(4096)
+                                    while (true) {
+                                        val count = zip.read(buffer)
+                                        if (count < 0) break
+                                        append(String(buffer, 0, count, Charsets.UTF_8))
+                                    }
+                                }
+                                break
+                            }
+                            zip.closeEntry()
+                        }
+                        envText
+                    }
+                }
+            if (text != null) bundledEnvCache = text
+            return text
         }
     }
 

@@ -206,6 +206,12 @@ class WelcomeController extends Controller
      */
     private function resolveActiveClinic(Request $request): ?Clinic
     {
+        // A clinic's own app always shows that clinic, whatever the URL asks for.
+        $whiteLabelApp = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->forRequest($request);
+        if ($whiteLabelApp !== null) {
+            return $this->clinicFeatureService->findActiveClinicWithSpecialty($whiteLabelApp['clinic_id']);
+        }
+
         $rawClinicId = $request->query('clinic_id') ?? $request->header('X-Clinic-ID');
 
         if ($rawClinicId !== null && $rawClinicId !== '' && is_scalar($rawClinicId) && preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId)) {

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -438,7 +439,15 @@ class ClinicAppBuildFactoryTest extends TestCase
         $this->assertSame(hash('sha256', Storage::disk('public')->get($app->icon)), $snapshot['icon_sha256']);
         $workspace = storage_path('app/test-clinic-assets');
         File::makeDirectory($workspace, 0755, true, true);
-        $prepared = $service->stage($workspace, $snapshot);
+        // Workers commonly run with PHP's 128M default; decoding the full-size splash must not depend on it.
+        $originalMemoryLimit = ini_get('memory_limit');
+        ini_set('memory_limit', '128M');
+        try {
+            $prepared = $service->stage($workspace, $snapshot);
+            $this->assertGreaterThanOrEqual(512 * 1024 * 1024, ini_parse_quantity((string) ini_get('memory_limit')));
+        } finally {
+            ini_set('memory_limit', (string) $originalMemoryLimit);
+        }
         $this->assertSame('image/png', getimagesize($prepared['icon'])['mime']);
         $this->assertSame('image/png', getimagesize($prepared['splash_screen'])['mime']);
         Storage::disk('public')->put($app->icon, $png(100, 100));
@@ -1112,6 +1121,42 @@ class ClinicAppBuildFactoryTest extends TestCase
         $this->assertArrayNotHasKey('ios_ipa_url', $built->build_artifacts);
         $this->assertSame('successful-android-bundle', $this->artifactMarker($built->build_artifacts['android_aab_path']));
         $this->actingAs($this->admin, 'web')->get(route('admin.clinic-apps.download-artifact', ['clinic_app' => $app->id, 'clinic_id' => $clinic->id, 'type' => 'aab']))->assertOk();
+    }
+
+    public function test_failed_platform_build_logs_redacted_process_output_tail(): void
+    {
+        $service = $this->fakeRealBuildEnvironment();
+        [, $app] = $this->createClinicWithApp('Diag', 'diag', 'com.myclinic.diag', 'com.myclinic.diag');
+        $secret = 'build-test-signing-pass-123';
+        putenv("ANDROID_KEYSTORE_PASSWORD={$secret}");
+        config(['clinicapps.build_signing_env' => ['ANDROID_KEYSTORE_PASSWORD']]);
+        Process::fake(function (PendingProcess $process) use ($secret) {
+            $args = is_array($process->command) ? $process->command : [$process->command];
+            if (in_array('clone', $args, true)) {
+                File::makeDirectory(end($args).'/fastlane', 0755, true, true);
+                File::put(end($args).'/fastlane/Fastfile', '# fixture');
+            } elseif (in_array('android', $args, true)) {
+                return Process::result(output: "Gradle started\nkeystore password {$secret} rejected", errorOutput: 'Execution failed for task :app:bundleRelease', exitCode: 1);
+            }
+            return Process::result();
+        });
+        Log::spy();
+        try {
+            $service->triggerBuild($app, 'android');
+            $this->runQueuedBuild($service, $app->id);
+        } finally {
+            putenv('ANDROID_KEYSTORE_PASSWORD');
+        }
+        $this->assertSame('failed', $app->fresh()->status);
+        Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context = []) use ($secret, $app): bool {
+            return $message === 'Clinic app android build process failed.'
+                && $context['app_id'] === $app->id
+                && $context['exit_code'] === 1
+                && str_contains($context['output_tail'], 'Execution failed for task :app:bundleRelease')
+                && str_contains($context['output_tail'], '[REDACTED]')
+                && ! str_contains($context['output_tail'], $secret);
+        })->once();
+        $this->assertStringNotContainsString($secret, (string) $app->fresh()->build_logs);
     }
 
     public function test_both_platform_build_keeps_successful_ios_artifact_when_android_fails(): void

@@ -15,7 +15,9 @@
     $appMode = config('clinicapps.app_mode', 'aggregator');
 
     // 1. Resolve active clinic from request or session or cookie
-    $activeClinicId = request('clinic_id')
+    // A clinic's own (white-label) app is always that clinic.
+    $activeClinicId = (app(\App\Services\Mobile\WhiteLabelAppResolver::class)->forRequest(request())['clinic_id'] ?? null)
+        ?? request('clinic_id')
         ?? request('doctor_id')
         ?? session('active_clinic_id')
         ?? request()->cookie('active_clinic_id')

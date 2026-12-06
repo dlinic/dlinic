@@ -66,6 +66,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // (super-admin central bypass, maintenance bypass). Every route (including module routes,
         // mobile/dlinic routes and broadcasting auth) is registered under 'web' or 'api'.
         $tenantStack = [
+            // Must precede IdentifyTenant: a clinic's own app switches this request to its clinic.
+            \App\Http\Middleware\ApplyWhiteLabelAppContext::class,
             \App\Http\Middleware\IdentifyTenant::class,
             \App\Http\Middleware\EnforceMobilePlatformPolicies::class,
         ];
@@ -77,6 +79,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // binding (which query tenant databases).
         $middleware->appendToPriorityList(\Illuminate\Session\Middleware\StartSession::class, \App\Http\Middleware\IdentifyTenant::class);
         $middleware->appendToPriorityList(\App\Http\Middleware\IdentifyTenant::class, \App\Http\Middleware\EnforceMobilePlatformPolicies::class);
+        $middleware->prependToPriorityList(\App\Http\Middleware\IdentifyTenant::class, \App\Http\Middleware\ApplyWhiteLabelAppContext::class);
         $middleware->encryptCookies(except: [
             'myclinic_preferences_configured',
             'myclinic_has_seen_onboarding',

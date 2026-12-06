@@ -51,8 +51,9 @@
             <div class="space-y-6 pt-2 my-auto">
                 <!-- Large Official Dlinic Logo without Box -->
                 <div class="flex items-center justify-center pt-2">
-                    <img src="{{ asset('images/dlinic/Dlinic_Logo_Transparent.png') }}"
-                         alt="Dlinic Logo"
+                    @php($whiteLabelBranding = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->brandingForRequest(request()))
+                    <img src="{{ $whiteLabelBranding['logo_url'] ?? asset('images/dlinic/Dlinic_Logo_Transparent.png') }}"
+                         alt="{{ $whiteLabelBranding['name'] ?? 'Dlinic Logo' }}"
                          class="h-32 sm:h-36 w-auto object-contain drop-shadow-sm select-none" />
                 </div>
 

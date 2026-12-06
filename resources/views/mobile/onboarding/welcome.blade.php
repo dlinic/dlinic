@@ -17,9 +17,13 @@
             $clinicTitle = 'Dlinic';
             $doctorSubtitle = $isAr ? 'منظومة الرعاية الصحية الذكية' : 'Smart Healthcare Platform';
         }
+        // A clinic's own app falls back to its store icon before the Dlinic symbol.
+        $whiteLabelAppIcon = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->forRequest(request())['icon'] ?? null;
         $clinicLogo = ($clinic && $clinic->logo)
             ? asset('storage/' . $clinic->logo)
-            : asset('images/dlinic/Dlinic_Symbol_Transparent.png');
+            : ($whiteLabelAppIcon
+                ? app(\App\Services\Storage\StorageConfigService::class)->resolvePublicAssetUrl($whiteLabelAppIcon)
+                : asset('images/dlinic/Dlinic_Symbol_Transparent.png'));
     @endphp
 
     <x-slot:title>{{ $clinic ? __('mobile.onboarding.welcome_to', ['clinic' => $clinicTitle]) : __('mobile.onboarding.welcome_platform') }} - {{ __('mobile.onboarding.badge') }}</x-slot:title>

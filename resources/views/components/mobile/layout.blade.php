@@ -37,7 +37,11 @@
         $appMode = config('clinicapps.app_mode', 'aggregator');
         $isPreauthFlow = request()->routeIs('mobile.login*', 'mobile.register*', 'mobile.workspaces*', 'mobile.choose-doctor*', 'mobile.scan-qr*')
             || request()->is('mobile/login*', 'mobile/register*', 'mobile/workspaces*', 'mobile/choose-doctor*', 'mobile/scan-qr*');
-        if ($isPreauthFlow && !request('clinic_id')) {
+        // A clinic's own (white-label) app is always branded as that clinic.
+        $whiteLabelAppContext = app(\App\Services\Mobile\WhiteLabelAppResolver::class)->forRequest(request());
+        if ($whiteLabelAppContext) {
+            $resolvedClinicId = $whiteLabelAppContext['clinic_id'];
+        } elseif ($isPreauthFlow && !request('clinic_id')) {
             $resolvedClinicId = null;
         } else {
             $resolvedClinicId = request('clinic_id')
@@ -89,8 +93,10 @@
     @endif
     @php
         $appConfigForMeta = $activeClinicForBranding?->app;
-        $appVersionMeta = $appConfigForMeta?->version ?? config('app.version', '1.0.0');
-        $appBuildMeta = $appConfigForMeta?->build_number ?? 1;
+        // Prefer the version the installed app reports; the server cannot know which build is installed.
+        $nativeShellIdentity = \App\Support\NativeShellIdentity::fromRequest(request());
+        $appVersionMeta = $nativeShellIdentity?->version ?? $appConfigForMeta?->version ?? config('app.version', '1.0.0');
+        $appBuildMeta = $nativeShellIdentity?->build ?? $appConfigForMeta?->build_number ?? 1;
     @endphp
     <meta name="app-version" content="{{ $appVersionMeta }}">
     <meta name="app-build-id" content="{{ $appBuildMeta }}">

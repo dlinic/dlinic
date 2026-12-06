@@ -73,7 +73,8 @@ class WebViewManager(
             cacheMode = if (trustedBackendOrigin == null) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
             useWideViewPort = true
             loadWithOverviewMode = true
-            userAgentString = userAgentString + " NativePHP/Android DlinicApp"
+            userAgentString = userAgentString + " NativePHP/Android DlinicApp " +
+                com.nativephp.mobile.bridge.LaravelEnvironment.getShellUserAgentTokens(context)
         }
 
         val isDebuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0

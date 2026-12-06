@@ -1,0 +1,160 @@
+name: iOS unsigned build check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/ios-unsigned-check-20261206
+    paths:
+      - .github/workflows/ios-unsigned-check.yml
+      - .github/scripts/diagnose-ios-copy.php
+      - fastlane/clinic_ios_check.rb
+      - tests/fastlane/clinic_ios_check_test.rb
+      - config/nativephp.php
+      - tests/Feature/SyncNativeAndroidConfigTest.php
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile NativePHP for iOS without signing
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: project
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      IOS_UNSIGNED_CHECK: '1'
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      TENANCY_MULTI_DATABASE: 'false'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: project
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install Xcode project helper
+        run: gem install xcodeproj --no-document
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, curl, dom, fileinfo, gd, mbstring, openssl, pdo_sqlite, sodium, sqlite3, xml, zip
+          coverage: none
+
+      - name: Create an isolated sample clinic
+        run: |
+          php -r '$w=getenv("GITHUB_WORKSPACE"); $c=["app_name"=>"Dlinic Clinic QA", "ios_bundle_id"=>"com.dlinic.clinicqa", "clinic_slug"=>"clinic-qa", "version"=>"1.2.3", "build_number"=>7, "app_mode"=>"white_label"]; file_put_contents("$w/clinic_config.json", json_encode($c, JSON_THROW_ON_ERROR)); foreach (["clinic-icon.png"=>[1024,1024], "clinic-splash.png"=>[1024,2732]] as $name=>$size) { $image=imagecreatetruecolor($size[0],$size[1]); $colour=imagecolorallocate($image,30,120,160); imagefill($image,0,0,$colour); imagepng($image,"$w/$name"); imagedestroy($image); }'
+          ruby fastlane/clinic_ios_check.rb environment
+
+      - name: Test clinic snapshot validation
+        run: ruby tests/fastlane/clinic_ios_check_test.rb
+
+      - name: Install PHP dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: Generate NativePHP iOS project
+        run: |
+          php artisan native:install ios --no-interaction
+          test -s nativephp/ios/Libraries/iphoneos/libphp.a
+          test -d nativephp/ios/NativePHP.xcodeproj
+          ruby fastlane/clinic_ios_check.rb xcode
+          cmp "$GITHUB_WORKSPACE/clinic-icon.png" nativephp/ios/NativePHP/Assets.xcassets/AppIcon.appiconset/icon.png
+          cmp "$GITHUB_WORKSPACE/clinic-splash.png" nativephp/ios/NativePHP/Assets.xcassets/LaunchImage.imageset/splash.png
+
+      - name: Install iOS native dependencies
+        working-directory: project/nativephp/ios
+        run: pod install --repo-update
+
+      - name: Remove server-only link from the disposable checkout
+        run: |
+          if [ -L public/images/chat ]; then
+            rm public/images/chat
+          fi
+
+      - name: Check isolated Laravel bundle copy
+        run: php .github/scripts/diagnose-ios-copy.php
+
+      - name: Prepare the Laravel bundle outside Xcode
+        env:
+          NATIVEPHP_XCODE_BUILD: '1'
+        run: |
+          php artisan native:build --release --no-interaction
+          python3 -c 'import zipfile; z=zipfile.ZipFile("nativephp/ios/NativePHP/app.zip"); names=z.namelist(); env=next((n for n in names if n.lstrip("./")=="env" or n in (".env", "./.env")),None); assert env, "Clinic environment is missing from the iOS bundle"; text=z.read(env).decode(); assert "DEDICATED_CLINIC_SLUG=\"clinic-qa\"" in text, "Clinic identity is missing from the iOS bundle"; assert "MOBILE_APP_MODE=\"white_label\"" in text, "White-label mode is missing from the iOS bundle"'
+
+      - name: Compile without Apple signing
+        working-directory: project/nativephp/ios
+        env:
+          NATIVEPHP_CLI_BUILD: '1'
+        run: |
+          xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dlinic-ios-derived" \
+            CODE_SIGNING_ALLOWED=NO build
+          plist="$RUNNER_TEMP/dlinic-ios-derived/Build/Products/Release-iphoneos/NativePHP.app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = 'com.dlinic.clinicqa'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = 'Dlinic Clinic QA'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = '1.2.3'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = '7'
+
+      - name: Compile the unsigned iPhone simulator app
+        working-directory: project/nativephp/ios
+        env:
+          NATIVEPHP_CLI_BUILD: '1'
+        run: |
+          xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP-simulator \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dlinic-ios-simulator" \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Install and start the sample clinic on a simulator
+        run: |
+          simulator="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[d for runtime,values in data["devices"].items() if "iOS" in runtime for d in values if d.get("isAvailable") and d["name"].startswith("iPhone")]; assert devices, "No iPhone simulator is available"; print(devices[-1]["udid"])')"
+          xcrun simctl boot "$simulator" || true
+          xcrun simctl bootstatus "$simulator" -b
+          app="$RUNNER_TEMP/dlinic-ios-simulator/Build/Products/Debug-iphonesimulator/NativePHP-simulator.app"
+          test -d "$app"
+          xcrun simctl install "$simulator" "$app"
+          launch="$(xcrun simctl launch "$simulator" com.dlinic.clinicqa)"
+          printf '%s\n' "$launch"
+          pid="${launch##*: }"
+          case "$pid" in ''|*[!0-9]*) echo 'Simulator did not return an app process ID.' >&2; exit 1;; esac
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo 'The sample app exited immediately after launch.' >&2
+            xcrun simctl spawn "$simulator" log show --last 2m --style compact --predicate 'process == "NativePHP-simulator"' | tail -n 60 || true
+            exit 1
+          fi
+          sleep 30
+          xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/clinic-ios-check.png"
+          xcrun simctl spawn "$simulator" log show --last 5m --style compact \
+            --predicate 'process CONTAINS[c] "NativePHP"' > "$RUNNER_TEMP/clinic-ios-check.log" || true
+
+      - name: Save sample simulator screen
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-clinic-ios-screen
+          path: |
+            ${{ runner.temp }}/clinic-ios-check.png
+            ${{ runner.temp }}/clinic-ios-check.log
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Report available disk space on failure
+        if: failure()
+        run: df -h "$RUNNER_TEMP"
