@@ -140,6 +140,16 @@ jobs:
             xcrun simctl spawn "$simulator" log show --last 2m --style compact --predicate 'process == "NativePHP-simulator"' | tail -n 60 || true
             exit 1
           fi
+          sleep 30
+          xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/clinic-ios-check.png"
+
+      - name: Save sample simulator screen
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-clinic-ios-screen
+          path: ${{ runner.temp }}/clinic-ios-check.png
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Report available disk space on failure
         if: failure()
