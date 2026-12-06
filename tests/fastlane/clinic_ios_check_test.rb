@@ -36,6 +36,31 @@ class ClinicIosCheckTest < Minitest::Test
     assert_equal 'keep', File.read(File.join(@project, '.env'))
   end
 
+  def test_clinic_snapshots_do_not_share_configuration_or_images
+    checker.prepare_environment
+    other = Dir.mktmpdir('other-clinic-ios-')
+    begin
+      project = File.join(other, 'project')
+      FileUtils.mkdir_p(project)
+      File.write(File.join(project, '.env.example'), "APP_NAME=Default\n")
+      config = @config.merge(app_name: 'Clinic Two', ios_bundle_id: 'com.dlinic.clinictwo', clinic_slug: 'clinic-two')
+      File.write(File.join(other, 'clinic_config.json'), JSON.generate(config))
+      FileUtils.cp(File.join(@workspace, 'clinic-icon.png'), File.join(other, 'clinic-icon.png'))
+      FileUtils.cp(File.join(@workspace, 'clinic-splash.png'), File.join(other, 'clinic-splash.png'))
+      File.open(File.join(other, 'clinic-icon.png'), 'ab') { |file| file.write('other-clinic') }
+      ClinicIosCheck.new(workspace: other, project_root: project).prepare_environment
+      first_env = File.read(File.join(@project, '.env'), encoding: 'UTF-8')
+      second_env = File.read(File.join(project, '.env'), encoding: 'UTF-8')
+      assert_includes first_env, 'DEDICATED_CLINIC_SLUG="clinic-one"'
+      refute_includes first_env, 'clinic-two'
+      assert_includes second_env, 'DEDICATED_CLINIC_SLUG="clinic-two"'
+      refute_includes second_env, 'clinic-one'
+      refute_equal File.binread(File.join(@project, 'public', 'icon.png')), File.binread(File.join(project, 'public', 'icon.png'))
+    ensure
+      FileUtils.remove_entry(other) if File.directory?(other)
+    end
+  end
+
   def test_rejects_invalid_bundle_id_and_an_outside_checkout
     @config[:ios_bundle_id] = 'com.example.invalid_name'
     write_config
