@@ -65,6 +65,19 @@ Infrastructure notes:
 - `tests/DuskTestCase.php` now flushes the shared file cache before each test so repeated runs do not accumulate the `/mobile/auth/session` 12/min throttle (observed as HTTP 429).
 - `tests/Browser/Concerns/SeedsDemoClinics.php` resets the patient **global profile** password (aggregator login path), doctor KYC approval, and enables online-booking / video-consultations / medical-chat per clinic.
 
+## Full-suite follow-up (2026-12-06)
+
+The two failures left after the merge were fixed:
+
+- `DashboardMultiDatabaseTest` was failing only locally because `.env` sets
+  `DEFAULT_TENANT_DATABASE=my_clinic` while the test expects `dlinic_app`; the
+  test environment now pins `DEFAULT_TENANT_DATABASE=dlinic_app`.
+- `AdminMobileOperationsTest` expected `total()` on a simple paginator; the
+  admin mobile-session list intentionally uses bounded `simplePaginate()`
+  (asserted by `Section5PaginationAuditTest`), so the test now uses `count()`.
+
+Final full suite: **2047 passed / 13 skipped / 0 failed (19790 assertions)**.
+
 ## Phase B — Android emulator (2026-12-06)
 
 - Emulator: `GoogleApiAVD`, Android 14 (API 34), `emulator-5554`.

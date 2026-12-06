@@ -35,7 +35,7 @@ class MobileSessionService
 
             $this->applyTokenFilters($query, $filters);
 
-            $tokens = $query->paginate(20)->withQueryString();
+            $tokens = $query->simplePaginate(20)->withQueryString();
             $this->hydrateTokensFromActiveConnection($tokens->getCollection());
             $this->attachClinicsToHydratedTokens($tokens->getCollection());
 

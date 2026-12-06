@@ -463,8 +463,8 @@ class AdminMobileOperationsTest extends TestCase
         $this->assertSame(7, $patients['totalTokens']);
         $this->assertSame(4, $patients['patientTokensCount']);
         $this->assertSame(2, $patients['staffTokensCount']);
-        $this->assertSame(4, $patients['tokens']->total());
-        $this->assertSame(2, $staff['tokens']->total());
+        $this->assertSame(4, $patients['tokens']->count());
+        $this->assertSame(2, $staff['tokens']->count());
     }
 
     /**
