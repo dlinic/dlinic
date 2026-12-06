@@ -42,8 +42,16 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
 require __DIR__.'/auth.php';
 
-// --- Admin Routes (kept outside the localized URL prefix) ---
-Route::group([], function () {
+// Legacy/bookmarked locale-prefixed admin links redirect to the stable path.
+Route::get('/{locale}/admin/{any?}', function (string $locale, ?string $any = null) {
+    $target = '/admin/'.ltrim((string) $any, '/');
+    $query = request()->getQueryString();
+
+    return redirect($target.($query ? '?'.$query : ''));
+})->whereIn('locale', ['ar', 'en'])->where('any', '.*')->name('admin.localized-legacy');
+
+// --- Admin Routes (language-aware, but without a locale URL prefix) ---
+Route::group(['middleware' => [\App\Http\Middleware\SetAdminLocale::class, 'localeViewPath']], function () {
 
     Route::prefix('admin')
         ->as('admin.')
