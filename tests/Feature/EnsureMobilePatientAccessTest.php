@@ -14,8 +14,11 @@ class EnsureMobilePatientAccessTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
 
     protected function setUp(): void
@@ -38,9 +41,9 @@ class EnsureMobilePatientAccessTest extends TestCase
     {
         $this->app->detectEnvironment(fn () => 'production');
 
-        $response = $this->get('/mobile/home?clinic_id=' . $this->clinic1->id);
+        $response = $this->withHeader('X-Native-App', '1')->get('/mobile/home?clinic_id='.$this->clinic1->id);
 
-        $response->assertRedirect(route('mobile.login', ['return_to' => '/mobile/home?clinic_id=' . $this->clinic1->id]));
+        $response->assertRedirect(route('mobile.login', ['return_to' => '/mobile/home?clinic_id='.$this->clinic1->id]));
     }
 
     /**
@@ -48,14 +51,14 @@ class EnsureMobilePatientAccessTest extends TestCase
      */
     public function test_unauthenticated_request_to_home_in_non_production_renders_guest_without_patient_leak(): void
     {
-        $response = $this->get('/mobile/home?clinic_id=' . $this->clinic1->id);
+        $response = $this->get('/mobile/home?clinic_id='.$this->clinic1->id);
 
         $response->assertOk();
         // Zero Leakage: Must not see real patient name or ID
         $response->assertDontSee($this->patient1->name);
-        $response->assertDontSee('#' . $this->patient1->id);
+        $response->assertDontSee('#'.$this->patient1->id);
         $response->assertDontSee($this->patient2->name);
-        $response->assertDontSee('#' . $this->patient2->id);
+        $response->assertDontSee('#'.$this->patient2->id);
 
         // Friendly guest placeholder
         $response->assertSee('مريضنا العزيز');
@@ -67,10 +70,10 @@ class EnsureMobilePatientAccessTest extends TestCase
      */
     public function test_unauthenticated_request_to_emr_routes_strictly_returns_403(): void
     {
-        $response = $this->get('/mobile/profile/prescriptions?clinic_id=' . $this->clinic1->id);
+        $response = $this->get('/mobile/profile/prescriptions?clinic_id='.$this->clinic1->id);
         $response->assertStatus(403);
 
-        $responseLab = $this->get('/mobile/profile/lab-reports?clinic_id=' . $this->clinic1->id);
+        $responseLab = $this->get('/mobile/profile/lab-reports?clinic_id='.$this->clinic1->id);
         $responseLab->assertStatus(403);
     }
 
@@ -81,7 +84,7 @@ class EnsureMobilePatientAccessTest extends TestCase
     {
         $this->actingAs($this->patient1, 'patient');
 
-        $response = $this->get('/mobile/profile/prescriptions?clinic_id=' . $this->clinic2->id);
+        $response = $this->get('/mobile/profile/prescriptions?clinic_id='.$this->clinic2->id);
         $response->assertStatus(403);
     }
 }

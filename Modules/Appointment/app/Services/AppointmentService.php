@@ -1728,7 +1728,7 @@ class AppointmentService
                 ->with(['branch', 'doctor', 'service']);
         } elseif ($actingUser instanceof ClinicStaff) {
             $query = Appointment::where('clinic_id', $actingUser->clinic_id)
-                ->with(['branch', 'doctor', 'patient', 'service']);
+                ->with(['clinic.appointmentSetting', 'branch.clinic.specialty', 'doctor', 'patient', 'service', 'videoCall']);
         } else {
             return $this->error(403, 'غير مصرح بهذا الإجراء.');
         }
@@ -1791,7 +1791,7 @@ class AppointmentService
             $patientIds = array_unique(array_merge($patientIds, $linked));
         }
 
-        $query = Appointment::with(['branch', 'doctor', 'service', 'clinic.appointmentSetting', 'videoCall'])->whereIn('patient_id', $patientIds);
+        $query = Appointment::with(['patient', 'branch', 'doctor', 'service', 'clinic.appointmentSetting', 'videoCall'])->whereIn('patient_id', $patientIds);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
         }

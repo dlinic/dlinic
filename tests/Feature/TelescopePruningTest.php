@@ -9,8 +9,8 @@ use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\Admin\TelescopeRetentionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -224,6 +224,7 @@ class TelescopePruningTest extends TestCase
             'telescope_retention_enabled' => '1', 'telescope_retention_days' => '14', 'telescope_retention_revision' => $revision(),
         ])->assertRedirect(route('admin.maintenance.index'));
 
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         foreach (['0', '3651', '1.5', 'invalid'] as $invalid) {
             $this->post(route('admin.maintenance.telescope-retention.update'), [
                 'telescope_retention_enabled' => '1', 'telescope_retention_days' => $invalid, 'telescope_retention_revision' => $revision(),

@@ -9,3 +9,11 @@
 !database_isolation_guard_probe.php
 !test-suite-execution.log
 !*.png
+
+# Round 4 evidence (see tasks 033)
+!round4-results.md
+!round4-*/
+round4-*/*
+!round4-*/*.png
+!round4-*/*/results.md
+!round4-emulator-results.json

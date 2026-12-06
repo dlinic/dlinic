@@ -22,15 +22,25 @@ class AdversarialSection1And2AuditTest extends TestCase
     use RefreshDatabase;
 
     protected Clinic $clinic1;
+
     protected Clinic $clinic2;
+
     protected Branch $branch1;
+
     protected Branch $branch2;
+
     protected ClinicStaff $doctor1;
+
     protected ClinicStaff $doctor2;
+
     protected Patient $patient1;
+
     protected Patient $patient2;
+
     protected Service $service1;
+
     protected string $patient1Token;
+
     protected string $patient2Token;
 
     protected function setUp(): void
@@ -192,7 +202,7 @@ class AdversarialSection1And2AuditTest extends TestCase
 
         // Must strictly reject with 403 or 404
         $this->assertContains($response->status(), [403, 404], "IDOR vulnerability: Patient 2 was able to access or cancel Patient 1's appointment!");
-        
+
         // Assert appointment is still confirmed in database
         $this->assertEquals('confirmed', $appointment->fresh()->status);
     }
@@ -252,7 +262,7 @@ class AdversarialSection1And2AuditTest extends TestCase
             ]);
 
         // Must reject state reversal on completed appointment
-        $this->assertNotEquals(200, $response->status(), "State-machine violation: Completed appointment was transitioned to cancelled!");
+        $this->assertNotEquals(200, $response->status(), 'State-machine violation: Completed appointment was transitioned to cancelled!');
         $this->assertEquals('completed', $appointment->fresh()->status);
     }
 
@@ -275,7 +285,7 @@ class AdversarialSection1And2AuditTest extends TestCase
                 'service_id' => $this->service1->id,
             ]);
 
-        $this->assertContains($response->status(), [422, 403, 404], "Cross-tenant boundary violation: Branch of Clinic 2 accepted for Clinic 1 appointment!");
+        $this->assertContains($response->status(), [422, 403, 404], 'Cross-tenant boundary violation: Branch of Clinic 2 accepted for Clinic 1 appointment!');
     }
 
     /**
@@ -313,7 +323,7 @@ class AdversarialSection1And2AuditTest extends TestCase
                 'type' => 'attachment',
             ]);
 
-        $this->assertContains($response->status(), [422, 403], "Critical Security Risk: .php file was accepted in chat attachment!");
+        $this->assertContains($response->status(), [422, 403], 'Critical Security Risk: .php file was accepted in chat attachment!');
     }
 
     /**
@@ -351,7 +361,7 @@ class AdversarialSection1And2AuditTest extends TestCase
     {
         $this->app->detectEnvironment(fn () => 'production');
 
-        $response = $this->get('/mobile/telehealth/chat?clinic_id=' . $this->clinic1->id);
+        $response = $this->withHeader('X-Native-App', '1')->get('/mobile/telehealth/chat?clinic_id='.$this->clinic1->id);
         $response->assertRedirect();
 
         $targetUrl = $response->headers->get('Location');
@@ -377,7 +387,7 @@ class AdversarialSection1And2AuditTest extends TestCase
         $response = $this->withSession([
             'active_clinic_id' => $this->clinic1->id,
             'mobile_patient_id' => $this->patient1->id,
-        ])->get('/mobile/telehealth/chat?clinic_id=' . $this->clinic1->id);
+        ])->get('/mobile/telehealth/chat?clinic_id='.$this->clinic1->id);
 
         $response->assertStatus(200);
         $response->assertSee('data-testid="chat-input"', false);

@@ -1,0 +1,40 @@
+{
+  "base_url": "https://real-england-demand-dispatch.trycloudflare.com",
+  "results": [
+    {
+      "scenario": "S1 onboarding Arabic/RTL",
+      "status": "pass",
+      "detail": "root=True rtl_lang=True"
+    },
+    {
+      "scenario": "S2 patient login",
+      "status": "pass",
+      "detail": "redirected to /mobile/home"
+    },
+    {
+      "scenario": "S8 cross-clinic IDOR",
+      "status": "pass",
+      "detail": "own=200 foreign=403"
+    },
+    {
+      "scenario": "S3 booking wizard",
+      "status": "pass",
+      "detail": "reached review step"
+    },
+    {
+      "scenario": "S4 payment screen",
+      "status": "pass",
+      "detail": "payment methods + submit button present"
+    },
+    {
+      "scenario": "S5 chat + pre-call",
+      "status": "pass",
+      "detail": "chat=True pre_call=True"
+    },
+    {
+      "scenario": "S6 doctor admin hub",
+      "status": "pass",
+      "detail": "dashboard + patient directory"
+    }
+  ]
+}
