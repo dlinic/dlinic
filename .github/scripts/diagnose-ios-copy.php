@@ -28,6 +28,13 @@ if (! $process->isSuccessful()) {
     $lines = preg_split('/\R/', $process->getOutput()) ?: [];
     $errors = array_values(array_filter($lines, static fn ($line) => preg_match('/rsync|error|failed|permission denied|no such file/i', $line) === 1));
     fwrite(STDERR, implode(PHP_EOL, array_slice($errors, -35)).PHP_EOL);
+    $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS));
+    foreach ($entries as $entry) {
+        $path = $entry->getPathname();
+        if (is_link($path) && ! file_exists($path)) {
+            fwrite(STDERR, 'Dangling link: '.substr($path, strlen($source) + 1).PHP_EOL);
+        }
+    }
     exit(1);
 }
 echo "Isolated bundle copy succeeded.\n";
