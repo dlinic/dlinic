@@ -12,6 +12,26 @@ class DlinicHomeTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_dedicated_home_uses_only_the_configured_clinic(): void
+    {
+        $specialty = \App\Models\Specialty::firstOrCreate(['name' => 'Dedicated Test'], ['is_active' => true]);
+        $clinicA = \App\Models\Clinic::create([
+            'specialty_id' => $specialty->id, 'name' => 'Clinic A', 'doctor_name' => 'Doctor A',
+            'doctor_phone' => '01010000001', 'primary_color' => '#2563eb', 'slug' => 'dedicated-a',
+            'status' => 'active', 'app_type' => 'white_label',
+        ]);
+        $clinicB = \App\Models\Clinic::create([
+            'specialty_id' => $specialty->id, 'name' => 'Clinic B', 'doctor_name' => 'Doctor B',
+            'doctor_phone' => '01010000002', 'primary_color' => '#2563eb', 'slug' => 'dedicated-b',
+            'status' => 'active', 'app_type' => 'white_label',
+        ]);
+        config(['tenancy.mode' => 'dedicated', 'tenancy.dedicated_clinic_slug' => $clinicA->slug, 'clinicapps.app_mode' => 'white_label']);
+        $request = \Illuminate\Http\Request::create('/mobile/home?clinic_id='.$clinicB->id, 'GET');
+        $this->assertSame($clinicA->id, app(HomeService::class)->getHomeData($request)['clinic']->id);
+        config(['tenancy.dedicated_clinic_slug' => 'missing-clinic']);
+        $this->assertNull(app(HomeService::class)->getHomeData($request)['clinic']);
+    }
+
     public function test_dlinic_gateway_redirects_to_home(): void
     {
         $response = $this->get('/dlinic');

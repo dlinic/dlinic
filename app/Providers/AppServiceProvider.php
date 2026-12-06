@@ -55,6 +55,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Database\Eloquent\Model::preventLazyLoading(! app()->isProduction());
+
         Paginator::useBootstrapFour();
 
         // PHPFlasher deduplicates assets by their exact URL. Reuse the same

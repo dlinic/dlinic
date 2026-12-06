@@ -37,7 +37,7 @@
     </form>@endadminRoute
 </div>
 @push('scripts')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
 document.querySelectorAll('[data-permission-group]').forEach(function (toggle) {
     const boxes = toggle.closest('fieldset').querySelectorAll('input[name="permissions[]"]');
     function refresh() {

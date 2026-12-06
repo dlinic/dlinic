@@ -163,7 +163,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         $('#primary_color_picker').on('input', function() {
             $('#primary_color').val($(this).val());

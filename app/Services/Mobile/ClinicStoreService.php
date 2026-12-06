@@ -442,6 +442,8 @@ class ClinicStoreService
 
     private function formatOrder(StoreOrder $order, Clinic $clinic): array
     {
+        $order->loadMissing(['items.product']);
+
         $status = [
             'pending' => __('mobile.backend.store.status_pending'),
             'confirmed' => __('mobile.backend.store.status_confirmed'),

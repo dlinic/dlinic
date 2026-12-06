@@ -36,8 +36,9 @@ class ClinicAppController extends Controller
         $apps = $this->clinicAppService->getPaginated($filters, 10);
 
         $clinics = app(\App\Services\Admin\ClinicService::class)->getDropdownOptions();
+        $iosBuildSupported = $this->clinicAppService->isIosBuildSupported();
 
-        return view('admin.clinic_apps.index', compact('apps', 'clinics', 'filters'));
+        return view('admin.clinic_apps.index', compact('apps', 'clinics', 'filters', 'iosBuildSupported'));
     }
 
     /**
@@ -180,8 +181,9 @@ class ClinicAppController extends Controller
         $activeFeatures = \App\Support\AdminAccess::allows(auth('web')->user(), 'admin.clinic-features.view') && $app->clinic
             ? app(\App\Services\Admin\ClinicFeatureService::class)->getActiveFeaturesForAppConfig($app->clinic)
             : [];
+        $iosBuildSupported = $this->clinicAppService->isIosBuildSupported();
 
-        return view('admin.clinic_apps.show', compact('app', 'activeFeatures'));
+        return view('admin.clinic_apps.show', compact('app', 'activeFeatures', 'iosBuildSupported'));
     }
 
     /**

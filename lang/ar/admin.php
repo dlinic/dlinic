@@ -6,6 +6,7 @@ return [
     'menu' => [
         'system_section' => 'إدارة النظام',
         'dashboard_section' => 'لوحة التحكم',
+        'landing_section' => 'الموقع التعريفي (Landing Page)',
         'admins' => 'مديري لوحة التحكم',
         'roles' => 'أدوار وصلاحيات الإدارة',
         'dashboard' => 'الرئيسية',
@@ -27,6 +28,8 @@ return [
         'crash_reports' => 'تقارير الأعطال',
         'mobile_sessions' => 'جلسات الموبايل',
         'banners' => 'البنرات',
+        'landing_page' => 'إدارة صفحة الهبوط',
+        'landing_messages' => 'رسائل صفحة الهبوط',
         'media_storage' => 'التخزين السحابي (R2)',
         'maintenance' => 'الصيانة',
         'broadcasts' => 'الإشعارات الجماعية',
@@ -851,5 +854,6 @@ return [
         'two_factor_throttled' => 'محاولات تحقق كثيرة. حاول مرة أخرى بعد :seconds ثانية.',
         'two_factor_invalid_code' => 'رمز التحقق أو كود الاسترداد غير صحيح.',
         'two_factor_verified' => 'تم التحقق والدخول إلى لوحة التحكم بنجاح',
+        'two_factor_setup_required' => 'يجب تفعيل المصادقة الثنائية (2FA) لحسابك أولاً قبل الوصول إلى لوحة التحكم.',
     ],
 ];

@@ -138,6 +138,31 @@ class ClinicAppBuildFactoryTest extends TestCase
         }
     }
 
+    public function test_preflight_accepts_the_app_repository_as_the_clone_source(): void
+    {
+        $originalBase = base_path();
+        $project = storage_path('app/preflight-same-repository');
+        File::makeDirectory($project.'/.git', 0755, true, true);
+        File::makeDirectory($project.'/fastlane', 0755, true, true);
+        File::put($project.'/fastlane/Fastfile', '# test fixture');
+        $service = new class(app(\App\Services\FileUploadService::class), app(\Modules\Clinic\Services\ClinicFeatureService::class)) extends ClinicAppService {
+            public function check(): void { $this->assertRealBuildReady('android'); }
+        };
+        config(['clinicapps.build_project_path' => $project, 'clinicapps.build_queue_connection' => 'sync']);
+        try {
+            app()->setBasePath($project);
+            try {
+                $service->check();
+                $this->fail('Synchronous queue must still be rejected.');
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString('retry_after', $exception->errors()['status'][0]);
+            }
+        } finally {
+            app()->setBasePath($originalBase);
+            File::deleteDirectory($project);
+        }
+    }
+
     public function test_android_preflight_checks_executables_and_sdk(): void
     {
         if (PHP_OS_FAMILY !== 'Windows') $this->markTestSkipped('This fixture uses Windows executable suffixes.');
@@ -149,14 +174,14 @@ class ClinicAppBuildFactoryTest extends TestCase
         File::makeDirectory($project.'/fastlane', 0755, true, true);
         File::makeDirectory($bin, 0755, true, true);
         File::put($project.'/fastlane/Fastfile', '# fixture');
-        foreach (['git', 'ruby', 'fastlane'] as $name) File::put($bin.'/'.$name.'.exe', 'fixture');
+        foreach (['git', 'ruby', 'fastlane', 'php', 'composer', 'npm'] as $name) File::put($bin.'/'.$name.'.exe', 'fixture');
         $originalPath = getenv('PATH');
         $originalSdk = getenv('ANDROID_SDK_ROOT');
         $originalHome = getenv('ANDROID_HOME');
         $service = new class(app(\App\Services\FileUploadService::class), app(\Modules\Clinic\Services\ClinicFeatureService::class)) extends ClinicAppService {
             public function check(): void { $this->assertRealBuildReady('android'); }
         };
-        config(['clinicapps.build_project_path' => $project, 'clinicapps.build_queue_connection' => 'database_builds', 'cache.default' => 'file']);
+        config(['clinicapps.build_project_path' => $project, 'clinicapps.build_queue_connection' => 'database_builds', 'clinicapps.build_tool_paths' => [], 'nativephp.android.compile_sdk' => 36, 'cache.default' => 'file']);
         try {
             putenv('PATH='.$bin);
             putenv('ANDROID_SDK_ROOT='.$sdk);
@@ -168,6 +193,7 @@ class ClinicAppBuildFactoryTest extends TestCase
                 $this->assertStringContainsString('java', $exception->errors()['status'][0]);
             }
             File::put($bin.'/java.exe', 'fixture');
+            File::put($bin.'/jarsigner.exe', 'fixture');
             try {
                 $service->check();
                 $this->fail('Missing Android SDK must be rejected.');
@@ -193,6 +219,14 @@ class ClinicAppBuildFactoryTest extends TestCase
             File::put($sdk.'/platforms/android-35/android.jar', 'fixture');
             File::put($sdk.'/build-tools/35.0.0/source.properties', 'fixture');
             File::put($sdk.'/build-tools/35.0.0/aapt.exe', 'fixture');
+            try {
+                $service->check();
+                $this->fail('A different SDK platform must be rejected.');
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString('Android SDK', $exception->errors()['status'][0]);
+            }
+            File::makeDirectory($sdk.'/platforms/android-36', 0755, true, true);
+            File::put($sdk.'/platforms/android-36/android.jar', 'fixture');
             $service->check();
             $this->assertTrue(true);
         } finally {
@@ -373,6 +407,7 @@ class ClinicAppBuildFactoryTest extends TestCase
         [, $app] = $this->createClinicWithApp('Assets', 'assets', 'com.myclinic.assets', 'com.myclinic.assets');
         $service = new class(app(\App\Services\FileUploadService::class), app(\Modules\Clinic\Services\ClinicFeatureService::class)) extends ClinicAppService {
             public function check(\Modules\Clinic\Models\ClinicApp $app): array { return $this->assertBuildAssetsReady($app); }
+            public function stage(string $workspace, array $assets): array { return $this->stageBuildAssets($workspace, $assets); }
         };
         $png = function (int $width, int $height): string {
             $image = imagecreatetruecolor($width, $height);
@@ -397,7 +432,23 @@ class ClinicAppBuildFactoryTest extends TestCase
             $this->assertArrayHasKey('splash_screen', $exception->errors());
         }
         Storage::disk('public')->put($app->splash_screen, $png(2732, 2732));
-        $this->assertSame(['icon' => $app->icon, 'splash_screen' => $app->splash_screen], $service->check($app));
+        $snapshot = $service->check($app);
+        $this->assertSame($app->icon, $snapshot['icon']);
+        $this->assertSame($app->splash_screen, $snapshot['splash_screen']);
+        $this->assertSame(hash('sha256', Storage::disk('public')->get($app->icon)), $snapshot['icon_sha256']);
+        $workspace = storage_path('app/test-clinic-assets');
+        File::makeDirectory($workspace, 0755, true, true);
+        $prepared = $service->stage($workspace, $snapshot);
+        $this->assertSame('image/png', getimagesize($prepared['icon'])['mime']);
+        $this->assertSame('image/png', getimagesize($prepared['splash_screen'])['mime']);
+        Storage::disk('public')->put($app->icon, $png(100, 100));
+        try {
+            $service->stage($workspace, $snapshot);
+            $this->fail('Changed build images must be rejected.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('changed', $exception->getMessage());
+        }
+        Storage::disk('public')->put($app->icon, $png(1024, 1024));
         if (function_exists('imagewebp')) {
             $image = imagecreatetruecolor(1024, 1024);
             ob_start();
@@ -411,6 +462,74 @@ class ClinicAppBuildFactoryTest extends TestCase
             } catch (ValidationException $exception) {
                 $this->assertArrayHasKey('icon', $exception->errors());
             }
+        }
+    }
+
+    public function test_queued_build_supplies_its_snapshotted_images_to_the_builder(): void
+    {
+        Storage::fake('public');
+        Queue::fake();
+        config(['clinicapps.simulate_build' => false]);
+        [, $app] = $this->createClinicWithApp('Build Images', 'build-images', 'com.myclinic.buildimages', 'com.myclinic.buildimages');
+        $png = static function (int $size): string {
+            $image = imagecreatetruecolor($size, $size);
+            ob_start();
+            imagepng($image);
+            $bytes = (string) ob_get_clean();
+            imagedestroy($image);
+            return $bytes;
+        };
+        Storage::disk('public')->put($app->icon, $png(1024));
+        Storage::disk('public')->put($app->splash_screen, $png(2732));
+        $service = new class(app(\App\Services\FileUploadService::class), app(\Modules\Clinic\Services\ClinicFeatureService::class)) extends ClinicAppService {
+            protected function assertRealBuildReady(string $platform): void {}
+        };
+        Process::fake(function (PendingProcess $process) {
+            $args = is_array($process->command) ? $process->command : [$process->command];
+            if (in_array('clone', $args, true)) {
+                File::makeDirectory(end($args).'/fastlane', 0755, true, true);
+                File::put(end($args).'/fastlane/Fastfile', '# fixture');
+            } else {
+                $this->assertSame(1024, getimagesize($process->environment['CLINIC_ICON_PATH'])[0]);
+                $this->assertSame(2732, getimagesize($process->environment['CLINIC_SPLASH_PATH'])[0]);
+                $this->createBuildArchive($process->environment['ANDROID_OUTPUT_PATH'], 'android', 'fixture');
+            }
+            return Process::result();
+        });
+        $service->triggerBuild($app, 'android');
+        $this->runQueuedBuild($service, $app->id);
+        $built = $app->fresh();
+        $this->assertSame('ready', $built->status);
+        $this->assertArrayNotHasKey('_build_assets', $built->build_artifacts['config_payload']);
+    }
+
+    public function test_staged_clinic_png_preserves_transparency(): void
+    {
+        Storage::fake('public');
+        $image = imagecreatetruecolor(2, 2);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 10, 20, 30, 127));
+        ob_start();
+        imagepng($image);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($image);
+        Storage::disk('public')->put('icon.png', $bytes);
+        Storage::disk('public')->put('splash.png', $bytes);
+        $service = new class(app(\App\Services\FileUploadService::class), app(\Modules\Clinic\Services\ClinicFeatureService::class)) extends ClinicAppService {
+            public function stage(string $workspace, array $assets): array { return $this->stageBuildAssets($workspace, $assets); }
+        };
+        $workspace = storage_path('app/test-transparent-clinic-assets');
+        File::makeDirectory($workspace, 0755, true, true);
+        $files = $service->stage($workspace, [
+            'icon' => 'icon.png', 'icon_sha256' => hash('sha256', $bytes),
+            'splash_screen' => 'splash.png', 'splash_screen_sha256' => hash('sha256', $bytes),
+        ]);
+        $staged = imagecreatefrompng($files['icon']);
+        try {
+            $this->assertSame(127, (imagecolorat($staged, 0, 0) >> 24) & 0x7f);
+        } finally {
+            imagedestroy($staged);
         }
     }
 
@@ -547,17 +666,21 @@ class ClinicAppBuildFactoryTest extends TestCase
         File::makeDirectory($bin, 0755, true, true);
         File::put($project.'/fastlane/Fastfile', '# committed fixture');
         $this->createBuildArchive($bin.'/fixture.aab', 'android', 'fixture-bundle');
-        File::put($bin.'/fastlane.cmd', implode("\r\n", [
+        File::put($bin.'/fastlane.bat', implode("\r\n", [
             '@echo off',
-            'if defined CLINIC_BUILD_PRIVATE_SENTINEL exit /b 31',
-            'if not exist "fastlane\\Fastfile" exit /b 32',
-            'if not exist "%CLINIC_CONFIG_PATH%" exit /b 33',
-            'if not exist "%CLINIC_JSON_PATH%" exit /b 34',
-            'if exist "poison.txt" exit /b 35',
+            'if defined CLINIC_BUILD_PRIVATE_SENTINEL (echo sentinel>"%~dp0result.txt" & exit /b 31)',
+            'if not exist "fastlane\\Fastfile" (echo fastfile>"%~dp0result.txt" & exit /b 32)',
+            'if not exist "%CLINIC_CONFIG_PATH%" (echo config>"%~dp0result.txt" & exit /b 33)',
+            'if not exist "%CLINIC_JSON_PATH%" (echo json>"%~dp0result.txt" & exit /b 34)',
+            'if exist "poison.txt" (echo poison>"%~dp0result.txt" & exit /b 35)',
             'copy /Y "%~dp0fixture.aab" "%ANDROID_OUTPUT_PATH%" >nul',
             'exit /b 0',
         ]));
         $oldPath = getenv('PATH');
+        // Symfony caches executable lookups process-wide; earlier tests use a different Fastlane fixture.
+        $executables = new \ReflectionProperty(\Symfony\Component\Process\Process::class, 'executables');
+        $previousExecutables = $executables->getValue();
+        $executables->setValue(null, []);
         try {
             foreach ([
                 ['git', 'init', '-q'],
@@ -571,15 +694,16 @@ class ClinicAppBuildFactoryTest extends TestCase
             putenv('PATH='.$bin.PATH_SEPARATOR.$oldPath);
             putenv('CLINIC_BUILD_PRIVATE_SENTINEL=must-not-reach-child');
             $service = $this->fakeRealBuildEnvironment();
-            config(['clinicapps.build_project_path' => $project]);
+            config(['clinicapps.build_project_path' => $project, 'clinicapps.build_tool_paths' => [$bin]]);
             [$clinic, $app] = $this->createClinicWithApp('Real Process', 'real-process', 'com.myclinic.realprocess', 'com.myclinic.realprocess');
             $service->triggerBuild($app, 'android');
             $this->runQueuedBuild($service, $app->id);
             $built = $app->fresh();
-            $this->assertSame('ready', $built->status, (string) $built->build_logs);
+            $this->assertSame('ready', $built->status, (string) $built->build_logs.' Fixture: '.(is_file($bin.'/result.txt') ? File::get($bin.'/result.txt') : 'not started'));
             $this->assertSame('fixture-bundle', $this->artifactMarker($built->build_artifacts['android_aab_path']));
             $this->assertEmpty(File::directories(storage_path('app/tmp/build_sessions')));
         } finally {
+            $executables->setValue(null, $previousExecutables);
             putenv('PATH='.$oldPath);
             putenv('CLINIC_BUILD_PRIVATE_SENTINEL');
             foreach (File::allFiles($fixture, true) as $file) @chmod($file->getPathname(), 0666);
@@ -752,19 +876,32 @@ class ClinicAppBuildFactoryTest extends TestCase
         $observedOutputPaths = [];
         putenv('CLINIC_BUILD_TEST_PRIVATE=sentinel-value');
         putenv('MATCH_PASSWORD=signing-test-value');
-        config(['clinicapps.build_signing_env' => ['MATCH_PASSWORD']]);
+        putenv('ANDROID_KEYSTORE_FILE=fixture-keystore');
+        $buildTools = storage_path('app/test-build-tools');
+        File::makeDirectory($buildTools, 0755, true, true);
+        config([
+            'clinicapps.build_signing_env' => ['MATCH_PASSWORD', 'ANDROID_KEYSTORE_FILE'],
+            'clinicapps.build_tool_paths' => [$buildTools],
+            'nativephp.android.trusted_origin' => 'https://backend.example.org',
+        ]);
 
-        Process::fake(function (PendingProcess $process) use (&$observedTransactionLevels, &$observedOutputPaths) {
+        Process::fake(function (PendingProcess $process) use (&$observedTransactionLevels, &$observedOutputPaths, $buildTools) {
             $commandArgs = is_array($process->command) ? $process->command : [$process->command];
             $this->assertFalse($process->environment['CLINIC_BUILD_TEST_PRIVATE']);
+            $this->assertStringStartsWith(realpath($buildTools).PATH_SEPARATOR, $process->environment['PATH']);
             if (in_array('clone', $commandArgs, true)) {
                 $this->assertFalse($process->environment['MATCH_PASSWORD']);
+                $this->assertFalse($process->environment['ANDROID_KEYSTORE_FILE']);
                 File::makeDirectory(end($commandArgs), 0755, true, true);
                 File::makeDirectory(end($commandArgs).'/fastlane', 0755, true, true);
                 File::put(end($commandArgs).'/fastlane/Fastfile', '# fixture');
                 return Process::result();
             }
             $this->assertSame('signing-test-value', $process->environment['MATCH_PASSWORD']);
+            $this->assertSame('fixture-keystore', $process->environment['ANDROID_KEYSTORE_FILE']);
+            $this->assertSame('https://backend.example.org', $process->environment['NATIVEPHP_ANDROID_TRUSTED_ORIGIN']);
+            $this->assertStringStartsWith($process->environment['BUILD_WORKSPACE_DIR'], $process->environment['COMPOSER_HOME']);
+            $this->assertStringStartsWith($process->environment['BUILD_WORKSPACE_DIR'], $process->environment['npm_config_userconfig']);
             $observedTransactionLevels[] = DB::transactionLevel();
             $env = $process->environment;
 
@@ -787,6 +924,7 @@ class ClinicAppBuildFactoryTest extends TestCase
         } finally {
             putenv('CLINIC_BUILD_TEST_PRIVATE');
             putenv('MATCH_PASSWORD');
+            putenv('ANDROID_KEYSTORE_FILE');
         }
         $updatedApp = $app->fresh();
 

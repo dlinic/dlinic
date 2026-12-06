@@ -211,7 +211,7 @@
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
+<script nonce="{{ $cspNonce ?? '' }}" type="text/javascript">
     $(document).ready(function() {
         var currentMonthlyPrice = 0;
         var clinicStartsAtStr = null;

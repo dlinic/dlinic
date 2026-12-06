@@ -22,6 +22,7 @@ return [
     |
     */
     'simulate_build' => env('CLINIC_APPS_SIMULATE_BUILD', false),
+    'ios_build_enabled' => (bool) env('CLINIC_APPS_IOS_BUILD_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------
@@ -49,11 +50,13 @@ return [
         'CLINIC_APPS_BUILD_QUEUE_CONNECTION',
         match (env('QUEUE_CONNECTION', 'database')) { 'database' => 'database_builds', 'redis' => 'redis_builds', default => null }
     ),
-    'platform_build_timeout' => (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 1800),
+    'platform_build_timeout' => (int) env('CLINIC_APPS_PLATFORM_BUILD_TIMEOUT', 3600),
     'build_queue_stale_after' => (int) env('CLINIC_APPS_BUILD_QUEUE_STALE_AFTER', 86400),
     'artifact_retention_days' => (int) env('CLINIC_APPS_ARTIFACT_RETENTION_DAYS', 90),
     // Explicitly opt in only signing-specific variables required by the Fastlane project.
     'build_signing_env' => array_filter(array_map('trim', explode(',', (string) env('CLINIC_APPS_BUILD_SIGNING_ENV', '')))),
+    // Optional isolated PHP/Node directories, prepended only for build subprocesses.
+    'build_tool_paths' => array_values(array_filter(array_map('trim', explode(PATH_SEPARATOR, (string) env('CLINIC_APPS_BUILD_TOOL_PATHS', ''))))),
     'build_project_path' => env('CLINIC_APPS_BUILD_PROJECT_PATH'),
     'allow_parallel_builds' => (bool) env('CLINIC_APPS_ALLOW_PARALLEL_BUILDS', false),
 

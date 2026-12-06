@@ -93,3 +93,11 @@ specs/033-e2e-acceptance-testing/contracts/*
 # Files that were tracked before the move stay tracked; new local artifacts are ignored.
 /archive/*
 !/archive/README.md
+
+# Local browser profiles, scratch logs, and agent tool state
+/chrome_profile_v2/
+/scratch/
+/.claude/
+/.kilo/
+/.opencode/*
+!/.opencode/skills/
