@@ -15,7 +15,6 @@ if (! mkdir($destination, 0700) && ! is_dir($destination)) {
 }
 $command = ['rsync', '-av', '--copy-links'];
 $patterns = Native\Mobile\Support\BundleFileManager::excludes(config('nativephp.cleanup_exclude_files', []), $source);
-echo 'Chat link excluded: '.(in_array('/public/images/chat', $patterns, true) ? 'yes' : 'no').PHP_EOL;
 foreach ($patterns as $pattern) {
     $command[] = '--exclude='.$pattern;
 }

@@ -57,9 +57,9 @@ jobs:
         working-directory: nativephp/ios
         run: pod install --repo-update
 
-      - name: Remove server-only broken link from the disposable checkout
+      - name: Remove server-only link from the disposable checkout
         run: |
-          if [ -L public/images/chat ] && [ ! -e public/images/chat ]; then
+          if [ -L public/images/chat ]; then
             rm public/images/chat
           fi
 

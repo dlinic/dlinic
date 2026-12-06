@@ -176,7 +176,6 @@ class SyncNativeAndroidConfigTest extends TestCase
             '*.keystore',
             'bootstrap/cache/config.php',
             'storage/framework/sessions',
-            'public/images/chat',
         ], config('nativephp.cleanup_exclude_files')));
     }
 

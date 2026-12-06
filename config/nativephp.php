@@ -98,8 +98,6 @@ return [
      * You may use glob / wildcard patterns here.
      */
     'cleanup_exclude_files' => [
-        // Server-side chat uploads are linked outside the checkout and must not enter mobile bundles.
-        'public/images/chat',
         'temp',
         'content',
         'node_modules',
