@@ -130,7 +130,16 @@ jobs:
           app="$RUNNER_TEMP/dlinic-ios-simulator/Build/Products/Debug-iphonesimulator/NativePHP-simulator.app"
           test -d "$app"
           xcrun simctl install "$simulator" "$app"
-          xcrun simctl launch "$simulator" com.dlinic.clinicqa
+          launch="$(xcrun simctl launch "$simulator" com.dlinic.clinicqa)"
+          printf '%s\n' "$launch"
+          pid="${launch##*: }"
+          case "$pid" in ''|*[!0-9]*) echo 'Simulator did not return an app process ID.' >&2; exit 1;; esac
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo 'The sample app exited immediately after launch.' >&2
+            xcrun simctl spawn "$simulator" log show --last 2m --style compact --predicate 'process == "NativePHP-simulator"' | tail -n 60 || true
+            exit 1
+          fi
 
       - name: Report available disk space on failure
         if: failure()
