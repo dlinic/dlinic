@@ -1,0 +1,62 @@
+name: iOS unsigned build check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/ios-unsigned-check-20261206
+    paths:
+      - .github/workflows/ios-unsigned-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile NativePHP for iOS without signing
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+      NATIVEPHP_APP_ID: com.dlinic.ioscheck
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      TENANCY_MULTI_DATABASE: 'false'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, curl, dom, fileinfo, gd, mbstring, openssl, pdo_sqlite, sodium, sqlite3, xml, zip
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: Generate NativePHP iOS project
+        run: |
+          printf 'NATIVEPHP_APP_ID=com.dlinic.ioscheck\n' > .env
+          php artisan native:install ios --no-interaction
+          test -s nativephp/ios/Libraries/libphp.a
+          test -d nativephp/ios/NativePHP.xcodeproj
+
+      - name: Install iOS native dependencies
+        working-directory: nativephp/ios
+        run: pod install --repo-update
+
+      - name: Compile without Apple signing
+        working-directory: nativephp/ios
+        run: |
+          xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP \
+            -configuration Release -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build
