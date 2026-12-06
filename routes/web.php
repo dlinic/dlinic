@@ -18,7 +18,6 @@ use App\Http\Controllers\Admin\SpecialtyController;
 use App\Http\Controllers\Admin\TwoFactorChallengeController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
-use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 Route::get('/', [\App\Http\Controllers\LandingController::class, 'index'])
     ->name('landing.home');
@@ -43,11 +42,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
 require __DIR__.'/auth.php';
 
-// --- Localized Admin Routes ---
-Route::group([
-    'prefix' => LaravelLocalization::setLocale(),
-    'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath'],
-], function () {
+// --- Admin Routes (kept outside the localized URL prefix) ---
+Route::group([], function () {
 
     Route::prefix('admin')
         ->as('admin.')
@@ -237,7 +233,7 @@ Route::group([
                 Route::match(['put', 'patch'], 'clinic-apps/{clinic_app}', [ClinicAppController::class, 'update'])->name('clinic-apps.update');
                 Route::post('clinic-apps/{clinic_app}/trigger-build', [ClinicAppController::class, 'triggerBuild'])->middleware('throttle:sensitive-action')->name('clinic-apps.trigger-build');
                 Route::post('clinic-apps/{clinic_app}/update-publishing-status', [ClinicAppController::class, 'updatePublishingStatus'])->name('clinic-apps.update-publishing-status');
-        Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->whereIn('type', ['aab', 'ipa', 'json'])->name('clinic-apps.download-artifact');
+                Route::get('clinic-apps/{clinic_app}/download/{type}', [ClinicAppController::class, 'downloadArtifact'])->whereIn('type', ['aab', 'ipa', 'json'])->name('clinic-apps.download-artifact');
             });
             Route::get('clinic-apps/{clinic_app}', [ClinicAppController::class, 'show'])
                 ->name('clinic-apps.show');
@@ -245,7 +241,7 @@ Route::group([
             // Mobile Active Sessions Guard
             Route::group([], function () {
                 Route::get('mobile-sessions', [\App\Http\Controllers\Admin\MobileSessionController::class, 'index'])->name('mobile-sessions.index');
-            Route::delete('mobile-sessions/{id}', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->whereNumber('id')->middleware('throttle:sensitive-action')->name('mobile-sessions.destroy');
+                Route::delete('mobile-sessions/{id}', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revoke'])->whereNumber('id')->middleware('throttle:sensitive-action')->name('mobile-sessions.destroy');
                 Route::post('mobile-sessions/revoke-all', [\App\Http\Controllers\Admin\MobileSessionController::class, 'revokeAllForUser'])->middleware('throttle:sensitive-action')->name('mobile-sessions.revoke-all');
             });
 
@@ -284,7 +280,7 @@ Route::group([
                 ->name('sms-monitor.index');
             Route::group([], function () {
                 Route::post('sms-monitor/block', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'blockPhone'])->middleware('throttle:sensitive-action')->name('sms-monitor.block');
-            Route::delete('sms-monitor/unblock/{id}', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->whereNumber('id')->middleware('throttle:sensitive-action')->name('sms-monitor.unblock');
+                Route::delete('sms-monitor/unblock/{id}', [\App\Http\Controllers\Admin\SmsMonitorController::class, 'unblockPhone'])->whereNumber('id')->middleware('throttle:sensitive-action')->name('sms-monitor.unblock');
             });
 
             // Mobile App Versioning & Force Update Engine
