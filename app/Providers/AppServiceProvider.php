@@ -57,6 +57,12 @@ class AppServiceProvider extends ServiceProvider
     {
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(! app()->isProduction());
 
+        // Production is served over HTTPS; force generated asset/URL schemes so
+        // pages never emit http:// CSS/JS links (mixed content is blocked).
+        if (app()->isProduction() && ! app()->runningUnitTests()) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         Paginator::useBootstrapFour();
 
         // PHPFlasher deduplicates assets by their exact URL. Reuse the same
