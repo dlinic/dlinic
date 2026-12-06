@@ -56,9 +56,20 @@ jobs:
         working-directory: nativephp/ios
         run: pod install --repo-update
 
+      - name: Prepare the Laravel bundle outside Xcode
+        env:
+          NATIVEPHP_XCODE_BUILD: '1'
+        run: php artisan native:build --release --no-interaction
+
       - name: Compile without Apple signing
         working-directory: nativephp/ios
+        env:
+          NATIVEPHP_CLI_BUILD: '1'
         run: |
           xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP \
             -configuration Release -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO build
+
+      - name: Report available disk space on failure
+        if: failure()
+        run: df -h "$RUNNER_TEMP"
