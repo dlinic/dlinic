@@ -112,6 +112,26 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = '1.2.3'
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = '7'
 
+      - name: Compile the unsigned iPhone simulator app
+        working-directory: project/nativephp/ios
+        env:
+          NATIVEPHP_CLI_BUILD: '1'
+        run: |
+          xcodebuild -workspace NativePHP.xcworkspace -scheme NativePHP-simulator \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dlinic-ios-simulator" \
+            CODE_SIGNING_ALLOWED=NO build
+
+      - name: Install and start the sample clinic on a simulator
+        run: |
+          simulator="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[d for runtime,values in data["devices"].items() if "iOS" in runtime for d in values if d.get("isAvailable") and d["name"].startswith("iPhone")]; assert devices, "No iPhone simulator is available"; print(devices[-1]["udid"])')"
+          xcrun simctl boot "$simulator" || true
+          xcrun simctl bootstatus "$simulator" -b
+          app="$RUNNER_TEMP/dlinic-ios-simulator/Build/Products/Debug-iphonesimulator/NativePHP-simulator.app"
+          test -d "$app"
+          xcrun simctl install "$simulator" "$app"
+          xcrun simctl launch "$simulator" com.dlinic.clinicqa
+
       - name: Report available disk space on failure
         if: failure()
         run: df -h "$RUNNER_TEMP"
