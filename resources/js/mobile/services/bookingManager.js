@@ -1027,6 +1027,7 @@ export function initBookingManager() {
         const container = document.getElementById('time-slots-container');
         const isTimeSlotEnabled = container ? (container.dataset.isTimeSlotEnabled !== 'false') : true;
 
+        const rescheduleIdForPayload = document.getElementById('booking-wizard-wrapper')?.dataset.rescheduleId;
         const payload = {
             branch_id: branchIdToSend,
             appointment_date: state.date || new Date().toISOString().split('T')[0],
@@ -1037,6 +1038,8 @@ export function initBookingManager() {
             patient_name: state.patientName || (authUser?.name ?? t('js.booking.patient_clinic_fallback', 'Clinic Patient')),
             patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
             notes: state.notes || null,
+            // The booking only becomes real once the patient chooses how to pay (next screen).
+            payment_method: rescheduleIdForPayload ? undefined : 'not_chosen',
         };
 
         const rescheduleId = document.getElementById('booking-wizard-wrapper')?.dataset.rescheduleId;
@@ -1045,7 +1048,7 @@ export function initBookingManager() {
             : api.post('/v1/appointments', payload);
         request
             .then((res) => {
-                const bookingCode = res?.booking_code || res?.data?.booking_code || 'APT-2026-0001';
+                const bookingCode = res?.booking_code || res?.data?.booking_code || '';
                 const appointmentId = res?.data?.id || '';
 
                 try {
@@ -1074,7 +1077,9 @@ export function initBookingManager() {
                 if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
                 if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;
 
-                showToast(t('js.booking.booking_confirmed', 'Appointment booked successfully with no conflicts!'), 'success');
+                showToast(rescheduleId
+                    ? t('js.booking.booking_confirmed', 'Appointment booked successfully with no conflicts!')
+                    : t('js.booking.slot_held', 'Your time is held. Choose how to pay to complete the booking.'), 'success');
 
                 setTimeout(() => {
                     window.location.href = rescheduleId

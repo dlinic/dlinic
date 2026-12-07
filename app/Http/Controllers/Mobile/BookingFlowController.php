@@ -53,6 +53,14 @@ class BookingFlowController extends Controller
             ]);
         }
 
+        // Approval clinics: the patient chooses how to pay only after the clinic approves.
+        if (app(\Modules\Appointment\Services\AppointmentService::class)->isAwaitingClinicApproval($appointment)) {
+            return redirect()->route('mobile.booking.appointment-details', [
+                'booking_code' => $appointment->booking_code,
+                'appointment_id' => $appointment->id,
+            ]);
+        }
+
         $data = $this->bookingFlowService->getBookingPaymentData(null, $code, $id ? (int) $id : null);
 
         return view('mobile.booking.payment', compact('data'));
@@ -118,6 +126,15 @@ class BookingFlowController extends Controller
             }
         }
 
+        $bookingService = app(\Modules\Appointment\Services\AppointmentService::class);
+        $notChosen = \Modules\Appointment\Services\AppointmentService::PAYMENT_METHOD_NOT_CHOSEN;
+        if ($bookingService->isAwaitingClinicApproval($appointment)) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.awaiting_clinic_approval')], 422);
+        }
+        $wasWaitingForChoice = $appointment->status === 'pending'
+            && $appointment->payment_status === 'pending'
+            && in_array($appointment->payment_method, [$notChosen, 'online_paymob', 'paymob_card', 'paymob_wallet', 'paymob_cash'], true);
+
         if ($appointment->payment_status !== 'paid') {
             try {
                 $couponCode = trim((string) $request->input('coupon_code', ''));
@@ -125,14 +142,25 @@ class BookingFlowController extends Controller
                 $couponService->apply($appointment, $couponCode !== '' ? $couponCode : null, $method === 'cash');
                 $appointment->refresh();
                 $finalTotal = max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2));
-                if ($method !== 'cash' && $finalTotal <= 0) {
+                $fullyCovered = $method !== 'cash' && $finalTotal <= 0;
+                if ($fullyCovered) {
                     $couponService->consume($appointment);
-                    $appointment->status = 'confirmed';
-                    $appointment->payment_status = 'paid';
                     $appointment->paid_amount = 0;
                 }
-                $appointment->payment_method = $method;
-                $appointment->save();
+
+                if ($wasWaitingForChoice && ($method === 'cash' || $fullyCovered)) {
+                    // Cash (or nothing left to pay) makes the booking real now.
+                    $bookingService->confirmBookingAfterPaymentChoice($appointment, $method, $fullyCovered);
+                } else {
+                    if ($fullyCovered) {
+                        $appointment->status = 'confirmed';
+                        $appointment->payment_status = 'paid';
+                    }
+                    // Card / wallet: stays pending until the payment goes through.
+                    $appointment->payment_method = $method;
+                    $appointment->save();
+                }
+                $appointment->refresh();
             } catch (\Illuminate\Validation\ValidationException $e) {
                 return $this->mobileApiResponse(['success' => false, 'message' => $e->errors()['coupon_code'][0] ?? __('mobile.backend.booking.invalid_coupon')], 422);
             }

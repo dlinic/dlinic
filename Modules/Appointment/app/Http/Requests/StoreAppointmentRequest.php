@@ -76,7 +76,7 @@ class StoreAppointmentRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:1000'],
             'patient_name' => ['nullable', 'string', 'max:255'],
             'patient_phone' => ['nullable', 'string', 'max:30'],
-            'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet'],
+            'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet,not_chosen'],
             'is_followup' => ['nullable', 'boolean'],
             'consultation_type' => ['nullable', 'in:in_clinic,video_call,online,video'],
             'idempotency_key' => ['nullable', 'string', 'regex:/^[A-Za-z0-9._:-]{8,100}$/'],

@@ -33,6 +33,15 @@ use Modules\Payment\Services\PaymentStateMachine;
 
 class AppointmentService
 {
+    /**
+     * The phone booking screen saves the chosen time before the patient picks how to pay.
+     * Until then the slot is only held: no alerts, and it is freed if no method is chosen.
+     */
+    public const PAYMENT_METHOD_NOT_CHOSEN = 'not_chosen';
+
+    /** Minutes a held slot waits for the patient to choose how to pay. */
+    public const PAYMENT_CHOICE_HOLD_MINUTES = 15;
+
     /** How long an expired online booking is held when Paymob gives no clear answer. */
     private const PAYMENT_EXPIRY_UNRESOLVED_GRACE_MINUTES = 60;
 
@@ -262,6 +271,9 @@ class AppointmentService
 
         $isFreeFollowup = ($isFollowup && $amount <= 0.0);
 
+        // Patient picked a time on the phone but has not chosen how to pay yet.
+        $isChoiceHold = $requestedMethod === self::PAYMENT_METHOD_NOT_CHOSEN && ! $isStaffUser && ! $isFreeFollowup;
+
         $clinic = Clinic::find($clinicId);
         if ($isOnlinePayment && ! $isFreeFollowup) {
             if (! $clinic || ! $clinic->hasOnlinePaymentsEnabled()) {
@@ -346,7 +358,7 @@ class AppointmentService
             $appointment = DB::transaction(function () use (
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment,
-                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $needsClinicApproval, $data,
+                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $isChoiceHold, $needsClinicApproval, $data,
                 $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName,
                 $requestIdempotencyKey, $actingUser, $bookingPayloadFingerprint
             ) {
@@ -440,20 +452,22 @@ class AppointmentService
 
                 $initialStatus = $needsClinicApproval
                     ? 'pending'
-                    : (($isOnlinePayment && ! $isFreeFollowup) ? 'pending' : 'confirmed');
+                    : ((($isOnlinePayment || $isChoiceHold) && ! $isFreeFollowup) ? 'pending' : 'confirmed');
 
                 $initialPaymentStatus = $isFreeFollowup
                     ? 'paid'
-                    : ($needsClinicApproval ? 'unpaid' : ($isOnlinePayment ? 'pending' : 'unpaid'));
+                    : ($needsClinicApproval ? 'unpaid' : (($isOnlinePayment || $isChoiceHold) ? 'pending' : 'unpaid'));
 
                 $initialMethod = $isFreeFollowup
                     ? 'free_followup'
-                    : ($isOnlinePayment
-                        ? ($requestedGatewayName === 'paymob' ? 'online_paymob' : $requestedMethod)
-                        : 'cash');
+                    : ($isChoiceHold
+                        ? self::PAYMENT_METHOD_NOT_CHOSEN
+                        : ($isOnlinePayment
+                            ? ($requestedGatewayName === 'paymob' ? 'online_paymob' : $requestedMethod)
+                            : 'cash'));
 
-                $initialDeadline = (! $needsClinicApproval && $isOnlinePayment && ! $isFreeFollowup)
-                    ? Carbon::now()->addMinutes(15)
+                $initialDeadline = (! $needsClinicApproval && ! $isFreeFollowup && ($isOnlinePayment || $isChoiceHold))
+                    ? Carbon::now()->addMinutes($isChoiceHold ? self::PAYMENT_CHOICE_HOLD_MINUTES : 15)
                     : null;
 
                 $assignedQueueNumber = null;
@@ -613,6 +627,22 @@ class AppointmentService
             ];
         }
 
+        // Only a held slot: nobody is told until the patient chooses cash or pays.
+        if ($isChoiceHold) {
+            return [
+                'success' => true,
+                'status_code' => 201,
+                'message' => 'تم حجز الموعد مؤقتاً. اختر طريقة الدفع لإتمام الحجز.',
+                'booking_code' => $appointment->booking_code,
+                'payment' => [
+                    'required' => true,
+                    'method' => self::PAYMENT_METHOD_NOT_CHOSEN,
+                    'deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
+                ],
+                'data' => $this->formatAppointmentItem($appointment),
+            ];
+        }
+
         // Route every booking-created checkout through the same durable attempt
         // path used by patient retries, staff approval, and the appointment API.
         if ($isOnlinePayment && $clinic) {
@@ -711,6 +741,38 @@ class AppointmentService
 
         $isOnlinePayment = $this->isOnlinePaymentMethod($appointment->payment_method);
         $isPaid = ($appointment->payment_status === 'paid');
+
+        // Approved, but the patient still has to choose how to pay (and pay) before
+        // the booking counts. Keep it pending with the clinic's payment deadline.
+        if ($appointment->payment_method === self::PAYMENT_METHOD_NOT_CHOSEN && ! $isPaid) {
+            $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
+            $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
+
+            $appointment->update([
+                'payment_status' => 'pending',
+                'payment_deadline_at' => Carbon::now()->addHours($timeoutHours),
+            ]);
+            $this->recordTransition($appointment, 'pending', 'pending', $actingUser, 'appointment.approved_awaiting_payment');
+
+            try {
+                $this->pushNotification->notifyAppointmentApprovedPendingPayment(
+                    $appointment->fresh(['branch', 'doctor', 'patient', 'clinic']),
+                    route('mobile.booking.payment', [
+                        'booking_code' => $appointment->booking_code,
+                        'appointment_id' => $appointment->id,
+                    ], false)
+                );
+            } catch (\Throwable) {
+            }
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => 'تمت الموافقة على طلب الحجز. سيتأكد الحجز بعد أن يختار المريض طريقة الدفع ويسدد.',
+                'booking_code' => $appointment->booking_code,
+                'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            ];
+        }
 
         if ($isOnlinePayment && ! $isPaid) {
             $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
@@ -1984,6 +2046,7 @@ class AppointmentService
             'paymob_wallet' => 'محفظة إلكترونية عبر Paymob',
             'paymob_cash' => 'دفع نقدي عبر Paymob',
             'vodafone_cash' => 'محفظة إلكترونية',
+            self::PAYMENT_METHOD_NOT_CHOSEN => 'لم يتم اختيار طريقة الدفع بعد',
             'free_followup' => 'استشارة متابعة مجانية',
         ];
 
@@ -3338,6 +3401,43 @@ class AppointmentService
      * إلغاء المواعيد الإلكترونية التي تجاوزت مهلة السداد المحددة دون دفع،
      * وتحديث سبب الرفض/الإلغاء وتحرير الموعد لمرضى آخرين.
      */
+    /**
+     * Whether the clinic still has to approve this request before the patient may pay.
+     */
+    public function isAwaitingClinicApproval(Appointment $appointment): bool
+    {
+        return $appointment->status === 'pending'
+            && $appointment->payment_status === 'unpaid'
+            && $appointment->payment_deadline_at === null
+            && $appointment->payment_method === self::PAYMENT_METHOD_NOT_CHOSEN;
+    }
+
+    /**
+     * The patient chose cash, or a coupon covered the whole fee: the booking is now real.
+     * Tell the clinic team and send the patient their confirmation.
+     */
+    public function confirmBookingAfterPaymentChoice(Appointment $appointment, string $method, bool $fullyCovered): void
+    {
+        $fromStatus = $appointment->status;
+        if ($fromStatus !== 'pending') {
+            return;
+        }
+
+        $appointment->update([
+            'status' => 'confirmed',
+            'payment_method' => $method,
+            'payment_status' => $fullyCovered ? 'paid' : 'unpaid',
+            'payment_deadline_at' => null,
+        ]);
+        $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
+        $this->recordTransition($appointment, $fromStatus, 'confirmed', null, 'appointment.payment_method_chosen');
+
+        try {
+            $this->pushNotification->notifyPaidAppointment($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']));
+        } catch (\Throwable) {
+        }
+    }
+
     public function cancelExpiredPaymentAppointments(?int $clinicId = null): int
     {
         if (! \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'payment_method')) {
@@ -3349,7 +3449,7 @@ class AppointmentService
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->whereIn('status', ['pending', 'confirmed'])
             ->where(function ($query) {
-                $query->whereIn('payment_method', ['online_paymob', 'card', 'wallet', 'paymob_card', 'paymob_wallet', 'paymob_cash'])
+                $query->whereIn('payment_method', ['online_paymob', 'card', 'wallet', 'paymob_card', 'paymob_wallet', 'paymob_cash', self::PAYMENT_METHOD_NOT_CHOSEN])
                     ->orWhere('payment_method', 'like', 'moyasar_%');
             })
             ->where('payment_status', 'pending')
@@ -3359,6 +3459,21 @@ class AppointmentService
 
         $count = 0;
         foreach ($expiredAppointments as $apt) {
+            // The patient picked a time but never chose how to pay: free the slot quietly.
+            // Not counted as an unpaid booking (no "مهلة السداد" reason).
+            if ($apt->payment_method === self::PAYMENT_METHOD_NOT_CHOSEN) {
+                $apt->update([
+                    'status' => 'cancelled',
+                    'payment_status' => 'unpaid',
+                    'cancellation_reason' => 'تم إلغاء الحجز تلقائياً لعدم اختيار طريقة الدفع خلال المهلة.',
+                ]);
+                $this->releaseReservation($apt);
+                $this->recordTransition($apt, 'pending', 'cancelled', null, 'payment.method_not_chosen');
+                $count++;
+
+                continue;
+            }
+
             // A patient can pay while our callback is lost (wrong callback URL, outage).
             // Ask Paymob first so a charged patient never loses their booking.
             if (! $this->paymobAllowsExpiryCancellation($apt)) {

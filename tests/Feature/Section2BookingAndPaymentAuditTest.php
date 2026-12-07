@@ -439,4 +439,109 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $docRes->assertOk();
         $docRes->assertDontSee($appointmentClinic2->booking_code);
     }
+
+    private function bookWithoutChoosingPayment(string $time): Appointment
+    {
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch1->id,
+                'clinic_staff_id' => $this->doctor1->id,
+                'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+                'start_time' => $time,
+                'service_id' => $this->service1->id,
+                'payment_method' => 'not_chosen',
+            ]);
+        $response->assertCreated()->assertJsonPath('success', true);
+        app('auth')->forgetGuards();
+
+        return Appointment::withoutGlobalScopes()->findOrFail($response->json('data.id'));
+    }
+
+    private function staffAlertsCount(): int
+    {
+        return $this->doctor1->notifications()->where('data->type', 'new_appointment')->count();
+    }
+
+    public function test_picking_a_time_only_holds_the_slot_and_tells_nobody(): void
+    {
+        $appointment = $this->bookWithoutChoosingPayment('11:00');
+
+        $this->assertSame('pending', $appointment->status);
+        $this->assertSame('not_chosen', $appointment->payment_method);
+        $this->assertNotNull($appointment->payment_deadline_at);
+        $this->assertSame(0, $this->staffAlertsCount());
+        $this->assertSame(0, \Modules\Notification\Models\MobilePatientNotification::query()
+            ->where('patient_id', $this->patient1->id)->count());
+    }
+
+    public function test_choosing_cash_makes_the_booking_real_and_tells_staff_and_patient(): void
+    {
+        $appointment = $this->bookWithoutChoosingPayment('11:30');
+
+        $this->actingAs($this->patient1, 'patient')
+            ->postJson('/mobile/booking/payment/confirm', [
+                'booking_code' => $appointment->booking_code,
+                'appointment_id' => $appointment->id,
+                'payment_method' => 'cash',
+            ])->assertOk();
+
+        $fresh = $appointment->fresh();
+        $this->assertSame('confirmed', $fresh->status);
+        $this->assertSame('cash', $fresh->payment_method);
+        $this->assertNull($fresh->payment_deadline_at);
+        $this->assertSame(1, $this->staffAlertsCount());
+        $this->assertSame(['appointment_confirmed'], \Modules\Notification\Models\MobilePatientNotification::query()
+            ->where('patient_id', $this->patient1->id)->pluck('type')->all());
+    }
+
+    public function test_an_unchosen_hold_is_freed_after_the_deadline_without_counting_as_unpaid(): void
+    {
+        $appointment = $this->bookWithoutChoosingPayment('12:00');
+
+        Carbon::setTestNow(Carbon::now()->addMinutes(16));
+        app(\Modules\Appointment\Services\AppointmentService::class)->cancelExpiredPaymentAppointments($this->clinic1->id);
+
+        $fresh = $appointment->fresh();
+        $this->assertSame('cancelled', $fresh->status);
+        $this->assertStringNotContainsString('مهلة السداد', (string) $fresh->rejection_reason);
+        $this->assertSame(0, $this->staffAlertsCount());
+    }
+
+    public function test_clinic_approval_does_not_confirm_until_the_patient_chooses_how_to_pay(): void
+    {
+        \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(
+            ['clinic_id' => $this->clinic1->id],
+            ['requires_approval' => true]
+        );
+
+        $appointment = $this->bookWithoutChoosingPayment('12:30');
+        $this->assertSame('pending', $appointment->status);
+        $this->assertSame(1, $this->staffAlertsCount(), 'The clinic has to see the request to approve it.');
+
+        // Before approval the patient cannot choose how to pay.
+        $this->actingAs($this->patient1, 'patient')
+            ->postJson('/mobile/booking/payment/confirm', [
+                'appointment_id' => $appointment->id,
+                'payment_method' => 'cash',
+            ])->assertStatus(422);
+
+        app('auth')->forgetGuards();
+        $doctorToken = $this->doctor1->createToken('doc', ['clinic:'.$this->clinic1->id])->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->postJson("/api/v1/appointments/{$appointment->id}/confirm")
+            ->assertOk();
+
+        $approved = $appointment->fresh();
+        $this->assertSame('pending', $approved->status, 'Approval alone does not make the booking real.');
+        $this->assertNotNull($approved->payment_deadline_at);
+
+        app('auth')->forgetGuards();
+        $this->actingAs($this->patient1, 'patient')
+            ->postJson('/mobile/booking/payment/confirm', [
+                'appointment_id' => $appointment->id,
+                'payment_method' => 'cash',
+            ])->assertOk();
+
+        $this->assertSame('confirmed', $appointment->fresh()->status);
+    }
 }
