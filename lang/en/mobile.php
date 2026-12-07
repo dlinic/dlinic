@@ -205,6 +205,7 @@ return [
         'terms_agree' => 'I agree to the',
         'terms_link' => 'Terms, Conditions & Medical Consent',
         'terms_modal_title' => 'Terms, Conditions & Medical Consent',
+        'terms_not_published' => 'The clinic has not published its terms yet. You can continue; they will appear in your account once published.',
         'terms_modal_close' => 'Close',
         'terms_modal_accept' => 'I Accept Terms',
         'terms_sections' => [
@@ -877,6 +878,7 @@ return [
         'update_failed' => 'Unable to update notification',
     ],
     'booking' => [
+        'book_service_now' => 'Book this service',
         'page_title_with_clinic' => 'Book Consultation - :clinic',
         'page_title' => 'Book Appointment',
         'header_title' => 'Book Consultation',
@@ -2180,6 +2182,8 @@ return [
             'search_placeholder' => 'Search a condition, symptom, or past answer...',
             'empty_title' => 'No matching answer found',
             'empty_desc' => 'Try different keywords or submit your inquiry for clinic review.',
+            'no_published_title' => 'No published questions yet',
+            'no_published_desc' => 'Ask your question; it will appear here once the clinic answers and publishes it.',
             'ask_now_btn' => 'Ask the Doctor Now',
             'answer_copied' => 'Answer copied and ready to share!',
             'answer_shared' => 'Answer shared',

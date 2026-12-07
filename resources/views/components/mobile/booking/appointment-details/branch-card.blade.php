@@ -1,12 +1,12 @@
 @props([
     'branchName' => null,
     'branchAddress' => null,
-    'branchPhone' => '0237612345',
-    'mapUrl' => 'https://maps.google.com/?q=30.0384,31.2112',
+    'branchPhone' => null,
+    'mapUrl' => null,
 ])
 @php
-    $branchName = $branchName ?? __('mobile.booking.appointment_details.branch_default_name');
-    $branchAddress = $branchAddress ?? __('mobile.booking.appointment_details.branch_default_address');
+    // Only the branch's own data: no sample address, phone or map pin.
+    $branchName = filled($branchName) ? $branchName : __('mobile.booking.appointment_details.branch_default_name');
 @endphp
 
 {{--
@@ -23,22 +23,32 @@
             </div>
             <div class="min-w-0">
                 <h4 class="text-xs font-black text-clinic-text truncate">{{ $branchName }}</h4>
-                <span class="text-[10px] text-clinic-muted font-bold block truncate mt-0.5">{{ $branchAddress }}</span>
+                @if (filled($branchAddress))
+                    <span class="text-[10px] text-clinic-muted font-bold block truncate mt-0.5">{{ $branchAddress }}</span>
+                @endif
             </div>
         </div>
     </div>
 
+    @if (filled($branchPhone) || filled($mapUrl))
     <div class="pt-1 flex items-center justify-between gap-2 border-t border-clinic-border/50">
-        <div class="flex items-center gap-1.5 text-xs text-clinic-muted">
-            <span class="material-symbols-outlined text-[15px] text-clinic-primary">call</span>
-            <span class="font-mono font-bold text-[11px] dir-ltr text-clinic-text">{{ $branchPhone }}</span>
-        </div>
+        @if (filled($branchPhone))
+            <a href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $branchPhone) }}" class="flex items-center gap-1.5 text-xs text-clinic-muted">
+                <span class="material-symbols-outlined text-[15px] text-clinic-primary">call</span>
+                <span class="font-mono font-bold text-[11px] dir-ltr text-clinic-text">{{ $branchPhone }}</span>
+            </a>
+        @else
+            <span></span>
+        @endif
 
-        <a href="{{ $mapUrl }}"
-           id="open-google-maps-btn"
-           class="bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95">
-            <span class="material-symbols-outlined text-[14px]">near_me</span>
-            <span>{{ __('mobile.booking.appointment_details.open_in_maps') }}</span>
-        </a>
+        @if (filled($mapUrl))
+            <a href="{{ $mapUrl }}"
+               id="open-google-maps-btn"
+               class="bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 text-[11px] font-bold px-3 py-1.5 rounded-xl transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer active:scale-95">
+                <span class="material-symbols-outlined text-[14px]">near_me</span>
+                <span>{{ __('mobile.booking.appointment_details.open_in_maps') }}</span>
+            </a>
+        @endif
     </div>
+    @endif
 </div>

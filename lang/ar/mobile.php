@@ -205,6 +205,7 @@ return [
         'terms_agree' => 'أوافق على',
         'terms_link' => 'الشروط والأحكام والموافقة الطبية',
         'terms_modal_title' => 'الشروط والأحكام والموافقة الطبية',
+        'terms_not_published' => 'لم تنشر العيادة الشروط والأحكام بعد. يمكنك المتابعة، وستجدها في حسابك بمجرد نشرها.',
         'terms_modal_close' => 'إغلاق',
         'terms_modal_accept' => 'أوافق على الشروط',
         'terms_sections' => [
@@ -877,6 +878,7 @@ return [
         'update_failed' => 'تعذر تحديث التنبيه',
     ],
     'booking' => [
+        'book_service_now' => 'احجز هذه الخدمة',
         'page_title_with_clinic' => 'حجز موعد كشف - :clinic',
         'page_title' => 'حجز موعد',
         'header_title' => 'حجز موعد كشف',
@@ -2180,6 +2182,8 @@ return [
             'search_placeholder' => 'ابحث عن مرض، عرض، أو استشارة سابقة...',
             'empty_title' => 'لم نعثر على إجابة مطابقة لبحثك',
             'empty_desc' => 'جرب البحث بكلمات أخرى أو أرسل استفسارك إلى العيادة للمراجعة.',
+            'no_published_title' => 'لا توجد أسئلة منشورة بعد',
+            'no_published_desc' => 'اطرح سؤالك وسيظهر هنا بعد رد العيادة ونشره.',
             'ask_now_btn' => 'طرح السؤال على الطبيب الآن',
             'answer_copied' => 'تم نسخ ومشاركة الإجابة بنجاح!',
             'answer_shared' => 'تمت مشاركة الإجابة',

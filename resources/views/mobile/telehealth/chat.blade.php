@@ -6,7 +6,7 @@
         <x-mobile.telehealth.chat.chat-header
             :avatar="$data['avatar'] ?? asset('images/default-doctor.svg')"
             :doctorName="$data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback')"
-            :statusText="$data['status_text'] ?? __('mobile.telehealth.chat.default_status')"
+            :statusText="$data['status_text'] ?? null"
             :backUrl="route('mobile.home')"
         />
 

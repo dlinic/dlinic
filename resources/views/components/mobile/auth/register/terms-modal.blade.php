@@ -71,15 +71,10 @@
                 {{-- The clinic's own terms, edited by the doctor from the clinic panel. --}}
                 <div class="p-3 bg-clinic-bg-subtle/60 rounded-2xl border border-clinic-border/60 whitespace-pre-line text-[10px] text-clinic-text/90 font-semibold leading-relaxed">{{ $content }}</div>
             @else
-                @foreach ((array) __('mobile.register.terms_sections') as $index => $section)
-                    <div class="p-3 bg-clinic-bg-subtle/60 rounded-2xl border border-clinic-border/60 space-y-1">
-                        <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-[16px] text-clinic-primary" aria-hidden="true">{{ $section['icon'] ?? 'gavel' }}</span>
-                            <span>{{ $index + 1 }}. {{ $section['title'] ?? '' }}</span>
-                        </h4>
-                        <p class="text-[10px] text-justify text-clinic-muted font-semibold leading-relaxed">{{ $section['body'] ?? '' }}</p>
-                    </div>
-                @endforeach
+                {{-- No fixed sample terms: the clinic has not written its own yet. --}}
+                <div class="p-3 bg-clinic-bg-subtle/60 rounded-2xl border border-clinic-border/60 text-[10px] text-clinic-text/90 font-semibold leading-relaxed">
+                    {{ __('mobile.register.terms_not_published') }}
+                </div>
             @endif
         </div>
 

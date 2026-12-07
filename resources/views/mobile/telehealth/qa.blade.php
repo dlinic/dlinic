@@ -62,6 +62,19 @@
                 @endforeach
             </div>
 
+            @if (empty($data['faqs']))
+                <!-- العيادة لم تنشر أي أسئلة بعد -->
+                <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2 py-10 shadow-xs">
+                    <div class="w-12 h-12 rounded-2xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
+                        <span class="material-symbols-outlined text-[24px]">quiz</span>
+                    </div>
+                    <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.telehealth.qa.no_published_title') }}</h4>
+                    <p class="text-[10px] text-clinic-muted font-medium max-w-[240px] mx-auto leading-relaxed">
+                        {{ __('mobile.telehealth.qa.no_published_desc') }}
+                    </p>
+                </div>
+            @endif
+
             <!-- حالة عدم وجود نتائج عند الفلترة أو البحث -->
             <div id="qa-empty-state" class="hidden bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2 py-10 shadow-xs">
                 <div class="w-12 h-12 rounded-2xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
