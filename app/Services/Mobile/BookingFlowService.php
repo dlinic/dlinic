@@ -695,7 +695,9 @@ class BookingFlowService
                     'branch' => $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified'),
                     'branch_id' => $appointment->branch_id,
                 ],
-                'policy' => __('mobile.backend.booking.reschedule_policy'),
+                'policy' => \Modules\Appointment\Models\ClinicAppointmentSetting::refundPolicyText(
+                    \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first()
+                ),
             ];
         }
 
@@ -710,7 +712,7 @@ class BookingFlowService
                 'branch' => __('mobile.backend.common.not_specified'),
                 'branch_id' => null,
             ],
-            'policy' => __('mobile.backend.booking.reschedule_policy_short'),
+            'policy' => null,
         ];
     }
 

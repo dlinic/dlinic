@@ -109,7 +109,7 @@
 
     <!-- Specialized Terms Bottom Sheet Modal -->
     <x-slot:modals>
-        <x-mobile.auth.register.terms-modal :doctorName="$clinicTitle"/>
+        <x-mobile.auth.register.terms-modal :doctorName="$clinicTitle" :content="$termsContent ?? null"/>
     </x-slot:modals>
 
     @push('scripts')

@@ -478,6 +478,63 @@ class PushNotificationService
     /**
      * URL-safe Base64 encode helper.
      */
+    /**
+     * Title/body from the admin-editable push template for $triggerKey; the given
+     * text is only the fallback when the template is missing or switched off.
+     *
+     * @param  array<string, mixed>  $variables
+     * @return array{title: string, body: string}
+     */
+    protected function renderPushTemplate(string $triggerKey, array $variables, string $fallbackTitle, string $fallbackBody): array
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+                \Modules\Notification\Models\PushNotificationTemplate::seedDefaultTemplates();
+                $template = \Modules\Notification\Models\PushNotificationTemplate::query()
+                    ->where('trigger_key', $triggerKey)
+                    ->where('is_active', true)
+                    ->first();
+
+                if ($template) {
+                    $rendered = $template->render($variables);
+
+                    return [
+                        'title' => trim(preg_replace('/\s+/u', ' ', $rendered['title']) ?? $rendered['title']),
+                        'body' => trim(preg_replace('/\s+/u', ' ', $rendered['body']) ?? $rendered['body']),
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            // Keep the fallback text if the templates table is unavailable.
+        }
+
+        return ['title' => $fallbackTitle, 'body' => $fallbackBody];
+    }
+
+    /**
+     * Common placeholders for appointment pushes.
+     *
+     * @return array<string, string>
+     */
+    protected function appointmentTemplateVariables(Appointment $appointment, ?string $reason = null): array
+    {
+        $date = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+
+        return [
+            'clinic_name' => (string) ($appointment->clinic?->name ?? ''),
+            'branch_name' => (string) ($appointment->branch?->name ?? ''),
+            'branch_address' => $appointment->branch?->address ? '('.$appointment->branch->address.')' : '',
+            'doctor_name' => (string) ($appointment->doctor?->name ?? $appointment->clinic?->doctor_name ?? ''),
+            'patient_name' => (string) ($appointment->patient?->name ?? ''),
+            'date' => (string) $date,
+            'time' => $appointment->start_time ? date('H:i', strtotime((string) $appointment->start_time)) : '',
+            'booking_code' => (string) $appointment->booking_code,
+            'reason' => (string) ($reason ?? ''),
+        ];
+    }
+
     protected function base64UrlEncode(string $data): string
     {
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
@@ -706,6 +763,7 @@ class PushNotificationService
         $title = "تأكيد الحجز - {$clinicName}";
         $locationText = $branchAddress ? " ({$branchAddress})" : '';
         $body = "تم تأكيد حجز موعدك بنجاح! التاريخ: {$date} | الوقت: {$time} | الفرع: {$branchName}{$locationText}. كود الحجز: {$appointment->booking_code}";
+        ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_confirmed', $this->appointmentTemplateVariables($appointment), $title, $body);
 
         $this->send($tokens, $title, $body, [
             'type' => 'appointment_confirmed',
@@ -1072,6 +1130,7 @@ class PushNotificationService
             $patientName = $appointment->patient?->name ?? 'مريض جديد';
             $title = 'طلب حجز موعد جديد';
             $body = "حجز جديد قيد المراجعة من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('doctor_new_booking', $this->appointmentTemplateVariables($appointment), $title, $body);
 
             $this->send($tokens, $title, $body, [
                 'type' => 'new_appointment',
@@ -1119,6 +1178,7 @@ class PushNotificationService
         $title = "تحديث بشأن حجزك - {$clinicName}";
         $reasonText = $reason ? ": {$reason}" : ' من قِبل العيادة.';
         $body = "نعتذر، تم رفض طلب حجزك ليوم {$date}{$reasonText}";
+        ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rejected', $this->appointmentTemplateVariables($appointment, $reason), $title, $body);
 
         $this->send($tokens, $title, $body, [
             'type' => 'appointment_rejected',
@@ -1150,6 +1210,7 @@ class PushNotificationService
             $patientName = $appointment->patient?->name ?? 'المريض';
             $title = 'إلغاء موعد كشف';
             $body = "قام {$patientName} بإلغاء موعده المقبول ليوم {$date} الساعة {$time}.".($reason ? " السبب: {$reason}" : '');
+            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_staff', $this->appointmentTemplateVariables($appointment, $reason ? "السبب: {$reason}" : null), $title, $body);
 
             $this->send($tokens, $title, $body, [
                 'type' => 'appointment_cancelled',
@@ -1166,6 +1227,7 @@ class PushNotificationService
             $clinicName = $appointment->clinic?->name ?? 'العيادة';
             $title = "إلغاء الموعد - {$clinicName}";
             $body = "تم إلغاء موعدك ليوم {$date} الساعة {$time}.".($reason ? " السبب: {$reason}" : '');
+            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_patient', $this->appointmentTemplateVariables($appointment, $reason ? "السبب: {$reason}" : null), $title, $body);
 
             $this->send($tokens, $title, $body, [
                 'type' => 'appointment_cancelled',
@@ -1197,6 +1259,7 @@ class PushNotificationService
             $patientName = $appointment->patient?->name ?? 'المريض';
             $title = 'تعديل موعد كشف';
             $body = "قام المريض {$patientName} بتعديل موعده ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rescheduled_staff', $this->appointmentTemplateVariables($appointment), $title, $body);
 
             $this->send($tokens, $title, $body, [
                 'type' => 'appointment_rescheduled',
@@ -1211,6 +1274,7 @@ class PushNotificationService
 
             $title = "تعديل موعد الحجز - {$clinicName}";
             $body = "تم تعديل موعد كشفك ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rescheduled_patient', $this->appointmentTemplateVariables($appointment), $title, $body);
 
             $this->send($tokens, $title, $body, [
                 'type' => 'appointment_rescheduled',

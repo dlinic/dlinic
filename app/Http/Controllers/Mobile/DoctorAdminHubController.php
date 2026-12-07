@@ -761,7 +761,7 @@ class DoctorAdminHubController extends Controller
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
-        $clinicId = (int) ($request->header('X-Clinic-ID') ?? $clinic?->id ?? 1);
+        $clinicId = (int) ($clinic?->id ?? abort(403)); // only the staff member's own clinic, never a client-sent header
 
         $categoryService = app(\Modules\Appointment\Services\CategoryManagementService::class);
         $result = $categoryService->createCategory($clinicId, $validated);
@@ -790,7 +790,7 @@ class DoctorAdminHubController extends Controller
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
-        $clinicId = (int) ($request->header('X-Clinic-ID') ?? $clinic?->id ?? 1);
+        $clinicId = (int) ($clinic?->id ?? abort(403)); // only the staff member's own clinic, never a client-sent header
 
         $categoryService = app(\Modules\Appointment\Services\CategoryManagementService::class);
         $result = $categoryService->updateCategory($clinicId, $id, $validated);
@@ -811,7 +811,7 @@ class DoctorAdminHubController extends Controller
     public function deleteServiceCategory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
-        $clinicId = (int) ($request->header('X-Clinic-ID') ?? $clinic?->id ?? 1);
+        $clinicId = (int) ($clinic?->id ?? abort(403)); // only the staff member's own clinic, never a client-sent header
 
         $categoryService = app(\Modules\Appointment\Services\CategoryManagementService::class);
         $result = $categoryService->deleteCategory($clinicId, $id);
@@ -1578,7 +1578,7 @@ class DoctorAdminHubController extends Controller
     public function storeVideo(\App\Http\Requests\Api\ClinicVideo\StoreClinicVideoRequest $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
-        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
+        $clinicId = (int) ($clinic?->id ?? abort(403)); // only the staff member's own clinic, never a client-sent header
 
         $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
         $res = $videoService->storeVideo($clinicId, $request->validated(), $request->file('video'));
@@ -1617,7 +1617,7 @@ class DoctorAdminHubController extends Controller
     public function deleteVideo(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
-        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
+        $clinicId = (int) ($clinic?->id ?? abort(403)); // only the staff member's own clinic, never a client-sent header
 
         $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
         $res = $videoService->deleteVideo($clinicId, $id);
@@ -1638,7 +1638,7 @@ class DoctorAdminHubController extends Controller
     public function storeStory(\App\Http\Requests\Api\Story\StoreStoryRequest $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
-        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
+        $clinicId = (int) ($clinic?->id ?? abort(403)); // only the staff member's own clinic, never a client-sent header
 
         $storyService = app(\App\Services\Clinic\StoryService::class);
         $payload = $request->validated();
@@ -1669,7 +1669,7 @@ class DoctorAdminHubController extends Controller
     public function deleteStory(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
-        $clinicId = $clinic?->id ?? (int) ($request->header('X-Clinic-ID') ?? 1);
+        $clinicId = (int) ($clinic?->id ?? abort(403)); // only the staff member's own clinic, never a client-sent header
 
         $storyService = app(\App\Services\Clinic\StoryService::class);
         $res = $storyService->deleteStory($clinicId, $id);

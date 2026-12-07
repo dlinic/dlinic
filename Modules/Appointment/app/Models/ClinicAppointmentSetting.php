@@ -60,6 +60,28 @@ class ClinicAppointmentSetting extends Model
     ];
 
     /**
+     * Patient-facing refund rule, matching what AppointmentService::cancelAppointment
+     * applies to patient cancellations (no window = refund any time before the visit).
+     */
+    public static function refundPolicyText(?self $setting): string
+    {
+        $days = (int) ($setting?->cancellation_refund_days ?? 0);
+        $hours = (int) ($setting?->cancellation_refund_hours ?? 0);
+        if ($days === 0 && $hours === 0) {
+            return __('mobile.booking.guidelines_card.refund_any_time');
+        }
+
+        $parts = array_filter([
+            $days > 0 ? trans_choice('mobile.booking.guidelines_card.days', $days, ['count' => $days]) : null,
+            $hours > 0 ? trans_choice('mobile.booking.guidelines_card.hours', $hours, ['count' => $hours]) : null,
+        ]);
+
+        return __('mobile.booking.guidelines_card.refund_before', [
+            'window' => implode(__('mobile.booking.guidelines_card.and'), $parts),
+        ]);
+    }
+
+    /**
      * الإرشادات الافتراضية للتحضير للكشف
      */
     public static function defaultPreparationInstructions(): array

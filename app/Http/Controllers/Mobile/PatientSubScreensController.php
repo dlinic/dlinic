@@ -97,8 +97,9 @@ class PatientSubScreensController extends Controller
             'medical_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
-        $name = trim((string) ($validated['name'] ?? $validated['child_name']));
+        $clinicId = (int) ($patient->clinic_id ?: session('active_clinic_id'));
+        abort_if($clinicId <= 0, 422, __('mobile.backend.common.not_specified'));
+        $name =trim((string) ($validated['name'] ?? $validated['child_name']));
 
         $member = \Modules\Patient\Models\PatientDependent::create([
             'clinic_id' => $clinicId,
@@ -129,7 +130,7 @@ class PatientSubScreensController extends Controller
         $patient = auth('patient')->user() ?? auth()->user();
         abort_unless($patient instanceof \App\Models\Patient, 401, __('mobile.backend.common.login_patient_required'));
 
-        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+        $clinicId = (int) ($patient->clinic_id ?: session('active_clinic_id'));
 
         $member = \Modules\Patient\Models\PatientDependent::where('id', $id)
             ->where('patient_id', $patient->id)

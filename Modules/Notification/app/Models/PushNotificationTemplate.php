@@ -14,7 +14,7 @@ class PushNotificationTemplate extends Model
 {
     use BelongsToCentral, HasFactory, HasLocalizedAttributes;
 
-    public const SEEDED_CACHE_KEY = 'push_templates_seeded_v1';
+    public const SEEDED_CACHE_KEY = 'push_templates_seeded_v2';
 
     protected $table = 'push_notification_templates';
 
@@ -100,6 +100,60 @@ class PushNotificationTemplate extends Model
                 'body_template'   => 'د. {doctor_name}، قام المريض {patient_name} بحجز موعد جديد يوم {date} الساعة {time}.',
                 'target_audience' => 'doctor',
                 'variables_hint'  => '{doctor_name}, {patient_name}, {date}, {time}, {service_name}',
+                'is_active'       => true,
+            ],
+            [
+                'trigger_key'     => 'appointment_confirmed',
+                'name'            => 'تأكيد حجز الموعد للمريض',
+                'title_template'  => 'تأكيد الحجز - {clinic_name}',
+                'body_template'   => 'تم تأكيد حجز موعدك بنجاح! التاريخ: {date} | الوقت: {time} | الفرع: {branch_name} {branch_address}. كود الحجز: {booking_code}',
+                'target_audience' => 'patient',
+                'variables_hint'  => '{patient_name}, {clinic_name}, {branch_name}, {branch_address}, {date}, {time}, {booking_code}',
+                'is_active'       => true,
+            ],
+            [
+                'trigger_key'     => 'appointment_rejected',
+                'name'            => 'رفض طلب الحجز للمريض',
+                'title_template'  => 'تحديث بشأن حجزك - {clinic_name}',
+                'body_template'   => 'نعتذر، تم رفض طلب حجزك ليوم {date}. {reason}',
+                'target_audience' => 'patient',
+                'variables_hint'  => '{patient_name}, {clinic_name}, {date}, {reason}',
+                'is_active'       => true,
+            ],
+            [
+                'trigger_key'     => 'appointment_cancelled_patient',
+                'name'            => 'إلغاء الموعد من العيادة (للمريض)',
+                'title_template'  => 'إلغاء الموعد - {clinic_name}',
+                'body_template'   => 'تم إلغاء موعدك ليوم {date} الساعة {time}. {reason}',
+                'target_audience' => 'patient',
+                'variables_hint'  => '{patient_name}, {clinic_name}, {date}, {time}, {reason}',
+                'is_active'       => true,
+            ],
+            [
+                'trigger_key'     => 'appointment_cancelled_staff',
+                'name'            => 'إلغاء المريض لموعده (للعيادة)',
+                'title_template'  => 'إلغاء موعد كشف',
+                'body_template'   => 'قام {patient_name} بإلغاء موعده ليوم {date} الساعة {time}. {reason}',
+                'target_audience' => 'doctor',
+                'variables_hint'  => '{patient_name}, {date}, {time}, {reason}',
+                'is_active'       => true,
+            ],
+            [
+                'trigger_key'     => 'appointment_rescheduled_patient',
+                'name'            => 'تعديل الموعد من العيادة (للمريض)',
+                'title_template'  => 'تعديل موعد الحجز - {clinic_name}',
+                'body_template'   => 'تم تعديل موعد كشفك ليصبح يوم {date} الساعة {time} في فرع {branch_name}.',
+                'target_audience' => 'patient',
+                'variables_hint'  => '{patient_name}, {clinic_name}, {branch_name}, {date}, {time}',
+                'is_active'       => true,
+            ],
+            [
+                'trigger_key'     => 'appointment_rescheduled_staff',
+                'name'            => 'تعديل المريض لموعده (للعيادة)',
+                'title_template'  => 'تعديل موعد كشف',
+                'body_template'   => 'قام المريض {patient_name} بتعديل موعده ليصبح يوم {date} الساعة {time} في فرع {branch_name}.',
+                'target_audience' => 'doctor',
+                'variables_hint'  => '{patient_name}, {branch_name}, {date}, {time}',
                 'is_active'       => true,
             ],
             [

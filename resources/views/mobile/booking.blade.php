@@ -112,7 +112,7 @@
             />
 
             <!-- 2. Attendance & Booking Guarantee Card -->
-            <x-mobile.booking.guidelines-card />
+            <x-mobile.booking.guidelines-card :guidelines="$bookingGuidelines ?? []" />
         </div>
 
     </div>

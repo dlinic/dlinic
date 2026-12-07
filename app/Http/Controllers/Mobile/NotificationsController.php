@@ -41,7 +41,7 @@ class NotificationsController extends Controller
             ])->with('warning', __('mobile.backend.notifications.login_required'));
         }
 
-        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+        $clinicId = (int) ($patient->clinic_id ?: session('active_clinic_id')); // 0 = no clinic: matches nothing (no silent fallback to clinic 1)
         $notifications = collect();
 
         if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
@@ -85,7 +85,7 @@ class NotificationsController extends Controller
             return $this->mobileApiResponse(['success' => false], 401);
         }
 
-        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+        $clinicId = (int) ($patient->clinic_id ?: session('active_clinic_id')); // 0 = no clinic: matches nothing (no silent fallback to clinic 1)
 
         MobilePatientNotification::query()
             ->where('clinic_id', $clinicId)
@@ -108,7 +108,7 @@ class NotificationsController extends Controller
         $patient = auth('patient')->user() ?? $request->user() ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         abort_unless($patient instanceof Patient, 401);
 
-        $clinicId = (int) ($patient->clinic_id ?: (session('active_clinic_id') ?? 1));
+        $clinicId = (int) ($patient->clinic_id ?: session('active_clinic_id')); // 0 = no clinic: matches nothing (no silent fallback to clinic 1)
 
         return MobilePatientNotification::query()
             ->where('clinic_id', $clinicId)

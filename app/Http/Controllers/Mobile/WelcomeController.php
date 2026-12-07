@@ -121,8 +121,40 @@ class WelcomeController extends Controller
         }
 
         $clinic = $this->resolveActiveClinic($request);
+        $termsContent = $this->clinicTermsContent($clinic);
 
-        return view('mobile.auth.welcome', compact('clinic'));
+        return view('mobile.auth.welcome', compact('clinic', 'termsContent'));
+    }
+
+    /**
+     * The clinic's own terms (edited by the doctor from the clinic panel), or null so
+     * the sheet falls back to the platform's general terms.
+     */
+    private function clinicTermsContent(?Clinic $clinic): ?string
+    {
+        if (! $clinic) {
+            return null;
+        }
+
+        try {
+            if (! app()->runningUnitTests() && config('tenancy.multi_database', true) && config('database.default') !== 'sqlite') {
+                $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+                $tenantManager->setTenant($clinic);
+                if ($clinic->getDatabaseName()) {
+                    $tenantManager->switchDatabase($clinic->getDatabaseName());
+                }
+            }
+
+            $policy = \Modules\Clinic\Models\ClinicPolicy::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('type', \Modules\Clinic\Models\ClinicPolicy::TYPE_TERMS)
+                ->first();
+            $content = $policy?->localized('content');
+
+            return is_string($content) && trim($content) !== '' ? trim($content) : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

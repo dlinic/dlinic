@@ -135,6 +135,7 @@ class BookingController extends Controller
         }
 
         $hasOnlinePayments = $clinic->hasOnlinePaymentsEnabled();
+        $bookingGuidelines = $this->bookingGuidelines((int) $clinic->id);
 
         return view('mobile.booking', [
             'clinic' => $clinic,
@@ -157,8 +158,43 @@ class BookingController extends Controller
             'hasVideoEnabled' => $hasVideoEnabled,
             'videoFee' => $videoFee,
             'hasOnlinePayments' => $hasOnlinePayments,
+            'bookingGuidelines' => $bookingGuidelines,
             'rescheduleAppointment' => $rescheduleAppointment,
         ]);
+    }
+
+    /**
+     * The clinic's own preparation instructions and refund window (doctor settings),
+     * instead of one fixed text for every clinic.
+     *
+     * @return array{instructions: list<string>, refund_policy: string}
+     */
+    private function bookingGuidelines(int $clinicId): array
+    {
+        $setting = null;
+        try {
+            $setting = \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+        } catch (\Throwable) {
+            // No settings table/row: show the refund rule the cancel flow applies by default.
+        }
+
+        $raw = $setting?->localized('preparation_instructions');
+        $instructions = [];
+        if (is_string($raw) && trim($raw) !== '') {
+            $instructions = [trim($raw)];
+        } elseif (is_array($raw)) {
+            $instructions = collect($raw['items'] ?? [])
+                ->filter(fn ($item) => is_string($item) && trim($item) !== '')
+                ->map(fn ($item) => trim($item))
+                ->take(3)
+                ->values()
+                ->all();
+        }
+
+        return [
+            'instructions' => $instructions,
+            'refund_policy' => \Modules\Appointment\Models\ClinicAppointmentSetting::refundPolicyText($setting),
+        ];
     }
 
     /**

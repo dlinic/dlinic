@@ -61,23 +61,23 @@ class PlatformSettingSeeder extends Seeder
                 'platform' => 'android',
                 'app_type' => 'unified',
                 'min_supported_version' => '1.0.0',
-                'latest_version' => '1.2.0',
+                'latest_version' => '1.0.0',
                 'is_force_update' => false,
                 'google_play_url' => 'https://play.google.com/store/apps/details?id=com.dlinic.patient',
                 'update_title' => 'تحديث جديد لتطبيق دلينيك (نسخة 1.2.0)',
                 'update_message' => 'أضفنا ميزة حجز استشارات الفيديو عن بُعد، ومتابعة الروشتات والتحاليل الطبية لحظياً مع تحسينات في استقرار الحجز.',
-                'is_active' => true,
+                'is_active' => false, // admin turns it on from App Versions when a real update ships
             ],
             [
                 'platform' => 'ios',
                 'app_type' => 'unified',
                 'min_supported_version' => '1.0.0',
-                'latest_version' => '1.2.0',
+                'latest_version' => '1.0.0',
                 'is_force_update' => false,
                 'app_store_url' => 'https://apps.apple.com/app/id1658492000',
                 'update_title' => 'تحديث دلينيك الجديد على App Store',
                 'update_message' => 'تحسينات في الأداء وتصميم شاشة تفاصيل الموعد والدفع الإلكتروني السلس.',
-                'is_active' => true,
+                'is_active' => false, // admin turns it on from App Versions when a real update ships
             ],
         ];
 
@@ -99,7 +99,7 @@ class PlatformSettingSeeder extends Seeder
                 'link_action' => 'teleconsultation',
                 'background_color' => '#0284C7',
                 'display_order' => 1,
-                'is_active' => true,
+                'is_active' => false, // sample banner: admin activates real ones
                 'start_date' => Carbon::now()->subMonths(1),
                 'end_date' => Carbon::now()->addMonths(6),
             ],
@@ -112,7 +112,7 @@ class PlatformSettingSeeder extends Seeder
                 'link_action' => 'clinic.booking',
                 'background_color' => '#0D9488',
                 'display_order' => 2,
-                'is_active' => true,
+                'is_active' => false, // sample banner: admin activates real ones
                 'start_date' => Carbon::now()->subMonths(1),
                 'end_date' => Carbon::now()->addMonths(6),
             ],
@@ -125,7 +125,7 @@ class PlatformSettingSeeder extends Seeder
                 'link_action' => 'clinic.store',
                 'background_color' => '#7C3AED',
                 'display_order' => 3,
-                'is_active' => true,
+                'is_active' => false, // sample banner: admin activates real ones
                 'start_date' => Carbon::now()->subMonths(1),
                 'end_date' => Carbon::now()->addMonths(6),
             ],
