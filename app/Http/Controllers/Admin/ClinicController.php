@@ -204,6 +204,7 @@ class ClinicController extends Controller
                         'integration_id_wallet',
                         'iframe_id',
                         'extra_settings',
+                        'test_verified_at',
                     ])
                         ->where('clinic_id', $clinic->id)
                         ->where('clinic_staff_id', $selectedDoctorId)

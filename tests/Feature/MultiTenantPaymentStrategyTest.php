@@ -2257,4 +2257,151 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertEquals('pending', $appointment->status);
         $this->assertStringContainsString('تنبيه نظام', $appointment->notes);
     }
+
+    private function adminPaymobForm(array $overrides = []): array
+    {
+        return array_merge([
+            'gateway_name' => 'paymob',
+            'clinic_staff_id' => $this->doctor->id,
+            'mode' => 'sandbox_test',
+            'is_active' => 0,
+            'sandbox_api_key' => 'sandbox_api_key_admin_flow',
+            'sandbox_secret_key' => 'egy_sk_test_adminflow123',
+            'sandbox_public_key' => 'egy_pk_test_adminflow123',
+            'sandbox_hmac_secret' => 'sandbox_hmac_admin_flow',
+            'sandbox_integration_id_card' => '700001',
+            'sandbox_integration_id_wallet' => '700002',
+            'sandbox_integration_id_cash' => '700003',
+        ], $overrides);
+    }
+
+    private function enableOnlinePayments(): User
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+
+        return User::factory()->rootAdmin()->create();
+    }
+
+    public function test_admin_activation_request_before_testing_saves_keys_and_keeps_gateway_off(): void
+    {
+        $admin = $this->enableOnlinePayments();
+
+        $this->actingAs($admin)
+            ->from(route('admin.clinics.show', $this->clinic))
+            ->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm(['is_active' => 1]))
+            ->assertRedirect(route('admin.clinics.show', $this->clinic))
+            ->assertSessionHasNoErrors();
+
+        $gateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)
+            ->where('clinic_staff_id', $this->doctor->id)
+            ->firstOrFail();
+        $this->assertFalse($gateway->is_active, 'An untested account must never go live.');
+        $this->assertSame('egy_sk_test_adminflow123', $gateway->extra_settings['sandbox_secret_key'], 'Typed keys must not be lost.');
+        $this->assertNull($gateway->test_verified_at);
+    }
+
+    public function test_admin_rejects_malformed_paymob_keys_and_ids_with_field_errors(): void
+    {
+        $admin = $this->enableOnlinePayments();
+
+        $this->actingAs($admin)
+            ->from(route('admin.clinics.show', $this->clinic))
+            ->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm([
+                'sandbox_secret_key' => 'egy_pk_test_swapped',
+                'sandbox_public_key' => 'egy_pk_test_ok with space',
+                'sandbox_integration_id_card' => 'card-12',
+            ]))
+            ->assertSessionHasErrors(['sandbox_secret_key', 'sandbox_public_key', 'sandbox_integration_id_card']);
+
+        $this->assertSame(0, ClinicPaymentGateway::where('clinic_id', $this->clinic->id)->count());
+    }
+
+    public function test_admin_can_remove_a_channel_by_clearing_its_integration_id(): void
+    {
+        $admin = $this->enableOnlinePayments();
+        $this->actingAs($admin)->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm());
+
+        // The form re-submits the shown IDs; secrets are left blank (they keep their saved value).
+        $this->actingAs($admin)->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm([
+            'sandbox_api_key' => '',
+            'sandbox_secret_key' => '',
+            'sandbox_public_key' => '',
+            'sandbox_hmac_secret' => '',
+            'sandbox_integration_id_cash' => '',
+        ]))->assertSessionHasNoErrors();
+
+        $settings = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)->firstOrFail()->extra_settings;
+        $this->assertArrayNotHasKey('sandbox_integration_id_cash', $settings);
+        $this->assertSame('700001', $settings['sandbox_integration_id_card']);
+        $this->assertSame('egy_sk_test_adminflow123', $settings['sandbox_secret_key']);
+        $this->assertSame('sandbox_hmac_admin_flow', $settings['sandbox_hmac_secret']);
+    }
+
+    public function test_connection_test_verifies_working_channels_when_one_channel_is_unavailable(): void
+    {
+        $admin = $this->enableOnlinePayments();
+        $this->actingAs($admin)->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm());
+
+        Http::fake(function ($request) {
+            $integrationId = (int) $request['payment_methods'][0];
+
+            return $integrationId === 700003
+                ? Http::response(['detail' => 'integration is not available'], 404)
+                : Http::response($this->intentionResponse($integrationId, 880000 + $integrationId), 201);
+        });
+
+        $this->postJson(route('admin.clinics.payment-gateway.test', $this->clinic), [
+            'gateway_name' => 'paymob',
+            'clinic_staff_id' => $this->doctor->id,
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('verified_channels', ['card', 'wallet'])
+            ->assertJsonPath('failed_channels', ['cash'])
+            ->assertJsonMissingPath('merchant_ref');
+
+        $gateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)->firstOrFail();
+        $this->assertSame(['card', 'wallet'], $gateway->extra_settings['verified_methods'], 'A failed channel must stay unusable.');
+
+        $this->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm([
+            'is_active' => 1,
+            'sandbox_api_key' => '',
+            'sandbox_secret_key' => '',
+            'sandbox_public_key' => '',
+            'sandbox_hmac_secret' => '',
+        ]))->assertSessionHasNoErrors();
+
+        $gateway->refresh();
+        $this->assertTrue($gateway->is_active);
+        $this->assertFalse($gateway->isMethodVerified('cash'));
+    }
+
+    public function test_resaving_a_live_verified_account_after_the_test_window_keeps_it_on(): void
+    {
+        $admin = $this->enableOnlinePayments();
+        $this->actingAs($admin)->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm());
+        Http::fake(fn ($request) => Http::response($this->intentionResponse((int) $request['payment_methods'][0], 990001), 201));
+        $this->postJson(route('admin.clinics.payment-gateway.test', $this->clinic), [
+            'gateway_name' => 'paymob',
+            'clinic_staff_id' => $this->doctor->id,
+        ])->assertOk();
+        $unchangedSecrets = ['sandbox_api_key' => '', 'sandbox_secret_key' => '', 'sandbox_public_key' => '', 'sandbox_hmac_secret' => ''];
+        $this->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm(['is_active' => 1] + $unchangedSecrets));
+        $gateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)->firstOrFail();
+        $this->assertTrue($gateway->is_active);
+
+        $this->travel(2)->hours();
+        $this->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm(['is_active' => 1] + $unchangedSecrets))
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($gateway->fresh()->is_active, 'Saving the page again must not switch off a working account.');
+
+        // New keys always need a fresh test before they can go live.
+        $this->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm([
+            'is_active' => 1,
+            'sandbox_secret_key' => 'egy_sk_test_rotated999',
+        ]));
+        $this->assertFalse($gateway->fresh()->is_active);
+    }
 }

@@ -828,85 +828,25 @@ class PaymobGateway implements PaymentGatewayInterface
             return ['success' => false, 'integration_verified' => false, 'message' => 'لا توجد أرقام تكامل Paymob لاختبارها.'];
         }
 
+        // Each channel is checked on its own: one channel that the Paymob account doesn't offer
+        // (cash is often missing in Sandbox) must not block the channels that work. Checkout only
+        // uses channels listed in verified_channels, so a failed channel stays unusable.
         $verifiedChannels = [];
+        $failures = [];
         foreach ($channels as $channel => $integrationId) {
-            if (! ctype_digit((string) $integrationId) || (int) $integrationId < 1) {
-                return [
-                    'success' => false,
-                    'integration_verified' => false,
-                    'failed_channel' => $channel,
-                    'message' => 'رقم تكامل Paymob غير صالح لقناة '.$channel.'.',
-                ];
-            }
-
-            try {
-                $response = Http::timeout(15)->connectTimeout(5)->withoutRedirecting()
-                    ->withHeaders([
-                        'Authorization' => 'Token '.$credentials['secret_key'],
-                        'Accept' => 'application/json',
-                        'Content-Type' => 'application/json',
-                    ])->post(self::EGYPT_INTENTION_URL, [
-                        'amount' => 100,
-                        'currency' => strtoupper((string) ($this->credentials['currency'] ?? 'EGP')),
-                        'payment_methods' => [(int) $integrationId],
-                        'items' => [[
-                            'name' => 'MyClinic Sandbox configuration check',
-                            'amount' => 100,
-                            'description' => 'Unpaid configuration verification',
-                            'quantity' => 1,
-                        ]],
-                        'billing_data' => [
-                            'apartment' => 'NA',
-                            'first_name' => 'MyClinic',
-                            'last_name' => 'SandboxCheck',
-                            'street' => 'NA',
-                            'building' => 'NA',
-                            'phone_number' => '+201000000000',
-                            'city' => 'Cairo',
-                            'country' => 'EG',
-                            'email' => 'sandbox-check@example.invalid',
-                            'floor' => 'NA',
-                            'state' => 'Cairo',
-                        ],
-                        'special_reference' => 'myclinic-config-'.$channel.'-'.bin2hex(random_bytes(12)),
-                        'expiration' => 300,
-                    ]);
-
-                $clientSecret = $response->json('client_secret');
-                $returnedOrderId = $response->json('intention_order_id');
-                $methods = $response->json('payment_methods', []);
-                $matchingMethod = collect(is_array($methods) ? $methods : [])
-                    ->first(static fn ($method): bool => is_array($method)
-                        && (string) ($method['integration_id'] ?? '') === (string) $integrationId
-                        && ($method['live'] ?? null) === false);
-
-                $valid = $response->successful()
-                    && is_string($clientSecret)
-                    && preg_match('/^egy_csk_test_[A-Za-z0-9]+$/', $clientSecret) === 1
-                    && (is_string($returnedOrderId) || is_int($returnedOrderId))
-                    && ctype_digit((string) $returnedOrderId)
-                    && (int) $returnedOrderId > 0
-                    && $matchingMethod !== null;
-
-                if (! $valid) {
-                    return [
-                        'success' => false,
-                        'integration_verified' => false,
-                        'failed_channel' => $channel,
-                        'provider_status' => $response->status(),
-                        'message' => 'تعذر التحقق من قناة '.$channel.' في حساب Paymob Sandbox. لم يتم تفعيل الحساب.',
-                    ];
-                }
-
+            $failure = $this->probeDoctorSandboxChannel($credentials, (string) $channel, $integrationId);
+            if ($failure === null) {
                 $verifiedChannels[] = $channel;
-            } catch (\Throwable $exception) {
-                return [
-                    'success' => false,
-                    'integration_verified' => false,
-                    'failed_channel' => $channel,
-                    'message' => 'تعذر الوصول إلى Paymob للتحقق من قناة '.$channel.'.',
-                ];
+            } else {
+                $failures[$channel] = $failure;
             }
+        }
+
+        if ($verifiedChannels === []) {
+            $firstChannel = (string) array_key_first($failures);
+
+            return ['success' => false, 'integration_verified' => false, 'failed_channel' => $firstChannel]
+                + $failures[$firstChannel];
         }
 
         $applicationKey = (string) config('app.key');
@@ -917,13 +857,94 @@ class PaymobGateway implements PaymentGatewayInterface
         $accountMaterial = hash('sha256', (string) $credentials['secret_key'].'|'.(string) $credentials['public_key']);
         $merchantRef = hash_hmac('sha256', 'paymob-merchant-credentials:'.$accountMaterial, $applicationKey);
 
+        $message = 'تم التحقق من مفاتيح Paymob والقنوات المحددة بإنشاء جلسات Sandbox غير مدفوعة.';
+        if ($failures !== []) {
+            $message = 'تم التحقق من القنوات: '.implode('، ', $verifiedChannels)
+                .'. لم تنجح القنوات: '.implode('، ', array_keys($failures))
+                .' ولن تظهر للمرضى حتى تصحيح رقم التكامل وإعادة الاختبار.';
+        }
+
         return [
             'success' => true,
             'integration_verified' => true,
             'merchant_ref' => $merchantRef,
             'verified_channels' => $verifiedChannels,
-            'message' => 'تم التحقق من مفاتيح Paymob والقنوات المحددة بإنشاء جلسات Sandbox غير مدفوعة.',
+            'failed_channels' => array_keys($failures),
+            'message' => $message,
         ];
+    }
+
+    /**
+     * Create one unpaid Sandbox Intention for a channel.
+     *
+     * @return array{message:string, provider_status?:int}|null null when the channel is verified
+     */
+    private function probeDoctorSandboxChannel(array $credentials, string $channel, mixed $integrationId): ?array
+    {
+        if (! ctype_digit((string) $integrationId) || (int) $integrationId < 1) {
+            return ['message' => 'رقم تكامل Paymob غير صالح لقناة '.$channel.'.'];
+        }
+
+        try {
+            $response = Http::timeout(15)->connectTimeout(5)->withoutRedirecting()
+                ->withHeaders([
+                    'Authorization' => 'Token '.$credentials['secret_key'],
+                    'Accept' => 'application/json',
+                    'Content-Type' => 'application/json',
+                ])->post(self::EGYPT_INTENTION_URL, [
+                    'amount' => 100,
+                    'currency' => strtoupper((string) ($this->credentials['currency'] ?? 'EGP')),
+                    'payment_methods' => [(int) $integrationId],
+                    'items' => [[
+                        'name' => 'MyClinic Sandbox configuration check',
+                        'amount' => 100,
+                        'description' => 'Unpaid configuration verification',
+                        'quantity' => 1,
+                    ]],
+                    'billing_data' => [
+                        'apartment' => 'NA',
+                        'first_name' => 'MyClinic',
+                        'last_name' => 'SandboxCheck',
+                        'street' => 'NA',
+                        'building' => 'NA',
+                        'phone_number' => '+201000000000',
+                        'city' => 'Cairo',
+                        'country' => 'EG',
+                        'email' => 'sandbox-check@example.invalid',
+                        'floor' => 'NA',
+                        'state' => 'Cairo',
+                    ],
+                    'special_reference' => 'myclinic-config-'.$channel.'-'.bin2hex(random_bytes(12)),
+                    'expiration' => 300,
+                ]);
+
+            $clientSecret = $response->json('client_secret');
+            $returnedOrderId = $response->json('intention_order_id');
+            $methods = $response->json('payment_methods', []);
+            $matchingMethod = collect(is_array($methods) ? $methods : [])
+                ->first(static fn ($method): bool => is_array($method)
+                    && (string) ($method['integration_id'] ?? '') === (string) $integrationId
+                    && ($method['live'] ?? null) === false);
+
+            $valid = $response->successful()
+                && is_string($clientSecret)
+                && preg_match('/^egy_csk_test_[A-Za-z0-9]+$/', $clientSecret) === 1
+                && (is_string($returnedOrderId) || is_int($returnedOrderId))
+                && ctype_digit((string) $returnedOrderId)
+                && (int) $returnedOrderId > 0
+                && $matchingMethod !== null;
+
+            if (! $valid) {
+                return [
+                    'provider_status' => $response->status(),
+                    'message' => 'تعذر التحقق من قناة '.$channel.' في حساب Paymob Sandbox. لم يتم تفعيل الحساب.',
+                ];
+            }
+
+            return null;
+        } catch (\Throwable) {
+            return ['message' => 'تعذر الوصول إلى Paymob للتحقق من قناة '.$channel.'.'];
+        }
     }
 
     /**
