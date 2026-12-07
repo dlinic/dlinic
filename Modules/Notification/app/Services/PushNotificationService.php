@@ -105,6 +105,7 @@ class PushNotificationService
             'masked_tokens' => $maskedTokens,
             'title' => $title,
             'status' => 'skipped_unconfigured',
+            'reason' => $this->unconfiguredReason($credentials, $accessToken, $projectId),
         ]);
 
         $ok = app()->environment('testing');
@@ -269,6 +270,29 @@ class PushNotificationService
             'failed_tokens' => $failedTokens,
             'unknown_tokens' => $unknownTokens,
             'all_succeeded' => $failedTokens === [] && $unknownTokens === [],
+        ];
+    }
+
+    /**
+     * Why FCM delivery could not be prepared, without exposing any secret, so a
+     * production log says what to fix (missing file, unreadable file, no token...).
+     *
+     * @return array<string, mixed>
+     */
+    protected function unconfiguredReason(?array $credentials, ?string $accessToken, mixed $projectId): array
+    {
+        $file = (string) config('services.fcm.credentials_file', '');
+
+        return [
+            'credentials_loaded' => $credentials !== null,
+            'access_token_loaded' => $accessToken !== null && $accessToken !== '',
+            'project_id_present' => ! empty($projectId),
+            'credentials_file_configured' => $file !== '',
+            'credentials_file_exists' => $file !== '' && @file_exists($file),
+            'credentials_file_readable' => $file !== '' && @is_readable($file),
+            'credentials_file_name' => $file !== '' ? basename($file) : null,
+            'php_sapi' => PHP_SAPI,
+            'open_basedir' => ini_get('open_basedir') !== '' && ini_get('open_basedir') !== false,
         ];
     }
 
