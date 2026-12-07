@@ -277,6 +277,14 @@ class ClinicStaff extends Authenticatable
      * Check if the staff member has a specific permission.
      * Doctors have all permissions.
      */
+    /**
+     * Database notifications live in the central database, not the clinic one.
+     */
+    public function notifications()
+    {
+        return $this->morphMany(\App\Models\CentralDatabaseNotification::class, 'notifiable')->latest();
+    }
+
     public function hasPermission(string $permissionKey): bool
     {
         if ($this->staff_type === 'doctor') {

@@ -58,7 +58,7 @@ class DoctorSubscriptionNotificationService
 
         // 1. In-app Staff Database Notification
         try {
-            if (Schema::hasTable('notifications')) {
+            if (Schema::connection((new \App\Models\CentralDatabaseNotification)->getConnectionName())->hasTable('notifications')) {
                 foreach ($recipients as $staffMember) {
                     $staffMember->notifications()->create([
                         'id' => Str::uuid()->toString(),

@@ -60,6 +60,14 @@ class Patient extends Authenticatable
     /**
      * Relationship: Patient belongs to PatientGlobalProfile.
      */
+    /**
+     * Database notifications live in the central database, not the clinic one.
+     */
+    public function notifications()
+    {
+        return $this->morphMany(\App\Models\CentralDatabaseNotification::class, 'notifiable')->latest();
+    }
+
     public function globalProfile()
     {
         return $this->belongsTo(PatientGlobalProfile::class, 'global_profile_id');

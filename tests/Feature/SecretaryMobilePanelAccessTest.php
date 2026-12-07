@@ -163,6 +163,18 @@ class SecretaryMobilePanelAccessTest extends TestCase
         $this->assertStringContainsString('href="'.route('mobile.doctor-admin.dashboard').'"', $html);
     }
 
+    public function test_staff_and_patient_notifications_use_the_central_connection_on_split_databases(): void
+    {
+        // Production: the notifications table is only in the central database, while
+        // staff/patients are on the tenant connection (SQLSTATE 42S02 before the fix).
+        config(['tenancy.simulate_multi_database_in_tests' => true]);
+        $central = config('tenancy.central_connection');
+
+        $this->assertSame($central, $this->secretary->notifications()->getRelated()->getConnectionName());
+        $this->assertSame($central, (new \Modules\Patient\Models\Patient)->notifications()->getRelated()->getConnectionName());
+        $this->assertSame($central, $this->secretary->unreadNotifications()->getRelated()->getConnectionName());
+    }
+
     public function test_access_map_follows_role_permissions(): void
     {
         $this->assertTrue(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.dashboard'));

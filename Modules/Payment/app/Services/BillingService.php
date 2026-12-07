@@ -1092,7 +1092,7 @@ class BillingService
         }
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+            if (\Illuminate\Support\Facades\Schema::connection((new \App\Models\CentralDatabaseNotification)->getConnectionName())->hasTable('notifications')) {
                 $doctorOwner->notifications()->create([
                     'id' => \Illuminate\Support\Str::uuid()->toString(),
                     'type' => 'App\\Notifications\\Staff\\SubscriptionExpiryNotification',

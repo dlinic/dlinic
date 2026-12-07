@@ -1095,7 +1095,7 @@ class PushNotificationService
         $staffList = ClinicStaff::where('clinic_id', $clinicId)->where('is_active', true)->get();
         foreach ($staffList as $staff) {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+                if (\Illuminate\Support\Facades\Schema::connection((new \App\Models\CentralDatabaseNotification)->getConnectionName())->hasTable('notifications')) {
                     $staff->notifications()->create([
                         'id' => \Illuminate\Support\Str::uuid()->toString(),
                         'type' => 'App\Notifications\Staff\NewStoreOrderNotification',
