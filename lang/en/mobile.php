@@ -976,7 +976,7 @@ return [
             'total_cost' => 'Total Consultation Fee',
             'currency_egp' => 'EGP',
             'currency_sar' => 'SAR',
-            'confirm_btn' => 'Review & Confirm Booking',
+            'confirm_btn' => 'Review Booking',
         ],
         'appointment_details' => [
             'branch_default_name' => 'Clinic branch',
@@ -1117,7 +1117,7 @@ return [
         'step_indicator' => [
             'step_1' => 'Service & Branch',
             'step_2' => 'Date & Time',
-            'step_3' => 'Confirm',
+            'step_3' => 'Review & Pay',
         ],
         'time_slots' => [
             'default_working_hours' => '—',
@@ -2301,8 +2301,8 @@ return [
             'patient_fallback' => 'Patient',
             'patient_clinic_fallback' => 'Clinic Patient',
             'step1_cta' => 'Continue to Select Time',
-            'step2_cta' => 'Review & Confirm Booking',
-            'step3_cta' => 'Confirm Appointment Now',
+            'step2_cta' => 'Review Booking',
+            'step3_cta' => 'Continue to Payment',
             'online_video_title' => 'Online Video Consultation',
             'in_clinic_title' => 'In-Clinic Consultation',
             'date_unavailable' => 'This date is unavailable (:reason). Please pick another available day',
@@ -2326,7 +2326,7 @@ return [
             'select_slot_err' => 'Please pick a suitable time slot from the available times to continue',
             'invalid_name_err' => 'Please enter full patient name (at least 3 characters)',
             'invalid_phone_err' => 'Please enter a valid 11-digit Egyptian mobile number starting with 01',
-            'submitting' => 'Confirming your appointment...',
+            'submitting' => 'Holding your time...',
             'booking_confirmed' => 'Appointment booked successfully with no conflicts!',
             'slot_held' => 'Your time is held. Choose how to pay to complete the booking.',
             'pick_valid_slot' => 'Please choose a valid available time slot to continue.',

@@ -362,9 +362,9 @@ export function initBookingManager() {
         if (currentStep === 1) {
             if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step1_cta', 'Continue to Select Time');
         } else if (currentStep === 2) {
-            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step2_cta', 'Review & Confirm Booking');
+            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step2_cta', 'Review Booking');
         } else if (currentStep === 3) {
-            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step3_cta', 'Confirm Appointment Now');
+            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step3_cta', 'Continue to Payment');
             populateReviewCard();
         }
 
