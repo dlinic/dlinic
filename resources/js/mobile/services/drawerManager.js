@@ -17,6 +17,9 @@
 // Target HTML ID of the outer side-drawer wrapper element
 const DRAWER_ID = 'side-drawer-container';
 
+// Classes that keep the panel off-screen (see side-drawer.blade.php).
+const PANEL_HIDDEN_CLASSES = ['translate-x-full', 'rtl:translate-x-full', 'ltr:-translate-x-full'];
+
 /**
  * Opens the sliding side drawer.
  *
@@ -52,8 +55,10 @@ export function openDrawer() {
         }
 
         // 5. Slide the drawer panel smoothly into view from the right
+        // The panel is hidden with direction-aware classes (rtl:/ltr:), which win over a
+        // plain translate-x-0, so they have to be removed for the panel to appear.
         if (panel) {
-            panel.classList.remove('translate-x-full');
+            panel.classList.remove(...PANEL_HIDDEN_CLASSES);
             panel.classList.add('translate-x-0');
         }
 
@@ -92,7 +97,7 @@ export function closeDrawer() {
     // 4. Slide the drawer panel back off the right side of the screen
     if (panel) {
         panel.classList.remove('translate-x-0');
-        panel.classList.add('translate-x-full');
+        panel.classList.add('rtl:translate-x-full', 'ltr:-translate-x-full');
     }
 
     // 5. Prevent clicks on hidden invisible drawer elements
