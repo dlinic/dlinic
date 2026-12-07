@@ -19,6 +19,68 @@ const STORAGE_KEY_TOKEN = 'myclinic_device_token';
 const STORAGE_KEY_PERMISSION = 'myclinic_notification_permission';
 
 /**
+ * Native push bridge injected by the Android shell (push/DlinicPushBridge.kt) on the
+ * trusted backend origin only. Older APKs and browsers don't have it.
+ * @returns {boolean}
+ */
+export function hasNativePushBridge() {
+    return typeof window !== 'undefined'
+        && typeof window.DlinicPush === 'object'
+        && window.DlinicPush !== null
+        && typeof window.DlinicPush.postMessage === 'function';
+}
+
+/**
+ * Asks the Android shell for its Firebase token (it also asks the user for the
+ * notification permission on Android 13+).
+ * @param {number} timeoutMs
+ * @returns {Promise<string|null>}
+ */
+export function getNativePushToken(timeoutMs = 15000) {
+    if (!hasNativePushBridge()) return Promise.resolve(null);
+
+    return new Promise((resolve) => {
+        const bridge = window.DlinicPush;
+        let settled = false;
+        const finish = (token) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            bridge.removeEventListener?.('message', onMessage);
+            resolve(token);
+        };
+        const onMessage = (event) => {
+            let reply = null;
+            try {
+                reply = JSON.parse(event.data);
+            } catch (_) {
+                return;
+            }
+            finish(reply?.type === 'token' && reply.token ? String(reply.token) : null);
+        };
+        const timer = setTimeout(() => finish(null), timeoutMs);
+
+        if (typeof bridge.addEventListener === 'function') {
+            bridge.addEventListener('message', onMessage);
+        } else {
+            bridge.onmessage = onMessage;
+        }
+        bridge.postMessage('register');
+    });
+}
+
+/**
+ * Registers the Android shell's native token with the backend.
+ * @returns {Promise<string|null>} the token, or null when unavailable
+ */
+export async function registerNativePushToken() {
+    const token = await getNativePushToken();
+    if (!token) return null;
+    await registerDeviceTokenWithBackend(token, 'android');
+    return token;
+}
+
+/**
  * Checks if Push Notifications are supported in the current environment.
  * @returns {boolean}
  */
@@ -118,6 +180,12 @@ export async function registerDeviceTokenWithBackend(token, platform = null) {
  */
 export async function syncDeviceTokenOnAuth() {
     try {
+        // Inside the Android app the shell's token is the source of truth (it can rotate).
+        if (hasNativePushBridge()) {
+            return Boolean(await registerNativePushToken());
+        }
+
+
         const token = localStorage.getItem(STORAGE_KEY_TOKEN)
             || (typeof window !== 'undefined' && typeof window.AndroidBridge !== 'undefined' && typeof window.AndroidBridge.getFcmToken === 'function' ? window.AndroidBridge.getFcmToken() : null)
             || (typeof window !== 'undefined' ? window.fcmDeviceToken : null);
@@ -213,6 +281,10 @@ async function loadFirebaseScripts() {
  * @returns {Promise<string|null>} - Returns device token if successful
  */
 export async function initPushNotifications(options = {}) {
+    if (hasNativePushBridge()) {
+        return registerNativePushToken();
+    }
+
     if (!isPushNotificationSupported()) {
         return null;
     }

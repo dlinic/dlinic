@@ -221,6 +221,15 @@ class PaymentWebhookController extends Controller
                 'bookingCode' => $appointment->booking_code,
                 // Display only: the signed POST callback is what settles the payment.
                 'succeeded' => ($query['success'] ?? null) === 'true',
+                // Opens the installed app (APKs built with NATIVEPHP_DEEPLINK_SCHEME) on the booking result.
+                'appUrl' => sprintf(
+                    '%s://mobile/booking/success?%s',
+                    config('nativephp.deeplink_scheme') ?: 'dlinic',
+                    http_build_query([
+                        'booking_code' => $appointment->booking_code,
+                        'appointment_id' => $appointment->id,
+                    ])
+                ),
             ]);
         }
 

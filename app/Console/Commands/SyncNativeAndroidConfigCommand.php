@@ -115,6 +115,8 @@ class SyncNativeAndroidConfigCommand extends Command
             'java/com/nativephp/mobile/bridge/LaravelEnvironment.kt',
             'java/com/nativephp/mobile/network/WebViewManager.kt',
             'java/com/nativephp/mobile/ui/MainActivity.kt',
+            'java/com/nativephp/mobile/push/DlinicPushBridge.kt',
+            'java/com/nativephp/mobile/push/DlinicMessagingService.kt',
         ];
         $allSynced = true;
 

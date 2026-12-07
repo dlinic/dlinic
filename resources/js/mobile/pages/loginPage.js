@@ -9,7 +9,7 @@ import {showToast} from '../services/toastManager.js';
 import {t} from '../services/i18n.js';
 import {authService, getAuthToken, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin, clearAuthData} from '../services/apiService.js';
 import {setFieldError, clearFieldError, clearAllErrors, applyBackendErrors} from '../services/formValidation.js';
-import {registerDeviceTokenWithBackend, initPushNotifications} from '../services/notificationManager.js';
+import {registerDeviceTokenWithBackend, initPushNotifications, hasNativePushBridge} from '../services/notificationManager.js';
 
 class LoginPage {
     constructor() {
@@ -266,7 +266,10 @@ class LoginPage {
 
                     // Automatically sync device token or initialize push notifications in background
                     try {
-                        if (cachedFcmToken) {
+                        if (hasNativePushBridge()) {
+                            // Don't hold the redirect for the permission prompt.
+                            initPushNotifications().catch(() => {});
+                        } else if (cachedFcmToken) {
                             await registerDeviceTokenWithBackend(cachedFcmToken, 'android');
                         } else if (typeof initPushNotifications === 'function') {
                             initPushNotifications().catch(() => {});

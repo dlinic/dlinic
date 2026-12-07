@@ -134,6 +134,12 @@ return [
         'database/database.sqlite',
     ],
 
+    // Native push (free FCM bridge in resources/nativephp/android-source/.../push).
+    // Without this flag the Android build strips POST_NOTIFICATIONS from the manifest.
+    'permissions' => [
+        'push_notifications' => filter_var(env('NATIVEPHP_PUSH_NOTIFICATIONS', true), FILTER_VALIDATE_BOOL),
+    ],
+
     // Keep Laravel booted between mobile requests so screen changes and chat
     // actions do not pay the full framework startup cost each time.
     'runtime' => [

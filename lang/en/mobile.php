@@ -2772,6 +2772,7 @@ return [
         'body' => 'Go back to the Dlinic app to follow booking :code. The app checks the payment status automatically and shows your booking confirmation.',
         'title_failed' => 'Payment not completed',
         'body_failed' => 'Go back to the Dlinic app to try again or pick another payment method for booking :code.',
+        'open_app' => 'Back to the Dlinic app',
         'hint' => 'You can close this page now.',
     ],
 ];

@@ -716,6 +716,8 @@ class PushNotificationService
             'branch_id' => (string) $appointment->branch_id,
             'branch_name' => (string) $branchName,
             'clinic_id' => (string) $appointment->clinic_id,
+            // Opened by the Android shell when the patient taps the notification.
+            'url' => '/mobile/booking/appointment-details?appointment_id='.$appointment->id,
         ]);
     }
 

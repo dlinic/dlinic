@@ -250,6 +250,8 @@ class MainActivity : FragmentActivity(), WebViewProvider {
                 allowNativePhpBridge = trustedBackendOrigin == null && !releaseOriginConfigurationMissing
             )
             webViewManager.setup()
+            // Native push token for the trusted backend page only (free FCM, no paid plugin).
+            com.nativephp.mobile.push.DlinicPushBridge.attach(this, webView, trustedBackendOrigin)
             if (trustedBackendOrigin == null && !releaseOriginConfigurationMissing) {
                 coord = NativeActionCoordinator.install(this)
             }
@@ -462,7 +464,8 @@ class MainActivity : FragmentActivity(), WebViewProvider {
                     (uri.encodedQuery?.let { "?$it" } ?: "")
             }
             null -> value
-            "nativephp" -> {
+            // "dlinic" = NATIVEPHP_DEEPLINK_SCHEME (e.g. Paymob's return page sends dlinic://mobile/...).
+            "nativephp", "dlinic" -> {
                 val host = uri.host.orEmpty()
                 val path = uri.encodedPath.orEmpty()
                 buildString {

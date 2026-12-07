@@ -78,6 +78,19 @@
         .code { direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-weight: 700; color: var(--text); }
 
         .hint { margin-top: 18px; font-size: 13px; }
+
+        .app-btn {
+            display: block;
+            margin: 24px auto 0;
+            max-width: 320px;
+            padding: 14px 20px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 800;
+            text-decoration: none;
+        }
     </style>
 </head>
 <body>
@@ -90,6 +103,9 @@
         @else
             <h1 class="fail">{{ __('mobile.payment_return.title_failed') }}</h1>
             <p>{!! str_replace(':code', '<span class="code">'.e($bookingCode).'</span>', e(__('mobile.payment_return.body_failed'))) !!}</p>
+        @endif
+        @if (! empty($appUrl))
+            <a class="app-btn" href="{{ $appUrl }}">{{ __('mobile.payment_return.open_app') }}</a>
         @endif
         <p class="hint">{{ __('mobile.payment_return.hint') }}</p>
     </main>
