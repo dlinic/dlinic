@@ -2,6 +2,7 @@
 
 return [
     'common' => [
+        'minutes_count' => ':count min',
         'back' => 'Back',
         'continue' => 'Continue',
         'cancel' => 'Cancel',
@@ -2426,6 +2427,12 @@ return [
         ],
     ],
     'backend' => [
+        'payment_methods' => [
+            'cash' => ['title' => 'Pay at the clinic (cash)', 'badge' => 'Default', 'subtitle' => 'Pay the receptionist in cash when you arrive; no card needed.'],
+            'card' => ['title' => 'Bank card (Visa / Mastercard / Meeza)', 'badge' => 'Instant & confirmed', 'subtitle' => 'Instant online payment protected by bank-grade 3D Secure.'],
+            'wallet' => ['title' => 'Mobile wallets (Vodafone Cash, Orange, Etisalat, WE Pay)', 'badge' => 'Instant by phone', 'subtitle' => 'Paid straight from your mobile wallet with a quick confirmation.'],
+            'paymob_cash' => ['title' => 'Cash payment via Paymob', 'badge' => 'Paymob payment code', 'subtitle' => 'See the cash payment details Paymob provides and pay through the approved channel.'],
+        ],
         'common' => [
             'invalid_clinic_id' => 'Invalid clinic ID.',
             'invalid_branch_id' => 'Invalid branch ID.',

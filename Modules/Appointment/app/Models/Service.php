@@ -117,4 +117,22 @@ class Service extends Model
     {
         return $query->where('is_active', true);
     }
+
+    /**
+     * Estimated duration as shown to patients. Doctors often type just "30", so a
+     * bare number gets the minutes unit; free text ("نصف ساعة") is kept as typed.
+     */
+    public function displayDuration(): ?string
+    {
+        $value = trim((string) $this->localized('estimated_duration'));
+        if ($value === '') {
+            return null;
+        }
+
+        $digits = strtr($value, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+
+        return ctype_digit($digits)
+            ? __('mobile.common.minutes_count', ['count' => (int) $digits])
+            : $value;
+    }
 }

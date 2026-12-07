@@ -83,7 +83,19 @@ class BookingService
                 ->get();
 
             if ($dbBranches->isNotEmpty()) {
-                return $dbBranches->map(function ($b, $index) {
+                $schedulesByBranch = collect();
+                try {
+                    $schedulesByBranch = Schedule::where('clinic_id', $clinicId)
+                        ->whereIn('branch_id', $dbBranches->pluck('id'))
+                        ->where('is_active', true)
+                        ->get(['branch_id', 'day_of_week', 'start_time', 'end_time'])
+                        ->groupBy('branch_id');
+                } catch (\Throwable) {
+                    // Schedules unreadable: the card hides the days/hours row.
+                }
+
+                return $dbBranches->map(function ($b, $index) use ($schedulesByBranch) {
+                    $summary = \App\Support\BranchScheduleSummary::for($schedulesByBranch->get($b->id, collect()));
                     $city = str_contains($b->address ?? '', 'الجيزة')
                         ? __('mobile.backend.booking.city_giza')
                         : (str_contains($b->address ?? '', 'الإسكندرية')
@@ -104,8 +116,8 @@ class BookingService
                         'lng' => null,
                         'type' => $index === 0 ? 'primary' : 'secondary',
                         'is_available' => true,
-                        'working_days' => null,
-                        'working_hours' => null,
+                        'working_days' => $summary['working_days'],
+                        'working_hours' => $summary['working_hours'],
                     ];
                 })->toArray();
             }
@@ -160,7 +172,7 @@ class BookingService
                         'instructions' => $instructions
                             ? array_values(array_filter(preg_split('/\\R/u', (string) $instructions) ?: []))
                             : [],
-                        'duration' => $s->localized('estimated_duration'),
+                        'duration' => $s->displayDuration(),
                         'price' => (float) $s->price,
                         'price_formatted' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $s->price)]),
                         'icon' => $index === 0 ? 'stethoscope' : ($index === 1 ? 'vital_signs' : 'medical_services'),

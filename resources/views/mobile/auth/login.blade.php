@@ -37,7 +37,7 @@
         />
 
         <!-- 🔹 2. Scrollable Login Form Content (Centered Vertically) -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-start">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col [justify-content:safe_center] space-y-6 text-start">
 
             <!-- Account type switch: one form, explicit role context -->
             <div class="w-full max-w-md mx-auto space-y-2" data-login-role-tabs role="tablist" aria-label="{{ __('mobile.login.account_type_aria') }}">

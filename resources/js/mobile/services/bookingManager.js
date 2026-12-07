@@ -627,7 +627,7 @@ export function initBookingManager() {
         const allSlots = document.querySelectorAll('.booking-slot-btn');
         allSlots.forEach((b) => {
             if (b.disabled) return;
-            b.className = 'booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer';
+            b.className = 'booking-slot-btn py-2.5 px-1.5 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1 border active:scale-95 bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer';
             const icon = b.querySelector('.material-symbols-outlined');
             if (icon) {
                 icon.classList.remove('text-white');
@@ -635,7 +635,7 @@ export function initBookingManager() {
             }
         });
 
-        btn.className = 'booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs';
+        btn.className = 'booking-slot-btn py-2.5 px-1.5 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1 border active:scale-95 bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs';
         const activeIcon = btn.querySelector('.material-symbols-outlined');
         if (activeIcon) {
             activeIcon.classList.remove('text-clinic-muted');
@@ -858,9 +858,9 @@ export function initBookingManager() {
                     data-slot-id="${slotId}"
                     data-time="${slotTime}"
                     ${!isAvailable ? 'disabled' : ''}
-                    class="booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 ${disabledClass}">
-                    <span class="material-symbols-outlined text-[15px] ${iconClass}">${iconName}</span>
-                    <span class="font-mono">${slotTime}</span>
+                    class="booking-slot-btn py-2.5 px-1.5 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1 border active:scale-95 ${disabledClass}">
+                    <span class="material-symbols-outlined text-[14px] shrink-0 ${iconClass}">${iconName}</span>
+                    <span class="font-mono whitespace-nowrap">${slotTime}</span>
                 </button>
             `;
         }).join('');

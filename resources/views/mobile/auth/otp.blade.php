@@ -19,7 +19,7 @@
         />
 
         <!-- 🔹 2. Scrollable OTP Form Content (Centered Vertically) -->
-        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col justify-center space-y-6 text-center">
+        <div class="flex-1 w-full overflow-y-auto hide-scrollbar px-6 py-5 flex flex-col [justify-content:safe_center] space-y-6 text-center">
 
             <!-- Phone Intro -->
             <div class="pt-1">

@@ -62,17 +62,23 @@
                     </div>
                 </div>
 
-                <!-- Working Days & Hours Pill Strip -->
-                <div class="mt-3 pt-2.5 border-t border-clinic-border/60 flex items-center justify-between gap-2 text-[10px] text-clinic-muted">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">event_available</span>
-                        <span class="truncate font-semibold">{{ $branch['working_days'] ?? __('mobile.booking.branch_selector.working_days_fallback') }}</span>
+                <!-- Working Days & Hours (from the branch's active schedules) -->
+                @if (! empty($branch['working_days']) || ! empty($branch['working_hours']))
+                    <div class="mt-3 pt-2.5 border-t border-clinic-border/60 flex flex-wrap items-center justify-between gap-2 text-[10px] text-clinic-muted">
+                        @if (! empty($branch['working_days']))
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">event_available</span>
+                                <span class="font-semibold leading-relaxed">{{ $branch['working_days'] }}</span>
+                            </div>
+                        @endif
+                        @if (! empty($branch['working_hours']))
+                            <div class="flex items-center gap-1 font-bold text-clinic-text bg-clinic-bg-subtle px-2 py-0.5 rounded-lg border border-clinic-border/60">
+                                <span class="material-symbols-outlined text-[13px] text-clinic-primary shrink-0">schedule</span>
+                                <span class="whitespace-nowrap">{{ $branch['working_hours'] }}</span>
+                            </div>
+                        @endif
                     </div>
-                    <div class="flex items-center gap-1 font-bold text-clinic-text shrink-0 bg-clinic-bg-subtle px-2 py-0.5 rounded-lg border border-clinic-border/60">
-                        <span class="material-symbols-outlined text-[13px] text-clinic-primary">schedule</span>
-                        <span dir="ltr">{{ $branch['working_hours'] ?? '' }}</span>
-                    </div>
-                </div>
+                @endif
             </div>
         @endforeach
     </div>

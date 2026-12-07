@@ -605,29 +605,62 @@ class WorkspaceService
             ];
         }
 
+        // Branches and schedules live in the clinic's tenant database, so make sure the
+        // tenant connection points at this clinic before reading them.
+        try {
+            if (class_exists(\App\Services\Tenancy\TenantManager::class)) {
+                app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+            }
+        } catch (\Throwable $e) {
+            // Single-database setups have no tenant to switch to.
+        }
+
         // Resolve branches collection safely
         $branches = collect();
         try {
-            if ($hasBranchesTable && $clinic->relationLoaded('branches')) {
-                $branches = $clinic->branches ?? collect();
-            } elseif ($hasBranchesTable) {
-                $branches = $clinic->branches()->get();
-            }
+            $branches = \App\Models\Branch::query()
+                ->where('clinic_id', $clinic->id)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->get(['id', 'clinic_id', 'name', 'name_en', 'address', 'address_en', 'phone']);
         } catch (\Throwable $e) {
-            $branches = collect();
+            try {
+                $branches = $hasBranchesTable ? ($clinic->branches ?? collect()) : collect();
+            } catch (\Throwable $e) {
+                $branches = collect();
+            }
         }
 
         // Check real doctor/clinic availability today across branches
+        // (an active schedule for today in a branch that is not closed today).
         $hasScheduleToday = false;
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('schedules')) {
+            $branchIds = $branches->pluck('id');
+            if ($branchIds->isNotEmpty()) {
                 $todayName = strtolower(now()->format('l'));
-                $branchIds = $branches->pluck('id');
-                if ($branchIds->isNotEmpty()) {
-                    $hasScheduleToday = \Modules\Appointment\Models\Schedule::whereIn('branch_id', $branchIds)
-                        ->where('day_of_week', $todayName)
-                        ->where('is_active', true)
-                        ->exists();
+                $scheduledBranchIds = \Modules\Appointment\Models\Schedule::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->whereIn('branch_id', $branchIds)
+                    ->where('day_of_week', $todayName)
+                    ->where('is_active', true)
+                    ->pluck('branch_id')
+                    ->unique();
+
+                if ($scheduledBranchIds->isNotEmpty()) {
+                    $closedBranchIds = collect();
+                    try {
+                        $closedBranchIds = \Modules\Appointment\Models\ScheduleException::withoutGlobalScopes()
+                            ->where('clinic_id', $clinic->id)
+                            ->whereIn('branch_id', $scheduledBranchIds)
+                            ->whereNull('clinic_staff_id')
+                            ->whereDate('date', now()->toDateString())
+                            ->where('is_closed', true)
+                            ->pluck('branch_id');
+                    } catch (\Throwable $e) {
+                        $closedBranchIds = collect();
+                    }
+
+                    $hasScheduleToday = $scheduledBranchIds->diff($closedBranchIds)->isNotEmpty();
                 }
             }
         } catch (\Throwable $e) {

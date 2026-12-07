@@ -275,12 +275,12 @@ class PaymentManager
         $methods = [
             [
                 'id' => 'cash',
-                'title' => 'الدفع عند الوصول في مقر العيادة (كاش)',
+                'title' => __('mobile.backend.payment_methods.cash.title'),
                 'icon' => 'payments',
-                'badge' => 'الافتراضي',
+                'badge' => __('mobile.backend.payment_methods.cash.badge'),
                 'provider' => 'clinic',
                 'is_online' => false,
-                'subtitle' => 'سداد القيمة نقداً لموظف الاستقبال عند الحضور لمقر العيادة دون الحاجة لبطاقة بنكية',
+                'subtitle' => __('mobile.backend.payment_methods.cash.subtitle'),
             ],
         ];
 
@@ -342,36 +342,36 @@ class PaymentManager
                 if (! empty($cardIntegration) && in_array('card', $enabled, true) && in_array('card', $verified, true)) {
                     $methods[] = [
                         'id' => 'card',
-                        'title' => 'بطاقة بنكية وكروت ميزة (Visa / Mastercard / Meeza)',
+                        'title' => __('mobile.backend.payment_methods.card.title'),
                         'icon' => 'credit_card',
-                        'badge' => 'سداد فوري ومؤكد',
+                        'badge' => __('mobile.backend.payment_methods.card.badge'),
                         'provider' => 'paymob',
                         'is_online' => true,
-                        'subtitle' => 'دفع إلكتروني فوري ومحمي بأعلى معايير التشفير والأمان البنكي المصرفي (3D Secure)',
+                        'subtitle' => __('mobile.backend.payment_methods.card.subtitle'),
                     ];
                 }
 
                 if (! empty($walletIntegration) && in_array('wallet', $enabled, true) && in_array('wallet', $verified, true)) {
                     $methods[] = [
                         'id' => 'wallet',
-                        'title' => 'المحافظ الإلكترونية (فودافون كاش، أورنج، اتصالات، WE Pay)',
+                        'title' => __('mobile.backend.payment_methods.wallet.title'),
                         'icon' => 'account_balance_wallet',
-                        'badge' => 'سداد لحظي عبر الهاتف',
+                        'badge' => __('mobile.backend.payment_methods.wallet.badge'),
                         'provider' => 'paymob',
                         'is_online' => true,
-                        'subtitle' => 'خصم فوري مباشر من رصيد محفظتك الرقمية برقم الهاتف المسجل بطلب تأكيد سريع',
+                        'subtitle' => __('mobile.backend.payment_methods.wallet.subtitle'),
                     ];
                 }
 
                 if (! empty($cashIntegration) && in_array('cash', $enabled, true) && in_array('cash', $verified, true)) {
                     $methods[] = [
                         'id' => 'paymob_cash',
-                        'title' => 'الدفع النقدي عبر Paymob',
+                        'title' => __('mobile.backend.payment_methods.paymob_cash.title'),
                         'icon' => 'local_atm',
-                        'badge' => 'كود سداد من Paymob',
+                        'badge' => __('mobile.backend.payment_methods.paymob_cash.badge'),
                         'provider' => 'paymob',
                         'is_online' => true,
-                        'subtitle' => 'اعرض تفاصيل السداد النقدي التي يوفرها Paymob وأكمل الدفع عبر القناة المعتمدة.',
+                        'subtitle' => __('mobile.backend.payment_methods.paymob_cash.subtitle'),
                     ];
                 }
 

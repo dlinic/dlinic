@@ -65,9 +65,9 @@
                             data-slot-id="{{ $slotId }}" 
                             data-time="{{ $slotTime }}"
                             {{ !$isAvailable ? 'disabled' : '' }} 
-                            class="booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 {{ !$isAvailable ? 'bg-clinic-card/40 border-dashed border-clinic-border/60 text-clinic-muted/40 line-through cursor-not-allowed opacity-40' : ($isSelected ? 'bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs' : 'bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer') }}">
-                            <span class="material-symbols-outlined text-[15px] {{ $isSelected ? 'text-white' : 'text-clinic-muted' }}">wb_sunny</span>
-                            <span class="font-mono">{{ $slotTime }}</span>
+                            class="booking-slot-btn py-2.5 px-1.5 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1 border active:scale-95 {{ !$isAvailable ? 'bg-clinic-card/40 border-dashed border-clinic-border/60 text-clinic-muted/40 line-through cursor-not-allowed opacity-40' : ($isSelected ? 'bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs' : 'bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer') }}">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 {{ $isSelected ? 'text-white' : 'text-clinic-muted' }}">wb_sunny</span>
+                            <span class="font-mono whitespace-nowrap">{{ $slotTime }}</span>
                         </button>
                     @endforeach
                 </div>
@@ -98,9 +98,9 @@
                             data-slot-id="{{ $slotId }}" 
                             data-time="{{ $slotTime }}"
                             {{ !$isAvailable ? 'disabled' : '' }} 
-                            class="booking-slot-btn py-2.5 px-3 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 {{ !$isAvailable ? 'bg-clinic-card/40 border-dashed border-clinic-border/60 text-clinic-muted/40 line-through cursor-not-allowed opacity-40' : ($isSelected ? 'bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs' : 'bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer') }}">
-                            <span class="material-symbols-outlined text-[15px] {{ $isSelected ? 'text-white' : 'text-clinic-muted' }}">nights_stay</span>
-                            <span class="font-mono">{{ $slotTime }}</span>
+                            class="booking-slot-btn py-2.5 px-1.5 rounded-2xl text-xs font-black transition-all duration-200 flex items-center justify-center gap-1 border active:scale-95 {{ !$isAvailable ? 'bg-clinic-card/40 border-dashed border-clinic-border/60 text-clinic-muted/40 line-through cursor-not-allowed opacity-40' : ($isSelected ? 'bg-gradient-to-r from-clinic-primary to-clinic-primary-hover text-white border-clinic-primary shadow-xs' : 'bg-clinic-card border-clinic-border text-clinic-text hover:border-clinic-primary/40 hover:bg-clinic-bg-subtle/60 shadow-2xs cursor-pointer') }}">
+                            <span class="material-symbols-outlined text-[14px] shrink-0 {{ $isSelected ? 'text-white' : 'text-clinic-muted' }}">nights_stay</span>
+                            <span class="font-mono whitespace-nowrap">{{ $slotTime }}</span>
                         </button>
                     @endforeach
                 </div>

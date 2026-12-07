@@ -151,6 +151,16 @@ export function applyClinicFontScale(scale, saveToStorage = true) {
 }
 
 /**
+ * True when the page was rendered with the active clinic's colors already set by
+ * the server (layout.blade.php → #clinic-server-branding).
+ *
+ * @returns {boolean}
+ */
+export function hasServerClinicBranding() {
+    return typeof document !== 'undefined' && !!document.getElementById('clinic-server-branding');
+}
+
+/**
  * Injects custom clinic branding colors into CSS variables on `:root`.
  *
  * @param {Object} branding - Clinic colors payload from backend or preset
@@ -165,7 +175,7 @@ export function applyClinicColors(branding = {}, saveToStorage = true) {
 
     // In Aggregator Mode (Dlinic), fallback to official Dlinic branding (#0875D1 / #00A6B5) if no custom clinic branding is passed
     const appMode = (typeof window !== 'undefined' && window.__appMode) ? window.__appMode : 'aggregator';
-    if (appMode === 'aggregator' && !branding.primary_color) {
+    if (appMode === 'aggregator' && !branding.primary_color && !hasServerClinicBranding()) {
         branding = {
             ...branding,
             primary_color: '#0875D1',
@@ -295,6 +305,13 @@ export function initTheme() {
         } catch (e) {
             console.error('[themeManager] Failed to parse cached clinic branding:', e);
         }
+    } else if (hasServerClinicBranding()) {
+        // The server already painted this clinic's colors; don't repaint them with the
+        // Dlinic defaults (that made clinic pages flash from the clinic color to blue).
+        applyClinicThemeConfig({
+            font_family: 'Cairo',
+            font_scale: 1.0,
+        }, false);
     } else {
         // Apply default Dlinic theme
         applyClinicThemeConfig({

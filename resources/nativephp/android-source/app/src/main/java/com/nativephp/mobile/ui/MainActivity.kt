@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -1046,16 +1047,27 @@ class MainActivity : FragmentActivity(), WebViewProvider {
      * Main Compose UI screen with WebView, navigation, and overlays
      * Side drawer wraps everything to avoid touch blocking issues
      */
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun MainScreen() {
         Box(Modifier.fillMaxSize()) {
             if (trustedBackendOrigin != null || releaseOriginConfigurationMissing) {
+                // Resize the WebView once per keyboard show/hide instead of on every
+                // animation frame: per-frame resizing re-lays out the whole page ~30 times
+                // and makes the keyboard feel janky. While the keyboard slides up it simply
+                // covers the bottom of the page, and the page shrinks once it has settled;
+                // on hide the page grows back immediately so no empty strip shows.
+                val density = LocalDensity.current
+                val imeNow = WindowInsets.ime.getBottom(density)
+                val imeTarget = WindowInsets.imeAnimationTarget.getBottom(density)
+                val keyboardPadding = with(density) {
+                    (if (imeNow == imeTarget) imeTarget else 0).toDp()
+                }
                 AndroidView(
                     factory = { webView },
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.ime),
-                    update = { view -> view.requestLayout() }
+                        .padding(bottom = keyboardPadding)
                 )
             } else {
             // Side drawer wraps the main content (correct ModalNavigationDrawer usage)

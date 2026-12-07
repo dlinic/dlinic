@@ -179,7 +179,7 @@ class AppointmentsService
         $data['service']['name'] = $service?->localized('title') ?? ($data['service']['name'] ?? null);
         $data['service']['category_name'] = $category?->localized('name') ?? ($data['service']['category_name'] ?? null);
         $data['service']['description'] = $service?->localized('description') ?? ($data['service']['description'] ?? null);
-        $data['service']['estimated_duration'] = $service?->localized('estimated_duration')
+        $data['service']['estimated_duration'] = $service?->displayDuration()
             ?? ($data['service']['estimated_duration'] ?? null);
         $data['service']['instructions'] = $service?->localized('instructions') ?? ($data['service']['instructions'] ?? null);
 
