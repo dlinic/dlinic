@@ -350,6 +350,33 @@ class EnsureDoctorAdminAccess
                     abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.');
                 }
 
+                // Screens the groups above do not cover (panel home, settings, schedules,
+                // media...): open them by the role's permissions instead of refusing all staff.
+                if (\App\Support\DoctorAdminAccess::permissionsFor($request->route()?->getName()) !== null) {
+                    if (\App\Support\DoctorAdminAccess::allows($staff, $request->route()?->getName())) {
+                        session([
+                            'active_clinic_id' => $targetClinicId,
+                            'active_staff_id' => $staff->id,
+                        ]);
+                        if ($targetClinicId) {
+                            try {
+                                app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
+                            } catch (\Throwable $e) {
+                            }
+                        }
+
+                        return $next($request);
+                    }
+
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.',
+                        ], 403);
+                    }
+                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.');
+                }
+
                 if (! app()->environment('production')) {
                     $staff->staff_type = 'doctor';
                     session([

@@ -82,7 +82,9 @@ class MobileAuthSessionController extends Controller
         if ((int) $user->clinic_id !== (int) $clinic->id) {
             abort(403, __('mobile.backend.auth_session.clinic_mismatch'));
         }
-        if ($data['user_type'] === 'staff' && (! $user->is_active || $user->staff_type !== 'doctor')) {
+        // Any active clinic staff member may sign in (secretary, nurse...); each panel
+        // screen then checks the role's permissions (App\Support\DoctorAdminAccess).
+        if ($data['user_type'] === 'staff' && ! $user->is_active) {
             abort(403, __('mobile.backend.auth_session.doctor_hub_unauthorized'));
         }
         $tokenAbilities = is_array($token->abilities ?? null) ? $token->abilities : [];
@@ -113,7 +115,9 @@ class MobileAuthSessionController extends Controller
             'active_clinic_id' => (int) $clinic->id,
         ]);
         if ($data['user_type'] === 'staff') {
-            $request->session()->put('active_doctor_id', (int) $user->id);
+            if ($user->staff_type === 'doctor') {
+                $request->session()->put('active_doctor_id', (int) $user->id);
+            }
             $request->session()->put('active_staff_id', (int) $user->id);
         }
 

@@ -1,4 +1,8 @@
 <x-mobile.layout :activeTab="'dashboard'">
+    @php
+        // Secretaries and nurses only see the screens their role lets them open.
+        $canOpen = fn (string $screen) => \App\Support\DoctorAdminAccess::canOpen($screen);
+    @endphp
     <x-slot:title>غرفة قيادة وتحكم الطبيب | {{ $data['doctor_name'] }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
@@ -22,18 +26,24 @@
 
                 <div class="relative z-10 space-y-3.5">
                     <div class="flex flex-wrap gap-2">
+                        @if ($canOpen('analytics'))
                         <a href="{{ route('mobile.doctor-admin.analytics') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5 hover:bg-white/25 transition-all">
                             <span class="material-symbols-outlined text-[16px]">bar_chart</span>
                             <span>التحليلات والذكاء الإداري</span>
                         </a>
+                        @endif
+                        @if ($canOpen('lab-reports'))
                         <a href="{{ route('mobile.doctor-admin.lab-reports') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-[16px]">science</span>
                             <span>التحاليل الواردة</span>
                         </a>
+                        @endif
+                        @if ($canOpen('vitals-monitor'))
                         <a href="{{ route('mobile.doctor-admin.vitals-monitor') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5">
                             <span class="material-symbols-outlined text-[16px]">vital_signs</span>
                             <span>مراقبة القياسات</span>
                         </a>
+                        @endif
                     </div>
                     <!-- رأس الكارت: الترحيب والحالة السريرية -->
                     <div class="flex justify-between items-center">
@@ -57,10 +67,12 @@
                                 <span>داخل غرفة الكشف الآن</span>
                                 <span class="font-mono text-white bg-white/15 px-1 rounded mr-1">#{{ $data['live_queue']['current_ticket'] }}</span>
                             </span>
+                            @if ($canOpen('chat-inbox'))
                             <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="bg-white hover:bg-white/90 text-clinic-primary font-black px-3.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1 shadow-sm active:scale-95 transition-all shrink-0">
                                 <span>محادثة فورية</span>
                                 <span class="material-symbols-outlined text-[14px]">arrow_back</span>
                             </a>
+                            @endif
                         </div>
                         <div class="pr-0.5">
                             <h3 class="text-sm font-black text-white leading-tight">{{ $data['live_queue']['current_patient'] }}</h3>
@@ -81,6 +93,7 @@
                         </div>
 
                         <!-- 2. قيد الانتظار -->
+                        @if ($canOpen('queue-manager'))
                         <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
                             <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-amber-200">
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">hourglass_top</span>
@@ -89,8 +102,10 @@
                             <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['live_queue']['waiting_count'] }} {{ $data['patient_label'] ?? (!empty($data['is_pediatric']) ? 'أطفال' : 'مرضى') }}</span>
                             <span class="text-[9px] text-amber-200 font-bold px-2 py-0.5 rounded-full bg-amber-500/25 whitespace-nowrap">التالي: #{{ $data['live_queue']['next_ticket'] }}</span>
                         </a>
+                        @endif
 
                         <!-- 3. استشارات الفيديو -->
+                        @if ($canOpen('video-calls'))
                         <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
                             <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-rose-200">
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">videocam</span>
@@ -99,6 +114,7 @@
                             <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['telehealth_summary']['today_video_calls'] ?? 2 }} مواعيد</span>
                             <span class="text-[9px] text-rose-200 font-bold px-2 py-0.5 rounded-full bg-rose-500/25 whitespace-nowrap">جاهز للربط</span>
                         </a>
+                        @endif
                     </div>
 
 
@@ -107,6 +123,7 @@
 
             <!-- 🌟 تنبيه الحجوزات المعلقة إن وجدت -->
             @if (!empty($data['pending_approvals_count']) && $data['pending_approvals_count'] > 0)
+                @if ($canOpen('pending-approvals'))
                 <a href="{{ route('mobile.doctor-admin.pending-approvals') }}" class="bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-orange-500/15 border border-amber-500/30 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-xs active:scale-[0.99] transition-all">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -119,6 +136,7 @@
                     </div>
                     <span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0">chevron_left</span>
                 </a>
+                @endif
             @endif
 
             <!-- 🌟 2. Spotlight: الحالة القادمة في الطابور (Matches Section 2 Upcoming Spotlight Pattern) -->
@@ -128,10 +146,12 @@
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">calendar_clock</span>
                         <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">الحالة القادمة في طابور الانتظار</h2>
                     </div>
+                    @if ($canOpen('queue-manager'))
                     <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5 cursor-pointer">
                         <span>عرض الكل</span>
                         <span class="material-symbols-outlined text-[13px]">arrow_back</span>
                     </a>
+                    @endif
                 </div>
 
                 <div class="bg-clinic-card border border-clinic-primary/20 rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden">
@@ -175,10 +195,12 @@
                             <span>نداء لدخول غرفة الكشف</span>
                         </button>
 
+                        @if ($canOpen('chat-inbox'))
                         <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="px-4 py-2.5 bg-clinic-card border border-clinic-border text-clinic-text hover:bg-clinic-bg-subtle rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0">
                             <span class="material-symbols-outlined text-[15px] text-clinic-primary">chat</span>
                             <span>شات الحالة</span>
                         </a>
+                        @endif
                     </div>
                 </div>
             </section>
@@ -195,6 +217,7 @@
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <!-- 1. استشارات الفيديو كول -->
+                    @if ($canOpen('video-calls'))
                     <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-clinic-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-clinic-primary-light text-clinic-primary group-hover:bg-clinic-primary group-hover:text-white transition-all flex items-center justify-center border border-clinic-primary/15 shadow-2xs">
@@ -209,8 +232,10 @@
                             <span class="text-[10px] text-clinic-muted block mt-0.5">الكشف والمتابعة الطبية أونلاين</span>
                         </div>
                     </a>
+                    @endif
 
                     <!-- 2. جدول ومواعيد العيادة -->
+                    @if ($canOpen('schedules'))
                     <a href="{{ route('mobile.doctor-admin.schedules') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-indigo-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-all flex items-center justify-center border border-indigo-500/15 shadow-2xs">
@@ -225,8 +250,10 @@
                             <span class="text-[10px] text-clinic-muted block mt-0.5">ساعات العمل والفروع والحجوزات</span>
                         </div>
                     </a>
+                    @endif
 
                     <!-- 3. شات واستشارات المرضى -->
+                    @if ($canOpen('chat-inbox'))
                     <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-rose-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98 relative">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:bg-rose-600 group-hover:text-white transition-all flex items-center justify-center border border-rose-500/15 shadow-2xs">
@@ -242,8 +269,10 @@
                             <span class="text-[10px] text-clinic-muted block mt-0.5">{{ !empty($data['is_pediatric']) ? 'محادثات وصور تحاليل الأمهات' : 'محادثات وتقارير المراجعين' }}</span>
                         </div>
                     </a>
+                    @endif
 
                     <!-- 4. بنك الأسئلة والاستشارات -->
+                    @if ($canOpen('qa-management'))
                     <a href="{{ route('mobile.doctor-admin.qa-management') }}" class="bg-clinic-card rounded-2xl p-3.5 flex flex-col justify-between gap-3 border border-clinic-border hover:border-teal-500/40 hover:-translate-y-0.5 transition-all duration-200 shadow-2xs hover:shadow-sm group active:scale-98">
                         <div class="flex justify-between items-start">
                             <div class="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 group-hover:bg-teal-600 group-hover:text-white transition-all flex items-center justify-center border border-teal-500/15 shadow-2xs">
@@ -258,6 +287,7 @@
                             <span class="text-[10px] text-clinic-muted block mt-0.5">إجابات وتوجيهات الحالات</span>
                         </div>
                     </a>
+                    @endif
                 </div>
             </section>
 
@@ -268,10 +298,12 @@
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">monitoring</span>
                         <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">مؤشرات الأداء والعيادة اليوم</h2>
                     </div>
+                    @if ($canOpen('finance'))
                     <a href="{{ route('mobile.doctor-admin.finance') }}" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5">
                         <span>التقارير المالية</span>
                         <span class="material-symbols-outlined text-[13px]">arrow_back</span>
                     </a>
+                    @endif
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
@@ -300,10 +332,12 @@
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">tune</span>
                         <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">إدارة وتشغيل أقسام العيادة</h2>
                     </div>
+                    @if ($canOpen('settings'))
                     <a href="{{ route('mobile.doctor-admin.settings') }}" class="text-clinic-primary text-[11px] font-bold hover:underline flex items-center gap-0.5">
                         <span>كل الإعدادات</span>
                         <span class="material-symbols-outlined text-[13px]">arrow_back</span>
                     </a>
+                    @endif
                 </div>
 
                 <!-- موديول 1: التشغيل والخدمات الطبية -->
@@ -316,6 +350,7 @@
                         <span class="text-[9px] text-clinic-muted font-bold">5 أقسام</span>
                     </div>
 
+                    @if ($canOpen('patients'))
                     <a href="{{ route('mobile.doctor-admin.patients') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
@@ -333,7 +368,9 @@
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </div>
                     </a>
+                    @endif
 
+                    @if ($canOpen('video-calls'))
                     <a href="{{ route('mobile.doctor-admin.video-calls') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
@@ -346,7 +383,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('qa-management'))
                     <a href="{{ route('mobile.doctor-admin.qa-management') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 shrink-0 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
@@ -359,7 +398,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('prescriptions'))
                     <a href="{{ route('mobile.doctor-admin.prescriptions') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/15 shrink-0 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
@@ -372,7 +413,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('refills'))
                     <a href="{{ route('mobile.doctor-admin.refills') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
@@ -385,6 +428,7 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
                 </div>
 
                 <!-- موديول 2: الفروع والإعدادات والهوية -->
@@ -397,6 +441,7 @@
                         <span class="text-[9px] text-clinic-muted font-bold">7 أقسام</span>
                     </div>
 
+                    @if ($canOpen('pending-approvals'))
                     <a href="{{ route('mobile.doctor-admin.pending-approvals') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors relative">
@@ -419,7 +464,9 @@
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </div>
                     </a>
+                    @endif
 
+                    @if ($canOpen('calendar'))
                     <a href="{{ route('mobile.doctor-admin.calendar') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
@@ -432,7 +479,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('schedules'))
                     <a href="{{ route('mobile.doctor-admin.schedules') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/15 shrink-0 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
@@ -445,7 +494,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('services-pricing'))
                     <a href="{{ route('mobile.doctor-admin.services-pricing') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
@@ -458,7 +509,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('staff'))
                     <a href="{{ route('mobile.doctor-admin.staff') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
@@ -471,7 +524,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('roles'))
                     <a href="{{ route('mobile.doctor-admin.roles') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
@@ -484,7 +539,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('settings'))
                     <a href="{{ route('mobile.doctor-admin.settings') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/15 shrink-0 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
@@ -497,6 +554,7 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
                 </div>
 
                 <!-- موديول 3: المالية والتسويق -->
@@ -516,6 +574,7 @@
                             || $activeStaffUser->hasPermission('manage_subscriptions');
                     @endphp
                     @if ($canManageSubscriptions)
+                        @if ($canOpen('subscription'))
                         <a href="{{ route('mobile.doctor-admin.subscription') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                             <div class="flex items-center gap-2.5">
                                 <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0 group-hover:bg-clinic-primary group-hover:text-white transition-colors">
@@ -528,8 +587,10 @@
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
+                        @endif
                     @endif
 
+                    @if ($canOpen('payment-methods'))
                     <a href="{{ route('mobile.doctor-admin.payment-methods') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
@@ -542,7 +603,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('coupons'))
                     <a href="{{ route('mobile.doctor-admin.coupons') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
@@ -555,7 +618,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('analytics'))
                     <a href="{{ route('mobile.doctor-admin.analytics') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
@@ -568,7 +633,9 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
 
+                    @if ($canOpen('finance'))
                     <a href="{{ route('mobile.doctor-admin.finance') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-500/20 shrink-0 group-hover:bg-blue-500 group-hover:text-white transition-colors">
@@ -581,6 +648,7 @@
                         </div>
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                     </a>
+                    @endif
                 </div>
             </section>
 

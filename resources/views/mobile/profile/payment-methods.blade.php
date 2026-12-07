@@ -22,6 +22,7 @@
                 </div>
             @endif
 
+            @if (!empty($data['cards']))
             <div class="space-y-2">
                 <span class="text-xs font-black text-clinic-text block px-1">{{ __('mobile.profile.cards_heading') }}</span>
                 <div class="space-y-2.5">
@@ -44,6 +45,7 @@
                 @endforeach
                 </div>
             </div>
+            @endif
 
             @if (!empty($data['wallets']))
             <div class="space-y-2 pt-2">

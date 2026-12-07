@@ -245,8 +245,10 @@ class DoctorAndPatientAuthDeepReviewTest extends TestCase
     }
 
     /** @test */
-    public function non_doctor_staff_is_forbidden_from_establishing_doctor_mobile_session(): void
+    public function non_doctor_staff_can_establish_mobile_session_without_becoming_the_doctor(): void
     {
+        // Secretaries and nurses may sign in on the phone; each panel screen then
+        // checks their role's permissions (see SecretaryMobilePanelAccessTest).
         $token = $this->nurse->createToken('nurse_test_token', ['guard:staff'])->plainTextToken;
 
         $response = $this->withHeader('Authorization', 'Bearer '.$token)
@@ -255,7 +257,9 @@ class DoctorAndPatientAuthDeepReviewTest extends TestCase
                 'user_type' => 'staff',
             ]);
 
-        $response->assertStatus(403);
+        $response->assertOk();
+        $this->assertSame($this->nurse->id, session('active_staff_id'));
+        $this->assertNull(session('active_doctor_id'));
     }
 
     /** @test */

@@ -15,6 +15,23 @@
         }
     }
     $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
+
+    // Dot on the chat tab only when the clinic sent messages the patient has not read.
+    $hasUnreadChat = false;
+    if ($isChatEnabled && $active !== 'chat') {
+        try {
+            $navPatient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient(request());
+            if ($navPatient) {
+                $hasUnreadChat = \App\Models\ChatMessage::query()
+                    ->where('sender_type', 'staff')
+                    ->where('is_read', false)
+                    ->whereHas('conversation', fn ($q) => $q->where('patient_id', $navPatient->id))
+                    ->exists();
+            }
+        } catch (\Throwable) {
+            $hasUnreadChat = false;
+        }
+    }
 @endphp
 
 {{-- 
@@ -52,7 +69,9 @@
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $active === 'chat' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
             <div class="relative inline-flex items-center justify-center">
                 <span class="material-symbols-outlined text-[24px] {{ $active === 'chat' ? 'fill' : '' }}" aria-hidden="true">forum</span>
+                @if ($hasUnreadChat)
                 <span class="absolute -top-0.5 -end-1 w-2 h-2 bg-clinic-warning rounded-full ring-2 ring-clinic-card" title="{{ __('mobile.nav.new_messages') }}"></span>
+                @endif
             </div>
             <span class="text-[11px] mt-0.5 whitespace-nowrap">{{ __('mobile.nav.chat') }}</span>
         </a>

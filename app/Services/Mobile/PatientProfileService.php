@@ -72,7 +72,10 @@ class PatientProfileService
         $totalVisits = 0;
 
         if ($patientId) {
-            $totalVisits = Appointment::where('patient_id', $patientId)->count();
+            // Cancelled / rejected bookings are not visits.
+            $totalVisits = Appointment::where('patient_id', $patientId)
+                ->whereNotIn('status', ['cancelled', 'rejected'])
+                ->count();
             $completedVisits = Appointment::where('patient_id', $patientId)
                 ->where('status', 'completed')
                 ->count();
@@ -129,7 +132,9 @@ class PatientProfileService
                     'label' => __('mobile.backend.profile.stat_visits'),
                     'value' => (string) $displayVisits,
                     'unit' => __('mobile.backend.profile.unit_visits'),
-                    'status' => $totalVisits ? __('mobile.backend.profile.visits_recorded') : __('mobile.backend.profile.no_visits_recorded'),
+                    'status' => $completedVisits > 0
+                        ? __('mobile.backend.profile.visits_recorded')
+                        : ($totalVisits ? __('mobile.backend.profile.bookings_recorded') : __('mobile.backend.profile.no_visits_recorded')),
                     'color' => 'blue',
                 ],
                 [

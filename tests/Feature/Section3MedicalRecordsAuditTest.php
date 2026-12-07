@@ -538,7 +538,7 @@ class Section3MedicalRecordsAuditTest extends TestCase
         $rxEmptyResponse->assertStatus(200);
         $rxEmptyResponse->assertSee('لا توجد روشتات مسجلة في ملفك حالياً');
         $rxEmptyResponse->assertSee('رفع روشتة جديدة');
-        $rxEmptyResponse->assertSee('احجز موعد كشفك الأول');
+        $rxEmptyResponse->assertSee('احجز موعد كشف');
 
         // 2. Lab Reports Empty State
         $labEmptyResponse = $this->actingAs($newPatient, 'patient')

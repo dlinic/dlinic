@@ -1807,20 +1807,29 @@ class AppointmentService
 
         $all = $query->get();
         $today = Carbon::today()->format('Y-m-d');
+        $nowTime = Carbon::now()->format('H:i:s');
 
-        $upcoming = $all->filter(function ($apt) use ($today) {
-            $d = is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date->format('Y-m-d');
+        // A booking is over once its day has passed, or it is today and its end time has passed.
+        $isOver = function ($apt) use ($today, $nowTime): bool {
+            $d = is_string($apt->appointment_date) ? substr($apt->appointment_date, 0, 10) : $apt->appointment_date->format('Y-m-d');
+            if ($d !== $today) {
+                return $d < $today;
+            }
+            $end = (string) ($apt->end_time ?: $apt->start_time ?: '');
 
-            return $d >= $today && in_array($apt->status, ['confirmed', 'pending', 'rescheduled'], true);
+            return $end !== '' && substr($end, -8) < $nowTime;
+        };
+
+        $upcoming = $all->filter(function ($apt) use ($isOver) {
+            return ! $isOver($apt) && in_array($apt->status, ['confirmed', 'pending', 'rescheduled'], true);
         })->sortBy([['appointment_date', 'asc'], ['start_time', 'asc']])->values();
 
-        $past = $all->filter(function ($apt) use ($today) {
+        $past = $all->filter(function ($apt) use ($isOver) {
             if (in_array($apt->status, ['cancelled', 'rejected'], true)) {
                 return false;
             }
-            $d = is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date->format('Y-m-d');
 
-            return $d < $today || in_array($apt->status, ['completed', 'no_show'], true);
+            return $isOver($apt) || in_array($apt->status, ['completed', 'no_show'], true);
         })->sortByDesc('appointment_date')->values();
 
         $cancelled = $all->filter(fn ($apt) => in_array($apt->status, ['cancelled', 'rejected'], true))

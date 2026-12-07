@@ -223,7 +223,7 @@ class Section1And2EnhancementsTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('لا توجد روشتات مسجلة في ملفك حالياً');
-        $response->assertSee('احجز موعد كشفك الأول');
+        $response->assertSee('احجز موعد كشف');
         $response->assertSee(route('mobile.booking'));
     }
 

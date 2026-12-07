@@ -1196,12 +1196,15 @@ class DoctorAdminHubService
             'pending_approvals_count' => $pendingApprovalsCount,
             'registered_patients_count' => $registeredPatientsCount,
             'unread_notifications_count' => $unreadStaffNotificationsCount,
-            'kpis' => [
+            // Staff without access to the finance screens do not see the day's revenue.
+            'kpis' => array_values(array_filter([
                 ['label' => 'مواعيد اليوم', 'value' => number_format($todayAppointmentsCount), 'unit' => 'موعد', 'icon' => 'medical_services', 'trend' => '—'],
-                ['label' => 'إيراد اليوم', 'value' => number_format($paidToday, $paidToday == (int) $paidToday ? 0 : 2), 'unit' => $clinic?->currency === 'SAR' ? 'ر.س' : 'ج.م', 'icon' => 'payments', 'trend' => '—'],
+                \App\Support\DoctorAdminAccess::allows($actor, 'mobile.doctor-admin.finance')
+                    ? ['label' => 'إيراد اليوم', 'value' => number_format($paidToday, $paidToday == (int) $paidToday ? 0 : 2), 'unit' => $clinic?->currency === 'SAR' ? 'ر.س' : 'ج.م', 'icon' => 'payments', 'trend' => '—']
+                    : null,
                 ['label' => 'الطابور الحالي', 'value' => number_format((int) ($queueData['waiting_count'] ?? 0)), 'unit' => 'بالانتظار', 'icon' => 'hourglass_top', 'trend' => '—'],
                 ['label' => 'طلبات المتجر', 'value' => number_format($newStoreOrders), 'unit' => 'طلب جديد', 'icon' => 'shopping_bag', 'trend' => '—'],
-            ],
+            ])),
             'live_queue' => $queueData,
             'telehealth_summary' => [
                 'today_video_calls' => $todayVideoCalls,

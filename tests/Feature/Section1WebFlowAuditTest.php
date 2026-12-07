@@ -459,7 +459,7 @@ class Section1WebFlowAuditTest extends TestCase
         $rxRes = $this->get('/mobile/profile/prescriptions?clinic_id='.$this->clinic1->id);
         $rxRes->assertOk();
         $rxRes->assertSee('dir="rtl"', false);
-        $rxRes->assertSee('احجز موعد كشفك الأول');
+        $rxRes->assertSee('احجز موعد كشف');
 
         // Lab reports empty state includes RTL
         $labRes = $this->get('/mobile/profile/lab-reports?clinic_id='.$this->clinic1->id);

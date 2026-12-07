@@ -20,6 +20,28 @@
     }
     $isChatEnabled = $doctorClinic ? $doctorClinic->hasFeature('medical-chat') : true;
     $isVideoEnabled = $doctorClinic ? ($doctorClinic->hasFeature('video-consultations') || $doctorClinic->hasVideoConsultationsEnabled()) : true;
+
+    // Secretaries and nurses only see the tabs their role lets them open.
+    $canOpen = fn (string $screen) => \App\Support\DoctorAdminAccess::canOpen($screen);
+    $appointmentsTabUrl = $canOpen('schedules') ? '/mobile/doctor-admin/schedules'
+        : ($canOpen('calendar') ? '/mobile/doctor-admin/calendar' : null);
+    $isChatEnabled = $isChatEnabled && $canOpen('chat-inbox');
+    $isVideoEnabled = $isVideoEnabled && $canOpen('video-calls');
+    $canOpenSettings = $canOpen('settings');
+
+    // Dot on the chat tab only when patients sent messages nobody at the clinic has read.
+    $hasUnreadChat = false;
+    if ($isChatEnabled && $normalizedActive !== 'chat' && $doctorClinic) {
+        try {
+            $hasUnreadChat = \App\Models\ChatMessage::query()
+                ->where('sender_type', 'patient')
+                ->where('is_read', false)
+                ->whereHas('conversation', fn ($q) => $q->where('clinic_id', $doctorClinic->id))
+                ->exists();
+        } catch (\Throwable) {
+            $hasUnreadChat = false;
+        }
+    }
 @endphp
 
 {{-- 
@@ -40,14 +62,16 @@
             <span class="text-[11px] mt-0.5">الرئيسية</span>
         </a>
 
+        @if($appointmentsTabUrl)
         <!-- 2. Schedules & Appointments -->
-        <a href="/mobile/doctor-admin/schedules" 
+        <a href="{{ $appointmentsTabUrl }}"
            aria-label="جدول ومواعيد العمل"
            aria-current="{{ $normalizedActive === 'schedules' ? 'page' : 'false' }}"
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors {{ $normalizedActive === 'schedules' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
             <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'schedules' ? 'fill' : '' }}" aria-hidden="true">calendar_month</span>
             <span class="text-[11px] mt-0.5">المواعيد</span>
         </a>
+        @endif
 
         @if($isChatEnabled)
         <!-- 3. Medical Chat Inbox -->
@@ -57,7 +81,9 @@
            class="flex flex-col items-center justify-center flex-1 py-1 transition-colors relative {{ $normalizedActive === 'chat' ? 'text-clinic-primary font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-clinic-primary' }}">
             <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'chat' ? 'fill' : '' }}" aria-hidden="true">chat</span>
             <span class="text-[11px] mt-0.5">الشات</span>
+            @if ($hasUnreadChat)
             <span class="absolute top-1 right-1/4 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-clinic-card animate-pulse" title="رسائل جديدة"></span>
+            @endif
         </a>
         @endif
 
@@ -72,6 +98,7 @@
         </a>
         @endif
 
+        @if($canOpenSettings)
         <!-- 5. Clinic Settings -->
         <a href="/mobile/doctor-admin/settings" 
            aria-label="إعدادات العيادة"
@@ -80,6 +107,7 @@
             <span class="material-symbols-outlined text-[24px] {{ $normalizedActive === 'settings' ? 'fill' : '' }}" aria-hidden="true">tune</span>
             <span class="text-[11px] mt-0.5">الإعدادات</span>
         </a>
+        @endif
 
     </div>
 </nav>

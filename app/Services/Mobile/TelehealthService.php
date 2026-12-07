@@ -153,9 +153,17 @@ class TelehealthService
                 $upcomingAppointment = \App\Models\Appointment::query()
                     ->where('clinic_id', $clinic->id)
                     ->where('patient_id', $patientId)
-                    ->where('appointment_date', '>=', now()->toDateString())
+                    // Same rule as the home screen: a booking earlier today is no longer "next".
+                    ->where(function ($query) {
+                        $query->where('appointment_date', '>', now()->toDateString())
+                            ->orWhere(function ($today) {
+                                $today->where('appointment_date', now()->toDateString())
+                                    ->where('start_time', '>=', now()->format('H:i:s'));
+                            });
+                    })
                     ->whereIn('status', ['confirmed', 'scheduled', 'pending'])
                     ->orderBy('appointment_date')
+                    ->orderBy('start_time')
                     ->first();
             } catch (\Throwable $e) {
             }
