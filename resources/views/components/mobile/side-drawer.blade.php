@@ -36,8 +36,38 @@
     $isStoreEnabled = $clinic ? $clinic->hasFeature('clinic-store') : true;
     $isTrackerEnabled = $clinic ? $clinic->hasFeature('health-tracker') : true;
 
+    // Staff (doctor, secretary, nurse) get the clinic-panel menu, not the patient one:
+    // the patient pages would only send them back to sign in.
+    $drawerStaff = auth('staff')->check() && auth('staff')->user() instanceof \Modules\Clinic\Models\ClinicStaff
+        ? auth('staff')->user()
+        : null;
+    $staffLinks = [];
+    if ($drawerStaff) {
+        foreach ([
+            ['dashboard', 'dashboard', 'mobile.drawer.staff_home'],
+            ['calendar', 'calendar_month', 'mobile.drawer.staff_calendar'],
+            ['pending-approvals', 'pending_actions', 'mobile.drawer.staff_pending'],
+            ['queue-manager', 'groups', 'mobile.drawer.staff_queue'],
+            ['patients', 'personal_injury', 'mobile.drawer.staff_patients'],
+            ['chat-inbox', 'chat', 'mobile.drawer.staff_chat'],
+            ['qa-management', 'quiz', 'mobile.drawer.staff_qa'],
+            ['prescriptions', 'prescriptions', 'mobile.drawer.staff_prescriptions'],
+            ['notifications', 'notifications', 'mobile.drawer.staff_notifications'],
+            ['settings', 'tune', 'mobile.drawer.staff_settings'],
+        ] as [$screen, $icon, $label]) {
+            if (\App\Support\DoctorAdminAccess::allows($drawerStaff, 'mobile.doctor-admin.'.$screen)) {
+                $staffLinks[] = [
+                    'url' => route('mobile.doctor-admin.'.$screen),
+                    'icon' => $icon,
+                    'label' => __($label),
+                    'active' => request()->routeIs('mobile.doctor-admin.'.$screen.'*'),
+                ];
+            }
+        }
+    }
+
     // Resolve authenticated identity dynamically
-    if (auth('patient')->check() && auth('patient')->user() instanceof \App\Models\Patient) {
+    if (! $drawerStaff && auth('patient')->check() && auth('patient')->user() instanceof \Modules\Patient\Models\Patient) {
         $authPatient = auth('patient')->user();
         $patientName = $patientName ?: $authPatient->name;
         $patientPhone = $patientPhone ?: $authPatient->phone;
@@ -45,8 +75,8 @@
         $fileNum = $authPatient->file_number ?? ($pNotes['file_number'] ?? str_pad((string) $authPatient->id, 4, '0', STR_PAD_LEFT));
         $patientFileNo = $patientFileNo ?: '#' . $fileNum;
         $patientAvatar = $patientAvatar ?: ($pNotes['avatar_url'] ?? asset('images/default-avatar.svg'));
-    } elseif (auth('staff')->check() && auth('staff')->user() instanceof \App\Models\ClinicStaff) {
-        $authStaff = auth('staff')->user();
+    } elseif ($drawerStaff) {
+        $authStaff = $drawerStaff;
         $patientName = $patientName ?: $authStaff->name;
         $patientPhone = $patientPhone ?: ($authStaff->phone ?? '');
         $patientFileNo = $patientFileNo ?: ($authStaff->role?->name ?? __('mobile.common.clinic_staff_role'));
@@ -89,7 +119,7 @@
            class="absolute top-0 rtl:right-0 ltr:left-0 bottom-0 w-[300px] max-w-[88%] bg-clinic-card text-clinic-text shadow-2xl rtl:border-l ltr:border-r border-clinic-border flex flex-col rtl:translate-x-full ltr:-translate-x-full transition-transform duration-300 ease-out z-10 overflow-hidden">
         
         <div class="p-4 border-b border-clinic-border bg-gradient-to-l from-clinic-primary/[0.06] via-clinic-card to-clinic-card flex items-center justify-between flex-shrink-0">
-            <a href="/mobile/profile" class="flex items-center gap-3 min-w-0 group" title="{{ __('mobile.drawer.go_to_profile_title') }}">
+            <a href="{{ $drawerStaff ? route('mobile.doctor-admin.dashboard') : '/mobile/profile' }}" class="flex items-center gap-3 min-w-0 group" title="{{ __('mobile.drawer.go_to_profile_title') }}">
                 <div class="relative shrink-0">
                     <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs">
                         <img alt="{{ $patientName }}" class="w-full h-full object-cover" src="{{ $patientAvatar }}" />
@@ -104,7 +134,7 @@
                     <div class="flex items-center gap-1.5 mt-0.5">
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-clinic-primary-light text-clinic-primary text-[9px] font-extrabold border border-clinic-primary/20">
                             <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
-                            <span>{{ __('mobile.drawer.medical_file_badge', ['number' => $patientFileNo]) }}</span>
+                            <span>{{ $drawerStaff ? $patientFileNo : __('mobile.drawer.medical_file_badge', ['number' => $patientFileNo]) }}</span>
                         </span>
                     </div>
                 </div>
@@ -121,8 +151,20 @@
         </div>
 
         <nav aria-label="{{ __('mobile.drawer.nav_aria') }}" class="flex-1 overflow-y-auto p-3 space-y-1.5 text-start font-bold hide-scrollbar">
-            
-            <a href="/mobile/home" class="group flex items-center justify-between p-2.5 rounded-2xl {{ $activeTab === 'home' ? 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/25 shadow-xs' : 'bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs' }} transition-all duration-200">
+            @if ($drawerStaff)
+                @foreach ($staffLinks as $link)
+                    <a href="{{ $link['url'] }}" class="group flex items-center justify-between p-2.5 rounded-2xl {{ $link['active'] ? 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/25 shadow-xs' : 'bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs' }} transition-all duration-200">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl {{ $link['active'] ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white' }} flex items-center justify-center transition-all shrink-0">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $link['icon'] }}</span>
+                            </div>
+                            <span class="text-xs truncate">{{ $link['label'] }}</span>
+                        </div>
+                        <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
+                    </a>
+                @endforeach
+            @else
+            <a href="/mobile/home"class="group flex items-center justify-between p-2.5 rounded-2xl {{ $activeTab === 'home' ? 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/25 shadow-xs' : 'bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs' }} transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl {{ $activeTab === 'home' ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white' }} flex items-center justify-center transition-all shrink-0">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
@@ -337,6 +379,7 @@
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
             </a>
+            @endif
 
             <a href="/mobile/logout" data-mobile-logout data-no-spa onclick="try { localStorage.removeItem('myclinic_auth_token'); localStorage.removeItem('myclinic_auth_user'); localStorage.removeItem('myclinic_auth_guard'); localStorage.removeItem('active_doctor_id'); localStorage.removeItem('myclinic_selected_doctor_id'); } catch(e){} window.location.href='/mobile/logout'; return false;" class="group flex items-center justify-between p-2.5 rounded-2xl bg-rose-500/5 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 shadow-2xs transition-all duration-200 cursor-pointer">
                 <div class="flex items-center gap-3 min-w-0">
@@ -350,6 +393,7 @@
 
         </nav>
 
+        @if (! $drawerStaff)
         <div class="p-3.5 border-t border-clinic-border bg-clinic-bg-subtle/50 space-y-2 flex-shrink-0">
             <a href="{{ $whatsappUrl }}" target="_blank" class="w-full py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-98 transition-all">
                 <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat</span>
@@ -357,5 +401,6 @@
             </a>
             <span class="text-[10px] text-clinic-muted text-center font-bold block">{{ __('mobile.drawer.footer_note', ['doctor' => $doctorName]) }}</span>
         </div>
+        @endif
     </aside>
 </div>

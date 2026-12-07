@@ -296,10 +296,7 @@
 
         </div>
 
-        <!-- 🔹 3. شريط التنقل السفلي الخاص بالطبيب -->
-        <div class="shrink-0 z-30">
-            <x-mobile.doctor-bottom-nav active="schedules" />
-        </div>
+        {{-- The layout already renders the doctor bottom bar. --}}
     </div>
 
     <!-- 🌟 4. مودال تسجيل كشف مباشر بالعيادة (Walk-in Booking Modal) -->

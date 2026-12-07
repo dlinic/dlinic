@@ -1,10 +1,16 @@
 <x-mobile.layout :activeTab="'notifications'">
     <x-slot:title>{{ __('mobile.notifications.page_title') }}</x-slot:title>
+    @php
+        // The clinic panel reuses this screen: back and read/delete go to its own routes.
+        $isStaffNotifications = request()->is('mobile/doctor-admin*');
+        $notificationsBackUrl = $isStaffNotifications ? route('mobile.doctor-admin.dashboard') : route('mobile.home');
+        $notificationsBasePath = $isStaffNotifications ? '/mobile/doctor-admin/notifications' : '/mobile/notifications';
+    @endphp
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" id="notifications-root">
         <header class="px-4 pb-3 pt-safe-header border-b border-clinic-border bg-clinic-card/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
             <div class="flex items-center gap-3">
-                <a href="{{ route('mobile.home') }}" class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text flex items-center justify-center active:scale-95 transition-all">
+                <a href="{{ $notificationsBackUrl }}" class="w-9 h-9 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text flex items-center justify-center active:scale-95 transition-all">
                     <span class="material-symbols-outlined text-[20px] rtl:rotate-0 ltr:rotate-180">arrow_forward</span>
                 </a>
                 <div>
@@ -139,6 +145,7 @@
                     };
                 });
 
+                const notificationsBase = @js($notificationsBasePath);
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
                 const send = async (url, method = 'POST') => {
                     const response = await fetch(url, {
@@ -154,7 +161,7 @@
                     button.onclick = async function () {
                         const item = this.closest('.notif-item');
                         try {
-                            await send(`/mobile/notifications/${encodeURIComponent(item.dataset.notificationId)}/read`);
+                            await send(`${notificationsBase}/${encodeURIComponent(item.dataset.notificationId)}/read`);
                             item.classList.remove('border-clinic-primary/30', 'bg-gradient-to-l', 'from-clinic-primary/[0.04]', 'via-clinic-card', 'to-clinic-card');
                             item.classList.add('border-clinic-border');
                             item.querySelector('.animate-pulse')?.remove();
@@ -169,7 +176,7 @@
                     button.onclick = async function () {
                         const item = this.closest('.notif-item');
                         try {
-                            await send(`/mobile/notifications/${encodeURIComponent(item.dataset.notificationId)}`, 'DELETE');
+                            await send(`${notificationsBase}/${encodeURIComponent(item.dataset.notificationId)}`, 'DELETE');
                             item.remove();
                         } catch (error) {
                             console.error(error);
@@ -182,7 +189,7 @@
                 if (markAllBtn) {
                     markAllBtn.onclick = async function () {
                         try {
-                            await send('/mobile/notifications/read-all');
+                            await send(`${notificationsBase}/read-all`);
                             root.querySelectorAll('.notif-item .animate-pulse').forEach(dot => dot.remove());
                             root.querySelectorAll('[data-notification-read]').forEach(button => button.remove());
                             this.style.opacity = '0.5';

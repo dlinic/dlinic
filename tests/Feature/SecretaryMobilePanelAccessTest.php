@@ -137,6 +137,32 @@ class SecretaryMobilePanelAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_secretary_side_menu_lists_panel_screens_not_patient_pages(): void
+    {
+        $html = $this->actingAs($this->secretary, 'staff')
+            ->get('/mobile/doctor-admin/calendar?clinic_id='.$this->clinic->id)
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('href="'.route('mobile.doctor-admin.pending-approvals').'"', $html);
+        $this->assertStringNotContainsString('href="/mobile/profile/prescriptions"', $html);
+        $this->assertStringNotContainsString('href="/mobile/booking"', $html);
+        $this->assertStringNotContainsString('href="'.route('mobile.doctor-admin.settings').'"', $html);
+        // One bottom bar only (the calendar page used to add a second one).
+        $this->assertSame(1, substr_count($html, 'aria-label="شريط تحكم الطبيب السفلي"'));
+    }
+
+    public function test_secretary_notifications_page_uses_panel_endpoints(): void
+    {
+        $html = $this->actingAs($this->secretary, 'staff')
+            ->get('/mobile/doctor-admin/notifications?clinic_id='.$this->clinic->id)
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString("const notificationsBase = '\\/mobile\\/doctor-admin\\/notifications'", $html);
+        $this->assertStringContainsString('href="'.route('mobile.doctor-admin.dashboard').'"', $html);
+    }
+
     public function test_access_map_follows_role_permissions(): void
     {
         $this->assertTrue(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.dashboard'));
