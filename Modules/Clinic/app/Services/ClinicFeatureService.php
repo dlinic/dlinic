@@ -126,11 +126,10 @@ class ClinicFeatureService
 
             if (! empty($filters['search'])) {
                 $search = $filters['search'];
-                $query->where(function ($q) use ($search) {
-                    $q->whereHas('clinic', function ($cq) use ($search) {
-                        $cq->where('name', 'like', "%{$search}%")
-                            ->orWhere('doctor_name', 'like', "%{$search}%");
-                    })->orWhereHas('feature', function ($fq) use ($search) {
+                $matchingClinicIds = Clinic::idsMatchingSearch((string) $search);
+                $query->where(function ($q) use ($search, $matchingClinicIds) {
+                    $q->whereIn('clinic_id', $matchingClinicIds)
+                    ->orWhereHas('feature', function ($fq) use ($search) {
                         $fq->where('name', 'like', "%{$search}%")
                             ->orWhere('key', 'like', "%{$search}%");
                     });

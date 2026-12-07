@@ -630,4 +630,31 @@ class Clinic extends Model
     {
         return app(\App\Services\Storage\StorageConfigService::class)->resolvePublicThumbnailUrl($this->logo);
     }
+
+    /**
+     * IDs of clinics whose name or doctor name (Arabic or English) contains the search text.
+     *
+     * Admin search boxes use this instead of whereHas('clinic'): clinics live on the
+     * central connection, so a whereHas sub-query from another connection breaks.
+     *
+     * @return list<int>
+     */
+    public static function idsMatchingSearch(string $search): array
+    {
+        $search = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($search));
+        if ($search === '') {
+            return [];
+        }
+
+        return static::query()
+            ->where(function ($query) use ($search) {
+                foreach (['name', 'name_en', 'doctor_name', 'doctor_name_en'] as $column) {
+                    $query->orWhere($column, 'like', "%{$search}%");
+                }
+            })
+            ->limit(500)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
 }

@@ -49,15 +49,13 @@ class ClinicAppService
                 ->with(['clinic:id,name,name_en,doctor_name,doctor_name_en']);
 
             if (! empty($filters['search'])) {
+                $matchingClinicIds = Clinic::idsMatchingSearch((string) $filters['search']);
                 $search = $this->escapeLike((string) $filters['search']);
-                $query->where(function ($q) use ($search) {
+                $query->where(function ($q) use ($search, $matchingClinicIds) {
                     $q->where('app_name', 'like', "%{$search}%")
                         ->orWhere('android_package_name', 'like', "%{$search}%")
                         ->orWhere('ios_bundle_id', 'like', "%{$search}%")
-                        ->orWhereHas('clinic', function ($cq) use ($search) {
-                            $cq->where('name', 'like', "%{$search}%")
-                                ->orWhere('doctor_name', 'like', "%{$search}%");
-                        });
+                        ->orWhereIn('clinic_id', $matchingClinicIds);
                 });
             }
 

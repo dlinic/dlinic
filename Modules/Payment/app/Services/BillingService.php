@@ -54,11 +54,10 @@ class BillingService
 
             if (! empty($filters['search'])) {
                 $search = $filters['search'];
-                $query->where(function ($q) use ($search) {
-                    $q->whereHas('clinic', function ($cq) use ($search) {
-                        $cq->where('name', 'like', "%{$search}%")
-                            ->orWhere('doctor_name', 'like', "%{$search}%");
-                    })->orWhereHas('package', function ($pq) use ($search) {
+                $matchingClinicIds = Clinic::idsMatchingSearch((string) $search);
+                $query->where(function ($q) use ($search, $matchingClinicIds) {
+                    $q->whereIn('clinic_id', $matchingClinicIds)
+                    ->orWhereHas('package', function ($pq) use ($search) {
                         $pq->where('name', 'like', "%{$search}%");
                     })->orWhereHas('feature', function ($fq) use ($search) {
                         $fq->where('name', 'like', "%{$search}%");
@@ -1153,15 +1152,14 @@ class BillingService
 
             if (! empty($filters['search'])) {
                 $search = $filters['search'];
-                $query->where(function ($q) use ($search) {
+                $matchingClinicIds = Clinic::idsMatchingSearch((string) $search);
+                $query->where(function ($q) use ($search, $matchingClinicIds) {
                     $q->where('transaction_id', 'like', "%{$search}%")
                         ->orWhere('paymob_order_id', 'like', "%{$search}%")
+                        ->orWhereIn('clinic_id', $matchingClinicIds)
                         ->orWhereHas('patient', function ($pq) use ($search) {
                             $pq->where('name', 'like', "%{$search}%")
-                                ->orWhere('phone', 'like', "%{$search}%")
-                                ->orWhereHas('clinic', function ($cq) use ($search) {
-                                    $cq->where('name', 'like', "%{$search}%");
-                                });
+                                ->orWhere('phone', 'like', "%{$search}%");
                         });
                 });
             }
