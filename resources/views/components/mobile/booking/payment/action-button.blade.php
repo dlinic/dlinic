@@ -116,8 +116,13 @@
         }
     });
 
+    let isSubmitting = false;
+
     window.handlePaymentSubmit = function(e) {
         if (e && e.preventDefault) e.preventDefault();
+        // Two concurrent payment initiations hit the server's per-appointment lock and the
+        // losing request shows "gateway unavailable", so only one submission runs at a time.
+        if (isSubmitting) return;
 
         const urlParams = new URLSearchParams(window.location.search);
         let cashAppointmentId = (btn ? btn.dataset.appointmentId : '') || urlParams.get('appointment_id') || '';
@@ -156,6 +161,7 @@
             }
         }
 
+        isSubmitting = true;
         if (btn) {
             btn.disabled = true;
             btn.classList.add('opacity-80', 'pointer-events-none');
@@ -216,19 +222,22 @@
             if (!response.ok || !result.success) throw new Error(result.message || paymentLabels.booking_failed);
             currentTotal = Number(result.total ?? currentTotal);
             if (currentMethod !== 'cash') {
+                // Re-enable the button so the patient can reopen checkout after closing the sheet.
+                isSubmitting = false;
+                if (btn) { btn.disabled = false; btn.classList.remove('opacity-80', 'pointer-events-none'); }
+                updateLabel();
                 window.dispatchEvent(new CustomEvent('paymob:open-iframe', { detail: { method: currentMethod, total: currentTotal } }));
                 return;
             }
             setTimeout(navigateToSuccess, 400);
         }).catch(function(error) {
+            isSubmitting = false;
             if (btn) { btn.disabled = false; btn.classList.remove('opacity-80', 'pointer-events-none'); }
             if (btnText) btnText.textContent = formatTotal(paymentLabels.confirm_booking_fallback, currentTotal);
             if (window.showToast) window.showToast(error.message, 'error');
         });
     };
 
-    if (btn) {
-        btn.addEventListener('click', window.handlePaymentSubmit);
-    }
+    // The button's onclick attribute already calls handlePaymentSubmit; binding it here too sent every payment twice.
 })();
 </script>

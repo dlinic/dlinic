@@ -10,6 +10,7 @@ use App\Models\Clinic;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Appointment\Models\Appointment;
@@ -33,6 +34,17 @@ class PaymentWebhookController extends Controller
         protected PushNotificationService $pushNotification
     ) {}
 
+    /** Same checks as EnsureNativeAppRequest, minus the preview token. */
+    private function isFromNativeApp(Request $request): bool
+    {
+        return app()->environment(['local', 'testing'])
+            || (bool) config('nativephp-internal.running', false)
+            || $request->header('X-Native-App') === '1'
+            || $request->header('X-NativePHP') === '1'
+            || $request->header('X-NativePHP-Req-Id') !== null
+            || str_contains((string) $request->userAgent(), 'NativePHP');
+    }
+
     /** Resolve the doctor's account from Paymob's signed integration ID in its POST payload. */
     public function handlePaymobClinicWebhookByClinic(Request $request, int $clinicId): JsonResponse
     {
@@ -52,7 +64,7 @@ class PaymentWebhookController extends Controller
     }
 
     /** Resolve the doctor's account from Paymob's response query, then run the read-only return handler. */
-    public function handlePaymobClinicResponseByClinic(Request $request, int $clinicId): RedirectResponse
+    public function handlePaymobClinicResponseByClinic(Request $request, int $clinicId): RedirectResponse|Response
     {
         $integrationId = $request->query('integration_id');
         abort_unless(
@@ -90,7 +102,7 @@ class PaymentWebhookController extends Controller
     }
 
     /** Resolve Paymob's browser return to the owning doctor; the target handler is read-only. */
-    public function handlePaymobClinicResponseByIntegration(Request $request, int $clinicId, int $integrationId): RedirectResponse
+    public function handlePaymobClinicResponseByIntegration(Request $request, int $clinicId, int $integrationId): RedirectResponse|Response
     {
         $queryIntegrationId = $request->query('integration_id');
         abort_unless(
@@ -154,7 +166,7 @@ class PaymentWebhookController extends Controller
      * The processed POST callback remains the only source of truth for settlement.
      * Route: GET /api/v1/payments/paymob/response/{clinic_id}/{doctor_id}
      */
-    public function handlePaymobClinicResponse(Request $request, int $clinicId, int $doctorId): RedirectResponse
+    public function handlePaymobClinicResponse(Request $request, int $clinicId, int $doctorId): RedirectResponse|Response
     {
         $doctor = ClinicStaff::withoutGlobalScopes()
             ->whereKey($doctorId)
@@ -201,6 +213,16 @@ class PaymentWebhookController extends Controller
                 ->first()
             : null;
         abort_unless($appointment && (int) $appointment->clinic_staff_id === $doctorId, 404);
+
+        // On Android, checkout runs in the system browser, which can't open the app-only
+        // booking screens. Tell the patient to switch back; the app checks the payment itself.
+        if (! $this->isFromNativeApp($request)) {
+            return response()->view('payment::paymob-return', [
+                'bookingCode' => $appointment->booking_code,
+                // Display only: the signed POST callback is what settles the payment.
+                'succeeded' => ($query['success'] ?? null) === 'true',
+            ]);
+        }
 
         // Read-only return: success/failure query parameters never settle a payment.
         return redirect()->route('mobile.booking.success', [

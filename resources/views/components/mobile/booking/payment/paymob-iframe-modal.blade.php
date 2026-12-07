@@ -17,32 +17,31 @@
     <div id="paymob-modal-sheet"
          class="w-full h-[94%] max-h-[760px] bg-clinic-bg dark:bg-slate-900 rounded-t-[32px] border-t border-clinic-border shadow-2xl flex flex-col overflow-hidden transform translate-y-full transition-transform duration-300 ease-out">
 
-        <div class="shrink-0 bg-clinic-card px-4 py-3 border-b border-clinic-border/80 flex items-center justify-between z-10">
+        {{-- Two rows so nothing wraps on narrow phones: title + close, then status badge + amount. --}}
+        <div class="shrink-0 bg-clinic-card px-4 pt-3 pb-2.5 border-b border-clinic-border/80 z-10 space-y-2">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center font-black text-xs shadow-xs">
-                    <span class="material-symbols-outlined text-[18px]">verified_user</span>
+                <div class="w-9 h-9 shrink-0 rounded-xl bg-clinic-primary-light text-clinic-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[20px]">verified_user</span>
                 </div>
-                <div>
-                    <div class="flex items-center gap-1.5">
-                        <h4 class="text-xs font-black text-clinic-text">{{ __('mobile.booking.payment_components.gateway_title') }}</h4>
-                        <span id="paymob-mode-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono">{{ __('mobile.booking.payment_components.secure_badge') }}</span>
-                    </div>
-                    <span class="text-[9px] text-clinic-muted flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[11px] text-emerald-500">lock</span>
-                        <span id="paymob-encryption-label">{{ __('mobile.booking.payment_components.ssl_label') }}</span>
+                <div class="min-w-0 flex-1">
+                    <h4 class="text-sm font-black text-clinic-text truncate">{{ __('mobile.booking.payment_components.gateway_title') }}</h4>
+                    <span class="text-[10px] text-clinic-muted flex items-center gap-1 whitespace-nowrap">
+                        <span class="material-symbols-outlined text-[12px] text-emerald-500">lock</span>
+                        <span id="paymob-encryption-label" class="truncate">{{ __('mobile.booking.payment_components.ssl_label') }}</span>
                     </span>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-black text-clinic-primary bg-clinic-primary-light px-2.5 py-1 rounded-xl font-mono" id="paymob-modal-amount">
-                    {{ $total }} {{ __('mobile.booking.summary_bar.currency_egp') }}
-                </span>
                 <button type="button"
                         id="paymob-close-modal-btn"
-                        class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center transition-colors cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">close</span>
+                        class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
                 </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+                <span id="paymob-mode-badge" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 whitespace-nowrap truncate">{{ __('mobile.booking.payment_components.secure_badge') }}</span>
+                <span class="text-sm font-black text-clinic-primary bg-clinic-primary-light px-3 py-1 rounded-xl whitespace-nowrap shrink-0" id="paymob-modal-amount">
+                    {{ $total }} {{ __('mobile.booking.summary_bar.currency_egp') }}
+                </span>
             </div>
         </div>
 
@@ -674,7 +673,7 @@
         }, 500);
     }
 
-    async function verifyPaymentStatus() {
+    async function verifyPaymentStatus({ silent = false } = {}) {
         const authToken = localStorage.getItem('myclinic_auth_token') || '';
         const clinicId = localStorage.getItem('myclinic_clinic_id') || '';
         const statusAppointmentId = Number.parseInt(new URLSearchParams(window.location.search).get('appointment_id') || '', 10);
@@ -699,11 +698,11 @@
                 return;
             }
 
-            if (window.showToast) {
+            if (!silent && window.showToast) {
                 window.showToast(paymentLabels.gateway_pending_toast, 'warning');
             }
         } catch (error) {
-            if (window.showToast) window.showToast(paymentLabels.verify_conn_error, 'error');
+            if (!silent && window.showToast) window.showToast(paymentLabels.verify_conn_error, 'error');
         } finally {
             if (confirmBtn) {
                 confirmBtn.disabled = false;
@@ -712,6 +711,17 @@
             if (confirmBtnText) confirmBtnText.textContent = paymentLabels.verify_status_btn;
         }
     }
+
+    // The installed app has no URL scheme, so Paymob's return page lands in Chrome. When the
+    // patient switches back to the app, check the payment so they don't have to press verify.
+    let externalCheckoutOpened = false;
+    externalCheckout?.addEventListener('click', function() {
+        externalCheckoutOpened = true;
+    });
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState !== 'visible' || !androidShell || !externalCheckoutOpened || !currentLiveUrl) return;
+        verifyPaymentStatus({ silent: true });
+    });
 
     const manualSuccessBtn = document.getElementById('paymob-manual-success-btn');
     if (manualSuccessBtn) {

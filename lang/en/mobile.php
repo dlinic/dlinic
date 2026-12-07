@@ -1229,7 +1229,7 @@ return [
             'badge_moyasar_card' => 'Bank Card (Moyasar)',
             'btn_pay_card_egp' => 'Pay with Card (:total EGP)',
             'badge_card' => 'Bank Card',
-            'sandbox_badge' => 'Paymob Test Mode (Sandbox)',
+            'sandbox_badge' => 'Test mode (Sandbox)',
             'expired_timer' => '00:00 (Expired)',
             'instapay_pending_toast' => 'InstaPay details will appear after configuring the clinic payment gateway.',
             'ipa_copied_toast' => 'InstaPay address (IPA) copied!',
@@ -2768,5 +2768,15 @@ return [
         'contact_desc' => 'Clinic email, phone number, and address',
         'about_title' => 'About Us',
         'about_desc' => 'Learn more about our clinic and care vision',
+    ],
+
+    'payment_return' => [
+        'page_title' => 'Dlinic — Payment result',
+        'badge' => 'Payment gateway',
+        'title' => 'Payment received',
+        'body' => 'Go back to the Dlinic app to follow booking :code. The app checks the payment status automatically and shows your booking confirmation.',
+        'title_failed' => 'Payment not completed',
+        'body_failed' => 'Go back to the Dlinic app to try again or pick another payment method for booking :code.',
+        'hint' => 'You can close this page now.',
     ],
 ];
