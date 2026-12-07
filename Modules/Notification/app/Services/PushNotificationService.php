@@ -71,6 +71,25 @@ class PushNotificationService
             ];
         }
 
+        $report = $this->deliver($cleanTokens, $title, $body, $data);
+
+        Log::info('[PushNotification] Delivery result', [
+            'type' => $data['type'] ?? null,
+            'title' => $title,
+            'tokens_count' => count($cleanTokens),
+            'succeeded' => count($report['succeeded_tokens'] ?? []),
+            'failed' => count($report['failed_tokens'] ?? []),
+        ]);
+
+        return $report;
+    }
+
+    /**
+     * @param  string[]  $cleanTokens
+     */
+    private function deliver(array $cleanTokens, string $title, string $body, array $data): array
+    {
+
         // 1. Check for Modern FCM HTTP v1 Credentials
         try {
             $credentials = $this->getCredentials();
@@ -844,6 +863,8 @@ class PushNotificationService
 
         $this->saveAppointmentCardForPatient($appointment, 'appointment_confirmed', $title, $body, 'event_available', 'success');
         if (empty($tokens)) {
+            Log::info('[PushNotification] Patient has no registered phone', ['type' => 'appointment_confirmed', 'patient_id' => $appointment->patient_id]);
+
             return;
         }
 
@@ -1273,6 +1294,8 @@ class PushNotificationService
 
             $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
             if (empty($tokens)) {
+                Log::info('[PushNotification] No clinic staff phone registered for booking alerts', ['clinic_id' => $appointment->clinic_id]);
+
                 return;
             }
 
