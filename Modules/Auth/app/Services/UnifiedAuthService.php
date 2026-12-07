@@ -115,18 +115,19 @@ class UnifiedAuthService
         $phone = $request->input('phone');
         if ($phone) {
             $normPhone = self::normalizePhone($phone);
-            $staff = ClinicStaff::where('phone', $normPhone)
-                ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
-                ->first();
-            if ($staff && $staff->clinic_id) {
-                return (int) $staff->clinic_id;
+            // Staff and patients live in the clinic database and clinics in the central one, which are
+            // separate databases in production, so check the clinic status in two steps (no whereHas join).
+            $activeClinicIds = static fn (array $ids): array => $ids === [] ? [] : Clinic::query()
+                ->whereIn('id', $ids)->where('status', 'active')->pluck('id')->map('intval')->all();
+
+            $staffClinicIds = ClinicStaff::where('phone', $normPhone)->whereNotNull('clinic_id')
+                ->pluck('clinic_id')->map('intval')->unique()->values()->all();
+            $staffClinicId = $activeClinicIds($staffClinicIds)[0] ?? null;
+            if ($staffClinicId !== null) {
+                return (int) $staffClinicId;
             }
-            $joinedClinics = Patient::where('phone', $normPhone)
-                ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
-                ->pluck('clinic_id')
-                ->filter()
-                ->unique()
-                ->all();
+            $joinedClinics = $activeClinicIds(Patient::where('phone', $normPhone)->whereNotNull('clinic_id')
+                ->pluck('clinic_id')->map('intval')->unique()->values()->all());
             if (count($joinedClinics) === 1) {
                 return (int) reset($joinedClinics);
             }

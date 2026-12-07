@@ -62,8 +62,11 @@ class AppointmentService
         $branch = Branch::where('id', $branchId)
             ->where('clinic_id', $clinicId)
             ->where('status', 'active')
-            ->whereHas('clinic', fn ($q) => $q->where('status', 'active'))
             ->first();
+        // Clinics are in the central database, branches in the clinic database: check separately.
+        if ($branch && ! \App\Models\Clinic::query()->whereKey($clinicId)->where('status', 'active')->exists()) {
+            $branch = null;
+        }
         if (! $branch) {
             return $this->error(403, 'الفرع المحدد غير موجود أو لا ينتمي لعيادتك.');
         }

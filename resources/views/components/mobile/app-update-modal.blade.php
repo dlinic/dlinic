@@ -124,9 +124,12 @@
                 return;
             }
 
-            // For optional updates, respect dismissal during the current session
-            var dismissed = sessionStorage.getItem('myclinic_dismissed_update_' + latestVer);
-            if (!isForce && dismissed === 'true') {
+            // For optional updates, "later" snoozes this version for a day. localStorage survives the
+            // full reloads the app shell does (language/theme change), sessionStorage does not.
+            var snoozeKey = 'myclinic_update_snoozed_until_' + latestVer;
+            var snoozedUntil = 0;
+            try { snoozedUntil = parseInt(localStorage.getItem(snoozeKey) || '0', 10) || 0; } catch (e) {}
+            if (!isForce && snoozedUntil > Date.now()) {
                 return;
             }
 
@@ -174,7 +177,7 @@
                 if (dismissBtn) {
                     dismissBtn.classList.remove('hidden');
                     dismissBtn.onclick = function() {
-                        sessionStorage.setItem('myclinic_dismissed_update_' + latestVer, 'true');
+                        try { localStorage.setItem(snoozeKey, String(Date.now() + 24 * 60 * 60 * 1000)); } catch (e) {}
                         modal.classList.remove('opacity-100', 'pointer-events-auto');
                         modal.classList.add('opacity-0', 'pointer-events-none');
                         modal.setAttribute('aria-hidden', 'true');
