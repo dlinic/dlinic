@@ -178,6 +178,24 @@ class LaravelEnvironment(private val context: Context) {
         }
 
         /**
+         * Chrome remote debugging of the WebView exposes the signed-in session, so it is
+         * off in every APK we hand out. It turns on only for a debuggable build whose
+         * bundled .env says NATIVEPHP_WEBVIEW_DEBUG=true (local testing).
+         */
+        fun isWebViewDebugAllowed(context: Context): Boolean {
+            val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            if (!debuggable) return false
+            return try {
+                val bundledEnv = readBundledEnv(context) ?: return false
+                val match = Regex("""(?m)^NATIVEPHP_WEBVIEW_DEBUG\s*=\s*([^\r\n]+)\s*$""").find(bundledEnv)
+                    ?: return false
+                match.groupValues[1].trim().trim('"', '\'').lowercase() in setOf("true", "1", "yes")
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        /**
          * User-agent tokens that tell the backend which installed app is talking:
          * "DlinicShell/<versionName>+<versionCode> DlinicPkg/<package>" and, for
          * white-label builds only, "DlinicClinic/<clinic slug>". The server uses

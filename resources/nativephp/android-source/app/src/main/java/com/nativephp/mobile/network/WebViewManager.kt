@@ -77,8 +77,9 @@ class WebViewManager(
                 com.nativephp.mobile.bridge.LaravelEnvironment.getShellUserAgentTokens(context)
         }
 
-        val isDebuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        WebView.setWebContentsDebuggingEnabled(isDebuggable)
+        WebView.setWebContentsDebuggingEnabled(
+            com.nativephp.mobile.bridge.LaravelEnvironment.isWebViewDebugAllowed(context)
+        )
     }
 
     private fun setupCookieManager() {

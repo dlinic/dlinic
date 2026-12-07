@@ -187,11 +187,9 @@ class MainActivity : FragmentActivity(), WebViewProvider {
         val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         releaseOriginConfigurationMissing = !isDebuggable && trustedBackendOrigin == null
 
-        // Keep the debug APK observable by the CDP runner. This is a no-op
-        // for release builds and avoids shipping an inaccessible WebView.
-        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            WebView.setWebContentsDebuggingEnabled(true)
-        }
+        // Remote WebView debugging stays off unless explicitly enabled for local testing
+        // (see LaravelEnvironment.isWebViewDebugAllowed). APK 1.0.24 had it on.
+        WebView.setWebContentsDebuggingEnabled(LaravelEnvironment.isWebViewDebugAllowed(this))
 
         // Android 15 edge-to-edge compatibility fix
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -253,6 +251,7 @@ class MainActivity : FragmentActivity(), WebViewProvider {
             webViewManager.setup()
             // Native push token for the trusted backend page only (free FCM, no paid plugin).
             com.nativephp.mobile.push.DlinicPushBridge.attach(this, webView, trustedBackendOrigin)
+            DlinicStatusBarBridge.attach(this, webView, trustedBackendOrigin)
             if (trustedBackendOrigin == null && !releaseOriginConfigurationMissing) {
                 coord = NativeActionCoordinator.install(this)
             }

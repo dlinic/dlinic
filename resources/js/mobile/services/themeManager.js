@@ -341,6 +341,17 @@ export function syncNativeStatusBar(isDark = null) {
         }
     }
 
+    // 1b. Release APKs (1.0.25+): trusted-origin bridge. Once it exists the page no
+    // longer needs the CSS strip behind the status bar (see app.css).
+    if (typeof window !== 'undefined' && window.DlinicStatusBar && typeof window.DlinicStatusBar.postMessage === 'function') {
+        try {
+            window.DlinicStatusBar.postMessage(JSON.stringify({ type: 'statusBar', style: dark ? 'light' : 'dark' }));
+            document.documentElement.classList.add('native-status-bar');
+        } catch (e) {
+            console.warn('[themeManager] Failed to post to DlinicStatusBar:', e);
+        }
+    }
+
     // 2. Standard Web theme-color meta synchronization
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {

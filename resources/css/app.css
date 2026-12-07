@@ -561,9 +561,10 @@ body[data-keyboard-open="true"] .sticky.bottom-0 {
    Release builds can't recolor the Android status-bar icons from the page, so the
    icons follow the phone's theme. When the app theme differs from the phone theme
    (e.g. light app on a dark phone → white icons on white), paint the clinic color
-   behind the status bar so the icons stay readable. --inset-top is set by the shell. */
+   behind the status bar so the icons stay readable. --inset-top is set by the shell.
+   APKs with the DlinicStatusBar bridge set the icon color instead (html.native-status-bar). */
 @media (prefers-color-scheme: dark) {
-    html:not(.dark) body::before {
+    html:not(.dark):not(.native-status-bar) body::before {
         content: '';
         position: fixed;
         top: 0;
@@ -576,7 +577,7 @@ body[data-keyboard-open="true"] .sticky.bottom-0 {
     }
 }
 @media (prefers-color-scheme: light) {
-    html.dark body::before {
+    html.dark:not(.native-status-bar) body::before {
         content: '';
         position: fixed;
         top: 0;
