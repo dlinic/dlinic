@@ -64,9 +64,11 @@
             @endif
 
             <!-- 🌟 2.3 كارت إرشادات التحضير للكشف الطبي -->
-            <x-mobile.booking.appointment-details.instructions-card
-                :instructions="$data['instructions'] ?? []"
-            />
+            @if (! empty($data['instructions']))
+                <x-mobile.booking.appointment-details.instructions-card
+                    :instructions="$data['instructions']"
+                />
+            @endif
 
             <!-- 🌟 2.4 أزرار التحكم وإدارة الموعد (طابور حي، إعادة جدولة، إلغاء) -->
             <x-mobile.booking.appointment-details.action-footer

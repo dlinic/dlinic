@@ -52,6 +52,21 @@ class NotificationsScreenTest extends TestCase
         $response->assertSee('pt-safe-header');
     }
 
+    public function test_patient_resolved_as_module_model_is_not_sent_back_to_login(): void
+    {
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+        // The patient access middleware may resolve the base module class, not App\Models\Patient.
+        $modulePatient = \Modules\Patient\Models\Patient::withoutGlobalScopes()->findOrFail($patient->id);
+        $this->assertNotInstanceOf(Patient::class, $modulePatient);
+
+        $this->actingAs($modulePatient, 'patient')
+            ->withSession(['active_clinic_id' => $clinic->id])
+            ->get(route('mobile.notifications'))
+            ->assertOk()
+            ->assertSee('مركز التنبيهات');
+    }
+
     public function test_patient_can_mark_notification_as_read(): void
     {
         $clinic = Clinic::factory()->create();

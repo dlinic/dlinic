@@ -353,7 +353,7 @@ class ClinicStaff extends Authenticatable
         }
 
         if ($this->staff_type === 'doctor') {
-            return asset('images/doctors/dr_sara_portrait.png');
+            return asset('images/default-doctor.svg');
         }
 
         return asset('images/default-doctor.svg');

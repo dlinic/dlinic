@@ -24,11 +24,9 @@ class NotificationsController extends Controller
         }
 
         /** @var Patient|null $patient */
-        $patient = auth('patient')->user() 
-            ?? $request->user() 
-            ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        $patient = $this->currentPatient($request);
 
-        if (! $patient instanceof Patient) {
+        if (! $patient) {
             if ($request->expectsJson() || $request->ajax()) {
                 return $this->mobileApiResponse([
                     'success' => false,
@@ -80,8 +78,8 @@ class NotificationsController extends Controller
 
     public function markAllRead(Request $request)
     {
-        $patient = auth('patient')->user() ?? $request->user() ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
-        if (! $patient instanceof Patient) {
+        $patient = $this->currentPatient($request);
+        if (! $patient) {
             return $this->mobileApiResponse(['success' => false], 401);
         }
 
@@ -105,8 +103,8 @@ class NotificationsController extends Controller
 
     private function ownedNotification(Request $request, int $notificationId): MobilePatientNotification
     {
-        $patient = auth('patient')->user() ?? $request->user() ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
-        abort_unless($patient instanceof Patient, 401);
+        $patient = $this->currentPatient($request);
+        abort_unless($patient !== null, 401);
 
         $clinicId = (int) ($patient->clinic_id ?: session('active_clinic_id')); // 0 = no clinic: matches nothing (no silent fallback to clinic 1)
 
@@ -115,5 +113,24 @@ class NotificationsController extends Controller
             ->where('patient_id', $patient->id)
             ->whereKey($notificationId)
             ->firstOrFail();
+    }
+
+    /**
+     * The signed-in patient's clinic record. A workspace patient's token belongs to the
+     * global profile (not a clinic Patient), and the token user may be the module class,
+     * so only take a real Patient from the guards and otherwise ask the browser session,
+     * which maps the profile to the active clinic's patient record.
+     */
+    private function currentPatient(Request $request): ?\Modules\Patient\Models\Patient
+    {
+        foreach ([auth('patient')->user(), $request->user()] as $candidate) {
+            if ($candidate instanceof \Modules\Patient\Models\Patient) {
+                return $candidate;
+            }
+        }
+
+        $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+
+        return $patient instanceof \Modules\Patient\Models\Patient ? $patient : null;
     }
 }

@@ -79,7 +79,7 @@
                 <img src="{{ $avatar }}"
                      alt="{{ $doctorName }}"
                      class="w-12 h-12 rounded-2xl object-cover border border-clinic-border shadow-2xs"
-                     onerror="this.src='{{ asset('images/doctors/dr_sara_portrait.png') }}'"/>
+                     onerror="this.src='{{ asset('images/default-doctor.svg') }}'"/>
                 @if ($isCheckedIn)
                     <span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-clinic-card animate-pulse"></span>
                 @endif

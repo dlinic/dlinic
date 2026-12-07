@@ -245,9 +245,7 @@ class BookingFlowService
             $branchName = $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified');
             $branchAddress = $appointment->branch?->localized('address');
             $branchDisplay = $branchName.' - '.$branchAddress;
-            $feeFormatted = $appointment->paid_amount
-                ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->paid_amount, 0)])
-                : ($appointment->service?->price ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->service->price, 0)]) : __('mobile.backend.common.not_available'));
+            $feeFormatted = $this->formattedBookingFee($appointment);
 
             return [
                 'appointment_id' => $appointment->id,
@@ -290,6 +288,60 @@ class BookingFlowService
     /**
      * Get Appointment Details & QR Code Data
      */
+    /**
+     * Booking fee text. paid_amount is stored as "0.00" for cash bookings (a truthy
+     * string), so compare numbers: the fee is what was paid plus what is still due,
+     * falling back to the service price.
+     */
+    private function formattedBookingFee(object $appointment): string
+    {
+        $fee = (float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0);
+        if ($fee <= 0) {
+            $fee = (float) ($appointment->service?->price ?? 0);
+        }
+
+        return $fee > 0
+            ? __('mobile.backend.common.egp_amount', ['amount' => number_format($fee, 0)])
+            : __('mobile.backend.common.not_available');
+    }
+
+    /**
+     * The clinic's own preparation instructions (doctor dashboard → appointment settings).
+     *
+     * @return list<string>
+     */
+    private function clinicPreparationInstructions(int $clinicId): array
+    {
+        if ($clinicId <= 0) {
+            return [];
+        }
+
+        try {
+            $raw = \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $clinicId)
+                ->first()?->localized('preparation_instructions');
+        } catch (\Throwable) {
+            return [];
+        }
+
+        if (is_string($raw)) {
+            return collect(preg_split('/\R/u', $raw) ?: [])
+                ->map(fn ($line) => trim((string) $line))
+                ->filter()
+                ->values()
+                ->all();
+        }
+
+        if (is_array($raw)) {
+            return collect($raw['items'] ?? $raw)
+                ->filter(fn ($item) => is_string($item) && trim($item) !== '')
+                ->map(fn ($item) => trim($item))
+                ->values()
+                ->all();
+        }
+
+        return [];
+    }
+
     public function getAppointmentDetailsData(?string $bookingCode = null, ?int $appointmentId = null): array
     {
         $appointment = $this->resolveAppointment($bookingCode, $appointmentId);
@@ -327,9 +379,7 @@ class BookingFlowService
             $branchName = $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified');
             $branchAddress = $appointment->branch?->localized('address');
             $branchPhone = $appointment->branch?->phone;
-            $feeFormatted = $appointment->paid_amount
-                ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->paid_amount, 0)])
-                : ($appointment->service?->price ? __('mobile.backend.common.egp_amount', ['amount' => number_format((float) $appointment->service->price, 0)]) : __('mobile.backend.common.not_available'));
+            $feeFormatted = $this->formattedBookingFee($appointment);
 
             return [
                 'id' => $appointment->id,
@@ -354,13 +404,8 @@ class BookingFlowService
                 'service' => $serviceTitle,
                 'fee' => $feeFormatted,
                 'paid_status' => $paymentMethodLabel,
-                'notes' => $appointment->notes ?? __('mobile.backend.booking.default_prep_note'),
-                'instructions' => [
-                    __('mobile.backend.booking.prep_instruction_1'),
-                    __('mobile.backend.booking.prep_instruction_2'),
-                    __('mobile.backend.booking.prep_instruction_3'),
-                    __('mobile.backend.booking.prep_instruction_4'),
-                ],
+                'notes' => $appointment->notes,
+                'instructions' => $this->clinicPreparationInstructions((int) $appointment->clinic_id),
                 'qr_code' => $this->localQrCode($code),
                 'is_confirmed_by_patient' => (bool) $appointment->confirmed_by_patient_at,
                 'confirmed_by_patient_at' => $appointment->confirmed_by_patient_at?->format('Y-m-d H:i'),

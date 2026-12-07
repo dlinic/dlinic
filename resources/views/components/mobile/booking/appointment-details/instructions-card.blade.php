@@ -2,7 +2,8 @@
     'instructions' => null,
 ])
 @php
-    $instructions = $instructions ?? \Illuminate\Support\Facades\Lang::get('mobile.booking.appointment_details.default_instructions');
+    // Only the clinic's own preparation instructions are shown; no built-in defaults.
+    $instructions = is_array($instructions) ? $instructions : [];
 @endphp
 
 {{--
