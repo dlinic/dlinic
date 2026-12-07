@@ -15,6 +15,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
+        // Which app session (patient/staff) the server considers signed in, so the app can
+        // notice when it lost its API token and not show a "signed in" screen that can't act.
+        $mobileSessionGuard = request()->hasSession()
+            ? request()->session()->get(\App\Services\Mobile\MobileBrowserSession::GUARD_KEY)
+            : null;
+    @endphp
+    @if (in_array($mobileSessionGuard, ['patient', 'staff'], true))
+        <meta name="mobile-session-guard" content="{{ $mobileSessionGuard }}">
+    @endif
+    @php
         $userAgent = request()->header('User-Agent') ?? '';
         $isMobileDevice = preg_match('/(Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|wv|Mobile|NativePHP)/i', $userAgent)
             || request()->header('X-Native-App') === '1'

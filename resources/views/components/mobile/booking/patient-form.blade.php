@@ -37,7 +37,7 @@
                 <span>{{ __('mobile.booking.patient_form.phone_label') }} <span class="text-rose-500">*</span></span>
             </label>
             <div class="relative flex items-center">
-                <div class="absolute end-3.5 flex items-center gap-1.5 text-clinic-text text-xs font-black pointer-events-none border-s border-clinic-border ps-2.5">
+                <div class="absolute right-3.5 flex items-center gap-1.5 text-clinic-text text-xs font-black pointer-events-none border-l border-clinic-border pl-2.5">
                     <span class="inline-flex items-center justify-center shrink-0 w-5 h-3.5 rounded-xs overflow-hidden shadow-2xs border border-clinic-border/40">
                         <svg viewBox="0 0 24 16" class="w-full h-full block" aria-hidden="true">
                             <rect width="24" height="5.33" fill="#c8102e"/>
@@ -54,7 +54,7 @@
                        value="{{ $defaultPhone }}"
                        placeholder="01012345678" 
                        dir="ltr"
-                       class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl pe-24 ps-4 py-3 text-xs font-black text-clinic-text placeholder:text-clinic-subtle outline-none transition-all text-left">
+                       class="w-full bg-clinic-bg-subtle border border-clinic-border focus:border-clinic-primary focus:bg-clinic-card focus:ring-2 focus:ring-clinic-primary/20 rounded-2xl pr-24 pl-4 py-3 text-xs font-black text-clinic-text placeholder:text-clinic-subtle outline-none transition-all text-left">
             </div>
             <span class="text-[10px] text-clinic-muted block font-medium">{{ __('mobile.booking.patient_form.whatsapp_note') }}</span>
         </div>

@@ -80,7 +80,25 @@ window.reportCrash = reportCrash;
 window.checkAppVersion = checkAppVersion;
 
 // Automatically initialize core mobile systems on DOM Ready
+/**
+ * The server session says "signed in" but the app has no API token (it was cleared):
+ * every action (booking, payment...) would fail with "please log in" while the screen
+ * still shows the user's data. End the session and go to login instead.
+ *
+ * @returns {boolean} true when a redirect was started
+ */
+function endSessionWithoutApiToken() {
+    const guard = document.querySelector('meta[name="mobile-session-guard"]')?.content;
+    if (!guard || getAuthToken()) return false;
+
+    const clinicId = getClinicId ? getClinicId() : null;
+    window.location.replace(clinicId ? `/mobile/logout?clinic_id=${clinicId}` : '/mobile/logout');
+    return true;
+}
+
 function setupGlobalMobileBehaviors() {
+    if (endSessionWithoutApiToken()) return;
+
     if (window.__mobileBehaviorsInitialized) {
         routeCurrentPage();
         if (typeof window.updateThemeIcons === 'function') {
@@ -305,3 +323,16 @@ if (document.readyState === 'loading') {
 } else {
     setupGlobalMobileBehaviors();
 }
+
+// Returning to the app from the background does not reload the page, so re-check that
+// a "signed in" screen still has its API token.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        endSessionWithoutApiToken();
+    }
+});
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        endSessionWithoutApiToken();
+    }
+});

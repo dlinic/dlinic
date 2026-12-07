@@ -21,8 +21,12 @@ class LoginPage {
         const guard = localStorage.getItem(STORAGE_KEYS.AUTH_GUARD) === 'staff' ? 'staff' : 'patient';
         try {
             await authService.establishBrowserSession(token, clinicId, guard);
-        } catch (_) {
-            clearAuthData({ keepClinic: true });
+        } catch (error) {
+            // Only a token the server rejects (401) is dropped. A clinic mismatch, an
+            // expired CSRF token or a network error must not sign the user out of the app.
+            if (error?.status === 401) {
+                clearAuthData({ keepClinic: true });
+            }
             return;
         }
         if (!this.isSubmitting) {
