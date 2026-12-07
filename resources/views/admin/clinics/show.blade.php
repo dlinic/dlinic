@@ -1101,7 +1101,18 @@
                     if (res.success) {
                         if (typeof toastr !== "undefined") toastr.success(res.message);
                         // Refresh so the verified status and channels shown above are current.
-                        setTimeout(function () { window.location.reload(); }, 2500);
+                        // Stay on this doctor's Paymob tab after the refresh.
+                        setTimeout(function () {
+                            var target = new URL("{{ route('admin.clinics.show', $clinic) }}", window.location.href);
+                            target.searchParams.set('doctor_id', doctorId);
+                            target.hash = 'payment-gateway';
+                            if (target.pathname + target.search === window.location.pathname + window.location.search) {
+                                window.location.hash = 'payment-gateway';
+                                window.location.reload();
+                            } else {
+                                window.location.assign(target.toString());
+                            }
+                        }, 2500);
                     } else {
                         if (typeof toastr !== "undefined") toastr.warning(res.message);
                     }

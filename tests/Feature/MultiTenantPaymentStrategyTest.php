@@ -2292,7 +2292,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.clinics.show', $this->clinic))
             ->post(route('admin.clinics.payment-gateway.update', $this->clinic), $this->adminPaymobForm(['is_active' => 1]))
-            ->assertRedirect(route('admin.clinics.show', $this->clinic))
+            ->assertRedirect(route('admin.clinics.show', ['clinic' => $this->clinic, 'doctor_id' => $this->doctor->id]).'#payment-gateway')
             ->assertSessionHasNoErrors();
 
         $gateway = ClinicPaymentGateway::where('clinic_id', $this->clinic->id)

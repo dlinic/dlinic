@@ -171,7 +171,8 @@ class ClinicPaymentGatewayController extends Controller
                 toastr()->success(__('admin.messages.paymob_doctor_saved'));
             }
 
-            return redirect()->back();
+            // Return to the same doctor's Paymob tab, not the clinic overview.
+            return redirect()->to(route('admin.clinics.show', ['clinic' => $clinic, 'doctor_id' => $staffId]).'#payment-gateway');
         });
     }
 
