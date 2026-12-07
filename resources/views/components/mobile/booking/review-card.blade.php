@@ -1,6 +1,8 @@
 @props([
     'defaultName' => '',
     'defaultPhone' => '',
+    'price' => null,
+    'hasOnlinePayments' => false,
 ])
 
 {{-- 
@@ -44,8 +46,8 @@
                 </div>
                 <div class="min-w-0 flex-1">
                     <span class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.booking.review_card.branch_label') }}</span>
-                    <span id="review-branch-name" class="text-xs font-black text-clinic-text block mt-0.5 leading-snug">{{ __('mobile.booking.review_card.default_branch_name') }}</span>
-                    <span id="review-branch-address" class="text-[11px] text-clinic-muted font-medium block mt-1 leading-relaxed">{{ __('mobile.booking.review_card.default_branch_address') }}</span>
+                    <span id="review-branch-name" class="text-xs font-black text-clinic-text block mt-0.5 leading-snug">--</span>
+                    <span id="review-branch-address" class="text-[11px] text-clinic-muted font-medium block mt-1 leading-relaxed empty:hidden"></span>
                 </div>
             </div>
 
@@ -56,8 +58,8 @@
                 </div>
                 <div class="min-w-0 flex-1">
                     <span class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.booking.review_card.service_label') }}</span>
-                    <span id="review-service-title" class="text-xs font-black text-clinic-text block mt-0.5 leading-snug">{{ __('mobile.booking.review_card.default_service_title') }}</span>
-                    <span class="text-[11px] text-clinic-muted font-medium block mt-1 leading-relaxed">{{ __('mobile.booking.review_card.default_service_desc') }}</span>
+                    <span id="review-service-title" class="text-xs font-black text-clinic-text block mt-0.5 leading-snug">--</span>
+                    <span id="review-service-desc" class="text-[11px] text-clinic-muted font-medium block mt-1 leading-relaxed empty:hidden"></span>
                 </div>
             </div>
 
@@ -69,8 +71,8 @@
                 <div class="min-w-0 flex-1">
                     <span class="text-[10px] font-bold text-clinic-muted block">{{ __('mobile.booking.review_card.datetime_label') }}</span>
                     <div class="flex items-center gap-2 mt-1 flex-wrap">
-                        <span id="review-date" class="text-xs font-black text-clinic-text bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border">{{ __('mobile.booking.review_card.default_date') }}</span>
-                        <span id="review-time" class="text-xs font-black text-clinic-primary bg-clinic-primary-soft px-2.5 py-1 rounded-lg border border-clinic-primary/30" dir="ltr">{{ __('mobile.booking.review_card.default_time') }}</span>
+                        <span id="review-date" class="text-xs font-black text-clinic-text bg-clinic-card px-2.5 py-1 rounded-lg border border-clinic-border">--</span>
+                        <span id="review-time" class="text-xs font-black text-clinic-primary bg-clinic-primary-soft px-2.5 py-1 rounded-lg border border-clinic-primary/30" dir="ltr">--</span>
                     </div>
                 </div>
             </div>
@@ -100,12 +102,12 @@
         <div class="flex items-center justify-between bg-clinic-bg-subtle p-3.5 rounded-2xl border border-clinic-border/80">
             <div>
                 <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.booking.review_card.payment_method_label') }}</span>
-                <span class="text-xs text-emerald-600 dark:text-emerald-400 font-black block mt-0.5">{{ __('mobile.booking.review_card.pay_at_clinic') }}</span>
+                <span class="text-xs text-emerald-600 dark:text-emerald-400 font-black block mt-0.5">{{ $hasOnlinePayments ? __('mobile.booking.review_card.choose_payment_next') : __('mobile.booking.review_card.pay_at_clinic') }}</span>
             </div>
             <div class="text-end">
                 <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.booking.review_card.total_fees_label') }}</span>
                 <div class="flex items-baseline gap-1 mt-0.5">
-                    <span id="review-price-value" class="text-lg font-black text-clinic-primary leading-none">450</span>
+                    <span id="review-price-value" class="text-lg font-black text-clinic-primary leading-none">{{ is_numeric($price) ? number_format((float) $price) : '--' }}</span>
                     <span class="text-[11px] font-black text-clinic-primary">{{ __('mobile.booking.summary_bar.currency_egp') }}</span>
                 </div>
             </div>

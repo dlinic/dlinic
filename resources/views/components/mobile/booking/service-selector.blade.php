@@ -33,6 +33,7 @@
                  data-service-title="{{ $service['title'] }}"
                  data-service-price="{{ $service['price'] }}"
                  data-service-price-formatted="{{ $service['price_formatted'] }}"
+                 data-service-description="{{ $service['description'] ?? '' }}"
                  role="radio"
                  aria-checked="{{ $isSelected ? 'true' : 'false' }}"
                  tabindex="0">

@@ -30,7 +30,8 @@
                  data-service-id="{{ $services[0]['id'] }}"
                  data-service-title="{{ $services[0]['title'] }}"
                  data-service-price="{{ $services[0]['price'] }}"
-                 data-service-price-formatted="{{ $services[0]['price_formatted'] }}">
+                 data-service-price-formatted="{{ $services[0]['price_formatted'] }}"
+                 data-service-description="{{ $services[0]['description'] ?? '' }}">
             </div>
         @endif
 
@@ -45,8 +46,8 @@
                     <x-mobile.booking.consultation-type 
                         :selectedType="$visitType"
                         :hasVideoEnabled="$hasVideoEnabled"
-                        :videoFee="$videoFee ?? 300"
-                        :clinicFee="(!empty($services) && isset($services[0]['price'])) ? $services[0]['price'] : 350"
+                        :videoFee="$videoFee"
+                        :clinicFee="$services[0]['price'] ?? null"
                         :mainBranchName="(!empty($branches) && isset($branches[0]['name'])) ? $branches[0]['name'] : __('mobile.common.clinic_label')"
                     />
                 @endif
@@ -106,6 +107,8 @@
             <x-mobile.booking.review-card 
                 :defaultName="$defaultName ?? ''"
                 :defaultPhone="$defaultPhone ?? ''"
+                :price="$services[0]['price'] ?? null"
+                :hasOnlinePayments="$hasOnlinePayments ?? false"
             />
 
             <!-- 2. Attendance & Booking Guarantee Card -->
@@ -116,7 +119,7 @@
 
     <!-- 🔹 Dedicated Bottom Summary & Action Bar Slot -->
     <x-slot:footer>
-        <x-mobile.booking.summary-bar :price="$selectedServicePrice ?? 350" />
+        <x-mobile.booking.summary-bar :price="$services[0]['price'] ?? null" />
     </x-slot:footer>
 
     <!-- 🔹 Scoped Bottom Sheet Modals (Digital Boarding Pass Confirmation) -->

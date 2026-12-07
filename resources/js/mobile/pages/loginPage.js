@@ -7,7 +7,7 @@ import {initSimulatorClock} from '../services/simulatorClock.js';
 import {initTheme, toggleThemeMode} from '../services/themeManager.js';
 import {showToast} from '../services/toastManager.js';
 import {t} from '../services/i18n.js';
-import {authService, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin, clearAuthData} from '../services/apiService.js';
+import {authService, getAuthToken, getClinicId, setClinicId, normalizePhone, isValidEgyptianPhone, STORAGE_KEYS, processPendingWorkspaceJoin, clearAuthData} from '../services/apiService.js';
 import {setFieldError, clearFieldError, clearAllErrors, applyBackendErrors} from '../services/formValidation.js';
 import {registerDeviceTokenWithBackend, initPushNotifications} from '../services/notificationManager.js';
 
@@ -17,9 +17,57 @@ class LoginPage {
         this.isSubmitting = false;
     }
 
+    async restoreSessionOrReset(token, clinicId) {
+        const guard = localStorage.getItem(STORAGE_KEYS.AUTH_GUARD) === 'staff' ? 'staff' : 'patient';
+        try {
+            await authService.establishBrowserSession(token, clinicId, guard);
+        } catch (_) {
+            clearAuthData({ keepClinic: true });
+            return;
+        }
+        if (!this.isSubmitting) {
+            window.location.replace(this.destinationAfterLogin(guard, clinicId));
+        }
+    }
+
+    /** Where to go after login: a same-origin /mobile/ return_to, else the user's home screen. */
+    destinationAfterLogin(userType, clinicId) {
+        let safeRedirectUrl = null;
+        const rawReturnTo = new URLSearchParams(window.location.search).get('return_to');
+        if (rawReturnTo) {
+            try {
+                const parsedUrl = new URL(rawReturnTo, window.location.origin);
+                // Strict security check: must be same origin and start with /mobile/
+                if (parsedUrl.origin === window.location.origin && parsedUrl.pathname.startsWith('/mobile/')) {
+                    safeRedirectUrl = parsedUrl.pathname + parsedUrl.search;
+                }
+            } catch (_) {}
+        }
+
+        if (userType === 'staff') {
+            if (safeRedirectUrl && safeRedirectUrl.startsWith('/mobile/doctor-admin')) {
+                return safeRedirectUrl;
+            }
+            return clinicId ? `/mobile/doctor-admin/dashboard?clinic_id=${clinicId}` : '/mobile/doctor-admin/dashboard';
+        }
+
+        if (safeRedirectUrl) {
+            return safeRedirectUrl;
+        }
+        return clinicId ? `/mobile/active-doctor?clinic_id=${clinicId}` : '/mobile/workspaces';
+    }
+
     init() {
-        // Clear stale auth token so login session starts clean
-        clearAuthData({ keepClinic: true });
+        // The server session can end (idle timeout, deploy) while the stored token is
+        // still valid. Rebuild the session from it instead of logging the user out;
+        // only a token the server rejects is cleared.
+        const storedToken = getAuthToken();
+        const storedClinicId = getClinicId();
+        if (storedToken && storedClinicId) {
+            this.restoreSessionOrReset(storedToken, storedClinicId);
+        } else {
+            clearAuthData({ keepClinic: true });
+        }
 
         // 1. Initialize Simulator Clock & Theme
         initSimulatorClock();
@@ -231,38 +279,7 @@ class LoginPage {
                     });
 
                     setTimeout(() => {
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const rawReturnTo = urlParams.get('return_to');
-                        let safeRedirectUrl = null;
-
-                        if (rawReturnTo) {
-                            try {
-                                const parsedUrl = new URL(rawReturnTo, window.location.origin);
-                                // Strict security check: must be same origin and start with /mobile/
-                                if (parsedUrl.origin === window.location.origin && parsedUrl.pathname.startsWith('/mobile/')) {
-                                    safeRedirectUrl = parsedUrl.pathname + parsedUrl.search;
-                                }
-                            } catch (_) {}
-                        }
-
-                        if (safeRedirectUrl && userType !== 'staff') {
-                            window.location.href = safeRedirectUrl;
-                            return;
-                        }
-
-                        if (userType === 'staff') {
-                            if (safeRedirectUrl && safeRedirectUrl.startsWith('/mobile/doctor-admin')) {
-                                window.location.href = safeRedirectUrl;
-                                return;
-                            }
-                            window.location.href = activeClinicId ? `/mobile/doctor-admin/dashboard?clinic_id=${activeClinicId}` : '/mobile/doctor-admin/dashboard';
-                        } else {
-                            if (activeClinicId) {
-                                window.location.href = `/mobile/active-doctor?clinic_id=${activeClinicId}`;
-                            } else {
-                                window.location.href = '/mobile/workspaces';
-                            }
-                        }
+                        window.location.href = this.destinationAfterLogin(userType, activeClinicId);
                     }, 600);
 
                 } catch (error) {

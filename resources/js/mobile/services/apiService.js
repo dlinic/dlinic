@@ -12,8 +12,7 @@
  *    - Laravel CSRF tokens from `<meta name="csrf-token">`
  *    - Sanctum Bearer tokens from `localStorage`
  *    - Clinic context via `X-Clinic-ID` header
- * 3. Smart Fallback: Safe fallback to mock data when appropriate for mockable endpoints,
- *    while live auth actions always execute real network requests.
+ * 3. Live data only: every call goes to the Laravel API; there is no mock fallback.
  */
 
 import { applyClinicColors } from './themeManager.js';
@@ -56,9 +55,6 @@ export const STORAGE_KEYS = {
     SELECTED_DOCTOR: 'myclinic_selected_doctor_id',
     SAVED_PHONE: 'myclinic_temp_phone',
 };
-
-// UI Mock Mode: Set to false to connect to live Laravel API endpoints
-export const MOCK_MODE = false;
 
 /**
  * Normalizes a raw Egyptian phone number into canonical 11 digits (01...).
@@ -1330,7 +1326,7 @@ export async function processPendingWorkspaceJoin() {
 }
 
 // -----------------------------------------------------------------------------
-// Domain-Specific Services with Automatic Mock Fallbacks
+// Domain-Specific Services
 // ------------------------------------------------------------------------------
 
 /**

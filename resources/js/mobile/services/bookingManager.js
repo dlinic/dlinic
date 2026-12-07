@@ -111,6 +111,7 @@ export function initBookingManager() {
     const reviewBranchNameEl = document.getElementById('review-branch-name');
     const reviewBranchAddressEl = document.getElementById('review-branch-address');
     const reviewServiceTitleEl = document.getElementById('review-service-title');
+    const reviewServiceDescEl = document.getElementById('review-service-desc');
     const reviewDateEl = document.getElementById('review-date');
     const reviewTimeEl = document.getElementById('review-time');
     const reviewPatientNameEl = document.getElementById('review-patient-name');
@@ -144,6 +145,7 @@ export function initBookingManager() {
         
         serviceId: '',
         serviceTitle: '',
+        serviceDescription: '',
         servicePrice: 0,
         servicePriceFormatted: '--',
 
@@ -165,7 +167,7 @@ export function initBookingManager() {
     // --- 1. Auto-Detect Single Branch if branch section is omitted ---
     const autoBranch = document.getElementById('selected-branch-auto');
     if (autoBranch) {
-        state.branchId = autoBranch.dataset.branchId || '1';
+        state.branchId = autoBranch.dataset.branchId || '';
         state.branchName = autoBranch.dataset.branchName || '';
         state.branchAddress = autoBranch.dataset.branchAddress || '';
     } else {
@@ -186,8 +188,9 @@ export function initBookingManager() {
 
     const autoService = document.getElementById('selected-service-auto');
     if (autoService) {
-        state.serviceId = autoService.dataset.serviceId || '1';
+        state.serviceId = autoService.dataset.serviceId || '';
         state.serviceTitle = autoService.dataset.serviceTitle || '';
+        state.serviceDescription = autoService.dataset.serviceDescription || '';
         state.servicePrice = parseInt(autoService.dataset.servicePrice, 10) || 0;
         state.servicePriceFormatted = autoService.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
@@ -197,6 +200,7 @@ export function initBookingManager() {
         if (initialService) {
             state.serviceId = initialService.dataset.serviceId || '';
             state.serviceTitle = initialService.dataset.serviceTitle || '';
+            state.serviceDescription = initialService.dataset.serviceDescription || '';
             state.servicePrice = parseInt(initialService.dataset.servicePrice, 10) || 0;
             state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
             initialService.setAttribute('aria-checked', 'true');
@@ -374,6 +378,7 @@ export function initBookingManager() {
         if (reviewBranchNameEl) reviewBranchNameEl.textContent = state.branchName;
         if (reviewBranchAddressEl) reviewBranchAddressEl.textContent = state.branchAddress;
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
+        if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
         if (reviewDateEl) reviewDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
         if (reviewTimeEl) reviewTimeEl.textContent = state.time || t('js.booking.fifo_by_arrival', 'By arrival order');
         if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || patientFallbackLabel;
@@ -443,12 +448,14 @@ export function initBookingManager() {
 
         state.serviceId = card.dataset.serviceId || '';
         state.serviceTitle = card.dataset.serviceTitle || '';
-        state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 350;
-        state.servicePriceFormatted = card.dataset.servicePriceFormatted || `350 ${currencyLabel}`;
+        state.serviceDescription = card.dataset.serviceDescription || '';
+        state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 0;
+        state.servicePriceFormatted = card.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
 
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
+        if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
     }
 
     // 0. Consultation Type Selector Handler (In-Clinic vs Online Video Consultation)
@@ -498,16 +505,20 @@ export function initBookingManager() {
             if (summaryPriceEl) summaryPriceEl.textContent = String(typePrice);
             if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
             if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = t('js.booking.online_video_title', 'Online Video Consultation');
+            state.serviceDescription = '';
+            if (reviewServiceDescEl) reviewServiceDescEl.textContent = '';
         } else if (typeId === 'in_clinic') {
             const activeService = document.querySelector('.booking-service-card[aria-checked="true"]') || document.getElementById('selected-service-auto');
             if (activeService) {
-                const sPrice = parseInt(activeService.dataset.servicePrice, 10) || 350;
+                const sPrice = parseInt(activeService.dataset.servicePrice, 10) || 0;
                 state.servicePrice = sPrice;
                 state.servicePriceFormatted = activeService.dataset.servicePriceFormatted || `${sPrice} ${currencyLabel}`;
                 state.serviceTitle = activeService.dataset.serviceTitle || t('js.booking.in_clinic_title', 'In-Clinic Consultation');
+                state.serviceDescription = activeService.dataset.serviceDescription || '';
                 if (summaryPriceEl) summaryPriceEl.textContent = String(sPrice);
                 if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
                 if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
+                if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
             }
         }
 

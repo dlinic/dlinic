@@ -129,7 +129,9 @@ class BookingController extends Controller
 
         $videoFee = null;
         if ($hasVideoEnabled) {
-            $videoFee = (float) (\Illuminate\Support\Facades\DB::table('clinic_video_settings')->where('clinic_id', $clinic->id)->value('consultation_fee') ?? 300.00);
+            // No made-up default: an unset fee shows "--" and booking falls back to the service price.
+            $storedVideoFee = \Illuminate\Support\Facades\DB::table('clinic_video_settings')->where('clinic_id', $clinic->id)->value('consultation_fee');
+            $videoFee = $storedVideoFee !== null && (float) $storedVideoFee > 0 ? (float) $storedVideoFee : null;
         }
 
         $hasOnlinePayments = $clinic->hasOnlinePaymentsEnabled();
