@@ -684,4 +684,18 @@ class PushNotificationTest extends TestCase
 
         $this->assertSame('demo-project', $credentials['project_id'] ?? null);
     }
+
+    public function test_rendered_template_does_not_double_the_doctor_title(): void
+    {
+        $template = new \Modules\Notification\Models\PushNotificationTemplate([
+            'title_template' => 'Dr. {doctor_name}',
+            'body_template' => 'د. {doctor_name}، حجز جديد',
+        ]);
+
+        $ar = $template->render(['doctor_name' => 'د. هشام']);
+        $this->assertSame('د. هشام، حجز جديد', $ar['body']);
+
+        $en = $template->render(['doctor_name' => 'Dr. Hisham']);
+        $this->assertSame('Dr. Hisham', $en['title']);
+    }
 }

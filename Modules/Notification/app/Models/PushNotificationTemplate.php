@@ -60,9 +60,20 @@ class PushNotificationTemplate extends Model
         }
 
         return [
-            'title' => $title,
-            'body' => $body,
+            'title' => self::collapseRepeatedTitles($title),
+            'body' => self::collapseRepeatedTitles($body),
         ];
+    }
+
+    /**
+     * Templates write "د. {doctor_name}" while stored names often already start with
+     * "د." — collapse the doubled honorific ("د. د. هشام" → "د. هشام", "Dr. Dr." → "Dr.").
+     */
+    public static function collapseRepeatedTitles(string $text): string
+    {
+        $text = preg_replace('/(د\.\s*){2,}/u', 'د. ', $text) ?? $text;
+
+        return preg_replace('/\b(Dr\.\s*){2,}/iu', 'Dr. ', $text) ?? $text;
     }
 
     /**
