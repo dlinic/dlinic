@@ -864,6 +864,22 @@
                                                     </div>
                                                 </div>
 
+                                                @php
+                                                    $paymobVerifiedMethods = is_array($paymobExtra['verified_methods'] ?? null) ? $paymobExtra['verified_methods'] : [];
+                                                @endphp
+                                                <div class="alert {{ $paymobGateway?->test_verified_at ? 'alert-success' : 'alert-secondary' }} py-2 small">
+                                                    @if($paymobGateway?->test_verified_at)
+                                                        <i class="fa fa-check-circle"></i>
+                                                        {{ __('clinics.paymob_last_verified', ['time' => $paymobGateway->test_verified_at->diffForHumans()]) }}
+                                                        @if($paymobVerifiedMethods !== [])
+                                                            — {{ __('clinics.paymob_verified_channels') }}: <span dir="ltr">{{ implode(', ', $paymobVerifiedMethods) }}</span>
+                                                        @endif
+                                                    @else
+                                                        <i class="fa fa-info-circle"></i> {{ __('clinics.paymob_not_verified_yet') }}
+                                                    @endif
+                                                    <div class="mt-1 text-muted">{{ __('clinics.paymob_activation_steps') }}</div>
+                                                </div>
+
                                                 <div class="alert alert-info py-2">
                                                     {{ app()->isProduction() ? __('clinics.paymob_prod_keys_notice') : __('clinics.paymob_nonprod_keys_notice') }}
                                                 </div>
@@ -1084,6 +1100,8 @@
                     btn.prop('disabled', false).html('<i class="fa fa-bolt"></i> {{ __('clinics.test_connection') }}');
                     if (res.success) {
                         if (typeof toastr !== "undefined") toastr.success(res.message);
+                        // Refresh so the verified status and channels shown above are current.
+                        setTimeout(function () { window.location.reload(); }, 2500);
                     } else {
                         if (typeof toastr !== "undefined") toastr.warning(res.message);
                     }

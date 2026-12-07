@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Payment\Models\ClinicPaymentGateway;
 use Modules\Payment\Services\PaymentManager;
@@ -37,26 +38,34 @@ class ClinicPaymentGatewayController extends Controller
                 ? ['sandbox_test', 'production_live']
                 : ['sandbox_test'];
 
+            // Paymob integration and iFrame IDs are plain numbers; anything else is a paste mistake
+            // that would otherwise be saved silently and only fail later at checkout.
+            $numericId = ['nullable', 'string', 'regex:/^\s*\d{1,20}\s*$/'];
+
             $validated = $request->validate([
                 'gateway_name' => ['required', 'string', 'in:paymob'],
                 'clinic_staff_id' => ['required', 'integer', $this->clinicStaffExistsRule()],
                 'mode' => ['required', 'string', Rule::in($allowedModes)],
                 'is_active' => ['nullable', 'boolean'],
-                'api_key' => ['nullable', 'string'],
-                'integration_id_card' => ['nullable', 'string'],
-                'integration_id_wallet' => ['nullable', 'string'],
-                'production_integration_id_cash' => ['nullable', 'string'],
-                'iframe_id' => ['nullable', 'string'],
-                'hmac_secret' => ['nullable', 'string'],
-                'sandbox_api_key' => ['nullable', 'string'],
-                'sandbox_secret_key' => ['nullable', 'string', 'max:500'],
-                'sandbox_public_key' => ['nullable', 'string', 'max:500'],
-                'sandbox_integration_id_card' => ['nullable', 'string'],
-                'sandbox_integration_id_wallet' => ['nullable', 'string'],
-                'sandbox_integration_id_cash' => ['nullable', 'string'],
-                'sandbox_iframe_id' => ['nullable', 'string'],
-                'sandbox_hmac_secret' => ['nullable', 'string'],
-                'currency' => ['nullable', 'string', 'max:10'],
+                'api_key' => ['nullable', 'string', 'max:4096'],
+                'integration_id_card' => $numericId,
+                'integration_id_wallet' => $numericId,
+                'production_integration_id_cash' => $numericId,
+                'iframe_id' => $numericId,
+                'hmac_secret' => ['nullable', 'string', 'max:255'],
+                'sandbox_api_key' => ['nullable', 'string', 'max:4096'],
+                'sandbox_secret_key' => ['nullable', 'string', 'max:500', 'regex:/^\s*egy_sk_test_[A-Za-z0-9]+\s*$/'],
+                'sandbox_public_key' => ['nullable', 'string', 'max:500', 'regex:/^\s*egy_pk_test_[A-Za-z0-9]+\s*$/'],
+                'sandbox_integration_id_card' => $numericId,
+                'sandbox_integration_id_wallet' => $numericId,
+                'sandbox_integration_id_cash' => $numericId,
+                'sandbox_iframe_id' => $numericId,
+                'sandbox_hmac_secret' => ['nullable', 'string', 'max:255'],
+                'currency' => ['nullable', 'string', 'alpha', 'size:3'],
+            ], [
+                'sandbox_secret_key.regex' => __('admin.messages.paymob_sandbox_secret_format'),
+                'sandbox_public_key.regex' => __('admin.messages.paymob_sandbox_public_format'),
+                '*.regex' => __('admin.messages.paymob_numeric_id_format'),
             ]);
 
             $staffId = (int) $validated['clinic_staff_id'];
@@ -67,7 +76,9 @@ class ClinicPaymentGatewayController extends Controller
                 ->exists();
 
             if (! $doctorExistsInClinic) {
-                abort(422, __('admin.messages.paymob_must_link_doctor'));
+                throw ValidationException::withMessages([
+                    'clinic_staff_id' => __('admin.messages.paymob_must_link_doctor'),
+                ]);
             }
 
             $gateway = ClinicPaymentGateway::withoutGlobalScopes()->firstOrNew([
@@ -78,7 +89,7 @@ class ClinicPaymentGatewayController extends Controller
             $oldMode = $gateway->extra_settings['mode'] ?? null;
             $oldIsActive = (bool) $gateway->is_active;
 
-            $this->persistDoctorPaymobGateway(
+            $activationBlockedReason = $this->persistDoctorPaymobGateway(
                 $gateway,
                 $request,
                 $validated['mode'],
@@ -86,6 +97,8 @@ class ClinicPaymentGatewayController extends Controller
                 $clinic->id,
                 $staffId
             );
+            // What was actually stored; an activation request can be held back until the account is tested.
+            $isActive = (bool) $gateway->is_active;
 
             $changedFields = [];
             foreach ([
@@ -107,7 +120,7 @@ class ClinicPaymentGatewayController extends Controller
             if ($oldMode !== $validated['mode']) {
                 $changedFields[] = 'mode';
             }
-            if ($oldIsActive !== $request->boolean('is_active')) {
+            if ($oldIsActive !== $isActive) {
                 $changedFields[] = 'is_active';
             }
             $changedFields = array_values(array_unique($changedFields));
@@ -124,12 +137,12 @@ class ClinicPaymentGatewayController extends Controller
                 metadata: [
                     'doctor_id' => $staffId,
                     'mode' => $validated['mode'],
-                    'is_active' => $request->boolean('is_active'),
+                    'is_active' => $isActive,
                     'changed_fields' => $changedFields,
                     'ip_address' => $request->ip(),
                 ],
                 oldValues: ['mode' => $oldMode, 'is_active' => $oldIsActive],
-                newValues: ['mode' => $validated['mode'], 'is_active' => $request->boolean('is_active')]
+                newValues: ['mode' => $validated['mode'], 'is_active' => $isActive]
             );
 
             app(AdminSecurityAlertService::class)->notifyClinicPaymentGatewayUpdated(
@@ -137,7 +150,7 @@ class ClinicPaymentGatewayController extends Controller
                 clinic: $clinic,
                 doctorId: $staffId,
                 mode: (string) $validated['mode'],
-                isActive: $request->boolean('is_active'),
+                isActive: $isActive,
                 changedFields: $changedFields,
                 ipAddress: $request->ip()
             );
@@ -148,10 +161,15 @@ class ClinicPaymentGatewayController extends Controller
                 'doctor_id' => $staffId,
                 'gateway' => 'paymob',
                 'mode' => $validated['mode'],
-                'is_active' => $request->boolean('is_active'),
+                'is_active' => $isActive,
             ]);
 
-            toastr()->success(__('admin.messages.paymob_doctor_saved'));
+            if ($activationBlockedReason !== null) {
+                // Keys are saved but the account stays off; tell the operator the next step.
+                toastr()->warning(__('admin.messages.paymob_saved_not_activated', ['reason' => $activationBlockedReason]));
+            } else {
+                toastr()->success(__('admin.messages.paymob_doctor_saved'));
+            }
 
             return redirect()->back();
         });
@@ -182,41 +200,20 @@ class ClinicPaymentGatewayController extends Controller
                 ->where('gateway_name', 'paymob')
                 ->first();
             if (! $gatewayConfig) {
-            return response()->json(['success' => false, 'message' => __('admin.messages.paymob_doctor_not_saved')], 404);
-        }
+                return response()->json(['success' => false, 'message' => __('admin.messages.paymob_doctor_not_saved')], 404);
+            }
 
-        $result = $this->paymentManager->forDoctorConfiguration($gatewayConfig)->testConnection();
-        $credentialFingerprint = $gatewayConfig->currentCredentialFingerprint();
-        $integrationVerified = ($result['success'] ?? false) === true
-            && ($result['integration_verified'] ?? false) === true
-            && is_array($result['verified_channels'] ?? null)
-            && $result['verified_channels'] !== []
-            && is_string($result['merchant_ref'] ?? null)
-            && preg_match('/^[a-f0-9]{64}$/', $result['merchant_ref']) === 1
-            && $credentialFingerprint !== null;
+            $result = $this->paymentManager->forDoctorConfiguration($gatewayConfig)->testConnection();
+            $credentialFingerprint = $gatewayConfig->currentCredentialFingerprint();
+            $integrationVerified = ($result['success'] ?? false) === true
+                && ($result['integration_verified'] ?? false) === true
+                && is_array($result['verified_channels'] ?? null)
+                && $result['verified_channels'] !== []
+                && is_string($result['merchant_ref'] ?? null)
+                && preg_match('/^[a-f0-9]{64}$/', $result['merchant_ref']) === 1
+                && $credentialFingerprint !== null;
 
-        if (! $integrationVerified) {
-            $settings = $gatewayConfig->extra_settings ?? [];
-            unset($settings['verified_methods']);
-            $gatewayConfig->forceFill([
-                'is_active' => false,
-                'test_verified_at' => null,
-                'verified_credential_fingerprint' => null,
-                'verified_merchant_fingerprint' => null,
-                'extra_settings' => $settings,
-            ])->save();
-            $result['success'] = false;
-            $result['integration_verified'] = false;
-            unset($result['merchant_ref']);
-        } else {
-            $merchantRef = $result['merchant_ref'];
-            $anotherDoctorOwnsMerchant = $this->merchantFingerprintOwnedElsewhere(
-                $merchantRef,
-                (int) $gatewayConfig->getKey(),
-                $clinic->getDatabaseName()
-            );
-
-            if ($anotherDoctorOwnsMerchant) {
+            if (! $integrationVerified) {
                 $settings = $gatewayConfig->extra_settings ?? [];
                 unset($settings['verified_methods']);
                 $gatewayConfig->forceFill([
@@ -226,65 +223,86 @@ class ClinicPaymentGatewayController extends Controller
                     'verified_merchant_fingerprint' => null,
                     'extra_settings' => $settings,
                 ])->save();
-                Log::warning('Paymob merchant profile is already assigned to another doctor.', [
-                    'operator_id' => $request->user()?->getAuthIdentifier(),
-                    'clinic_id' => (int) $clinic->id,
-                    'doctor_id' => (int) $doctor->id,
-                ]);
+                $result['success'] = false;
+                $result['integration_verified'] = false;
+                unset($result['merchant_ref']);
+            } else {
+                $merchantRef = $result['merchant_ref'];
+                $anotherDoctorOwnsMerchant = $this->merchantFingerprintOwnedElsewhere(
+                    $merchantRef,
+                    (int) $gatewayConfig->getKey(),
+                    $clinic->getDatabaseName()
+                );
 
-                return response()->json([
-                    'success' => false,
-                    'integration_verified' => false,
-                    'message' => __('admin.messages.paymob_account_already_linked'),
-                ], 409);
-            }
+                if ($anotherDoctorOwnsMerchant) {
+                    $settings = $gatewayConfig->extra_settings ?? [];
+                    unset($settings['verified_methods']);
+                    $gatewayConfig->forceFill([
+                        'is_active' => false,
+                        'test_verified_at' => null,
+                        'verified_credential_fingerprint' => null,
+                        'verified_merchant_fingerprint' => null,
+                        'extra_settings' => $settings,
+                    ])->save();
+                    Log::warning('Paymob merchant profile is already assigned to another doctor.', [
+                        'operator_id' => $request->user()?->getAuthIdentifier(),
+                        'clinic_id' => (int) $clinic->id,
+                        'doctor_id' => (int) $doctor->id,
+                    ]);
 
-            try {
-                $settings = $gatewayConfig->extra_settings ?? [];
-                $settings['verified_methods'] = array_values(array_intersect(
-                    $result['verified_channels'],
-                    ['card', 'wallet', 'cash']
-                ));
-                $gatewayConfig->forceFill([
-                    'test_verified_at' => now(),
-                    'verified_credential_fingerprint' => $credentialFingerprint,
-                    'verified_merchant_fingerprint' => $merchantRef,
-                    'extra_settings' => $settings,
-                ])->save();
-            } catch (\Illuminate\Database\QueryException $exception) {
-                if (! str_contains(strtolower($exception->getMessage()), 'doctor_paymob_merchant_fingerprint_unique')) {
-                    throw $exception;
+                    return response()->json([
+                        'success' => false,
+                        'integration_verified' => false,
+                        'message' => __('admin.messages.paymob_account_already_linked'),
+                    ], 409);
                 }
 
-                $gatewayConfig->forceFill([
-                    'is_active' => false,
-                    'test_verified_at' => null,
-                    'verified_credential_fingerprint' => null,
-                    'verified_merchant_fingerprint' => null,
-                    'extra_settings' => array_diff_key(
-                        $gatewayConfig->extra_settings ?? [],
-                        ['verified_methods' => true]
-                    ),
-                ])->save();
+                try {
+                    $settings = $gatewayConfig->extra_settings ?? [];
+                    $settings['verified_methods'] = array_values(array_intersect(
+                        $result['verified_channels'],
+                        ['card', 'wallet', 'cash']
+                    ));
+                    $gatewayConfig->forceFill([
+                        'test_verified_at' => now(),
+                        'verified_credential_fingerprint' => $credentialFingerprint,
+                        'verified_merchant_fingerprint' => $merchantRef,
+                        'extra_settings' => $settings,
+                    ])->save();
+                } catch (\Illuminate\Database\QueryException $exception) {
+                    if (! str_contains(strtolower($exception->getMessage()), 'doctor_paymob_merchant_fingerprint_unique')) {
+                        throw $exception;
+                    }
 
-                return response()->json([
-                    'success' => false,
-                    'integration_verified' => false,
-                    'message' => __('admin.messages.paymob_account_already_linked'),
-                ], 409);
+                    $gatewayConfig->forceFill([
+                        'is_active' => false,
+                        'test_verified_at' => null,
+                        'verified_credential_fingerprint' => null,
+                        'verified_merchant_fingerprint' => null,
+                        'extra_settings' => array_diff_key(
+                            $gatewayConfig->extra_settings ?? [],
+                            ['verified_methods' => true]
+                        ),
+                    ])->save();
+
+                    return response()->json([
+                        'success' => false,
+                        'integration_verified' => false,
+                        'message' => __('admin.messages.paymob_account_already_linked'),
+                    ], 409);
+                }
+
+                unset($result['merchant_ref']);
             }
 
-            unset($result['merchant_ref']);
-        }
+            Log::info('Doctor-scoped Paymob Sandbox credentials tested by operator.', [
+                'operator_id' => $request->user()?->getAuthIdentifier(),
+                'clinic_id' => (int) $clinic->id,
+                'doctor_id' => (int) $doctor->id,
+                'success' => (bool) $result['success'],
+            ]);
 
-        Log::info('Doctor-scoped Paymob Sandbox credentials tested by operator.', [
-            'operator_id' => $request->user()?->getAuthIdentifier(),
-            'clinic_id' => (int) $clinic->id,
-            'doctor_id' => (int) $doctor->id,
-            'success' => (bool) $result['success'],
-        ]);
-
-        return response()->json($result, $result['success'] ? 200 : 422);
+            return response()->json($result, $result['success'] ? 200 : 422);
         });
     }
 
@@ -316,7 +334,7 @@ class ClinicPaymentGatewayController extends Controller
 
     private function clinicStaffExistsRule(): \Illuminate\Validation\Rules\Exists
     {
-        $connection = (new ClinicStaff())->getConnectionName();
+        $connection = (new ClinicStaff)->getConnectionName();
         $table = $connection ? "{$connection}.clinic_staff" : 'clinic_staff';
 
         return Rule::exists($table, 'id');
@@ -325,6 +343,11 @@ class ClinicPaymentGatewayController extends Controller
     /**
      * Persist exactly one doctor's Paymob account without mixing sandbox and live fields.
      * Secret database fields are encrypted by ClinicPaymentGateway model mutators.
+     *
+     * Secrets left blank keep their stored value (the form never echoes them back). Integration
+     * and iFrame IDs are shown in the form, so a field that is submitted empty removes that ID.
+     *
+     * @return string|null why a requested activation was held back (credentials are still saved, inactive)
      */
     private function persistDoctorPaymobGateway(
         ClinicPaymentGateway $gateway,
@@ -333,7 +356,7 @@ class ClinicPaymentGatewayController extends Controller
         bool $isActive,
         int $clinicId,
         int $staffId
-    ): void {
+    ): ?string {
         if (! in_array($mode, ['sandbox_test', 'production_live'], true)) {
             abort(422, __('admin.messages.paymob_invalid_mode'));
         }
@@ -356,6 +379,12 @@ class ClinicPaymentGatewayController extends Controller
             'sandbox_iframe_id',
             'sandbox_hmac_secret',
         ];
+        $clearableSandboxIds = [
+            'sandbox_integration_id_card',
+            'sandbox_integration_id_wallet',
+            'sandbox_integration_id_cash',
+        ];
+        $clearableLiveIds = ['integration_id_card', 'integration_id_wallet', 'iframe_id'];
         $liveFields = [
             'api_key',
             'integration_id_card',
@@ -376,7 +405,9 @@ class ClinicPaymentGatewayController extends Controller
             unset($settings['production_integration_id_cash']);
             foreach ($sandboxFields as $field) {
                 if ($request->filled($field)) {
-                    $settings[$field] = $request->input($field);
+                    $settings[$field] = trim((string) $request->input($field));
+                } elseif (in_array($field, $clearableSandboxIds, true) && $request->exists($field)) {
+                    unset($settings[$field]);
                 }
             }
             foreach ($liveFields as $field) {
@@ -387,12 +418,18 @@ class ClinicPaymentGatewayController extends Controller
                 unset($settings[$field]);
             }
             if ($request->filled('production_integration_id_cash')) {
-                $settings['production_integration_id_cash'] = $request->input('production_integration_id_cash');
+                $settings['production_integration_id_cash'] = trim((string) $request->input('production_integration_id_cash'));
+            } elseif ($request->exists('production_integration_id_cash')) {
+                unset($settings['production_integration_id_cash']);
             }
             foreach ($liveFields as $field) {
-                $data[$field] = $request->filled($field)
-                    ? $request->input($field)
-                    : $gateway->{$field};
+                if ($request->filled($field)) {
+                    $data[$field] = trim((string) $request->input($field));
+                } elseif (in_array($field, $clearableLiveIds, true) && $request->exists($field)) {
+                    $data[$field] = null;
+                } else {
+                    $data[$field] = $gateway->{$field};
+                }
             }
         } else {
             foreach ($sandboxFields as $field) {
@@ -403,6 +440,7 @@ class ClinicPaymentGatewayController extends Controller
             }
         }
 
+        $wasActive = $gateway->exists && (bool) $gateway->getOriginal('is_active');
         $previousFingerprint = $gateway->currentCredentialFingerprint();
         $gateway->fill($data + ['extra_settings' => $settings]);
         $currentFingerprint = $gateway->currentCredentialFingerprint();
@@ -411,7 +449,8 @@ class ClinicPaymentGatewayController extends Controller
             abort(503, __('admin.messages.paymob_fingerprint_failed'));
         }
 
-        if ($previousFingerprint === null || ! hash_equals($previousFingerprint, $currentFingerprint)) {
+        $credentialsUnchanged = $previousFingerprint !== null && hash_equals($previousFingerprint, $currentFingerprint);
+        if (! $credentialsUnchanged) {
             unset($settings['verified_methods']);
             $gateway->extra_settings = $settings;
             $gateway->test_verified_at = null;
@@ -420,24 +459,31 @@ class ClinicPaymentGatewayController extends Controller
             $gateway->is_active = false;
         }
 
+        $blockedReason = null;
         if ($isActive && ! $gateway->isConfigured()) {
-            abort(422, __('admin.messages.paymob_incomplete_for_mode'));
+            $blockedReason = __('admin.messages.paymob_incomplete_for_mode');
         }
 
         $verifiedAt = $gateway->test_verified_at;
         $verifiedFingerprint = (string) $gateway->verified_credential_fingerprint;
         $currentFingerprint = $gateway->currentCredentialFingerprint();
-        if ($isActive && (
+        // The 30-minute freshness window guards switching an account ON. Re-saving an account that is
+        // already live with the same verified credentials must not switch it off.
+        $keepsVerifiedLiveAccount = $wasActive && $credentialsUnchanged;
+        if ($isActive && $blockedReason === null && (
             ! $verifiedAt
-            || $verifiedAt->lt(now()->subMinutes(30))
+            || (! $keepsVerifiedLiveAccount && $verifiedAt->lt(now()->subMinutes(30)))
             || $currentFingerprint === null
             || ! hash_equals($currentFingerprint, $verifiedFingerprint)
             || ! preg_match('/^[a-f0-9]{64}$/', (string) $gateway->verified_merchant_fingerprint)
         )) {
-            abort(422, __('admin.messages.paymob_test_within_30m_required'));
+            $blockedReason = __('admin.messages.paymob_test_within_30m_required');
         }
 
-        $gateway->is_active = $isActive;
+        // Never activate an incomplete or untested account, but don't throw away what the operator typed.
+        $gateway->is_active = $isActive && $blockedReason === null;
         $gateway->save();
+
+        return $blockedReason;
     }
 }
