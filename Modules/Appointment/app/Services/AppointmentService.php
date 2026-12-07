@@ -3529,20 +3529,7 @@ class AppointmentService
                     $apt->fresh(['branch', 'doctor', 'patient', 'clinic']),
                     $diffInHours
                 );
-
-                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications') && $apt->patient_id) {
-                    \Modules\Notification\Models\MobilePatientNotification::create([
-                        'clinic_id' => $apt->clinic_id,
-                        'patient_id' => $apt->patient_id,
-                        'type' => 'payment_deadline_reminder',
-                        'title' => 'تنبيه قرب انتهاء مهلة السداد',
-                        'message' => "تنبيه: متبقي أقل من {$diffInHours} ساعات لإتمام سداد حجزك قبل إلغائه تلقائياً.",
-                        'icon' => 'schedule',
-                        'color' => 'warning',
-                        'action_url' => route('mobile.booking.payment', ['booking_code' => $apt->booking_code]),
-                        'action_label' => 'سداد الآن',
-                    ]);
-                }
+                // notifyPaymentDeadlineReminder() also saves the in-app card.
             } catch (\Throwable) {
             }
 

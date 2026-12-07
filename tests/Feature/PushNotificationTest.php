@@ -685,6 +685,38 @@ class PushNotificationTest extends TestCase
         $this->assertSame('demo-project', $credentials['project_id'] ?? null);
     }
 
+    public function test_booking_updates_are_saved_to_patient_notifications_even_without_a_device(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient1->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time'       => '16:00:00',
+            'end_time'         => '16:30:00',
+            'status'           => 'confirmed',
+        ]);
+        $appointment->load(['clinic', 'branch', 'patient']);
+
+        $push = app(PushNotificationService::class);
+        $push->notifyAppointmentConfirmed($appointment);
+        $push->notifyAppointmentRejected($appointment, 'سبب تجريبي');
+        $push->notifyAppointmentCancelled($appointment, null, 'سبب تجريبي');
+        $push->notifyAppointmentRescheduled($appointment);
+
+        $types = \Modules\Notification\Models\MobilePatientNotification::query()
+            ->where('patient_id', $this->patient1->id)
+            ->orderBy('id')
+            ->pluck('type')
+            ->all();
+
+        $this->assertSame(
+            ['appointment_confirmed', 'appointment_rejected', 'appointment_cancelled', 'appointment_rescheduled'],
+            $types
+        );
+    }
+
     public function test_rendered_template_does_not_double_the_doctor_title(): void
     {
         $template = new \Modules\Notification\Models\PushNotificationTemplate([

@@ -781,6 +781,42 @@ class PushNotificationService
     /**
      * Appointment confirmation notification.
      */
+    /**
+     * Keep a copy of a booking update in the patient's in-app notifications list, so it
+     * is there even when the push was not delivered (no token, push turned off...).
+     */
+    protected function saveAppointmentCardForPatient(Appointment $appointment, string $type, string $title, string $body, string $icon, string $color): void
+    {
+        if (! $appointment->patient_id) {
+            return;
+        }
+
+        try {
+            $connection = (new \Modules\Notification\Models\MobilePatientNotification)->getConnectionName();
+            if (! \Illuminate\Support\Facades\Schema::connection($connection)->hasTable('mobile_patient_notifications')) {
+                return;
+            }
+
+            \Modules\Notification\Models\MobilePatientNotification::create([
+                'clinic_id' => $appointment->clinic_id,
+                'patient_id' => $appointment->patient_id,
+                'type' => $type,
+                'title' => $title,
+                'message' => $body,
+                'icon' => $icon,
+                'color' => $color,
+                'action_url' => '/mobile/booking/appointment-details?appointment_id='.$appointment->id,
+                'action_label' => 'تفاصيل الحجز',
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('[PushNotification] Failed saving in-app booking notification', [
+                'type' => $type,
+                'appointment_id' => $appointment->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
     public function notifyAppointmentConfirmed(Appointment $appointment): void
     {
         if (! $appointment->patient_id) {
@@ -788,9 +824,6 @@ class PushNotificationService
         }
 
         $tokens = $this->getPatientTokens($appointment->patient_id);
-        if (empty($tokens)) {
-            return;
-        }
 
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
         $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
@@ -808,6 +841,11 @@ class PushNotificationService
         $locationText = $branchAddress ? " ({$branchAddress})" : '';
         $body = "تم تأكيد حجز موعدك بنجاح! التاريخ: {$date} | الوقت: {$time} | الفرع: {$branchName}{$locationText}. كود الحجز: {$appointment->booking_code}";
         ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_confirmed', $this->appointmentTemplateVariables($appointment), $title, $body);
+
+        $this->saveAppointmentCardForPatient($appointment, 'appointment_confirmed', $title, $body, 'event_available', 'success');
+        if (empty($tokens)) {
+            return;
+        }
 
         $this->send($tokens, $title, $body, [
             'type' => 'appointment_confirmed',
@@ -833,13 +871,15 @@ class PushNotificationService
         }
 
         $tokens = $this->getPatientTokens($appointment->patient_id);
-        if (empty($tokens)) {
-            return;
-        }
 
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
         $title = "تمت الموافقة على طلب الحجز - {$clinicName}";
         $body = 'تمت مراجعة والموافقة على موعدك بنجاح! يرجى إتمام عملية الدفع الإلكتروني لتثبيت وتأكيد الحجز.';
+
+        $this->saveAppointmentCardForPatient($appointment, 'appointment_approved_pending_payment', $title, $body, 'payments', 'warning');
+        if (empty($tokens)) {
+            return;
+        }
 
         $this->send($tokens, $title, $body, [
             'type' => 'appointment_approved_pending_payment',
@@ -1211,9 +1251,6 @@ class PushNotificationService
         }
 
         $tokens = $this->getPatientTokens($appointment->patient_id);
-        if (empty($tokens)) {
-            return;
-        }
 
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
         $date = is_string($appointment->appointment_date)
@@ -1224,6 +1261,11 @@ class PushNotificationService
         $reasonText = $reason ? ": {$reason}" : ' من قِبل العيادة.';
         $body = "نعتذر، تم رفض طلب حجزك ليوم {$date}{$reasonText}";
         ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rejected', $this->appointmentTemplateVariables($appointment, $reason), $title, $body);
+
+        $this->saveAppointmentCardForPatient($appointment, 'appointment_rejected', $title, $body, 'event_busy', 'danger');
+        if (empty($tokens)) {
+            return;
+        }
 
         $this->send($tokens, $title, $body, [
             'type' => 'appointment_rejected',
@@ -1265,14 +1307,16 @@ class PushNotificationService
             ]);
         } else {
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
-            if (empty($tokens)) {
-                return;
-            }
 
             $clinicName = $appointment->clinic?->name ?? 'العيادة';
             $title = "إلغاء الموعد - {$clinicName}";
             $body = "تم إلغاء موعدك ليوم {$date} الساعة {$time}.".($reason ? " السبب: {$reason}" : '');
             ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_patient', $this->appointmentTemplateVariables($appointment, $reason ? "السبب: {$reason}" : null), $title, $body);
+
+            $this->saveAppointmentCardForPatient($appointment, 'appointment_cancelled', $title, $body, 'event_busy', 'danger');
+            if (empty($tokens)) {
+                return;
+            }
 
             $this->send($tokens, $title, $body, [
                 'type' => 'appointment_cancelled',
@@ -1313,13 +1357,15 @@ class PushNotificationService
             ]);
         } else {
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
-            if (empty($tokens)) {
-                return;
-            }
 
             $title = "تعديل موعد الحجز - {$clinicName}";
             $body = "تم تعديل موعد كشفك ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
             ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rescheduled_patient', $this->appointmentTemplateVariables($appointment), $title, $body);
+
+            $this->saveAppointmentCardForPatient($appointment, 'appointment_rescheduled', $title, $body, 'edit_calendar', 'info');
+            if (empty($tokens)) {
+                return;
+            }
 
             $this->send($tokens, $title, $body, [
                 'type' => 'appointment_rescheduled',

@@ -385,8 +385,13 @@ class NotificationsAdversarialSecurityTest extends TestCase
             'clinic_id' => $this->clinicA->id,
             'patient_id' => $this->patientA->id,
             'type' => 'payment_deadline_reminder',
-            'title' => 'تنبيه قرب انتهاء مهلة السداد',
+            'title' => 'تنبيه قرب انتهاء مهلة السداد - '.$this->clinicA->name,
         ]);
+        // One reminder, not two copies of the same card.
+        $this->assertSame(1, \Modules\Notification\Models\MobilePatientNotification::query()
+            ->where('patient_id', $this->patientA->id)
+            ->where('type', 'payment_deadline_reminder')
+            ->count());
     }
 
     /**
