@@ -529,7 +529,10 @@ class PushNotificationService
     protected function renderPushTemplate(string $triggerKey, array $variables, string $fallbackTitle, string $fallbackBody): array
     {
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+            // Templates live on the central connection; during a booking the default
+            // connection is the clinic's tenant database, which has no templates table.
+            $templateConnection = (new \Modules\Notification\Models\PushNotificationTemplate)->getConnectionName();
+            if (\Illuminate\Support\Facades\Schema::connection($templateConnection)->hasTable('push_notification_templates')) {
                 \Modules\Notification\Models\PushNotificationTemplate::seedDefaultTemplates();
                 $template = \Modules\Notification\Models\PushNotificationTemplate::query()
                     ->where('trigger_key', $triggerKey)
@@ -919,7 +922,7 @@ class PushNotificationService
 
         // Dynamic template integration
         try {
-            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::connection((new \Modules\Notification\Models\PushNotificationTemplate)->getConnectionName())->hasTable('push_notification_templates')) {
                 $triggerKey = $hoursAhead <= 3 ? 'appointment_reminder_2h' : 'appointment_reminder_24h';
                 $template = \Modules\Notification\Models\PushNotificationTemplate::where('trigger_key', $triggerKey)->where('is_active', true)->first();
                 if ($template) {
@@ -1103,7 +1106,7 @@ class PushNotificationService
 
         // Dynamic template check
         try {
-            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::hasTable('push_notification_templates')) {
+            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::connection((new \Modules\Notification\Models\PushNotificationTemplate)->getConnectionName())->hasTable('push_notification_templates')) {
                 $template = \Modules\Notification\Models\PushNotificationTemplate::where('trigger_key', 'queue_turn_progress')->where('is_active', true)->first();
                 if ($template) {
                     $rendered = $template->render([
@@ -1170,7 +1173,8 @@ class PushNotificationService
 
             $patientName = $appointment->patient?->name ?? 'مريض جديد';
             $title = 'طلب حجز موعد جديد';
-            $body = "حجز جديد قيد المراجعة من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $statusText = $appointment->status === 'confirmed' ? 'حجز جديد مؤكد' : 'حجز جديد قيد المراجعة';
+            $body = "{$statusText} من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
             ['title' => $title, 'body' => $body] = $this->renderPushTemplate('doctor_new_booking', $this->appointmentTemplateVariables($appointment), $title, $body);
 
             $this->send($tokens, $title, $body, [
