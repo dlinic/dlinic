@@ -378,7 +378,7 @@ export function initBookingManager() {
         if (reviewTimeEl) reviewTimeEl.textContent = state.time || t('js.booking.fifo_by_arrival', 'By arrival order');
         if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || patientFallbackLabel;
         if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || (patientPhoneInput ? patientPhoneInput.value.trim() : '') || '';
-        if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
+        if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
     }
 
@@ -447,7 +447,7 @@ export function initBookingManager() {
         state.servicePriceFormatted = card.dataset.servicePriceFormatted || `350 ${currencyLabel}`;
 
         if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
-        if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
+        if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
     }
 
@@ -496,7 +496,7 @@ export function initBookingManager() {
             state.servicePrice = typePrice;
             state.servicePriceFormatted = `${typePrice} ${currencyLabel}`;
             if (summaryPriceEl) summaryPriceEl.textContent = String(typePrice);
-            if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
+            if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
             if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = t('js.booking.online_video_title', 'Online Video Consultation');
         } else if (typeId === 'in_clinic') {
             const activeService = document.querySelector('.booking-service-card[aria-checked="true"]') || document.getElementById('selected-service-auto');
@@ -506,7 +506,7 @@ export function initBookingManager() {
                 state.servicePriceFormatted = activeService.dataset.servicePriceFormatted || `${sPrice} ${currencyLabel}`;
                 state.serviceTitle = activeService.dataset.serviceTitle || t('js.booking.in_clinic_title', 'In-Clinic Consultation');
                 if (summaryPriceEl) summaryPriceEl.textContent = String(sPrice);
-                if (reviewPriceValueEl) reviewPriceValueEl.textContent = state.servicePriceFormatted;
+                if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
                 if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
             }
         }

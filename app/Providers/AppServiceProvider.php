@@ -143,6 +143,10 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             \App\Models\Patient::class => \Modules\Patient\Models\Patient::class,
             \App\Models\ClinicStaff::class => \Modules\Clinic\Models\ClinicStaff::class,
+            // Auth audit events store the role name as causer_type. Keep these after the class keys
+            // so getMorphClass() still writes the class names above.
+            'patient' => \Modules\Patient\Models\Patient::class,
+            'staff' => \Modules\Clinic\Models\ClinicStaff::class,
         ]);
 
         // Register Model Observers for Cache Invalidation
