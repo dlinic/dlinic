@@ -33,6 +33,12 @@ use Modules\Payment\Services\PaymentStateMachine;
 
 class AppointmentService
 {
+    /** How long an expired online booking is held when Paymob gives no clear answer. */
+    private const PAYMENT_EXPIRY_UNRESOLVED_GRACE_MINUTES = 60;
+
+    /** Expiry runs on slot and booking requests too, so ask Paymob at most this often per attempt. */
+    private const PAYMENT_EXPIRY_INQUIRY_INTERVAL_SECONDS = 300;
+
     public function __construct(
         protected ?PushNotificationService $pushNotification = null
     ) {
@@ -3341,6 +3347,12 @@ class AppointmentService
 
         $count = 0;
         foreach ($expiredAppointments as $apt) {
+            // A patient can pay while our callback is lost (wrong callback URL, outage).
+            // Ask Paymob first so a charged patient never loses their booking.
+            if (! $this->paymobAllowsExpiryCancellation($apt)) {
+                continue;
+            }
+
             $setting = ClinicAppointmentSetting::where('clinic_id', $apt->clinic_id)->first();
             $hours = (int) ($setting?->payment_timeout_hours ?? 10);
 
@@ -3366,6 +3378,108 @@ class AppointmentService
         }
 
         return $count;
+    }
+
+    /**
+     * Decide whether an expired online booking may be cancelled. Every pending Paymob
+     * attempt is checked with Paymob first: a captured payment settles the booking, a
+     * definite failure (or no attempt at all) allows the cancellation, and anything
+     * unclear keeps the booking for a short grace period.
+     */
+    private function paymobAllowsExpiryCancellation(Appointment $appointment): bool
+    {
+        $attempts = Payment::withoutGlobalScopes()
+            ->where('clinic_id', $appointment->clinic_id)
+            ->where('appointment_id', $appointment->id)
+            ->where('gateway_name', 'paymob')
+            ->where('status', PaymentStateMachine::STATUS_PENDING)
+            ->whereNotNull('attempt_reference')
+            ->orderByDesc('id')
+            ->get();
+
+        if ($attempts->isEmpty()) {
+            return true;
+        }
+
+        // Same lock as payment initiation, so a patient paying right now isn't raced.
+        $lock = Cache::lock('appointment-payment-init:'.(int) $appointment->clinic_id.':'.(int) $appointment->id, 60);
+        if (! $lock->get()) {
+            return false;
+        }
+
+        try {
+            $doctor = $appointment->clinic_staff_id
+                ? ClinicStaff::withoutGlobalScopes()
+                    ->whereKey($appointment->clinic_staff_id)
+                    ->where('clinic_id', $appointment->clinic_id)
+                    ->where('staff_type', 'doctor')
+                    ->first()
+                : null;
+
+            foreach ($attempts as $attempt) {
+                $outcome = 'unresolved';
+                $inquiryDue = Cache::add(
+                    'payment-expiry-inquiry:'.(int) $attempt->clinic_id.':'.(int) $attempt->id,
+                    true,
+                    self::PAYMENT_EXPIRY_INQUIRY_INTERVAL_SECONDS
+                );
+
+                try {
+                    $gateway = $doctor && $inquiryDue
+                        ? app(PaymentManager::class)->forDoctor($doctor, $this->gatewayNameForPaymentMethod((string) $attempt->payment_method))
+                        : null;
+                    $fingerprint = $gateway instanceof PaymobGateway
+                        ? $gateway->doctorCheckoutFingerprint((string) $attempt->payment_method)
+                        : null;
+
+                    if ($gateway instanceof PaymobGateway && is_string($fingerprint) && $fingerprint !== '') {
+                        $outcome = $this->reconcileUnknownPaymobAttempt(
+                            $gateway,
+                            $attempt,
+                            $appointment,
+                            $fingerprint,
+                            (string) $attempt->currency,
+                        );
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Paymob check before payment-expiry cancellation failed.', [
+                        'exception' => get_class($e),
+                        'appointment_id' => $appointment->id,
+                        'clinic_id' => $appointment->clinic_id,
+                    ]);
+                }
+
+                if ($outcome === 'failed') {
+                    continue;
+                }
+
+                if (in_array($outcome, ['processed', 'duplicate_ignored'], true)) {
+                    return false;
+                }
+
+                // No clear answer (Paymob unreachable, no transaction yet, or a mismatch to
+                // review). Hold the slot for a short grace period; after that cancel as
+                // before. A capture that arrives later is kept for financial review.
+                $graceEnds = $appointment->payment_deadline_at?->copy()->addMinutes(self::PAYMENT_EXPIRY_UNRESOLVED_GRACE_MINUTES);
+                if ($inquiryDue) {
+                    \Illuminate\Support\Facades\Log::warning('Paymob outcome unclear for an expired booking.', [
+                        'appointment_id' => $appointment->id,
+                        'clinic_id' => $appointment->clinic_id,
+                        'payment_id' => $attempt->id,
+                        'outcome' => $outcome,
+                        'cancelling' => ! ($graceEnds && Carbon::now()->lessThan($graceEnds)),
+                    ]);
+                }
+
+                if ($graceEnds && Carbon::now()->lessThan($graceEnds)) {
+                    return false;
+                }
+            }
+
+            return true;
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

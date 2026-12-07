@@ -1721,4 +1721,122 @@ class PaymobEnvironmentProtectionTest extends TestCase
             ->assertSee("card: 'paymob_card'", false)
             ->assertSee("wallet: 'paymob_wallet'", false);
     }
+    /** @var (callable(HttpRequest): mixed)|null */
+    private $paymobInquiry = null;
+
+    /** Leave one pending Paymob attempt whose initiation response was lost, as in production on 2026-12-07. */
+    private function expiredBookingWithLostPaymobAttempt(): Payment
+    {
+        $gateway = $this->createDoctorGateway([
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'expiry_doctor_api_key',
+                'sandbox_integration_id_card' => '12345',
+                'sandbox_iframe_id' => '67890',
+                'sandbox_hmac_secret' => 'expiry_doctor_hmac',
+            ],
+        ]);
+        $this->markSandboxGatewayVerified($gateway);
+
+        // One fake for the whole test: Http::fake() callbacks stack, so a second fake
+        // would never be reached. Paymob times out until a test sets an inquiry answer.
+        Http::preventStrayRequests();
+        Http::fake(function (HttpRequest $request) {
+            if (str_ends_with($request->url(), '/v1/intention/')) {
+                throw new ConnectionException('simulated Paymob intention timeout');
+            }
+            if (str_ends_with($request->url(), '/auth/tokens')) {
+                return Http::response(['token' => 'expiry-inquiry-token'], 201);
+            }
+            if (str_ends_with($request->url(), '/ecommerce/orders/transaction_inquiry') && $this->paymobInquiry) {
+                return ($this->paymobInquiry)($request);
+            }
+
+            return Http::response([], 404);
+        });
+        app(AppointmentService::class)->initiatePatientPayment($this->appointment->id, $this->patient, 'card');
+
+        $this->appointment->forceFill([
+            'status' => 'confirmed',
+            'payment_status' => 'pending',
+            'payment_deadline_at' => now()->subMinutes(5),
+        ])->save();
+
+        return Payment::where('appointment_id', $this->appointment->id)->sole();
+    }
+
+    private function fakePaymobInquiry(callable $inquiry): void
+    {
+        $this->paymobInquiry = $inquiry;
+    }
+
+    public function test_expired_booking_paid_at_paymob_is_settled_instead_of_cancelled(): void
+    {
+        $attempt = $this->expiredBookingWithLostPaymobAttempt();
+        $this->fakePaymobInquiry(fn () => Http::response([
+            'id' => 880101,
+            'pending' => false,
+            'amount_cents' => 25000,
+            'success' => true,
+            'is_auth' => false,
+            'is_capture' => true,
+            'is_standalone_payment' => false,
+            'is_voided' => false,
+            'is_refunded' => false,
+            'error_occured' => false,
+            'integration_id' => 12345,
+            'order' => ['id' => 777401, 'merchant_order_id' => $attempt->attempt_reference],
+            'currency' => 'EGP',
+            'source_data' => ['type' => 'card'],
+        ], 200));
+
+        $cancelled = app(AppointmentService::class)->cancelExpiredPaymentAppointments($this->clinic->id);
+
+        $this->assertSame(0, $cancelled);
+        $this->assertSame('paid', $attempt->fresh()->status);
+        $this->assertSame('paid', $this->appointment->fresh()->payment_status);
+        $this->assertNotSame('rejected', $this->appointment->fresh()->status);
+    }
+
+    public function test_expired_booking_is_held_while_paymob_gives_no_answer_within_the_grace_period(): void
+    {
+        $attempt = $this->expiredBookingWithLostPaymobAttempt();
+        $this->fakePaymobInquiry(fn () => Http::response(['message' => 'transaction not found'], 404));
+
+        $cancelled = app(AppointmentService::class)->cancelExpiredPaymentAppointments($this->clinic->id);
+
+        $this->assertSame(0, $cancelled);
+        $this->assertSame('confirmed', $this->appointment->fresh()->status);
+        $this->assertSame('pending', $attempt->fresh()->status);
+    }
+
+    public function test_expired_booking_is_cancelled_once_the_grace_period_passes_without_a_paymob_answer(): void
+    {
+        $this->expiredBookingWithLostPaymobAttempt();
+        $this->appointment->forceFill(['payment_deadline_at' => now()->subMinutes(61)])->save();
+        $this->fakePaymobInquiry(fn () => Http::response(['message' => 'transaction not found'], 404));
+
+        $cancelled = app(AppointmentService::class)->cancelExpiredPaymentAppointments($this->clinic->id);
+
+        $this->assertSame(1, $cancelled);
+        $this->assertSame('rejected', $this->appointment->fresh()->status);
+    }
+
+    public function test_expired_booking_without_any_paymob_attempt_is_cancelled_without_asking_paymob(): void
+    {
+        $this->appointment->forceFill([
+            'status' => 'confirmed',
+            'payment_status' => 'pending',
+            'payment_deadline_at' => now()->subMinutes(5),
+        ])->save();
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $cancelled = app(AppointmentService::class)->cancelExpiredPaymentAppointments($this->clinic->id);
+
+        $this->assertSame(1, $cancelled);
+        $this->assertSame('rejected', $this->appointment->fresh()->status);
+        Http::assertNothingSent();
+    }
 }

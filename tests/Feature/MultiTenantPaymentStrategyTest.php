@@ -1582,9 +1582,10 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertEquals('pending', $appointment->payment_status);
         $this->assertTrue(now()->addHours(9)->lessThan($appointment->payment_deadline_at));
 
-        // 3. Simulate passage of 11 hours (deadline expired)
+        // 3. Simulate passage of 11 hours (deadline expired). Paymob has no transaction
+        // for the open attempt, so the booking is only released after the one-hour grace.
         $appointment->update([
-            'payment_deadline_at' => now()->subMinutes(10),
+            'payment_deadline_at' => now()->subMinutes(70),
         ]);
 
         // 4. Patient 2 checks slots / tries to book the exact same slot at 15:00
