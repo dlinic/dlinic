@@ -5,7 +5,7 @@
 @php
     $isAr = app()->getLocale() === 'ar';
     $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
-    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
+    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? '';
     
     // Doctor Details & High-Res Avatar Fallback
     $doctorName = !empty($apt['doctor_name']) ? $apt['doctor_name'] : __('mobile.common.treating_doctor');
@@ -30,8 +30,8 @@
     $badgeIcon = $apt['badge_icon'] ?? 'check_circle';
 
     // Localized Date Formatter
-    $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-10-19';
-    $timestamp = strtotime($rawDate);
+    $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '';
+    $timestamp = $rawDate !== '' ? strtotime($rawDate) : false;
     $days = ['Sunday' => 'الأحد', 'Monday' => 'الإثنين', 'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة', 'Saturday' => 'السبت'];
     $months = [
         'January' => 'يناير', 'February' => 'فبراير', 'March' => 'مارس', 'April' => 'أبريل',

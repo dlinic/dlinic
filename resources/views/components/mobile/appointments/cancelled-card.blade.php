@@ -4,14 +4,17 @@
 
 @php
     $isAr = app()->getLocale() === 'ar';
-    $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
-    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
+    $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? null;
+    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? '';
+    $detailsUrl = $appointmentId
+        ? route('mobile.booking.appointment-details', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode])
+        : null;
     $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? __('mobile.appointments.default_service')) : ($apt['service'] ?? __('mobile.appointments.default_service')));
     $branchName = $apt['branch_name'] ?? $apt['branch'] ?? __('mobile.appointments.default_branch');
     
     // Localized Date Formatter
-    $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-09-12';
-    $timestamp = strtotime($rawDate);
+    $rawDate = (string) ($apt['date'] ?? $apt['appointment_date'] ?? '');
+    $timestamp = $rawDate !== '' ? strtotime($rawDate) : false;
     $days = ['Sunday' => 'الأحد', 'Monday' => 'الإثنين', 'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة', 'Saturday' => 'السبت'];
     $months = [
         'January' => 'يناير', 'February' => 'فبراير', 'March' => 'مارس', 'April' => 'أبريل',
@@ -34,6 +37,12 @@
     $time = $isAr ? str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime) : $rawTime;
 
     $rawStatus = $apt['status'] ?? 'cancelled';
+    // Unpaid bookings that hit the payment deadline are stored as "rejected" (the repeat
+    // non-payment check relies on it), but nobody rejected them: show them as cancelled.
+    $reasonText = (string) ($apt['rejection_reason'] ?? $apt['cancel_reason'] ?? '');
+    if ($rawStatus === 'rejected' && (str_contains($reasonText, 'مهلة السداد') || str_contains(strtolower($reasonText), 'payment deadline'))) {
+        $rawStatus = 'cancelled';
+    }
     $status = match ($rawStatus) {
         'cancelled' => __('mobile.appointments.status_cancelled'),
         'rejected' => __('mobile.appointments.status_rejected'),
@@ -66,7 +75,7 @@
     </div>
 
     <!-- تاريخ الموعد الملغي (قابل للنقر) -->
-    <a href="{{ route('mobile.booking.appointment-details', ['appointment_id' => $appointmentId, 'booking_code' => $bookingCode]) }}"
+    <a href="{{ $detailsUrl ?? '#' }}"
        class="block bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/50 transition-colors cursor-pointer">
         <div class="flex items-center justify-between text-xs font-bold text-clinic-text">
             <div class="flex items-center gap-1.5 min-w-0 truncate">

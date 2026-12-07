@@ -5,13 +5,13 @@
 @php
     $isAr = app()->getLocale() === 'ar';
     $appointmentId = $apt['appointment_id'] ?? $apt['id'] ?? 1;
-    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? 'APT-2026-0001';
+    $bookingCode = $apt['booking_code'] ?? $apt['id'] ?? '';
     $serviceName = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? __('mobile.appointments.default_service')) : ($apt['service'] ?? __('mobile.appointments.default_service')));
     $branchName = $apt['branch_name'] ?? $apt['branch'] ?? __('mobile.appointments.default_branch');
     
     // Localized Date Formatter
-    $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '2026-09-12';
-    $timestamp = strtotime($rawDate);
+    $rawDate = $apt['date'] ?? $apt['appointment_date'] ?? '';
+    $timestamp = $rawDate !== '' ? strtotime($rawDate) : false;
     $days = ['Sunday' => 'الأحد', 'Monday' => 'الإثنين', 'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة', 'Saturday' => 'السبت'];
     $months = [
         'January' => 'يناير', 'February' => 'فبراير', 'March' => 'مارس', 'April' => 'أبريل',
