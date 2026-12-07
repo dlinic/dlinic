@@ -1196,6 +1196,62 @@ class PushNotificationService
     /**
      * New appointment request notification.
      */
+    /**
+     * A booking became real after its online payment succeeded: tell the clinic team
+     * once and send the patient a confirmation.
+     */
+    public function notifyPaidAppointment(Appointment $appointment): void
+    {
+        $this->notifyNewAppointment($appointment);
+        $this->notifyAppointmentConfirmed($appointment);
+    }
+
+    protected function saveNewAppointmentForStaff(Appointment $appointment, string $title, string $body): void
+    {
+        try {
+            $notificationModel = new \App\Models\CentralDatabaseNotification;
+            if (! \Illuminate\Support\Facades\Schema::connection($notificationModel->getConnectionName())->hasTable('notifications')) {
+                return;
+            }
+
+            $staffMembers = ClinicStaff::where('clinic_id', (int) $appointment->clinic_id)
+                ->where('is_active', true)
+                ->with('role.permissions')
+                ->get()
+                ->filter(fn (ClinicStaff $s) => $s->hasPermission('manage_appointments'));
+
+            $isPending = $appointment->status === 'pending';
+            $actionUrl = $isPending
+                ? route('mobile.doctor-admin.pending-approvals', [], false)
+                : route('mobile.doctor-admin.calendar', [], false);
+
+            foreach ($staffMembers as $staffMember) {
+                $staffMember->notifications()->create([
+                    'id' => (string) \Illuminate\Support\Str::uuid(),
+                    'type' => 'App\\Notifications\\Staff\\NewAppointmentNotification',
+                    'data' => [
+                        'type' => 'new_appointment',
+                        'title' => $title,
+                        'message' => $body,
+                        'icon' => $isPending ? 'pending_actions' : 'event_available',
+                        'color' => $isPending ? 'amber' : 'emerald',
+                        'clinic_id' => (int) $appointment->clinic_id,
+                        'appointment_id' => (int) $appointment->id,
+                        'booking_code' => (string) $appointment->booking_code,
+                        'action_url' => $actionUrl,
+                        'action_label' => $isPending ? 'مراجعة الطلب' : 'عرض المواعيد',
+                    ],
+                    'read_at' => null,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[PushNotification] Failed saving new appointment for staff.', [
+                'appointment_id' => $appointment->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
     public function notifyNewAppointment(Appointment $appointment, $actingUser = null): void
     {
         $clinicName = $appointment->clinic?->name ?? 'العيادة';
@@ -1206,16 +1262,19 @@ class PushNotificationService
         $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient || $actingUser === null) {
-            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
-            if (empty($tokens)) {
-                return;
-            }
-
             $patientName = $appointment->patient?->name ?? 'مريض جديد';
             $title = 'طلب حجز موعد جديد';
             $statusText = $appointment->status === 'confirmed' ? 'حجز جديد مؤكد' : 'حجز جديد قيد المراجعة';
             $body = "{$statusText} من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
             ['title' => $title, 'body' => $body] = $this->renderPushTemplate('doctor_new_booking', $this->appointmentTemplateVariables($appointment), $title, $body);
+
+            // Keep a copy in the staff notifications screen, not only the phone push.
+            $this->saveNewAppointmentForStaff($appointment, $title, $body);
+
+            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
+            if (empty($tokens)) {
+                return;
+            }
 
             $this->send($tokens, $title, $body, [
                 'type' => 'new_appointment',

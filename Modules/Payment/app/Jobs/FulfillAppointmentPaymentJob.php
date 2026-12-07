@@ -94,9 +94,12 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
                 $appointment->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled']);
             }
 
-            // Decoupled notification with isolated error handling
+            // The webhook / status check that settles the payment already sent the alerts.
+            // Only notify here when this job is the one that confirmed the booking.
             try {
-                $pushNotification->notifyNewAppointment($appointment->fresh());
+                if (! $alreadyFulfilled) {
+                    $pushNotification->notifyPaidAppointment($appointment->fresh());
+                }
             } catch (\Throwable $e) {
                 Log::warning("FulfillAppointmentPaymentJob: Notification delivery failed for Appointment [{$appointment->id}]: " . $e->getMessage());
                 // Notification failure does NOT crash the fulfillment of payment

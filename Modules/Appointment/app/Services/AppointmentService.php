@@ -674,6 +674,9 @@ class AppointmentService
 
         // Send Push Notification for Instant Confirmed Cash Appointments
         $this->pushNotification->notifyNewAppointment($appointment, $actingUser);
+        if ($appointment->status === 'confirmed' && $actingUser instanceof Patient) {
+            $this->pushNotification->notifyAppointmentConfirmed($appointment);
+        }
 
         return [
             'success' => true,
@@ -3291,7 +3294,7 @@ class AppointmentService
         if ($status === 'processed') {
             try {
                 \App\Jobs\FulfillAppointmentPaymentJob::dispatch((int) $attempt->id, (int) $attempt->clinic_id);
-                $this->pushNotification?->notifyNewAppointment($appointment->fresh());
+                $this->pushNotification?->notifyPaidAppointment($appointment->fresh());
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Payment inquiry fulfillment dispatch failed.', [
                     'exception' => get_class($e),

@@ -717,6 +717,56 @@ class PushNotificationTest extends TestCase
         );
     }
 
+    public function test_new_booking_is_saved_to_the_staff_notifications_screen(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient1->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time'       => '19:00:00',
+            'end_time'         => '19:30:00',
+            'status'           => 'confirmed',
+        ]);
+        $appointment->load(['clinic', 'branch', 'patient']);
+
+        // No device tokens at all: the alert must still land in the notifications screen.
+        app(PushNotificationService::class)->notifyNewAppointment($appointment);
+
+        foreach ([$this->doctor, $this->receptionist] as $staff) {
+            $saved = $staff->notifications()->get();
+            $this->assertCount(1, $saved);
+            $this->assertSame('new_appointment', $saved->first()->data['type']);
+            $this->assertStringContainsString('علي إبراهيم', $saved->first()->data['message']);
+            $this->assertSame(route('mobile.doctor-admin.calendar', [], false), $saved->first()->data['action_url']);
+        }
+    }
+
+    public function test_paid_booking_tells_staff_and_confirms_to_the_patient(): void
+    {
+        $appointment = Appointment::create([
+            'clinic_id'        => $this->clinic->id,
+            'branch_id'        => $this->branch->id,
+            'patient_id'       => $this->patient1->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time'       => '19:00:00',
+            'end_time'         => '19:30:00',
+            'status'           => 'confirmed',
+        ]);
+        $appointment->load(['clinic', 'branch', 'patient']);
+
+        app(PushNotificationService::class)->notifyPaidAppointment($appointment);
+
+        $this->assertCount(1, $this->receptionist->notifications()->get());
+        $this->assertSame(
+            ['appointment_confirmed'],
+            \Modules\Notification\Models\MobilePatientNotification::query()
+                ->where('patient_id', $this->patient1->id)->pluck('type')->all()
+        );
+    }
+
     public function test_rendered_template_does_not_double_the_doctor_title(): void
     {
         $template = new \Modules\Notification\Models\PushNotificationTemplate([

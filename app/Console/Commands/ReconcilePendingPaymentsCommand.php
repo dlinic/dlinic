@@ -201,7 +201,7 @@ class ReconcilePendingPaymentsCommand extends Command
                                 if ($status === 'processed') {
                                     try {
                                         \App\Jobs\FulfillAppointmentPaymentJob::dispatch((int) $payment->id, (int) $clinic->id);
-                                        $pushNotification->notifyNewAppointment($payment->appointment->fresh());
+                                        $pushNotification->notifyPaidAppointment($payment->appointment->fresh());
                                     } catch (\Throwable $e) {
                                         Log::warning('Reconciliation notification or fulfillment failed.', ['exception' => get_class($e)]);
                                     }

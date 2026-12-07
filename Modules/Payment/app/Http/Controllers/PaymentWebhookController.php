@@ -708,7 +708,7 @@ class PaymentWebhookController extends Controller
 
         if ($appointment) {
             try {
-                $this->pushNotification->notifyNewAppointment($appointment->fresh());
+                $this->pushNotification->notifyPaidAppointment($appointment->fresh());
             } catch (\Throwable $e) {
                 Log::warning('Push notification after payment failed.', [
                     'exception' => get_class($e),

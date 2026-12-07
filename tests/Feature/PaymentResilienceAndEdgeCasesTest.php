@@ -1125,6 +1125,12 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
             'paid_at' => now(),
         ]);
 
+        // Staff and patient are told once, only by the run that confirms the booking.
+        $push = \Mockery::mock(\Modules\Notification\Services\PushNotificationService::class);
+        $push->shouldReceive('notifyPaidAppointment')->once();
+        $push->shouldNotReceive('notifyNewAppointment');
+        $this->app->instance(\Modules\Notification\Services\PushNotificationService::class, $push);
+
         // First job execution
         \App\Jobs\FulfillAppointmentPaymentJob::dispatchSync($payment->id);
 
