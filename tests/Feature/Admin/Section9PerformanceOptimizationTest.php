@@ -108,7 +108,7 @@ class Section9PerformanceOptimizationTest extends TestCase
             ->assertOk();
 
         $this->assertTrue(Cache::has(PushNotificationTemplate::SEEDED_CACHE_KEY));
-        $this->assertSame(4, PushNotificationTemplate::count());
+        $this->assertSame(10, PushNotificationTemplate::count());
 
         // Second GET should only run paginator COUNT + SELECT (2 queries max), zero seed queries.
         DB::flushQueryLog();
@@ -132,7 +132,7 @@ class Section9PerformanceOptimizationTest extends TestCase
         $this->actingAs($this->admin, 'web')
             ->get(route('admin.push-templates.index'))
             ->assertOk();
-        $this->assertSame(4, PushNotificationTemplate::count());
+        $this->assertSame(10, PushNotificationTemplate::count());
     }
 
     public function test_storage_config_memoizes_public_file_exists_checks_per_request(): void

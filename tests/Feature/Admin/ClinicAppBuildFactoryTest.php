@@ -440,8 +440,11 @@ class ClinicAppBuildFactoryTest extends TestCase
         $workspace = storage_path('app/test-clinic-assets');
         File::makeDirectory($workspace, 0755, true, true);
         // Workers commonly run with PHP's 128M default; decoding the full-size splash must not depend on it.
+        // PHP refuses to set a limit below what the process already uses (common late in the
+        // full suite), so lower it to 128M or just above current usage, whichever is higher.
         $originalMemoryLimit = ini_get('memory_limit');
-        ini_set('memory_limit', '128M');
+        $lowMemoryLimit = max(128 * 1024 * 1024, memory_get_usage(true) + 32 * 1024 * 1024);
+        ini_set('memory_limit', (string) $lowMemoryLimit);
         try {
             $prepared = $service->stage($workspace, $snapshot);
             $this->assertGreaterThanOrEqual(512 * 1024 * 1024, ini_parse_quantity((string) ini_get('memory_limit')));
