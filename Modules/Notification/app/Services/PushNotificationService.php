@@ -73,7 +73,7 @@ class PushNotificationService
 
         $report = $this->deliver($cleanTokens, $title, $body, $data);
 
-        Log::info('[PushNotification] Delivery result', [
+        Log::log(empty($report['failed_tokens']) ? 'info' : 'warning', '[PushNotification] Delivery result', [
             'type' => $data['type'] ?? null,
             'title' => $title,
             'tokens_count' => count($cleanTokens),
