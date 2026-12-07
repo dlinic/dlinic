@@ -175,6 +175,18 @@ class SecretaryMobilePanelAccessTest extends TestCase
         $this->assertSame($central, $this->secretary->unreadNotifications()->getRelated()->getConnectionName());
     }
 
+    public function test_device_tokens_are_read_from_the_clinic_database_on_split_databases(): void
+    {
+        // Paymob callbacks run with the central database as default; phone tokens must
+        // still come from the clinic database (QueryException before the fix).
+        config(['tenancy.simulate_multi_database_in_tests' => true]);
+
+        $this->assertSame(
+            config('tenancy.tenant_connection', 'tenant'),
+            (new \Modules\Notification\Models\DeviceToken)->getConnectionName()
+        );
+    }
+
     public function test_access_map_follows_role_permissions(): void
     {
         $this->assertTrue(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.dashboard'));

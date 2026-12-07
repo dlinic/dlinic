@@ -24,6 +24,29 @@ class DeviceToken extends Model
         'platform',
     ];
 
+    /**
+     * device_tokens lives in the clinic (tenant) database. Without this the table was read
+     * from whatever connection was the default, which after a Paymob callback is the
+     * central database: the booking alert then failed with "table not found".
+     * Same rules as App\Traits\BelongsToTenant (no clinic scope: the table has no clinic_id).
+     */
+    public function getConnectionName(): ?string
+    {
+        if ($this->connection !== null) {
+            return $this->connection;
+        }
+
+        if (config('tenancy.simulate_multi_database_in_tests', false)) {
+            return config('tenancy.tenant_connection', 'tenant');
+        }
+
+        if (app()->runningUnitTests() || config('database.default') === 'sqlite' || ! config('tenancy.multi_database', true)) {
+            return null;
+        }
+
+        return config('tenancy.tenant_connection', 'tenant');
+    }
+
     protected static function booted(): void
     {
         static::saved(static function (): void {

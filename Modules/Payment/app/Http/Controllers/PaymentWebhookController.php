@@ -712,6 +712,7 @@ class PaymentWebhookController extends Controller
             } catch (\Throwable $e) {
                 Log::warning('Push notification after payment failed.', [
                     'exception' => get_class($e),
+                    'error' => mb_substr($e->getMessage(), 0, 300),
                     'appointment_id' => $appointment->id,
                 ]);
             }
