@@ -274,6 +274,23 @@ class PushNotificationService
     }
 
     /**
+     * Absolute path of the Firebase service-account file. A relative FIREBASE_CREDENTIALS
+     * value is resolved from the project root: PHP-FPM runs from public/, so a relative
+     * path only worked from artisan (CLI) and every web-triggered push was skipped.
+     */
+    protected function credentialsFilePath(): ?string
+    {
+        $path = trim((string) config('services.fcm.credentials_file', ''));
+        if ($path === '') {
+            return null;
+        }
+
+        $isAbsolute = str_starts_with($path, '/') || str_starts_with($path, '\\') || preg_match('/^[A-Za-z]:[\\\\\/]/', $path) === 1;
+
+        return $isAbsolute ? $path : base_path(ltrim($path, './\\'));
+    }
+
+    /**
      * Why FCM delivery could not be prepared, without exposing any secret, so a
      * production log says what to fix (missing file, unreadable file, no token...).
      *
@@ -281,7 +298,7 @@ class PushNotificationService
      */
     protected function unconfiguredReason(?array $credentials, ?string $accessToken, mixed $projectId): array
     {
-        $file = (string) config('services.fcm.credentials_file', '');
+        $file = $this->credentialsFilePath() ?? '';
 
         return [
             'credentials_loaded' => $credentials !== null,
@@ -474,7 +491,7 @@ class PushNotificationService
         }
 
         // 2. Service Account JSON file path
-        $filePath = config('services.fcm.credentials_file');
+        $filePath = $this->credentialsFilePath();
         if (! empty($filePath) && file_exists($filePath)) {
             $content = file_get_contents($filePath);
             $decoded = json_decode($content, true);

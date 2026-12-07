@@ -655,4 +655,33 @@ class PushNotificationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_relative_firebase_credentials_path_resolves_from_project_root_in_any_working_directory(): void
+    {
+        $relative = 'storage/framework/testing/fcm-'.uniqid().'.json';
+        $absolute = base_path($relative);
+        @mkdir(dirname($absolute), 0755, true);
+        file_put_contents($absolute, json_encode([
+            'project_id' => 'demo-project',
+            'client_email' => 'push@demo-project.iam.gserviceaccount.com',
+            'private_key' => "-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----\n",
+        ]));
+        config([
+            'services.fcm.credentials_json' => null,
+            'services.fcm.credentials_file' => $relative,
+            'services.fcm.client_email' => null,
+            'services.fcm.private_key' => null,
+        ]);
+
+        // PHP-FPM serves from public/, not the project root.
+        $originalCwd = getcwd();
+        chdir(public_path());
+        try {
+            $credentials = app(PushNotificationService::class)->getCredentials();
+        } finally {
+            chdir($originalCwd);
+            @unlink($absolute);
+        }
+
+        $this->assertSame('demo-project', $credentials['project_id'] ?? null);
+    }
 }
