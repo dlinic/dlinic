@@ -92,15 +92,15 @@
 
                             // Reset all button styles
                             buttons.forEach(b => {
-                                b.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-blue-600 font-bold flex items-center justify-center gap-1.5';
+                                b.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-clinic-primary font-bold flex items-center justify-center gap-1.5';
                                 const countSpan = b.querySelector('.tab-count');
                                 if (countSpan) {
                                     countSpan.className = 'tab-count bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/50 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center';
                                 }
                             });
 
-                            // Set active button style (Vibrant Blue)
-                            btn.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-blue-600 text-white shadow-sm shadow-blue-500/25 font-black flex items-center justify-center gap-1.5';
+                            // Set active button style (clinic colour)
+                            btn.className = 'tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-clinic-primary text-white shadow-sm shadow-clinic-primary/25 font-black flex items-center justify-center gap-1.5';
                             const activeCountSpan = btn.querySelector('.tab-count');
                             if (activeCountSpan) {
                                 activeCountSpan.className = 'tab-count bg-white/20 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-full min-w-[20px] text-center';

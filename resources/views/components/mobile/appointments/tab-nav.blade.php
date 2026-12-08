@@ -15,7 +15,7 @@
     <button type="button"
             data-tab-target="upcoming"
             id="tab-btn-upcoming"
-            class="tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-blue-600 text-white shadow-sm shadow-blue-500/25 font-black flex items-center justify-center gap-1.5">
+            class="tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer bg-clinic-primary text-white shadow-sm shadow-clinic-primary/25 font-black flex items-center justify-center gap-1.5">
         <span>{{ __('mobile.appointments.tab_upcoming') }}</span>
         <span id="count-upcoming" class="tab-count bg-white/20 text-white text-[10px] font-mono font-black px-2 py-0.5 rounded-full min-w-[20px] text-center">
             {{ $counts['upcoming'] }}
@@ -25,7 +25,7 @@
     <button type="button"
             data-tab-target="past"
             id="tab-btn-past"
-            class="tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-blue-600 font-bold flex items-center justify-center gap-1.5">
+            class="tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-clinic-primary font-bold flex items-center justify-center gap-1.5">
         <span>{{ __('mobile.appointments.tab_past') }}</span>
         <span id="count-past"
               class="tab-count bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/50 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
@@ -36,7 +36,7 @@
     <button type="button"
             data-tab-target="cancelled"
             id="tab-btn-cancelled"
-            class="tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-blue-600 font-bold flex items-center justify-center gap-1.5">
+            class="tab-btn flex-1 py-2 px-2 rounded-xl transition-all duration-200 text-center cursor-pointer text-clinic-muted hover:text-clinic-primary font-bold flex items-center justify-center gap-1.5">
         <span>{{ __('mobile.appointments.tab_cancelled') }}</span>
         <span id="count-cancelled"
               class="tab-count bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/50 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
