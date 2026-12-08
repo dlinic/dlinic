@@ -2153,6 +2153,68 @@ class MultiTenantPaymentStrategyTest extends TestCase
         ]);
     }
 
+    public function test_moving_a_booking_keeps_its_own_time_open_and_picked(): void
+    {
+        $this->scheduleDoctorTomorrow();
+        $tomorrow = now()->addDay()->format('Y-m-d');
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => $tomorrow,
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'unpaid',
+            'paid_amount' => 0,
+            'remaining_amount' => 0,
+        ]);
+
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
+        $slotAt = function (array $json, string $time): ?array {
+            $all = array_merge($json['data']['morning'] ?? [], $json['data']['evening'] ?? []);
+
+            return collect($all)->firstWhere('value', $time);
+        };
+
+        // For everyone else the time is taken.
+        $plain = $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson("/mobile/booking/slots?date={$tomorrow}&branch_id={$this->branch->id}")
+            ->assertOk()->json();
+        $this->assertFalse($slotAt($plain, '14:00:00')['is_available']);
+
+        // While this patient moves the booking, its own time stays open.
+        $moving = $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson("/mobile/booking/slots?date={$tomorrow}&branch_id={$this->branch->id}&reschedule_id={$appointment->id}")
+            ->assertOk()->json();
+        $this->assertTrue($slotAt($moving, '14:00:00')['is_available']);
+
+        // The booking page starts on that time.
+        $html = $this->withHeader('Authorization', "Bearer {$token}")
+            ->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->get("/mobile/booking?reschedule_id={$appointment->id}")
+            ->assertOk()
+            ->assertSee('data-reschedule-time="14:00:00"', false)
+            ->getContent();
+        $this->assertSame(1, preg_match('/<button[^>]*data-slot-id="14:00:00"[^>]*>/s', $html, $button));
+        $this->assertStringNotContainsString('disabled', $button[0]);
+        $this->assertStringContainsString('from-clinic-primary', $button[0]);
+
+        // Keeping the same day and time is accepted.
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
+                'appointment_date' => $tomorrow,
+                'start_time' => '14:00',
+                'end_time' => '14:30',
+            ])
+            ->assertOk();
+    }
+
     public function test_moving_a_coupon_booking_to_another_day_does_not_ask_for_the_discount_back(): void
     {
         // Service 350, coupon 40 off, patient paid 310.

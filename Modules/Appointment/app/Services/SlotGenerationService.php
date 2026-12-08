@@ -28,7 +28,8 @@ class SlotGenerationService
         int $clinicStaffId,
         string $date,
         ?int $clinicId = null,
-        string $consultationType = 'in_clinic'
+        string $consultationType = 'in_clinic',
+        ?int $excludeAppointmentId = null
     ): array
     {
         if (! $clinicId && $branchId) {
@@ -108,6 +109,7 @@ class SlotGenerationService
                     ->whereDate('appointment_date', $date)
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId))
                     ->where('start_time', '<', $endTime)
                     ->where('end_time', '>', $startTime)
                     ->count();
@@ -138,7 +140,7 @@ class SlotGenerationService
             ];
         }
 
-        [$morningSlots, $eveningSlots] = $this->buildSlots($workingShifts, $branchId, $clinicStaffId, $date, $clinicId, $consultationType);
+        [$morningSlots, $eveningSlots] = $this->buildSlots($workingShifts, $branchId, $clinicStaffId, $date, $clinicId, $consultationType, $excludeAppointmentId);
 
         return [
             'success' => true,
@@ -313,7 +315,8 @@ class SlotGenerationService
         int $clinicStaffId,
         string $date,
         ?int $clinicId = null,
-        string $consultationType = 'in_clinic'
+        string $consultationType = 'in_clinic',
+        ?int $excludeAppointmentId = null
     ): array {
         if (! $clinicId && $branchId) {
             $clinicId = (int) Branch::where('id', $branchId)->value('clinic_id');
@@ -346,7 +349,9 @@ class SlotGenerationService
                 $apptQuery = Appointment::whereDate('appointment_date', $date)
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->where('start_time', '<', $slotEnd)
-                    ->where('end_time', '>', $slotStart);
+                    ->where('end_time', '>', $slotStart)
+                    // A patient moving their own booking may keep its time.
+                    ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId));
 
                 if ($clinicStaffId && $clinicId) {
                     $apptQuery->where('clinic_id', $clinicId)->where('clinic_staff_id', $clinicStaffId);

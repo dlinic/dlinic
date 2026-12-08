@@ -12,7 +12,7 @@
     />
 
     <!-- 2. Main Booking Wizard Container -->
-    <div class="p-4 space-y-4 pb-32 text-start" id="booking-wizard-wrapper" data-has-step1="{{ $hasStep1 ? 'true' : 'false' }}" data-visit-type="{{ $visitType ?? 'in_clinic' }}" data-reschedule-id="{{ $rescheduleAppointment?->id ?? '' }}">
+    <div class="p-4 space-y-4 pb-32 text-start" id="booking-wizard-wrapper" data-has-step1="{{ $hasStep1 ? 'true' : 'false' }}" data-visit-type="{{ $visitType ?? 'in_clinic' }}" data-reschedule-id="{{ $rescheduleAppointment?->id ?? '' }}" data-reschedule-date="{{ $rescheduleDate ?? '' }}" data-reschedule-time="{{ $rescheduleTime ?? '' }}" data-reschedule-branch="{{ $rescheduleAppointment?->branch_id ?? '' }}">
 
         <!-- 🔹 Hidden Auto-Selected Data (when branch or service is single/omitted from UI) -->
         @if (! $hasMultipleBranches && ! empty($branches))
@@ -79,8 +79,9 @@
             />
 
             <!-- 2. Time Slots Grid or Working Hours (حسب نظام العيادة: مواعيد أو أسبقية الحضور) -->
-            <x-mobile.booking.time-slots 
-                :timeSlots="$timeSlots" 
+            <x-mobile.booking.time-slots
+                :timeSlots="$timeSlots"
+                :selectedSlotId="$selectedSlotId ?? ''"
             />
 
             <!-- 3. Patient Details Form -->

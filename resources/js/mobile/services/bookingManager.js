@@ -654,7 +654,9 @@ export function initBookingManager() {
         if (!date) return;
         const branchParam = branchId ? `&branch_id=${encodeURIComponent(branchId)}` : '';
         const visitTypeParam = state.consultationType ? `&visit_type=${encodeURIComponent(state.consultationType)}` : '';
-        fetch(`/mobile/booking/slots?date=${encodeURIComponent(date)}${branchParam}${visitTypeParam}`)
+        const rescheduleId = document.getElementById('booking-wizard-wrapper')?.dataset.rescheduleId;
+        const rescheduleParam = rescheduleId ? `&reschedule_id=${encodeURIComponent(rescheduleId)}` : '';
+        fetch(`/mobile/booking/slots?date=${encodeURIComponent(date)}${branchParam}${visitTypeParam}${rescheduleParam}`)
             .then(res => res.json())
             .then(res => {
                 if (res?.status === 'success' && res?.data) {
@@ -831,12 +833,23 @@ export function initBookingManager() {
         container.innerHTML = html;
     }
 
+    // While moving a booking, its current time is picked again when the patient
+    // comes back to its day and branch.
+    function isRescheduleSlot(slotId) {
+        const wrapper = document.getElementById('booking-wizard-wrapper');
+        const time = wrapper?.dataset.rescheduleTime;
+        if (!time || state.slotId) return false;
+        return slotId === time
+            && state.date === wrapper.dataset.rescheduleDate
+            && String(state.branchId || '') === String(wrapper.dataset.rescheduleBranch || '');
+    }
+
     function renderSlotGridHtml(slots, iconName) {
         return slots.map((slot, index) => {
             const slotId = slot.id || slot.value || slot.time || `slot_${index}`;
             const slotTime = slot.time || '';
             const isAvailable = slot.is_available ?? true;
-            const isSelected = isAvailable && (state.slotId === slotId || state.time === slotTime);
+            const isSelected = isAvailable && (state.slotId === slotId || state.time === slotTime || isRescheduleSlot(slotId));
 
             if (isSelected) {
                 state.slotId = slotId;

@@ -383,7 +383,7 @@ class BookingService
      *
      * @return array<string, mixed>
      */
-    public function getTimeSlots(?string $date = null, string|int|null $branchId = null, ?int $doctorId = null, string $consultationType = 'in_clinic'): array
+    public function getTimeSlots(?string $date = null, string|int|null $branchId = null, ?int $doctorId = null, string $consultationType = 'in_clinic', ?int $excludeAppointmentId = null): array
     {
         try {
             $targetDate = $date ?: Carbon::tomorrow()->toDateString();
@@ -482,6 +482,7 @@ class BookingService
                     ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
                     ->where('appointment_date', $targetDate)
                     ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
+                    ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId))
                     ->get(['start_time', 'end_time']);
 
                 $videoLocks = collect();
@@ -619,7 +620,7 @@ class BookingService
                 }
 
                 $slotService = app(\App\Services\Schedule\SlotGenerationService::class);
-                $res = $slotService->generateSlots((int) $branch->id, $doctorId, $targetDate, $clinicId);
+                $res = $slotService->generateSlots((int) $branch->id, $doctorId, $targetDate, $clinicId, 'in_clinic', $excludeAppointmentId);
 
                 $morning = collect($res['data']['morning'] ?? [])->map(fn ($s) => [
                     'time' => $s['time'] ?? $s['start_time'],

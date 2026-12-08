@@ -114,7 +114,14 @@ class BookingController extends Controller
         $firstAvailableDate = collect($upcomingDates)->firstWhere('is_available', true)['date_string'] ?? null;
         $selectedDate = $request->query('date') ?: ($rescheduleAppointment?->appointment_date?->format('Y-m-d') ?: $firstAvailableDate);
 
-        $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId, $effectiveDoctorId, $visitType);
+        $timeSlots = $this->bookingService->getTimeSlots($selectedDate, $effectiveBranchId, $effectiveDoctorId, $visitType, $rescheduleAppointment?->id);
+
+        // Moving a booking starts on its current time, so changing only the
+        // service does not make the patient give up their slot.
+        $rescheduleDate = $rescheduleAppointment?->appointment_date?->format('Y-m-d');
+        $rescheduleTime = $rescheduleAppointment?->start_time ? date('H:i:s', strtotime((string) $rescheduleAppointment->start_time)) : null;
+        $selectedSlotId = ($rescheduleTime && $selectedDate === $rescheduleDate
+            && (string) $effectiveBranchId === (string) $rescheduleAppointment->branch_id) ? $rescheduleTime : '';
 
         $patientUser = auth('patient')->user() ?? auth()->user();
         $defaultName = $patientUser?->name ?? '';
@@ -160,6 +167,9 @@ class BookingController extends Controller
             'hasOnlinePayments' => $hasOnlinePayments,
             'bookingGuidelines' => $bookingGuidelines,
             'rescheduleAppointment' => $rescheduleAppointment,
+            'rescheduleDate' => $rescheduleDate,
+            'rescheduleTime' => $rescheduleTime,
+            'selectedSlotId' => $selectedSlotId,
         ]);
     }
 
@@ -251,7 +261,21 @@ class BookingController extends Controller
         $rawVisitType = (string) $request->query('visit_type', $request->query('consultation_type', 'in_clinic'));
         $visitType = in_array($rawVisitType, ['video_call', 'video', 'online'], true) ? 'video_call' : 'in_clinic';
 
-        $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId, $visitType);
+        // While moving a booking, its own time is not "taken".
+        $excludeAppointmentId = null;
+        $rawRescheduleId = $request->query('reschedule_id');
+        if ($rawRescheduleId !== null && is_scalar($rawRescheduleId) && preg_match('/^[1-9][0-9]*$/', (string) $rawRescheduleId)) {
+            $actor = auth('patient')->user() ?? $request->user() ?? auth('sanctum')->user()
+                ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+            if ($actor instanceof Patient) {
+                $excludeAppointmentId = \Modules\Appointment\Models\Appointment::whereKey((int) $rawRescheduleId)
+                    ->where('patient_id', $actor->id)
+                    ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
+                    ->value('id');
+            }
+        }
+
+        $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId, $visitType, $excludeAppointmentId);
 
         return $this->mobileApiResponse([
             'status' => 'success',
