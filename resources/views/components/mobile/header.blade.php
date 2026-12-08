@@ -24,14 +24,14 @@
         ?? (auth()->guard('patient')->check() ? auth()->guard('patient')->user()?->clinic_id : null);
     $activeClinic = null;
 
-    if ($activeClinicId && \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+    if ($activeClinicId && \App\Support\SchemaCache::hasTable('clinics', (new \App\Models\Clinic)->getConnectionName())) {
         try {
             $activeClinic = \App\Models\Clinic::where('id', $activeClinicId)->where('status', 'active')->first();
         } catch (\Throwable $e) {}
     }
 
     // In White-Label mode only, default to the dedicated clinic if not explicitly set
-    if (! $activeClinic && $appMode === 'white_label' && \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+    if (! $activeClinic && $appMode === 'white_label' && \App\Support\SchemaCache::hasTable('clinics', (new \App\Models\Clinic)->getConnectionName())) {
         try {
             $activeClinic = \App\Models\Clinic::where('app_type', 'white_label')->where('status', 'active')->first()
                 ?? \App\Models\Clinic::where('status', 'active')->first();

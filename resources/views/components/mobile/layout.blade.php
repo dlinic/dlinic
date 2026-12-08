@@ -64,7 +64,7 @@
         // Only auto-resolve fallback clinic if the app is deployed in dedicated White-Label mode
         if (! $resolvedClinicId && $appMode === 'white_label') {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+                if (\App\Support\SchemaCache::hasTable('clinics', (new \App\Models\Clinic)->getConnectionName())) {
                     $resolvedClinicId = \App\Models\Clinic::where('app_type', 'white_label')->where('status', 'active')->first()?->id
                         ?? \App\Models\Clinic::where('status', 'active')->first()?->id
                         ?? \App\Models\Clinic::first()?->id;
@@ -87,7 +87,7 @@
         }
 
         $activeClinicForBranding = null;
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+        if (\App\Support\SchemaCache::hasTable('clinics', (new \App\Models\Clinic)->getConnectionName())) {
             try {
                 if ($resolvedClinicId) {
                     $activeClinicForBranding = \App\Models\Clinic::find($resolvedClinicId);
