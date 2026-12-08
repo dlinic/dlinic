@@ -48,6 +48,8 @@ class PaymentWebhookController extends Controller
     /** Resolve the doctor's account from Paymob's signed integration ID in its POST payload. */
     public function handlePaymobClinicWebhookByClinic(Request $request, int $clinicId): JsonResponse
     {
+        $this->normalizeIntentionCallback($request);
+
         $integrationId = data_get($request->all(), 'obj.integration_id')
             ?? $request->input('integration_id');
 
@@ -84,6 +86,8 @@ class PaymentWebhookController extends Controller
      */
     public function handlePaymobClinicWebhookByIntegration(Request $request, int $clinicId, int $integrationId): JsonResponse
     {
+        $this->normalizeIntentionCallback($request);
+
         $payloadIntegrationId = data_get($request->all(), 'obj.integration_id')
             ?? $request->input('integration_id');
 
@@ -137,6 +141,31 @@ class PaymentWebhookController extends Controller
      * Only explicitly configured, verified sandbox Paymob integrations resolve here.
      * Clinic cash remains the separate offline payment method.
      */
+    /**
+     * Paymob accounts on the newer dashboard post the intention callback:
+     * {"intention": {...}, "transaction": {...}, "hmac": "..."}. The transaction
+     * object carries the same fields, signed with the same HMAC, as the classic
+     * {"type": "TRANSACTION", "obj": {...}} callback, so present it in that shape
+     * and let every existing check (signature, order, integration, amount) run.
+     */
+    private function normalizeIntentionCallback(Request $request): void
+    {
+        $payload = $request->all();
+        if (isset($payload['obj']) || ! is_array($payload['transaction'] ?? null)) {
+            return;
+        }
+
+        $normalized = [
+            'type' => 'TRANSACTION',
+            'obj' => $payload['transaction'],
+        ];
+        if (isset($payload['hmac'])) {
+            $normalized['hmac'] = $payload['hmac'];
+        }
+
+        $request->replace($normalized);
+    }
+
     /**
      * A diagnostic copy of a Paymob callback for the logs: keys that can carry
      * secrets, tokens or personal data are replaced, and long payloads are cut.
@@ -282,6 +311,7 @@ class PaymentWebhookController extends Controller
      */
     public function handlePaymobClinicWebhook(Request $request, int $clinicId, int $doctorId): JsonResponse
     {
+        $this->normalizeIntentionCallback($request);
         $rawPayload = $request->all();
         $sanitizedPayload = PaymentWebhookLog::sanitizePayload($rawPayload);
         $ip = $request->ip();

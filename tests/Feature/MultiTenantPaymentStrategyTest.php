@@ -542,6 +542,25 @@ class MultiTenantPaymentStrategyTest extends TestCase
      */
     public function test_paymob_webhook_confirms_appointment_and_marks_payment_paid(): void
     {
+        $this->runSignedPaymobWebhook(intentionFormat: false);
+    }
+
+    /**
+     * Accounts on Paymob's newer dashboard post {"intention", "transaction", "hmac"}
+     * to the integration callback URL; the same signed transaction must confirm.
+     */
+    public function test_paymob_intention_style_callback_confirms_appointment(): void
+    {
+        $this->runSignedPaymobWebhook(intentionFormat: true);
+    }
+
+    public function test_paymob_intention_style_callback_with_a_bad_signature_is_refused(): void
+    {
+        $this->runSignedPaymobWebhook(intentionFormat: true, tamperSignature: true);
+    }
+
+    private function runSignedPaymobWebhook(bool $intentionFormat, bool $tamperSignature = false): void
+    {
         ClinicFeature::updateOrCreate(
             ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
             ['is_enabled' => true, 'price' => 400.00]
@@ -673,10 +692,36 @@ class MultiTenantPaymentStrategyTest extends TestCase
         ];
         unset($processedTransaction['source_data_pan'], $processedTransaction['source_data_sub_type'], $processedTransaction['source_data_type']);
 
-        $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
-            'type' => 'TRANSACTION',
-            'obj' => $processedTransaction,
-        ]);
+        if ($tamperSignature) {
+            $hmac = hash_hmac('sha512', $string, 'not-the-doctor-secret');
+        }
+
+        if ($intentionFormat) {
+            $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/integration/1001", [
+                'paymob_request_id' => null,
+                'intention' => [
+                    'id' => 'pi_test_abc',
+                    'status' => 'intended',
+                    'payment_methods' => [['integration_id' => 1001, 'name' => 'card', 'live' => false]],
+                    'object' => 'paymentintention',
+                ],
+                'hmac' => $hmac,
+                'transaction' => $processedTransaction,
+                'partner_digest' => null,
+            ]);
+        } else {
+            $response = $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", [
+                'type' => 'TRANSACTION',
+                'obj' => $processedTransaction,
+            ]);
+        }
+
+        if ($tamperSignature) {
+            $response->assertStatus(403);
+            $this->assertDatabaseHas('appointments', ['id' => $appointment->id, 'payment_status' => 'pending']);
+
+            return;
+        }
 
         $response->assertOk()
             ->assertJsonPath('status', 'success');
