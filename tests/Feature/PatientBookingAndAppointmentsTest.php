@@ -563,6 +563,27 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function cancelled_appointment_card_has_a_button_to_open_its_details()
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'cancelled',
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/appointments?clinic_id='.$this->clinic->id)
+            ->assertOk()
+            ->assertSee('عرض تفاصيل الحجز والاسترداد', false)
+            ->assertSee('appointment-details?appointment_id='.$appointment->id, false);
+    }
+
+    /** @test */
     public function mobile_my_appointments_screen_renders_empty_state_when_no_appointments()
     {
         $emptyPatient = Patient::create([

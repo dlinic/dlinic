@@ -853,6 +853,7 @@ return [
         'default_cancel_reason' => 'تم إلغاء الموعد بناءً على رغبة المريض',
         'choose_alternative_slot' => 'اختيار موعد بديل فوري',
         'book_new_visit' => 'حجز كشف جديد',
+        'view_cancelled_details' => 'عرض تفاصيل الحجز والاسترداد',
     ],
     'services' => [
         'clinic_services_with_name' => 'خدمات عيادة :clinic',

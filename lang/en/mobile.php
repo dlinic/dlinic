@@ -853,6 +853,7 @@ return [
         'default_cancel_reason' => 'Appointment cancelled at patient request',
         'choose_alternative_slot' => 'Pick Alternative Slot Now',
         'book_new_visit' => 'Book New Visit',
+        'view_cancelled_details' => 'Booking and refund details',
     ],
     'services' => [
         'clinic_services_with_name' => ':clinic Services',

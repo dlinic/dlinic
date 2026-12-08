@@ -106,4 +106,12 @@
             </a>
         @endif
     </div>
+
+    @if ($detailsUrl)
+        <a href="{{ $detailsUrl }}"
+           class="w-full text-[11px] font-black text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-bg-subtle/60 py-2 rounded-xl border border-clinic-border/70 transition-all cursor-pointer active:scale-[0.98] flex items-center justify-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+            <span>{{ __('mobile.appointments.view_cancelled_details') }}</span>
+        </a>
+    @endif
 </div>
