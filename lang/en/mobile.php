@@ -2583,6 +2583,7 @@ return [
             'pay_kiosk' => 'Fawry / Aman Cash Kiosk',
             'pay_valu' => 'Medical Installments',
             'paid_generic' => 'Paid',
+            'partially_paid' => 'Partly paid - :amount still due',
             'awaiting_online_payment' => 'Awaiting online payment confirmation',
             'payment_refunded' => 'Amount refunded',
             'status_confirmed' => 'Confirmed',

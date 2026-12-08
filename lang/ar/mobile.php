@@ -2583,6 +2583,7 @@ return [
             'pay_kiosk' => 'سداد عبر منافذ فوري / أمان',
             'pay_valu' => 'التقسيط الطبي الميسر',
             'paid_generic' => 'تم السداد',
+            'partially_paid' => 'مدفوع جزئياً - متبقٍ :amount',
             'awaiting_online_payment' => 'في انتظار تأكيد الدفع الإلكتروني',
             'payment_refunded' => 'تم استرداد المبلغ',
             'status_confirmed' => 'مؤكد ومعتمد',

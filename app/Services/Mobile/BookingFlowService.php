@@ -303,6 +303,13 @@ class BookingFlowService
     {
         $method = (string) ($appointment->payment_method ?? 'cash');
         $online = ['paymob_card', 'card', 'paymob', 'online_paymob', 'paymob_wallet', 'wallet'];
+        $remaining = round((float) ($appointment->remaining_amount ?? 0), 2);
+
+        if ($appointment->payment_status === 'partial_paid' && $remaining > 0) {
+            return __('mobile.backend.booking.partially_paid', [
+                'amount' => number_format($remaining, 0).' '.__('mobile.common.egp'),
+            ]);
+        }
 
         if (in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
             return match ($method) {
