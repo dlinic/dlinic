@@ -90,6 +90,16 @@ class PaymentWebhookController extends Controller
         if (! (is_string($payloadIntegrationId) || is_int($payloadIntegrationId))
             || ! ctype_digit((string) $payloadIntegrationId)
             || ! hash_equals((string) $integrationId, (string) $payloadIntegrationId)) {
+            Log::warning('[PaymobWebhook] Integration in payload does not match the callback URL', [
+                'clinic_id' => $clinicId,
+                'url_integration_id' => $integrationId,
+                'payload_integration_id' => is_scalar($payloadIntegrationId) ? (string) $payloadIntegrationId : null,
+                'type' => data_get($request->all(), 'type'),
+                'obj_keys' => array_slice(array_keys((array) data_get($request->all(), 'obj', [])), 0, 25),
+                'success' => data_get($request->all(), 'obj.success'),
+                'message' => data_get($request->all(), 'obj.data.message'),
+            ]);
+
             return $this->moduleApiResponse(['message' => 'تكامل Paymob لا يطابق عنوان الإشعار.'], 403);
         }
 
