@@ -333,6 +333,31 @@ class ScheduleAndSlotsTest extends TestCase
     }
 
     /** @test */
+    public function noon_slots_are_listed_in_the_evening_period()
+    {
+        Schedule::create([
+            'branch_id'        => $this->branch->id,
+            'clinic_staff_id'  => $this->doctor->id,
+            'day_of_week'      => 'monday',
+            'start_time'       => '11:00:00',
+            'end_time'         => '13:00:00',
+            'slot_duration'    => 30,
+            'is_active'        => true,
+        ]);
+
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $mondayDate = Carbon::now()->next(Carbon::MONDAY)->format('Y-m-d');
+
+        $data = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson("/api/v1/schedules/slots?branch_id={$this->branch->id}&clinic_staff_id={$this->doctor->id}&date={$mondayDate}")
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertSame(['11:00:00', '11:30:00'], array_column($data['morning'], 'start_time'));
+        $this->assertSame(['12:00:00', '12:30:00'], array_column($data['evening'], 'start_time'));
+    }
+
+    /** @test */
     public function generate_slots_respects_closure_exception()
     {
         // 1. Save schedule for Monday

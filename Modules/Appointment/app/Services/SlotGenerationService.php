@@ -17,7 +17,8 @@ class SlotGenerationService
      * الوقت الفاصل بين فترة الصباح والمساء.
      * أي slot يبدأ من هذا الوقت أو بعده يُعتبر مسائياً.
      */
-    public const EVENING_CUTOFF = '13:00:00';
+    // Same split as the ص/م label: every PM time is in the evening list.
+    public const EVENING_CUTOFF = '12:00:00';
 
     /**
      * توليد الـ Slots المتاحة ليوم معيّن لفرع وطبيب.
