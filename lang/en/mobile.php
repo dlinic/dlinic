@@ -1147,6 +1147,7 @@ return [
             'pci_encrypted' => 'Your data and payments are 100% encrypted to PCI-DSS banking security standards',
             'deposit_note' => 'Paying by card or wallet takes only a :amount deposit now; pay the rest later from your ticket or at the clinic.',
             'btn_pay_default' => 'Confirm & Pay (:total EGP)',
+            'btn_confirm_cash' => 'Confirm booking - pay at the clinic (:total EGP)',
             'btn_pay_mada' => 'Continue with Mada Card (:total SAR)',
             'btn_pay_apple_pay' => 'Pay Now with Apple Pay (:total SAR)',
             'btn_pay_moyasar_card' => 'Continue with Card (:total SAR)',
@@ -1326,6 +1327,7 @@ return [
             'cancelling' => 'Cancelling...',
             'confirm_yes_cancel' => 'Yes, Cancel Appointment',
             'default_policy' => 'Cancellation and reschedule policy is currently unavailable.',
+            'unpaid_policy' => 'Nothing has been paid for this booking, so you can cancel or move it at no charge.',
         ],
         'success_comp' => [
             'cal_title_prefix' => 'Appointment: :doctor',
@@ -2313,6 +2315,7 @@ return [
             'step1_cta' => 'Continue to Select Time',
             'step2_cta' => 'Review Booking',
             'step3_cta' => 'Continue to Payment',
+            'step3_reschedule_cta' => 'Confirm new time',
             'online_video_title' => 'Online Video Consultation',
             'in_clinic_title' => 'In-Clinic Consultation',
             'date_unavailable' => 'This date is unavailable (:reason). Please pick another available day',

@@ -364,7 +364,9 @@ export function initBookingManager() {
         } else if (currentStep === 2) {
             if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step2_cta', 'Review Booking');
         } else if (currentStep === 3) {
-            if (confirmBtnText) confirmBtnText.textContent = t('js.booking.step3_cta', 'Continue to Payment');
+            if (confirmBtnText) confirmBtnText.textContent = document.getElementById('booking-wizard-wrapper')?.dataset.rescheduleId
+                ? t('js.booking.step3_reschedule_cta', 'Confirm new time')
+                : t('js.booking.step3_cta', 'Continue to Payment');
             populateReviewCard();
         }
 

@@ -851,9 +851,12 @@ class BookingFlowService
                     'branch' => $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified'),
                     'branch_id' => $appointment->branch_id,
                 ],
-                'policy' => \Modules\Appointment\Models\ClinicAppointmentSetting::refundPolicyText(
-                    \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first()
-                ),
+                // Nothing paid yet (cash or not chosen): there is nothing to refund.
+                'policy' => (float) ($appointment->paid_amount ?? 0) <= 0
+                    ? __('mobile.booking.reschedule_comp.unpaid_policy')
+                    : \Modules\Appointment\Models\ClinicAppointmentSetting::refundPolicyText(
+                        \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first()
+                    ),
             ];
         }
 

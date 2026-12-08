@@ -72,7 +72,8 @@
         $patientName = $patientName ?: $authPatient->name;
         $patientPhone = $patientPhone ?: $authPatient->phone;
         $pNotes = is_array($authPatient->notes) ? $authPatient->notes : [];
-        $fileNum = $authPatient->file_number ?? ($pNotes['file_number'] ?? str_pad((string) $authPatient->id, 4, '0', STR_PAD_LEFT));
+        // Same number the home screen shows; an empty or 0 file_number falls back to the patient id.
+        $fileNum = $authPatient->file_number ?: ($pNotes['file_number'] ?? null) ?: (string) $authPatient->id;
         $patientFileNo = $patientFileNo ?: '#' . $fileNum;
         $patientAvatar = $patientAvatar ?: ($pNotes['avatar_url'] ?? asset('images/default-avatar.svg'));
     } elseif ($drawerStaff) {

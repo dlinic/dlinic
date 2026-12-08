@@ -63,7 +63,7 @@
     function updateLabel() {
         if (!btnText) return;
         if (currentMethod === 'cash') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_default, payNowTotal());
+            btnText.textContent = formatTotal(paymentLabels.btn_confirm_cash, payNowTotal());
         } else if (currentMethod === 'moyasar_mada') {
             btnText.textContent = formatTotal(paymentLabels.btn_pay_mada, payNowTotal());
         } else if (currentMethod === 'moyasar_applepay') {
