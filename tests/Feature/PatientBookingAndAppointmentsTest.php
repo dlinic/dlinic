@@ -432,6 +432,50 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function cancel_sheet_shows_the_clinics_refund_window_and_what_this_booking_gets_back()
+    {
+        \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(
+            ['clinic_id' => $this->clinic->id],
+            ['cancellation_refund_days' => 2, 'cancellation_refund_hours' => 0]
+        );
+
+        $paid = fn (string $date) => Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => $date,
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'paid',
+            'paid_amount' => 360,
+        ]);
+
+        // A week away: outside the 2-day window, the money comes back.
+        $early = $paid(Carbon::today()->addDays(7)->format('Y-m-d'));
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$early->id)
+            ->assertOk()
+            ->assertSee('حتى يومين قبل الموعد', false)
+            ->assertSee('سيُرد لك 360', false)
+            ->assertDontSee('حتى ساعتين قبل موعد الكشف', false);
+
+        // Tomorrow: inside the window, cancelling now refunds nothing.
+        $late = $paid(Carbon::tomorrow()->format('Y-m-d'));
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$late->id)
+            ->assertOk()
+            ->assertSee('لن يُرد المبلغ المدفوع', false);
+
+        // The service applies the same rule the sheet shows.
+        $service = app(\Modules\Appointment\Services\AppointmentService::class);
+        $this->assertTrue($service->patientCancellationIsWithinRefundWindow($early));
+        $this->assertFalse($service->patientCancellationIsWithinRefundWindow($late));
+    }
+
+    /** @test */
     public function mobile_reschedule_cancel_screen_renders_with_real_appointment()
     {
         $tomorrow = Carbon::tomorrow()->format('Y-m-d');

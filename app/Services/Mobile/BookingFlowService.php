@@ -421,6 +421,8 @@ class BookingFlowService
                 'qr_code' => $this->localQrCode($code),
                 'is_confirmed_by_patient' => (bool) $appointment->confirmed_by_patient_at,
                 'confirmed_by_patient_at' => $appointment->confirmed_by_patient_at?->format('Y-m-d H:i'),
+                'cancellation_refund' => app(\Modules\Appointment\Services\AppointmentService::class)
+                    ->patientCancellationRefundPreview($appointment),
                 'video_call' => $appointment->videoCall ? [
                     'is_video_call' => true,
                     'id' => $appointment->videoCall->id,

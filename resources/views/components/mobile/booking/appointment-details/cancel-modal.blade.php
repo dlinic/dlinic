@@ -1,6 +1,7 @@
 @props([
     'appointmentId' => null,
     'bookingId' => '',
+    'refund' => [],
 ])
 
 {{--
@@ -69,14 +70,29 @@
             </div>
         </div>
 
-        <!-- Refund Policy Notice if paid -->
-        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-2.5 text-start flex items-start gap-2">
-            <span class="material-symbols-outlined text-[17px] text-amber-600 shrink-0 mt-0.5">account_balance_wallet</span>
-            <div class="text-[10.5px] text-amber-900 dark:text-amber-300 leading-relaxed">
+        <!-- Refund notice: the clinic's own refund window, and what this booking gets back now -->
+        @if (! empty($refund['policy']))
+        @php
+            $refundAmount = __('mobile.backend.common.egp_amount', ['amount' => number_format((float) ($refund['amount'] ?? 0), 0)]);
+            $refundLine = null;
+            if (! empty($refund['is_paid'])) {
+                $refundLine = ! empty($refund['refundable_now'])
+                    ? __(! empty($refund['is_online']) ? 'mobile.booking.appointment_details.refund_now_online' : 'mobile.booking.appointment_details.refund_now_cash', ['amount' => $refundAmount])
+                    : __('mobile.booking.appointment_details.refund_now_none', ['amount' => $refundAmount]);
+            }
+            $noRefund = ! empty($refund['is_paid']) && empty($refund['refundable_now']);
+        @endphp
+        <div class="{{ $noRefund ? 'bg-rose-500/10 border-rose-500/25' : 'bg-amber-500/10 border-amber-500/20' }} border rounded-2xl p-2.5 text-start flex items-start gap-2">
+            <span class="material-symbols-outlined text-[17px] {{ $noRefund ? 'text-rose-600' : 'text-amber-600' }} shrink-0 mt-0.5">account_balance_wallet</span>
+            <div class="text-[10.5px] {{ $noRefund ? 'text-rose-700 dark:text-rose-300' : 'text-amber-900 dark:text-amber-300' }} leading-relaxed space-y-1">
                 <span class="font-black block text-[11px]">{{ __('mobile.booking.appointment_details.refund_policy_title') }}</span>
-                <span>{{ __('mobile.booking.appointment_details.refund_policy_desc') }}</span>
+                <span class="block">{{ $refund['policy'] }}</span>
+                @if ($refundLine)
+                    <span class="block font-black">{{ $refundLine }}</span>
+                @endif
             </div>
         </div>
+        @endif
 
         <div class="grid grid-cols-2 gap-2 pt-2">
             <button type="button"

@@ -85,6 +85,7 @@
             <x-mobile.booking.appointment-details.cancel-modal
                 :appointmentId="$data['id'] ?? $data['appointment_id']"
                 :bookingId="$data['booking_id']"
+                :refund="$data['cancellation_refund'] ?? []"
             />
         @endif
     </div>

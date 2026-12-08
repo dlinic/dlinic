@@ -1218,24 +1218,10 @@ class AppointmentService
             $refundNotice = null;
 
             // إذا كان الإلغاء من المريض، نتحقق من مهلة الاسترداد المحددة في إعدادات العيادة
-            if ($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile) {
-                $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
-                $refundDays = (int) ($setting?->cancellation_refund_days ?? 0);
-                $refundHours = (int) ($setting?->cancellation_refund_hours ?? 0);
-                $totalRequiredMinutes = ($refundDays * 24 * 60) + ($refundHours * 60);
-
-                if ($totalRequiredMinutes > 0 && $appointment->appointment_date && $appointment->start_time) {
-                    $aptDate = is_string($appointment->appointment_date)
-                        ? $appointment->appointment_date
-                        : $appointment->appointment_date->format('Y-m-d');
-                    $aptDateTime = Carbon::parse($aptDate.' '.$appointment->start_time);
-                    $diffInMinutes = Carbon::now()->diffInMinutes($aptDateTime, false);
-
-                    if ($diffInMinutes < $totalRequiredMinutes) {
-                        $isEligibleForRefund = false;
-                        $refundNotice = 'تم الإلغاء بدون استرداد مالي لتجاوز المهلة المحددة المسموح بها للاسترداد قبل موعد الكشف.';
-                    }
-                }
+            if (($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
+                && ! $this->patientCancellationIsWithinRefundWindow($appointment)) {
+                $isEligibleForRefund = false;
+                $refundNotice = 'تم الإلغاء بدون استرداد مالي لتجاوز المهلة المحددة المسموح بها للاسترداد قبل موعد الكشف.';
             }
 
             if ($isEligibleForRefund && in_array($appointment->payment_status, ['paid', 'partial_paid'], true) && (float) $appointment->paid_amount > 0) {
@@ -1309,6 +1295,46 @@ class AppointmentService
                 'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
             ];
         });
+    }
+
+    /**
+     * The clinic's refund window: a patient who cancels at least this long before
+     * the visit gets the money back. No window (0 days, 0 hours) = refund any time.
+     */
+    public function patientCancellationIsWithinRefundWindow(Appointment $appointment): bool
+    {
+        $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
+        $requiredMinutes = ((int) ($setting?->cancellation_refund_days ?? 0) * 24 * 60)
+            + ((int) ($setting?->cancellation_refund_hours ?? 0) * 60);
+
+        if ($requiredMinutes <= 0 || ! $appointment->appointment_date || ! $appointment->start_time) {
+            return true;
+        }
+
+        $date = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date->format('Y-m-d');
+
+        return Carbon::now()->diffInMinutes(Carbon::parse($date.' '.$appointment->start_time), false) >= $requiredMinutes;
+    }
+
+    /**
+     * What the patient gets back if they cancel right now, for the cancel screen.
+     *
+     * @return array{policy: string, is_paid: bool, refundable_now: bool, is_online: bool, amount: float}
+     */
+    public function patientCancellationRefundPreview(Appointment $appointment): array
+    {
+        $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
+        $amount = (float) $appointment->paid_amount;
+
+        return [
+            'policy' => ClinicAppointmentSetting::refundPolicyText($setting),
+            'is_paid' => in_array($appointment->payment_status, ['paid', 'partial_paid'], true) && $amount > 0,
+            'refundable_now' => $this->patientCancellationIsWithinRefundWindow($appointment),
+            'is_online' => $this->isOnlinePaymentMethod($appointment->payment_method),
+            'amount' => $amount,
+        ];
     }
 
     /**
