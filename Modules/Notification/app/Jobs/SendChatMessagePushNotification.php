@@ -36,11 +36,13 @@ class SendChatMessagePushNotification implements ShouldQueue
     {
         $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
         $previousTenant = $tenantManager->getTenant();
+        $previousCentralBypass = $tenantManager->isCentralBypass();
 
         try {
             if ($this->clinicId) {
                 $clinic = \App\Models\Clinic::find($this->clinicId);
                 if ($clinic) {
+                    $tenantManager->disableCentralBypass();
                     $tenantManager->setTenant($clinic);
                 }
             }
@@ -56,9 +58,11 @@ class SendChatMessagePushNotification implements ShouldQueue
                 throw new \RuntimeException('Chat push notification was not accepted by the delivery service.');
             }
         } finally {
+            $tenantManager->forget();
             if ($previousTenant) {
                 $tenantManager->setTenant($previousTenant);
-            } else {
+            }
+            if ($previousCentralBypass) {
                 $tenantManager->enableCentralBypass();
             }
         }

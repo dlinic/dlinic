@@ -582,7 +582,12 @@ class WorkspaceService
                     ->orderBy('start_time');
 
                 if ($hasBranchesTable) {
-                    $upcomingAppointment->with('branch:id,name,name_en');
+                    // Workspace routes resolve no tenant, so the eager load must skip
+                    // TenantScope too; clinic_id keeps it inside this clinic.
+                    $upcomingAppointment->with(['branch' => fn ($query) => $query
+                        ->withoutGlobalScope(\App\Scopes\TenantScope::class)
+                        ->where('clinic_id', $clinic->id)
+                        ->select(['id', 'clinic_id', 'name', 'name_en'])]);
                 }
 
                 $upcomingAppointment = $upcomingAppointment->first();

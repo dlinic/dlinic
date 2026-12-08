@@ -49,6 +49,8 @@ class PatientPaymentMethodController extends Controller
             ], 404);
         }
 
+        app(\App\Services\Tenancy\TenantManager::class)->setTenant($clinic);
+
         // 1. Available Payment Methods (Doctor-specific if doctor_id provided, fallback to clinic)
         $doctorId = $request->input('doctor_id') ?? $request->input('clinic_staff_id');
         $doctor = null;
@@ -191,7 +193,8 @@ class PatientPaymentMethodController extends Controller
                 ]);
             }
 
-            $branch = Branch::whereKey((int) $branchId)
+            $branch = Branch::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->whereKey((int) $branchId)
                 ->where('status', 'active')
                 ->first();
             if ($branch && $branch->clinic_id) {

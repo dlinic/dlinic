@@ -120,13 +120,13 @@ class UnifiedAuthService
             $activeClinicIds = static fn (array $ids): array => $ids === [] ? [] : Clinic::query()
                 ->whereIn('id', $ids)->where('status', 'active')->pluck('id')->map('intval')->all();
 
-            $staffClinicIds = ClinicStaff::where('phone', $normPhone)->whereNotNull('clinic_id')
+            $staffClinicIds = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('phone', $normPhone)->whereNotNull('clinic_id')
                 ->pluck('clinic_id')->map('intval')->unique()->values()->all();
             $staffClinicId = $activeClinicIds($staffClinicIds)[0] ?? null;
             if ($staffClinicId !== null) {
                 return (int) $staffClinicId;
             }
-            $joinedClinics = $activeClinicIds(Patient::where('phone', $normPhone)->whereNotNull('clinic_id')
+            $joinedClinics = $activeClinicIds(Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('phone', $normPhone)->whereNotNull('clinic_id')
                 ->pluck('clinic_id')->map('intval')->unique()->values()->all());
             if (count($joinedClinics) === 1) {
                 return (int) reset($joinedClinics);
@@ -694,7 +694,7 @@ class UnifiedAuthService
             $staff->loadMissing(['role.permissions']);
             $rolePermissions = $staff->role->permissions->where('is_active', true);
 
-            $enabledFeatureIds = ClinicFeature::where('clinic_id', $staff->clinic_id)
+            $enabledFeatureIds = ClinicFeature::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('clinic_id', $staff->clinic_id)
                 ->where('is_enabled', true)
                 ->pluck('feature_id')
                 ->toArray();
@@ -775,7 +775,7 @@ class UnifiedAuthService
                 );
             }
         } else {
-            $exists = Patient::where('phone', $phone)
+            $exists = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('phone', $phone)
                 ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->exists();
             if ($exists) {
@@ -1108,7 +1108,7 @@ class UnifiedAuthService
 
             if (! $globalProfile) {
                 // Auto-sync local patient record to global profile
-                $localPatient = Patient::where('phone', $phone)
+                $localPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('phone', $phone)
                     ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                     ->first();
                 if ($localPatient && $localPatient->password && $this->verifyPassword($password, $localPatient->password)) {
@@ -1135,7 +1135,7 @@ class UnifiedAuthService
             }
 
             // Get all clinics this patient has joined
-            $joinedClinics = Patient::where('global_profile_id', $globalProfile->id)
+            $joinedClinics = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $globalProfile->id)
                 ->pluck('clinic_id')
                 ->filter()
                 ->unique()
@@ -1151,10 +1151,10 @@ class UnifiedAuthService
                     ? (int) $clinicId
                     : (reset($joinedClinics) ?: $clinicId);
 
-                $patient = Patient::where('global_profile_id', $globalProfile->id)
+                $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $globalProfile->id)
                     ->where('clinic_id', $targetClinicId)
                     ->first()
-                    ?? Patient::where('global_profile_id', $globalProfile->id)->first();
+                    ?? Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $globalProfile->id)->first();
             } else {
                 $patient = null;
             }
@@ -1259,7 +1259,7 @@ class UnifiedAuthService
         $isWorkspace = $clinic->app_type === 'workspace';
 
         // 1. Search in Staff first
-        $staff = ClinicStaff::where('phone', $phone)
+        $staff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('phone', $phone)
             ->where('clinic_id', $clinicId)
             ->first();
 
@@ -1278,13 +1278,13 @@ class UnifiedAuthService
                 $patientGlobal = PatientGlobalProfile::where('phone', $phone)->first();
                 if ($patientGlobal) {
                     $userType = 'patient';
-                    $patient = Patient::where('global_profile_id', $patientGlobal->id)
+                    $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $patientGlobal->id)
                         ->where('clinic_id', $clinicId)
-                        ->first() ?? Patient::where('global_profile_id', $patientGlobal->id)->first();
+                        ->first() ?? Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $patientGlobal->id)->first();
                     $patientId = $patient?->id;
                 }
             } else {
-                $patient = Patient::where('clinic_id', $clinicId)
+                $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('clinic_id', $clinicId)
                     ->where('phone', $phone)
                     ->first();
                 if ($patient) {
@@ -1385,7 +1385,7 @@ class UnifiedAuthService
         }
 
         // Account context validation
-        $targetStaff = ClinicStaff::where('phone', $phone)
+        $targetStaff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('phone', $phone)
             ->where('clinic_id', $clinicId)
             ->first();
 
@@ -1399,12 +1399,12 @@ class UnifiedAuthService
                 $targetGlobalProfile = PatientGlobalProfile::where('phone', $phone)->first();
                 if ($targetGlobalProfile) {
                     $targetType = 'patient';
-                    $targetPatient = Patient::where('global_profile_id', $targetGlobalProfile->id)
+                    $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $targetGlobalProfile->id)
                         ->where('clinic_id', $clinicId)
-                        ->first() ?? Patient::where('global_profile_id', $targetGlobalProfile->id)->first();
+                        ->first() ?? Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $targetGlobalProfile->id)->first();
                 }
             } else {
-                $targetPatient = Patient::where('clinic_id', $clinicId)
+                $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('clinic_id', $clinicId)
                     ->where('phone', $phone)
                     ->first();
                 if ($targetPatient) {
@@ -1611,7 +1611,8 @@ class UnifiedAuthService
         }
 
         // 2. Resolve target account
-        $targetStaff = ClinicStaff::where('phone', $phone)
+        $targetStaff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('phone', $phone)
             ->where('clinic_id', $clinicId)
             ->first();
 
@@ -1626,12 +1627,16 @@ class UnifiedAuthService
                 $targetGlobalProfile = PatientGlobalProfile::where('phone', $phone)->first();
                 if ($targetGlobalProfile) {
                     $targetType = 'patient';
-                    $targetPatient = Patient::where('global_profile_id', $targetGlobalProfile->id)
+                    $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                        ->where('global_profile_id', $targetGlobalProfile->id)
                         ->where('clinic_id', $clinicId)
-                        ->first() ?? Patient::where('global_profile_id', $targetGlobalProfile->id)->first();
+                        ->first() ?? Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                        ->where('global_profile_id', $targetGlobalProfile->id)
+                        ->first();
                 }
             } else {
-                $targetPatient = Patient::where('clinic_id', $clinicId)
+                $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                    ->where('clinic_id', $clinicId)
                     ->where('phone', $phone)
                     ->first();
                 if ($targetPatient) {
@@ -1763,11 +1768,11 @@ class UnifiedAuthService
                         'password' => $hashedPassword,
                     ]);
 
-                    Patient::where('global_profile_id', $targetGlobalProfile->id)->update([
+                    Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $targetGlobalProfile->id)->update([
                         'password' => $hashedPassword,
                     ]);
 
-                    $patients = Patient::where('global_profile_id', $targetGlobalProfile->id)->get();
+                    $patients = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $targetGlobalProfile->id)->get();
                     foreach ($patients as $p) {
                         $p->tokens()->delete();
                     }
@@ -1847,7 +1852,7 @@ class UnifiedAuthService
         }
 
         // Check if patient is already joined to this clinic
-        $patientClinic = Patient::where('global_profile_id', $globalProfile->id)
+        $patientClinic = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $globalProfile->id)
             ->where('clinic_id', $clinic->id)
             ->first();
 
@@ -2083,7 +2088,10 @@ class UnifiedAuthService
      */
     public function legacyStaffLogin(string $email, string $password): array
     {
-        $staff = ClinicStaff::where('email', $email)->first();
+        // Runs before any clinic is known; the email itself identifies the account.
+        $staff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('email', $email)
+            ->first();
 
         if (! $staff || ! $this->verifyPassword($password, $staff->password)) {
             return $this->errorResponse(
@@ -2247,13 +2255,13 @@ class UnifiedAuthService
                 $user->update(['password' => $hashedPassword]);
 
                 if ($isGlobal) {
-                    Patient::where('global_profile_id', $user->id)->update(['password' => $hashedPassword]);
-                    foreach (Patient::where('global_profile_id', $user->id)->get() as $p) {
+                    Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $user->id)->update(['password' => $hashedPassword]);
+                    foreach (Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $user->id)->get() as $p) {
                         $p->tokens()->delete();
                     }
                 } elseif (! empty($user->global_profile_id)) {
                     PatientGlobalProfile::whereKey($user->global_profile_id)->update(['password' => $hashedPassword]);
-                    Patient::where('global_profile_id', $user->global_profile_id)->update(['password' => $hashedPassword]);
+                    Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $user->global_profile_id)->update(['password' => $hashedPassword]);
                 }
 
                 $user->tokens()->delete();
@@ -2522,7 +2530,7 @@ class UnifiedAuthService
                 );
             }
 
-            $patient = Patient::where('clinic_id', $clinicId)
+            $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('clinic_id', $clinicId)
                 ->where('phone', $phone)
                 ->first();
 

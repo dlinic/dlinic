@@ -9,9 +9,16 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
+ * UX / surface-visibility filter only — NOT a security boundary.
+ *
  * Keeps the mobile application screens (the WebView UI used by the NativePHP
- * app) out of the public website. Only requests that come from the installed
- * app, local development, or an explicitly signed preview token may pass.
+ * app) out of the public website for casual browser visitors. Because client
+ * headers (`X-Native-App`, `X-NativePHP`, `User-Agent`) and path exemptions
+ * (`*callback*`, `*webhook*`) can be spoofed or matched by any HTTP client,
+ * NEVER rely on this middleware for authentication, authorization, or tenant
+ * isolation. Real access control MUST always be enforced by `auth:sanctum`,
+ * session guards, `ensure.clinic.token`, role/permission middleware, and
+ * webhook HMAC verification.
  */
 class EnsureNativeAppRequest
 {
@@ -65,6 +72,9 @@ class EnsureNativeAppRequest
             return true;
         }
 
+        // UX-only heuristic: these headers and User-Agent are client-controlled
+        // and trivially spoofable. Do not treat a true return value as proof of
+        // an authentic mobile binary or an authorized user.
         return $request->header('X-Native-App') === '1'
             || $request->header('X-NativePHP') === '1'
             || $request->header('X-NativePHP-Req-Id') !== null
@@ -74,6 +84,10 @@ class EnsureNativeAppRequest
     /**
      * Payment providers and webhooks must reach their handlers from outside the
      * app without the native headers.
+     *
+     * Note: Broad wildcard path matching (`*callback*`, `*webhook*`) is safe
+     * ONLY because this middleware is a UX visibility filter; every exempt
+     * endpoint must enforce its own cryptographic signature / auth checks.
      */
     private function isExempt(Request $request): bool
     {

@@ -109,7 +109,7 @@ class IdentifyTenant
      */
     protected function resolveDedicatedTenant(): void
     {
-        $this->tenantManager->disableCentralBypass();
+        $this->tenantManager->forget();
 
         $slug = config('tenancy.dedicated_clinic_slug');
 
@@ -129,7 +129,7 @@ class IdentifyTenant
      */
     protected function resolveHubTenant(Request $request): void
     {
-        $this->tenantManager->disableCentralBypass();
+        $this->tenantManager->forget();
 
         // 0. Cross-workspace discovery and switching routes operate across tenants
         if ($request->is('api/v1/workspace/*') || $request->is('api/v1/auth/workspace/*')) {
@@ -186,9 +186,34 @@ class IdentifyTenant
             }
         }
 
-        // 4. Query/body parameter clinic_id (fallback)
+        // 4. Route parameters (clinic_id / clinic) — e.g. Paymob webhooks & public clinic endpoints
+        $routeClinicId = $request->route('clinic_id');
+        if ($routeClinicId && is_numeric($routeClinicId)) {
+            $clinic = Clinic::find((int) $routeClinicId);
+            if ($clinic) {
+                $this->tenantManager->setTenant($clinic);
+                return;
+            }
+        }
+
+        $routeClinic = $request->route('clinic');
+        if ($routeClinic instanceof Clinic) {
+            $this->tenantManager->setTenant($routeClinic);
+            return;
+        }
+        if (is_string($routeClinic) || is_int($routeClinic)) {
+            $clinic = is_numeric($routeClinic)
+                ? Clinic::find((int) $routeClinic)
+                : Clinic::where('slug', (string) $routeClinic)->first();
+            if ($clinic) {
+                $this->tenantManager->setTenant($clinic);
+                return;
+            }
+        }
+
+        // 5. Query/body parameter clinic_id or clinic_slug (fallback)
         $inputClinicId = $request->input('clinic_id');
-        if ($inputClinicId) {
+        if ($inputClinicId && is_numeric($inputClinicId)) {
             $clinic = Clinic::find((int) $inputClinicId);
             if ($clinic) {
                 $this->tenantManager->setTenant($clinic);
@@ -196,7 +221,16 @@ class IdentifyTenant
             }
         }
 
-        // 5. No tenant could be resolved — scopes will be skipped,
-        //    which is correct for public routes (e.g. /api/v1/clinic-app/config)
+        $inputClinicSlug = trim((string) $request->input('clinic_slug', ''));
+        if ($inputClinicSlug !== '') {
+            $clinic = Clinic::where('slug', $inputClinicSlug)->first();
+            if ($clinic) {
+                $this->tenantManager->setTenant($clinic);
+                return;
+            }
+        }
+
+        // 6. No tenant could be resolved — TenantScope fails closed (WHERE 1 = 0)
+        //    so cross-tenant data can never leak on unscoped queries.
     }
 }

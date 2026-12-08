@@ -22,22 +22,22 @@ Artisan::command('clinicflows:seed', function () {
     return 0;
 })->purpose('Seed the deterministic patient/doctor clinic flow fixture');
 
-Schedule::command('subscriptions:check-expiring')->daily();
-Schedule::command('contracts:check-expiring')->daily();
-Schedule::command('clinic-stories:delete-expired')->hourly();
-Schedule::command('clinic-videos:delete-expired')->daily();
-Schedule::command('chat-attachments:delete-expired')->daily();
-Schedule::command('appointments:cancel-expired-payments')->everyFiveMinutes();
-Schedule::command('appointments:send-payment-reminders')->everyFifteenMinutes();
-Schedule::command('appointments:send-attendance-reminders')->hourly();
-Schedule::command('payments:reconcile')->everyFifteenMinutes();
-Schedule::command('admin:refresh-dashboard-metrics')->everyFiveMinutes();
+Schedule::command('subscriptions:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
+Schedule::command('contracts:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
+Schedule::command('clinic-stories:delete-expired')->hourly()->onOneServer()->withoutOverlapping(30);
+Schedule::command('clinic-videos:delete-expired')->daily()->onOneServer()->withoutOverlapping(60);
+Schedule::command('chat-attachments:delete-expired')->daily()->onOneServer()->withoutOverlapping(60);
+Schedule::command('appointments:cancel-expired-payments')->everyFiveMinutes()->onOneServer()->withoutOverlapping(15);
+Schedule::command('appointments:send-payment-reminders')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(30);
+Schedule::command('appointments:send-attendance-reminders')->hourly()->onOneServer()->withoutOverlapping(30);
+Schedule::command('payments:reconcile')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(30);
+Schedule::command('admin:refresh-dashboard-metrics')->everyFiveMinutes()->onOneServer()->withoutOverlapping(15);
 Schedule::call(fn () => app(\Modules\Clinic\Services\ClinicAppService::class)->recoverStaleBuilds())
-    ->name('clinic-app-build-recovery')->everyFiveMinutes()->withoutOverlapping();
+    ->name('clinic-app-build-recovery')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
 Schedule::call(fn () => app(\Modules\Clinic\Services\ClinicAppService::class)->pruneOldBuildArtifacts())
-    ->name('clinic-app-artifact-retention')->daily()->withoutOverlapping();
+    ->name('clinic-app-artifact-retention')->daily()->onOneServer()->withoutOverlapping();
 Schedule::call(fn () => app(\Modules\Clinic\Services\ClinicAppService::class)->pruneAbandonedBuildWorkspaces())
-    ->name('clinic-app-workspace-cleanup')->daily()->withoutOverlapping();
-Schedule::command('model:prune', ['--model' => [\App\Models\AdminSession::class]])->daily();
+    ->name('clinic-app-workspace-cleanup')->daily()->onOneServer()->withoutOverlapping();
+Schedule::command('model:prune', ['--model' => [\App\Models\AdminSession::class]])->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::call(fn () => app(\App\Services\Admin\TelescopeRetentionService::class)->pruneIfEnabled())
-    ->name('telescope-retention-cleanup')->daily()->withoutOverlapping();
+    ->name('telescope-retention-cleanup')->daily()->onOneServer()->withoutOverlapping();

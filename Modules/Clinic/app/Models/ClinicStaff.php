@@ -292,7 +292,15 @@ class ClinicStaff extends Authenticatable
         }
 
         if (!$this->relationLoaded('role')) {
-            $this->load('role.permissions');
+            // The staff record is authoritative for its own clinic, so the role is
+            // read by that clinic_id even when the request resolved no tenant.
+            $clinicId = $this->clinic_id;
+            $this->load([
+                'role' => fn ($query) => $query
+                    ->withoutGlobalScope(\App\Scopes\TenantScope::class)
+                    ->where('clinic_id', $clinicId),
+                'role.permissions',
+            ]);
         }
 
         if (!$this->role) {
@@ -309,7 +317,8 @@ class ClinicStaff extends Authenticatable
         }
 
         if ($permission->feature_id !== null) {
-            return \Modules\Clinic\Models\ClinicFeature::where('clinic_id', $this->clinic_id)
+            return \Modules\Clinic\Models\ClinicFeature::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->where('clinic_id', $this->clinic_id)
                 ->where('feature_id', $permission->feature_id)
                 ->where('is_enabled', true)
                 ->exists();

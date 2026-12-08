@@ -116,7 +116,12 @@ class Clinic extends Model
      */
     public function doctorOwner()
     {
-        return $this->staff()->where('staff_type', 'doctor')->orderBy('id')->first();
+        return $this->staff()
+            ->withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('clinic_id', $this->id)
+            ->where('staff_type', 'doctor')
+            ->orderBy('id')
+            ->first();
     }
 
     /**
@@ -138,7 +143,8 @@ class Clinic extends Model
      */
     public function currentPackage()
     {
-        $paidSubscription = ClinicBilling::subscriptions()
+        $paidSubscription = ClinicBilling::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->subscriptions()
             ->where('clinic_id', $this->id)
             ->where('payment_status', 'paid')
             ->with('package')
@@ -150,7 +156,11 @@ class Clinic extends Model
             return $paidSubscription->package;
         }
 
-        return $this->activeSubscription ? $this->activeSubscription->package : null;
+        $activeSub = $this->activeSubscription()
+            ->withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->first();
+
+        return $activeSub ? $activeSub->package : null;
     }
 
     /**

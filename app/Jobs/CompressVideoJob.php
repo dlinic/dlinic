@@ -69,11 +69,13 @@ class CompressVideoJob implements ShouldQueue, ShouldBeUnique
 
         $storageConfig->applyRuntimeConfig();
 
+        $previousTenant = $tenantManager->getTenant();
+        $previousCentralBypass = $tenantManager->isCentralBypass();
         $switchedTenant = false;
-        if ($this->clinicId && (bool) config('tenancy.multi_database') && config('database.default') !== 'sqlite') {
+        if ($this->clinicId) {
             $clinic = \App\Models\Clinic::find($this->clinicId);
             if ($clinic) {
-                $tenantManager->switchDatabase($clinic->getDatabaseName());
+                $tenantManager->disableCentralBypass();
                 $tenantManager->setTenant($clinic);
                 $switchedTenant = true;
             }
@@ -212,7 +214,13 @@ class CompressVideoJob implements ShouldQueue, ShouldBeUnique
             @unlink($tmpInput);
             @unlink($tmpOutput);
             if ($switchedTenant) {
-                $tenantManager->enableCentralBypass();
+                $tenantManager->forget();
+                if ($previousTenant) {
+                    $tenantManager->setTenant($previousTenant);
+                }
+                if ($previousCentralBypass) {
+                    $tenantManager->enableCentralBypass();
+                }
             }
         }
     }
