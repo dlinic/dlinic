@@ -64,7 +64,7 @@ class PlatformSettingSeeder extends Seeder
                 'latest_version' => '1.0.0',
                 'is_force_update' => false,
                 'google_play_url' => 'https://play.google.com/store/apps/details?id=com.dlinic.patient',
-                'update_title' => 'تحديث جديد لتطبيق دلينيك (نسخة 1.2.0)',
+                'update_title' => 'تحديث جديد لتطبيق دلينيك',
                 'update_message' => 'أضفنا ميزة حجز استشارات الفيديو عن بُعد، ومتابعة الروشتات والتحاليل الطبية لحظياً مع تحسينات في استقرار الحجز.',
                 'is_active' => false, // admin turns it on from App Versions when a real update ships
             ],

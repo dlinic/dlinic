@@ -263,13 +263,16 @@ class AppointmentService
         } elseif ($service) {
             $amount = (float) $service->price;
         }
-        // The price always comes from the clinic's own settings; never invent one. Staff may
-        // book without a service (price settled at the visit).
-        if (! $isFollowup && $amount <= 0.0 && ! $isStaffUser) {
-            return $this->error(422, 'لم تحدد العيادة سعر هذه الخدمة بعد. يرجى التواصل مع العيادة.');
+        // The price always comes from the clinic's own settings; never invent one. Every
+        // service has a price (required when it is created); 0 means the clinic made it
+        // free. Staff may book without a service (price settled at the visit).
+        if (! $isFollowup && $amount <= 0.0 && ! $service && ! $isStaffUser) {
+            return $this->error(422, 'يرجى اختيار الخدمة المطلوبة لإتمام الحجز.');
         }
 
-        $isFreeFollowup = ($isFollowup && $amount <= 0.0);
+        // Free booking: a free follow-up, or a service the clinic priced at 0.
+        $isFreeFollowup = $amount <= 0.0 && ($isFollowup || $service !== null);
+        $freeMethod = $isFollowup ? 'free_followup' : 'free_service';
 
         // Patient picked a time on the phone but has not chosen how to pay yet.
         $isChoiceHold = $requestedMethod === self::PAYMENT_METHOD_NOT_CHOSEN && ! $isStaffUser && ! $isFreeFollowup;
@@ -356,7 +359,7 @@ class AppointmentService
             $appointment = DB::transaction(function () use (
                 $branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd,
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment,
-                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $isChoiceHold, $needsClinicApproval, $data,
+                $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $isChoiceHold, $freeMethod, $needsClinicApproval, $data,
                 $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName,
                 $requestIdempotencyKey, $actingUser, $bookingPayloadFingerprint
             ) {
@@ -463,7 +466,7 @@ class AppointmentService
                     : ($needsClinicApproval ? 'unpaid' : (($isOnlinePayment || $isChoiceHold) ? 'pending' : 'unpaid'));
 
                 $initialMethod = $isFreeFollowup
-                    ? 'free_followup'
+                    ? $freeMethod
                     : ($isChoiceHold
                         ? self::PAYMENT_METHOD_NOT_CHOSEN
                         : ($isOnlinePayment
@@ -616,19 +619,24 @@ class AppointmentService
 
         $appointment->load(['branch', 'doctor', 'patient', 'service', 'clinic']);
 
-        // Free Follow-up confirmation
+        // Free booking (follow-up or a service priced at 0): nothing to pay, so it is real now.
         if ($isFreeFollowup) {
             $this->pushNotification->notifyNewAppointment($appointment, $actingUser);
+            if ($appointment->status === 'confirmed' && $actingUser instanceof Patient) {
+                $this->pushNotification->notifyAppointmentConfirmed($appointment);
+            }
 
             return [
                 'success' => true,
                 'status_code' => 201,
-                'message' => 'تم تأكيد حجز موعد الاستشارة المجانية بنجاح.',
+                'message' => $isFollowup
+                    ? 'تم تأكيد حجز موعد الاستشارة المجانية بنجاح.'
+                    : 'تم تأكيد حجز الخدمة المجانية بنجاح.',
                 'booking_code' => $appointment->booking_code,
                 'payment' => [
                     'required' => false,
-                    'method' => 'free_followup',
-                    'is_followup' => true,
+                    'method' => $freeMethod,
+                    'is_followup' => $isFollowup,
                 ],
                 'data' => $this->formatAppointmentItem($appointment),
             ];
@@ -2082,6 +2090,7 @@ class AppointmentService
             'vodafone_cash' => 'محفظة إلكترونية',
             self::PAYMENT_METHOD_NOT_CHOSEN => 'لم يتم اختيار طريقة الدفع بعد',
             'free_followup' => 'استشارة متابعة مجانية',
+            'free_service' => 'خدمة مجانية',
         ];
 
         // Dates & Times

@@ -545,21 +545,40 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $this->assertSame('confirmed', $appointment->fresh()->status);
     }
 
-    public function test_patient_cannot_book_a_service_the_clinic_has_not_priced(): void
+    public function test_patient_must_choose_a_service_no_made_up_price(): void
     {
-        $this->service1->update(['price' => 0]);
-
         $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch1->id,
                 'clinic_staff_id' => $this->doctor1->id,
                 'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
                 'start_time' => '13:00',
-                'service_id' => $this->service1->id,
             ])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'لم تحدد العيادة سعر هذه الخدمة بعد. يرجى التواصل مع العيادة.');
+            ->assertJsonPath('message', 'يرجى اختيار الخدمة المطلوبة لإتمام الحجز.');
 
         $this->assertSame(0, Appointment::withoutGlobalScopes()->where('patient_id', $this->patient1->id)->whereDate('appointment_date', Carbon::tomorrow())->where('start_time', '13:00:00')->count());
+    }
+
+    public function test_a_service_the_clinic_priced_at_zero_is_booked_free_without_payment(): void
+    {
+        $this->service1->update(['price' => 0]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch1->id,
+                'clinic_staff_id' => $this->doctor1->id,
+                'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+                'start_time' => '13:00',
+                'service_id' => $this->service1->id,
+                'payment_method' => 'not_chosen',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('payment.required', false)
+            ->assertJsonPath('payment.method', 'free_service');
+
+        $appointment = Appointment::withoutGlobalScopes()->findOrFail($response->json('data.id'));
+        $this->assertSame('confirmed', $appointment->status);
+        $this->assertSame('paid', $appointment->payment_status);
     }
 }
