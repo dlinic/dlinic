@@ -12,6 +12,7 @@
 
 import '../bootstrap';
 import '../echo.js';
+import Alpine from 'alpinejs';
 import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
@@ -75,6 +76,10 @@ window.registerDeviceTokenWithBackend = registerDeviceTokenWithBackend;
 window.removeDeviceTokenFromBackend = removeDeviceTokenFromBackend;
 window.syncDeviceTokenOnAuth = syncDeviceTokenOnAuth;
 window.syncFcmDeviceToken = syncDeviceTokenOnAuth;
+
+// Some mobile screens (cancel booking, waitlist, doctor tools) use Alpine x-data.
+window.Alpine = Alpine;
+Alpine.start();
 window.sendTelemetryPing = sendTelemetryPing;
 window.reportCrash = reportCrash;
 window.checkAppVersion = checkAppVersion;

@@ -589,3 +589,6 @@ body[data-keyboard-open="true"] .sticky.bottom-0 {
         pointer-events: none;
     }
 }
+
+/* Alpine: keep x-cloak elements hidden until Alpine starts */
+[x-cloak] { display: none !important; }
