@@ -127,7 +127,8 @@
             $b = hexdec(substr($cleanHex, 4, 2));
         @endphp
         <style id="clinic-server-branding">
-            :root {
+            /* Beats app.css's `html.dark` defaults, or dark mode turns every clinic blue. */
+            html:root, html.dark:root {
                 --clinic-primary: {{ $brandHex }};
                 --clinic-primary-hover: {{ $brandHex }};
                 --clinic-primary-soft: rgba({{ $r }}, {{ $g }}, {{ $b }}, 0.15);
