@@ -478,6 +478,43 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function cancelled_booking_tells_the_patient_how_much_was_refunded_and_that_the_bank_may_take_days()
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => Carbon::today()->addDays(3)->format('Y-m-d'),
+            'start_time' => '11:00:00',
+            'end_time' => '11:30:00',
+            'status' => 'cancelled',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'refunded',
+            'paid_amount' => 400,
+        ]);
+        $payment = \Modules\Payment\Models\Payment::create([
+            'clinic_id' => $this->clinic->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_id' => $appointment->id,
+            'amount' => 400,
+            'status' => 'paid',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'transaction_id' => 'TXN-REFUNDED-1',
+            'paid_at' => now(),
+        ]);
+        $payment->forceFill(['status' => 'refunded', 'refunded_amount' => 400])->save();
+
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id)
+            ->assertOk()
+            ->assertSee('تم إلغاء هذا الموعد بنجاح', false)
+            ->assertSee('تم استرداد 400 ج.م على نفس وسيلة الدفع', false)
+            ->assertSee('عدة أيام عمل حسب البنك', false);
+    }
+
+    /** @test */
     public function mobile_reschedule_cancel_screen_renders_with_real_appointment()
     {
         $tomorrow = Carbon::tomorrow()->format('Y-m-d');

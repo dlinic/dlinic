@@ -3,6 +3,7 @@
     'bookingId' => '',
     'statusKey' => 'unknown',
     'isConfirmedByPatient' => false,
+    'refundedLine' => null,
 ])
 
 {{--
@@ -17,6 +18,9 @@
         <div class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-3 text-center space-y-1">
             <span class="text-xs font-black text-rose-600 dark:text-rose-400 block">{{ __('mobile.booking.appointment_details.cancelled_title') }}</span>
             <p class="text-[11px] text-clinic-muted font-medium">{{ __('mobile.booking.appointment_details.cancelled_desc') }}</p>
+            @if ($refundedLine)
+                <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">{{ $refundedLine }}</p>
+            @endif
         </div>
 
         <a href="{{ route('mobile.booking') }}"

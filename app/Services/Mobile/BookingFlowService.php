@@ -324,6 +324,30 @@ class BookingFlowService
             : __('mobile.backend.booking.pay_cash');
     }
 
+    /**
+     * For a cancelled booking whose online payment went back to the patient:
+     * how much was refunded, and that the bank may take a few days to show it.
+     */
+    private function refundedLine(object $appointment): ?string
+    {
+        if ($appointment->payment_status !== 'refunded') {
+            return null;
+        }
+
+        $amount = (float) \Modules\Payment\Models\Payment::withoutGlobalScopes()
+            ->where('clinic_id', $appointment->clinic_id)
+            ->where('appointment_id', $appointment->id)
+            ->sum('refunded_amount');
+
+        if ($amount <= 0) {
+            return null;
+        }
+
+        return __('mobile.booking.appointment_details.refund_done_online', [
+            'amount' => __('mobile.backend.common.egp_amount', ['amount' => number_format($amount, 0)]),
+        ]);
+    }
+
     private function formattedBookingFee(object $appointment): string
     {
         $fee = (float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0);
@@ -436,6 +460,7 @@ class BookingFlowService
                 'confirmed_by_patient_at' => $appointment->confirmed_by_patient_at?->format('Y-m-d H:i'),
                 'cancellation_refund' => app(\Modules\Appointment\Services\AppointmentService::class)
                     ->patientCancellationRefundPreview($appointment),
+                'refunded_line' => $this->refundedLine($appointment),
                 'video_call' => $appointment->videoCall ? [
                     'is_video_call' => true,
                     'id' => $appointment->videoCall->id,

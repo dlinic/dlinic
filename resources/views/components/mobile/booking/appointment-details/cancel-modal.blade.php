@@ -119,6 +119,7 @@
         const cancelModal = document.getElementById('cancel-appointment-modal');
         const cancelSheet = document.getElementById('cancel-modal-sheet');
         const cancelModalLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.booking.appointment_details'));
+        const cancelRefundedLine = @js(__('mobile.booking.appointment_details.refund_done_online', ['amount' => __('mobile.backend.common.egp_amount', ['amount' => number_format((float) ($refund['amount'] ?? 0), 0)])]));
 
         const cancelAppointmentId = {{ (int)$appointmentId }};
 
@@ -198,6 +199,8 @@
                             badge.innerHTML = `<span>${cancelModalLabels.cancelled_badge}</span>`;
                         }
 
+                        const refundedNow = (res?.data?.payment_status ?? res?.data?.data?.payment_status) === 'refunded';
+
                         // Replace actions footer with clean alert & book new appointment
                         const actionsWrapper = document.getElementById('appointment-actions-wrapper');
                         if (actionsWrapper) {
@@ -205,6 +208,7 @@
                                 <div class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-3 text-center space-y-1">
                                     <span class="text-xs font-black text-rose-600 dark:text-rose-400 block">${cancelModalLabels.cancelled_title}</span>
                                     <p class="text-[11px] text-clinic-muted font-medium">${cancelModalLabels.cancelled_desc}</p>
+                                    ${refundedNow ? `<p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">${cancelRefundedLine}</p>` : ''}
                                 </div>
                                 <a href="/mobile/booking"
                                    class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3.5 px-4 rounded-2xl font-black text-xs shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer text-center">

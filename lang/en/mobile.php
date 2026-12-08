@@ -1018,6 +1018,7 @@ return [
             'refund_policy_title' => 'Refund & Cancellation Policy:',
             'refund_now_online' => 'If you cancel now, :amount goes back to your original payment method automatically.',
             'refund_now_cash' => 'If you cancel now, the clinic reception hands back :amount in cash.',
+            'refund_done_online' => ':amount has been refunded to your original payment method. It may take a few business days to show in your account, depending on your bank.',
             'refund_now_none' => 'If you cancel now, the amount paid (:amount) is not refunded because the refund window has ended.',
             'go_back_btn' => 'Go Back',
             'confirm_cancel_yes' => 'Yes, Cancel Appointment',
