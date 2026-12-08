@@ -1030,7 +1030,6 @@ class PushNotificationService
             'clinic_id' => (string) $appointment->clinic_id,
             'hours_ahead' => (string) $hoursAhead,
             'action_url' => "/mobile/booking/appointment-details?appointment_id={$appointment->id}",
-            'confirm_url' => "/api/v1/appointments/{$appointment->id}/confirm-attendance",
             'reschedule_url' => "/mobile/booking/reschedule-cancel?appointment_id={$appointment->id}",
         ];
 

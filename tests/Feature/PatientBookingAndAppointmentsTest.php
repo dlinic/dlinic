@@ -616,6 +616,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             ->assertSee('ادفع المتبقي 150 ج.م', false)
             ->assertSee('مدفوع جزئياً - متبقٍ 150 ج.م', false)
             ->assertDontSee('مدفوع إلكترونياً (بطاقة بنكية)', false)
+            ->assertDontSee('confirm-attendance-btn', false)
             ->assertSee('id="balance-pay-btn"', false)
             ->assertSee('id="paymob-iframe-modal"', false);
 

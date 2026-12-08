@@ -95,7 +95,6 @@
                 :appointmentId="$data['id'] ?? $data['appointment_id']"
                 :bookingId="$data['booking_id']"
                 :statusKey="$data['status_key'] ?? 'confirmed'"
-                :isConfirmedByPatient="$data['is_confirmed_by_patient'] ?? false"
                 :refundedLine="$data['refunded_line'] ?? null"
             />
             @endif
