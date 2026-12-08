@@ -105,6 +105,15 @@ class TenantManager
     }
 
     /**
+     * Get the effective tenant ID from either the resolved tenant model or an
+     * explicit runForClinicId / runForRequiredClinic scope.
+     */
+    public function getEffectiveTenantId(): ?int
+    {
+        return $this->tenant?->id ?? $this->activeClinicIdScope;
+    }
+
+    /**
      * Check whether a tenant has been resolved for this request.
      */
     public function hasTenant(): bool
@@ -382,7 +391,19 @@ class TenantManager
         if (! $this->isMultiDatabaseEnabled()) {
             $db = (string) ($targets[0] ?? $this->getDefaultTenantDatabaseName());
             try {
-                $results[$db] = $callback($db);
+                // With no clinic in context this is a cross-clinic sweep, so let
+                // TenantScope through for the callback. If a clinic is already
+                // active (request or runForClinicId), keep its filter unchanged.
+                if ($this->getEffectiveTenantId() === null && ! $this->centralBypass) {
+                    $this->centralBypass = true;
+                    try {
+                        $results[$db] = $callback($db);
+                    } finally {
+                        $this->centralBypass = false;
+                    }
+                } else {
+                    $results[$db] = $callback($db);
+                }
                 $succeeded[] = $db;
             } catch (\Throwable $e) {
                 if (! $continueOnError) {
@@ -731,6 +752,13 @@ class TenantManager
         try {
             $this->tenant = null;
             $this->activeDatabaseScope = $databaseName;
+
+            // A database-level run is a deliberate cross-clinic operation (billing
+            // sweeps, purges, admin reports): TenantScope must not fail closed here.
+            // An explicit runForClinicId() scope still wins and keeps its filter.
+            if ($this->activeClinicIdScope === null) {
+                $this->centralBypass = true;
+            }
 
             if ($this->isMultiDatabaseEnabled()) {
                 $this->switchDatabase($databaseName);

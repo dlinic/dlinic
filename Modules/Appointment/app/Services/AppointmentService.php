@@ -336,15 +336,13 @@ class AppointmentService
             'booking_actor_id' => (int) $bookedById,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         // Lock at the shared scheduling-resource level, not the patient level.
-        // Different patients booking the same branch/day must contend on one lock;
-        // serializing a branch's bookings for that day also covers overlapping
-        // time ranges whose exact start/end values differ.
-        $bookingLockFingerprint = implode('|', [
-            'branch-day',
-            (int) $clinicId,
-            (int) $branchId,
-            (string) $date,
-        ]);
+        // When a doctor is selected, lock on (clinic, doctor, date) so bookings
+        // for the same doctor across different branches serialize on one lock.
+        // Otherwise fall back to (clinic, branch, date).
+        $lockScope = $clinicStaffId
+            ? ['doctor-day', (int) $clinicId, (int) $clinicStaffId, (string) $date]
+            : ['branch-day', (int) $clinicId, (int) $branchId, (string) $date];
+        $bookingLockFingerprint = implode('|', $lockScope);
         $bookingLock = Cache::lock(
             'appointment-create:'.(int) $clinicId.':'.hash('sha256', $bookingLockFingerprint),
             60
@@ -362,7 +360,7 @@ class AppointmentService
                 $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName,
                 $requestIdempotencyKey, $actingUser, $bookingPayloadFingerprint
             ) {
-                if ($requestIdempotencyKey !== '' && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'idempotency_key')) {
+                if ($requestIdempotencyKey !== '' && $this->hasColumnCached('appointments', 'idempotency_key')) {
                     $replayed = Appointment::withoutGlobalScopes()
                         ->where('clinic_id', $clinicId)
                         ->where('idempotency_key', $requestIdempotencyKey)
@@ -371,7 +369,7 @@ class AppointmentService
                         if ((int) $replayed->patient_id !== (int) $patientId) {
                             return 'idempotency_patient_mismatch';
                         }
-                        if (! \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'idempotency_fingerprint')
+                        if (! $this->hasColumnCached('appointments', 'idempotency_fingerprint')
                             || empty($replayed->idempotency_fingerprint)
                             || ! hash_equals((string) $replayed->idempotency_fingerprint, (string) $bookingPayloadFingerprint)) {
                             return 'idempotency_payload_mismatch';
@@ -385,7 +383,7 @@ class AppointmentService
                 $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
                 if ($isTimeSlotEnabled) {
-                    $clashQuery = Appointment::whereDate('appointment_date', $date)
+                    $clashQuery = $this->applyDateFilter(Appointment::query(), 'appointment_date', (string) $date)
                         ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                         ->where('start_time', '<', $formattedEnd)
                         ->where('end_time', '>', $formattedStart);
@@ -402,10 +400,13 @@ class AppointmentService
                         return 'clash';
                     }
 
-                    if ($clinicStaffId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
-                        $videoClash = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
-                            ->where('clinic_staff_id', $clinicStaffId)
-                            ->whereDate('call_date', $date)
+                    if ($clinicStaffId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->hasTableCached('video_calls')) {
+                        $videoClash = $this->applyDateFilter(
+                            \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
+                                ->where('clinic_staff_id', $clinicStaffId),
+                            'call_date',
+                            (string) $date
+                        )
                             ->activeSlotLocks()
                             ->where('start_time', '<', $formattedEnd)
                             ->where('end_time', '>', $formattedStart)
@@ -417,7 +418,7 @@ class AppointmentService
                         }
                     }
 
-                    if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations') && $clinicStaffId !== null) {
+                    if ($this->hasTableCached('slot_reservations') && $clinicStaffId !== null) {
                         $inserted = DB::table('slot_reservations')->insertOrIgnore([
                             'clinic_id' => $clinicId,
                             'branch_id' => $branchId,
@@ -435,8 +436,11 @@ class AppointmentService
                 } else {
                     $shift = $this->findShiftForAppointment($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
                     if ($shift && $shift['capacity'] !== null && $shift['capacity'] > 0) {
-                        $bookedCount = Appointment::where('branch_id', $branchId)
-                            ->whereDate('appointment_date', $date)
+                        $bookedCount = $this->applyDateFilter(
+                            Appointment::where('branch_id', $branchId),
+                            'appointment_date',
+                            (string) $date
+                        )
                             ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                             ->where('start_time', '<', $shift['end_time'])
@@ -472,21 +476,27 @@ class AppointmentService
 
                 $assignedQueueNumber = null;
                 if (! $isTimeSlotEnabled) {
-                    $maxQueue = Appointment::withoutGlobalScopes()
-                        ->where('clinic_id', $clinicId)
-                        ->where('branch_id', $branchId)
-                        ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                        ->whereDate('appointment_date', $date)
+                    $maxQueue = $this->applyDateFilter(
+                        Appointment::withoutGlobalScopes()
+                            ->where('clinic_id', $clinicId)
+                            ->where('branch_id', $branchId)
+                            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId)),
+                        'appointment_date',
+                        (string) $date
+                    )
                         ->lockForUpdate()
                         ->max('queue_number');
 
                     $assignedQueueNumber = ($maxQueue ? (int) $maxQueue : 0) + 1;
                 } else {
-                    $existingCount = Appointment::withoutGlobalScopes()
-                        ->where('clinic_id', $clinicId)
-                        ->where('branch_id', $branchId)
-                        ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                        ->whereDate('appointment_date', $date)
+                    $existingCount = $this->applyDateFilter(
+                        Appointment::withoutGlobalScopes()
+                            ->where('clinic_id', $clinicId)
+                            ->where('branch_id', $branchId)
+                            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId)),
+                        'appointment_date',
+                        (string) $date
+                    )
                         ->where('start_time', '<=', $formattedStart)
                         ->whereNotIn('status', ['cancelled', 'rejected'])
                         ->count();
@@ -517,29 +527,33 @@ class AppointmentService
                     'idempotency_key' => $requestIdempotencyKey !== '' ? $requestIdempotencyKey : null,
                     'idempotency_fingerprint' => $requestIdempotencyKey !== '' ? $bookingPayloadFingerprint : null,
                 ];
-                if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
+                if ($this->hasColumnCached('appointments', 'consultation_type')) {
                     $appointmentData['consultation_type'] = $consultationType;
                 }
                 foreach (['visit_address', 'visit_latitude', 'visit_longitude'] as $visitField) {
-                    if (array_key_exists($visitField, $data) && \Illuminate\Support\Facades\Schema::hasColumn('appointments', $visitField)) {
+                    if (array_key_exists($visitField, $data) && $this->hasColumnCached('appointments', $visitField)) {
                         $appointmentData[$visitField] = $data[$visitField];
                     }
                 }
 
-                $existingColumns = \Illuminate\Support\Facades\Schema::getColumnListing('appointments');
+                $existingColumns = $this->getColumnListingCached('appointments');
                 $safeAppointmentData = array_intersect_key($appointmentData, array_flip($existingColumns));
 
                 $appointment = Appointment::create($safeAppointmentData);
 
-                if ($isTimeSlotEnabled && $clinicStaffId !== null && \Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) {
-                    DB::table('slot_reservations')
-                        ->where('clinic_id', $clinicId)->where('branch_id', $branchId)->where('clinic_staff_id', $clinicStaffId)
-                        ->whereDate('appointment_date', $date)->where('start_time', $formattedStart)
+                if ($isTimeSlotEnabled && $clinicStaffId !== null && $this->hasTableCached('slot_reservations')) {
+                    $this->applyDateFilter(
+                        DB::table('slot_reservations')
+                            ->where('clinic_id', $clinicId)->where('branch_id', $branchId)->where('clinic_staff_id', $clinicStaffId),
+                        'appointment_date',
+                        (string) $date
+                    )
+                        ->where('start_time', $formattedStart)
                         ->update(['appointment_id' => $appointment->id, 'state' => 'booked', 'updated_at' => now()]);
                 }
                 $this->recordTransition($appointment, null, $initialStatus, $actingUser, 'appointment.created');
 
-                if ($consultationType === 'video_call' && \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'consultation_type')) {
+                if ($consultationType === 'video_call' && $this->hasColumnCached('appointments', 'consultation_type')) {
                     app(\Modules\VideoCall\Services\VideoCallBookingService::class)
                         ->createForAppointment($appointment, $bookedByType, $bookedById);
                 }
@@ -547,6 +561,17 @@ class AppointmentService
                 return $appointment;
             });
         } catch (\Throwable $e) {
+            if ($this->isBookingConflictException($e)) {
+                \Illuminate\Support\Facades\Log::warning('Appointment save lock/conflict contention', [
+                    'exception' => get_class($e),
+                    'exception_message' => $e->getMessage(),
+                    'clinic_id' => $clinicId,
+                    'patient_id' => $patientId,
+                ]);
+
+                return $this->error(409, 'الفترة المختارة لم تعد متاحة أو يوجد طلب حجز مماثل قيد المعالجة. يرجى المحاولة مرة أخرى.', 'SLOT_CONFLICT');
+            }
+
             \Illuminate\Support\Facades\Log::error('Appointment save error', [
                 'exception' => get_class($e),
                 'exception_message' => $e->getMessage(),
@@ -1566,8 +1591,11 @@ class AppointmentService
             $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
 
             if ($isTimeSlotEnabled) {
-                $clashQuery = Appointment::where('id', '!=', $appointment->id)
-                    ->whereDate('appointment_date', $newDate)
+                $clashQuery = $this->applyDateFilter(
+                    Appointment::where('id', '!=', $appointment->id),
+                    'appointment_date',
+                    (string) $newDate
+                )
                     ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                     ->where('start_time', '<', $formattedEnd)
                     ->where('end_time', '>', $formattedStart);
@@ -1584,10 +1612,13 @@ class AppointmentService
                     return 'clash';
                 }
 
-                if ($clinicStaffId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
-                    $videoClash = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
-                        ->where('clinic_staff_id', $clinicStaffId)
-                        ->whereDate('call_date', $newDate)
+                if ($clinicStaffId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->hasTableCached('video_calls')) {
+                    $videoClash = $this->applyDateFilter(
+                        \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
+                            ->where('clinic_staff_id', $clinicStaffId),
+                        'call_date',
+                        (string) $newDate
+                    )
                         ->activeSlotLocks()
                         ->where('start_time', '<', $formattedEnd)
                         ->where('end_time', '>', $formattedStart)
@@ -1608,9 +1639,12 @@ class AppointmentService
                 );
 
                 if ($shift && $shift['capacity'] !== null && $shift['capacity'] > 0) {
-                    $bookedCount = Appointment::where('branch_id', $targetBranchId)
-                        ->where('id', '!=', $appointment->id)
-                        ->whereDate('appointment_date', $newDate)
+                    $bookedCount = $this->applyDateFilter(
+                        Appointment::where('branch_id', $targetBranchId)
+                            ->where('id', '!=', $appointment->id),
+                        'appointment_date',
+                        (string) $newDate
+                    )
                         ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
                         ->when($clinicStaffId, fn ($q, $id) => $q->where('clinic_staff_id', $id))
                         ->where('start_time', '<', $shift['end_time'])
@@ -4170,9 +4204,110 @@ class AppointmentService
         }, 'message' => $message, 'errors' => []];
     }
 
+    /**
+     * Per-process schema capability caches (keyed by connection + table) to avoid
+     * querying information_schema while holding booking locks/transactions.
+     *
+     * @var array<string, bool>
+     */
+    private static array $schemaTableCache = [];
+
+    /**
+     * @var array<string, array<int, string>>
+     */
+    private static array $schemaColumnListingCache = [];
+
+    public static function resetSchemaCache(): void
+    {
+        self::$schemaTableCache = [];
+        self::$schemaColumnListingCache = [];
+    }
+
+    private function hasTableCached(string $table, ?string $connection = null): bool
+    {
+        $connName = $connection ?? (string) DB::getDefaultConnection();
+        $key = $connName.':'.$table;
+
+        if (! array_key_exists($key, self::$schemaTableCache)) {
+            self::$schemaTableCache[$key] = \Illuminate\Support\Facades\Schema::connection($connection)->hasTable($table);
+        }
+
+        return self::$schemaTableCache[$key];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function getColumnListingCached(string $table, ?string $connection = null): array
+    {
+        $connName = $connection ?? (string) DB::getDefaultConnection();
+        $key = $connName.':'.$table;
+
+        if (! array_key_exists($key, self::$schemaColumnListingCache)) {
+            self::$schemaColumnListingCache[$key] = \Illuminate\Support\Facades\Schema::connection($connection)->getColumnListing($table);
+        }
+
+        return self::$schemaColumnListingCache[$key];
+    }
+
+    private function hasColumnCached(string $table, string $column, ?string $connection = null): bool
+    {
+        return in_array($column, $this->getColumnListingCached($table, $connection), true);
+    }
+
+    /**
+     * Apply an index-friendly date equality filter on a DATE column.
+     * Uses direct equality on MySQL/Postgres so B-tree indexes are used instead of
+     * wrapping the column in DATE(...). On SQLite (tests), matches both Y-m-d and
+     * Y-m-d 00:00:00 stored by Eloquent date casts.
+     *
+     * @template TQuery of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    private function applyDateFilter($query, string $column, string $date)
+    {
+        if ($query->getConnection()->getDriverName() === 'sqlite') {
+            return $query->whereIn($column, [$date, $date.' 00:00:00']);
+        }
+
+        return $query->where($column, $date);
+    }
+
+    /**
+     * Detect database deadlock, lock wait timeout, or slot reservation unique-key conflict.
+     */
+    private function isBookingConflictException(\Throwable $e): bool
+    {
+        if (! ($e instanceof \Illuminate\Database\QueryException)) {
+            return false;
+        }
+
+        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode() ?? '');
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+        $message = strtolower($e->getMessage());
+
+        // MySQL/MariaDB Deadlock (1213), Lock wait timeout (1205), SQLSTATE 40001
+        if ($sqlState === '40001' || in_array($driverCode, [1213, 1205], true)) {
+            return true;
+        }
+
+        if (str_contains($message, 'deadlock') || str_contains($message, 'lock wait timeout') || str_contains($message, 'database is locked')) {
+            return true;
+        }
+
+        // Unique constraint violation on slot_reservations
+        if (($sqlState === '23000' || $driverCode === 1062) && str_contains($message, 'slot_reservations')) {
+            return true;
+        }
+
+        return false;
+    }
+
     private function releaseReservation(Appointment $appointment): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) {
+        if (! $this->hasTableCached('slot_reservations')) {
             return;
         }
         DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
@@ -4180,7 +4315,7 @@ class AppointmentService
 
     private function recordTransition(Appointment $appointment, ?string $from, string $to, $actor, ?string $reason = null, ?array $oldSlot = null, ?array $newSlot = null): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('appointment_histories')) {
+        if (! $this->hasTableCached('appointment_histories')) {
             return;
         }
         try {

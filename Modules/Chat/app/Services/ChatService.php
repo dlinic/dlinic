@@ -318,6 +318,290 @@ class ChatService
     }
 
     /**
+     * Atomically validate, store, persist, and broadcast a batch of messages.
+     *
+     * All items are validated before any file is written or DB row inserted.
+     * DB writes execute inside a single transaction; stored files are cleaned up
+     * on failure; broadcasts and background jobs run only after commit.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, ChatMessage>
+     */
+    public function sendMessagesBatch(
+        ChatConversation $conversation,
+        ClinicStaff|Patient $sender,
+        array $items
+    ): array {
+        if ($items === []) {
+            return [];
+        }
+
+        $this->storageConfig->applyRuntimeConfig();
+        [$senderType, $senderId] = $this->resolveSenderInfo($sender);
+
+        // Phase 1: Validate every item before touching storage or database.
+        foreach ($items as $data) {
+            $attachmentFile = $data['attachment'] ?? null;
+            $attachmentBytes = $data['attachment_bytes'] ?? null;
+
+            if ($attachmentFile instanceof UploadedFile) {
+                $mime = strtolower((string) ($attachmentFile->getMimeType() ?? 'application/octet-stream'));
+                $ext = $this->compression->sanitizeExtension((string) ($attachmentFile->getClientOriginalExtension() ?: $attachmentFile->guessExtension() ?: ''), '');
+                if ($this->compression->isDangerousMime($mime)) {
+                    throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+                }
+                $sizeCheck = $this->compression->validateSizeLimits((int) $attachmentFile->getSize(), $mime, $ext);
+                if (! $sizeCheck['valid']) {
+                    throw new \InvalidArgumentException((string) $sizeCheck['message']);
+                }
+            } elseif (is_string($attachmentBytes) && $attachmentBytes !== '') {
+                $rawMime = strtolower((string) ($data['attachment_mime'] ?? 'application/octet-stream'));
+                $detectedMime = $this->compression->detectActualMime($attachmentBytes, $rawMime);
+                if ($this->compression->isDangerousMime($rawMime) || $this->compression->isDangerousMime($detectedMime)) {
+                    throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+                }
+                $rawName = basename(trim((string) (($data['file_name'] ?? null) ?: 'attachment')));
+                $rawExt = $this->compression->sanitizeExtension(pathinfo($rawName, PATHINFO_EXTENSION), '');
+                $sizeCheck = $this->compression->validateSizeLimits(strlen($attachmentBytes), $rawMime, $rawExt);
+                if (! $sizeCheck['valid']) {
+                    throw new \InvalidArgumentException((string) $sizeCheck['message']);
+                }
+            }
+        }
+
+        // Phase 2: Process and store files, tracking written objects for rollback cleanup.
+        $preparedEntries = [];
+        $storedObjects = [];
+
+        try {
+            foreach ($items as $data) {
+                $messageText = $data['message'] ?? null;
+                $attachmentFile = $data['attachment'] ?? null;
+                $attachmentBytes = $data['attachment_bytes'] ?? null;
+                $duration = isset($data['duration']) ? (int) $data['duration'] : null;
+                $type = $data['type'] ?? 'text';
+
+                $attachmentPath = $data['attachment_path'] ?? null;
+                $storageDisk = $data['storage_disk'] ?? null;
+                $fileName = $data['file_name'] ?? null;
+                $fileSize = $data['file_size'] ?? null;
+                $fileSizeBytes = isset($data['file_size_bytes']) ? (int) $data['file_size_bytes'] : null;
+                $originalSizeBytes = null;
+                $mimeTypeForLedger = null;
+                $attachmentExpiresAt = null;
+
+                if ($attachmentFile instanceof UploadedFile) {
+                    $mime = strtolower((string) ($attachmentFile->getMimeType() ?? 'application/octet-stream'));
+                    $ext = $this->compression->sanitizeExtension((string) ($attachmentFile->getClientOriginalExtension() ?: $attachmentFile->guessExtension() ?: ''), '');
+
+                    if (str_starts_with($mime, 'audio/')) {
+                        $type = 'voice';
+                    } elseif ($type === 'text') {
+                        if (str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'mov', 'avi', 'mkv', '3gp', '3gpp'], true)) {
+                            $type = 'video';
+                        } else {
+                            $type = 'attachment';
+                        }
+                    }
+
+                    $processed = $this->compression->processUploadedFile($attachmentFile, 'standard');
+                    $originalDisplayName = basename(trim((string) $attachmentFile->getClientOriginalName()));
+                    $fileName = $originalDisplayName !== '' ? $originalDisplayName : $processed['file_name'];
+                    $fileSizeBytes = $processed['stored_size'];
+                    $originalSizeBytes = $processed['original_size'];
+                    $fileSize = (! empty($data['file_size']) && ! $processed['compressed'])
+                        ? (string) $data['file_size']
+                        : $this->formatFileSize($fileSizeBytes);
+                    $mimeTypeForLedger = $processed['mime_type'];
+
+                    $targetDisk = $this->storageConfig->privateDisk();
+                    $subFolder = $type === 'voice' ? 'voices' : 'attachments';
+                    $folder = "chat/temp/{$conversation->clinic_id}/{$conversation->id}/{$subFolder}";
+                    $safeName = Str::random(40).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
+                    $attachmentPath = $folder.'/'.$safeName;
+
+                    $putOptions = ['visibility' => 'private'];
+                    if ($targetDisk === 'r2_private') {
+                        $putOptions['ContentType'] = $processed['mime_type'] ?: 'application/octet-stream';
+                    }
+
+                    if ($processed['bytes'] === null || (! $processed['compressed'] && strlen($processed['bytes']) === 0 && (int) $attachmentFile->getSize() > 0)) {
+                        $realPath = $attachmentFile->getRealPath();
+                        $streamed = false;
+                        if ($realPath && is_file($realPath) && (@filesize($realPath) ?: 0) > 0) {
+                            $stream = @fopen($realPath, 'rb');
+                            if (is_resource($stream)) {
+                                try {
+                                    $streamed = (bool) Storage::disk($targetDisk)->writeStream($attachmentPath, $stream, $putOptions);
+                                } finally {
+                                    fclose($stream);
+                                }
+                            }
+                        }
+
+                        if (! $streamed) {
+                            $storedPath = $attachmentFile->storeAs($folder, $safeName, ['disk' => $targetDisk] + $putOptions);
+                            if (! is_string($storedPath) || $storedPath === '') {
+                                throw new \RuntimeException('Unable to store chat attachment.');
+                            }
+                            $attachmentPath = $storedPath;
+                        }
+                    } else {
+                        $stored = Storage::disk($targetDisk)->put($attachmentPath, $processed['bytes'], $putOptions);
+                        if (! $stored) {
+                            throw new \RuntimeException('Unable to store chat attachment.');
+                        }
+                    }
+
+                    $storageDisk = $targetDisk;
+                    $storedObjects[] = ['disk' => $storageDisk, 'path' => $attachmentPath];
+                    $attachmentExpiresAt = now()->addDays($this->storageConfig->chatRetentionDays());
+                } elseif (is_string($attachmentBytes) && $attachmentBytes !== '') {
+                    $rawMime = strtolower((string) ($data['attachment_mime'] ?? 'application/octet-stream'));
+                    $rawName = basename(trim((string) ($fileName ?: 'attachment')));
+                    $rawExt = $this->compression->sanitizeExtension(pathinfo($rawName, PATHINFO_EXTENSION), '');
+
+                    $processed = $this->compression->processBytes($attachmentBytes, $rawName, $rawExt, $rawMime, 'standard');
+                    $fileName = $rawName !== '' ? $rawName : $processed['file_name'];
+                    $fileSizeBytes = $processed['stored_size'];
+                    $originalSizeBytes = $processed['original_size'];
+                    $fileSize = (! empty($data['file_size']) && ! $processed['compressed'])
+                        ? (string) $data['file_size']
+                        : $this->formatFileSize($fileSizeBytes);
+                    $mimeTypeForLedger = $processed['mime_type'];
+
+                    $targetDisk = $this->storageConfig->privateDisk();
+                    $subFolder = $type === 'voice' ? 'voices' : 'attachments';
+                    $folder = "chat/temp/{$conversation->clinic_id}/{$conversation->id}/{$subFolder}";
+                    $attachmentPath = $folder.'/'.Str::random(40).($processed['extension'] !== '' ? '.'.$processed['extension'] : '');
+
+                    $putOptions = ['visibility' => 'private'];
+                    if ($targetDisk === 'r2_private') {
+                        $putOptions['ContentType'] = $processed['mime_type'] ?: 'application/octet-stream';
+                    }
+
+                    $stored = Storage::disk($targetDisk)->put($attachmentPath, $processed['bytes'], $putOptions);
+                    if (! $stored) {
+                        throw new \RuntimeException('Unable to store chat attachment.');
+                    }
+
+                    $storageDisk = $targetDisk;
+                    $storedObjects[] = ['disk' => $storageDisk, 'path' => $attachmentPath];
+                    $attachmentExpiresAt = now()->addDays($this->storageConfig->chatRetentionDays());
+                } elseif (! empty($attachmentPath)) {
+                    $storageDisk = $storageDisk ?: $this->storageConfig->privateDisk();
+                    $attachmentExpiresAt = $data['attachment_expires_at'] ?? now()->addDays($this->storageConfig->chatRetentionDays());
+                }
+
+                $preparedEntries[] = [
+                    'attributes' => [
+                        'chat_conversation_id' => $conversation->id,
+                        'sender_type' => $senderType,
+                        'sender_id' => $senderId,
+                        'type' => $type,
+                        'message' => $messageText,
+                        'attachment_path' => $attachmentPath,
+                        'storage_disk' => $storageDisk,
+                        'file_name' => $fileName,
+                        'file_size' => $fileSize,
+                        'file_size_bytes' => $fileSizeBytes,
+                        'duration' => $duration,
+                        'is_read' => false,
+                        'attachment_expires_at' => $attachmentExpiresAt,
+                    ],
+                    'type' => $type,
+                    'attachment_path' => $attachmentPath,
+                    'storage_disk' => $storageDisk,
+                    'file_size_bytes' => $fileSizeBytes,
+                    'original_size_bytes' => $originalSizeBytes,
+                    'mime_type_for_ledger' => $mimeTypeForLedger,
+                ];
+            }
+
+            // Phase 3: Persist all messages atomically inside a single DB transaction.
+            $savedMessages = DB::connection($conversation->getConnectionName())->transaction(function () use ($conversation, $sender, $preparedEntries): array {
+                if ($sender instanceof ClinicStaff) {
+                    $conversation->clinic_staff_id = $sender->id;
+                }
+
+                $conversation->last_message_at = now();
+                $conversation->save();
+
+                $created = [];
+                foreach ($preparedEntries as $entry) {
+                    $created[] = ChatMessage::create($entry['attributes']);
+                }
+
+                return $created;
+            });
+        } catch (\Throwable $e) {
+            foreach ($storedObjects as $obj) {
+                try {
+                    Storage::disk($obj['disk'])->delete($obj['path']);
+                } catch (\Throwable $cleanupException) {
+                    Log::warning('ChatService: Failed cleaning up stored attachment after batch error: '.$cleanupException->getMessage());
+                }
+            }
+
+            throw $e;
+        }
+
+        // Phase 4: Record ledger entries, dispatch jobs, and broadcast ONLY after commit.
+        foreach ($savedMessages as $index => $chatMessage) {
+            $meta = $preparedEntries[$index];
+            $attachmentPath = $meta['attachment_path'];
+            $storageDisk = $meta['storage_disk'];
+
+            if (! empty($attachmentPath) && $storageDisk) {
+                $this->ledger->recordUpload(
+                    category: 'chat',
+                    disk: $storageDisk,
+                    path: $attachmentPath,
+                    storedSizeBytes: $meta['file_size_bytes'] ?? 0,
+                    originalSizeBytes: $meta['original_size_bytes'] ?? ($meta['file_size_bytes'] ?? 0),
+                    clinicId: (int) $conversation->clinic_id,
+                    mimeType: $meta['mime_type_for_ledger'],
+                    entityType: ChatMessage::class,
+                    entityId: (int) $chatMessage->id
+                );
+
+                if ($meta['type'] === 'video' && $this->storageConfig->isFfmpegEnabled() && $this->compression->isFfmpegAvailable()) {
+                    try {
+                        CompressVideoJob::dispatch(
+                            modelClass: ChatMessage::class,
+                            modelId: (int) $chatMessage->id,
+                            pathColumn: 'attachment_path',
+                            disk: $storageDisk,
+                            path: $attachmentPath,
+                            category: 'chat',
+                            clinicId: (int) $conversation->clinic_id,
+                            diskColumn: 'storage_disk',
+                            sizeColumn: 'file_size_bytes'
+                        )->onQueue('default');
+                    } catch (\Throwable $e) {
+                        Log::debug('ChatService: CompressVideoJob dispatch skipped: '.$e->getMessage());
+                    }
+                }
+            }
+
+            try {
+                broadcast(new MessageSent($conversation, $chatMessage));
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+
+            try {
+                SendChatMessagePushNotification::dispatch($conversation->id, $chatMessage->id, $conversation->clinic_id)
+                    ->onQueue('default');
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $savedMessages;
+    }
+
+    /**
      * Confirm that the recipient safely cached the attachment locally, then purge it from R2/server.
      *
      * @return array<string, mixed>

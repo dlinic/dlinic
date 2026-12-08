@@ -65,6 +65,11 @@ class EnsureDoctorAdminAccess
 
             $targetClinicId = (int) $staff->clinic_id;
 
+            // Scope the rest of this request (role/permission checks included) to the
+            // staff member's own clinic. Without it TenantScope fails closed and the
+            // role lookup below would find nothing.
+            app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
+
             if (! $staff->is_active) {
                 abort(403, 'حساب الموظف غير نشط.');
             }
@@ -442,8 +447,12 @@ class EnsureDoctorAdminAccess
             $user = auth()->guard('web')->user();
             try {
                 if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
-                    $staff = ClinicStaff::where('email', $user->email)
-                        ->orWhere('phone', $user->phone)
+                    // No clinic is resolved yet; the web account's email/phone
+                    // identifies its staff record (and so its clinic).
+                    $staff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                        ->where(fn ($query) => $query
+                            ->where('email', $user->email)
+                            ->orWhere('phone', $user->phone))
                         ->first();
 
                     if ($staff) {

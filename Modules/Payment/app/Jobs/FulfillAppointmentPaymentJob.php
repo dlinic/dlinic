@@ -37,11 +37,13 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
     {
         $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
         $previousTenant = $tenantManager->getTenant();
+        $previousCentralBypass = $tenantManager->isCentralBypass();
 
         try {
             if ($this->clinicId) {
                 $clinic = \App\Models\Clinic::find($this->clinicId);
                 if ($clinic) {
+                    $tenantManager->disableCentralBypass();
                     $tenantManager->setTenant($clinic);
                 }
             }
@@ -55,6 +57,7 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
             if (! $this->clinicId && $payment->clinic_id) {
                 $clinic = \App\Models\Clinic::find($payment->clinic_id);
                 if ($clinic) {
+                    $tenantManager->disableCentralBypass();
                     $tenantManager->setTenant($clinic);
                 }
             }
@@ -105,9 +108,11 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
                 // Notification failure does NOT crash the fulfillment of payment
             }
         } finally {
+            $tenantManager->forget();
             if ($previousTenant) {
                 $tenantManager->setTenant($previousTenant);
-            } else {
+            }
+            if ($previousCentralBypass) {
                 $tenantManager->enableCentralBypass();
             }
         }

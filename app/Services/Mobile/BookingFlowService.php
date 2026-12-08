@@ -19,14 +19,26 @@ class BookingFlowService
             ?? request()->cookie('active_clinic_id');
 
         if (! $clinicId && is_numeric(request()->query('doctor_id'))) {
-            $clinicId = \App\Models\ClinicStaff::whereKey((int) request()->query('doctor_id'))
+            // Public doctor links carry no clinic yet; the doctor ID identifies it.
+            $clinicId = \App\Models\ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+                ->whereKey((int) request()->query('doctor_id'))
                 ->where('staff_type', 'doctor')
                 ->value('clinic_id');
         }
 
-        return $clinicId
+        $clinic = $clinicId
             ? \App\Models\Clinic::whereKey($clinicId)->where('status', 'active')->first()
             : null;
+
+        // IdentifyTenant only reads the cookie/header, so a clinic picked from the
+        // session or query string becomes this request's tenant here. An already
+        // resolved tenant is left alone.
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        if ($clinic && $tenantManager->getEffectiveTenantId() === null && ! $tenantManager->isCentralBypass()) {
+            $tenantManager->setTenant($clinic);
+        }
+
+        return $clinic;
     }
 
     /**

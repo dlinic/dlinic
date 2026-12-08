@@ -170,24 +170,24 @@ class ChatController extends Controller
             if ($totalBytes > 50 * 1024 * 1024) {
                 return $this->moduleApiResponse(['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.'], 422);
             }
-            $savedMessages = [];
-            try {
-                foreach ($uploadedFiles as $index => $file) {
-                    $mimeType = strtolower((string) $file->getMimeType());
-                    $msgType = str_starts_with($mimeType, 'audio/')
-                        ? 'voice'
-                        : (str_starts_with($mimeType, 'video/') ? 'video' : 'attachment');
-                    if (($validated['type'] ?? null) === 'voice' && str_starts_with($mimeType, 'audio/')) {
-                        $msgType = 'voice';
-                    }
-                    $result = $this->chatService->sendMessage($conversation, $user, [
-                        'message' => $index === 0 ? ($validated['message'] ?? null) : null,
-                        'type' => $msgType,
-                        'attachment' => $file,
-                        'duration' => $msgType === 'voice' ? ($validated['duration'] ?? null) : null,
-                    ]);
-                    $savedMessages[] = $result['data'];
+            $batchItems = [];
+            foreach ($uploadedFiles as $index => $file) {
+                $mimeType = strtolower((string) $file->getMimeType());
+                $msgType = str_starts_with($mimeType, 'audio/')
+                    ? 'voice'
+                    : (str_starts_with($mimeType, 'video/') ? 'video' : 'attachment');
+                if (($validated['type'] ?? null) === 'voice' && str_starts_with($mimeType, 'audio/')) {
+                    $msgType = 'voice';
                 }
+                $batchItems[] = [
+                    'message' => $index === 0 ? ($validated['message'] ?? null) : null,
+                    'type' => $msgType,
+                    'attachment' => $file,
+                    'duration' => $msgType === 'voice' ? ($validated['duration'] ?? null) : null,
+                ];
+            }
+            try {
+                $savedMessages = $this->chatService->sendMessagesBatch($conversation, $user, $batchItems);
             } catch (\InvalidArgumentException $e) {
                 return $this->moduleApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
             }
@@ -217,27 +217,43 @@ class ChatController extends Controller
             $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
             $maxFileBytes = 25 * 1024 * 1024;
             $maxTotalBytes = 50 * 1024 * 1024;
-            $totalBytes = 0;
-            $savedMessages = [];
 
+            // Pass 1: Validate headers, extensions, and estimated total size BEFORE any regex capture or base64_decode.
+            $estimatedTotalBytes = 0;
+            $parsedMeta = [];
             foreach ($base64Attachments as $index => $attachment) {
-                $dataUrl = (string) ($attachment['data'] ?? '');
-                if (! preg_match('/^data:([a-z0-9.+\-]+\/[a-z0-9.+\-]+)(?:;[a-z0-9=.+_-]+)*;base64,(.*)$/is', $dataUrl, $matches)) {
+                $raw = (string) ($attachment['data'] ?? '');
+                $comma = strpos($raw, ',');
+                if ($comma === false) {
                     return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
                 }
 
-                $mimeType = strtolower($matches[1]);
-                $decodedData = base64_decode($matches[2], true);
-                if ($decodedData === false || $decodedData === '') {
+                $header = substr($raw, 0, $comma);
+                if (! preg_match('/^data:([a-z0-9.+\-]+\/[a-z0-9.+\-]+)(?:;[a-z0-9=.+_-]+)*;base64$/i', $header, $headerMatches)) {
                     return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
                 }
 
-                $fileBytes = strlen($decodedData);
-                $totalBytes += $fileBytes;
-                if ($fileBytes > $maxFileBytes || $totalBytes > $maxTotalBytes) {
+                $rawLen = strlen($raw);
+                $payloadLen = $rawLen - $comma - 1;
+                if ($payloadLen <= 0) {
+                    return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                }
+
+                $padding = 0;
+                if ($raw[$rawLen - 1] === '=') {
+                    $padding++;
+                    if ($payloadLen >= 2 && $raw[$rawLen - 2] === '=') {
+                        $padding++;
+                    }
+                }
+
+                $estimatedBytes = max(0, intdiv($payloadLen * 3, 4) - $padding);
+                $estimatedTotalBytes += $estimatedBytes;
+                if ($estimatedBytes > $maxFileBytes || $estimatedTotalBytes > $maxTotalBytes) {
                     return $this->moduleApiResponse(['success' => false, 'message' => 'الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.'], 422);
                 }
 
+                $mimeType = strtolower($headerMatches[1]);
                 $fileName = basename(trim((string) ($attachment['name'] ?? '')));
                 $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
                 if ($extension === '') {
@@ -262,25 +278,52 @@ class ChatController extends Controller
                     return $this->moduleApiResponse(['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.'], 422);
                 }
 
+                $parsedMeta[$index] = [
+                    'comma' => $comma,
+                    'mimeType' => $mimeType,
+                    'fileName' => $fileName,
+                    'extension' => $extension,
+                ];
+            }
+
+            // Pass 2: Decode all attachments (without regex capture) and verify exact byte sizes.
+            $totalBytes = 0;
+            $batchItems = [];
+            foreach ($base64Attachments as $index => $attachment) {
+                $meta = $parsedMeta[$index];
+                $raw = (string) ($attachment['data'] ?? '');
+                $decodedData = base64_decode(substr($raw, $meta['comma'] + 1), true);
+                if ($decodedData === false || $decodedData === '') {
+                    return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                }
+
+                $fileBytes = strlen($decodedData);
+                $totalBytes += $fileBytes;
+                if ($fileBytes > $maxFileBytes || $totalBytes > $maxTotalBytes) {
+                    return $this->moduleApiResponse(['success' => false, 'message' => 'الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.'], 422);
+                }
+
                 $messageType = match (true) {
-                    str_starts_with($mimeType, 'video/') || in_array($extension, ['mp4', 'mov', 'avi', 'mkv', '3gp', '3gpp'], true) => 'video',
-                    str_starts_with($mimeType, 'audio/') || in_array($extension, ['mp3', 'm4a', 'wav', 'ogg', 'oga', 'aac', 'amr', 'webm', 'weba'], true) => 'voice',
+                    str_starts_with($meta['mimeType'], 'video/') || in_array($meta['extension'], ['mp4', 'mov', 'avi', 'mkv', '3gp', '3gpp'], true) => 'video',
+                    str_starts_with($meta['mimeType'], 'audio/') || in_array($meta['extension'], ['mp3', 'm4a', 'wav', 'ogg', 'oga', 'aac', 'amr', 'webm', 'weba'], true) => 'voice',
                     default => 'attachment',
                 };
 
-                try {
-                    $result = $this->chatService->sendMessage($conversation, $user, [
-                        'message' => $index === 0 ? ($validated['message'] ?? null) : null,
-                        'type' => $messageType,
-                        'attachment_bytes' => $decodedData,
-                        'attachment_mime' => $mimeType,
-                        'file_name' => $fileName,
-                        'duration' => $messageType === 'voice' ? ($validated['duration'] ?? null) : null,
-                    ]);
-                } catch (\InvalidArgumentException $e) {
-                    return $this->moduleApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
-                }
-                $savedMessages[] = $result['data'];
+                $batchItems[] = [
+                    'message' => $index === 0 ? ($validated['message'] ?? null) : null,
+                    'type' => $messageType,
+                    'attachment_bytes' => $decodedData,
+                    'attachment_mime' => $meta['mimeType'],
+                    'file_name' => $meta['fileName'],
+                    'duration' => $messageType === 'voice' ? ($validated['duration'] ?? null) : null,
+                ];
+            }
+
+            // Pass 3: Persist and broadcast atomically in one transaction.
+            try {
+                $savedMessages = $this->chatService->sendMessagesBatch($conversation, $user, $batchItems);
+            } catch (\InvalidArgumentException $e) {
+                return $this->moduleApiResponse(['success' => false, 'message' => $e->getMessage()], 422);
             }
 
             $serializedMessages = array_map(

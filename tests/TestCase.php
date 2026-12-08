@@ -17,6 +17,12 @@ abstract class TestCase extends BaseTestCase
         \App\Services\Mobile\DoctorAdminHubService::resetMemoization();
 
         parent::setUp();
+
+        // Allow test setUp() fixture seeding and direct unit-level queries before
+        // HTTP requests execute. Every HTTP request resets this via IdentifyTenant
+        // (which calls TenantManager::forget()), so TenantScope still fails closed
+        // on all HTTP routes and whenever TenantManager::forget() is called.
+        app(\App\Services\Tenancy\TenantManager::class)->enableCentralBypass();
     }
 
     public function createApplication()
@@ -82,6 +88,24 @@ abstract class TestCase extends BaseTestCase
         $_ENV['LARAVEL_STORAGE_PATH'] = self::$isolatedSuiteStoragePath;
         $_SERVER['LARAVEL_STORAGE_PATH'] = self::$isolatedSuiteStoragePath;
         putenv('LARAVEL_STORAGE_PATH='.self::$isolatedSuiteStoragePath);
+    }
+
+    /**
+     * Requests run with the real tenant rules: IdentifyTenant calls forget(), so
+     * TenantScope fails closed inside the app. Afterwards the test's own
+     * assertions go back to the setUp() bypass, unless the request left a clinic
+     * in context, which then keeps scoping them as before.
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $response = parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+
+        $tenantManager = app(\App\Services\Tenancy\TenantManager::class);
+        if ($tenantManager->getEffectiveTenantId() === null) {
+            $tenantManager->enableCentralBypass();
+        }
+
+        return $response;
     }
 
     public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)

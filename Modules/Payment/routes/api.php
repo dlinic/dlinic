@@ -13,6 +13,7 @@ Route::post('/v1/payments/paymob/webhook/clinic/{clinic_id}', [PaymentWebhookCon
     ->name('payments.paymob.clinic-webhook-by-clinic');
 
 Route::post('/v1/payments/paymob/webhook/{clinic_id}/{doctor_id}', [PaymentWebhookController::class, 'handlePaymobClinicWebhook'])
+    ->whereNumber(['clinic_id', 'doctor_id'])
     ->name('payments.paymob.clinic-webhook');
 
 // Integration-ID URLs are suitable for Paymob's per-integration callback settings.
@@ -27,6 +28,7 @@ Route::get('/v1/payments/paymob/response/clinic/{clinic_id}', [PaymentWebhookCon
     ->name('payments.paymob.clinic-response-by-clinic');
 
 Route::get('/v1/payments/paymob/response/{clinic_id}/{doctor_id}', [PaymentWebhookController::class, 'handlePaymobClinicResponse'])
+    ->whereNumber(['clinic_id', 'doctor_id'])
     ->name('payments.paymob.clinic-response');
 
 Route::get('/v1/payments/paymob/response/{clinic_id}/integration/{integration_id}', [PaymentWebhookController::class, 'handlePaymobClinicResponseByIntegration'])
