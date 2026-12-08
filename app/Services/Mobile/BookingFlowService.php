@@ -308,7 +308,7 @@ class BookingFlowService
         $remaining = round((float) ($appointment->remaining_amount ?? 0), 2);
 
         if ($appointment->payment_status === 'partial_paid' && $remaining > 0) {
-            return __('mobile.backend.booking.partially_paid', [
+            return __($appointment->deposit_amount !== null ? 'mobile.backend.booking.deposit_paid' : 'mobile.backend.booking.partially_paid', [
                 'amount' => number_format($remaining, 0).' '.__('mobile.common.egp'),
             ]);
         }
@@ -388,9 +388,19 @@ class BookingFlowService
                 ->value('payment_method')
             : '';
 
+        $paid = round((float) $appointment->paid_amount, 2);
+        $egp = fn (float $v): string => __('mobile.backend.common.egp_amount', ['amount' => number_format($v, 0)]);
+
         return [
             'amount' => $remaining,
-            'label' => __('mobile.backend.common.egp_amount', ['amount' => number_format($remaining, 0)]),
+            'label' => $egp($remaining),
+            // "You paid a deposit of X out of Y" so the patient sees both sides.
+            'paid_line' => __($appointment->deposit_amount !== null
+                ? 'mobile.booking.appointment_details.balance_paid_deposit'
+                : 'mobile.booking.appointment_details.balance_paid_part', [
+                    'paid' => $egp($paid),
+                    'total' => $egp($paid + $remaining),
+                ]),
             'online' => $online,
             'method' => in_array($lastMethod, ['wallet', 'paymob_wallet'], true) ? 'paymob_wallet' : 'paymob_card',
         ];

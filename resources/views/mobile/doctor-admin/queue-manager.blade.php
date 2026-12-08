@@ -80,6 +80,11 @@
                                         @endif
                                     </div>
                                     <p class="text-[10px] text-clinic-muted font-bold truncate mt-0.5">{{ $qp['service'] }} • <span class="font-mono text-clinic-primary">{{ $qp['age'] }}</span></p>
+                                    @if (!empty($qp['payment_line']))
+                                        <span class="staff-payment-line inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg text-[10px] font-black border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25">
+                                            <span class="material-symbols-outlined text-[12px]">payments</span>{{ $qp['payment_line'] }}
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
 

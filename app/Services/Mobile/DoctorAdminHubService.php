@@ -933,6 +933,7 @@ class DoctorAdminHubService
                             'status_label' => $statusLabel,
                             'arrival_time' => $appt->start_time ? \Carbon\Carbon::parse($appt->start_time)->format('h:i A') : null,
                             'mother_phone' => $phone,
+                            'payment_line' => ($staffLine = $this->staffPaymentLine($appt))['remaining'] > 0 ? $staffLine['text'] : null,
                         ];
                     }
 
@@ -5606,6 +5607,7 @@ HTML;
                 $canCancel = in_array($apt->status, ['confirmed', 'pending', 'rescheduled'], true);
                 $isPaid = in_array($apt->payment_status, ['paid', 'partial_paid'], true);
                 $paidAmount = (float) ($apt->paid_amount ?? 0);
+                $paymentLine = $this->staffPaymentLine($apt);
 
                 $list[] = [
                     'id' => $apt->id,
@@ -5633,6 +5635,9 @@ HTML;
                     'video_url' => $apt->consultation_type === 'video' ? "/mobile/telehealth/video-call/{$apt->id}" : null,
                     'is_paid' => $isPaid,
                     'paid_amount' => $paidAmount,
+                    'remaining_amount' => $paymentLine['remaining'],
+                    'payment_line' => $paymentLine['text'],
+                    'payment_tone' => $paymentLine['tone'],
                     'can_no_show' => $canNoShow,
                     'can_reschedule' => $canReschedule,
                     'can_cancel' => $canCancel,
@@ -5643,6 +5648,43 @@ HTML;
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * What the patient has paid and still owes, for the staff looking at the
+     * day's bookings (the reception collects the rest).
+     *
+     * @return array{text: ?string, tone: string, remaining: float}
+     */
+    private function staffPaymentLine(object $apt): array
+    {
+        $egp = fn (float $v): string => __('mobile.backend.common.egp_amount', ['amount' => number_format($v, 0)]);
+        $paid = round((float) ($apt->paid_amount ?? 0), 2);
+        $remaining = round((float) ($apt->remaining_amount ?? 0), 2);
+
+        if (in_array($apt->status, ['cancelled', 'rejected'], true)) {
+            return ['text' => null, 'tone' => 'muted', 'remaining' => 0.0];
+        }
+        if ($apt->payment_status === 'partial_paid' && $remaining > 0) {
+            return [
+                'text' => __($apt->deposit_amount !== null ? 'mobile.backend.staff_payment.deposit_owes' : 'mobile.backend.staff_payment.part_owes', [
+                    'paid' => $egp($paid),
+                    'remaining' => $egp($remaining),
+                ]),
+                'tone' => 'amber',
+                'remaining' => $remaining,
+            ];
+        }
+        if ($apt->payment_status === 'paid' && $paid > 0) {
+            return ['text' => __('mobile.backend.staff_payment.paid_full', ['paid' => $egp($paid)]), 'tone' => 'emerald', 'remaining' => 0.0];
+        }
+
+        $due = max(0.0, round((float) ($apt->service?->price ?? 0) - (float) ($apt->coupon_discount ?? 0), 2));
+        if ($due > 0 && ($apt->payment_method ?? 'cash') === 'cash') {
+            return ['text' => __('mobile.backend.staff_payment.cash_due', ['amount' => $egp($due)]), 'tone' => 'amber', 'remaining' => $due];
+        }
+
+        return ['text' => null, 'tone' => 'muted', 'remaining' => 0.0];
     }
 
     private function calendarBranches(?Clinic $clinic, ?\Modules\Clinic\Models\ClinicStaff $actor): \Illuminate\Support\Collection

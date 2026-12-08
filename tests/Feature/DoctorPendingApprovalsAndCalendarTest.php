@@ -311,6 +311,48 @@ class DoctorPendingApprovalsAndCalendarTest extends TestCase
         $response->assertSee('كشف واستشارة أطفال');
     }
 
+    public function test_calendar_shows_staff_what_a_patient_paid_and_still_owes(): void
+    {
+        $date = Carbon::today()->addDays(4)->toDateString();
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $this->patientA->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
+            'appointment_date' => $date,
+            'start_time' => '16:00:00',
+            'end_time' => '16:30:00',
+            'status' => 'confirmed',
+            'consultation_type' => 'clinic',
+            'payment_method' => 'paymob_card',
+            'payment_status' => 'partial_paid',
+            'paid_amount' => 150,
+            'deposit_amount' => 150,
+            'remaining_amount' => 150,
+        ]);
+
+        $this->actingAs($this->doctorA, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinicA->id])
+            ->get("/mobile/doctor-admin/calendar?date={$date}")
+            ->assertOk()
+            ->assertSee('دفع عربون 150 ج.م · متبقٍ عليه 150 ج.م', false);
+
+        $this->actingAs($this->doctorA, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinicA->id])
+            ->getJson("/mobile/doctor-admin/calendar/events?date={$date}")
+            ->assertOk()
+            ->assertJsonFragment(['remaining_amount' => 150.0, 'payment_line' => 'دفع عربون 150 ج.م · متبقٍ عليه 150 ج.م']);
+
+        // Once fully paid, the line says so.
+        $appointment->update(['payment_status' => 'paid', 'paid_amount' => 300, 'remaining_amount' => 0]);
+        $this->actingAs($this->doctorA, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinicA->id])
+            ->get("/mobile/doctor-admin/calendar?date={$date}")
+            ->assertOk()
+            ->assertSee('مدفوع بالكامل 300 ج.م', false);
+    }
+
     public function test_doctor_can_query_calendar_day_events_via_ajax(): void
     {
         $targetDate = Carbon::today()->addDays(3)->toDateString();

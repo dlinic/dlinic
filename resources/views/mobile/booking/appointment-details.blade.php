@@ -77,6 +77,7 @@
                         <span class="material-symbols-outlined text-[20px] text-amber-600 dark:text-amber-400">account_balance_wallet</span>
                         <span class="text-xs font-black text-clinic-text">{{ __('mobile.booking.appointment_details.balance_due_title') }}</span>
                     </div>
+                    <p class="text-xs text-clinic-text font-black" id="balance-paid-line">{{ $data['balance_due']['paid_line'] }}</p>
                     <p class="text-[11px] text-clinic-muted font-medium leading-relaxed">
                         {{ __($data['balance_due']['online'] ? 'mobile.booking.appointment_details.balance_due_online' : 'mobile.booking.appointment_details.balance_due_cash', ['amount' => $data['balance_due']['label']]) }}
                     </p>

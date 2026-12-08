@@ -63,7 +63,7 @@ class HomeService
                                         ->where('start_time', '>=', Carbon::now()->format('H:i:s'));
                                 });
                         })
-                        ->whereIn('status', ['confirmed', 'pending', 'scheduled'])
+                        ->whereIn('status', ['confirmed', 'pending', 'scheduled', 'rescheduled'])
                         ->orderBy('appointment_date', 'asc')
                         ->orderBy('start_time', 'asc')
                         ->with(['branch', 'service', 'doctor'])
@@ -73,6 +73,36 @@ class HomeService
                 }
             } catch (\Throwable $e) {
                 $upcomingAppointmentUnavailable = true;
+            }
+        }
+
+        // Bookings the patient paid part of (a deposit, or a move to a pricier
+        // service): the home screen tells them what is still owed.
+        $balances = [];
+        if ($patient && $clinic) {
+            try {
+                $balances = Appointment::where('clinic_id', $clinic->id)
+                    ->where('patient_id', $patient->id)
+                    ->where('payment_status', 'partial_paid')
+                    ->where('remaining_amount', '>', 0)
+                    ->whereIn('status', ['confirmed', 'pending', 'scheduled', 'rescheduled'])
+                    ->where('appointment_date', '>=', Carbon::today()->toDateString())
+                    ->orderBy('appointment_date')
+                    ->orderBy('start_time')
+                    ->with('service')
+                    ->get()
+                    ->map(fn ($a) => [
+                        'id' => $a->id,
+                        'bookingCode' => $a->booking_code,
+                        'service' => $a->service?->localized('title') ?: __('mobile.home.appointment_type_default'),
+                        'date' => Carbon::parse($a->appointment_date)->translatedFormat('j M'),
+                        'paid' => round((float) $a->paid_amount, 2),
+                        'remaining' => round((float) $a->remaining_amount, 2),
+                        'isDeposit' => $a->deposit_amount !== null,
+                    ])
+                    ->all();
+            } catch (\Throwable) {
+                $balances = [];
             }
         }
 
@@ -228,12 +258,13 @@ class HomeService
                 'time' => Carbon::parse($upcomingAppointment->start_time)->translatedFormat('h:i A'),
                 'branch' => $upcomingAppointment->branch?->localized('name') ?: __('mobile.home.branch_default'),
                 'mapHref' => $this->buildMapHref($upcomingAppointment->branch),
-                'status' => in_array($upcomingAppointment->status, ['confirmed', 'scheduled'], true)
+                'status' => in_array($upcomingAppointment->status, ['confirmed', 'scheduled', 'rescheduled'], true)
                     ? __('mobile.home.appointment_confirmed')
                     : __('mobile.home.appointment_pending'),
                 'prep' => $appointmentPreparation,
             ] : null,
             'upcomingAppointmentUnavailable' => $upcomingAppointmentUnavailable,
+            'balances' => $balances,
             'branchesUnavailable' => $branchesUnavailable,
             'branchSchedulesUnavailable' => $branchSchedulesUnavailable,
             'branches' => $branches->map(function ($b) use ($branchSchedules) {

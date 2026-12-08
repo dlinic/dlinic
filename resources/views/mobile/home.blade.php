@@ -73,6 +73,34 @@
             :hasStoreEnabled="$clinic ? $clinic->hasFeature('clinic-store') : false"
         />
 
+        <!-- 🔹 Money still owed on partly paid bookings (deposit, or a move to a pricier service) -->
+        @if (! empty($balances))
+            @php $owedTotal = collect($balances)->sum('remaining'); $egp = __('mobile.common.egp'); @endphp
+            <section class="bg-amber-500/10 border border-amber-500/25 rounded-3xl p-4 space-y-3 text-start" id="home-balance-card">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('mobile.home.balance_title') }}</h3>
+                        <p class="text-[11px] text-clinic-muted font-bold mt-0.5">{{ __('mobile.home.balance_total', ['amount' => number_format($owedTotal, 0).' '.$egp]) }}</p>
+                    </div>
+                </div>
+                @foreach ($balances as $balance)
+                    <a href="{{ route('mobile.booking.appointment-details', ['appointment_id' => $balance['id'], 'booking_code' => $balance['bookingCode'], 'clinic_id' => $clinic?->id]) }}"
+                       class="flex items-center justify-between gap-3 bg-clinic-card/70 border border-clinic-border/60 rounded-2xl p-3 active:scale-[0.99] transition-all">
+                        <div class="min-w-0">
+                            <span class="text-xs font-black text-clinic-text block truncate">{{ $balance['service'] }} · {{ $balance['date'] }}</span>
+                            <span class="text-[11px] text-clinic-muted font-medium block mt-0.5">
+                                {{ __($balance['isDeposit'] ? 'mobile.home.balance_line_deposit' : 'mobile.home.balance_line_paid', ['paid' => number_format($balance['paid'], 0).' '.$egp, 'remaining' => number_format($balance['remaining'], 0).' '.$egp]) }}
+                            </span>
+                        </div>
+                        <span class="text-[11px] font-black text-amber-700 dark:text-amber-300 shrink-0">{{ __('mobile.home.balance_open') }}</span>
+                    </a>
+                @endforeach
+            </section>
+        @endif
+
         <!-- 🔹 5. Upcoming Appointment Spotlight or Interactive Empty State -->
         @if ($upcomingAppointment)
             <x-mobile.home.upcoming-appointment 

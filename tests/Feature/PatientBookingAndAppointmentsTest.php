@@ -615,6 +615,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             ->assertSee('مبلغ متبقٍ على الحجز', false)
             ->assertSee('ادفع المتبقي 150 ج.م', false)
             ->assertSee('مدفوع جزئياً - متبقٍ 150 ج.م', false)
+            ->assertSee('دفعت 350 ج.م من إجمالي 500 ج.م', false)
             ->assertDontSee('مدفوع إلكترونياً (بطاقة بنكية)', false)
             ->assertDontSee('confirm-attendance-btn', false)
             ->assertSee('id="balance-pay-btn"', false)
@@ -627,6 +628,49 @@ class PatientBookingAndAppointmentsTest extends TestCase
             ->assertOk()
             ->assertSee('نقداً في استقبال العيادة', false)
             ->assertDontSee('id="balance-pay-btn"', false);
+    }
+
+    /** @test */
+    public function patient_sees_the_deposit_and_what_is_left_on_the_ticket_and_home_screen()
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'rescheduled',
+            'payment_method' => 'paymob_card',
+            'payment_status' => 'partial_paid',
+            'paid_amount' => 200,
+            'deposit_amount' => 200,
+            'remaining_amount' => 200,
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id)
+            ->assertOk()
+            ->assertSee('دُفع عربون - متبقٍ 200 ج.م', false)
+            ->assertSee('دفعت عربون 200 ج.م من إجمالي 400 ج.م', false);
+
+        $home = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->actingAs($this->patient1, 'patient')
+            ->get("/mobile/home?clinic_id={$this->clinic->id}")
+            ->assertOk()
+            ->assertSee('id="home-balance-card"', false)
+            ->assertSee('دفعت عربون 200 ج.م، والمتبقي 200 ج.م', false);
+        // A rescheduled booking still counts as the next appointment.
+        $this->assertSame($appointment->id, $home->viewData('upcomingAppointment')['id'] ?? null);
+
+        // Paid in full: the home card goes away.
+        $appointment->update(['payment_status' => 'paid', 'paid_amount' => 400, 'remaining_amount' => 0]);
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->actingAs($this->patient1, 'patient')
+            ->get("/mobile/home?clinic_id={$this->clinic->id}")
+            ->assertOk()
+            ->assertDontSee('id="home-balance-card"', false);
     }
 
     /** @test */
