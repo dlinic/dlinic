@@ -185,7 +185,7 @@ class PaymobAppointmentRefundSettlementTest extends TestCase
 
         $payment->forceFill([
             'doctor_gateway_id' => $gateway->id,
-            'credential_generation' => $gateway->currentCredentialFingerprint(),
+            'credential_generation' => $gateway->checkoutFingerprintFor('card'),
             'attempt_integration_id' => '881100',
         ])->save();
 

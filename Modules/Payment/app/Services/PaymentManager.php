@@ -122,7 +122,10 @@ class PaymentManager
 
         $settings = $config?->extra_settings ?? [];
         $integrationId = $settings['sandbox_integration_id_'.$channel] ?? null;
-        $fingerprint = $config?->currentCredentialFingerprint();
+        // Same fingerprint the payment stored when checkout started (AppointmentService),
+        // so a refund only goes through the account and keys that took the money.
+        $gateway = $config ? $this->forDoctorConfiguration($config) : null;
+        $fingerprint = $config?->checkoutFingerprintFor($channel);
         if (! $config
             || ! $config->hasVerifiedSandboxCredentials()
             || ! $config->isMethodVerified($channel)
@@ -133,7 +136,7 @@ class PaymentManager
             throw new \InvalidArgumentException('تعذر مطابقة حساب الطبيب وقناة الدفع الأصليين لهذه المعاملة.');
         }
 
-        return $this->forDoctorConfiguration($config);
+        return $gateway;
     }
 
     /**

@@ -163,7 +163,7 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $payment->forceFill([
             'payment_method' => $channel,
             'doctor_gateway_id' => $gateway->id,
-            'credential_generation' => $gateway->currentCredentialFingerprint(),
+            'credential_generation' => $gateway->checkoutFingerprintFor('card'),
             'attempt_integration_id' => $settings['sandbox_integration_id_'.$channel] ?? null,
         ])->save();
     }

@@ -580,7 +580,7 @@ class AdminMobileOperationsTest extends TestCase
         ]);
         $payment->forceFill([
             'doctor_gateway_id' => $gateway->id,
-            'credential_generation' => $gateway->currentCredentialFingerprint(),
+            'credential_generation' => $gateway->checkoutFingerprintFor('card'),
             'attempt_integration_id' => '778899',
             'gateway_response' => ['integration_id' => '778899'],
         ])->save();
@@ -591,7 +591,7 @@ class AdminMobileOperationsTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $verifiedGateway->verified_merchant_fingerprint);
         $this->assertTrue($verifiedGateway->isSandboxVerified());
         $this->assertSame((int) $gateway->id, (int) $payment->fresh()->doctor_gateway_id);
-        $this->assertSame($gateway->currentCredentialFingerprint(), $payment->fresh()->credential_generation);
+        $this->assertSame($gateway->checkoutFingerprintFor('card'), $payment->fresh()->credential_generation);
 
         $disputeId = DB::table('patient_disputes')->insertGetId([
             'patient_id' => $patient->id,

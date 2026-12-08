@@ -271,6 +271,19 @@ class ClinicPaymentGateway extends Model
         return (bool) $this->is_active && $this->hasVerifiedSandboxCredentials();
     }
 
+    /**
+     * The fingerprint a doctor checkout stores on its Payment (credential_generation)
+     * for this channel. Refunds must match it, not currentCredentialFingerprint().
+     */
+    public function checkoutFingerprintFor(string $channel): ?string
+    {
+        $gateway = app(\Modules\Payment\Services\PaymentManager::class)->forDoctorConfiguration($this);
+
+        return $gateway instanceof \Modules\Payment\Gateways\PaymobGateway
+            ? $gateway->doctorCheckoutFingerprint($channel, false)
+            : null;
+    }
+
     /** Return a keyed, non-reversible fingerprint of the complete account generation. */
     public function currentCredentialFingerprint(): ?string
     {

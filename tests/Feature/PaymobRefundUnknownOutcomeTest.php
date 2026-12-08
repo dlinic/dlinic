@@ -169,7 +169,7 @@ class PaymobRefundUnknownOutcomeTest extends TestCase
 
         $payment->forceFill([
             'doctor_gateway_id' => $this->gateway->id,
-            'credential_generation' => $this->gateway->currentCredentialFingerprint(),
+            'credential_generation' => $this->gateway->checkoutFingerprintFor('card'),
             'attempt_integration_id' => '551100',
         ])->save();
 
@@ -476,7 +476,7 @@ class PaymobRefundUnknownOutcomeTest extends TestCase
             'prior_refunded_amount' => 0.00,
             'status' => PaymentRefundAttempt::STATUS_VERIFYING,
             'doctor_gateway_id' => $this->gateway->id,
-            'credential_generation' => $this->gateway->currentCredentialFingerprint(),
+            'credential_generation' => $this->gateway->checkoutFingerprintFor('card'),
             'attempt_integration_id' => '551100',
             'context_type' => 'doctor_admin_refund',
             'requested_at' => now()->subMinutes(2),
@@ -548,7 +548,7 @@ class PaymobRefundUnknownOutcomeTest extends TestCase
             'prior_refunded_amount' => 0.00,
             'status' => PaymentRefundAttempt::STATUS_VERIFYING,
             'doctor_gateway_id' => $this->gateway->id,
-            'credential_generation' => $this->gateway->currentCredentialFingerprint(),
+            'credential_generation' => $this->gateway->checkoutFingerprintFor('card'),
             'attempt_integration_id' => '551100',
             'context_type' => 'doctor_admin_refund',
             'requested_at' => now(),
