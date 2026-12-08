@@ -1138,6 +1138,7 @@ return [
         'payment_components' => [
             'confirm_and_pay' => 'تأكيد الحجز وسداد (:total ج.م)',
             'pci_encrypted' => 'بياناتك وعمليات الدفع مشفرة 100% وفق معايير الأمان المصرفية (PCI-DSS)',
+            'deposit_note' => 'عند الدفع بالبطاقة أو المحفظة تدفع عربون :amount فقط الآن، والباقي تدفعه لاحقاً من تذكرة الحجز أو في العيادة.',
             'btn_pay_default' => 'تأكيد الحجز وسداد (:total ج.م)',
             'btn_pay_mada' => 'متابعة السداد ببطاقة مدى (:total ر.س)',
             'btn_pay_apple_pay' => 'السداد الفوري عبر Apple Pay (:total ر.س)',

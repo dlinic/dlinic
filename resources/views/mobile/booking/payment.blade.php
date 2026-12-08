@@ -60,6 +60,7 @@
         <div class="p-3.5 bg-clinic-card border-t border-clinic-border/60 shadow-lg">
             <x-mobile.booking.payment.action-button
                 :total="$data['pricing']['total']"
+                :deposit="$data['pricing']['online_deposit'] ?? null"
                 :appointmentId="$data['appointment_id'] ?? request('appointment_id')"
                 :bookingCode="$data['booking_code'] ?? request('booking_code') ?? request('code')"
                 :url="route('mobile.booking.success')"

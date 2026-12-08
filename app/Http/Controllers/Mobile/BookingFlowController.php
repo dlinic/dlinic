@@ -148,6 +148,20 @@ class BookingFlowController extends Controller
                     $appointment->paid_amount = 0;
                 }
 
+                // Online payments take only the clinic's deposit now; the rest is
+                // owed on the booking. Cash takes no deposit.
+                $deposit = ($method !== 'cash' && ! $fullyCovered)
+                    ? $bookingService->onlineDepositAmount((int) $appointment->clinic_id, (float) ($appointment->service?->price ?? 0))
+                    : null;
+                if ($deposit !== null) {
+                    $payNow = max(0, round($deposit - min($deposit, (float) ($appointment->coupon_discount ?? 0)), 2));
+                    $appointment->deposit_amount = $deposit;
+                    $appointment->remaining_amount = max(0, round($finalTotal - $payNow, 2));
+                } elseif ($appointment->deposit_amount !== null) {
+                    $appointment->deposit_amount = null;
+                    $appointment->remaining_amount = null;
+                }
+
                 if ($wasWaitingForChoice && ($method === 'cash' || $fullyCovered)) {
                     // Cash (or nothing left to pay) makes the booking real now.
                     $bookingService->confirmBookingAfterPaymentChoice($appointment, $method, $fullyCovered);
@@ -166,9 +180,14 @@ class BookingFlowController extends Controller
             }
         }
 
+        $bookingTotal = max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2));
+        $payNowTotal = ($appointment->deposit_amount !== null && $appointment->payment_method !== 'cash')
+            ? max(0, round((float) $appointment->deposit_amount - min((float) $appointment->deposit_amount, (float) ($appointment->coupon_discount ?? 0)), 2))
+            : $bookingTotal;
+
         return $this->mobileApiResponse(new MobilePaymentConfirmationResource([
             'payment_method' => $appointment->payment_method,
-            'total' => max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2)),
+            'total' => $payNowTotal,
             'coupon_discount' => (float) ($appointment->coupon_discount ?? 0),
             'message' => __('mobile.backend.booking.payment_method_confirmed'),
             'redirect_url' => route('mobile.booking.success', [

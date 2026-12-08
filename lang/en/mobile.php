@@ -1138,6 +1138,7 @@ return [
         'payment_components' => [
             'confirm_and_pay' => 'Confirm & Pay (:total EGP)',
             'pci_encrypted' => 'Your data and payments are 100% encrypted to PCI-DSS banking security standards',
+            'deposit_note' => 'Paying by card or wallet takes only a :amount deposit now; pay the rest later from your ticket or at the clinic.',
             'btn_pay_default' => 'Confirm & Pay (:total EGP)',
             'btn_pay_mada' => 'Continue with Mada Card (:total SAR)',
             'btn_pay_apple_pay' => 'Pay Now with Apple Pay (:total SAR)',

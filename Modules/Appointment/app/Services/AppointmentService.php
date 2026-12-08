@@ -3524,6 +3524,30 @@ class AppointmentService
      * The patient chose cash, or a coupon covered the whole fee: the booking is now real.
      * Tell the clinic team and send the patient their confirmation.
      */
+    /**
+     * The deposit the clinic takes online up front (its deposit setting, on the
+     * full service price), or null when an online payment takes the whole price.
+     */
+    public function onlineDepositAmount(int $clinicId, float $price): ?float
+    {
+        if ($price <= 0) {
+            return null;
+        }
+        $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+        $type = $setting?->deposit_type instanceof \Modules\Appointment\Enums\DepositType
+            ? $setting->deposit_type->value
+            : (string) ($setting?->deposit_type ?? 'none');
+        $value = (float) ($setting?->deposit_amount ?? 0);
+
+        $deposit = match (true) {
+            $type === 'fixed' && $value > 0 => min($value, $price),
+            $type === 'percentage' && $value > 0 => round(($value / 100) * $price, 2),
+            default => null,
+        };
+
+        return ($deposit !== null && $deposit < $price) ? $deposit : null;
+    }
+
     public function confirmBookingAfterPaymentChoice(Appointment $appointment, string $method, bool $fullyCovered): void
     {
         $fromStatus = $appointment->status;

@@ -1,5 +1,6 @@
 @props([
-    'total' => 350,
+    'total' => 0,
+    'deposit' => null,
     'appointmentId' => null,
     'bookingCode' => null,
     'url' => null,
@@ -52,32 +53,39 @@
     const btn = document.getElementById('{{ $buttonId }}');
     const btnText = document.getElementById('payment-btn-text');
 
+    // Online payments take only the clinic's deposit now (less any coupon); cash pays the full total at the clinic.
+    const onlineDeposit = @js($deposit !== null ? (float) $deposit : null);
+    function payNowTotal() {
+        if (onlineDeposit === null || currentMethod === 'cash') return currentTotal;
+        return Math.max(0, Math.round((onlineDeposit - Math.min(onlineDeposit, currentDiscount)) * 100) / 100);
+    }
+
     function updateLabel() {
         if (!btnText) return;
         if (currentMethod === 'cash') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_default, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_default, payNowTotal());
         } else if (currentMethod === 'moyasar_mada') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_mada, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_mada, payNowTotal());
         } else if (currentMethod === 'moyasar_applepay') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_apple_pay, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_apple_pay, payNowTotal());
         } else if (currentMethod === 'moyasar_creditcard') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_moyasar_card, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_moyasar_card, payNowTotal());
         } else if (currentMethod === 'moyasar_stcpay') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_stc, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_stc, payNowTotal());
         } else if (currentMethod === 'moyasar_sadad') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_sadad, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_sadad, payNowTotal());
         } else if (currentMethod === 'paymob_wallet' || currentMethod === 'wallet') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_wallet, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_wallet, payNowTotal());
         } else if (currentMethod === 'paymob_cash') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_paymob_cash, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_paymob_cash, payNowTotal());
         } else if (currentMethod === 'paymob_instapay' || currentMethod === 'instapay') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_instapay, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_instapay, payNowTotal());
         } else if (currentMethod === 'paymob_kiosk' || currentMethod === 'kiosk') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_fawry, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_fawry, payNowTotal());
         } else if (currentMethod === 'paymob_valu' || currentMethod === 'valu') {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_valu, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_valu, payNowTotal());
         } else {
-            btnText.textContent = formatTotal(paymentLabels.btn_pay_card, currentTotal);
+            btnText.textContent = formatTotal(paymentLabels.btn_pay_card, payNowTotal());
         }
     }
 

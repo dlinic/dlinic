@@ -56,6 +56,13 @@
             <span class="text-xs">{{ __('mobile.booking.payment_components.total_due_label') }}</span>
             <span class="font-mono text-clinic-primary text-base font-black" id="summary-total-price">{{ $pricing['total'] ?? 0 }} {{ $currencyEgp }}</span>
         </div>
+
+        @if (! empty($pricing['online_deposit']))
+            <div class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] font-bold text-amber-700 dark:text-amber-300" id="deposit-note">
+                <span class="material-symbols-outlined text-[16px] shrink-0">payments</span>
+                <span>{{ __('mobile.booking.payment_components.deposit_note', ['amount' => rtrim(rtrim(number_format((float) $pricing['online_deposit'], 2, '.', ''), '0'), '.').' '.$currencyEgp]) }}</span>
+            </div>
+        @endif
     </div>
 </div>
 

@@ -205,6 +205,8 @@ class BookingFlowService
                     'discount' => (int) $discount,
                     'vat' => 0,
                     'total' => (int) $total,
+                    'online_deposit' => app(\Modules\Appointment\Services\AppointmentService::class)
+                        ->onlineDepositAmount((int) $appointment->clinic_id, (float) $fee),
                 ],
                 'payment_methods' => $paymentMethods,
                 'coupons' => $clinic ? $clinic->coupons()->where('is_active', true)->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', now()->toDateString()))->where(fn ($q) => $q->whereNull('expires_at')->orWhereDate('expires_at', '>=', now()->toDateString()))->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('used_count', '<', 'max_uses'))->get()->map(fn ($coupon) => ['code' => $coupon->code, 'discount_type' => $coupon->discount_type, 'discount_value' => (float) $coupon->discount_value])->all() : [],
