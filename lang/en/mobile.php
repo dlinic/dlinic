@@ -2578,6 +2578,7 @@ return [
             'pay_valu' => 'Medical Installments',
             'paid_generic' => 'Paid',
             'awaiting_online_payment' => 'Awaiting online payment confirmation',
+            'payment_refunded' => 'Amount refunded',
             'status_confirmed' => 'Confirmed',
             'status_pending' => 'Pending Confirmation',
             'status_rescheduled' => 'Rescheduled',

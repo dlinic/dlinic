@@ -233,17 +233,7 @@ class BookingFlowService
         };
 
         if ($appointment) {
-            if (in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
-                $resolvedMethodLabel = match ($methodKey) {
-                    'paymob_card', 'card', 'online_paymob' => __('mobile.backend.booking.pay_card'),
-                    'paymob_wallet', 'wallet' => __('mobile.backend.booking.pay_wallet'),
-                    default => __('mobile.backend.booking.paid_generic'),
-                };
-            } elseif (in_array($methodKey, ['paymob_card', 'card', 'online_paymob', 'paymob_wallet', 'wallet'], true)) {
-                $resolvedMethodLabel = __('mobile.backend.booking.awaiting_online_payment');
-            } else {
-                $resolvedMethodLabel = __('mobile.backend.booking.pay_cash');
-            }
+            $resolvedMethodLabel = $this->paymentStatusLabel($appointment);
             $code = $appointment->booking_code;
             $date = is_string($appointment->appointment_date)
                 ? $appointment->appointment_date
@@ -305,6 +295,35 @@ class BookingFlowService
      * string), so compare numbers: the fee is what was paid plus what is still due,
      * falling back to the service price.
      */
+    /**
+     * How the booking is paid, as the patient should read it: paid by card or
+     * wallet, waiting for an online payment, or cash at the clinic.
+     */
+    private function paymentStatusLabel(object $appointment): string
+    {
+        $method = (string) ($appointment->payment_method ?? 'cash');
+        $online = ['paymob_card', 'card', 'paymob', 'online_paymob', 'paymob_wallet', 'wallet'];
+
+        if (in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
+            return match ($method) {
+                'paymob_card', 'card', 'paymob', 'online_paymob' => __('mobile.backend.booking.pay_card'),
+                'paymob_wallet', 'wallet' => __('mobile.backend.booking.pay_wallet'),
+                'vodafone_cash' => __('mobile.backend.booking.pay_vodafone_cash'),
+                'insta_pay', 'instapay', 'paymob_instapay' => __('mobile.backend.booking.pay_instapay'),
+                'cash' => __('mobile.backend.booking.pay_cash'),
+                default => __('mobile.backend.booking.paid_generic'),
+            };
+        }
+
+        if ($appointment->payment_status === 'refunded') {
+            return __('mobile.backend.booking.payment_refunded');
+        }
+
+        return in_array($method, $online, true)
+            ? __('mobile.backend.booking.awaiting_online_payment')
+            : __('mobile.backend.booking.pay_cash');
+    }
+
     private function formattedBookingFee(object $appointment): string
     {
         $fee = (float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0);
@@ -376,13 +395,7 @@ class BookingFlowService
                 'rejected' => __('mobile.backend.booking.status_rejected'),
             ];
 
-            $paymentMethodLabel = match ($appointment->payment_method) {
-                'card', 'paymob' => __('mobile.backend.booking.pay_card'),
-                'vodafone_cash' => __('mobile.backend.booking.pay_vodafone_cash'),
-                'insta_pay' => __('mobile.backend.booking.pay_insta_pay_ar'),
-                'wallet' => __('mobile.backend.booking.pay_wallet_balance'),
-                default => __('mobile.backend.booking.pay_cash'),
-            };
+            $paymentMethodLabel = $this->paymentStatusLabel($appointment);
 
             $docAvatar = $appointment->doctor?->avatar_url;
             $docName = $appointment->doctor?->localized('name') ?? __('mobile.backend.common.clinic_doctor_fallback');

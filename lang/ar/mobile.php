@@ -2578,6 +2578,7 @@ return [
             'pay_valu' => 'التقسيط الطبي الميسر',
             'paid_generic' => 'تم السداد',
             'awaiting_online_payment' => 'في انتظار تأكيد الدفع الإلكتروني',
+            'payment_refunded' => 'تم استرداد المبلغ',
             'status_confirmed' => 'مؤكد ومعتمد',
             'status_pending' => 'قيد الانتظار والتأكيد',
             'status_rescheduled' => 'تم تعديل الموعد',

@@ -460,6 +460,8 @@ class PatientBookingAndAppointmentsTest extends TestCase
             ->assertOk()
             ->assertSee('حتى يومين قبل الموعد', false)
             ->assertSee('سيُرد لك 360', false)
+            ->assertSee('مدفوع إلكترونياً (بطاقة بنكية)', false)
+            ->assertDontSee('الدفع عند الوصول (كاش)', false)
             ->assertDontSee('حتى ساعتين قبل موعد الكشف', false);
 
         // Tomorrow: inside the window, cancelling now refunds nothing.
