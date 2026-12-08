@@ -139,6 +139,7 @@ export function initBookingManager() {
     let currentStep = hasStep1 ? 1 : 2;
 
     let state = {
+        shiftStart: '', // capacity mode: start time of the picked shift
         branchId: '',
         branchName: '',
         branchAddress: '',
@@ -222,8 +223,10 @@ export function initBookingManager() {
     // --- 4. Initial Slot / FIFO Mode ---
     const isInitialTimeSlotEnabled = timeSlotsContainer ? (timeSlotsContainer.dataset.isTimeSlotEnabled !== 'false') : true;
     if (!isInitialTimeSlotEnabled) {
-        state.time = fifoLabel;
-        state.slotId = 'fifo';
+        // Capacity mode: load the day's shifts (with places left) so the patient can pick one.
+        state.time = '';
+        state.slotId = '';
+        setTimeout(() => fetchSlotsForDate(state.date, state.branchId), 0);
     } else {
         const initialSelectedSlot = document.querySelector('.booking-slot-btn[class*="from-clinic-primary"]') ||
                                     document.querySelector('.booking-slot-btn[aria-checked="true"]');
@@ -741,9 +744,41 @@ export function initBookingManager() {
         container.dataset.isTimeSlotEnabled = isTimeSlotEnabled ? 'true' : 'false';
 
         if (!isTimeSlotEnabled) {
-            state.time = fifoLabel;
-            state.slotId = 'fifo';
-            const hours = data?.working_hours || t('js.booking.fifo_hours_fallback', '10:00 AM - 10:00 PM');
+            // Capacity mode: one card per shift with the places left; the patient picks one.
+            const shifts = Array.isArray(data?.shifts) ? data.shifts : [];
+            container.dataset.hasShifts = shifts.length > 0 ? 'true' : 'false';
+            const open = shifts.filter((s) => !s.is_full);
+            const wrapper = document.getElementById('booking-wizard-wrapper');
+            const keepTime = (wrapper?.dataset.rescheduleTime || '').slice(0, 5);
+            const keep = open.find((s) => s.start_time === state.shiftStart)
+                || open.find((s) => keepTime && s.start_time <= keepTime && keepTime < s.end_time)
+                || (open.length === 1 ? open[0] : null);
+            state.shiftStart = keep ? keep.start_time : '';
+            state.time = keep ? keep.label : '';
+            state.slotId = keep ? `shift:${keep.start_time}` : '';
+            if (reviewTimeEl) reviewTimeEl.textContent = state.time || '--';
+
+            const shiftCards = shifts.map((s) => {
+                const picked = state.shiftStart === s.start_time;
+                const left = s.is_full
+                    ? t('js.booking.shift_full', 'Full')
+                    : (s.remaining === null || s.remaining === undefined
+                        ? t('js.booking.shift_open', 'Open')
+                        : t('js.booking.shift_places_left', ':count places left').replace(':count', s.remaining));
+                const cls = s.is_full
+                    ? 'opacity-50 cursor-not-allowed border-dashed border-clinic-border'
+                    : (picked ? 'border-clinic-primary bg-clinic-primary-soft' : 'border-clinic-border/80 bg-clinic-card');
+                return `
+                    <button type="button" class="booking-shift-btn w-full p-3 rounded-2xl border ${cls} flex items-center justify-between gap-3 text-start"
+                        data-shift-start="${s.start_time}" data-shift-label="${s.label}" ${s.is_full ? 'disabled' : ''}>
+                        <span class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px] ${picked ? 'text-clinic-primary' : 'text-clinic-muted'}">${picked ? 'radio_button_checked' : 'radio_button_unchecked'}</span>
+                            <span class="text-xs font-black text-clinic-text whitespace-nowrap">${s.label}</span>
+                        </span>
+                        <span class="text-[10px] font-black whitespace-nowrap ${s.is_full ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}">${left}</span>
+                    </button>`;
+            }).join('');
+
             container.innerHTML = `
                 <div class="p-4 rounded-2xl bg-clinic-card border border-clinic-border/80 shadow-xs space-y-3 select-none">
                     <div class="flex items-center justify-between">
@@ -751,15 +786,14 @@ export function initBookingManager() {
                             <div class="w-8 h-8 rounded-xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
                                 <span class="material-symbols-outlined text-[18px]">schedule</span>
                             </div>
-                            <div>
-                                <h4 class="text-xs font-black text-clinic-text">${t('js.booking.fifo_section_title', 'Clinic Reception Hours')}</h4>
-                                <span class="text-[10px] text-clinic-muted font-bold block">${hours}</span>
-                            </div>
+                            <h4 class="text-xs font-black text-clinic-text">${t('js.booking.shift_pick_title', 'Choose your shift')}</h4>
                         </div>
                         <span class="text-[10px] font-black text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
                             ${fifoLabel}
                         </span>
                     </div>
+                    ${shifts.length ? `<div class="space-y-2" id="capacity-shifts-list">${shiftCards}</div>` : `
+                        <p class="text-[11px] text-clinic-muted">${t('js.booking.no_slots_title', 'No consultation slots available on this day')}</p>`}
                     <div class="p-3 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/50 text-[11px] text-clinic-muted leading-relaxed">
                         <p class="font-medium">
                             ${t('js.booking.fifo_desc_prefix', 'The clinic operates on a ')}<strong class="text-clinic-text font-bold">${t('js.booking.fifo_desc_strong', 'First-Come, First-Served')}</strong>${t('js.booking.fifo_desc_suffix', ' basis.')}
@@ -767,6 +801,12 @@ export function initBookingManager() {
                     </div>
                 </div>
             `;
+            container.querySelectorAll('.booking-shift-btn:not([disabled])').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.shiftStart = btn.dataset.shiftStart;
+                    renderTimeSlots(data);
+                });
+            });
             return;
         }
 
@@ -947,8 +987,15 @@ export function initBookingManager() {
                     return false;
                 }
             } else {
-                state.time = fifoLabel;
-                state.slotId = 'fifo';
+                // Capacity mode: a shift must be picked (state.shiftStart is set by the shift cards).
+                if (!state.shiftStart) {
+                    const anyOpen = container ? container.querySelector('.booking-shift-btn:not([disabled])') : null;
+                    showToast(anyOpen
+                        ? t('js.booking.shift_pick_err', 'Please choose a shift to continue')
+                        : t('js.booking.no_slots_day_err', 'Sorry, no slots are available on this day. Please choose another date'), 'warning');
+                    highlightError(container);
+                    return false;
+                }
             }
 
             const nameVal = patientNameInput ? patientNameInput.value.trim() : '';
@@ -1046,7 +1093,7 @@ export function initBookingManager() {
         const payload = {
             branch_id: branchIdToSend,
             appointment_date: state.date || new Date().toISOString().split('T')[0],
-            start_time: isTimeSlotEnabled ? parseTimeTo24H(state.time || state.slotId) : '10:00',
+            start_time: isTimeSlotEnabled ? parseTimeTo24H(state.time || state.slotId) : (state.shiftStart || null),
             service_id: serviceIdToSend,
             consultation_type: state.consultationType || (state.serviceId === 'telehealth' ? 'video_call' : (document.getElementById('booking-wizard-wrapper')?.dataset.visitType || 'in_clinic')),
             visit_address: document.getElementById('booking-visit-address')?.value?.trim() || null,

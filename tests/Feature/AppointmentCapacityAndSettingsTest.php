@@ -359,6 +359,45 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ]);
     }
 
+    public function test_capacity_mode_rejects_a_patient_booking_outside_every_shift()
+    {
+        // The mobile app used to send 10:00 for every capacity booking; a time outside
+        // every shift must be refused rather than booked.
+        ClinicAppointmentSetting::create([
+            'clinic_id' => $this->clinic->id,
+            'is_time_slot_enabled' => false,
+        ]);
+
+        $saturday = Carbon::now()->next(Carbon::SATURDAY)->format('Y-m-d');
+
+        Schedule::create([
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday',
+            'start_time' => '17:00:00',
+            'end_time' => '21:00:00',
+            'capacity' => 1,
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer ' . $this->patient1Token)
+            ->postJson('/api/v1/appointments', [
+                'branch_id' => $this->branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->pricedService()->id,
+                'appointment_date' => $saturday,
+                'start_time' => '10:00',
+            ])
+            ->assertStatus(422)
+            ->assertJson([
+                'success' => false,
+                'message' => 'الوقت المختار لا يقع ضمن أي فترة عمل نشطة في هذا اليوم.',
+            ]);
+
+        $this->assertSame(0, Appointment::whereDate('appointment_date', $saturday)->count());
+    }
+
     public function test_reschedule_under_capacity_mode_enforces_limit()
     {
         ClinicAppointmentSetting::create([

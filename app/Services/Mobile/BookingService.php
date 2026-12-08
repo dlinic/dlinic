@@ -609,13 +609,30 @@ class BookingService
                 }
 
                 if (! $isTimeSlotEnabled) {
+                    // Capacity mode: the patient picks a shift; each shows the places left.
+                    $capacityRes = app(\App\Services\Schedule\SlotGenerationService::class)
+                        ->generateSlots((int) $branch->id, $doctorId, $targetDate, $clinicId, 'in_clinic', $excludeAppointmentId);
+                    $toLocal = fn (string $t) => str_replace(
+                        ['AM', 'PM'],
+                        [__('mobile.backend.common.am'), __('mobile.backend.common.pm')],
+                        date('h:i A', strtotime($t))
+                    );
+                    $shifts = collect($capacityRes['data']['shifts'] ?? [])->map(fn ($s) => [
+                        'start_time' => $s['start_time'],
+                        'end_time' => $s['end_time'],
+                        'label' => $toLocal($s['start_time']).' - '.$toLocal($s['end_time']),
+                        'capacity' => $s['capacity'],
+                        'remaining' => $s['remaining_capacity'],
+                        'is_full' => (bool) ($s['is_full'] ?? false),
+                    ])->values()->all();
+
                     return [
                         'is_time_slot_enabled' => false,
                         'booking_mode' => 'fifo',
                         'working_hours' => $workingHoursText,
                         'morning' => [],
                         'evening' => [],
-                        'shifts' => [],
+                        'shifts' => $shifts,
                     ];
                 }
 
