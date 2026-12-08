@@ -163,6 +163,8 @@ class AppointmentService
             ->where('status', 'rejected')
             ->where('rejection_reason', 'LIKE', '%مهلة السداد%')
             ->where('created_at', '>=', Carbon::now()->subDays(30))
+            // A patient whose card the gateway declined did try to pay; that is not abuse.
+            ->whereDoesntHave('payments', fn ($q) => $q->withoutGlobalScopes()->where('status', 'failed'))
             ->count();
 
         if ($abuseCount >= 3 && ! $isStaffUser) {

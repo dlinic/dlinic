@@ -2254,9 +2254,28 @@ class MultiTenantPaymentStrategyTest extends TestCase
      */
     public function test_repeated_unpaid_cancellations_flags_patient_for_approval(): void
     {
+        $appointment = $this->bookAfterThreePaymentTimeouts(false);
+
+        $this->assertEquals('pending', $appointment->status);
+        $this->assertStringContainsString('تنبيه نظام', $appointment->notes);
+    }
+
+    /**
+     * 21b. Bookings where the gateway declined the patient's card do not count as unpaid strikes.
+     */
+    public function test_declined_card_attempts_do_not_count_as_unpaid_strikes(): void
+    {
+        $appointment = $this->bookAfterThreePaymentTimeouts(true);
+
+        $this->assertEquals('confirmed', $appointment->status);
+        $this->assertStringNotContainsString('تنبيه نظام', (string) $appointment->notes);
+    }
+
+    private function bookAfterThreePaymentTimeouts(bool $cardWasDeclined): Appointment
+    {
         // 1. Create 3 past appointments cancelled due to payment timeout
         for ($i = 0; $i < 3; $i++) {
-            Appointment::create([
+            $expired = Appointment::create([
                 'clinic_id' => $this->clinic->id,
                 'branch_id' => $this->branch->id,
                 'patient_id' => $this->patient->id,
@@ -2271,6 +2290,18 @@ class MultiTenantPaymentStrategyTest extends TestCase
                 'rejection_reason' => 'تم إلغاء الحجز لتجاوز مهلة السداد المحددة دون إتمام عملية الدفع.',
                 'created_at' => now()->subDays($i + 1),
             ]);
+            if ($cardWasDeclined) {
+                Payment::create([
+                    'clinic_id' => $this->clinic->id,
+                    'appointment_id' => $expired->id,
+                    'patient_id' => $this->patient->id,
+                    'amount' => 350.00,
+                    'currency' => 'EGP',
+                    'payment_method' => 'card',
+                    'gateway_name' => 'paymob',
+                    'status' => 'failed',
+                ]);
+            }
         }
 
         // Clinic does not ordinarily require approval
@@ -2294,14 +2325,12 @@ class MultiTenantPaymentStrategyTest extends TestCase
                 'payment_method' => 'cash',
             ]);
 
-        $response->assertCreated()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('payment.pending_approval', true);
+        $response->assertCreated()->assertJsonPath('success', true);
+        if (! $cardWasDeclined) {
+            $response->assertJsonPath('payment.pending_approval', true);
+        }
 
-        $appointmentId = $response->json('data.id');
-        $appointment = Appointment::find($appointmentId);
-        $this->assertEquals('pending', $appointment->status);
-        $this->assertStringContainsString('تنبيه نظام', $appointment->notes);
+        return Appointment::findOrFail($response->json('data.id'));
     }
 
     private function adminPaymobForm(array $overrides = []): array
