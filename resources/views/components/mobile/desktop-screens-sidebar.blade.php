@@ -182,6 +182,15 @@
         ],
     ];
 
+    // The clinic store is on hold for everyone (config dlinic.store_enabled).
+    if (! config('dlinic.store_enabled')) {
+        $sections = array_values(array_filter($sections, fn ($s) => ($s['id'] ?? '') !== 'sec_store'));
+        foreach ($sections as &$sec) {
+            $sec['screens'] = array_filter($sec['screens'], fn ($s) => ! $s || ! preg_match('#^/mobile/(store|doctor-admin/store-)#', $s['url'] ?? ''));
+        }
+        unset($sec);
+    }
+
     foreach ($sections as &$sec) {
         $sec['screens'] = array_values(array_filter($sec['screens']));
         $sec['total'] = count($sec['screens']);

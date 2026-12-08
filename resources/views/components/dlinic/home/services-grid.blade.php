@@ -100,7 +100,8 @@
     <!-- 2 Full-Width Strip Cards (Store & Smart Waitlist) -->
     <div class="space-y-2 pt-1">
         
-        <!-- 5. متجر مستلزمات العيادة -->
+        <!-- 5. متجر مستلزمات العيادة (on hold: config dlinic.store_enabled) -->
+        @if (config('dlinic.store_enabled'))
         <a href="/mobile/store" class="bg-gradient-to-l from-[#E2F1FF] via-dlinic-card to-dlinic-card rounded-2xl p-3 flex items-center justify-between border border-[#BFDFFA] hover:border-[#0875D1] transition-all group active:scale-[0.99] shadow-2xs">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-[#DCEFFF] text-[#0759A8] flex items-center justify-center shrink-0">
@@ -118,6 +119,7 @@
                 <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
             </div>
         </a>
+        @endif
 
     </div>
 

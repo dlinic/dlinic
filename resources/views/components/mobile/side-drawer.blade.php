@@ -33,7 +33,7 @@
 
     $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
     $isTelehealthEnabled = $clinic ? ($clinic->hasFeature('video-consultations') || $clinic->hasVideoConsultationsEnabled()) : true;
-    $isStoreEnabled = $clinic ? $clinic->hasFeature('clinic-store') : true;
+    $isStoreEnabled = config('dlinic.store_enabled') && ($clinic ? $clinic->hasFeature('clinic-store') : true);
     $isTrackerEnabled = $clinic ? $clinic->hasFeature('health-tracker') : true;
 
     // Staff (doctor, secretary, nurse) get the clinic-panel menu, not the patient one:

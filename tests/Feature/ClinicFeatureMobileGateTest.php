@@ -134,6 +134,48 @@ class ClinicFeatureMobileGateTest extends TestCase
     }
 
     /**
+     * The store is on hold: with the platform switch off nobody reaches it or
+     * sees a link to it, even when the clinic has the feature turned on.
+     *
+     * @test
+     */
+    public function store_is_hidden_from_everyone_when_platform_switch_is_off(): void
+    {
+        config(['dlinic.store_enabled' => false]);
+
+        ClinicFeature::create([
+            'clinic_id' => $this->clinic->id,
+            'feature_id' => $this->storeFeature->id,
+            'price' => 350.00,
+            'is_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        $this->assertFalse($this->clinic->fresh()->hasFeature('clinic-store'));
+
+        $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/store')
+            ->assertNotFound();
+
+        $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/store/orders-history')
+            ->assertNotFound();
+
+        $home = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/home');
+        $home->assertOk();
+        $home->assertDontSee('href="/mobile/store', false);
+
+        $profile = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/profile');
+        $profile->assertDontSee('/mobile/store/orders-history', false);
+    }
+
+    /**
      * @test
      */
     public function patient_is_blocked_from_blood_pressure_tracker_when_feature_disabled(): void

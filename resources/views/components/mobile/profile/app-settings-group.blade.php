@@ -49,6 +49,7 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
+        @if (config('dlinic.store_enabled'))
         <a href="/mobile/store/orders-history"
            class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
@@ -68,6 +69,7 @@
                 <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
             </div>
         </a>
+        @endif
 
         <button type="button"
                 id="settings-language-toggle-btn"

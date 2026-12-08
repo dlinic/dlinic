@@ -349,6 +349,10 @@ class Clinic extends Model
 
         $lookupKey = $aliases[$featureKey] ?? $featureKey;
 
+        if ($lookupKey === 'clinic-store' && ! config('dlinic.store_enabled', false)) {
+            return false;
+        }
+
         $feature = Feature::where('key', $lookupKey)->first();
         if (! $feature && isset($aliases[$featureKey])) {
             $feature = Feature::where('key', $featureKey)->first();

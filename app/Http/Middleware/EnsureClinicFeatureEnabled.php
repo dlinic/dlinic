@@ -21,6 +21,11 @@ class EnsureClinicFeatureEnabled
      */
     public function handle(Request $request, Closure $next, string $featureKey): Response
     {
+        // The store is switched off for everyone, even when no clinic is selected.
+        if (in_array($featureKey, ['clinic-store', 'store'], true) && ! config('dlinic.store_enabled', false)) {
+            abort(404);
+        }
+
         $clinic = $this->resolveCurrentClinic($request);
 
         if ($clinic && ! $clinic->hasFeature($featureKey)) {
