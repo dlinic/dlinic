@@ -44,15 +44,25 @@ class PaymentWebhookLog extends Model
             'secret', 'hmac', 'signature', 'x-paymob-hmac', 'email',
             'phone', 'phone_number', 'first_name', 'last_name', 'name',
             'address', 'street', 'postal_code', 'profile_id',
+            'building', 'floor', 'apartment', 'city', 'state', 'extra_description',
+            'public_customer_fingerprint', 'customer', 'customer_email', 'customer_phone',
+            // Whole blocks of the patient's contact and address details.
+            'billing_data', 'shipping_data',
         ];
 
-        array_walk_recursive($payload, function (&$value, $key) use ($sensitiveKeys) {
-            if (in_array(strtolower((string) $key), $sensitiveKeys, true)) {
-                $value = '[REDACTED]';
+        $redact = function (array $data) use (&$redact, $sensitiveKeys): array {
+            foreach ($data as $key => $value) {
+                if (is_string($key) && in_array(strtolower($key), $sensitiveKeys, true)) {
+                    $data[$key] = '[REDACTED]';
+                } elseif (is_array($value)) {
+                    $data[$key] = $redact($value);
+                }
             }
-        });
 
-        return $payload;
+            return $data;
+        };
+
+        return $redact($payload);
     }
 
     /**

@@ -884,14 +884,26 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
                 'source_data' => ['pan' => '4111111111111111'],
                 'payment_token' => 'sensitive-payment-token',
                 'billing_data' => ['email' => 'patient@example.test', 'phone_number' => '+201000000000'],
+                'order' => [
+                    'id' => 123,
+                    'shipping_data' => ['building' => '12', 'apartment' => '4'],
+                    'customer' => ['building' => '7', 'floor' => '3', 'city' => 'Giza'],
+                ],
+                'public_customer_fingerprint' => 'fp-123',
+                'success' => true,
             ],
         ]);
 
         $this->assertSame('[REDACTED]', $sanitized['hmac']);
         $this->assertSame('[REDACTED]', $sanitized['obj']['source_data']['pan']);
         $this->assertSame('[REDACTED]', $sanitized['obj']['payment_token']);
-        $this->assertSame('[REDACTED]', $sanitized['obj']['billing_data']['email']);
-        $this->assertSame('[REDACTED]', $sanitized['obj']['billing_data']['phone_number']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['billing_data']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['order']['shipping_data']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['order']['customer']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['public_customer_fingerprint']);
+        // Fields the payment flow needs stay readable.
+        $this->assertSame(123, $sanitized['obj']['order']['id']);
+        $this->assertTrue($sanitized['obj']['success']);
     }
 
     /**

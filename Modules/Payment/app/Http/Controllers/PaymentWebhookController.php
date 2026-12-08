@@ -184,7 +184,7 @@ class PaymentWebhookController extends Controller
             return $data;
         };
 
-        return mb_substr((string) json_encode($redact($payload), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 5000);
+        return mb_substr((string) json_encode($redact(PaymentWebhookLog::sanitizePayload($payload)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 5000);
     }
 
     private function doctorForPaymobIntegration(int $clinicId, int $integrationId): ?ClinicStaff
