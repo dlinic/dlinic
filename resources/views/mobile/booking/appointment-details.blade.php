@@ -70,6 +70,26 @@
                 />
             @endif
 
+            @if (! empty($data['balance_due']))
+                <!-- مبلغ متبقٍ على الحجز (عربون، أو تعديل لخدمة أعلى سعراً) -->
+                <div class="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3.5 space-y-2.5 text-start" id="balance-due-card">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[20px] text-amber-600 dark:text-amber-400">account_balance_wallet</span>
+                        <span class="text-xs font-black text-clinic-text">{{ __('mobile.booking.appointment_details.balance_due_title') }}</span>
+                    </div>
+                    <p class="text-[11px] text-clinic-muted font-medium leading-relaxed">
+                        {{ __($data['balance_due']['online'] ? 'mobile.booking.appointment_details.balance_due_online' : 'mobile.booking.appointment_details.balance_due_cash', ['amount' => $data['balance_due']['label']]) }}
+                    </p>
+                    @if ($data['balance_due']['online'])
+                        <button type="button" id="balance-pay-btn"
+                                class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white py-3 rounded-2xl font-black text-xs shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">credit_card</span>
+                            <span>{{ __('mobile.booking.appointment_details.balance_pay_btn', ['amount' => $data['balance_due']['label']]) }}</span>
+                        </button>
+                    @endif
+                </div>
+            @endif
+
             <!-- 🌟 2.4 أزرار التحكم وإدارة الموعد (طابور حي، إعادة جدولة، إلغاء) -->
             <x-mobile.booking.appointment-details.action-footer
                 :appointmentId="$data['id'] ?? $data['appointment_id']"
@@ -88,6 +108,21 @@
                 :bookingId="$data['booking_id']"
                 :refund="$data['cancellation_refund'] ?? []"
             />
+        @endif
+
+        @if (! empty($data['balance_due']['online']))
+            <x-mobile.booking.payment.paymob-iframe-modal
+                :total="(int) round($data['balance_due']['amount'])"
+                :successUrl="route('mobile.booking.appointment-details', ['appointment_id' => $data['id'] ?? $data['appointment_id']])"
+                :requireFullyPaid="true"
+            />
+            <script>
+                document.getElementById('balance-pay-btn')?.addEventListener('click', function () {
+                    window.dispatchEvent(new CustomEvent('paymob:open-iframe', {
+                        detail: { method: @js($data['balance_due']['method']), total: @js((int) round($data['balance_due']['amount'])) }
+                    }));
+                });
+            </script>
         @endif
     </div>
 </x-mobile.layout>

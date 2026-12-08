@@ -239,9 +239,18 @@ class PaymentStateMachine
             return 'duplicate_ignored';
         }
 
+        // A balance payment settles the difference owed on an already-paid
+        // booking (e.g. moved to a pricier service); a booking payment settles
+        // an unpaid one. Each is accepted only in its own state.
+        $isBalance = (($payment->gateway_response['purpose'] ?? null) === 'balance');
+        $owed = max(0.0, round((float) ($appointment->remaining_amount ?? 0), 2));
+        $stateFits = $isBalance
+            ? $appointment->payment_status === 'partial_paid' && $result->amount <= $owed + 0.009
+            : ! in_array($appointment->payment_status, ['paid', 'partial_paid'], true);
+
         if (! self::canTransition($payment->status, self::STATUS_PAID)
             || in_array($appointment->status, ['rejected', 'cancelled', 'completed', 'no_show'], true)
-            || in_array($appointment->payment_status, ['paid', 'partial_paid'], true)) {
+            || ! $stateFits) {
             return 'out_of_order';
         }
 
@@ -261,9 +270,11 @@ class PaymentStateMachine
             'gateway_response' => array_merge($payment->gateway_response ?? [], [$metadataKey => $sanitizedPayload]),
         ]);
 
-        $remaining = max(0.0, round((float) ($appointment->remaining_amount ?? 0), 2));
+        $remaining = $isBalance
+            ? max(0.0, round($owed - $result->amount, 2))
+            : $owed;
         $appointment->update([
-            'status' => 'confirmed',
+            'status' => $isBalance ? $appointment->status : 'confirmed',
             'payment_status' => $remaining > 0 ? 'partial_paid' : 'paid',
             'paid_amount' => round((float) ($appointment->paid_amount ?? 0) + $result->amount, 2),
             'remaining_amount' => $remaining,

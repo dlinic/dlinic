@@ -592,6 +592,41 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function ticket_shows_what_is_still_owed_with_a_pay_button_for_online_bookings()
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'rescheduled',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'partial_paid',
+            'paid_amount' => 350,
+            'remaining_amount' => 150,
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id)
+            ->assertOk()
+            ->assertSee('مبلغ متبقٍ على الحجز', false)
+            ->assertSee('ادفع المتبقي 150 ج.م', false)
+            ->assertSee('id="balance-pay-btn"', false)
+            ->assertSee('id="paymob-iframe-modal"', false);
+
+        // A cash booking owes the rest at reception: no online pay button.
+        $appointment->update(['payment_method' => 'cash']);
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/appointment-details?appointment_id='.$appointment->id)
+            ->assertOk()
+            ->assertSee('نقداً في استقبال العيادة', false)
+            ->assertDontSee('id="balance-pay-btn"', false);
+    }
+
+    /** @test */
     public function cancelled_appointment_card_has_a_button_to_open_its_details()
     {
         $appointment = Appointment::create([

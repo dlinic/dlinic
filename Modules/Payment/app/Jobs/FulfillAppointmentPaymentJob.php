@@ -82,7 +82,11 @@ class FulfillAppointmentPaymentJob implements ShouldQueue
 
             // Idempotency Guard (Scenario 30: Queue job executes twice)
             // If appointment already confirmed and paid, don't re-trigger duplicate side-effects
-            $alreadyFulfilled = ($appointment->status === 'confirmed' && in_array($appointment->payment_status, ['paid', 'partial_paid'], true));
+            // A rescheduled booking that already took its payment (e.g. the
+            // difference after moving to a pricier service) is fulfilled too:
+            // overwriting paid_amount with this one payment would lose the rest.
+            $alreadyFulfilled = in_array($appointment->status, ['confirmed', 'rescheduled'], true)
+                && in_array($appointment->payment_status, ['paid', 'partial_paid'], true);
 
             if (!$alreadyFulfilled) {
                 $remaining = (float) ($appointment->remaining_amount ?? 0.0);

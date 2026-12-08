@@ -1077,8 +1077,9 @@ export function initBookingManager() {
                 if (confirmedServiceTitleEl) confirmedServiceTitleEl.textContent = state.serviceTitle;
                 if (confirmedServicePriceEl) confirmedServicePriceEl.textContent = state.servicePriceFormatted;
 
+                // A reschedule can leave a refund or a difference to pay: show what the server said.
                 showToast(rescheduleId
-                    ? t('js.booking.booking_confirmed', 'Appointment booked successfully with no conflicts!')
+                    ? (res?.message || t('js.booking.booking_confirmed', 'Appointment booked successfully with no conflicts!'))
                     : t('js.booking.slot_held', 'Your time is held. Choose how to pay to complete the booking.'), 'success');
 
                 setTimeout(() => {

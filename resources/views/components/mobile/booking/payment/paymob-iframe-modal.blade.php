@@ -2,6 +2,7 @@
     'total' => 400,
     'successUrl' => null,
     'iframeUrl' => null,
+    'requireFullyPaid' => false,
 ])
 
 @php
@@ -348,6 +349,7 @@
     const modeBadge = document.getElementById('paymob-mode-badge');
     const copyKioskBtn = document.getElementById('copy-kiosk-code-btn');
     const successRedirectUrl = '{{ $finalSuccessUrl }}';
+    const requireFullyPaid = @js((bool) $requireFullyPaid);
 
     let activeMethod = 'paymob_card';
     let activeTotal = {{ (int) $total }};
@@ -693,7 +695,8 @@
             });
             const data = await response.json();
 
-            if (response.ok && data?.is_paid === true) {
+            // Paying what is still owed counts only once nothing is left to pay.
+            if (response.ok && data?.is_paid === true && (!requireFullyPaid || data?.payment_status === 'paid')) {
                 navigateToBookingSuccess();
                 return;
             }

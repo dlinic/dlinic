@@ -1019,6 +1019,10 @@ return [
             'refund_policy_title' => 'Refund & Cancellation Policy:',
             'refund_now_online' => 'If you cancel now, :amount goes back to your original payment method automatically.',
             'refund_now_cash' => 'If you cancel now, the clinic reception hands back :amount in cash.',
+            'balance_due_title' => 'Amount still due',
+            'balance_due_online' => ':amount is still due on this booking. You can pay it now the same way you paid before.',
+            'balance_due_cash' => ':amount is still due on this booking, paid in cash at the clinic reception on the visit day.',
+            'balance_pay_btn' => 'Pay the remaining :amount',
             'refund_done_online' => ':amount has been refunded to your original payment method. It may take a few business days to show in your account, depending on your bank.',
             'refund_now_none' => 'If you cancel now, the amount paid (:amount) is not refunded because the refund window has ended.',
             'go_back_btn' => 'Go Back',
@@ -2648,6 +2652,11 @@ return [
             'online_refund_pending' => 'Appointment cancelled, but the online refund is not complete yet. The clinic will review it.',
             'cash_refund_at_clinic' => 'Appointment cancelled. The amount will be returned in cash at the clinic reception.',
             'default_reason' => 'Cancelled at the request of the user.',
+        ],
+        'reschedule' => [
+            'difference_due_online' => 'Appointment updated. The new service costs more: pay the :amount difference the same way from the appointment page.',
+            'difference_due_cash' => 'Appointment updated. The new service costs more: the :amount difference is paid in cash at the clinic reception.',
+            'difference_cash_only' => 'The price difference for this booking is paid in cash at the clinic reception, since the original booking was cash.',
         ],
         'store' => [
             'choose_active_clinic' => 'Select an active clinic to browse the store.',

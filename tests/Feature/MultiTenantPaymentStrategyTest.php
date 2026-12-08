@@ -2139,6 +2139,207 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertEquals(150.00, (float) $appointment->remaining_amount);
     }
 
+    private function scheduleDoctorTomorrow(): void
+    {
+        Schedule::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => strtolower(now()->addDay()->format('l')),
+            'start_time' => '08:00:00',
+            'end_time' => '22:00:00',
+            'slot_duration' => 30,
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_moving_a_coupon_booking_to_another_day_does_not_ask_for_the_discount_back(): void
+    {
+        // Service 350, coupon 40 off, patient paid 310.
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'paid',
+            'paid_amount' => 310.00,
+            'remaining_amount' => 0,
+        ]);
+        $appointment->forceFill(['coupon_discount' => 40.00])->save();
+        $this->scheduleDoctorTomorrow();
+
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
+                'appointment_date' => now()->addDay()->format('Y-m-d'),
+                'start_time' => '13:00',
+                'end_time' => '13:30',
+            ])
+            ->assertOk()
+            ->assertJsonPath('financial_summary.remaining_amount', 0)
+            ->assertJsonPath('financial_summary.refund_due', 0);
+
+        $appointment->refresh();
+        $this->assertSame('paid', $appointment->payment_status);
+        $this->assertEquals(310.00, (float) $appointment->paid_amount);
+        $this->assertEquals(0.0, (float) $appointment->remaining_amount);
+    }
+
+    public function test_moving_a_paid_booking_to_a_pricier_service_charges_only_the_difference_and_cancel_refunds_both(): void
+    {
+        ClinicFeature::firstOrCreate([
+            'clinic_id' => $this->clinic->id,
+            'feature_id' => $this->onlinePaymentFeature->id,
+        ], ['is_active' => true, 'price' => 0.00]);
+
+        $gatewayConfig = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'api_key' => 'test_api_key_balance',
+            'integration_id_card' => '2001',
+            'iframe_id' => '3001',
+            'hmac_secret' => 'test_hmac_balance_123',
+            'currency' => 'EGP',
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox',
+                'sandbox_api_key' => 'test_api_key_balance',
+                'sandbox_integration_id_card' => '2001',
+                'sandbox_iframe_id' => '3001',
+                'sandbox_hmac_secret' => 'test_hmac_balance_123',
+            ],
+        ]);
+        $gatewayConfig = $this->markSandboxGatewayVerified($gatewayConfig, 1109);
+
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '12:00:00',
+            'end_time' => '12:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'paid',
+            'paid_amount' => 350.00,
+            'remaining_amount' => 0,
+        ]);
+        $original = Payment::create([
+            'clinic_id' => $this->clinic->id,
+            'appointment_id' => $appointment->id,
+            'patient_id' => $this->patient->id,
+            'amount' => 350.00,
+            'currency' => 'EGP',
+            'payment_method' => 'card',
+            'gateway_name' => 'paymob',
+            'transaction_id' => 'TXN-ORIGINAL-350',
+            'status' => 'paid',
+        ]);
+        $this->bindPaymentToDoctorGateway($original, $gatewayConfig);
+
+        $pricier = Service::create([
+            'clinic_id' => $this->clinic->id,
+            'title' => 'جلسة ليزر',
+            'price' => 500.00,
+            'is_active' => true,
+        ]);
+        $this->scheduleDoctorTomorrow();
+
+        $intentionAmounts = [];
+        $refundAmounts = [];
+        Http::fake(function ($request) use (&$intentionAmounts, &$refundAmounts) {
+            if (str_ends_with($request->url(), '/v1/intention/')) {
+                $intentionAmounts[] = (int) $request['amount'];
+
+                return Http::response($this->intentionResponse($request['payment_methods'][0], 765400200), 201);
+            }
+            if (str_ends_with($request->url(), '/api/auth/tokens')) {
+                return Http::response(['token' => 'auth_ref_token'], 200);
+            }
+            if (str_ends_with($request->url(), '/void_refund/refund')) {
+                $refundAmounts[] = (int) $request['amount_cents'];
+
+                return Http::response(\Tests\Support\PaymobRefundFixture::succeeded($request->data(), 'REF-'.count($refundAmounts)), 200);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $token = $this->patient->createToken('patient-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
+
+        // 1. Move to the 500 service: 150 is owed.
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/reschedule", [
+                'appointment_date' => now()->addDay()->format('Y-m-d'),
+                'start_time' => '12:00',
+                'end_time' => '12:30',
+                'service_id' => $pricier->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('financial_summary.remaining_amount', 150);
+
+        // 2. Paying asks Paymob for the 150 difference, not the full 500.
+        app('auth')->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/pay", ['channel' => 'card'])
+            ->assertOk()
+            ->assertJsonPath('data.amount', 150);
+        $this->assertSame([15000], $intentionAmounts);
+
+        // 3. Paymob confirms the 150: the booking is fully paid at 500.
+        $data = [
+            'amount_cents' => 15000,
+            'created_at' => now()->toIso8601String(),
+            'currency' => 'EGP',
+            'error_occured' => 'false',
+            'has_parent_transaction' => 'false',
+            'id' => 998878,
+            'integration_id' => 2001,
+            'is_3d_secure' => 'true',
+            'is_auth' => 'false',
+            'is_capture' => 'false',
+            'is_refunded' => 'false',
+            'is_standalone_payment' => 'true',
+            'is_voided' => 'false',
+            'order' => ['id' => 765400200],
+            'owner' => 1,
+            'pending' => 'false',
+            'source_data_pan' => '2345',
+            'source_data_sub_type' => 'MasterCard',
+            'source_data_type' => 'card',
+            'success' => 'true',
+        ];
+        $hmacString = $data['amount_cents'].$data['created_at'].$data['currency'].$data['error_occured'].$data['has_parent_transaction'].$data['id'].$data['integration_id'].$data['is_3d_secure'].$data['is_auth'].$data['is_capture'].$data['is_refunded'].$data['is_standalone_payment'].$data['is_voided'].$data['order']['id'].$data['owner'].$data['pending'].$data['source_data_pan'].$data['source_data_sub_type'].$data['source_data_type'].$data['success'];
+        $hmac = hash_hmac('sha512', $hmacString, 'test_hmac_balance_123');
+        $this->postJson("/api/v1/payments/paymob/webhook/{$this->clinic->id}/{$this->doctor->id}?hmac={$hmac}", ['obj' => $data, 'hmac' => $hmac])
+            ->assertOk();
+
+        $appointment->refresh();
+        $this->assertSame('paid', $appointment->payment_status);
+        $this->assertEquals(500.00, (float) $appointment->paid_amount);
+        $this->assertEquals(0.0, (float) $appointment->remaining_amount);
+
+        // 4. Cancelling refunds both payments: 150 and the original 350.
+        app('auth')->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/cancel", ['reason' => 'ظرف طارئ'])
+            ->assertOk();
+
+        sort($refundAmounts);
+        $this->assertSame([15000, 35000], $refundAmounts);
+        $this->assertSame('refunded', $appointment->fresh()->payment_status);
+        $this->assertSame(2, Payment::where('appointment_id', $appointment->id)->where('status', 'refunded')->count());
+    }
+
     /**
      * 18.b Test: Rescheduling to a different branch with branch-specific service price and cash difference.
      */

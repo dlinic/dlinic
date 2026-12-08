@@ -348,6 +348,45 @@ class BookingFlowService
         ]);
     }
 
+    /**
+     * Money still owed on a booking that was partly paid (a deposit, or a move
+     * to a pricier service). It is paid the same way as the original payment.
+     *
+     * @return array{amount: float, label: string, online: bool}|null
+     */
+    private function balanceDue(object $appointment): ?array
+    {
+        if (in_array($appointment->status, ['cancelled', 'rejected', 'completed', 'no_show'], true)
+            || $appointment->payment_status !== 'partial_paid'
+            || (float) ($appointment->paid_amount ?? 0) <= 0) {
+            return null;
+        }
+
+        $remaining = round((float) ($appointment->remaining_amount ?? 0), 2);
+        if ($remaining <= 0) {
+            return null;
+        }
+
+        $online = in_array((string) $appointment->payment_method, ['paymob_card', 'card', 'paymob', 'online_paymob', 'paymob_wallet', 'wallet'], true);
+
+        // Same channel as the payment the patient already made (card or wallet).
+        $lastMethod = $online
+            ? (string) \Modules\Payment\Models\Payment::withoutGlobalScopes()
+                ->where('clinic_id', $appointment->clinic_id)
+                ->where('appointment_id', $appointment->id)
+                ->where('status', 'paid')
+                ->latest('id')
+                ->value('payment_method')
+            : '';
+
+        return [
+            'amount' => $remaining,
+            'label' => __('mobile.backend.common.egp_amount', ['amount' => number_format($remaining, 0)]),
+            'online' => $online,
+            'method' => in_array($lastMethod, ['wallet', 'paymob_wallet'], true) ? 'paymob_wallet' : 'paymob_card',
+        ];
+    }
+
     private function formattedBookingFee(object $appointment): string
     {
         $fee = (float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0);
@@ -461,6 +500,7 @@ class BookingFlowService
                 'cancellation_refund' => app(\Modules\Appointment\Services\AppointmentService::class)
                     ->patientCancellationRefundPreview($appointment),
                 'refunded_line' => $this->refundedLine($appointment),
+                'balance_due' => $this->balanceDue($appointment),
                 'video_call' => $appointment->videoCall ? [
                     'is_video_call' => true,
                     'id' => $appointment->videoCall->id,

@@ -1499,13 +1499,20 @@ class AppointmentService
         }
 
         // 6. Pricing & Financial Calculations
-        $originalPrice = (float) ($currentService?->price ?? (($appointment->paid_amount ?? 0.0) + ($appointment->remaining_amount ?? 0.0)));
+        // A coupon the patient used at booking stays applied when they move the
+        // visit, so a plain date change never asks for the discount back.
+        $couponDiscount = (float) ($appointment->coupon_discount ?? 0.0);
+        $afterCoupon = fn (float $price): float => max(0.0, round($price - min($price, $couponDiscount), 2));
+
+        $originalPrice = $currentService?->price !== null
+            ? $afterCoupon((float) $currentService->price)
+            : (float) (($appointment->paid_amount ?? 0.0) + ($appointment->remaining_amount ?? 0.0));
 
         $newPrice = 0.0;
         if ($appointment->is_followup) {
             $newPrice = $setting ? (float) ($setting->followup_fee ?? 0.0) : 0.0;
         } elseif ($targetService) {
-            $newPrice = (float) ($targetService->price ?? 0.0);
+            $newPrice = $afterCoupon((float) ($targetService->price ?? 0.0));
         } else {
             $newPrice = $originalPrice > 0 ? $originalPrice : 100.0;
         }
@@ -1833,8 +1840,13 @@ class AppointmentService
         if ($refundDue > 0 && ! empty($refundMessage)) {
             $successMessage = 'تم تعديل موعد الكشف بنجاح. '.$refundMessage;
         } elseif ($remainingAmount > 0 && $isPaidOrPartial) {
-            $methodDesc = $newPaymentMethod === 'cash' ? 'نقداً بالعيادة' : 'إلكترونياً أو بالعيادة';
-            $successMessage = "تم تعديل موعد الكشف بنجاح. يوجد فرق سعر متبقي للدفع بقيمة ({$remainingAmount} ج.م) {$methodDesc}.";
+            // The difference is paid the same way as the original booking.
+            $successMessage = __(
+                $this->isOnlinePaymentMethod($newPaymentMethod)
+                    ? 'mobile.backend.reschedule.difference_due_online'
+                    : 'mobile.backend.reschedule.difference_due_cash',
+                ['amount' => __('mobile.backend.common.egp_amount', ['amount' => number_format($remainingAmount, 0)])]
+            );
         }
 
         return [
@@ -2892,17 +2904,26 @@ class AppointmentService
             return $this->error(400, 'لا يمكن سداد موعد ملغي أو مرفوض.'.($appointment->rejection_reason ? ' ('.$appointment->rejection_reason.')' : ''));
         }
 
+        // A paid booking moved to a pricier service owes only the difference
+        // (remaining_amount), paid the same way as the original booking.
+        $isBalancePayment = $appointment->payment_status === 'partial_paid'
+            && (float) ($appointment->remaining_amount ?? 0) > 0
+            && (float) ($appointment->paid_amount ?? 0) > 0;
+        if ($isBalancePayment && ! $this->isOnlinePaymentMethod($appointment->payment_method)) {
+            return $this->error(422, __('mobile.backend.reschedule.difference_cash_only'));
+        }
+
         // Check approval requirement
         $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
-        if ($setting && $setting->requires_approval) {
+        if (! $isBalancePayment && $setting && $setting->requires_approval) {
             // Must have been approved by staff (payment_status pending or payment_deadline_at set)
             if ($appointment->status === 'pending' && $appointment->payment_deadline_at === null && $appointment->payment_status === 'unpaid') {
                 return $this->error(400, 'طلب الحجز لا يزال قيد المراجعة والموافقة من قِبل إدارة العيادة. سيتم تفعيل السداد فور الموافقة.');
             }
         }
 
-        // Check deadline
-        if ($appointment->payment_deadline_at && Carbon::now()->greaterThan($appointment->payment_deadline_at)) {
+        // Check deadline (the original booking's deadline does not apply to a later difference)
+        if (! $isBalancePayment && $appointment->payment_deadline_at && Carbon::now()->greaterThan($appointment->payment_deadline_at)) {
             return $this->error(422, 'انتهت مهلة السداد المحددة لهذا الحجز.');
         }
 
@@ -2911,13 +2932,17 @@ class AppointmentService
             return $this->error(422, 'الدفع الإلكتروني غير متاح لهذه العيادة.');
         }
 
-        $quotedAmount = $appointment->deposit_amount ?? $appointment->service?->price;
-        if ($quotedAmount === null) {
-            return $this->error(422, 'لا توجد قيمة سداد مسجلة لهذا الحجز.');
-        }
+        if ($isBalancePayment) {
+            $amount = round((float) $appointment->remaining_amount, 2);
+        } else {
+            $quotedAmount = $appointment->deposit_amount ?? $appointment->service?->price;
+            if ($quotedAmount === null) {
+                return $this->error(422, 'لا توجد قيمة سداد مسجلة لهذا الحجز.');
+            }
 
-        $grossAmount = (float) $quotedAmount;
-        $amount = max(0, round($grossAmount - min($grossAmount, (float) ($appointment->coupon_discount ?? 0)), 2));
+            $grossAmount = (float) $quotedAmount;
+            $amount = max(0, round($grossAmount - min($grossAmount, (float) ($appointment->coupon_discount ?? 0)), 2));
+        }
         if ($amount <= 0) {
             return $this->error(422, 'قيمة الحجز بعد الخصم صفر؛ أكّد الحجز دون بدء جلسة دفع إلكتروني.');
         }
@@ -3071,7 +3096,9 @@ class AppointmentService
             }
 
             $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
-            $deadline = $appointment->payment_deadline_at ?? Carbon::now()->addHours($timeoutHours);
+            $deadline = $isBalancePayment
+                ? Carbon::now()->addHours($timeoutHours)
+                : ($appointment->payment_deadline_at ?? Carbon::now()->addHours($timeoutHours));
             $attemptExpiresAt = Carbon::now()->addHour();
             if ($deadline->lessThan($attemptExpiresAt)) {
                 $attemptExpiresAt = $deadline;
@@ -3090,6 +3117,7 @@ class AppointmentService
                 'integration_id' => $integrationId,
                 'merchant_order_id' => $attemptReference,
                 'initiation_state' => 'initiating',
+                'purpose' => $isBalancePayment ? 'balance' : 'booking',
                 'created_at' => Carbon::now()->toIso8601String(),
                 'is_live' => false,
                 'is_sandbox' => true,
@@ -3175,7 +3203,8 @@ class AppointmentService
                     $attemptMetadata,
                     $paymentAttempt,
                     $paymentResponse,
-                    $attemptExpiresAt
+                    $attemptExpiresAt,
+                    $isBalancePayment
                 ) {
                     $persistedAttempt = Payment::withoutGlobalScopes()
                         ->whereKey($paymentAttempt->id)
@@ -3199,12 +3228,16 @@ class AppointmentService
                         'gateway_response' => $metadata,
                     ])->save();
 
-                    $appointment->update([
-                        'payment_method' => 'online_paymob',
-                        'payment_status' => 'pending',
-                        'paid_amount' => (float) ($appointment->paid_amount ?? 0.0),
-                        'payment_deadline_at' => $appointment->payment_deadline_at ?? $attemptExpiresAt,
-                    ]);
+                    // A balance payment leaves the booking partly paid until it lands;
+                    // only a first payment puts the booking in "pending".
+                    if (! $isBalancePayment) {
+                        $appointment->update([
+                            'payment_method' => 'online_paymob',
+                            'payment_status' => 'pending',
+                            'paid_amount' => (float) ($appointment->paid_amount ?? 0.0),
+                            'payment_deadline_at' => $appointment->payment_deadline_at ?? $attemptExpiresAt,
+                        ]);
+                    }
                 });
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error('Payment session persistence failed after gateway initiation.', [
@@ -4103,14 +4136,12 @@ class AppointmentService
         $paidAmount = (float) $preCheck['paid_amount'];
 
         if ($isOnline) {
-            $refundResult = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
-                paymentId: (int) $preCheck['payment_id'],
-                clinicId: (int) $preCheck['clinic_id'],
-                amount: $paidAmount,
-                reason: $reason ?: 'تم استرداد المبلغ وإلغاء الموعد.',
-                contextType: 'appointment_refund',
-                initiatedBy: $actingUser,
-                requireAppointment: true
+            $refundResult = $this->refundOnlinePayments(
+                Appointment::findOrFail((int) $preCheck['appointment_id']),
+                $paidAmount,
+                $reason ?: 'تم استرداد المبلغ وإلغاء الموعد.',
+                'appointment_refund',
+                $actingUser instanceof \Illuminate\Database\Eloquent\Model ? $actingUser : null
             );
 
             if (! ($refundResult['success'] ?? false)) {
@@ -4169,34 +4200,65 @@ class AppointmentService
             return ['success' => false, 'message' => 'لا يوجد مبلغ صالح للاسترداد.'];
         }
 
-        $payment = Payment::where('appointment_id', $appointment->id)
+        return $this->refundOnlinePayments($appointment, $amount, $reason, 'appointment_cancel_reject');
+    }
+
+    /**
+     * Refund up to $amount across every captured online payment of the booking,
+     * newest first. A booking moved to a pricier service has two: the original
+     * payment and the difference, and each can only refund its own amount.
+     *
+     * @return array{success: bool, outcome_unknown?: bool, message?: string}
+     */
+    private function refundOnlinePayments(Appointment $appointment, float $amount, string $reason, string $contextType, ?\Illuminate\Database\Eloquent\Model $initiatedBy = null): array
+    {
+        $payments = Payment::where('appointment_id', $appointment->id)
             ->whereIn('status', ['paid', 'completed', 'success', 'partially_refunded', \Modules\Payment\Services\PaymentStateMachine::STATUS_REFUND_VERIFYING])
             ->whereNotNull('transaction_id')
-            ->latest('id')
-            ->first();
+            ->orderByDesc('id')
+            ->get();
 
-        if (! $payment || empty($payment->transaction_id)) {
+        if ($payments->isEmpty()) {
             return ['success' => false, 'message' => 'لا توجد معاملة إلكترونية قابلة للاسترداد.'];
         }
 
-        $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
-            paymentId: (int) $payment->id,
-            clinicId: (int) $appointment->clinic_id,
-            amount: $amount,
-            reason: $reason,
-            contextType: 'appointment_cancel_reject',
-            requireAppointment: true
-        );
+        $left = round($amount, 2);
+        foreach ($payments as $payment) {
+            if ($left <= 0) {
+                break;
+            }
 
-        if ($result['success'] ?? false) {
-            return ['success' => true];
+            $refundable = round((float) $payment->amount - (float) ($payment->refunded_amount ?? 0), 2);
+            $part = min($left, $refundable);
+            if ($part <= 0) {
+                continue;
+            }
+
+            $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
+                paymentId: (int) $payment->id,
+                clinicId: (int) $appointment->clinic_id,
+                amount: $part,
+                reason: $reason,
+                contextType: $contextType,
+                initiatedBy: $initiatedBy,
+                requireAppointment: true
+            );
+
+            if (! ($result['success'] ?? false)) {
+                return [
+                    'success' => false,
+                    'outcome_unknown' => $result['outcome_unknown'] ?? false,
+                    'status_code' => $result['status_code'] ?? 422,
+                    'message' => $result['message'] ?? 'تعذر الاتصال ببوابة الدفع لتنفيذ الاسترداد.',
+                ];
+            }
+
+            $left = round($left - $part, 2);
         }
 
-        return [
-            'success' => false,
-            'outcome_unknown' => $result['outcome_unknown'] ?? false,
-            'message' => $result['message'] ?? 'تعذر الاتصال ببوابة الدفع لتنفيذ الاسترداد.',
-        ];
+        return $left <= 0
+            ? ['success' => true]
+            : ['success' => false, 'message' => 'تعذر استرداد كامل المبلغ؛ سيتم مراجعته من إدارة العيادة.'];
     }
 
     /**
