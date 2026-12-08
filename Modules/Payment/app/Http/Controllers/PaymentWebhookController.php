@@ -101,7 +101,8 @@ class PaymentWebhookController extends Controller
                 'content_type' => $request->header('Content-Type'),
                 'body_length' => strlen((string) $request->getContent()),
                 'query_keys' => array_keys($request->query()),
-                'body_start' => mb_substr(preg_replace('/"hmac"\s*:\s*"[^"]*"/', '"hmac":"[REDACTED]"', (string) $request->getContent()), 0, 600),
+                'top_keys' => array_slice(array_keys($request->all()), 0, 25),
+                'body' => $this->redactedPaymobBody($request->all()),
             ]);
 
             return $this->moduleApiResponse(['message' => 'تكامل Paymob لا يطابق عنوان الإشعار.'], 403);
@@ -136,6 +137,27 @@ class PaymentWebhookController extends Controller
      * Only explicitly configured, verified sandbox Paymob integrations resolve here.
      * Clinic cash remains the separate offline payment method.
      */
+    /**
+     * A diagnostic copy of a Paymob callback for the logs: keys that can carry
+     * secrets, tokens or personal data are replaced, and long payloads are cut.
+     */
+    private function redactedPaymobBody(array $payload): string
+    {
+        $redact = function (array $data) use (&$redact): array {
+            foreach ($data as $key => $value) {
+                if (is_string($key) && preg_match('/hmac|secret|token|key|pan|email|phone|first_name|last_name|street|building|apartment|floor/i', $key)) {
+                    $data[$key] = '[REDACTED]';
+                } elseif (is_array($value)) {
+                    $data[$key] = $redact($value);
+                }
+            }
+
+            return $data;
+        };
+
+        return mb_substr((string) json_encode($redact($payload), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 5000);
+    }
+
     private function doctorForPaymobIntegration(int $clinicId, int $integrationId): ?ClinicStaff
     {
         $matchingDoctorIds = [];
