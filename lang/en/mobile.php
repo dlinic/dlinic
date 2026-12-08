@@ -2637,6 +2637,18 @@ return [
             'reschedule_policy' => 'You may reschedule or cancel free of charge up to 2 hours before the appointment.',
             'reschedule_policy_short' => 'Free cancellation or rescheduling up to 2 hours before the appointment.',
         ],
+        'cancel' => [
+            'not_found' => 'This appointment was not found.',
+            'not_yours' => 'You cannot cancel an appointment that is not yours.',
+            'not_allowed' => 'You are not allowed to cancel this appointment.',
+            'already_closed' => 'A completed or already cancelled appointment cannot be cancelled.',
+            'success' => 'Appointment cancelled.',
+            'success_with_notice' => 'Appointment cancelled. :notice',
+            'no_refund_window' => 'Cancelled without a refund because the refund window before the visit has passed.',
+            'online_refund_pending' => 'Appointment cancelled, but the online refund is not complete yet. The clinic will review it.',
+            'cash_refund_at_clinic' => 'Appointment cancelled. The amount will be returned in cash at the clinic reception.',
+            'default_reason' => 'Cancelled at the request of the user.',
+        ],
         'store' => [
             'choose_active_clinic' => 'Select an active clinic to browse the store.',
             'store_unavailable_workspace' => 'Store is not available in the current workspace.',

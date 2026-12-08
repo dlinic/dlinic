@@ -55,7 +55,7 @@
 
     $branch = $apt['branch_name'] ?? $apt['branch'] ?? __('mobile.appointments.default_branch');
     $serviceTitle = $apt['service_name'] ?? (is_array($apt['service'] ?? null) ? ($apt['service']['title'] ?? null) : null) ?? __('mobile.appointments.default_service');
-    $cost = $apt['cost'] ?? $apt['service_price'] ?? '350';
+    $cost = $apt['cost'] ?? $apt['service_price'] ?? null;
     if (is_numeric($cost)) {
         $cost = number_format((float)$cost) . ' ' . __('mobile.common.egp');
     } elseif (! $isAr && str_contains((string) $cost, 'ج.م')) {

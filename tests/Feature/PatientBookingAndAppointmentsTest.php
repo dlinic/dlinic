@@ -563,6 +563,35 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function upcoming_card_shows_what_the_patient_paid_not_the_list_price()
+    {
+        $service = $this->service;
+        $service->forceFill(['price' => 400])->save();
+
+        Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $service->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'online_paymob',
+            'payment_status' => 'paid',
+            'paid_amount' => 360,
+            'remaining_amount' => 0,
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/appointments?clinic_id='.$this->clinic->id)
+            ->assertOk()
+            ->assertSee('360 '.__('mobile.common.egp'), false)
+            ->assertDontSee('400 '.__('mobile.common.egp'), false);
+    }
+
+    /** @test */
     public function cancelled_appointment_card_has_a_button_to_open_its_details()
     {
         $appointment = Appointment::create([

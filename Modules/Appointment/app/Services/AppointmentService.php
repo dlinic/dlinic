@@ -1165,19 +1165,19 @@ class AppointmentService
                 ->first();
 
             if (! $appointment) {
-                return $this->error(404, 'الموعد المحدد غير موجود.');
+                return $this->error(404, __('mobile.backend.cancel.not_found'));
             }
 
             if (! $this->canActOnAppointment($appointment, $actingUser)) {
                 $msg = ($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
-                    ? 'غير مصرح لك بإلغاء موعد لا يخصك.'
-                    : 'غير مصرح لك بإلغاء هذا الموعد.';
+                    ? __('mobile.backend.cancel.not_yours')
+                    : __('mobile.backend.cancel.not_allowed');
 
                 return $this->error(403, $msg);
             }
 
             if (in_array($appointment->status, ['completed', 'cancelled'], true)) {
-                return $this->error(400, 'لا يمكن إلغاء موعد مكتمل أو تم إلغاؤه مسبقاً.');
+                return $this->error(400, __('mobile.backend.cancel.already_closed'));
             }
 
             $category = null;
@@ -1221,7 +1221,7 @@ class AppointmentService
             if (($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
                 && ! $this->patientCancellationIsWithinRefundWindow($appointment)) {
                 $isEligibleForRefund = false;
-                $refundNotice = 'تم الإلغاء بدون استرداد مالي لتجاوز المهلة المحددة المسموح بها للاسترداد قبل موعد الكشف.';
+                $refundNotice = __('mobile.backend.cancel.no_refund_window');
             }
 
             if ($isEligibleForRefund && in_array($appointment->payment_status, ['paid', 'partial_paid'], true) && (float) $appointment->paid_amount > 0) {
@@ -1235,17 +1235,17 @@ class AppointmentService
                     if ($refundResult['success']) {
                         $appointment->payment_status = 'refunded';
                     } else {
-                        $refundNotice = 'تم إلغاء الموعد، لكن الاسترداد الإلكتروني لم يكتمل بعد. سيتم مراجعته من إدارة العيادة.';
+                        $refundNotice = __('mobile.backend.cancel.online_refund_pending');
                     }
                 } else {
                     // A cash payment is not a refund until the cash is actually
                     // handed back and recorded by staff.
-                    $refundNotice = 'تم إلغاء الموعد، ويجب رد المبلغ نقداً من استقبال العيادة.';
+                    $refundNotice = __('mobile.backend.cancel.cash_refund_at_clinic');
                 }
             }
 
             $fromStatus = $appointment->status;
-            $effectiveReason = $reasonText ?: ($refundNotice ?: 'تم الإلغاء بناءً على طلب المستخدم.');
+            $effectiveReason = $reasonText ?: ($refundNotice ?: __('mobile.backend.cancel.default_reason'));
 
             $updateData = [
                 'status' => 'cancelled',
@@ -1291,7 +1291,7 @@ class AppointmentService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => $refundNotice ? ('تم إلغاء الموعد بنجاح. '.$refundNotice) : 'تم إلغاء الموعد بنجاح.',
+                'message' => $refundNotice ? __('mobile.backend.cancel.success_with_notice', ['notice' => $refundNotice]) : __('mobile.backend.cancel.success'),
                 'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
             ];
         });
@@ -2552,6 +2552,10 @@ class AppointmentService
             'paid_amount' => (float) ($appointment->paid_amount ?? 0.0),
             'deposit_amount' => $appointment->deposit_amount !== null ? (float) $appointment->deposit_amount : null,
             'remaining_amount' => $appointment->remaining_amount !== null ? (float) $appointment->remaining_amount : null,
+            // What this booking actually costs the patient (after coupons), not the list price.
+            'cost' => ((float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0)) > 0
+                ? (float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0)
+                : ($appointment->service?->price !== null ? (float) $appointment->service->price : null),
             'is_followup' => (bool) $appointment->is_followup,
             'payment_deadline_at' => $appointment->payment_deadline_at?->toIso8601String(),
             'notes' => $appointment->notes,
