@@ -318,6 +318,7 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->pricedService()->id,
                 'appointment_date' => $saturday,
                 'start_time' => '17:00',
                 'end_time' => '21:00',
@@ -331,6 +332,7 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->pricedService()->id,
                 'appointment_date' => $saturday,
                 'start_time' => '17:00',
                 'end_time' => '21:00',
@@ -344,6 +346,7 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->pricedService()->id,
                 'appointment_date' => $saturday,
                 'start_time' => '17:00',
                 'end_time' => '21:00',
@@ -485,6 +488,7 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->pricedService()->id,
                 'appointment_date' => $nextMonday,
                 'start_time' => '10:00',
                 'end_time' => '14:00',
@@ -497,6 +501,7 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->pricedService()->id,
                 'appointment_date' => $nextMonday,
                 'start_time' => '10:00',
                 'end_time' => '14:00',
@@ -615,6 +620,7 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->pricedService()->id,
                 'appointment_date' => $dateBeyondWindow,
                 'start_time' => '10:00',
                 'end_time' => '10:30',
@@ -712,5 +718,14 @@ class AppointmentCapacityAndSettingsTest extends TestCase
                     'days',
                 ],
             ]);
+    }
+
+    /** Patients can only book a service the clinic has priced. */
+    private function pricedService(): \Modules\Appointment\Models\Service
+    {
+        return \Modules\Appointment\Models\Service::firstOrCreate(
+            ['clinic_id' => $this->clinic->id, 'title' => 'كشف'],
+            ['branch_id' => $this->branch->id, 'price' => 200, 'is_active' => true]
+        );
     }
 }

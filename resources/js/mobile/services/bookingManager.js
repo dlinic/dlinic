@@ -1015,13 +1015,13 @@ export function initBookingManager() {
         // Resolve numeric branch ID to send
         let branchIdToSend = parseInt(state.branchId, 10);
         if (isNaN(branchIdToSend) || branchIdToSend <= 0) {
-            branchIdToSend = 1;
+            branchIdToSend = null;
         }
 
         // Resolve numeric service ID to send
         let serviceIdToSend = parseInt(state.serviceId, 10);
         if (isNaN(serviceIdToSend) || serviceIdToSend <= 0) {
-            serviceIdToSend = 1;
+            serviceIdToSend = null;
         }
 
         const container = document.getElementById('time-slots-container');
@@ -1036,7 +1036,7 @@ export function initBookingManager() {
             consultation_type: state.consultationType || (state.serviceId === 'telehealth' ? 'video_call' : (document.getElementById('booking-wizard-wrapper')?.dataset.visitType || 'in_clinic')),
             visit_address: document.getElementById('booking-visit-address')?.value?.trim() || null,
             patient_name: state.patientName || (authUser?.name ?? t('js.booking.patient_clinic_fallback', 'Clinic Patient')),
-            patient_phone: state.patientPhone || (authUser?.phone ?? '01000000000'),
+            patient_phone: state.patientPhone || authUser?.phone || null,
             notes: state.notes || null,
             // The booking only becomes real once the patient chooses how to pay (next screen).
             payment_method: rescheduleIdForPayload ? undefined : 'not_chosen',

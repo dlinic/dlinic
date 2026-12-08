@@ -196,6 +196,7 @@ class PatientBookingAndAppointmentsTest extends TestCase
             ->postJson('/api/v1/appointments', [
                 'branch_id' => $this->branch->id,
                 'clinic_staff_id' => $this->doctor->id,
+                'service_id' => $this->service->id,
                 'appointment_date' => $tomorrow,
                 'start_time' => '10:15',
                 'end_time' => '10:45',

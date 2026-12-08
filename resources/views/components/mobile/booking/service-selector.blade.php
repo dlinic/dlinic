@@ -68,10 +68,14 @@
 
                 <!-- Footer: Duration Tag & Price Badge -->
                 <div class="mt-3 pt-2.5 border-t border-clinic-border/60 flex items-center justify-between">
-                    <div class="flex items-center gap-1.5 text-[10px] text-clinic-muted">
-                        <span class="material-symbols-outlined text-[14px] text-clinic-subtle">timer</span>
-                        <span>{{ __('mobile.booking.service_selector.estimated_duration') }} <strong class="text-clinic-text font-bold">{{ $service['duration'] ?? __('mobile.booking.service_selector.default_duration') }}</strong></span>
-                    </div>
+                    @if (! empty($service['duration']))
+                        <div class="flex items-center gap-1.5 text-[10px] text-clinic-muted">
+                            <span class="material-symbols-outlined text-[14px] text-clinic-subtle">timer</span>
+                            <span>{{ __('mobile.booking.service_selector.estimated_duration') }} <strong class="text-clinic-text font-bold">{{ $service['duration'] }}</strong></span>
+                        </div>
+                    @else
+                        <span></span>
+                    @endif
                     <div class="text-xs font-black text-clinic-primary bg-clinic-primary-soft/50 px-3 py-1 rounded-xl border border-clinic-primary/25 shadow-2xs">
                         {{ $service['price_formatted'] }}
                     </div>

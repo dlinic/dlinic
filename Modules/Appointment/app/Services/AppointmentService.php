@@ -259,14 +259,14 @@ class AppointmentService
                 $amount = (float) $videoSettings->consultation_fee;
             } elseif ($service) {
                 $amount = (float) $service->price;
-            } else {
-                $amount = 300.0;
             }
         } elseif ($service) {
             $amount = (float) $service->price;
         }
-        if (! $isFollowup && $amount <= 0.0) {
-            $amount = 100.0; // Default consultation fee
+        // The price always comes from the clinic's own settings; never invent one. Staff may
+        // book without a service (price settled at the visit).
+        if (! $isFollowup && $amount <= 0.0 && ! $isStaffUser) {
+            return $this->error(422, 'لم تحدد العيادة سعر هذه الخدمة بعد. يرجى التواصل مع العيادة.');
         }
 
         $isFreeFollowup = ($isFollowup && $amount <= 0.0);

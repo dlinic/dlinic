@@ -367,6 +367,13 @@ class TelehealthAndSchedulesDeepReviewTest extends TestCase
             'branch_id' => $this->branchA->id,
             'clinic_staff_id' => $this->doctorA->id,
             'patient_id' => $this->patientA->id,
+            'service_id' => \Modules\Appointment\Models\Service::create([
+                'clinic_id' => $this->clinicA->id,
+                'branch_id' => $this->branchA->id,
+                'title' => 'كشف',
+                'price' => 200,
+                'is_active' => true,
+            ])->id,
             'appointment_date' => $nextFriday,
             'start_time' => '15:00:00',
             'end_time' => '15:30:00',

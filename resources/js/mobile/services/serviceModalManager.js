@@ -72,8 +72,12 @@ export function initServiceModal() {
         }
 
         // 3. Populate Meta Badges
-        if (durationEl) durationEl.textContent = serviceData.duration || t('js.service_modal.default_duration', '20 mins');
-        if (priceEl) priceEl.textContent = serviceData.price || t('js.service_modal.default_price', '150 EGP');
+        // Only what the clinic set: no made-up duration or price.
+        const showMeta = (el, value) => {
+            if (el) el.textContent = value || '—';
+        };
+        showMeta(durationEl, serviceData.duration);
+        showMeta(priceEl, serviceData.price);
 
         // 4. Populate Detailed Description
         if (descEl) descEl.textContent = serviceData.full_description || serviceData.description || '';
