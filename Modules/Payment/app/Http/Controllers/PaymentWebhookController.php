@@ -98,6 +98,10 @@ class PaymentWebhookController extends Controller
                 'obj_keys' => array_slice(array_keys((array) data_get($request->all(), 'obj', [])), 0, 25),
                 'success' => data_get($request->all(), 'obj.success'),
                 'message' => data_get($request->all(), 'obj.data.message'),
+                'content_type' => $request->header('Content-Type'),
+                'body_length' => strlen((string) $request->getContent()),
+                'query_keys' => array_keys($request->query()),
+                'body_start' => mb_substr(preg_replace('/"hmac"\s*:\s*"[^"]*"/', '"hmac":"[REDACTED]"', (string) $request->getContent()), 0, 600),
             ]);
 
             return $this->moduleApiResponse(['message' => 'تكامل Paymob لا يطابق عنوان الإشعار.'], 403);

@@ -299,6 +299,7 @@ class TechnicalAuditRemediationTest extends TestCase
             'appointment_date' => now()->addDays(3)->format('Y-m-d'),
             'start_time' => '11:00',
             'end_time' => '11:30',
+            'service_id' => $this->pricedService()->id,
             'idempotency_key' => $key,
         ];
 
@@ -339,6 +340,7 @@ class TechnicalAuditRemediationTest extends TestCase
             'appointment_date' => $date,
             'start_time' => '14:00',
             'end_time' => '14:30',
+            'service_id' => $this->pricedService()->id,
         ], $this->patient);
         $this->assertTrue($res1['success']);
 
@@ -351,6 +353,7 @@ class TechnicalAuditRemediationTest extends TestCase
             'appointment_date' => $date,
             'start_time' => '14:00',
             'end_time' => '14:30',
+            'service_id' => $this->pricedService()->id,
         ], $patient2);
         $this->assertFalse($res2['success']);
         $this->assertEquals(422, $res2['status_code']);
@@ -619,5 +622,14 @@ class TechnicalAuditRemediationTest extends TestCase
 
         // Must strictly return null for unauthorized user
         $this->assertNull($access);
+    }
+
+    /** Patient bookings need a priced service. */
+    private function pricedService(): \Modules\Appointment\Models\Service
+    {
+        return \Modules\Appointment\Models\Service::firstOrCreate(
+            ['clinic_id' => $this->clinic->id, 'title' => 'كشف'],
+            ['branch_id' => $this->branch->id, 'price' => 200, 'is_active' => true]
+        );
     }
 }

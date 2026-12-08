@@ -65,6 +65,21 @@ class DoctorAdminOperationsTest extends TestCase
             'status' => 'active',
         ]);
 
+        // The doctor-panel store screens need the clinic's store feature.
+        $storeFeature = \App\Models\Feature::firstOrCreate(['key' => 'clinic-store'], [
+            'name' => 'متجر العيادة',
+            'price' => 0,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+        \App\Models\ClinicFeature::create([
+            'clinic_id' => $this->clinicA->id,
+            'feature_id' => $storeFeature->id,
+            'price' => 0,
+            'is_enabled' => true,
+            'is_active' => true,
+        ]);
+
         $this->branchA = Branch::create([
             'clinic_id' => $this->clinicA->id,
             'name' => 'الفرع الرئيسي',
@@ -1001,6 +1016,14 @@ class DoctorAdminOperationsTest extends TestCase
             'primary_color' => '#0ea5e9',
             'slug' => 'elite-dental',
             'status' => 'active',
+        ]);
+
+        \App\Models\ClinicFeature::create([
+            'clinic_id' => $dentalClinic->id,
+            'feature_id' => \App\Models\Feature::where('key', 'clinic-store')->value('id'),
+            'price' => 0,
+            'is_enabled' => true,
+            'is_active' => true,
         ]);
 
         $dentalBranch = Branch::create([
