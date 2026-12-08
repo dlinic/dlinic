@@ -557,6 +557,19 @@ class UnifiedAuthService
             return $phoneError;
         }
 
+        // The app remembers the last clinic used on the device. When this phone has
+        // no account in that clinic (e.g. another clinic's doctor signs in on a
+        // shared phone), find the account by phone and password instead.
+        // A suspended or missing clinic keeps its own refusal below.
+        if ($clinicId
+            && Clinic::whereKey($clinicId)->where('status', 'active')->exists()
+            && ! ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->where('phone', $phone)
+            ->where('clinic_id', $clinicId)
+            ->exists()) {
+            $clinicId = null;
+        }
+
         // Dynamically resolve clinic context from phone if not provided
         if (! $clinicId) {
             $matchingStaff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)

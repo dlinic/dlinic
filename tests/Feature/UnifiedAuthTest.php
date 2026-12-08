@@ -237,6 +237,45 @@ class UnifiedAuthTest extends TestCase
             ]);
     }
 
+    /**
+     * A shared phone remembers the last clinic it used. A doctor of another
+     * clinic must still be able to sign in there with their own phone and password.
+     *
+     * @test
+     */
+    public function staff_login_ignores_a_remembered_clinic_they_do_not_belong_to()
+    {
+        $otherClinic = Clinic::create([
+            'specialty_id' => $this->clinic->specialty_id,
+            'name' => 'عيادة أخرى على نفس الجهاز',
+            'doctor_name' => 'د. آخر',
+            'doctor_phone' => '01088888888',
+            'primary_color' => '#10b981',
+            'slug' => 'other-device-clinic',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $this->postJson('/api/v1/auth/staff-login', [
+            'phone' => '01011122233',
+            'password' => 'password123',
+            'clinic_id' => $otherClinic->id,
+        ])->assertStatus(200)->assertJson(['success' => true, 'guard' => 'staff']);
+
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'tokenable_type' => ClinicStaff::class,
+            'tokenable_id' => $this->activeStaff->id,
+            'abilities' => json_encode(['guard:staff', "clinic:{$this->clinic->id}"]),
+        ]);
+
+        // A wrong password is still refused.
+        $this->postJson('/api/v1/auth/staff-login', [
+            'phone' => '01011122233',
+            'password' => 'wrongpassword',
+            'clinic_id' => $otherClinic->id,
+        ])->assertStatus(401);
+    }
+
     /** @test */
     public function patient_can_verify_otp_and_login()
     {
