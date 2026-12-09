@@ -277,6 +277,19 @@ class BookingController extends Controller
 
         $timeSlots = $this->bookingService->getTimeSlots($date, $branchId, $doctorId, $visitType, $excludeAppointmentId);
 
+        // A patient who saw this doctor recently books at the clinic's follow-up fee; tell the page
+        // so it shows that price up front instead of the full service price.
+        if (is_array($timeSlots) && $rawRescheduleId === null) {
+            $patient = auth('patient')->user() ?? $request->user() ?? auth('sanctum')->user()
+                ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+            $clinicId = (int) \App\Models\Branch::whereKey($branchId)->value('clinic_id');
+            if ($patient instanceof Patient && $clinicId > 0) {
+                $staffId = $doctorId ?? \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinicId)->where('staff_type', 'doctor')->value('id');
+                $timeSlots['followup_fee'] = app(\Modules\Appointment\Services\AppointmentService::class)
+                    ->followupFeeFor($clinicId, (int) $patient->id, $staffId ? (int) $staffId : null, $date);
+            }
+        }
+
         return $this->mobileApiResponse([
             'status' => 'success',
             'data' => $timeSlots,

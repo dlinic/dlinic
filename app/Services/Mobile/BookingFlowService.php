@@ -179,7 +179,9 @@ class BookingFlowService
             ? $paymentManager->getAvailablePaymentMethods($clinic, $doctor)
             : ($clinic ? $paymentManager->getAvailablePaymentMethods($clinic) : []);
 
-        $fee = (float) ($appointment->service?->price ?? $service?->price ?? 0);
+        $fee = $appointment
+            ? app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment)
+            : (float) ($service?->price ?? 0);
         $discount = 0;
         $total = $fee;
 
@@ -412,8 +414,8 @@ class BookingFlowService
     private function formattedBookingFee(object $appointment): string
     {
         $fee = (float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0);
-        if ($fee <= 0) {
-            $fee = (float) ($appointment->service?->price ?? 0);
+        if ($fee <= 0 && $appointment instanceof \Modules\Appointment\Models\Appointment) {
+            $fee = app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment);
         }
 
         return $fee > 0

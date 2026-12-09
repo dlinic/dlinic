@@ -17,6 +17,17 @@
         </div>
     </div>
 
+    @if (!empty($upcomingDates[0]['is_vacation']))
+        {{-- The doctor turned on vacation mode: say so plainly instead of a strip of greyed-out days. --}}
+        <div id="booking-vacation-notice" class="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-start">
+            <span class="material-symbols-outlined text-[20px] text-amber-600 dark:text-amber-400 shrink-0">beach_access</span>
+            <div class="space-y-0.5">
+                <p class="text-xs font-black text-clinic-text">{{ __('mobile.booking.date_picker.vacation_title') }}</p>
+                <p class="text-[11px] text-clinic-muted leading-relaxed">{{ $upcomingDates[0]['status_text'] ?? '' }}</p>
+            </div>
+        </div>
+    @endif
+
     <!-- شريط الأيام الأفقي القابل للتمرير بنمط العيادة الفخم -->
     <div class="flex gap-2 overflow-x-auto pb-2 hide-scrollbar select-none" id="date-strip-container">
         @foreach ($upcomingDates as $index => $day)

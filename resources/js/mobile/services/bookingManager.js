@@ -148,6 +148,7 @@ export function initBookingManager() {
         serviceTitle: '',
         serviceDescription: '',
         servicePrice: 0,
+        followupFee: null,
         servicePriceFormatted: '--',
 
         date: '',
@@ -194,7 +195,7 @@ export function initBookingManager() {
         state.serviceDescription = autoService.dataset.serviceDescription || '';
         state.servicePrice = parseInt(autoService.dataset.servicePrice, 10) || 0;
         state.servicePriceFormatted = autoService.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
-        if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
+        if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
     } else {
         const initialService = document.querySelector('.booking-service-card[aria-checked="true"]') ||
                                document.querySelector('.booking-service-card');
@@ -205,7 +206,7 @@ export function initBookingManager() {
             state.servicePrice = parseInt(initialService.dataset.servicePrice, 10) || 0;
             state.servicePriceFormatted = initialService.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
             initialService.setAttribute('aria-checked', 'true');
-            if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
+            if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
         } else {
             if (summaryPriceEl) summaryPriceEl.textContent = '--';
         }
@@ -388,8 +389,8 @@ export function initBookingManager() {
         if (reviewTimeEl) reviewTimeEl.textContent = state.time || t('js.booking.fifo_by_arrival', 'By arrival order');
         if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || patientFallbackLabel;
         if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || (patientPhoneInput ? patientPhoneInput.value.trim() : '') || '';
-        if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
-        if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
+        if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice()); // the card prints the currency itself
+        if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
     }
 
     // --- 1. Branch Selection Handler ---
@@ -457,8 +458,8 @@ export function initBookingManager() {
         state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 0;
         state.servicePriceFormatted = card.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
 
-        if (summaryPriceEl) summaryPriceEl.textContent = String(state.servicePrice);
-        if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
+        if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
+        if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice()); // the card prints the currency itself
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
         if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
     }
@@ -508,7 +509,7 @@ export function initBookingManager() {
             state.servicePrice = typePrice;
             state.servicePriceFormatted = `${typePrice} ${currencyLabel}`;
             if (summaryPriceEl) summaryPriceEl.textContent = String(typePrice);
-            if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
+            if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice()); // the card prints the currency itself
             if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = t('js.booking.online_video_title', 'Online Video Consultation');
             state.serviceDescription = '';
             if (reviewServiceDescEl) reviewServiceDescEl.textContent = '';
@@ -521,7 +522,7 @@ export function initBookingManager() {
                 state.serviceTitle = activeService.dataset.serviceTitle || t('js.booking.in_clinic_title', 'In-Clinic Consultation');
                 state.serviceDescription = activeService.dataset.serviceDescription || '';
                 if (summaryPriceEl) summaryPriceEl.textContent = String(sPrice);
-                if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(state.servicePrice); // the card prints the currency itself
+                if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice()); // the card prints the currency itself
                 if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
                 if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
             }
@@ -665,6 +666,7 @@ export function initBookingManager() {
             .then(res => res.json())
             .then(res => {
                 if (res?.status === 'success' && res?.data) {
+                    applyFollowupFee(res.data.followup_fee);
                     renderTimeSlots(res.data);
                 }
             })
@@ -734,6 +736,28 @@ export function initBookingManager() {
             state.date = '';
             renderTimeSlots({ morning: [], evening: [], is_time_slot_enabled: true });
         }
+    }
+
+    // A recent visit with this doctor makes the booking a follow-up at the clinic's follow-up fee.
+    function effectivePrice() {
+        return typeof state.followupFee === 'number' ? state.followupFee : state.servicePrice;
+    }
+
+    function applyFollowupFee(fee) {
+        const next = typeof fee === 'number' ? fee : null;
+        const changed = next !== state.followupFee;
+        state.followupFee = next;
+        if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
+        if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice());
+        if (changed && next !== null) {
+            showToast(next > 0
+                ? t('js.booking.followup_price', 'This is a follow-up visit: :price').replace(':price', `${next} ${currencyLabel}`)
+                : t('js.booking.followup_free', 'This is a free follow-up visit'), 'success');
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     function renderTimeSlots(data) {
@@ -866,8 +890,8 @@ export function initBookingManager() {
             html = `
                 <div class="p-4 rounded-2xl bg-clinic-card/60 border border-dashed border-clinic-border text-center space-y-1.5">
                     <span class="material-symbols-outlined text-[24px] text-clinic-muted block mx-auto">event_busy</span>
-                    <p class="text-xs font-bold text-clinic-text">${t('js.booking.no_slots_title', 'No consultation slots available on this day')}</p>
-                    <p class="text-[11px] text-clinic-muted">${t('js.booking.no_slots_desc', 'Please select another day from the date strip above')}</p>
+                    <p class="text-xs font-bold text-clinic-text">${data?.vacation_mode ? escapeHtml(data.vacation_message || '') : t('js.booking.no_slots_title', 'No consultation slots available on this day')}</p>
+                    ${data?.vacation_mode ? '' : `<p class="text-[11px] text-clinic-muted">${t('js.booking.no_slots_desc', 'Please select another day from the date strip above')}</p>`}
                 </div>
             `;
         }
@@ -1120,7 +1144,7 @@ export function initBookingManager() {
                         branch_name: state.branchName,
                         branch_address: state.branchAddress,
                         service_title: state.serviceTitle,
-                        service_price: state.servicePriceFormatted,
+                        service_price: typeof state.followupFee === 'number' ? `${state.followupFee} ${currencyLabel}` : state.servicePriceFormatted,
                         date: formatBookingDate(state.dateDayName, state.dateDayNumber, state.date),
                         time: state.time || t('js.booking.fifo_by_arrival', 'By arrival order'),
                         patient_name: state.patientName,

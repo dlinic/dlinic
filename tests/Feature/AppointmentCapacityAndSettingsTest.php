@@ -798,6 +798,35 @@ class AppointmentCapacityAndSettingsTest extends TestCase
     }
 
     /** Patients can only book a service the clinic has priced. */
+    public function test_follow_up_price_is_known_before_booking_and_charged_instead_of_the_service_price(): void
+    {
+        \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(
+            ['clinic_id' => $this->clinic->id],
+            ['followup_window_days' => 14, 'followup_fee' => 150]
+        );
+        $service = $this->pricedService();
+        $day = now()->addDays(2)->toDateString();
+        $svc = app(\Modules\Appointment\Services\AppointmentService::class);
+
+        $this->assertNull($svc->followupFeeFor($this->clinic->id, $this->patient1->id, $this->doctor->id, $day));
+
+        Appointment::create([
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient1->id, 'appointment_date' => now()->subDays(3)->toDateString(),
+            'start_time' => '10:00:00', 'end_time' => '10:30:00', 'status' => 'completed',
+        ]);
+        $this->assertSame(150.0, $svc->followupFeeFor($this->clinic->id, $this->patient1->id, $this->doctor->id, $day));
+
+        $followup = Appointment::create([
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient1->id, 'service_id' => $service->id, 'appointment_date' => $day,
+            'start_time' => '11:00:00', 'end_time' => '11:30:00', 'status' => 'pending', 'is_followup' => true,
+        ]);
+        $this->assertSame(150.0, $svc->bookingPrice($followup->fresh()));
+        $followup->update(['is_followup' => false]);
+        $this->assertSame((float) $service->price, $svc->bookingPrice($followup->fresh()));
+    }
+
     private function pricedService(): \Modules\Appointment\Models\Service
     {
         return \Modules\Appointment\Models\Service::firstOrCreate(

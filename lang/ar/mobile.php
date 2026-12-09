@@ -1077,6 +1077,7 @@ return [
             'cost_label' => 'التكلفة:',
         ],
         'date_picker' => [
+            'vacation_title' => 'الطبيب في إجازة حالياً ولا يستقبل حجوزات',
             'title' => 'اختر اليوم المناسب',
         ],
         'doctor_mini_hero' => [
@@ -2336,6 +2337,8 @@ return [
             'shift_full' => 'مكتملة',
             'shift_open' => 'متاحة',
             'shift_places_left' => 'الأماكن المتبقية: :count',
+            'followup_price' => 'هذا الحجز متابعة لزيارتك الأخيرة، سعره :price',
+            'followup_free' => 'هذا الحجز متابعة مجانية لزيارتك الأخيرة',
             'morning_period' => 'الفترة الصباحية',
             'morning_short' => 'صباحاً',
             'evening_period' => 'الفترة المسائية',

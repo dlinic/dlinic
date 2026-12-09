@@ -362,6 +362,7 @@ class BookingService
             }
 
             $dates[] = [
+                'is_vacation' => (bool) $vacationStatus['is_vacation'],
                 'date_string' => $dateStr,
                 'day_number' => $current->format('d'),
                 'day_name' => $dayOfWeekLocalized,

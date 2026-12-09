@@ -199,17 +199,8 @@ class AppointmentService
             }
         }
 
-        $hasRecentCompleted = false;
-        if ($followupWindow > 0 && $patientId) {
-            $hasRecentCompleted = Appointment::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->where('patient_id', $patientId)
-                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
-                ->where('status', 'completed')
-                ->whereDate('appointment_date', '<=', $date)
-                ->where('appointment_date', '>=', Carbon::parse($date)->subDays($followupWindow)->format('Y-m-d'))
-                ->exists();
-        }
+        $hasRecentCompleted = $patientId
+            && $this->followupFeeFor($clinicId, (int) $patientId, $clinicStaffId, (string) $date) !== null;
 
         if ($requestedFollowup && ! $hasRecentCompleted) {
             $staffActor = $actingUser instanceof ClinicStaff ? $actingUser : null;
@@ -2938,7 +2929,7 @@ class AppointmentService
         if ($isBalancePayment) {
             $amount = round((float) $appointment->remaining_amount, 2);
         } else {
-            $quotedAmount = $appointment->deposit_amount ?? $appointment->service?->price;
+            $quotedAmount = $appointment->deposit_amount ?? $this->bookingPrice($appointment);
             if ($quotedAmount === null) {
                 return $this->error(422, 'لا توجد قيمة سداد مسجلة لهذا الحجز.');
             }
@@ -3531,6 +3522,42 @@ class AppointmentService
      * The deposit the clinic takes online up front (its deposit setting, on the
      * full service price), or null when an online payment takes the whole price.
      */
+    /**
+     * The follow-up fee this patient pays on that date, or null when the booking is not a follow-up
+     * (no visit with this doctor completed within the clinic's follow-up window).
+     */
+    public function followupFeeFor(int $clinicId, int $patientId, ?int $clinicStaffId, string $date): ?float
+    {
+        $setting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $clinicId)->first();
+        $window = $setting ? (int) ($setting->followup_window_days ?? 14) : 14;
+        if ($window <= 0 || $patientId <= 0) {
+            return null;
+        }
+
+        $eligible = Appointment::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->where('patient_id', $patientId)
+            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->where('status', 'completed')
+            ->whereDate('appointment_date', '<=', $date)
+            ->where('appointment_date', '>=', Carbon::parse($date)->subDays($window)->format('Y-m-d'))
+            ->exists();
+
+        return $eligible ? ($setting ? (float) ($setting->followup_fee ?? 0.0) : 0.0) : null;
+    }
+
+    /** What this booking costs before coupons: the follow-up fee for a follow-up, otherwise the service price. */
+    public function bookingPrice(Appointment $appointment): float
+    {
+        if ($appointment->is_followup) {
+            $setting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $appointment->clinic_id)->first();
+
+            return $setting ? (float) ($setting->followup_fee ?? 0.0) : 0.0;
+        }
+
+        return (float) ($appointment->service?->price ?? 0.0);
+    }
+
     public function onlineDepositAmount(int $clinicId, float $price): ?float
     {
         if ($price <= 0) {

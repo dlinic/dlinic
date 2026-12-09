@@ -1077,6 +1077,7 @@ return [
             'cost_label' => 'Fee:',
         ],
         'date_picker' => [
+            'vacation_title' => 'The doctor is on vacation and not taking bookings',
             'title' => 'Choose a Preferred Day',
         ],
         'doctor_mini_hero' => [
@@ -2336,6 +2337,8 @@ return [
             'shift_full' => 'Full',
             'shift_open' => 'Open',
             'shift_places_left' => ':count places left',
+            'followup_price' => 'This is a follow-up to your last visit: :price',
+            'followup_free' => 'This is a free follow-up to your last visit',
             'morning_period' => 'Morning Session',
             'morning_short' => 'AM',
             'evening_period' => 'Evening Session',
