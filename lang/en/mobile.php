@@ -1036,6 +1036,8 @@ return [
             'electronic_ticket_label' => 'Electronic Ticket Number',
             'date_and_day' => 'Day & Date',
             'scheduled_time' => 'Scheduled Time',
+            'shift_period' => 'Visit period',
+            'your_queue_number' => 'Your turn: #:number',
             'consultation_fee' => 'Consultation Fee',
             'payment_status' => 'Payment Status',
             'booking_code_placeholder' => 'Booking Code',

@@ -759,6 +759,44 @@ class AppointmentCapacityAndSettingsTest extends TestCase
             ]);
     }
 
+    public function test_queue_numbers_follow_visit_order_and_freeze_once_the_doctor_starts(): void
+    {
+        $day = now()->addDays(3)->toDateString();
+        $make = fn (string $start) => Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'patient_id' => $this->patient1->id,
+            'appointment_date' => $day,
+            'start_time' => $start,
+            'end_time' => $start,
+            'status' => 'confirmed',
+        ]);
+        $numbers = fn () => Appointment::withoutGlobalScopes()->whereDate('appointment_date', $day)
+            ->orderBy('id')->pluck('queue_number')->map(fn ($n) => $n === null ? null : (int) $n)->all();
+
+        $evening = $make('18:00:00');
+        $lateNoon = $make('12:30:00');
+        $noon = $make('12:00:00');
+        // Booked last but seen first: numbered by visiting time, not booking order.
+        $this->assertSame([3, 2, 1], $numbers());
+
+        // Moving the noon patient to the evening puts them after the earlier evening booking.
+        $noon->update(['start_time' => '18:00:00', 'end_time' => '18:00:00']);
+        $this->assertSame([2, 1, 3], $numbers());
+        $this->assertSame(3, (int) $noon->queue_number);
+
+        // Cancelling closes the gap.
+        $lateNoon->update(['status' => 'cancelled']);
+        $this->assertSame([1, 1, 2], $numbers());
+
+        // Once the doctor calls someone, numbers stay put and new bookings go to the end.
+        $evening->update(['queue_status' => 'in_consultation', 'called_in_at' => now()]);
+        $early = $make('09:00:00');
+        $this->assertSame(3, (int) $early->fresh()->queue_number);
+        $this->assertSame(1, (int) $evening->fresh()->queue_number);
+    }
+
     /** Patients can only book a service the clinic has priced. */
     private function pricedService(): \Modules\Appointment\Models\Service
     {

@@ -35,6 +35,8 @@
                 :patientPhone="$data['patient_phone']"
                 :date="$data['date']"
                 :time="$data['time']"
+                :timeLabel="$data['time_label'] ?? null"
+                :queueNumber="$data['queue_number'] ?? null"
                 :fee="$data['fee']"
                 :paidStatus="$data['paid_status']"
                 :qrCode="$data['qr_code']"

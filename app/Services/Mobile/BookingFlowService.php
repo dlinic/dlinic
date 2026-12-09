@@ -467,6 +467,26 @@ class BookingFlowService
             $time = date('h:i A', strtotime($appointment->start_time));
             $timeLocalized = str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], $time);
 
+            // Capacity clinics see patients in turn during a shift, so show the shift and the queue number, not one exact time.
+            $bookingSetting = \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
+            $isShiftBooking = $bookingSetting && ! $bookingSetting->is_time_slot_enabled;
+            $timeLabel = __('mobile.booking.appointment_details.scheduled_time');
+            if ($isShiftBooking && $appointment->branch_id && $appointment->start_time) {
+                $shift = app(\Modules\Appointment\Services\AppointmentService::class)->findShiftForAppointment(
+                    (int) $appointment->branch_id,
+                    $appointment->clinic_staff_id ? (int) $appointment->clinic_staff_id : null,
+                    $date,
+                    (string) $appointment->start_time,
+                    (string) ($appointment->end_time ?: $appointment->start_time)
+                );
+                if ($shift) {
+                    $fmt = fn ($t) => str_replace(['AM', 'PM'], [__('mobile.backend.common.am'), __('mobile.backend.common.pm')], date('h:i A', strtotime((string) $t)));
+                    $timeLocalized = $fmt($shift['start_time']).' - '.$fmt($shift['end_time']);
+                    $timeLabel = __('mobile.booking.appointment_details.shift_period');
+                }
+            }
+            $queueNumber = $isShiftBooking && $appointment->queue_number ? (int) $appointment->queue_number : null;
+
             $statusKey = $appointment->status ?? 'confirmed';
             $statusLabels = [
                 'confirmed' => __('mobile.backend.booking.status_confirmed'),
@@ -503,6 +523,8 @@ class BookingFlowService
                 'raw_date' => $date,
                 'raw_time' => $appointment->start_time,
                 'time' => $timeLocalized,
+                'time_label' => $timeLabel,
+                'queue_number' => $queueNumber,
                 'branch' => $branchName.' ('.$branchAddress.')',
                 'branch_name' => $branchName,
                 'branch_address' => $branchAddress,
@@ -673,8 +695,9 @@ class BookingFlowService
                     $doctorStatus = __('mobile.backend.booking.waiting_doctor_start');
                 }
 
-                $remainingPatients = $myTurn
+                $ahead = $myTurn
                     ? Appointment::withoutGlobalScopes()
+                        ->with('service:id,estimated_duration')
                         ->where('clinic_id', $clinicId)
                         ->where('branch_id', $branchId)
                         ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
@@ -682,21 +705,22 @@ class BookingFlowService
                         ->whereNotNull('queue_number')
                         ->where('queue_number', '<', $myTurn)
                         ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
-                        ->count()
-                    : 0;
+                        ->get(['id', 'service_id'])
+                    : collect();
+                $remainingPatients = $ahead->count();
+                // Each patient ahead takes as long as their service usually takes (15 minutes when not set).
+                $waitMinutes = (int) $ahead->sum(fn ($a) => max(5, (int) ($a->service?->estimated_duration ?: 15)));
 
                 if ($remainingPatients === 0) {
                     $remainingLabel = __('mobile.backend.booking.you_are_next');
                     $estimatedWaitTime = __('mobile.backend.booking.almost_your_turn');
-                } elseif ($remainingPatients === 1) {
-                    $remainingLabel = __('mobile.backend.booking.one_patient_ahead');
-                    $estimatedWaitTime = __('mobile.backend.booking.approx_15_min');
-                } elseif ($remainingPatients === 2) {
-                    $remainingLabel = __('mobile.backend.booking.two_patients_ahead');
-                    $estimatedWaitTime = __('mobile.backend.booking.approx_30_min');
                 } else {
-                    $remainingLabel = __('mobile.backend.booking.many_patients_ahead', ['count' => $remainingPatients]);
-                    $estimatedWaitTime = __('mobile.backend.booking.approx_minutes', ['minutes' => $remainingPatients * 15]);
+                    $remainingLabel = match ($remainingPatients) {
+                        1 => __('mobile.backend.booking.one_patient_ahead'),
+                        2 => __('mobile.backend.booking.two_patients_ahead'),
+                        default => __('mobile.backend.booking.many_patients_ahead', ['count' => $remainingPatients]),
+                    };
+                    $estimatedWaitTime = __('mobile.backend.booking.approx_minutes', ['minutes' => $waitMinutes]);
                 }
             } else {
                 $currentTurnDisplay = __('mobile.backend.booking.past_appointment');

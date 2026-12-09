@@ -1036,6 +1036,8 @@ return [
             'electronic_ticket_label' => 'رقم التذكرة الإلكترونية',
             'date_and_day' => 'التاريخ واليوم',
             'scheduled_time' => 'التوقيت المحدد',
+            'shift_period' => 'فترة الكشف',
+            'your_queue_number' => 'دورك رقم :number',
             'consultation_fee' => 'قيمة الكشف',
             'payment_status' => 'حالة السداد',
             'booking_code_placeholder' => 'كود الحجز',

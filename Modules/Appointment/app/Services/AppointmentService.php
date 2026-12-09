@@ -2807,7 +2807,7 @@ class AppointmentService
     /**
      * Find shift and its capacity for an appointment date/time.
      */
-    protected function findShiftForAppointment(int $branchId, ?int $clinicStaffId, string $date, string $startTime, string $endTime): ?array
+    public function findShiftForAppointment(int $branchId, ?int $clinicStaffId, string $date, string $startTime, string $endTime): ?array
     {
         // 1. Exception
         $exception = ScheduleException::where('branch_id', $branchId)

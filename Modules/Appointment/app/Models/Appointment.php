@@ -23,6 +23,12 @@ class Appointment extends Model
 
     use BelongsToTenant, HasFactory;
 
+    protected static function booted(): void
+    {
+        // Keep the day's queue numbers in visiting order whenever a booking is added, moved or cancelled.
+        static::saved(fn (self $appointment) => \Modules\Appointment\Services\QueueNumbering::syncFor($appointment));
+    }
+
     protected $table = 'appointments';
 
     protected $fillable = [

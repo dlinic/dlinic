@@ -10,6 +10,8 @@
     'patientPhone' => '',
     'date' => null,
     'time' => '--',
+    'timeLabel' => null,
+    'queueNumber' => null,
     'fee' => null,
     'paidStatus' => null,
     'qrCode' => '',
@@ -118,9 +120,12 @@
                 <div class="ps-1 pe-2 space-y-0.5">
                     <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
                         <span class="material-symbols-outlined text-[13px] text-clinic-primary">schedule</span>
-                        <span>{{ __('mobile.booking.appointment_details.scheduled_time') }}</span>
+                        <span>{{ $timeLabel ?? __('mobile.booking.appointment_details.scheduled_time') }}</span>
                     </span>
                     <span class="font-mono font-black text-clinic-primary text-xs block leading-tight">{{ $time }}</span>
+                    @if ($queueNumber)
+                        <span class="text-[10px] font-black text-clinic-text block">{{ __('mobile.booking.appointment_details.your_queue_number', ['number' => $queueNumber]) }}</span>
+                    @endif
                 </div>
             </div>
             <div class="grid grid-cols-2 divide-x divide-x-reverse divide-clinic-border/40 p-3">
