@@ -6463,7 +6463,10 @@ HTML;
 HTML;
 
         try {
-            $stored = \Illuminate\Support\Facades\Storage::disk('local')->put($relativeFilePath, $html);
+            // Same private storage the download reads from (Cloudflare when it is switched on).
+            $storageConfig = app(\App\Services\Storage\StorageConfigService::class);
+            $storageConfig->applyRuntimeConfig();
+            $stored = \Illuminate\Support\Facades\Storage::disk($storageConfig->privateDisk())->put($relativeFilePath, $html);
             if (! $stored) {
                 throw new \RuntimeException(__('تعذر حفظ ملف الروشتة.'));
             }
@@ -6503,28 +6506,16 @@ HTML;
             app(\App\Services\Patient\MedicalDocumentAuditService::class)
                 ->record('prescription', $rx, 'created');
 
-            // Notify patient in real time
-            try {
-                if ($this->tableExists('mobile_patient_notifications')) {
-                    \Modules\Notification\Models\MobilePatientNotification::create([
-                        'clinic_id' => $clinicId,
-                        'patient_id' => $patientId,
-                        'type' => 'prescription',
-                        'reference_type' => 'prescription',
-                        'reference_id' => $rx->id,
-                        'title' => 'روشتة طبية إلكترونية جديدة 💊',
-                        'message' => 'أصدر الطبيب روشتتك الطبية لـ ('.$title.'). يمكنك مراجعة مواعيد الجرعات والصرف الآن.',
-                        'action_url' => route('mobile.profile.prescriptions'),
-                        'action_label' => 'عرض الروشتة',
-                        'icon' => 'prescriptions',
-                        'color' => 'primary',
-                    ]);
-                }
-            } catch (\Throwable $e) {
-            }
-
             return $rx;
         });
+
+        // In-app card plus a push to the patient's phone, once the prescription is saved.
+        try {
+            app(\Modules\Notification\Services\PushNotificationService::class)
+                ->notifyPrescriptionIssued($prescription->loadMissing('doctor:id,name'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $this->logAction('create_prescription', 'إصدار روشتة طبية جديدة للمريض: '.$patient->name, $prescription);
 

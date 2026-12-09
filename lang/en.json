@@ -3798,5 +3798,9 @@
     "طرق السداد المعتمدة وملخص الدفع الإلكتروني": "Accepted payment methods and online payments summary",
     "ملخص الدفع الإلكتروني": "Online payments summary",
     "الكشوفات المدفوعة بالبطاقات والمحافظ الرقمية": "Visits paid by card and mobile wallet",
-    "تُحوَّل هذه المبالغ مباشرة إلى حساب Paymob الخاص بك، ويحوّلها Paymob إلى حسابك البنكي وفق مواعيد التسوية المتفق عليها معهم.": "These amounts go straight to your own Paymob account, and Paymob transfers them to your bank account on the settlement schedule you agreed with them."
+    "تُحوَّل هذه المبالغ مباشرة إلى حساب Paymob الخاص بك، ويحوّلها Paymob إلى حسابك البنكي وفق مواعيد التسوية المتفق عليها معهم.": "These amounts go straight to your own Paymob account, and Paymob transfers them to your bank account on the settlement schedule you agreed with them.",
+    "روشتة جديدة من طبيبك 💊": "New prescription from your doctor 💊",
+    "أصدر :doctor روشتة جديدة لك: :title. افتحها من ملفك الطبي.": ":doctor issued a new prescription for you: :title. Open it from your medical file.",
+    "أصدر طبيبك روشتة جديدة لك: :title. افتحها من ملفك الطبي.": "Your doctor issued a new prescription for you: :title. Open it from your medical file.",
+    "عرض الروشتة": "View prescription"
 }

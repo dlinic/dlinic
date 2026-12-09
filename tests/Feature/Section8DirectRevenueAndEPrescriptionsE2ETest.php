@@ -282,6 +282,18 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
             'refills_allowed' => 3,
             'refills_used' => 0,
         ]);
+
+        // The patient is told about it in their notifications list, pointing at their prescriptions.
+        $this->assertDatabaseHas('mobile_patient_notifications', [
+            'patient_id' => $this->patientA->id,
+            'type' => 'prescription',
+            'reference_id' => $result['prescription']->id,
+            'action_url' => '/mobile/profile/prescriptions',
+        ]);
+
+        // The issued file is saved where the download looks for it.
+        $download = app(\App\Services\FileService::class)->download($result['prescription']->file_path);
+        $this->assertSame(200, $download->getStatusCode());
     }
 
     /**

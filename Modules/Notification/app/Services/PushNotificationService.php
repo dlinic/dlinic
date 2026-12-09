@@ -954,6 +954,64 @@ class PushNotificationService
         }
     }
 
+    /**
+     * A doctor issued a prescription: keep a card in the patient's notifications list
+     * and push it to their phone. The doctor can issue one at any time, not only during a visit.
+     */
+    public function notifyPrescriptionIssued(Model $prescription): void
+    {
+        $patientId = (int) ($prescription->patient_id ?? 0);
+        if (! $patientId) {
+            return;
+        }
+
+        $localeGuard = $this->speakTo($patientId);
+        $doctorName = $prescription->doctor?->name;
+        $title = __('روشتة جديدة من طبيبك 💊');
+        $body = $doctorName
+            ? __('أصدر :doctor روشتة جديدة لك: :title. افتحها من ملفك الطبي.', ['doctor' => $doctorName, 'title' => $prescription->title])
+            : __('أصدر طبيبك روشتة جديدة لك: :title. افتحها من ملفك الطبي.', ['title' => $prescription->title]);
+        $url = '/mobile/profile/prescriptions';
+
+        try {
+            $connection = (new \Modules\Notification\Models\MobilePatientNotification)->getConnectionName();
+            if (\Illuminate\Support\Facades\Schema::connection($connection)->hasTable('mobile_patient_notifications')) {
+                \Modules\Notification\Models\MobilePatientNotification::create([
+                    'clinic_id' => $prescription->clinic_id,
+                    'patient_id' => $patientId,
+                    'type' => 'prescription',
+                    'reference_type' => 'prescription',
+                    'reference_id' => $prescription->id,
+                    'title' => $title,
+                    'message' => $body,
+                    'action_url' => $url,
+                    'action_label' => __('عرض الروشتة'),
+                    'icon' => 'prescriptions',
+                    'color' => 'primary',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[PushNotification] Failed saving in-app prescription notification', [
+                'prescription_id' => $prescription->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        $tokens = $this->getPatientTokens($patientId);
+        if (empty($tokens)) {
+            Log::info('[PushNotification] Patient has no registered phone', ['type' => 'prescription', 'patient_id' => $patientId]);
+
+            return;
+        }
+
+        $this->send($tokens, $title, $body, [
+            'type' => 'prescription',
+            'prescription_id' => (string) $prescription->id,
+            'clinic_id' => (string) $prescription->clinic_id,
+            'url' => $url,
+        ]);
+    }
+
     public function notifyAppointmentConfirmed(Appointment $appointment): void
     {
         $localeGuard = $this->speakTo((int) $appointment->patient_id);
