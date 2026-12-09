@@ -58,7 +58,10 @@ class QueueService
         if ($appointmentId) {
             $appointment = $query->where('id', $appointmentId)->first();
         } elseif ($bookingCode) {
-            $appointment = $query->where('booking_code', $bookingCode)->first();
+            // booking_code is computed (APT-<year>-<id>), not a column: match the id and the year.
+            $appointment = preg_match('/^APT-(\d{4})-(\d+)$/i', trim((string) $bookingCode), $codeParts)
+                ? $query->where('id', (int) $codeParts[2])->whereYear('appointment_date', (int) $codeParts[1])->first()
+                : null;
         } else {
             // Find patient's latest active/upcoming appointment for today or upcoming days
             $appointment = $query->where('appointment_date', '>=', Carbon::today()->toDateString())
@@ -247,8 +250,9 @@ class QueueService
         // Search by patient name, phone, queue number, or booking code
         if (! empty($search)) {
             $baseQuery->where(function ($q) use ($search) {
-                $q->where('booking_code', 'LIKE', "%{$search}%")
-                    ->orWhere('queue_number', $search)
+                // booking_code is computed (APT-<year>-<id>), not a column: search by its id part.
+                $q->where('queue_number', $search)
+                    ->when(preg_match('/^APT-\d{4}-0*(\d+)$/i', trim((string) $search), $codeParts) === 1, fn ($idQuery) => $idQuery->orWhere('id', (int) $codeParts[1]))
                     ->orWhereHas('patient', function ($pq) use ($search) {
                         $pq->where('name', 'LIKE', "%{$search}%")
                             ->orWhere('phone', 'LIKE', "%{$search}%");
