@@ -64,8 +64,10 @@ function isTrustedAndroid() {
     return window.location.protocol === 'https:' && navigator.userAgent.includes('NativePHP/Android DlinicApp');
 }
 
+// Kept copies are used in the Android app too: they live only in memory while the app is open,
+// are tied to the account, clinic and branch, and are wiped on any save, logout or context change.
 function isCacheableUrl(url) {
-    if (!isMobileUrl(url) || isTrustedAndroid()) return false;
+    if (!isMobileUrl(url)) return false;
     try {
         return CACHEABLE_PATHS.has(new URL(url, window.location.origin).pathname);
     } catch {

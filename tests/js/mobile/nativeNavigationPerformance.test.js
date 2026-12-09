@@ -74,12 +74,29 @@ describe('NativePHP mobile navigation performance', () => {
     expect(fetch).toHaveBeenCalledWith(url, expect.objectContaining({ cache: 'no-store' }));
   });
 
-  it('retains no protected HTML for the trusted Android shell', async () => {
+  it('keeps in-memory tab copies in the trusted Android app, scoped to the signed-in account', async () => {
+    const { fetch, localStorage } = setupNativeContext();
+    window.location = { protocol: 'https:', origin: 'https://clinic.example', href: 'https://clinic.example/mobile/home' };
+    vi.stubGlobal('navigator', { userAgent: 'Android WebView NativePHP/Android DlinicApp' });
+    const url = 'https://clinic.example/mobile/home';
+
+    await prefetchUrl(url);
+    await prefetchUrl(url);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    localStorage.setItem('myclinic_auth_token', 'token-2');
+    await prefetchUrl(url);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('never keeps chat or other sensitive screens in the trusted Android app', async () => {
     const { fetch } = setupNativeContext();
     window.location = { protocol: 'https:', origin: 'https://clinic.example', href: 'https://clinic.example/mobile/home' };
     vi.stubGlobal('navigator', { userAgent: 'Android WebView NativePHP/Android DlinicApp' });
 
-    await prefetchUrl('https://clinic.example/mobile/home');
+    await prefetchUrl('https://clinic.example/mobile/chat');
+    await prefetchUrl('https://clinic.example/mobile/doctor-admin/chat-inbox');
+    await prefetchUrl('https://clinic.example/mobile/booking/payment');
 
     expect(fetch).not.toHaveBeenCalled();
   });
