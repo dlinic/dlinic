@@ -3794,5 +3794,9 @@
     "تم حفظ جدول الدوام الأسبوعي للفرع بنجاح.": "The branch's weekly schedule was saved.",
     "تم حفظ إعدادات الحجز بنجاح.": "Booking settings saved.",
     "التصنيف المطلوب غير موجود أو غير مصرح لك بالوصول إليه.": "The requested category doesn't exist or you aren't allowed to access it.",
-    "جارٍ الإلغاء واسترداد المبلغ...": "Cancelling and refunding..."
+    "جارٍ الإلغاء واسترداد المبلغ...": "Cancelling and refunding...",
+    "طرق السداد المعتمدة وملخص الدفع الإلكتروني": "Accepted payment methods and online payments summary",
+    "ملخص الدفع الإلكتروني": "Online payments summary",
+    "الكشوفات المدفوعة بالبطاقات والمحافظ الرقمية": "Visits paid by card and mobile wallet",
+    "تُحوَّل هذه المبالغ مباشرة إلى حساب Paymob الخاص بك، ويحوّلها Paymob إلى حسابك البنكي وفق مواعيد التسوية المتفق عليها معهم.": "These amounts go straight to your own Paymob account, and Paymob transfers them to your bank account on the settlement schedule you agreed with them."
 }

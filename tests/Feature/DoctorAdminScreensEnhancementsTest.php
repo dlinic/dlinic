@@ -449,8 +449,8 @@ class DoctorAdminScreensEnhancementsTest extends TestCase
             ->get(route('mobile.doctor-admin.payment-methods'));
 
         $viewResponse->assertOk();
-        $viewResponse->assertSee('محفظة المستحقات الإلكترونية');
-        $viewResponse->assertSee('طلب سحب أرباح');
+        $viewResponse->assertSee('ملخص الدفع الإلكتروني');
+        $viewResponse->assertDontSee('طلب سحب أرباح');
         $viewResponse->assertSee('البنك الأهلي المصري');
 
         // 3. Test validation: cannot request below 50 or above available balance
