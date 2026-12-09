@@ -711,7 +711,10 @@ class BookingFlowService
                 // Each patient ahead takes as long as their service usually takes (15 minutes when not set).
                 $waitMinutes = (int) $ahead->sum(fn ($a) => max(5, (int) ($a->service?->estimated_duration ?: 15)));
 
-                if ($remainingPatients === 0) {
+                if ($currentTurn && $myTurn && $currentTurn === $myTurn) {
+                    $remainingLabel = __('mobile.booking.turn_arrived_title');
+                    $estimatedWaitTime = __('mobile.backend.booking.almost_your_turn');
+                } elseif ($remainingPatients === 0) {
                     $remainingLabel = __('mobile.backend.booking.you_are_next');
                     $estimatedWaitTime = __('mobile.backend.booking.almost_your_turn');
                 } else {
@@ -740,7 +743,7 @@ class BookingFlowService
                     ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                     ->where('appointment_date', $dateStr)
                     ->whereIn('queue_status', ['in_consultation', 'completed'])
-                    ->orderBy('id', 'desc')
+                    ->orderByRaw('called_in_at IS NULL')->orderByDesc('called_in_at')->orderByDesc('id')
                     ->limit(3)
                     ->get()
                     ->map(function ($item) {
