@@ -558,6 +558,14 @@ class PushNotificationService
                     ->where('is_active', true)
                     ->first();
 
+                // English recipients: the template's English text when the admin wrote one,
+                // otherwise the built-in English text below (never the Arabic template).
+                if ($template && app()->getLocale() === 'en') {
+                    $template = filled($template->title_template_en) && filled($template->body_template_en)
+                        ? $template->replicate()->fill(['title_template' => $template->title_template_en, 'body_template' => $template->body_template_en])
+                        : null;
+                }
+
                 if ($template) {
                     $rendered = $template->render($variables);
 
@@ -725,22 +733,23 @@ class PushNotificationService
      */
     public function notifyNewMessage(ChatConversation $conversation, ChatMessage $message): bool
     {
-        // تخصيص نص الإشعار بناءً على نوع الرسالة (نص، تسجيل صوتي، أو مرفق)
+        // The text depends on the message type (text, voice note or attachment), in the recipient's language.
+        $localeGuard = $this->speakTo($message->sender_type === 'patient' ? null : (int) $conversation->patient_id);
         $bodyText = match ($message->type) {
-            'voice' => 'أرسل تسجيلاً صوتياً 🎤',
-            'attachment' => 'أرسل ملفاً مرفقاً: '.($message->file_name ?? 'مستند طبي 📎'),
-            default => ! empty($message->message) ? $this->truncate($message->message) : 'أرسل رسالة جديدة',
+            'voice' => __('أرسل تسجيلاً صوتياً 🎤'),
+            'attachment' => __('أرسل ملفاً مرفقاً: ').($message->file_name ?? __('مستند طبي 📎')),
+            default => ! empty($message->message) ? $this->truncate($message->message) : __('أرسل رسالة جديدة'),
         };
 
         if ($message->sender_type === 'patient') {
             $tokens = $this->getStaffTokensForClinic($conversation->clinic_id, 'manage_chat');
-            $patientName = $conversation->patient?->name ?? 'مريض';
-            $title = "رسالة جديدة من {$patientName}";
+            $patientName = $conversation->patient?->name ?? __('مريض');
+            $title = __('رسالة جديدة من :patient_name', ['patient_name' => $patientName]);
             $body = $bodyText;
         } else {
             $tokens = $this->getPatientTokens($conversation->patient_id);
-            $clinicName = $conversation->clinic?->name ?? 'العيادة';
-            $title = "رسالة جديدة من {$clinicName}";
+            $clinicName = $conversation->clinic?->name ?? __('العيادة');
+            $title = __('رسالة جديدة من :clinic_name', ['clinic_name' => $clinicName]);
             $body = $bodyText;
         }
 
@@ -778,16 +787,25 @@ class PushNotificationService
             return;
         }
 
-        $tokens = $this->getPatientTokens($patientIds);
+        // Each patient gets it in their own language.
+        foreach ($patientIds as $patientId) {
+            $this->notifyPatientDayCancelled($branch, $date, (int) $patientId);
+        }
+    }
+
+    private function notifyPatientDayCancelled(Branch $branch, string $date, int $patientId): void
+    {
+        $localeGuard = $this->speakTo($patientId);
+        $tokens = $this->getPatientTokens($patientId);
         if (empty($tokens)) {
             return;
         }
 
-        $clinicName = $branch->clinic?->name ?? 'العيادة';
+        $clinicName = $branch->clinic?->name ?? __('العيادة');
         $branchName = $branch->name;
 
-        $title = "إلغاء المواعيد - {$clinicName}";
-        $body = "نعتذر منكم، تم إلغاء جميع مواعيد يوم {$date} في فرع {$branchName}. يرجى حجز موعد جديد أو التواصل معنا.";
+        $title = __('إلغاء المواعيد - :clinic_name', ['clinic_name' => $clinicName]);
+        $body = __('نعتذر منكم، تم إلغاء جميع مواعيد يوم :date في فرع :branch_name. يرجى حجز موعد جديد أو التواصل معنا.', ['date' => $date, 'branch_name' => $branchName]);
 
         $this->send($tokens, $title, $body, [
             'type' => 'day_cancelled',
@@ -795,6 +813,38 @@ class PushNotificationService
             'clinic_id' => (string) $branch->clinic_id,
             'date' => $date,
         ]);
+    }
+
+    /**
+     * Use the language of whoever receives the next notification until the caller
+     * returns. Patients get their saved app language; clinic staff get Arabic.
+     */
+    /**
+     * For texts built outside this service: hold the returned guard while building and sending.
+     */
+    public function speakToUser(?Model $user): \App\Support\LocaleGuard
+    {
+        return $this->speakTo($user instanceof Patient ? (int) $user->getKey() : null);
+    }
+
+    protected function speakTo(?int $patientId): \App\Support\LocaleGuard
+    {
+        return new \App\Support\LocaleGuard($this->patientLocale($patientId));
+    }
+
+    protected function patientLocale(?int $patientId): string
+    {
+        if (! $patientId || ! app(\Modules\Clinic\Services\ClinicFeatureService::class)->isMultiLanguageEnabled()) {
+            return 'ar';
+        }
+
+        try {
+            $locale = Patient::withoutGlobalScopes()->whereKey($patientId)->value('locale');
+        } catch (\Throwable) {
+            $locale = null;
+        }
+
+        return in_array($locale, ['ar', 'en'], true) ? $locale : 'ar';
     }
 
     /**
@@ -825,7 +875,7 @@ class PushNotificationService
                 'icon' => $icon,
                 'color' => $color,
                 'action_url' => '/mobile/booking/appointment-details?appointment_id='.$appointment->id,
-                'action_label' => 'تفاصيل الحجز',
+                'action_label' => __('تفاصيل الحجز'),
             ]);
         } catch (\Throwable $e) {
             Log::warning('[PushNotification] Failed saving in-app booking notification', [
@@ -838,14 +888,15 @@ class PushNotificationService
 
     public function notifyAppointmentConfirmed(Appointment $appointment): void
     {
+        $localeGuard = $this->speakTo((int) $appointment->patient_id);
         if (! $appointment->patient_id) {
             return;
         }
 
         $tokens = $this->getPatientTokens($appointment->patient_id);
 
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
+        $branchName = $appointment->branch?->name ?? __('الفرع الرئيسي');
         $branchAddress = $appointment->branch?->address;
 
         $date = is_string($appointment->appointment_date)
@@ -856,9 +907,9 @@ class PushNotificationService
             ? date('H:i', strtotime($appointment->start_time))
             : '';
 
-        $title = "تأكيد الحجز - {$clinicName}";
+        $title = __('تأكيد الحجز - :clinic_name', ['clinic_name' => $clinicName]);
         $locationText = $branchAddress ? " ({$branchAddress})" : '';
-        $body = "تم تأكيد حجز موعدك بنجاح! التاريخ: {$date} | الوقت: {$time} | الفرع: {$branchName}{$locationText}. كود الحجز: {$appointment->booking_code}";
+        $body = __('تم تأكيد حجز موعدك بنجاح! التاريخ: :date | الوقت: :time | الفرع: :branch_name:location_text. كود الحجز: :booking_code', ['date' => $date, 'time' => $time, 'branch_name' => $branchName, 'location_text' => $locationText, 'booking_code' => $appointment->booking_code]);
         ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_confirmed', $this->appointmentTemplateVariables($appointment), $title, $body);
 
         $this->saveAppointmentCardForPatient($appointment, 'appointment_confirmed', $title, $body, 'event_available', 'success');
@@ -887,15 +938,16 @@ class PushNotificationService
      */
     public function notifyAppointmentApprovedPendingPayment(Appointment $appointment, ?string $paymentUrl = null): void
     {
+        $localeGuard = $this->speakTo((int) $appointment->patient_id);
         if (! $appointment->patient_id) {
             return;
         }
 
         $tokens = $this->getPatientTokens($appointment->patient_id);
 
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $title = "تمت الموافقة على طلب الحجز - {$clinicName}";
-        $body = 'تمت مراجعة والموافقة على موعدك بنجاح! يرجى إتمام عملية الدفع الإلكتروني لتثبيت وتأكيد الحجز.';
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
+        $title = __('تمت الموافقة على طلب الحجز - :clinic_name', ['clinic_name' => $clinicName]);
+        $body = __('تمت مراجعة والموافقة على موعدك بنجاح! يرجى إتمام عملية الدفع الإلكتروني لتثبيت وتأكيد الحجز.');
 
         $this->saveAppointmentCardForPatient($appointment, 'appointment_approved_pending_payment', $title, $body, 'payments', 'warning');
         if (empty($tokens)) {
@@ -916,13 +968,14 @@ class PushNotificationService
      */
     public function notifyPaymentDeadlineReminder(Appointment $appointment, int $remainingHours = 2): void
     {
+        $localeGuard = $this->speakTo((int) $appointment->patient_id);
         if (! $appointment->patient_id) {
             return;
         }
 
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $title = "تنبيه قرب انتهاء مهلة السداد - {$clinicName}";
-        $body = "تنبيه: متبقي أقل من {$remainingHours} ساعات لإتمام سداد حجزك قبل إلغائه تلقائياً وإتاحته لمرضى آخرين.";
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
+        $title = __('تنبيه قرب انتهاء مهلة السداد - :clinic_name', ['clinic_name' => $clinicName]);
+        $body = __('تنبيه: متبقي أقل من :remaining_hours ساعات لإتمام سداد حجزك قبل إلغائه تلقائياً وإتاحته لمرضى آخرين.', ['remaining_hours' => $remainingHours]);
 
         // In-app card
         try {
@@ -936,7 +989,7 @@ class PushNotificationService
                     'icon' => 'schedule',
                     'color' => 'warning',
                     'action_url' => route('mobile.booking.payment', ['booking_code' => $appointment->booking_code]),
-                    'action_label' => 'سداد الآن',
+                    'action_label' => __('سداد الآن'),
                 ]);
             }
         } catch (\Throwable $e) {
@@ -960,25 +1013,26 @@ class PushNotificationService
      */
     public function notifyUpcomingAppointmentReminder(Appointment $appointment, int $hoursAhead = 24): void
     {
+        $localeGuard = $this->speakTo((int) $appointment->patient_id);
         if (! $appointment->patient_id) {
             return;
         }
 
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
-        $doctorName = $appointment->doctor?->name ?? $appointment->clinic?->doctor_name ?? 'طبيب العيادة';
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
+        $branchName = $appointment->branch?->name ?? __('الفرع الرئيسي');
+        $doctorName = $appointment->doctor?->name ?? $appointment->clinic?->doctor_name ?? __('طبيب العيادة');
         $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
         $time = $appointment->start_time ? date('h:i A', strtotime($appointment->start_time)) : '';
-        $timeArabic = str_replace(['AM', 'PM'], ['ص', 'م'], $time);
+        $timeArabic = str_replace(['AM', 'PM'], [__('ص'), __('م')], $time);
 
         if ($hoursAhead <= 3) {
-            $title = "تذكير: موعد كشفك بعد ساعتين - {$clinicName}";
-            $body = "نذكرك بموعد كشفك اليوم الساعة {$timeArabic} مع {$doctorName} بفرع {$branchName}. نرجو الحضور قبل الموعد بـ 15 دقيقة.";
+            $title = __('تذكير: موعد كشفك بعد ساعتين - :clinic_name', ['clinic_name' => $clinicName]);
+            $body = __('نذكرك بموعد كشفك اليوم الساعة :time_arabic مع :doctor_name بفرع :branch_name. نرجو الحضور قبل الموعد بـ 15 دقيقة.', ['time_arabic' => $timeArabic, 'doctor_name' => $doctorName, 'branch_name' => $branchName]);
         } else {
-            $title = "تذكير بموعد الكشف غداً - {$clinicName}";
-            $body = "نذكرك بموعدك غداً ({$date}) الساعة {$timeArabic} مع {$doctorName} بفرع {$branchName}. يرجى تأكيد حضورك أو إعادة الجدولة إن طرأ ظرف.";
+            $title = __('تذكير بموعد الكشف غداً - :clinic_name', ['clinic_name' => $clinicName]);
+            $body = __('نذكرك بموعدك غداً (:date) الساعة :time_arabic مع :doctor_name بفرع :branch_name. يرجى تأكيد حضورك أو إعادة الجدولة إن طرأ ظرف.', ['date' => $date, 'time_arabic' => $timeArabic, 'doctor_name' => $doctorName, 'branch_name' => $branchName]);
         }
 
         // Dynamic template integration
@@ -991,7 +1045,7 @@ class PushNotificationService
                         'clinic_name'  => $clinicName,
                         'doctor_name'  => $doctorName,
                         'branch_name'  => $branchName,
-                        'patient_name' => $appointment->patient?->name ?? 'عزيزي المريض',
+                        'patient_name' => $appointment->patient?->name ?? __('عزيزي المريض'),
                         'date'         => $date,
                         'time'         => $timeArabic,
                     ]);
@@ -1015,7 +1069,7 @@ class PushNotificationService
                     'icon' => 'alarm',
                     'color' => 'primary',
                     'action_url' => "/mobile/booking/appointment-details?appointment_id={$appointment->id}",
-                    'action_label' => 'تفاصيل الموعد',
+                    'action_label' => __('تفاصيل الموعد'),
                 ]);
             }
         } catch (\Throwable $e) {
@@ -1050,21 +1104,22 @@ class PushNotificationService
      */
     public function notifyStoreOrderStatusChanged($order, string $newStatus): void
     {
+        $localeGuard = $this->speakTo((int) ($order?->patient_id ?? 0));
         if (! $order || ! $order->patient_id) {
             return;
         }
 
-        $clinicName = $order->clinic?->name ?? 'العيادة';
+        $clinicName = $order->clinic?->name ?? __('العيادة');
         $statusLabels = [
-            'confirmed' => 'تم تأكيد طلبك',
-            'preparing' => 'جاري تجهيز طلبك في الصيدلية',
-            'shipping'  => 'طلبك في الطريق إليك (جاري الشحن)',
-            'delivered' => 'تم تسليم طلبك بنجاح',
-            'cancelled' => 'تم إلغاء طلبك',
+            'confirmed' => __('تم تأكيد طلبك'),
+            'preparing' => __('جاري تجهيز طلبك في الصيدلية'),
+            'shipping'  => __('طلبك في الطريق إليك (جاري الشحن)'),
+            'delivered' => __('تم تسليم طلبك بنجاح'),
+            'cancelled' => __('تم إلغاء طلبك'),
         ];
-        $statusText = $statusLabels[$newStatus] ?? "تحديث حالة الطلب: {$newStatus}";
-        $title = "تحديث طلب المتجر #{$order->order_number} - {$clinicName}";
-        $body = "{$statusText}. يمكنك متابعة مسار الشحنة والتفاصيل مباشرة من التطبيق.";
+        $statusText = $statusLabels[$newStatus] ?? __('تحديث حالة الطلب: :new_status', ['new_status' => $newStatus]);
+        $title = __('تحديث طلب المتجر #:order_number - :clinic_name', ['order_number' => $order->order_number, 'clinic_name' => $clinicName]);
+        $body = __(':status_text. يمكنك متابعة مسار الشحنة والتفاصيل مباشرة من التطبيق.', ['status_text' => $statusText]);
 
         // In-app card
         try {
@@ -1078,7 +1133,7 @@ class PushNotificationService
                     'icon' => $newStatus === 'delivered' ? 'task_alt' : ($newStatus === 'cancelled' ? 'cancel' : 'local_shipping'),
                     'color' => $newStatus === 'delivered' ? 'success' : ($newStatus === 'cancelled' ? 'danger' : 'primary'),
                     'action_url' => "/mobile/store/tracking?order_id={$order->order_number}",
-                    'action_label' => 'تتبع الطلب',
+                    'action_label' => __('تتبع الطلب'),
                 ]);
             }
         } catch (\Throwable $e) {
@@ -1104,13 +1159,14 @@ class PushNotificationService
      */
     public function notifyNewStoreOrder($order): void
     {
+        $localeGuard = $this->speakTo(null);
         if (! $order) {
             return;
         }
 
         $clinicId = (int) $order->clinic_id;
-        $title = "طلب شراء جديد في متجر العيادة #{$order->order_number}";
-        $body = "قام العميل {$order->customer_name} بطلب منتجات بقيمة {$order->total} ج.م.";
+        $title = __('طلب شراء جديد في متجر العيادة #:order_number', ['order_number' => $order->order_number]);
+        $body = __('قام العميل :customer_name بطلب منتجات بقيمة :total ج.م.', ['customer_name' => $order->customer_name, 'total' => $order->total]);
 
         $staffList = ClinicStaff::where('clinic_id', $clinicId)->where('is_active', true)->get();
         foreach ($staffList as $staff) {
@@ -1154,15 +1210,16 @@ class PushNotificationService
      */
     public function notifyQueueTurnProgress(Appointment $appointment, int $queueTurn, int $remainingAhead = 1): void
     {
+        $localeGuard = $this->speakTo((int) $appointment->patient_id);
         if (! $appointment->patient_id) {
             return;
         }
 
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $title = "اقترب دورك في العيادة! - {$clinicName}";
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
+        $title = __('اقترب دورك في العيادة! - :clinic_name', ['clinic_name' => $clinicName]);
         $body = $remainingAhead <= 1
-            ? "عزيزي المريض، دورك الآن هو التالي (رقم #{$queueTurn}). يرجى الاستعداد للدخول لغرفة الكشف."
-            : "عزيزي المريض، متبقي {$remainingAhead} مرضى قبل دورك (رقم #{$queueTurn}). يرجى التواجد في صالة الانتظار.";
+            ? __('عزيزي المريض، دورك الآن هو التالي (رقم #:queue_turn). يرجى الاستعداد للدخول لغرفة الكشف.', ['queue_turn' => $queueTurn])
+            : __('عزيزي المريض، متبقي :remaining_ahead مرضى قبل دورك (رقم #:queue_turn). يرجى التواجد في صالة الانتظار.', ['remaining_ahead' => $remainingAhead, 'queue_turn' => $queueTurn]);
 
         // Dynamic template check
         try {
@@ -1171,7 +1228,7 @@ class PushNotificationService
                 if ($template) {
                     $rendered = $template->render([
                         'clinic_name'  => $clinicName,
-                        'patient_name' => $appointment->patient?->name ?? 'عزيزي المريض',
+                        'patient_name' => $appointment->patient?->name ?? __('عزيزي المريض'),
                         'queue_turn'   => $queueTurn,
                     ]);
                     $title = $rendered['title'];
@@ -1193,7 +1250,7 @@ class PushNotificationService
                     'icon' => 'notifications_active',
                     'color' => 'primary',
                     'action_url' => '/mobile/booking/queue-tracker',
-                    'action_label' => 'شاشة الانتظار',
+                    'action_label' => __('شاشة الانتظار'),
                 ]);
             }
         } catch (\Throwable $e) {
@@ -1259,7 +1316,7 @@ class PushNotificationService
                         'appointment_id' => (int) $appointment->id,
                         'booking_code' => (string) $appointment->booking_code,
                         'action_url' => $actionUrl,
-                        'action_label' => $isPending ? 'مراجعة الطلب' : 'عرض المواعيد',
+                        'action_label' => $isPending ? __('مراجعة الطلب') : __('عرض المواعيد'),
                     ],
                     'read_at' => null,
                 ]);
@@ -1274,18 +1331,19 @@ class PushNotificationService
 
     public function notifyNewAppointment(Appointment $appointment, $actingUser = null): void
     {
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $branchName = $appointment->branch?->name ?? 'الفرع الرئيسي';
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
+        $branchName = $appointment->branch?->name ?? __('الفرع الرئيسي');
         $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
         $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient || $actingUser === null) {
-            $patientName = $appointment->patient?->name ?? 'مريض جديد';
-            $title = 'طلب حجز موعد جديد';
-            $statusText = $appointment->status === 'confirmed' ? 'حجز جديد مؤكد' : 'حجز جديد قيد المراجعة';
-            $body = "{$statusText} من {$patientName} ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $localeGuard = $this->speakTo(null);
+            $patientName = $appointment->patient?->name ?? __('مريض جديد');
+            $title = __('طلب حجز موعد جديد');
+            $statusText = $appointment->status === 'confirmed' ? __('حجز جديد مؤكد') : __('حجز جديد قيد المراجعة');
+            $body = __(':status_text من :patient_name ليوم :date الساعة :time في فرع :branch_name.', ['status_text' => $statusText, 'patient_name' => $patientName, 'date' => $date, 'time' => $time, 'branch_name' => $branchName]);
             ['title' => $title, 'body' => $body] = $this->renderPushTemplate('doctor_new_booking', $this->appointmentTemplateVariables($appointment), $title, $body);
 
             // Keep a copy in the staff notifications screen, not only the phone push.
@@ -1305,13 +1363,14 @@ class PushNotificationService
                 'clinic_id' => (string) $appointment->clinic_id,
             ]);
         } else {
+            $localeGuard = $this->speakTo((int) $appointment->patient_id);
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
             if (empty($tokens)) {
                 return;
             }
 
-            $title = "حجز موعد جديد - {$clinicName}";
-            $body = "تم تسجيل طلب حجز جديد لك ليوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $title = __('حجز موعد جديد - :clinic_name', ['clinic_name' => $clinicName]);
+            $body = __('تم تسجيل طلب حجز جديد لك ليوم :date الساعة :time في فرع :branch_name.', ['date' => $date, 'time' => $time, 'branch_name' => $branchName]);
 
             $this->send($tokens, $title, $body, [
                 'type' => 'new_appointment',
@@ -1327,20 +1386,21 @@ class PushNotificationService
      */
     public function notifyAppointmentRejected(Appointment $appointment, ?string $reason = null): void
     {
+        $localeGuard = $this->speakTo((int) $appointment->patient_id);
         if (! $appointment->patient_id) {
             return;
         }
 
         $tokens = $this->getPatientTokens($appointment->patient_id);
 
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
         $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
 
-        $title = "تحديث بشأن حجزك - {$clinicName}";
-        $reasonText = $reason ? ": {$reason}" : ' من قِبل العيادة.';
-        $body = "نعتذر، تم رفض طلب حجزك ليوم {$date}{$reasonText}";
+        $title = __('تحديث بشأن حجزك - :clinic_name', ['clinic_name' => $clinicName]);
+        $reasonText = $reason ? ": {$reason}" : __(' من قِبل العيادة.');
+        $body = __('نعتذر، تم رفض طلب حجزك ليوم :date:reason_text', ['date' => $date, 'reason_text' => $reasonText]);
         ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rejected', $this->appointmentTemplateVariables($appointment, $reason), $title, $body);
 
         $this->saveAppointmentCardForPatient($appointment, 'appointment_rejected', $title, $body, 'event_busy', 'danger');
@@ -1370,15 +1430,16 @@ class PushNotificationService
         $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient) {
+            $localeGuard = $this->speakTo(null);
             $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
             if (empty($tokens)) {
                 return;
             }
 
-            $patientName = $appointment->patient?->name ?? 'المريض';
-            $title = 'إلغاء موعد كشف';
-            $body = "قام {$patientName} بإلغاء موعده المقبول ليوم {$date} الساعة {$time}.".($reason ? " السبب: {$reason}" : '');
-            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_staff', $this->appointmentTemplateVariables($appointment, $reason ? "السبب: {$reason}" : null), $title, $body);
+            $patientName = $appointment->patient?->name ?? __('المريض');
+            $title = __('إلغاء موعد كشف');
+            $body = __('قام :patient_name بإلغاء موعده المقبول ليوم :date الساعة :time.', ['patient_name' => $patientName, 'date' => $date, 'time' => $time]).($reason ? __(' السبب: :reason', ['reason' => $reason]) : '');
+            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_staff', $this->appointmentTemplateVariables($appointment, $reason ? __('السبب: :reason', ['reason' => $reason]) : null), $title, $body);
 
             $this->send($tokens, $title, $body, [
                 'type' => 'appointment_cancelled',
@@ -1387,12 +1448,13 @@ class PushNotificationService
                 'clinic_id' => (string) $appointment->clinic_id,
             ]);
         } else {
+            $localeGuard = $this->speakTo((int) $appointment->patient_id);
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
 
-            $clinicName = $appointment->clinic?->name ?? 'العيادة';
-            $title = "إلغاء الموعد - {$clinicName}";
-            $body = "تم إلغاء موعدك ليوم {$date} الساعة {$time}.".($reason ? " السبب: {$reason}" : '');
-            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_patient', $this->appointmentTemplateVariables($appointment, $reason ? "السبب: {$reason}" : null), $title, $body);
+            $clinicName = $appointment->clinic?->name ?? __('العيادة');
+            $title = __('إلغاء الموعد - :clinic_name', ['clinic_name' => $clinicName]);
+            $body = __('تم إلغاء موعدك ليوم :date الساعة :time.', ['date' => $date, 'time' => $time]).($reason ? __(' السبب: :reason', ['reason' => $reason]) : '');
+            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_patient', $this->appointmentTemplateVariables($appointment, $reason ? __('السبب: :reason', ['reason' => $reason]) : null), $title, $body);
 
             $this->saveAppointmentCardForPatient($appointment, 'appointment_cancelled', $title, $body, 'event_busy', 'danger');
             if (empty($tokens)) {
@@ -1413,8 +1475,8 @@ class PushNotificationService
      */
     public function notifyAppointmentRescheduled(Appointment $appointment, $actingUser = null): void
     {
-        $clinicName = $appointment->clinic?->name ?? 'العيادة';
-        $branchName = $appointment->branch?->name ?? 'الفرع';
+        $clinicName = $appointment->clinic?->name ?? __('العيادة');
+        $branchName = $appointment->branch?->name ?? __('الفرع');
         $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
@@ -1426,9 +1488,10 @@ class PushNotificationService
                 return;
             }
 
-            $patientName = $appointment->patient?->name ?? 'المريض';
-            $title = 'تعديل موعد كشف';
-            $body = "قام المريض {$patientName} بتعديل موعده ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $localeGuard = $this->speakTo(null);
+            $patientName = $appointment->patient?->name ?? __('المريض');
+            $title = __('تعديل موعد كشف');
+            $body = __('قام المريض :patient_name بتعديل موعده ليصبح يوم :date الساعة :time في فرع :branch_name.', ['patient_name' => $patientName, 'date' => $date, 'time' => $time, 'branch_name' => $branchName]);
             ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rescheduled_staff', $this->appointmentTemplateVariables($appointment), $title, $body);
 
             $this->send($tokens, $title, $body, [
@@ -1437,10 +1500,11 @@ class PushNotificationService
                 'clinic_id' => (string) $appointment->clinic_id,
             ]);
         } else {
+            $localeGuard = $this->speakTo((int) $appointment->patient_id);
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
 
-            $title = "تعديل موعد الحجز - {$clinicName}";
-            $body = "تم تعديل موعد كشفك ليصبح يوم {$date} الساعة {$time} في فرع {$branchName}.";
+            $title = __('تعديل موعد الحجز - :clinic_name', ['clinic_name' => $clinicName]);
+            $body = __('تم تعديل موعد كشفك ليصبح يوم :date الساعة :time في فرع :branch_name.', ['date' => $date, 'time' => $time, 'branch_name' => $branchName]);
             ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rescheduled_patient', $this->appointmentTemplateVariables($appointment), $title, $body);
 
             $this->saveAppointmentCardForPatient($appointment, 'appointment_rescheduled', $title, $body, 'edit_calendar', 'info');
@@ -1462,9 +1526,10 @@ class PushNotificationService
 
     public function notifyVideoCallRequested($videoCall): void
     {
+        $localeGuard = $this->speakTo(null);
         if ($videoCall->clinic_staff_id) {
             $tokens = $this->getStaffTokens((int) $videoCall->clinic_staff_id);
-            $this->send($tokens, 'طلب استشارة فيديو جديدة', "طلب المريض {$videoCall->patient_name} حجز استشارة فيديو يوم {$videoCall->call_date} الساعة {$videoCall->start_time}.", [
+            $this->send($tokens, __('طلب استشارة فيديو جديدة'), __('طلب المريض :patient_name حجز استشارة فيديو يوم :call_date الساعة :start_time.', ['patient_name' => $videoCall->patient_name, 'call_date' => $videoCall->call_date, 'start_time' => $videoCall->start_time]), [
                 'type' => 'video_call_requested',
                 'call_id' => (string) $videoCall->id,
                 'room_id' => (string) $videoCall->room_id,
@@ -1474,9 +1539,10 @@ class PushNotificationService
 
     public function notifyVideoCallApproved($videoCall): void
     {
+        $localeGuard = $this->speakTo((int) $videoCall->patient_id);
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
-            $this->send($tokens, 'تمت الموافقة على طلب استشارة الفيديو', 'تمت الموافقة على موعدك. يرجى إتمام السداد خلال 3 ساعات لتأكيد الحجز وتفعيل رابط المكالمة.', [
+            $this->send($tokens, __('تمت الموافقة على طلب استشارة الفيديو'), __('تمت الموافقة على موعدك. يرجى إتمام السداد خلال 3 ساعات لتأكيد الحجز وتفعيل رابط المكالمة.'), [
                 'type' => 'video_call_approved',
                 'call_id' => (string) $videoCall->id,
                 'room_id' => (string) $videoCall->room_id,
@@ -1487,9 +1553,10 @@ class PushNotificationService
 
     public function notifyVideoCallRejected($videoCall, string $reason): void
     {
+        $localeGuard = $this->speakTo((int) $videoCall->patient_id);
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
-            $this->send($tokens, 'اعتذار عن موعد استشارة الفيديو', "نعتذر عن عدم إمكانية تأكيد الموعد للسبب التالي: {$reason}", [
+            $this->send($tokens, __('اعتذار عن موعد استشارة الفيديو'), __('نعتذر عن عدم إمكانية تأكيد الموعد للسبب التالي: :reason', ['reason' => $reason]), [
                 'type' => 'video_call_rejected',
                 'call_id' => (string) $videoCall->id,
                 'reason' => $reason,
@@ -1499,9 +1566,10 @@ class PushNotificationService
 
     public function notifyVideoCallRescheduled($videoCall): void
     {
+        $localeGuard = $this->speakTo((int) $videoCall->patient_id);
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
-            $this->send($tokens, 'اقتراح موعد بديل لاستشارة الفيديو', "اقترحت العيادة موعداً بديلاً يوم {$videoCall->rescheduled_to_date} الساعة {$videoCall->rescheduled_to_start_time}. يرجى تأكيد قبولك أو رفضك للموعد.", [
+            $this->send($tokens, __('اقتراح موعد بديل لاستشارة الفيديو'), __('اقترحت العيادة موعداً بديلاً يوم :rescheduled_to_date الساعة :rescheduled_to_start_time. يرجى تأكيد قبولك أو رفضك للموعد.', ['rescheduled_to_date' => $videoCall->rescheduled_to_date, 'rescheduled_to_start_time' => $videoCall->rescheduled_to_start_time]), [
                 'type' => 'video_call_rescheduled',
                 'call_id' => (string) $videoCall->id,
                 'new_date' => (string) $videoCall->rescheduled_to_date,
@@ -1512,9 +1580,10 @@ class PushNotificationService
 
     public function notifyVideoCallConfirmed($videoCall): void
     {
+        $localeGuard = $this->speakTo((int) $videoCall->patient_id);
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
-            $this->send($tokens, 'تم تأكيد استشارة الفيديو بنجاح', "تم تأكيد موعدك يوم {$videoCall->call_date} الساعة {$videoCall->start_time}. يمكنك الانضمام للغرفة مباشرة في الموعد المحدد.", [
+            $this->send($tokens, __('تم تأكيد استشارة الفيديو بنجاح'), __('تم تأكيد موعدك يوم :call_date الساعة :start_time. يمكنك الانضمام للغرفة مباشرة في الموعد المحدد.', ['call_date' => $videoCall->call_date, 'start_time' => $videoCall->start_time]), [
                 'type' => 'video_call_confirmed',
                 'call_id' => (string) $videoCall->id,
                 'room_id' => (string) $videoCall->room_id,
@@ -1525,10 +1594,11 @@ class PushNotificationService
 
     public function notifyVideoCallCancelled($videoCall, string $reason, bool $hasRefund = false): void
     {
+        $localeGuard = $this->speakTo((int) $videoCall->patient_id);
         if ($videoCall->patient_id) {
             $tokens = $this->getPatientTokens((int) $videoCall->patient_id);
-            $refundMsg = $hasRefund ? ' وتم تسجيل طلب استرداد المبلغ كمعلق للمراجعة.' : '';
-            $this->send($tokens, 'تم إلغاء استشارة الفيديو', "تم إلغاء موعد استشارة الفيديو: {$reason}{$refundMsg}", [
+            $refundMsg = $hasRefund ? __(' وتم تسجيل طلب استرداد المبلغ كمعلق للمراجعة.') : '';
+            $this->send($tokens, __('تم إلغاء استشارة الفيديو'), __('تم إلغاء موعد استشارة الفيديو: :reason:refund_msg', ['reason' => $reason, 'refund_msg' => $refundMsg]), [
                 'type' => 'video_call_cancelled',
                 'call_id' => (string) $videoCall->id,
                 'has_refund' => $hasRefund ? '1' : '0',

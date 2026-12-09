@@ -58,7 +58,7 @@ class ClinicInfoController extends Controller
                     'clinic_name' => null,
                     'doctor_name' => null,
                     'type'        => $type,
-                    'title'       => ClinicPolicy::getDefaultTitle($type),
+                    'title'       => ClinicPolicy::getDefaultTitle($type, app()->getLocale()),
                     'content'     => null,
                     'meta'        => [],
                     'updated_at'  => null,
@@ -78,6 +78,20 @@ class ClinicInfoController extends Controller
         $localizedTitle = $policy->localized('title');
         $localizedContent = $policy->localized('content');
 
+        // English visitors: when the clinic never changed the built-in Arabic text and wrote no
+        // English, show the built-in English text instead of the Arabic default.
+        if (app()->getLocale() === 'en') {
+            if (blank($policy->title_en) && $policy->title === ClinicPolicy::getDefaultTitle($type, 'ar')) {
+                $localizedTitle = ClinicPolicy::getDefaultTitle($type, 'en');
+            }
+            if (blank($policy->content_en) && trim((string) $policy->content) === trim(ClinicPolicy::getDefaultContent($type, $clinic, 'ar'))) {
+                $localizedContent = ClinicPolicy::getDefaultContent($type, $clinic, 'en');
+            }
+            if (($meta['working_hours'] ?? null) === ClinicPolicy::DEFAULT_WORKING_HOURS_AR) {
+                $meta['working_hours'] = ClinicPolicy::DEFAULT_WORKING_HOURS_EN;
+            }
+        }
+
         return view($view, [
             'data' => [
                 'clinic'      => $clinic,
@@ -86,7 +100,7 @@ class ClinicInfoController extends Controller
                 'doctor_name' => $clinic->doctor_name,
                 'clinic_logo' => $clinic->logo_url,
                 'type'        => $policy->type,
-                'title'       => $localizedTitle ?: ClinicPolicy::getDefaultTitle($type),
+                'title'       => $localizedTitle ?: ClinicPolicy::getDefaultTitle($type, app()->getLocale()),
                 'content'     => $localizedContent,
                 'meta'        => $meta,
                 'updated_at'  => $policy->updated_at?->format('Y-m-d'),

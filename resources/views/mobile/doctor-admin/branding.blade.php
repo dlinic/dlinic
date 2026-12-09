@@ -1,15 +1,15 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>تخصيص هوية العيادة والبراند | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('تخصيص هوية العيادة والبراند | لوحة إدارة الطبيب') }}</x-slot:title>
 
     @php
         $primaryColor = $data['primary_color'] ?? '#0875D1';
         $secondaryColor = $data['secondary_color'] ?? '#00A6B5';
         $presets = [
-            ['color' => '#0875D1', 'label' => 'أزرق دلينيك'],
-            ['color' => '#0D9488', 'label' => 'تيل إكلينيكي'],
-            ['color' => '#059669', 'label' => 'زمردي صحي'],
-            ['color' => '#4F46E5', 'label' => 'نيلي ملكي'],
-            ['color' => '#7C3AED', 'label' => !empty($data['is_pediatric']) ? 'بنفسجي رضع' : 'بنفسجي راقي'],
+            ['color' => '#0875D1', 'label' => __('أزرق دلينيك')],
+            ['color' => '#0D9488', 'label' => __('تيل إكلينيكي')],
+            ['color' => '#059669', 'label' => __('زمردي صحي')],
+            ['color' => '#4F46E5', 'label' => __('نيلي ملكي')],
+            ['color' => '#7C3AED', 'label' => !empty($data['is_pediatric']) ? __('بنفسجي رضع') : __('بنفسجي راقي')],
         ];
         $matchedPreset = false;
         foreach ($presets as $p) {
@@ -22,7 +22,7 @@
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تخصيص الهوية والبراند" subtitle="ألوان العيادة والشعار والمظهر العام" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="{{ __('تخصيص الهوية والبراند') }}" subtitle="{{ __('ألوان العيادة والشعار والمظهر العام') }}" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Container -->
         <div class="p-4 space-y-4 pb-32 text-right">
@@ -30,8 +30,8 @@
             <!-- 🌟 1. معاينة حية لشكل التطبيق بالهوية المختارة (Live App Preview) -->
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between px-1">
-                    <span class="text-[10px] font-black text-clinic-muted block">معاينة حية لشكل تطبيق المريض بالهوية المختارة:</span>
-                    <span class="text-[9px] text-clinic-primary font-bold">تحديث لحظي</span>
+                    <span class="text-[10px] font-black text-clinic-muted block">{{ __('معاينة حية لشكل تطبيق المريض بالهوية المختارة:') }}</span>
+                    <span class="text-[9px] text-clinic-primary font-bold">{{ __('تحديث لحظي') }}</span>
                 </div>
 
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
@@ -44,7 +44,7 @@
                             <div id="preview-logo-wrapper" class="w-8 h-8 rounded-xl bg-white/20 p-0.5 flex items-center justify-center overflow-hidden shrink-0">
                                 <img id="preview-logo-img"
                                      src="{{ $data['logo_url'] ?? '' }}"
-                                     alt="شعار العيادة"
+                                     alt="{{ __('شعار العيادة') }}"
                                      class="w-full h-full object-cover rounded-lg {{ !empty($data['logo_url']) ? '' : 'hidden' }}" />
                                 <span id="preview-specialty-icon"
                                       class="material-symbols-outlined text-[18px] text-white {{ !empty($data['logo_url']) ? 'hidden' : '' }}">
@@ -62,7 +62,7 @@
                     <!-- Meta Badges: Colors & Store Status -->
                     <div class="grid grid-cols-2 gap-2 text-[10px]">
                         <div class="bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/40 text-center flex flex-col items-center justify-center gap-1">
-                            <span class="text-clinic-muted block text-[9px]">اللون الأساسي المعتمد</span>
+                            <span class="text-clinic-muted block text-[9px]">{{ __('اللون الأساسي المعتمد') }}</span>
                             <div class="flex items-center gap-1.5 justify-center">
                                 <span id="preview-color-dot" class="w-2.5 h-2.5 rounded-full inline-block border border-black/10 shrink-0 shadow-2xs" style="background-color: {{ $primaryColor }};"></span>
                                 <strong id="preview-color-code" class="text-clinic-text font-mono font-black text-[11px]">{{ $primaryColor }}</strong>
@@ -70,14 +70,14 @@
                         </div>
 
                         <div class="bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/40 text-center flex flex-col items-center justify-center gap-1">
-                            <span class="text-clinic-muted block text-[9px]">حالة التطبيق على المتاجر</span>
+                            <span class="text-clinic-muted block text-[9px]">{{ __('حالة التطبيق على المتاجر') }}</span>
                             <div class="flex items-center gap-1 justify-center">
                                 @php
                                     $statusColor = $data['app_status_color'] ?? 'emerald';
                                 @endphp
                                 <span class="w-2 h-2 rounded-full bg-{{ $statusColor }}-500 animate-pulse shrink-0"></span>
                                 <strong id="preview-app-status" class="font-bold text-[10px] text-{{ $statusColor }}-600 dark:text-{{ $statusColor }}-400 truncate">
-                                    {{ $data['app_status_label'] ?? 'مظهر متناسق ومحدث' }}
+                                    {{ $data['app_status_label'] ?? __('مظهر متناسق ومحدث') }}
                                 </strong>
                             </div>
                         </div>
@@ -88,8 +88,8 @@
             <!-- 🌟 2. باليتات الألوان الطبية المقترحة + مخصص -->
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
                 <div class="flex items-center justify-between">
-                    <h5 class="text-xs font-black text-clinic-text">ألوان الهوية الطبية المقترحة</h5>
-                    <span class="text-[9px] text-clinic-muted font-bold">نقرة واحدة للتطبيق السريع</span>
+                    <h5 class="text-xs font-black text-clinic-text">{{ __('ألوان الهوية الطبية المقترحة') }}</h5>
+                    <span class="text-[9px] text-clinic-muted font-bold">{{ __('نقرة واحدة للتطبيق السريع') }}</span>
                 </div>
 
                 <div class="grid grid-cols-5 gap-2" id="color-palette-buttons">
@@ -108,12 +108,12 @@
 
                 <!-- 🎨 منتقي الألوان الحر والدقيق (Primary & Secondary) -->
                 <div class="pt-2 border-t border-clinic-border/50 space-y-2.5">
-                    <span class="text-[9.5px] font-black text-clinic-muted block">أو حدد درجات الألوان بدقة من الـ Color Picker:</span>
+                    <span class="text-[9.5px] font-black text-clinic-muted block">{{ __('أو حدد درجات الألوان بدقة من الـ Color Picker:') }}</span>
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <!-- اللون الأساسي الحر -->
                         <div class="bg-clinic-bg-subtle p-2.5 rounded-2xl border border-clinic-border space-y-1">
-                            <label class="text-[9px] font-bold text-clinic-muted block">اللون الأساسي (Primary)</label>
+                            <label class="text-[9px] font-bold text-clinic-muted block">{{ __('اللون الأساسي (Primary)') }}</label>
                             <div class="flex items-center gap-2">
                                 <input type="color" id="primary-color-picker" value="{{ $primaryColor }}" class="w-8 h-8 rounded-xl border border-clinic-border cursor-pointer bg-transparent p-0 shrink-0" />
                                 <input type="text" id="primary-color-hex" value="{{ $primaryColor }}" maxlength="7" class="w-full bg-clinic-card border border-clinic-border rounded-lg px-2 py-1 text-[11px] font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left uppercase" dir="ltr" />
@@ -122,7 +122,7 @@
 
                         <!-- اللون الثانوي الحر -->
                         <div class="bg-clinic-bg-subtle p-2.5 rounded-2xl border border-clinic-border space-y-1">
-                            <label class="text-[9px] font-bold text-clinic-muted block">اللون الثانوي (Secondary)</label>
+                            <label class="text-[9px] font-bold text-clinic-muted block">{{ __('اللون الثانوي (Secondary)') }}</label>
                             <div class="flex items-center gap-2">
                                 <input type="color" id="secondary-color-picker" value="{{ $secondaryColor }}" class="w-8 h-8 rounded-xl border border-clinic-border cursor-pointer bg-transparent p-0 shrink-0" />
                                 <input type="text" id="secondary-color-hex" value="{{ $secondaryColor }}" maxlength="7" class="w-full bg-clinic-card border border-clinic-border rounded-lg px-2 py-1 text-[11px] font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left uppercase" dir="ltr" />
@@ -135,19 +135,19 @@
             <!-- 🌟 3. بيانات العيادة والشعار الرسمي -->
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
                 <div>
-                    <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم العيادة الرسمي (يظهر في الترويسة والروشتات والتطبيق)</label>
-                    <input type="text" id="clinic-name-input" value="{{ $data['clinic_name'] }}" placeholder="مثال: عيادة د. أحمد الطبية" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('اسم العيادة الرسمي (يظهر في الترويسة والروشتات والتطبيق)') }}</label>
+                    <input type="text" id="clinic-name-input" value="{{ $data['clinic_name'] }}" placeholder="{{ __('مثال: عيادة د. أحمد الطبية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                 </div>
 
                 <div>
-                    <label class="text-[10px] font-black text-clinic-muted block mb-1">الشعار والوصف الترويجي (Slogan)</label>
-                    <input type="text" id="clinic-tagline-input" value="{{ $data['tagline'] }}" placeholder="مثال: رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الشعار والوصف الترويجي (Slogan)') }}</label>
+                    <input type="text" id="clinic-tagline-input" value="{{ $data['tagline'] }}" placeholder="{{ __('مثال: رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
 
                     @if ($bilingualContentEnabled ?? false)
                         <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                             <label for="clinic-tagline-en" class="text-[10px] font-black text-clinic-muted block">
-                                الشعار والوصف الترويجي
-                                <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                {{ __('الشعار والوصف الترويجي') }}
+                                <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                             </label>
                             <input type="text" id="clinic-tagline-en" name="tagline_en" value="{{ $data['tagline_en'] ?? '' }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                         </div>
@@ -156,20 +156,20 @@
 
                 @if ($bilingualContentEnabled ?? false)
                     <div class="space-y-2 pt-2 border-t border-clinic-border/50">
-                        <span class="text-[9.5px] font-black text-clinic-muted block">بيانات المتاجر والتطبيق (اختياري — English)</span>
+                        <span class="text-[9.5px] font-black text-clinic-muted block">{{ __('بيانات المتاجر والتطبيق (اختياري — English)') }}</span>
 
                         <div class="space-y-1">
-                            <label for="branding-app-name-en" class="text-[10px] font-black text-clinic-muted block">اسم التطبيق على المتاجر <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span></label>
+                            <label for="branding-app-name-en" class="text-[10px] font-black text-clinic-muted block">{{ __('اسم التطبيق على المتاجر') }} <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span></label>
                             <input type="text" id="branding-app-name-en" name="app_name_en" value="{{ $data['app_name_en'] ?? '' }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text text-start focus:outline-none focus:border-clinic-primary" />
                         </div>
 
                         <div class="space-y-1">
-                            <label for="branding-store-description-en" class="text-[10px] font-black text-clinic-muted block">وصف التطبيق على المتاجر <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span></label>
+                            <label for="branding-store-description-en" class="text-[10px] font-black text-clinic-muted block">{{ __('وصف التطبيق على المتاجر') }} <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span></label>
                             <textarea id="branding-store-description-en" name="store_description_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ $data['store_description_en'] ?? '' }}</textarea>
                         </div>
 
                         <div class="space-y-1">
-                            <label for="branding-store-keywords-en" class="text-[10px] font-black text-clinic-muted block">كلمات مفتاحية للمتاجر <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span></label>
+                            <label for="branding-store-keywords-en" class="text-[10px] font-black text-clinic-muted block">{{ __('كلمات مفتاحية للمتاجر') }} <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span></label>
                             <input type="text" id="branding-store-keywords-en" name="store_keywords_en" value="{{ $data['store_keywords_en'] ?? '' }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text text-start focus:outline-none focus:border-clinic-primary" />
                         </div>
                     </div>
@@ -177,7 +177,7 @@
 
                 <!-- 🌟 رفع الشعار الحقيقي والتفاعلي -->
                 <div>
-                    <label class="text-[10px] font-black text-clinic-muted block mb-1.5">شعار العيادة الرسمي (Logo)</label>
+                    <label class="text-[10px] font-black text-clinic-muted block mb-1.5">{{ __('شعار العيادة الرسمي (Logo)') }}</label>
 
                     <!-- Hidden Real File Input -->
                     <input type="file" id="clinic-logo-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
@@ -188,20 +188,20 @@
                         <div id="dropzone-preview-box" class="flex flex-col items-center justify-center gap-1.5">
                             @if(!empty($data['logo_url']))
                                 <div class="relative inline-block">
-                                    <img id="dropzone-logo-preview" src="{{ $data['logo_url'] }}" alt="شعار العيادة" class="w-16 h-16 rounded-2xl object-cover border border-clinic-border shadow-xs" />
+                                    <img id="dropzone-logo-preview" src="{{ $data['logo_url'] }}" alt="{{ __('شعار العيادة') }}" class="w-16 h-16 rounded-2xl object-cover border border-clinic-border shadow-xs" />
                                     <span class="absolute -bottom-1 -right-1 bg-clinic-primary text-white rounded-full p-1 shadow-xs flex items-center justify-center">
                                         <span class="material-symbols-outlined text-[13px]">edit</span>
                                     </span>
                                 </div>
-                                <p id="dropzone-text" class="text-[10px] font-black text-clinic-text">الشعار الحالي محفوظ بنجاح</p>
-                                <span class="text-[8.5px] text-clinic-primary font-bold">انقر لتغيير أو رفع شعار جديد بدقة عالية</span>
+                                <p id="dropzone-text" class="text-[10px] font-black text-clinic-text">{{ __('الشعار الحالي محفوظ بنجاح') }}</p>
+                                <span class="text-[8.5px] text-clinic-primary font-bold">{{ __('انقر لتغيير أو رفع شعار جديد بدقة عالية') }}</span>
                             @else
                                 <div class="w-12 h-12 rounded-2xl bg-clinic-bg flex items-center justify-center text-clinic-muted border border-clinic-border/60 group-hover:scale-105 transition-transform">
                                     <span class="material-symbols-outlined text-[26px]">add_photo_alternate</span>
                                 </div>
-                                <img id="dropzone-logo-preview" src="" alt="معاينة الشعار" class="w-16 h-16 rounded-2xl object-cover border border-clinic-border shadow-xs hidden" />
-                                <p id="dropzone-text" class="text-[10px] font-bold text-clinic-text">انقر لاختيار ورفع شعار العيادة بدقة عالية</p>
-                                <span class="text-[8.5px] text-clinic-muted block">PNG, JPG, SVG بحد أقصى 2MB</span>
+                                <img id="dropzone-logo-preview" src="" alt="{{ __('معاينة الشعار') }}" class="w-16 h-16 rounded-2xl object-cover border border-clinic-border shadow-xs hidden" />
+                                <p id="dropzone-text" class="text-[10px] font-bold text-clinic-text">{{ __('انقر لاختيار ورفع شعار العيادة بدقة عالية') }}</p>
+                                <span class="text-[8.5px] text-clinic-muted block">{{ __('PNG, JPG, SVG بحد أقصى 2MB') }}</span>
                             @endif
                         </div>
                     </div>
@@ -212,7 +212,7 @@
             <a href="{{ route('mobile.doctor-admin.clinic-profile') }}" class="bg-clinic-primary-soft border border-clinic-primary/30 rounded-2xl p-3 flex items-center justify-between text-clinic-primary hover:bg-clinic-primary/20 transition-colors">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg">local_hospital</span>
-                    <span class="text-xs font-bold">الملف التعريفي الشامل للعيادة وحالة الاشتراك</span>
+                    <span class="text-xs font-bold">{{ __('الملف التعريفي الشامل للعيادة وحالة الاشتراك') }}</span>
                 </div>
                 <span class="material-symbols-outlined text-sm">arrow_back</span>
             </a>
@@ -221,7 +221,7 @@
             <div class="pt-2">
                 <button type="button" id="save-branding-btn" onclick="saveBrandingSettings()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">palette</span>
-                    <span id="save-btn-text">حفظ وتطبيق الهوية الجديدة فوراً</span>
+                    <span id="save-btn-text">{{ __('حفظ وتطبيق الهوية الجديدة فوراً') }}</span>
                 </button>
             </div>
 
@@ -245,7 +245,7 @@
             const secondaryColor = document.getElementById('secondary-color-hex')?.value?.trim() || '#00A6B5';
 
             if (!name) {
-                if (window.showToast) window.showToast('اسم العيادة الرسمي مطلوب ولا يمكن تركه فارغاً', 'error');
+                if (window.showToast) window.showToast(@json(__('اسم العيادة الرسمي مطلوب ولا يمكن تركه فارغاً')), 'error');
                 return;
             }
 
@@ -267,7 +267,7 @@
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
             btn.disabled = true;
-            btnText.textContent = 'جاري الحفظ والمزامنة...';
+            btnText.textContent = @json(__('جاري الحفظ والمزامنة...'));
 
             fetch('/mobile/doctor-admin/branding', {
                 method: 'POST',
@@ -280,11 +280,11 @@
             .then(r => r.json())
             .then(res => {
                 btn.disabled = false;
-                btnText.textContent = 'حفظ وتطبيق الهوية الجديدة فوراً';
+                btnText.textContent = @json(__('حفظ وتطبيق الهوية الجديدة فوراً'));
 
                 if (res.success) {
                     if (window.showToast) {
-                        window.showToast(res.message || 'تم حفظ وتطبيق هوية وألوان العيادة بنجاح', 'success');
+                        window.showToast(res.message || @json(__('تم حفظ وتطبيق هوية وألوان العيادة بنجاح')), 'success');
                     }
 
                     // Dynamically inject new colors into document root so the active UI updates instantly
@@ -333,20 +333,20 @@
                     // Update status label to indicate store package needs update
                     const statusElem = document.getElementById('preview-app-status');
                     if (statusElem) {
-                        statusElem.textContent = 'بانتظار بناء تحديث الهوية';
+                        statusElem.textContent = @json(__('بانتظار بناء تحديث الهوية'));
                         statusElem.className = 'font-bold text-[10px] text-amber-600 dark:text-amber-400 truncate';
                     }
                 } else {
                     if (window.showToast) {
-                        window.showToast(res.message || 'حدث خطأ أثناء حفظ الهوية', 'error');
+                        window.showToast(res.message || @json(__('حدث خطأ أثناء حفظ الهوية')), 'error');
                     }
                 }
             })
             .catch(err => {
                 btn.disabled = false;
-                btnText.textContent = 'حفظ وتطبيق الهوية الجديدة فوراً';
+                btnText.textContent = @json(__('حفظ وتطبيق الهوية الجديدة فوراً'));
                 if (window.showToast) {
-                    window.showToast('تم حفظ وتطبيق الهوية بنجاح', 'success');
+                    window.showToast(@json(__('تم حفظ وتطبيق الهوية بنجاح')), 'success');
                 }
             });
         }
@@ -377,14 +377,14 @@
                 // 🔹 1. Update Preview Clinic Name
                 if (nameInput && previewName) {
                     nameInput.oninput = () => {
-                        previewName.textContent = nameInput.value || 'اسم العيادة';
+                        previewName.textContent = nameInput.value || @json(__('اسم العيادة'));
                     };
                 }
 
                 // 🔹 2. Update Preview Tagline
                 if (tagInput && previewTag) {
                     tagInput.oninput = () => {
-                        previewTag.textContent = tagInput.value || 'شعار العيادة';
+                        previewTag.textContent = tagInput.value || @json(__('شعار العيادة'));
                     };
                 }
 
@@ -454,12 +454,12 @@
                         if (!file) return;
 
                         if (!file.type.startsWith('image/')) {
-                            if (window.showToast) window.showToast('يرجى اختيار ملف صورة صالح (PNG, JPG, WebP, SVG)', 'error');
+                            if (window.showToast) window.showToast(@json(__('يرجى اختيار ملف صورة صالح (PNG, JPG, WebP, SVG)')), 'error');
                             return;
                         }
 
                         if (file.size > 2 * 1024 * 1024) {
-                            if (window.showToast) window.showToast('حجم الشعار يجب ألا يتجاوز 2 ميجابايت', 'error');
+                            if (window.showToast) window.showToast(@json(__('حجم الشعار يجب ألا يتجاوز 2 ميجابايت')), 'error');
                             return;
                         }
 
@@ -476,7 +476,7 @@
                                 dropzoneLogo.classList.remove('hidden');
                             }
                             if (dropzoneText) {
-                                dropzoneText.textContent = `تم اختيار الشعار: ${file.name}`;
+                                dropzoneText.textContent = @json(__('تم اختيار الشعار:')) + ' ' + file.name;
                             }
 
                             // Update header preview bar

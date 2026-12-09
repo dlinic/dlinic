@@ -50,21 +50,21 @@ class PatientBranchResource extends JsonResource
     {
         if ($schedules->isEmpty()) {
             return [
-                'لا توجد مواعيد محددة',
-                'غير متوفر',
+                __('لا توجد مواعيد محددة'),
+                __('غير متوفر'),
                 [],
-                'غير متوفر',
+                __('غير متوفر'),
             ];
         }
 
         $dayOrder = [
-            'saturday'  => ['order' => 1, 'name' => 'السبت'],
-            'sunday'    => ['order' => 2, 'name' => 'الأحد'],
-            'monday'    => ['order' => 3, 'name' => 'الإثنين'],
-            'tuesday'   => ['order' => 4, 'name' => 'الثلاثاء'],
-            'wednesday' => ['order' => 5, 'name' => 'الأربعاء'],
-            'thursday'  => ['order' => 6, 'name' => 'الخميس'],
-            'friday'    => ['order' => 7, 'name' => 'الجمعة'],
+            'saturday'  => ['order' => 1, 'name' => __('السبت')],
+            'sunday'    => ['order' => 2, 'name' => __('الأحد')],
+            'monday'    => ['order' => 3, 'name' => __('الإثنين')],
+            'tuesday'   => ['order' => 4, 'name' => __('الثلاثاء')],
+            'wednesday' => ['order' => 5, 'name' => __('الأربعاء')],
+            'thursday'  => ['order' => 6, 'name' => __('الخميس')],
+            'friday'    => ['order' => 7, 'name' => __('الجمعة')],
         ];
 
         // Group schedules by normalized day
@@ -99,8 +99,8 @@ class PatientBranchResource extends JsonResource
                 $st = Carbon::parse($sc->start_time);
                 $et = Carbon::parse($sc->end_time);
                 $label = count($daySchedules) > 1
-                    ? ($st->hour < 14 ? 'فترة صباحية' : 'فترة مسائية')
-                    : 'فترة عمل';
+                    ? ($st->hour < 14 ? __('فترة صباحية') : __('فترة مسائية'))
+                    : __('فترة عمل');
 
                 $shifts[] = [
                     'shift_number'   => $shiftIndex++,
@@ -145,7 +145,7 @@ class PatientBranchResource extends JsonResource
             $workingHoursSummary = $commonHours;
         } else {
             $workingHours = $workingHoursByDay;
-            $workingHoursSummary = 'مواعيد متفاوتة حسب اليوم (' . implode('، ', $activeDayNames) . ')';
+            $workingHoursSummary = __('مواعيد متفاوتة حسب اليوم (') . implode(__('، '), $activeDayNames) . ')';
         }
 
         return [
@@ -165,22 +165,22 @@ class PatientBranchResource extends JsonResource
     protected function summarizeWorkingDays(array $dayKeys, array $dayNames): string
     {
         if (count($dayKeys) === 7) {
-            return 'طوال أيام الأسبوع';
+            return __('طوال أيام الأسبوع');
         }
 
         // Check if Saturday to Thursday (6 days)
         $satToThu = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'];
         if ($dayKeys === $satToThu) {
-            return 'السبت إلى الخميس';
+            return __('السبت إلى الخميس');
         }
 
         // Check if Sunday to Thursday (5 days)
         $sunToThu = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday'];
         if ($dayKeys === $sunToThu) {
-            return 'الأحد إلى الخميس';
+            return __('الأحد إلى الخميس');
         }
 
-        return implode('، ', $dayNames);
+        return implode(__('، '), $dayNames);
     }
 
     /**
@@ -216,7 +216,7 @@ class PatientBranchResource extends JsonResource
     protected function formatArabicTime(Carbon $time): string
     {
         $formatted = $time->format('h:i');
-        $period = $time->format('A') === 'AM' ? 'ص' : 'م';
+        $period = $time->format('A') === 'AM' ? __('ص') : __('م');
         return "{$formatted} {$period}";
     }
 }

@@ -1,9 +1,9 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>إعدادات وتحكم العيادة | {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('إعدادات وتحكم العيادة |') }} {{ $data['doctor_name'] ?? __('طبيب العيادة') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 1. Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التحكم وإعدادات العيادة" subtitle="إدارة حالة الكشف، التنبيهات، وقواعد العمل" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="{{ __('التحكم وإعدادات العيادة') }}" subtitle="{{ __('إدارة حالة الكشف، التنبيهات، وقواعد العمل') }}" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 2. Main Scrollable Container -->
         <div class="p-4 space-y-4 pb-32 text-right">
@@ -30,11 +30,11 @@
                         <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-clinic-primary/25 shadow-xs bg-clinic-bg">
                             <img id="doctor-hero-avatar"
                                  src="{{ $data['doctor_avatar'] ?? '/images/default-doctor.svg' }}"
-                                 alt="{{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}"
+                                 alt="{{ $data['doctor_name'] ?? __('طبيب العيادة المعالج') }}"
                                  class="w-full h-full object-cover"/>
                         </div>
                         <a href="{{ route('mobile.doctor-admin.clinic-profile') }}"
-                           title="الملف التعريفي للعيادة"
+                           title="{{ __('الملف التعريفي للعيادة') }}"
                            class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-clinic-primary text-white flex items-center justify-center shadow-xs cursor-pointer active:scale-90 transition-transform">
                             <span class="material-symbols-outlined text-[13px]">edit</span>
                         </a>
@@ -44,25 +44,25 @@
                     <div class="flex-1 min-w-0">
                         <div class="space-y-0.5 mb-0.5">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <h2 id="doctor-hero-name" class="text-sm font-black text-clinic-text">{{ $data['doctor_name'] ?? 'طبيب العيادة المعالج' }}</h2>
+                                <h2 id="doctor-hero-name" class="text-sm font-black text-clinic-text">{{ $data['doctor_name'] ?? __('طبيب العيادة المعالج') }}</h2>
                                 <span class="text-[9px] font-black px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                                    طبيب معتمد ✔
+                                    {{ __('طبيب معتمد ✔') }}
                                 </span>
                             </div>
-                            <p id="doctor-hero-title" class="text-[11px] text-clinic-muted font-bold truncate">{{ $data['doctor_title'] ?? 'استشاري ورئيس قسم' }}</p>
+                            <p id="doctor-hero-title" class="text-[11px] text-clinic-muted font-bold truncate">{{ $data['doctor_title'] ?? '' }}</p>
                         </div>
 
                         <!-- الشارات الطبية (الخبرة، الفروع، الدرجة) -->
                         <div class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-clinic-bg-subtle border border-clinic-border/60 text-[10px] font-bold text-clinic-text">
-                            <span id="doctor-hero-experience" class="text-clinic-primary font-black">{{ isset($data['experience_years']) ? $data['experience_years'].'+ سنة خبرة' : 'سنوات الخبرة غير متاحة' }}</span>
+                            <span id="doctor-hero-experience" class="text-clinic-primary font-black">{{ isset($data['experience_years']) ? $data['experience_years'].__('+ سنة خبرة') : __('سنوات الخبرة غير متاحة') }}</span>
                             <span class="text-clinic-border">•</span>
                             @php
                             $bCount = (int) ($data['branches_count'] ?? 0);
-                                $bText = $bCount === 1 ? 'فرع واحد نشط' : ($bCount === 2 ? 'فرعان نشطان' : "{$bCount} فروع نشطة");
+                                $bText = $bCount === 1 ? __('فرع واحد نشط') : ($bCount === 2 ? __('فرعان نشطان') : __(':count فروع نشطة', ['count' => $bCount]));
                             @endphp
                             <span id="doctor-hero-branches">{{ $bText }}</span>
                             <span class="text-clinic-border">•</span>
-                            <span id="doctor-hero-specialty">{{ $data['specialty'] ?? 'زمالة بريطانية' }}</span>
+                            <span id="doctor-hero-specialty">{{ $data['specialty'] ?? '' }}</span>
                         </div>
                     </div>
                 </div>
@@ -79,8 +79,8 @@
                                 <span class="material-symbols-outlined text-[18px]">beach_access</span>
                             </span>
                             <div>
-                                <h4 class="text-xs font-black text-clinic-text">وضع الإجازة المؤقتة وحجب الحجوزات</h4>
-                                <span class="text-[9px] text-clinic-muted font-bold block">إيقاف استقبال مواعيد جديدة برمجياً فور التفعيل</span>
+                                <h4 class="text-xs font-black text-clinic-text">{{ __('وضع الإجازة المؤقتة وحجب الحجوزات') }}</h4>
+                                <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إيقاف استقبال مواعيد جديدة برمجياً فور التفعيل') }}</span>
                             </div>
                         </div>
 
@@ -100,20 +100,20 @@
                             @if (!empty($data['vacation_mode']))
                                 <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
-                                    <span>وضع الإجازة نشط حالياً — الحجوزات محجوبة تماماً عن المرضى</span>
+                                    <span>{{ __('وضع الإجازة نشط حالياً — الحجوزات محجوبة تماماً عن المرضى') }}</span>
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                    <span>العيادة في وضع العمل الطبيعي — الحجوزات متاحة</span>
+                                    <span>{{ __('العيادة في وضع العمل الطبيعي — الحجوزات متاحة') }}</span>
                                 </span>
                             @endif
                         </div>
 
                         <div class="space-y-1 pt-1">
-                            <label for="doctor-vacation-message" class="text-[10px] font-black text-clinic-muted block">رسالة تنبيه المرضى أثناء فترة الإجازة:</label>
+                            <label for="doctor-vacation-message" class="text-[10px] font-black text-clinic-muted block">{{ __('رسالة تنبيه المرضى أثناء فترة الإجازة:') }}</label>
                             <textarea id="doctor-vacation-message" name="vacation_message" rows="2" 
-                                      placeholder="مثال: العيادة في إجازة مؤقتة حتى يوم الأحد القادم. للحالات الطارئة يرجى التواصل مع الطوارئ."
+                                      placeholder="{{ __('مثال: العيادة في إجازة مؤقتة حتى يوم الأحد القادم. للحالات الطارئة يرجى التواصل مع الطوارئ.') }}"
                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('vacation_message', $data['vacation_message'] ?? '') }}</textarea>
                         </div>
                     </div>
@@ -127,8 +127,8 @@
                                 <span class="material-symbols-outlined text-[18px]">translate</span>
                             </span>
                             <div>
-                                <h4 class="text-xs font-black text-clinic-text">دعم المحتوى باللغتين (عربي / إنجليزي)</h4>
-                                <span class="text-[9px] text-clinic-muted font-bold block">تفعيل حقول إدخال اختيارية باللغة الإنجليزية لبيانات العيادة والمحتوى</span>
+                                <h4 class="text-xs font-black text-clinic-text">{{ __('دعم المحتوى باللغتين (عربي / إنجليزي)') }}</h4>
+                                <span class="text-[9px] text-clinic-muted font-bold block">{{ __('تفعيل حقول إدخال اختيارية باللغة الإنجليزية لبيانات العيادة والمحتوى') }}</span>
                             </div>
                         </div>
 
@@ -145,19 +145,19 @@
                     </div>
 
                     <p class="text-[10px] text-clinic-muted font-bold leading-relaxed">
-                        تظل الترجمة الإنجليزية اختيارية بالكامل. عند ترك أي حقل إنجليزي فارغاً، يظهر النص العربي تلقائياً للمرضى.
+                        {{ __('تظل الترجمة الإنجليزية اختيارية بالكامل. عند ترك أي حقل إنجليزي فارغاً، يظهر النص العربي تلقائياً للمرضى.') }}
                     </p>
 
                     @if (!empty($data['bilingual_content_enabled']) && empty($data['multi_language_enabled']))
                         <div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-[10px] font-bold text-amber-700 dark:text-amber-400 leading-relaxed" id="bilingual-content-platform-notice">
-                            وضع الإدخال ثنائي اللغة مُفعل — يمكنك إدخال الترجمة الإنجليزية وحفظها الآن، وسيظهر للمرضى فور تفعيل تعدد اللغات على مستوى المنصة.
+                            {{ __('وضع الإدخال ثنائي اللغة مُفعل — يمكنك إدخال الترجمة الإنجليزية وحفظها الآن، وسيظهر للمرضى فور تفعيل تعدد اللغات على مستوى المنصة.') }}
                         </div>
                     @endif
 
                     @if (!empty($data['bilingual_content_enabled']))
                         <div class="space-y-1 pt-1" id="bilingual-vacation-message-en-wrapper">
                             <label for="doctor-vacation-message-en" class="text-[10px] font-black text-clinic-muted block">
-                                رسالة الإجازة بالإنجليزية <span class="text-clinic-primary">(اختياري — English)</span>
+                                {{ __('رسالة الإجازة بالإنجليزية') }} <span class="text-clinic-primary">{{ __('(اختياري — English)') }}</span>
                             </label>
                             <textarea id="doctor-vacation-message-en"
                                       name="vacation_message_en"
@@ -165,7 +165,7 @@
                                       dir="ltr"
                                       placeholder="Example: The clinic is temporarily closed. For emergencies, please contact the nearest medical center."
                                       class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed">{{ old('vacation_message_en', $data['vacation_message_en'] ?? '') }}</textarea>
-                            <p class="text-[9px] text-clinic-muted font-bold">يُترك فارغاً لاستخدام النص العربي تلقائياً.</p>
+                            <p class="text-[9px] text-clinic-muted font-bold">{{ __('يُترك فارغاً لاستخدام النص العربي تلقائياً.') }}</p>
                         </div>
                     @endif
                 </div>
@@ -177,8 +177,8 @@
                             <span class="material-symbols-outlined text-[18px]">timer</span>
                         </span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">قواعد وإعدادات المواعيد والكشف</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">إدارة فترات الحجز، شروط الموافقة، المهل، ورسوم الاستشارة والعربون</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('قواعد وإعدادات المواعيد والكشف') }}</h4>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إدارة فترات الحجز، شروط الموافقة، المهل، ورسوم الاستشارة والعربون') }}</span>
                         </div>
                     </div>
 
@@ -190,8 +190,8 @@
                         <!-- 1. تفعيل فترات المواعيد المحددة (Time Slots) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">تفعيل فترات المواعيد (Time Slots)</span>
-                                <span class="text-[9px] text-clinic-muted block">حجز فترات زمنية دقيقة بدلاً من رقم انتظار عام</span>
+                                <span class="font-bold text-clinic-text block">{{ __('تفعيل فترات المواعيد (Time Slots)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('حجز فترات زمنية دقيقة بدلاً من رقم انتظار عام') }}</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" 
@@ -207,8 +207,8 @@
                         <!-- 2. شرط الموافقة المسبقة قبل التأكيد -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">اشتراط الموافقة المسبقة للحجز</span>
-                                <span class="text-[9px] text-clinic-muted block">مراجعة الحجز واعتماده يدوياً قبل تأكيده للمريض</span>
+                                <span class="font-bold text-clinic-text block">{{ __('اشتراط الموافقة المسبقة للحجز') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('مراجعة الحجز واعتماده يدوياً قبل تأكيده للمريض') }}</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" 
@@ -224,8 +224,8 @@
                         <!-- 3. نافذة الحجز المسبق المتاحة (بالأيام) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">أقصى نافذة للحجز المسبق</span>
-                                <span class="text-[9px] text-clinic-muted block">أقصى مدة مستقبلية لاختيار موعد (بالأيام)</span>
+                                <span class="font-bold text-clinic-text block">{{ __('أقصى نافذة للحجز المسبق') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('أقصى مدة مستقبلية لاختيار موعد (بالأيام)') }}</span>
                             </div>
                             <input type="number" 
                                    id="apt-booking-window-days"
@@ -239,8 +239,8 @@
                         <!-- 4. مهلة سداد رسوم الحجز (بالساعات) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">مهلة سداد الرسوم (بالساعات)</span>
-                                <span class="text-[9px] text-clinic-muted block">المهلة الممنوحة للدفع قبل إلغاء الحجز تلقائياً</span>
+                                <span class="font-bold text-clinic-text block">{{ __('مهلة سداد الرسوم (بالساعات)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('المهلة الممنوحة للدفع قبل إلغاء الحجز تلقائياً') }}</span>
                             </div>
                             <input type="number" 
                                    id="apt-payment-timeout-hours"
@@ -254,8 +254,8 @@
                         <!-- 5. نافذة الاستشارة / كشف الإعادة (بالأيام) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">فترة كشف الإعادة / الاستشارة</span>
-                                <span class="text-[9px] text-clinic-muted block">الفترة المسموحة للمريض لحجز الاستشارة (بالأيام)</span>
+                                <span class="font-bold text-clinic-text block">{{ __('فترة كشف الإعادة / الاستشارة') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('الفترة المسموحة للمريض لحجز الاستشارة (بالأيام)') }}</span>
                             </div>
                             <input type="number" 
                                    id="apt-followup-window-days"
@@ -269,8 +269,8 @@
                         <!-- 6. رسوم كشف الإعادة / الاستشارة (ج.م) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">رسوم الاستشارة (ج.م)</span>
-                                <span class="text-[9px] text-clinic-muted block">قيمة كشف الإعادة بالجنيه (0 = مجاناً)</span>
+                                <span class="font-bold text-clinic-text block">{{ __('رسوم الاستشارة (ج.م)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('قيمة كشف الإعادة بالجنيه (0 = مجاناً)') }}</span>
                             </div>
                             <input type="number" 
                                    id="apt-followup-fee"
@@ -284,14 +284,14 @@
                         <!-- 7. نوع العربون المطلوب -->
                         <div class="flex items-center justify-between text-xs py-1.5 relative">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">نوع العربون المطلوب</span>
-                                <span class="text-[9px] text-clinic-muted block">اشتراط عربون مسبق لتثبيت الحجز</span>
+                                <span class="font-bold text-clinic-text block">{{ __('نوع العربون المطلوب') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('اشتراط عربون مسبق لتثبيت الحجز') }}</span>
                             </div>
                             @php
                                 $selectedDepositType = $apt['deposit_type'] instanceof \Modules\Appointment\Enums\DepositType
                                     ? $apt['deposit_type']->value
                                     : ($apt['deposit_type'] ?? 'none');
-                                $selectedDepositLabel = \Modules\Appointment\Enums\DepositType::tryFrom($selectedDepositType)?->label() ?? 'بدون عربون';
+                                $selectedDepositLabel = \Modules\Appointment\Enums\DepositType::tryFrom($selectedDepositType)?->label() ?? __('بدون عربون');
                             @endphp
                             <div class="relative select-none" id="apt-deposit-type-container">
                                 <!-- Hidden input for form and API integration -->
@@ -336,8 +336,8 @@
                         <!-- 8. قيمة أو نسبة العربون -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">قيمة / نسبة العربون</span>
-                                <span class="text-[9px] text-clinic-muted block">المبلغ الثابت أو النسبة المئوية للعربون</span>
+                                <span class="font-bold text-clinic-text block">{{ __('قيمة / نسبة العربون') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('المبلغ الثابت أو النسبة المئوية للعربون') }}</span>
                             </div>
                             <input type="number" 
                                    id="apt-deposit-amount"
@@ -351,8 +351,8 @@
                         <!-- 9. مهلة استرداد الرسوم عند الإلغاء (بالأيام) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">مهلة الاسترداد عند الإلغاء (أيام)</span>
-                                <span class="text-[9px] text-clinic-muted block">الحد الأدنى للأيام قبل الموعد لاستحقاق الاسترداد</span>
+                                <span class="font-bold text-clinic-text block">{{ __('مهلة الاسترداد عند الإلغاء (أيام)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('الحد الأدنى للأيام قبل الموعد لاستحقاق الاسترداد') }}</span>
                             </div>
                             <input type="number" 
                                    id="apt-cancellation-refund-days"
@@ -366,8 +366,8 @@
                         <!-- 10. مهلة استرداد الرسوم عند الإلغاء (بالساعات) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">مهلة الاسترداد عند الإلغاء (ساعات)</span>
-                                <span class="text-[9px] text-clinic-muted block">الساعات الإضافية قبل الموعد لاستحقاق الاسترداد</span>
+                                <span class="font-bold text-clinic-text block">{{ __('مهلة الاسترداد عند الإلغاء (ساعات)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('الساعات الإضافية قبل الموعد لاستحقاق الاسترداد') }}</span>
                             </div>
                             <input type="number" 
                                    id="apt-cancellation-refund-hours"
@@ -387,23 +387,23 @@
                             <span class="material-symbols-outlined text-[18px]">video_camera_front</span>
                         </span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">إعدادات مكالمات الفيديو (Telehealth)</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">إدارة جلسات الفيديو، التسعير، المدة، ونمط التأكيد والمهلة</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('إعدادات مكالمات الفيديو (Telehealth)') }}</h4>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إدارة جلسات الفيديو، التسعير، المدة، ونمط التأكيد والمهلة') }}</span>
                         </div>
                     </div>
 
                     @php
                         $vid = $data['video_settings'] ?? [];
                         $selectedBookingMode = $vid['booking_mode'] ?? 'require_approval';
-                        $bookingModeLabel = $selectedBookingMode === 'auto_confirm' ? 'تأكيد فوري بعد الدفع' : 'تتطلب موافقة العيادة أولاً';
+                        $bookingModeLabel = $selectedBookingMode === 'auto_confirm' ? __('تأكيد فوري بعد الدفع') : __('تتطلب موافقة العيادة أولاً');
                     @endphp
 
                     <div class="space-y-2 pt-1 divide-y divide-clinic-border/30">
                         <!-- 1. تفعيل استشارات الفيديو الطبية -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">تفعيل استشارات الفيديو الطبية</span>
-                                <span class="text-[9px] text-clinic-muted block">السماح للمرضى بحجز واستقبال مكالمات فيديو كشف طبي</span>
+                                <span class="font-bold text-clinic-text block">{{ __('تفعيل استشارات الفيديو الطبية') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('السماح للمرضى بحجز واستقبال مكالمات فيديو كشف طبي') }}</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" 
@@ -419,8 +419,8 @@
                         <!-- 2. نمط تأكيد الحجز (Booking Mode) -->
                         <div class="flex items-center justify-between text-xs py-1.5 relative">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">نمط تأكيد حجز الفيديو</span>
-                                <span class="text-[9px] text-clinic-muted block">تأكيد مباشر بعد الدفع أو اشتراط موافقة العيادة</span>
+                                <span class="font-bold text-clinic-text block">{{ __('نمط تأكيد حجز الفيديو') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('تأكيد مباشر بعد الدفع أو اشتراط موافقة العيادة') }}</span>
                             </div>
                             <div class="relative select-none" id="vid-booking-mode-container">
                                 <!-- Hidden input for form and API integration -->
@@ -448,9 +448,9 @@
                                     <div role="option"
                                          aria-selected="{{ $selectedBookingMode === 'require_approval' ? 'true' : 'false' }}"
                                          data-val="require_approval"
-                                         data-label="تتطلب موافقة العيادة أولاً"
+                                         data-label="{{ __('تتطلب موافقة العيادة أولاً') }}"
                                          class="vid-booking-mode-option flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all active:scale-[0.98] {{ $selectedBookingMode === 'require_approval' ? 'bg-clinic-primary/15 text-clinic-primary font-black' : 'text-clinic-text hover:bg-clinic-bg-subtle' }}">
-                                        <span class="truncate">تتطلب موافقة العيادة أولاً</span>
+                                        <span class="truncate">{{ __('تتطلب موافقة العيادة أولاً') }}</span>
                                         <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 vid-booking-check {{ $selectedBookingMode === 'require_approval' ? 'opacity-100' : 'opacity-0' }}" aria-hidden="true">
                                             check
                                         </span>
@@ -458,9 +458,9 @@
                                     <div role="option"
                                          aria-selected="{{ $selectedBookingMode === 'auto_confirm' ? 'true' : 'false' }}"
                                          data-val="auto_confirm"
-                                         data-label="تأكيد فوري بعد الدفع"
+                                         data-label="{{ __('تأكيد فوري بعد الدفع') }}"
                                          class="vid-booking-mode-option flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all active:scale-[0.98] {{ $selectedBookingMode === 'auto_confirm' ? 'bg-clinic-primary/15 text-clinic-primary font-black' : 'text-clinic-text hover:bg-clinic-bg-subtle' }}">
-                                        <span class="truncate">تأكيد فوري بعد الدفع</span>
+                                        <span class="truncate">{{ __('تأكيد فوري بعد الدفع') }}</span>
                                         <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 vid-booking-check {{ $selectedBookingMode === 'auto_confirm' ? 'opacity-100' : 'opacity-0' }}" aria-hidden="true">
                                             check
                                         </span>
@@ -472,8 +472,8 @@
                         <!-- 3. سعر استشارة الفيديو (ج.م) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">سعر استشارة الفيديو (ج.م)</span>
-                                <span class="text-[9px] text-clinic-muted block">رسوم الكشف عبر مكالمة الفيديو بالجنيه المصري</span>
+                                <span class="font-bold text-clinic-text block">{{ __('سعر استشارة الفيديو (ج.م)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('رسوم الكشف عبر مكالمة الفيديو بالجنيه المصري') }}</span>
                             </div>
                             <input type="number" 
                                    id="vid-consultation-fee"
@@ -487,8 +487,8 @@
                         <!-- 4. مدة مكالمة الفيديو (بالدقائق) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">مدة جلسة الفيديو (دقيقة)</span>
-                                <span class="text-[9px] text-clinic-muted block">المدة المخصصة للمكالمة والاستشارة الطبية</span>
+                                <span class="font-bold text-clinic-text block">{{ __('مدة جلسة الفيديو (دقيقة)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('المدة المخصصة للمكالمة والاستشارة الطبية') }}</span>
                             </div>
                             <input type="number" 
                                    id="vid-duration-minutes"
@@ -502,8 +502,8 @@
                         <!-- 5. مهلة سداد رسوم الاستشارة (بالساعات) -->
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
-                                <span class="font-bold text-clinic-text block">مهلة سداد الرسوم (ساعات)</span>
-                                <span class="text-[9px] text-clinic-muted block">أقصى وقت لإتمام السداد الإلكتروني قبل إلغاء الحجز</span>
+                                <span class="font-bold text-clinic-text block">{{ __('مهلة سداد الرسوم (ساعات)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('أقصى وقت لإتمام السداد الإلكتروني قبل إلغاء الحجز') }}</span>
                             </div>
                             <input type="number" 
                                    id="vid-payment-window-hours"
@@ -518,13 +518,13 @@
 
                 <!-- 🌟 5. روابط التحكم المتقدم بالعيادة (Advanced Control Hub) -->
                 <div class="space-y-2">
-                    <h5 class="text-xs font-black text-clinic-text px-1">إعدادات العيادة المتقدمة</h5>
+                    <h5 class="text-xs font-black text-clinic-text px-1">{{ __('إعدادات العيادة المتقدمة') }}</h5>
 
                     <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
                         <a href="{{ route('mobile.doctor-admin.branding') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-clinic-primary">palette</span>
-                                <span class="text-xs font-bold text-clinic-text">تخصيص هوية وألوان التطبيق والشعار</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('تخصيص هوية وألوان التطبيق والشعار') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -532,7 +532,7 @@
                         <a href="{{ route('mobile.doctor-admin.features-toggle') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">toggle_on</span>
-                                <span class="text-xs font-bold text-clinic-text">التحكم في تفعيل خدمات وميزات التطبيق للمرضى</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('التحكم في تفعيل خدمات وميزات التطبيق للمرضى') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -540,7 +540,7 @@
                         <a href="{{ route('mobile.doctor-admin.schedules') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400">schedule</span>
-                                <span class="text-xs font-bold text-clinic-text">مواعيد فروع العيادة وساعات العمل</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('مواعيد فروع العيادة وساعات العمل') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -548,7 +548,7 @@
                         <a href="{{ route('mobile.doctor-admin.clinic-profile') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400">workspace_premium</span>
-                                <span class="text-xs font-bold text-clinic-text">الملف التعريفي للعيادة وحالة باقة الاشتراك</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('الملف التعريفي للعيادة وحالة باقة الاشتراك') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -556,7 +556,7 @@
                         <a href="{{ route('mobile.doctor-admin.doctor-certificates') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-sky-600 dark:text-sky-400">school</span>
-                                <span class="text-xs font-bold text-clinic-text">الشهادات والمؤهلات الأكاديمية والاعتمادات</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('الشهادات والمؤهلات الأكاديمية والاعتمادات') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -564,7 +564,7 @@
                         <a href="{{ route('mobile.doctor-admin.stories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-emerald-500">amp_stories</span>
-                                <span class="text-xs font-bold text-clinic-text">الحالات والفيديوهات القصيرة (WhatsApp Stories)</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('الحالات والفيديوهات القصيرة (WhatsApp Stories)') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -572,7 +572,7 @@
                         <a href="{{ route('mobile.doctor-admin.videos-upload') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-blue-500">smart_display</span>
-                                <span class="text-xs font-bold text-clinic-text">محتوى التطبيق وفيديوهات العيادة التعريفية</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('محتوى التطبيق وفيديوهات العيادة التعريفية') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -580,7 +580,7 @@
                         <a href="{{ url('/mobile/doctor-admin/video-categories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-purple-500">category</span>
-                                <span class="text-xs font-bold text-clinic-text">إدارة تصنيفات الفيديوهات</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('إدارة تصنيفات الفيديوهات') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -588,7 +588,7 @@
                         <a href="{{ route('mobile.doctor-admin.service-categories') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px] text-amber-500">category</span>
-                                <span class="text-xs font-bold text-clinic-text">إدارة تصنيفات الخدمات الطبية</span>
+                                <span class="text-xs font-bold text-clinic-text">{{ __('إدارة تصنيفات الخدمات الطبية') }}</span>
                             </div>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                         </a>
@@ -605,13 +605,13 @@
 
                 @if ($canViewPoliciesLinks)
                     <div class="space-y-2" id="clinic-policies-info-links">
-                        <h5 class="text-xs font-black text-clinic-text px-1">السياسات والمعلومات القانونية والتواصل</h5>
+                        <h5 class="text-xs font-black text-clinic-text px-1">{{ __('السياسات والمعلومات القانونية والتواصل') }}</h5>
 
                         <div class="bg-clinic-card rounded-3xl border border-clinic-border divide-y divide-clinic-border/50 shadow-2xs overflow-hidden">
                             <a href="{{ route('mobile.doctor-admin.terms') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                                 <div class="flex items-center gap-2.5">
                                     <span class="material-symbols-outlined text-[18px] text-clinic-primary">gavel</span>
-                                    <span class="text-xs font-bold text-clinic-text">الشروط والأحكام (Terms & Conditions)</span>
+                                    <span class="text-xs font-bold text-clinic-text">{{ __('الشروط والأحكام (Terms & Conditions)') }}</span>
                                 </div>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                             </a>
@@ -619,7 +619,7 @@
                             <a href="{{ route('mobile.doctor-admin.refund-policy') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                                 <div class="flex items-center gap-2.5">
                                     <span class="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400">currency_exchange</span>
-                                    <span class="text-xs font-bold text-clinic-text">سياسة الاسترداد (Refund Policy)</span>
+                                    <span class="text-xs font-bold text-clinic-text">{{ __('سياسة الاسترداد (Refund Policy)') }}</span>
                                 </div>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                             </a>
@@ -627,7 +627,7 @@
                             <a href="{{ route('mobile.doctor-admin.privacy-policy') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                                 <div class="flex items-center gap-2.5">
                                     <span class="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">privacy_tip</span>
-                                    <span class="text-xs font-bold text-clinic-text">سياسة الخصوصية (Privacy Policy)</span>
+                                    <span class="text-xs font-bold text-clinic-text">{{ __('سياسة الخصوصية (Privacy Policy)') }}</span>
                                 </div>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                             </a>
@@ -635,7 +635,7 @@
                             <a href="{{ route('mobile.doctor-admin.contact-us') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                                 <div class="flex items-center gap-2.5">
                                     <span class="material-symbols-outlined text-[18px] text-sky-600 dark:text-sky-400">contact_support</span>
-                                    <span class="text-xs font-bold text-clinic-text">تواصل معنا (Contact Us)</span>
+                                    <span class="text-xs font-bold text-clinic-text">{{ __('تواصل معنا (Contact Us)') }}</span>
                                 </div>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                             </a>
@@ -643,7 +643,7 @@
                             <a href="{{ route('mobile.doctor-admin.about-us') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors">
                                 <div class="flex items-center gap-2.5">
                                     <span class="material-symbols-outlined text-[18px] text-indigo-600 dark:text-indigo-400">info</span>
-                                    <span class="text-xs font-bold text-clinic-text">من نحن (About Us)</span>
+                                    <span class="text-xs font-bold text-clinic-text">{{ __('من نحن (About Us)') }}</span>
                                 </div>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
                             </a>
@@ -655,7 +655,7 @@
                 <div class="pt-2">
                     <button type="submit" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                         <span class="material-symbols-outlined text-[20px]">save</span>
-                        <span>حفظ وتطبيق جميع الإعدادات فوراً</span>
+                        <span>{{ __('حفظ وتطبيق جميع الإعدادات فوراً') }}</span>
                     </button>
                 </div>
             </form>
@@ -721,15 +721,15 @@
                         // 4. سنوات الخبرة
                         if (d.experience_years !== undefined && d.experience_years !== null) {
                             const expEl = document.getElementById('doctor-hero-experience');
-                            if (expEl) expEl.textContent = `${d.experience_years}+ سنة خبرة`;
+                            if (expEl) expEl.textContent = `${d.experience_years}` + @json(__('+ سنة خبرة'));
                         }
 
                         // 5. عدد الفروع النشطة
                         if (d.branches_count !== undefined && d.branches_count !== null) {
                             const count = parseInt(d.branches_count, 10);
-                            let branchesText = `${count} فروع نشطة`;
-                            if (count === 1) branchesText = 'فرع واحد نشط';
-                            else if (count === 2) branchesText = 'فرعان نشطان';
+                            let branchesText = @json(__(':count فروع نشطة')).replace(':count', count);
+                            if (count === 1) branchesText = @json(__('فرع واحد نشط'));
+                            else if (count === 2) branchesText = @json(__('فرعان نشطان'));
                             const branchEl = document.getElementById('doctor-hero-branches');
                             if (branchEl) branchEl.textContent = branchesText;
                         }

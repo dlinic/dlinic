@@ -72,7 +72,7 @@ class QueueService
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'لا يوجد موعد كشف نشط لهذا المريض.',
+                'message' => __('لا يوجد موعد كشف نشط لهذا المريض.'),
             ];
         }
 
@@ -117,13 +117,13 @@ class QueueService
         $remainingPatients = 0;
         if ($appointment->queue_status === 'in_consultation') {
             $remainingPatients = 0;
-            $queueMessage = 'دورك الآن — أنت داخل غرفة الكشف حالياً.';
+            $queueMessage = __('دورك الآن — أنت داخل غرفة الكشف حالياً.');
         } elseif ($appointment->queue_status === 'completed') {
             $remainingPatients = 0;
-            $queueMessage = 'اكتمل الكشف وتمت المغادرة.';
+            $queueMessage = __('اكتمل الكشف وتمت المغادرة.');
         } elseif ($appointment->queue_status === 'on_hold') {
             $remainingPatients = 0;
-            $queueMessage = 'تم وضع موعدك في الانتظار المؤقت لحين تأكيد حضورك لدى الاستقبال.';
+            $queueMessage = __('تم وضع موعدك في الانتظار المؤقت لحين تأكيد حضورك لدى الاستقبال.');
         } else {
             $remainingPatients = Appointment::withoutGlobalScopes()
                 ->where('clinic_id', $clinicId)
@@ -136,21 +136,21 @@ class QueueService
                 ->count();
 
             $queueMessage = $remainingPatients === 0
-                ? 'أنت المريض التالي مباشرة، يرجى الاستعداد.'
-                : "متبقي أمامك {$remainingPatients} حالات حتى يحين دورك.";
+                ? __('أنت المريض التالي مباشرة، يرجى الاستعداد.')
+                : __('متبقي أمامك :remaining_patients حالات حتى يحين دورك.', ['remaining_patients' => $remainingPatients]);
         }
 
         // Average consultation duration & estimated wait time
         $avgDurationMinutes = 15;
         $estimatedMinutes = $remainingPatients * $avgDurationMinutes;
         $estimatedWaitTime = $remainingPatients === 0
-            ? 'أقل من 5 دقائق'
-            : ($estimatedMinutes < 60 ? "{$estimatedMinutes} دقيقة" : sprintf('%d ساعة و %d دقيقة', intdiv($estimatedMinutes, 60), $estimatedMinutes % 60));
+            ? __('أقل من 5 دقائق')
+            : ($estimatedMinutes < 60 ? __(':estimated_minutes دقيقة', ['estimated_minutes' => $estimatedMinutes]) : sprintf(__('%d ساعة و %d دقيقة'), intdiv($estimatedMinutes, 60), $estimatedMinutes % 60));
 
         // Doctor status & shift times
         $doctorStatus = $currentServing
-            ? 'الطبيب متواجد حالياً ويقوم بالكشف'
-            : 'العيادة جاهزة وفي انتظار بدء الكشوفات';
+            ? __('الطبيب متواجد حالياً ويقوم بالكشف')
+            : __('العيادة جاهزة وفي انتظار بدء الكشوفات');
 
         // Recent history (last 3 completed or active)
         $recentHistory = Appointment::withoutGlobalScopes()
@@ -166,7 +166,7 @@ class QueueService
             ->map(function ($item) {
                 return [
                     'turn' => (int) ($item->queue_number ?? 0),
-                    'status' => $item->queue_status === 'in_consultation' ? 'داخل غرفة الكشف حالياً' : 'مكتمل وتمت المغادرة',
+                    'status' => $item->queue_status === 'in_consultation' ? __('داخل غرفة الكشف حالياً') : __('مكتمل وتمت المغادرة'),
                     'time' => $item->called_in_at ? Carbon::parse($item->called_in_at)->translatedFormat('h:i A') : null,
                 ];
             })->values()->all();
@@ -178,7 +178,7 @@ class QueueService
                 'appointment_id' => $appointment->id,
                 'booking_code' => $appointment->booking_code,
                 'patient_name' => $appointment->patient?->name,
-                'doctor_name' => $appointment->doctor?->name ?? 'الطبيب المعالج',
+                'doctor_name' => $appointment->doctor?->name ?? __('الطبيب المعالج'),
                 'branch_name' => $appointment->branch?->name,
                 'service_title' => $appointment->service?->title,
                 'appointment_date' => $dateStr,
@@ -193,7 +193,7 @@ class QueueService
                 'served_at' => $appointment->served_at?->toIso8601String(),
                 'doctor_status' => $doctorStatus,
                 'queue_message' => $queueMessage,
-                'arrival_policy_notice' => 'يرجى التواجد بالعيادة قبل موعد دورك بـ 3 حالات على الأقل لضمان عدم تأجيل كشفك.',
+                'arrival_policy_notice' => __('يرجى التواجد بالعيادة قبل موعد دورك بـ 3 حالات على الأقل لضمان عدم تأجيل كشفك.'),
                 'recent_history' => $recentHistory,
             ],
         ];
@@ -209,10 +209,10 @@ class QueueService
     public function getStaffQueue(ClinicStaff $staff, array $filters = []): array
     {
         if (! $this->canManageQueue($staff, ['manage_appointments', 'check_in_patient', 'view_patients'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور العيادة.', 'summary' => [], 'data' => []];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.'), 'summary' => [], 'data' => []];
         }
         if (isset($filters['clinic_id']) && (int) $filters['clinic_id'] !== (int) $staff->clinic_id) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'لا يمكن الوصول إلى طابور عيادة أخرى.', 'summary' => [], 'data' => []];
+            return ['success' => false, 'status_code' => 403, 'message' => __('لا يمكن الوصول إلى طابور عيادة أخرى.'), 'summary' => [], 'data' => []];
         }
 
         $clinicId = (int) $staff->clinic_id;
@@ -287,12 +287,12 @@ class QueueService
             ->get()
             ->map(function (Appointment $item) {
                 $statusLabels = [
-                    'waiting' => 'في الانتظار (لم يحضر)',
-                    'checked_in' => 'حاضر بالصالة جاهز للدخول',
-                    'in_consultation' => 'داخل غرفة الكشف حالياً',
-                    'on_hold' => 'معلق مؤقتاً (متأخر)',
-                    'completed' => 'مكتمل ومنتهي',
-                    'no_show' => 'لم يحضر',
+                    'waiting' => __('في الانتظار (لم يحضر)'),
+                    'checked_in' => __('حاضر بالصالة جاهز للدخول'),
+                    'in_consultation' => __('داخل غرفة الكشف حالياً'),
+                    'on_hold' => __('معلق مؤقتاً (متأخر)'),
+                    'completed' => __('مكتمل ومنتهي'),
+                    'no_show' => __('لم يحضر'),
                 ];
 
                 return [
@@ -304,7 +304,7 @@ class QueueService
                     'is_checked_in' => $item->checked_in_at !== null || $item->queue_status === 'checked_in',
                     'is_current' => $item->queue_status === 'in_consultation',
                     'patient_id' => $item->patient_id,
-                    'patient_name' => $item->patient?->name ?? 'غير محدد',
+                    'patient_name' => $item->patient?->name ?? __('غير محدد'),
                     'patient_phone' => $item->patient?->phone ?? '—',
                     'doctor_name' => $item->doctor?->name,
                     'service_name' => $item->service?->title,
@@ -349,7 +349,7 @@ class QueueService
     public function checkInPatient(ClinicStaff $staff, int $appointmentId): array
     {
         if (! $this->canManageQueue($staff, ['manage_appointments', 'check_in_patient'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور العيادة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
         }
 
         return DB::transaction(function () use ($staff, $appointmentId) {
@@ -363,7 +363,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'الموعد المحدد غير موجود.',
+                    'message' => __('الموعد المحدد غير موجود.'),
                 ];
             }
 
@@ -371,7 +371,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'لا يمكن تسجيل حضور لموعد ملغي أو مرفوض.',
+                    'message' => __('لا يمكن تسجيل حضور لموعد ملغي أو مرفوض.'),
                 ];
             }
 
@@ -379,7 +379,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'المريض مسجل بالفعل كـ '.($appointment->queue_status === 'completed' ? 'كشف مكتمل' : 'داخل غرفة الكشف حالياً').'.',
+                    'message' => __('المريض مسجل بالفعل كـ ').($appointment->queue_status === 'completed' ? __('كشف مكتمل') : __('داخل غرفة الكشف حالياً')).'.',
                 ];
             }
 
@@ -394,11 +394,12 @@ class QueueService
                 $queueNumber = (int) $appointment->queue_number;
                 $appointmentIdVal = (int) $appointment->id;
                 DB::afterCommit(function () use ($patient, $queueNumber, $appointmentIdVal) {
+                    $localeGuard = $this->pushNotification->speakToUser($patient);
                     try {
                         $this->pushNotification->sendToUser(
                             $patient,
-                            'تم تأكيد الحضور',
-                            "أهلاً بك في العيادة، تم تأكيد حضورك بنجاح لكشف رقم {$queueNumber}. يرجى الانتظار في الصالة حتى استدعاء دورك.",
+                            __('تم تأكيد الحضور'),
+                            __('أهلاً بك في العيادة، تم تأكيد حضورك بنجاح لكشف رقم :queue_number. يرجى الانتظار في الصالة حتى استدعاء دورك.', ['queue_number' => $queueNumber]),
                             [
                                 'type' => 'queue_checked_in',
                                 'appointment_id' => $appointmentIdVal,
@@ -414,7 +415,7 @@ class QueueService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => "تم تسجيل حضور المريض (رقم الدور: {$appointment->queue_number}) بالعيادة بنجاح.",
+                'message' => __('تم تسجيل حضور المريض (رقم الدور: :queue_number) بالعيادة بنجاح.', ['queue_number' => $appointment->queue_number]),
                 'data' => [
                     'appointment_id' => $appointment->id,
                     'queue_number' => (int) $appointment->queue_number,
@@ -440,7 +441,7 @@ class QueueService
         ?int $clinicStaffId = null
     ): array {
         if (! $this->canManageQueue($staff, ['manage_appointments'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور العيادة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
         }
         $clinicId = (int) $staff->clinic_id;
         $today = Carbon::today()->toDateString();
@@ -449,7 +450,7 @@ class QueueService
             $clinicStaffId = (int) $staff->id;
         }
         if ($branchId && ! $this->staffCanUseBranch($staff, $branchId)) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور هذا الفرع.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور هذا الفرع.')];
         }
         if ($clinicStaffId && ! ClinicStaff::withoutGlobalScopes()
             ->where('id', $clinicStaffId)
@@ -457,12 +458,12 @@ class QueueService
             ->where('staff_type', 'doctor')
             ->where('is_active', true)
             ->exists()) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'الطبيب المحدد غير صالح لهذه العيادة.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('الطبيب المحدد غير صالح لهذه العيادة.')];
         }
         if ($clinicStaffId && $branchId) {
             $selectedDoctor = ClinicStaff::withoutGlobalScopes()->find($clinicStaffId);
             if ($selectedDoctor && ! $this->staffCanUseBranch($selectedDoctor, $branchId)) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'الطبيب المحدد غير مرتبط بالفرع المختار.'];
+                return ['success' => false, 'status_code' => 422, 'message' => __('الطبيب المحدد غير مرتبط بالفرع المختار.')];
             }
         }
 
@@ -506,7 +507,7 @@ class QueueService
                 return [
                     'success' => true,
                     'status_code' => 200,
-                    'message' => 'اكتملت جميع كشوفات اليوم ولا توجد حالات بالانتظار.',
+                    'message' => __('اكتملت جميع كشوفات اليوم ولا توجد حالات بالانتظار.'),
                     'current_patient' => null,
                     'completed_patient' => $currentServing ? [
                         'id' => $currentServing->id,
@@ -538,7 +539,7 @@ class QueueService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => "تم استدعاء المريض رقم {$nextPatient->queue_number} بنجاح.",
+                'message' => __('تم استدعاء المريض رقم :queue_number بنجاح.', ['queue_number' => $nextPatient->queue_number]),
                 'current_patient' => [
                     'id' => $nextPatient->id,
                     'booking_code' => $nextPatient->booking_code,
@@ -566,7 +567,7 @@ class QueueService
     public function holdPatient(ClinicStaff $staff, int $appointmentId, ?string $reason = null): array
     {
         if (! $this->canManageQueue($staff, ['manage_appointments'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور العيادة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
         }
 
         return DB::transaction(function () use ($staff, $appointmentId) {
@@ -580,7 +581,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'الموعد المحدد غير موجود.',
+                    'message' => __('الموعد المحدد غير موجود.'),
                 ];
             }
 
@@ -588,7 +589,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'لا يمكن وضع موعد ملغي أو مرفوض في الانتظار المؤقت.',
+                    'message' => __('لا يمكن وضع موعد ملغي أو مرفوض في الانتظار المؤقت.'),
                 ];
             }
 
@@ -596,7 +597,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'المريض مسجل بالفعل ككشف مكتمل ولا يمكن تأجيله.',
+                    'message' => __('المريض مسجل بالفعل ككشف مكتمل ولا يمكن تأجيله.'),
                 ];
             }
 
@@ -609,11 +610,12 @@ class QueueService
                 $queueNumber = (int) $appointment->queue_number;
                 $appId = (int) $appointment->id;
                 DB::afterCommit(function () use ($patient, $queueNumber, $appId) {
+                    $localeGuard = $this->pushNotification->speakToUser($patient);
                     try {
                         $this->pushNotification->sendToUser(
                             $patient,
-                            'تأجيل الدور مؤقتاً',
-                            "لقد حان دور موعدك رقم {$queueNumber} ولكن لم يتم تأكيد حضورك بالعيادة بعد. تم وضع دورك بالانتظار المؤقت لحين وصولك.",
+                            __('تأجيل الدور مؤقتاً'),
+                            __('لقد حان دور موعدك رقم :queue_number ولكن لم يتم تأكيد حضورك بالعيادة بعد. تم وضع دورك بالانتظار المؤقت لحين وصولك.', ['queue_number' => $queueNumber]),
                             [
                                 'type' => 'queue_held',
                                 'appointment_id' => $appId,
@@ -629,7 +631,7 @@ class QueueService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => "تم وضع المريض رقم {$appointment->queue_number} في قائمة الانتظار المؤقت (Hold).",
+                'message' => __('تم وضع المريض رقم :queue_number في قائمة الانتظار المؤقت (Hold).', ['queue_number' => $appointment->queue_number]),
                 'data' => [
                     'appointment_id' => $appointment->id,
                     'queue_number' => (int) $appointment->queue_number,
@@ -649,7 +651,7 @@ class QueueService
     public function recallPatient(ClinicStaff $staff, int $appointmentId): array
     {
         if (! $this->canManageQueue($staff, ['manage_appointments'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور العيادة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
         }
 
         return DB::transaction(function () use ($staff, $appointmentId) {
@@ -663,7 +665,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'الموعد المحدد غير موجود.',
+                    'message' => __('الموعد المحدد غير موجود.'),
                 ];
             }
 
@@ -671,7 +673,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'لا يمكن استعادة دور موعد ملغي أو مرفوض.',
+                    'message' => __('لا يمكن استعادة دور موعد ملغي أو مرفوض.'),
                 ];
             }
 
@@ -679,7 +681,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'المريض مسجل بالفعل ككشف مكتمل ولا يمكن استعادته.',
+                    'message' => __('المريض مسجل بالفعل ككشف مكتمل ولا يمكن استعادته.'),
                 ];
             }
 
@@ -691,7 +693,7 @@ class QueueService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => "تم تسجيل حضور المريض رقم {$appointment->queue_number} وإدراجه بأولوية الدخول القادمة.",
+                'message' => __('تم تسجيل حضور المريض رقم :queue_number وإدراجه بأولوية الدخول القادمة.', ['queue_number' => $appointment->queue_number]),
                 'data' => [
                     'appointment_id' => $appointment->id,
                     'queue_number' => (int) $appointment->queue_number,
@@ -711,7 +713,7 @@ class QueueService
     public function callSpecificPatient(ClinicStaff $staff, int $appointmentId): array
     {
         if (! $this->canManageQueue($staff, ['manage_appointments'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور العيادة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
         }
         $clinicId = (int) $staff->clinic_id;
 
@@ -726,7 +728,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'الموعد المحدد غير موجود.',
+                    'message' => __('الموعد المحدد غير موجود.'),
                 ];
             }
 
@@ -734,7 +736,7 @@ class QueueService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'لا يمكن استدعاء موعد مكتمل أو ملغي.',
+                    'message' => __('لا يمكن استدعاء موعد مكتمل أو ملغي.'),
                 ];
             }
 
@@ -770,7 +772,7 @@ class QueueService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => "تم إدخال المريض رقم {$target->queue_number} لغرفة الكشف.",
+                'message' => __('تم إدخال المريض رقم :queue_number لغرفة الكشف.', ['queue_number' => $target->queue_number]),
                 'current_patient' => [
                     'id' => $target->id,
                     'queue_number' => (int) $target->queue_number,
@@ -813,11 +815,12 @@ class QueueService
             ->first();
 
         if ($approaching && $approaching->patient) {
+            $localeGuard = $this->pushNotification->speakToUser($approaching->patient);
             try {
                 $this->pushNotification->sendToUser(
                     $approaching->patient,
-                    'اقترب موعد دورك بالعيادة',
-                    "الدور الحالي عند الطبيب رقم {$currentTurn}، متبقي 3 حالات على دورك (كشف رقم {$alertTurn}). يرجى التوجه للعيادة لتأكيد حضورك لدى الاستقبال.",
+                    __('اقترب موعد دورك بالعيادة'),
+                    __('الدور الحالي عند الطبيب رقم :current_turn، متبقي 3 حالات على دورك (كشف رقم :alert_turn). يرجى التوجه للعيادة لتأكيد حضورك لدى الاستقبال.', ['current_turn' => $currentTurn, 'alert_turn' => $alertTurn]),
                     [
                         'type' => 'queue_approaching',
                         'appointment_id' => $approaching->id,
@@ -837,7 +840,7 @@ class QueueService
     public function finishConsultation(ClinicStaff $staff, int $appointmentId): array
     {
         if (! $this->canManageQueue($staff, ['manage_appointments'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بإدارة طابور العيادة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
         }
         $clinicId = (int) $staff->clinic_id;
 
@@ -849,14 +852,14 @@ class QueueService
                 ->find($appointmentId);
 
             if (! $target) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('الموعد المحدد غير موجود.')];
             }
 
             if (in_array($target->status, ['cancelled', 'rejected'], true)) {
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'لا يمكن إنهاء كشف لموعد ملغي أو مرفوض.',
+                    'message' => __('لا يمكن إنهاء كشف لموعد ملغي أو مرفوض.'),
                 ];
             }
 
@@ -869,7 +872,7 @@ class QueueService
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => "تم إنهاء كشف المريض رقم {$target->queue_number} بنجاح.",
+                'message' => __('تم إنهاء كشف المريض رقم :queue_number بنجاح.', ['queue_number' => $target->queue_number]),
                 'data' => [
                     'id' => $target->id,
                     'queue_number' => (int) $target->queue_number,
@@ -885,7 +888,7 @@ class QueueService
     public function registerWalkIn(ClinicStaff $staff, array $data): array
     {
         if (! $this->canManageQueue($staff, ['manage_appointments'])) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بتسجيل مريض في الطابور.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بتسجيل مريض في الطابور.')];
         }
         $clinicId = (int) $staff->clinic_id;
         $name = trim($data['patient_name'] ?? '');
@@ -895,7 +898,7 @@ class QueueService
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'اسم المريض ورقم الهاتف مطلوبان لتسجيل الحضور الفوري.',
+                'message' => __('اسم المريض ورقم الهاتف مطلوبان لتسجيل الحضور الفوري.'),
             ];
         }
 
@@ -905,7 +908,7 @@ class QueueService
             $branchId = count($assignedBranches) === 1 ? $assignedBranches[0] : null;
         }
         if (! $branchId || ! $this->staffCanUseBranch($staff, $branchId)) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'يرجى اختيار فرع مصرح به لتسجيل الحضور الفوري.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('يرجى اختيار فرع مصرح به لتسجيل الحضور الفوري.')];
         }
 
         $isDoctor = strtolower((string) $staff->staff_type) === 'doctor';
@@ -914,7 +917,7 @@ class QueueService
             $doctorId = (int) $staff->id;
         }
         if (! $doctorId) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'يرجى اختيار الطبيب المسؤول عن المريض.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('يرجى اختيار الطبيب المسؤول عن المريض.')];
         }
         $doctor = ClinicStaff::withoutGlobalScopes()
             ->whereKey($doctorId)
@@ -923,15 +926,15 @@ class QueueService
             ->where('is_active', true)
             ->first();
         if (! $doctor || ($isDoctor && (int) $doctor->id !== (int) $staff->id)) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'الطبيب المحدد غير صالح لهذه العيادة.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('الطبيب المحدد غير صالح لهذه العيادة.')];
         }
         if (! $this->staffCanUseBranch($doctor, $branchId)) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'الطبيب المحدد غير مرتبط بالفرع المختار.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('الطبيب المحدد غير مرتبط بالفرع المختار.')];
         }
 
         $serviceId = isset($data['service_id']) ? (int) $data['service_id'] : null;
         if (! $serviceId) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'يرجى اختيار الخدمة الطبية المطلوبة.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('يرجى اختيار الخدمة الطبية المطلوبة.')];
         }
         $service = Service::withoutGlobalScopes()
             ->whereKey($serviceId)
@@ -940,7 +943,7 @@ class QueueService
             ->where(fn ($query) => $query->whereNull('branch_id')->orWhere('branch_id', $branchId))
             ->first();
         if (! $service) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'الخدمة غير متاحة في الفرع المختار.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('الخدمة غير متاحة في الفرع المختار.')];
         }
 
         $today = Carbon::today()->toDateString();
@@ -997,7 +1000,7 @@ class QueueService
             return [
                 'success' => true,
                 'status_code' => 201,
-                'message' => "تم تسجيل المريض بنجاح بالدور رقم {$assignedQueueNumber}.",
+                'message' => __('تم تسجيل المريض بنجاح بالدور رقم :assigned_queue_number.', ['assigned_queue_number' => $assignedQueueNumber]),
                 'data' => [
                     'appointment_id' => $appointment->id,
                     'booking_code' => $appointment->booking_code,
@@ -1089,11 +1092,12 @@ class QueueService
             return;
         }
 
+        $localeGuard = $this->pushNotification->speakToUser($appointment->patient);
         try {
             $clinicId = (int) $appointment->clinic_id;
             $queueNum = (int) $appointment->queue_number;
-            $title = 'حان دورك الآن للكشف';
-            $message = "تفضل بالدخول لغرفة الطبيب الآن، دورك الحالي هو رقم {$queueNum}.";
+            $title = __('حان دورك الآن للكشف');
+            $message = __('تفضل بالدخول لغرفة الطبيب الآن، دورك الحالي هو رقم :queue_num.', ['queue_num' => $queueNum]);
             $actionUrl = '/mobile/booking/queue-tracker?appointment_id='.$appointment->id.'&booking_code='.$appointment->booking_code;
 
             $this->pushNotification->sendToUser(
@@ -1117,7 +1121,7 @@ class QueueService
                     'icon' => 'door_front',
                     'color' => 'emerald',
                     'action_url' => $actionUrl,
-                    'action_label' => 'عرض الدور',
+                    'action_label' => __('عرض الدور'),
                 ]);
             }
         } catch (\Throwable $e) {

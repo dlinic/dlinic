@@ -124,8 +124,22 @@ class ClinicPolicy extends Model
     /**
      * Default title helper based on type.
      */
-    public static function getDefaultTitle(string $type): string
+    public const DEFAULT_WORKING_HOURS_AR = 'السبت إلى الخميس • 10:00 صباحاً - 10:00 مساءً';
+
+    public const DEFAULT_WORKING_HOURS_EN = 'Saturday to Thursday • 10:00 AM - 10:00 PM';
+
+    public static function getDefaultTitle(string $type, string $locale = 'ar'): string
     {
+        if ($locale === 'en') {
+            return match ($type) {
+                self::TYPE_PRIVACY => 'Privacy policy and medical data protection',
+                self::TYPE_REFUND => 'Cancellation and refund policy',
+                self::TYPE_CONTACT => 'Contact us',
+                self::TYPE_ABOUT => 'About the clinic',
+                default => 'Terms, conditions and medical consent',
+            };
+        }
+
         return match ($type) {
             self::TYPE_PRIVACY => 'سياسة الخصوصية وحماية البيانات الطبية',
             self::TYPE_REFUND => 'سياسة الإلغاء واسترداد المدفوعات',
@@ -164,7 +178,7 @@ class ClinicPolicy extends Model
             'phone' => $phone,
             'address' => $address,
             'whatsapp' => $phone,
-            'working_hours' => 'السبت إلى الخميس • 10:00 صباحاً - 10:00 مساءً',
+            'working_hours' => self::DEFAULT_WORKING_HOURS_AR,
             'google_maps_url' => $branch?->google_maps_url ?? '',
         ];
     }
@@ -172,8 +186,12 @@ class ClinicPolicy extends Model
     /**
      * Default content template in professional Arabic.
      */
-    public static function getDefaultContent(string $type, ?Clinic $clinic = null): string
+    public static function getDefaultContent(string $type, ?Clinic $clinic = null, string $locale = 'ar'): string
     {
+        if ($locale === 'en') {
+            return static::defaultContentEnglish($type, $clinic);
+        }
+
         $clinicName = $clinic?->name ?? 'العيادة التخصصية';
         $doctorName = $clinic?->doctor_name ?? 'طبيب العيادة';
 
@@ -228,6 +246,68 @@ class ClinicPolicy extends Model
             . "استشارات الفيديو مخصصة للمتابعات الدورية ومراجعة نتائج الفحوصات والتحاليل، وليست بديلاً عن التوجه لأقرب طوارئ أو الاتصال بالإسعاف في الحالات الحرجة الطارئة.\n\n"
             . "4. الروشتات الإلكترونية وصرف العلاج:\n"
             . "الروشتات الإلكترونية الصادرة عبر المنصة معتمدة وموثقة برمز QR. يتحمل المريض مسؤولية الالتزام بالجرعات المقررة ومواعيد المتابعة الدورية.";
+    }
+
+    /**
+     * The built-in texts in English, shown to English visitors while the clinic keeps the
+     * built-in Arabic text and has not written its own English version.
+     */
+    protected static function defaultContentEnglish(string $type, ?Clinic $clinic): string
+    {
+        $clinicName = ($clinic && method_exists($clinic, 'localized') ? $clinic->localized('name') : null) ?: ($clinic?->name ?? 'the clinic');
+        $doctorName = ($clinic && method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : null) ?: ($clinic?->doctor_name ?? 'the clinic doctor');
+
+        if ($type === self::TYPE_PRIVACY) {
+            return "Welcome to {$clinicName}, supervised by {$doctorName}.\n\n"
+                . "1. Privacy and security of health data:\n"
+                . "The clinic protects and encrypts your medical file, lab results, tests and prescriptions to high privacy and medical security standards. Your information is not shared with anyone outside without your explicit consent.\n\n"
+                . "2. Collecting and using data:\n"
+                . "We collect your contact details and medical history to organise your care and to remind you of appointments and medication doses.\n\n"
+                . "3. Payment security:\n"
+                . "All online payments go through encrypted, secure bank payment gateways. The clinic does not store any card details.\n\n"
+                . "4. Patient rights:\n"
+                . "You can view your medical record and update your personal details at any time from your clinic account.";
+        }
+
+        if ($type === self::TYPE_REFUND) {
+            return "Cancellation and refund policy at {$clinicName}, supervised by {$doctorName}.\n\n"
+                . "1. Cancelling before the appointment:\n"
+                . "You can cancel or reschedule in the app within the notice period set by the clinic before your appointment to get a full refund.\n\n"
+                . "2. Refunds for online payments:\n"
+                . "When a refund is approved for a card or e-wallet payment (Paymob), the amount goes back to the same payment method within 5 to 14 business days, depending on your bank.\n\n"
+                . "3. Cash payments at the clinic:\n"
+                . "Cash payments are refunded directly at the clinic reception with the payment receipt or booking code.\n\n"
+                . "4. Cancellation by the clinic:\n"
+                . "If the doctor cancels or the clinic cancels for an emergency, you can get a full refund straight away or choose the nearest available time at no extra cost.";
+        }
+
+        if ($type === self::TYPE_CONTACT) {
+            return "The team at {$clinicName}, supervised by {$doctorName}, is happy to receive your questions, feedback and bookings during working hours through the contact options below.";
+        }
+
+        if ($type === self::TYPE_ABOUT) {
+            $bio = trim((string) (($clinic && method_exists($clinic, 'localized') ? $clinic->localized('description') : null) ?? ''));
+            if ($bio !== '') {
+                return $bio;
+            }
+
+            return "Welcome to {$clinicName}, supervised by {$doctorName}.\n\n"
+                . "We offer complete medical care that combines clinical experience with modern digital tools, so you can follow your health easily and safely.\n\n"
+                . "Our vision:\n"
+                . "A comfortable, reliable care experience, from easy booking and live queue tracking to electronic prescriptions and remote follow-up.\n\n"
+                . "Our values:\n"
+                . "Medical safety, patient privacy, clear prices and times, and high quality standards.";
+        }
+
+        return "Welcome to {$clinicName}, supervised by {$doctorName}.\n\n"
+            . "1. Privacy of medical data:\n"
+            . "The clinic protects and encrypts your health file, lab results and prescriptions to medical security standards. Your records are only shared with your consent or with approved insurance companies serving you.\n\n"
+            . "2. Booking and appointment policy:\n"
+            . "Please arrive 15 minutes before your appointment for check-in and initial vital signs. If you want to reschedule or cancel, please do it early so the time can go to patients on the waiting list.\n\n"
+            . "3. Video consultations (Telehealth):\n"
+            . "Video consultations are for follow-ups and reviewing test results. They are not a replacement for going to the nearest emergency room or calling an ambulance in an emergency.\n\n"
+            . "4. Electronic prescriptions:\n"
+            . "Electronic prescriptions issued through the platform are verified with a QR code. You are responsible for following the prescribed doses and follow-up visits.";
     }
 
     /**
