@@ -1,33 +1,33 @@
 ﻿<x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>كوبونات الخصم والعروض الترويجية</x-slot:title>
+    <x-slot:title>{{ __('كوبونات الخصم والعروض الترويجية') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="كوبونات الخصم والعروض" subtitle="إدارة أكواد الخصم والعروض الترويجية للحجوزات" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('كوبونات الخصم والعروض')" :subtitle="__('إدارة أكواد الخصم والعروض الترويجية للحجوزات')" :showMenu="true" :showThemeToggle="false" />
 
         <div class="p-4 space-y-4 pb-32 text-right">
             <div class="grid grid-cols-3 gap-2">
                 <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center shadow-2xs">
                     <span id="coupon-active-count" class="text-xs font-mono font-black text-clinic-primary block">0</span>
-                    <span class="text-[9px] text-clinic-muted font-bold">كوبونات نشطة</span>
+                    <span class="text-[9px] text-clinic-muted font-bold">{{ __('كوبونات نشطة') }}</span>
                 </div>
                 <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center shadow-2xs">
                     <span id="coupon-use-count" class="text-xs font-mono font-black text-emerald-600 dark:text-emerald-400 block">0</span>
-                    <span class="text-[9px] text-clinic-muted font-bold">مرة استخدام</span>
+                    <span class="text-[9px] text-clinic-muted font-bold">{{ __('مرة استخدام') }}</span>
                 </div>
                 <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center shadow-2xs">
                     <span id="coupon-total-count" class="text-xs font-mono font-black text-clinic-primary block">0</span>
-                    <span class="text-[9px] text-clinic-muted font-bold">إجمالي الكوبونات</span>
+                    <span class="text-[9px] text-clinic-muted font-bold">{{ __('إجمالي الكوبونات') }}</span>
                 </div>
             </div>
 
             <div id="coupons-list" class="space-y-3" aria-live="polite">
-                <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center text-xs text-clinic-muted">جاري تحميل الكوبونات...</div>
+                <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border text-center text-xs text-clinic-muted">{{ __('جاري تحميل الكوبونات...') }}</div>
             </div>
 
             <div class="pt-2">
                 <button type="button" onclick="openAddCouponModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                    <span>إنشاء كود خصم ترويجي جديد</span>
+                    <span>{{ __('إنشاء كود خصم ترويجي جديد') }}</span>
                 </button>
             </div>
         </div>
@@ -37,48 +37,48 @@
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">redeem</span>
-                        <h3 id="coupon-modal-title" class="text-xs font-black text-clinic-text">إنشاء كود خصم جديد</h3>
+                        <h3 id="coupon-modal-title" class="text-xs font-black text-clinic-text">{{ __('إنشاء كود خصم جديد') }}</h3>
                     </div>
                     <button type="button" onclick="closeAddCouponModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center"><span class="material-symbols-outlined text-[16px]">close</span></button>
                 </div>
 
                 <div class="space-y-3">
                     <div>
-                        <label for="coupon-code-input" class="text-[10px] font-black text-clinic-muted block mb-1">كود الخصم</label>
-                        <input id="coupon-code-input" type="text" maxlength="50" placeholder="مثال: CARE2026" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left uppercase" dir="ltr" />
+                        <label for="coupon-code-input" class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('كود الخصم') }}</label>
+                        <input id="coupon-code-input" type="text" maxlength="50" placeholder="{{ __('مثال: CARE2026') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left uppercase" dir="ltr" />
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label for="coupon-type-input" class="text-[10px] font-black text-clinic-muted block mb-1">نوع الخصم</label>
+                            <label for="coupon-type-input" class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('نوع الخصم') }}</label>
                             <select id="coupon-type-input" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                <option value="fixed">مبلغ ثابت (ج.م)</option>
-                                <option value="percentage">نسبة مئوية (%)</option>
+                                <option value="fixed">{{ __('مبلغ ثابت (ج.م)') }}</option>
+                                <option value="percentage">{{ __('نسبة مئوية (%)') }}</option>
                             </select>
                         </div>
                         <div>
-                            <label for="coupon-val-input" class="text-[10px] font-black text-clinic-muted block mb-1">قيمة الخصم</label>
+                            <label for="coupon-val-input" class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('قيمة الخصم') }}</label>
                             <input id="coupon-val-input" type="number" min="0.01" step="0.01" placeholder="50" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label for="coupon-start-input" class="text-[10px] font-black text-clinic-muted block mb-1">تاريخ البداية</label>
+                            <label for="coupon-start-input" class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('تاريخ البداية') }}</label>
                             <input id="coupon-start-input" type="date" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                         </div>
                         <div>
-                            <label for="coupon-exp-input" class="text-[10px] font-black text-clinic-muted block mb-1">تاريخ الانتهاء</label>
+                            <label for="coupon-exp-input" class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('تاريخ الانتهاء') }}</label>
                             <input id="coupon-exp-input" type="date" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                         </div>
                     </div>
                     <div>
-                        <label for="coupon-max-uses-input" class="text-[10px] font-black text-clinic-muted block mb-1">الحد الأقصى للاستخدام (اختياري)</label>
-                        <input id="coupon-max-uses-input" type="number" min="1" step="1" placeholder="بدون حد" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
+                        <label for="coupon-max-uses-input" class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الحد الأقصى للاستخدام (اختياري)') }}</label>
+                        <input id="coupon-max-uses-input" type="number" min="1" step="1" placeholder="{{ __('بدون حد') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                     </div>
                 </div>
 
                 <div class="pt-2 flex items-center gap-2">
-                    <button type="button" id="submit-coupon-btn" onclick="submitCoupon()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">حفظ الكوبون</button>
-                    <button type="button" onclick="closeAddCouponModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text">إلغاء</button>
+                    <button type="button" id="submit-coupon-btn" onclick="submitCoupon()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98">{{ __('حفظ الكوبون') }}</button>
+                    <button type="button" onclick="closeAddCouponModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text">{{ __('إلغاء') }}</button>
                 </div>
             </div>
         </div>
@@ -99,7 +99,7 @@
             async function request(path = '', options = {}) {
                 const response = await fetch(apiUrl + path, { ...options, headers: { ...headers(), ...(options.headers || {}) } });
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok || result.success === false) throw new Error(result.message || 'تعذر تنفيذ الطلب.');
+                if (!response.ok || result.success === false) throw new Error(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تنفيذ الطلب.')) }});
                 return result.data;
             }
 
@@ -112,21 +112,21 @@
                 document.getElementById('coupon-total-count').textContent = coupons.length;
 
                 if (!coupons.length) {
-                    list.innerHTML = '<div class="bg-clinic-card rounded-2xl p-5 border border-clinic-border text-center text-xs text-clinic-muted">لا توجد كوبونات حتى الآن. أنشئ أول كود خصم للعيادة.</div>';
+                    list.innerHTML = {{ \Illuminate\Support\Js::from(__('<div class="bg-clinic-card rounded-2xl p-5 border border-clinic-border text-center text-xs text-clinic-muted">لا توجد كوبونات حتى الآن. أنشئ أول كود خصم للعيادة.</div>')) }};
                     return;
                 }
 
                 list.innerHTML = coupons.map((coupon) => {
-                    const discount = coupon.discount_type === 'percentage' ? `خصم ${coupon.discount_value}%` : `خصم ${coupon.discount_value} ج.م`;
-                    const expiry = coupon.expires_at || 'بدون تاريخ انتهاء';
+                    const discount = coupon.discount_type === 'percentage' ? `${ {{ \Illuminate\Support\Js::from(__('خصم')) }} } ${coupon.discount_value}%` : `${ {{ \Illuminate\Support\Js::from(__('خصم')) }} } ${coupon.discount_value} ${ {{ \Illuminate\Support\Js::from(__('ج.م')) }} }`;
+                    const expiry = coupon.expires_at || {{ \Illuminate\Support\Js::from(__('بدون تاريخ انتهاء')) }};
                     const activeClass = coupon.is_active ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-slate-500/10 text-slate-500 border-slate-500/20';
-                    const statusLabel = coupon.is_active ? 'نشط' : 'معطل';
-                    const toggleLabel = coupon.is_active ? 'إيقاف مؤقت' : 'تفعيل';
-                    const shareText = encodeURIComponent(`استخدم كود خصم ${coupon.code} للحصول على ${discount}`);
+                    const statusLabel = coupon.is_active ? {{ \Illuminate\Support\Js::from(__('نشط')) }} : {{ \Illuminate\Support\Js::from(__('معطل')) }};
+                    const toggleLabel = coupon.is_active ? {{ \Illuminate\Support\Js::from(__('إيقاف مؤقت')) }} : {{ \Illuminate\Support\Js::from(__('تفعيل')) }};
+                    const shareText = encodeURIComponent(`${ {{ \Illuminate\Support\Js::from(__('استخدم كود خصم')) }} } ${coupon.code} ${ {{ \Illuminate\Support\Js::from(__('للحصول على')) }} } ${discount}`);
                     return `<article class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all" data-coupon-id="${coupon.id}">
-                        <div class="flex items-start justify-between"><div class="space-y-1"><div class="flex items-center gap-2"><span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl border border-clinic-primary/20 inline-block tracking-wider">${escapeHtml(coupon.code)}</span><button type="button" data-action="copy" data-id="${coupon.id}" class="w-6 h-6 rounded-lg bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-primary flex items-center justify-center" title="نسخ الكود"><span class="material-symbols-outlined text-[14px]">content_copy</span></button></div><h5 class="text-xs font-black text-clinic-text pt-0.5">${escapeHtml(discount)}</h5></div><span class="text-[9px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${activeClass}">${statusLabel}</span></div>
-                        <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-[10px]"><span class="text-clinic-muted">الاستخدام: <strong class="font-mono text-clinic-text">${Number(coupon.used_count || 0)}</strong></span><span class="text-clinic-muted">ينتهي: <strong class="font-mono text-clinic-text">${escapeHtml(expiry)}</strong></span></div>
-                        <div class="pt-1 flex items-center justify-between border-t border-clinic-border/50 text-[10px]"><a href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 hover:underline"><span class="material-symbols-outlined text-[15px]">share</span><span>مشاركة واتساب</span></a><div class="flex items-center gap-2"><button type="button" data-action="toggle" data-id="${coupon.id}" class="text-rose-500 font-bold hover:underline">${toggleLabel}</button><span>•</span><button type="button" data-action="edit" data-id="${coupon.id}" class="text-clinic-text font-bold hover:underline">تعديل</button><span>•</span><button type="button" data-action="delete" data-id="${coupon.id}" class="text-rose-500 font-bold hover:underline">حذف</button></div></div>
+                        <div class="flex items-start justify-between"><div class="space-y-1"><div class="flex items-center gap-2"><span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl border border-clinic-primary/20 inline-block tracking-wider">${escapeHtml(coupon.code)}</span><button type="button" data-action="copy" data-id="${coupon.id}" class="w-6 h-6 rounded-lg bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-primary flex items-center justify-center" title="${ {{ \Illuminate\Support\Js::from(__('نسخ الكود')) }} }"><span class="material-symbols-outlined text-[14px]">content_copy</span></button></div><h5 class="text-xs font-black text-clinic-text pt-0.5">${escapeHtml(discount)}</h5></div><span class="text-[9px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${activeClass}">${statusLabel}</span></div>
+                        <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 flex items-center justify-between text-[10px]"><span class="text-clinic-muted">${ {{ \Illuminate\Support\Js::from(__('الاستخدام:')) }} } <strong class="font-mono text-clinic-text">${Number(coupon.used_count || 0)}</strong></span><span class="text-clinic-muted">${ {{ \Illuminate\Support\Js::from(__('ينتهي:')) }} } <strong class="font-mono text-clinic-text">${escapeHtml(expiry)}</strong></span></div>
+                        <div class="pt-1 flex items-center justify-between border-t border-clinic-border/50 text-[10px]"><a href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 hover:underline"><span class="material-symbols-outlined text-[15px]">share</span><span>${ {{ \Illuminate\Support\Js::from(__('مشاركة واتساب')) }} }</span></a><div class="flex items-center gap-2"><button type="button" data-action="toggle" data-id="${coupon.id}" class="text-rose-500 font-bold hover:underline">${toggleLabel}</button><span>•</span><button type="button" data-action="edit" data-id="${coupon.id}" class="text-clinic-text font-bold hover:underline">${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</button><span>•</span><button type="button" data-action="delete" data-id="${coupon.id}" class="text-rose-500 font-bold hover:underline">${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</button></div></div>
                     </article>`;
                 }).join('');
             }
@@ -137,14 +137,14 @@
                     coupons = Array.isArray(data) ? data : (data?.coupons || []);
                     render();
                 } catch (error) {
-                    document.getElementById('coupons-list').innerHTML = '<div class="bg-clinic-card rounded-2xl p-4 border border-rose-500/30 text-center text-xs text-rose-500">تعذر تحميل الكوبونات. تحقق من اتصالك ثم أعد تحميل الصفحة.</div>';
+                    document.getElementById('coupons-list').innerHTML = {{ \Illuminate\Support\Js::from(__('<div class="bg-clinic-card rounded-2xl p-4 border border-rose-500/30 text-center text-xs text-rose-500">تعذر تحميل الكوبونات. تحقق من اتصالك ثم أعد تحميل الصفحة.</div>')) }};
                     showMessage(error.message);
                 }
             }
 
             function openModal(coupon = null) {
                 editingId = coupon?.id ?? null;
-                document.getElementById('coupon-modal-title').textContent = coupon ? 'تعديل الكوبون' : 'إنشاء كود خصم جديد';
+                document.getElementById('coupon-modal-title').textContent = coupon ? {{ \Illuminate\Support\Js::from(__('تعديل الكوبون')) }} : {{ \Illuminate\Support\Js::from(__('إنشاء كود خصم جديد')) }};
                 document.getElementById('coupon-code-input').value = coupon?.code || '';
                 document.getElementById('coupon-type-input').value = coupon?.discount_type || 'fixed';
                 document.getElementById('coupon-val-input').value = coupon?.discount_value ?? '';
@@ -177,11 +177,11 @@
                     expires_at: document.getElementById('coupon-exp-input').value || null,
                     max_uses: document.getElementById('coupon-max-uses-input').value || null,
                 };
-                if (!payload.code || !payload.discount_value) return showMessage('أدخل كود الخصم وقيمته.', 'warning');
+                if (!payload.code || !payload.discount_value) return showMessage({{ \Illuminate\Support\Js::from(__('أدخل كود الخصم وقيمته.')) }}, 'warning');
                 button.disabled = true;
                 try {
                     const updated = await request(editingId ? `/${editingId}` : '', { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-                    showMessage(editingId ? 'تم تحديث الكوبون بنجاح.' : 'تم إنشاء الكوبون بنجاح.', 'success');
+                    showMessage(editingId ? {{ \Illuminate\Support\Js::from(__('تم تحديث الكوبون بنجاح.')) }} : {{ \Illuminate\Support\Js::from(__('تم إنشاء الكوبون بنجاح.')) }}, 'success');
                     window.closeAddCouponModal();
                     if (editingId) coupons = coupons.map((coupon) => coupon.id === editingId ? updated : coupon);
                     else coupons.unshift(updated);
@@ -200,8 +200,8 @@
                 const coupon = coupons.find((item) => Number(item.id) === id);
                 if (!coupon) return;
                 if (button.dataset.action === 'copy') {
-                    try { await navigator.clipboard.writeText(coupon.code); showMessage(`تم نسخ الكود: ${coupon.code}`, 'success'); }
-                    catch { showMessage('تعذر نسخ الكود.', 'error'); }
+                    try { await navigator.clipboard.writeText(coupon.code); showMessage(`${ {{ \Illuminate\Support\Js::from(__('تم نسخ الكود:')) }} } ${coupon.code}`, 'success'); }
+                    catch { showMessage({{ \Illuminate\Support\Js::from(__('تعذر نسخ الكود.')) }}, 'error'); }
                 } else if (button.dataset.action === 'edit') {
                     openModal(coupon);
                 } else if (button.dataset.action === 'toggle') {
@@ -209,14 +209,14 @@
                         const updated = await request(`/${id}/toggle-status`, { method: 'PATCH', body: JSON.stringify({}) });
                         coupons = coupons.map((item) => item.id === id ? updated : item);
                         render();
-                        showMessage('تم تحديث حالة الكوبون.', 'success');
+                        showMessage({{ \Illuminate\Support\Js::from(__('تم تحديث حالة الكوبون.')) }}, 'success');
                     } catch (error) { showMessage(error.message); }
-                } else if (button.dataset.action === 'delete' && confirm('هل تريد حذف هذا الكوبون؟')) {
+                } else if (button.dataset.action === 'delete' && confirm({{ \Illuminate\Support\Js::from(__('هل تريد حذف هذا الكوبون؟')) }})) {
                     try {
                         await request(`/${id}`, { method: 'DELETE' });
                         coupons = coupons.filter((item) => item.id !== id);
                         render();
-                        showMessage('تم حذف الكوبون.', 'success');
+                        showMessage({{ \Illuminate\Support\Js::from(__('تم حذف الكوبون.')) }}, 'success');
                     } catch (error) { showMessage(error.message); }
                 }
             });

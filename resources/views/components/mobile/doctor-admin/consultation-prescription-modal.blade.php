@@ -31,8 +31,8 @@
                     <span class="material-symbols-outlined text-[22px]">medication</span>
                 </div>
                 <div>
-                    <h3 class="text-xs sm:text-sm font-black text-clinic-text">إصدار توصية أو روشتة إلكترونية</h3>
-                    <p class="text-[10px] text-clinic-muted font-medium">توثيق الخطة العلاجية عقب انتهاء مكالمة الفيديو</p>
+                    <h3 class="text-xs sm:text-sm font-black text-clinic-text">{{ __('إصدار توصية أو روشتة إلكترونية') }}</h3>
+                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('توثيق الخطة العلاجية عقب انتهاء مكالمة الفيديو') }}</p>
                 </div>
             </div>
 
@@ -54,9 +54,9 @@
             <!-- كارت بيانات المريض وموعد الاستشارة -->
             <div class="bg-clinic-bg-subtle/80 rounded-2xl p-3 border border-clinic-border/60 space-y-1.5">
                 <div class="flex items-center justify-between">
-                    <span class="text-[10px] text-clinic-muted font-bold">بيانات المريض المستفيد:</span>
+                    <span class="text-[10px] text-clinic-muted font-bold">{{ __('بيانات المريض المستفيد:') }}</span>
                     <span id="rx-patient-badge" class="text-[9.5px] font-mono font-bold text-clinic-primary bg-clinic-primary/10 border border-clinic-primary/20 px-2 py-0.5 rounded-md">
-                        استشارة فيديو
+                        {{ __('استشارة فيديو') }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between text-xs font-black text-clinic-text">
@@ -64,34 +64,34 @@
                     <span id="rx-patient-age" class="text-clinic-muted font-normal text-[11px]">-</span>
                 </div>
                 <div class="flex items-center justify-between text-[10px] text-clinic-muted border-t border-clinic-border/40 pt-1.5 font-medium">
-                    <span id="rx-doctor-name">الطبيب المعالج: {{ $data['doctor_name'] ?? 'طبيب العيادة' }}</span>
-                    <span id="rx-call-time">اليوم</span>
+                    <span id="rx-doctor-name">{{ __('الطبيب المعالج:') }} {{ $data['doctor_name'] ?? __('طبيب العيادة') }}</span>
+                    <span id="rx-call-time">{{ __('اليوم') }}</span>
                 </div>
             </div>
 
             <!-- 1. عنوان الروشتة أو التشخيص الطبي -->
             <div class="space-y-1">
                 <label for="rx_title" class="text-[11px] font-bold text-clinic-text flex items-center gap-1">
-                    <span>التشخيص أو عنوان الاستشارة:</span>
+                    <span>{{ __('التشخيص أو عنوان الاستشارة:') }}</span>
                     <span class="text-rose-500">*</span>
                 </label>
                 <input type="text"
                        name="title"
                        id="rx_title"
                        required
-                       placeholder="مثال: التهاب الحلق الحاد، فحص دوري لمتابعة الضغط..."
+                       placeholder="{{ __('مثال: التهاب الحلق الحاد، فحص دوري لمتابعة الضغط...') }}"
                        class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2.5 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary transition-colors" />
             </div>
 
             <!-- 2. التوصيات والتعليمات الطبية السريرية -->
             <div class="space-y-1">
                 <label for="rx_recommendations" class="text-[11px] font-bold text-clinic-text block">
-                    التوصيات والتعليمات الطبية للمريض:
+                    {{ __('التوصيات والتعليمات الطبية للمريض:') }}
                 </label>
                 <textarea name="recommendations"
                           id="rx_recommendations"
                           rows="3"
-                          placeholder="مثال: الراحة التامة، شرب سوائل دافئة بكثرة، الابتعاد عن التيارات الهوائية، إعادة الفحص بعد أسبوع..."
+                          placeholder="{{ __('مثال: الراحة التامة، شرب سوائل دافئة بكثرة، الابتعاد عن التيارات الهوائية، إعادة الفحص بعد أسبوع...') }}"
                           class="w-full bg-clinic-card border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary transition-colors resize-none"></textarea>
             </div>
 
@@ -100,13 +100,13 @@
                 <div class="flex items-center justify-between border-b border-clinic-border/50 pb-2">
                     <div class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">pill</span>
-                        <h4 class="text-xs font-black text-clinic-text">الأدوية والجرعات</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('الأدوية والجرعات') }}</h4>
                     </div>
                     <button type="button"
                             onclick="window.addMedicationRow()"
                             class="inline-flex items-center gap-1 bg-clinic-primary/10 hover:bg-clinic-primary/20 text-clinic-primary border border-clinic-primary/25 text-[10.5px] font-black px-2.5 py-1 rounded-xl transition-all cursor-pointer active:scale-95">
                         <span class="material-symbols-outlined text-[14px]">add</span>
-                        <span>إضافة دواء</span>
+                        <span>{{ __('إضافة دواء') }}</span>
                     </button>
                 </div>
 
@@ -120,7 +120,7 @@
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px] text-clinic-primary">autorenew</span>
-                        <span class="text-xs font-black text-clinic-text">إعادة الصرف (Refill)</span>
+                        <span class="text-xs font-black text-clinic-text">{{ __('إعادة الصرف (Refill)') }}</span>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox"
@@ -135,14 +135,14 @@
 
                 <div id="rx-refills-options" class="hidden space-y-1 pt-1 border-t border-clinic-border/40">
                     <label for="rx_refills_allowed" class="text-[10px] font-bold text-clinic-muted block">
-                        عدد مرات تكرار الصرف المسموحة للمريض:
+                        {{ __('عدد مرات تكرار الصرف المسموحة للمريض:') }}
                     </label>
                     <select name="refills_allowed"
                             id="rx_refills_allowed"
                             class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary">
-                        <option value="1">مرة واحدة (1 تكرار)</option>
-                        <option value="2">مرتان (2 تكرار)</option>
-                        <option value="3">3 مرات (3 تكرار)</option>
+                        <option value="1">{{ __('مرة واحدة (1 تكرار)') }}</option>
+                        <option value="2">{{ __('مرتان (2 تكرار)') }}</option>
+                        <option value="3">{{ __('3 مرات (3 تكرار)') }}</option>
                     </select>
                 </div>
             </div>
@@ -150,8 +150,8 @@
             <!-- 5. إرفاق ملف أو صورة للروشتة الورقية (اختياري) -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-bold text-clinic-text flex items-center justify-between">
-                    <span>إرفاق صورة روشتة أو تقرير PDF (اختياري):</span>
-                    <span class="text-[9.5px] text-clinic-muted font-normal">اختياري</span>
+                    <span>{{ __('إرفاق صورة روشتة أو تقرير PDF (اختياري):') }}</span>
+                    <span class="text-[9.5px] text-clinic-muted font-normal">{{ __('اختياري') }}</span>
                 </label>
                 <div class="relative border-2 border-dashed border-clinic-border rounded-2xl p-3 text-center bg-clinic-card hover:bg-clinic-bg-subtle/50 transition-colors">
                     <input type="file"
@@ -162,11 +162,11 @@
                            class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" />
                     <div class="flex items-center justify-center gap-2 text-xs text-clinic-muted">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">cloud_upload</span>
-                        <span id="rx_file_label" class="font-bold">اضغط لاختيار صورة أو ملف PDF</span>
+                        <span id="rx_file_label" class="font-bold">{{ __('اضغط لاختيار صورة أو ملف PDF') }}</span>
                     </div>
                 </div>
                 <p class="text-[9.5px] text-clinic-muted leading-relaxed">
-                    ملاحظة: في حال عدم إرفاق ملف، يولد النظام تلقائياً وثيقة روشتة رقمية رسمية معتمدة قابلة للتحميل والطباعة.
+                    {{ __('ملاحظة: في حال عدم إرفاق ملف، يولد النظام تلقائياً وثيقة روشتة رقمية رسمية معتمدة قابلة للتحميل والطباعة.') }}
                 </p>
             </div>
 
@@ -176,13 +176,13 @@
                         id="btn-submit-prescription"
                         class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white font-black text-xs py-3.5 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[19px]">verified</span>
-                    <span id="btn-submit-rx-text">اعتماد وإصدار الروشتة للمريض</span>
+                    <span id="btn-submit-rx-text">{{ __('اعتماد وإصدار الروشتة للمريض') }}</span>
                 </button>
 
                 <button type="button"
                         onclick="window.closePrescriptionModal && window.closePrescriptionModal()"
                         class="w-full py-2.5 px-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-border/40 border border-clinic-border text-clinic-text text-xs font-bold transition-all flex items-center justify-center cursor-pointer">
-                    <span>إلغاء</span>
+                    <span>{{ __('إلغاء') }}</span>
                 </button>
             </div>
         </form>

@@ -1,8 +1,8 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>فيديوهات العيادة التعريفية القصيرة (SRS 2.9)</x-slot:title>
+    <x-slot:title>{{ __('فيديوهات العيادة التعريفية القصيرة (SRS 2.9)') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="فيديوهات العيادة التعريفية" subtitle="الفيديوهات التوعوية والتعريفية القصيرة" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('فيديوهات العيادة التعريفية')" :subtitle="__('الفيديوهات التوعوية والتعريفية القصيرة')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Content -->
         <div class="p-4 space-y-4 pb-28 text-right">
@@ -11,40 +11,41 @@
             <div class="bg-clinic-primary-soft/70 border border-clinic-primary/30 rounded-2xl p-3.5 text-xs text-clinic-text space-y-1.5">
                 <div class="flex items-center gap-1.5 font-bold text-clinic-primary">
                     <span class="material-symbols-outlined text-[18px]">info</span>
-                    <span class="text-xs">ضوابط نشر فيديوهات العيادة:</span>
+                    <span class="text-xs">{{ __('ضوابط نشر فيديوهات العيادة:') }}</span>
                 </div>
                 <p class="text-[11px] text-clinic-muted leading-relaxed">
-                    • الحد الأقصى: 3 فيديوهات لكل عيادة خلال 7 أيام.<br>
-                    • الحد الأقصى لكل فيديو: 60 ثانية بحجم لا يتجاوز 50 ميجابايت.<br>
-                    • تصنيف الفيديوهات لتسهيل تصفحها وعرضها للمرضى عبر التبويبات.
+                    {{ __('• الحد الأقصى: 3 فيديوهات لكل عيادة خلال 7 أيام.') }}<br>
+                    {{ __('• الحد الأقصى لكل فيديو: 60 ثانية بحجم لا يتجاوز 50 ميجابايت.') }}<br>
+                    {{ __('• تصنيف الفيديوهات لتسهيل تصفحها وعرضها للمرضى عبر التبويبات.') }}
                 </p>
             </div>
 
             <!-- 2. عداد الفيديوهات خلال 7 أيام -->
             <div class="bg-clinic-card rounded-2xl p-4 border border-clinic-border flex items-center justify-between shadow-2xs">
                 <div>
-                    <h3 class="text-xs font-bold text-clinic-text">الفيديوهات المرفوعة هذا الأسبوع</h3>
+                    <h3 class="text-xs font-bold text-clinic-text">{{ __('الفيديوهات المرفوعة هذا الأسبوع') }}</h3>
                     <span class="text-[11px] text-clinic-muted">
                         @if(($data['recent_count'] ?? 0) >= ($data['max_allowed'] ?? 3))
-                            <span class="text-rose-500 font-bold">تم استهلاك الحد الأسبوعي بالكامل</span>
+                            <span class="text-rose-500 font-bold">{{ __('تم استهلاك الحد الأسبوعي بالكامل') }}</span>
                         @else
-                            متبقي لك {{ ($data['max_allowed'] ?? 3) - ($data['recent_count'] ?? 0) }} فيديو هذا الأسبوع
-                        @endif
+                            متبقي لك {{ ($data['max_allowed'] ?? 3) - ($data['recent_count'] ?? 0) }} {{ __('فيديو هذا الأسبوع') }}
+@endif
+
                     </span>
                 </div>
                 <span class="text-xs font-black {{ ($data['recent_count'] ?? 0) >= 3 ? 'text-rose-600 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50' : 'text-clinic-primary bg-clinic-primary-soft border border-clinic-primary/20' }} font-mono px-3 py-1.5 rounded-xl">
-                    {{ $data['recent_count'] ?? 0 }} / {{ $data['max_allowed'] ?? 3 }} فيديوهات
+                    {{ $data['recent_count'] ?? 0 }} / {{ $data['max_allowed'] ?? 3 }} {{ __('فيديوهات') }}
                 </span>
             </div>
 
             <!-- 3. نموذج رفع الفيديو (Form Inputs) -->
             <div class="bg-clinic-card rounded-3xl p-4.5 border border-clinic-border shadow-xs space-y-4">
-                <h4 class="text-sm font-black text-clinic-text">رفع فيديو تعريفي جديد</h4>
+                <h4 class="text-sm font-black text-clinic-text">{{ __('رفع فيديو تعريفي جديد') }}</h4>
 
                 <!-- اختيار ملف الفيديو -->
                 <div class="space-y-2">
                     <label class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                        <span>ملف الفيديو (إجباري - أقصى مدة 60 ثانية) <span class="text-rose-500">*</span></span>
+                        <span>{{ __('ملف الفيديو (إجباري - أقصى مدة 60 ثانية)') }} <span class="text-rose-500">*</span></span>
                         <span id="detected-duration-badge" class="hidden text-[11px] bg-clinic-primary-soft text-clinic-primary px-2 py-0.5 rounded-lg font-mono font-bold">00:00</span>
                     </label>
 
@@ -53,8 +54,8 @@
                         <div class="w-12 h-12 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center">
                             <span class="material-symbols-outlined text-[26px]">video_call</span>
                         </div>
-                        <span id="video-filename" class="text-xs font-bold text-clinic-text">اضغط لاختيار ملف الفيديو</span>
-                        <span class="text-[11px] text-clinic-muted font-mono">MP4, MOV, WebM (أقصى حجم 50MB و 60 ثانية)</span>
+                        <span id="video-filename" class="text-xs font-bold text-clinic-text">{{ __('اضغط لاختيار ملف الفيديو') }}</span>
+                        <span class="text-[11px] text-clinic-muted font-mono">{{ __('MP4, MOV, WebM (أقصى حجم 50MB و 60 ثانية)') }}</span>
                     </div>
 
                     <!-- Video Preview Player (Hidden until selected) -->
@@ -62,10 +63,10 @@
                         <div class="flex items-center justify-between text-xs text-clinic-muted font-bold px-1">
                             <span class="flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[16px]">play_circle</span>
-                                <span>معاينة الفيديو قبل النشر:</span>
+                                <span>{{ __('معاينة الفيديو قبل النشر:') }}</span>
                             </span>
                             <button type="button" onclick="clearSelectedVideo()" class="text-rose-500 hover:text-rose-700 text-xs cursor-pointer">
-                                إلغاء الملف
+                                {{ __('إلغاء الملف') }}
                             </button>
                         </div>
                         <video id="video-preview-player" class="w-full max-h-56 rounded-2xl bg-black border border-slate-700 shadow-md" controls preload="metadata"></video>
@@ -73,21 +74,21 @@
 
                     <div id="file-error-msg" class="hidden text-xs font-bold text-rose-500 flex items-center gap-1 pt-1">
                         <span class="material-symbols-outlined text-[16px]">error</span>
-                        <span id="file-error-text">الملف غير صالح</span>
+                        <span id="file-error-text">{{ __('الملف غير صالح') }}</span>
                     </div>
                 </div>
 
                 <!-- عنوان الفيديو -->
                 <div class="space-y-1.5">
-                    <label for="video-title" class="text-xs font-bold text-clinic-text">عنوان الفيديو (اختياري)</label>
-                    <input type="text" id="video-title" maxlength="255" placeholder="اكتب عنواناً جذاباً للفيديو (مثال: جولة تعريفية بأحدث وحدات التعقيم)..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    <label for="video-title" class="text-xs font-bold text-clinic-text">{{ __('عنوان الفيديو (اختياري)') }}</label>
+                    <input type="text" id="video-title" maxlength="255" placeholder="{{ __('اكتب عنواناً جذاباً للفيديو (مثال: جولة تعريفية بأحدث وحدات التعقيم)...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                 </div>
 
                 @if ($bilingualContentEnabled ?? false)
                     <div class="space-y-1.5">
                         <label for="video-title-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                            <span>عنوان الفيديو بالإنجليزية (اختياري)</span>
-                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                            <span>{{ __('عنوان الفيديو بالإنجليزية (اختياري)') }}</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">{{ __('اختياري — English') }}</span>
                         </label>
                         <input type="text" id="video-title-en" dir="ltr" maxlength="255" placeholder="English video title" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
@@ -96,14 +97,14 @@
                 <!-- تصنيف الفيديو (Input لتصنيفات الفيديوهات) -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <label for="category-select" class="text-xs font-bold text-clinic-text">تصنيف الفيديو</label>
+                        <label for="category-select" class="text-xs font-bold text-clinic-text">{{ __('تصنيف الفيديو') }}</label>
                         <a href="{{ url('/mobile/doctor-admin/video-categories') }}" class="text-[10px] text-clinic-primary hover:underline font-bold flex items-center gap-0.5">
                             <span class="material-symbols-outlined text-[13px]">add_circle</span>
-                            <span>إدارة التصنيفات</span>
+                            <span>{{ __('إدارة التصنيفات') }}</span>
                         </a>
                     </div>
                     <select id="category-select" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                        <option value="">بدون تصنيف (فيديو عام للعيادة)</option>
+                        <option value="">{{ __('بدون تصنيف (فيديو عام للعيادة)') }}</option>
                         @foreach ($data['categories'] ?? [] as $category)
                             <option value="{{ $category->id }}">{{ $category->name }}</option>
                         @endforeach
@@ -112,9 +113,9 @@
 
                 <!-- الفرع المستهدف -->
                 <div class="space-y-1.5">
-                    <label for="branch-select" class="text-xs font-bold text-clinic-text">الفرع التابع له الفيديو (اختياري)</label>
+                    <label for="branch-select" class="text-xs font-bold text-clinic-text">{{ __('الفرع التابع له الفيديو (اختياري)') }}</label>
                     <select id="branch-select" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                        <option value="">جميع الفروع (فيديو عام للعيادة)</option>
+                        <option value="">{{ __('جميع الفروع (فيديو عام للعيادة)') }}</option>
                         @foreach ($data['branches'] ?? [] as $branch)
                             <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                         @endforeach
@@ -123,22 +124,22 @@
 
                 <!-- الوصف -->
                 <div class="space-y-1.5">
-                    <label for="video-description" class="text-xs font-bold text-clinic-text">نص الرسالة أو الوصف (اختياري)</label>
-                    <textarea id="video-description" rows="2" placeholder="وصف موجز لمحتوى الفيديو أو النصيحة الطبية المقدمة..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"></textarea>
+                    <label for="video-description" class="text-xs font-bold text-clinic-text">{{ __('نص الرسالة أو الوصف (اختياري)') }}</label>
+                    <textarea id="video-description" rows="2" placeholder="{{ __('وصف موجز لمحتوى الفيديو أو النصيحة الطبية المقدمة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                 </div>
 
                 @if ($bilingualContentEnabled ?? false)
                     <div class="space-y-1.5">
                         <label for="video-description-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                            <span>الوصف بالإنجليزية (اختياري)</span>
-                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                            <span>{{ __('الوصف بالإنجليزية (اختياري)') }}</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">{{ __('اختياري — English') }}</span>
                         </label>
                         <textarea id="video-description-en" dir="ltr" rows="2" maxlength="1000" placeholder="English video description" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                     </div>
                     <div class="space-y-1.5">
                         <label for="video-hashtags-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                            <span>الهاشتاجات بالإنجليزية (كل سطر = وسم)</span>
-                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                            <span>{{ __('الهاشتاجات بالإنجليزية (كل سطر = وسم)') }}</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">{{ __('اختياري — English') }}</span>
                         </label>
                         <textarea id="video-hashtags-en" dir="ltr" rows="2" placeholder="One hashtag per line" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                     </div>
@@ -146,9 +147,9 @@
 
                 <!-- تاريخ الصلاحية التلقائي -->
                 <div class="space-y-1.5">
-                    <label class="text-xs font-bold text-clinic-text">تاريخ انتهاء صلاحية النشر</label>
+                    <label class="text-xs font-bold text-clinic-text">{{ __('تاريخ انتهاء صلاحية النشر') }}</label>
                     <div class="w-full bg-clinic-bg-subtle/60 border border-clinic-border rounded-xl p-3 text-xs text-clinic-muted font-mono flex items-center justify-between">
-                        <span>{{ now()->addDays(7)->format('Y-m-d H:i') }} (صلاحية النشر أسبوع كامل)</span>
+                        <span>{{ now()->addDays(7)->format('Y-m-d H:i') }} {{ __('(صلاحية النشر أسبوع كامل)') }}</span>
                         <span class="material-symbols-outlined text-[18px] text-clinic-muted">event_available</span>
                     </div>
                 </div>
@@ -156,15 +157,15 @@
                 <!-- زر النشر -->
                 <button type="button" id="upload-video-btn" class="w-full min-h-[44px] py-3 rounded-2xl bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black shadow-xs flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer {{ ($data['recent_count'] ?? 0) >= ($data['max_allowed'] ?? 3) ? 'opacity-50 cursor-not-allowed' : '' }}">
                     <span class="material-symbols-outlined text-[18px]">publish</span>
-                    <span>نشر الفيديو للعيادة وتوثيقه</span>
+                    <span>{{ __('نشر الفيديو للعيادة وتوثيقه') }}</span>
                 </button>
             </div>
 
             <!-- 4. الفيديوهات النشطة حالياً مع زر الحذف لكل فيديو -->
             <div class="space-y-3">
                 <div class="flex items-center justify-between px-1">
-                    <h5 class="text-xs font-black text-clinic-text">فيديوهات العيادة الحالية</h5>
-                    <span class="text-[11px] text-clinic-muted font-mono font-bold" id="videos-count-badge">{{ count($data['active_videos'] ?? []) }} فيديو</span>
+                    <h5 class="text-xs font-black text-clinic-text">{{ __('فيديوهات العيادة الحالية') }}</h5>
+                    <span class="text-[11px] text-clinic-muted font-mono font-bold" id="videos-count-badge">{{ count($data['active_videos'] ?? []) }} {{ __('فيديو') }}</span>
                 </div>
 
                 <div class="space-y-2.5" id="videos-list-container">
@@ -177,17 +178,17 @@
                                             <span class="material-symbols-outlined text-[22px]">smart_display</span>
                                         </div>
                                         <div class="overflow-hidden space-y-0.5">
-                                            <h6 class="text-xs font-bold text-clinic-text truncate">{{ $video->title ?: ($video->description ?: 'فيديو تعريفي للعيادة') }}</h6>
+                                            <h6 class="text-xs font-bold text-clinic-text truncate">{{ $video->title ?: ($video->description ?: __('فيديو تعريفي للعيادة')) }}</h6>
                                             <div class="text-[10px] text-clinic-muted flex items-center gap-2 flex-wrap">
                                                 @if($video->category)
                                                     <span class="bg-clinic-primary/10 text-clinic-primary px-2 py-0.5 rounded-md font-bold">{{ $video->category->name }}</span>
                                                 @endif
-                                                <span>{{ $video->duration_seconds }} ثانية</span>
+                                                <span>{{ $video->duration_seconds }} {{ __('ثانية') }}</span>
                                                 <span>•</span>
                                                 @if($video->branch)
                                                     <span>{{ $video->branch->name }}</span>
                                                 @else
-                                                    <span>عام</span>
+                                                    <span>{{ __('عام') }}</span>
                                                 @endif
                                             </div>
                                         </div>
@@ -196,11 +197,11 @@
                                     <!-- أزرار الإجراءات (تشغيل وحذف) -->
                                     <div class="flex items-center gap-1.5 shrink-0">
                                         @if($video->video_url)
-                                            <a href="{{ $video->video_url }}" target="_blank" aria-label="تشغيل الفيديو" class="w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-text flex items-center justify-center hover:bg-clinic-primary-soft hover:text-clinic-primary transition-colors">
+                                            <a href="{{ $video->video_url }}" target="_blank" aria-label="{{ __('تشغيل الفيديو') }}" class="w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-text flex items-center justify-center hover:bg-clinic-primary-soft hover:text-clinic-primary transition-colors">
                                                 <span class="material-symbols-outlined text-[18px]">play_circle</span>
                                             </a>
                                         @endif
-                                        <button type="button" onclick="confirmDeleteVideo({{ $video->id }}, '{{ addslashes($video->title ?: 'هذا الفيديو') }}')" aria-label="حذف الفيديو" class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer border border-rose-500/20" title="حذف الفيديو">
+                                        <button type="button" onclick="confirmDeleteVideo({{ $video->id }}, '{{ addslashes($video->title ?: __('هذا الفيديو')) }}')" aria-label="{{ __('حذف الفيديو') }}" class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الفيديو') }}">
                                             <span class="material-symbols-outlined text-[18px]">delete</span>
                                         </button>
                                     </div>
@@ -211,26 +212,26 @@
                                     <div class="flex items-center gap-3">
                                         <span class="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-bold">
                                             <span class="material-symbols-outlined text-[13px]">visibility</span>
-                                            <span>{{ $video->views_count ?? 0 }} مشاهدة</span>
+                                            <span>{{ $video->views_count ?? 0 }} {{ __('مشاهدة') }}</span>
                                         </span>
                                         <span class="flex items-center gap-0.5 text-rose-500 font-bold">
                                             <span class="material-symbols-outlined text-[13px]">favorite</span>
-                                            <span>{{ $video->likes_count ?? 0 }} إعجاب</span>
+                                            <span>{{ $video->likes_count ?? 0 }} {{ __('إعجاب') }}</span>
                                         </span>
                                         <span class="flex items-center gap-0.5 text-indigo-500 font-bold">
                                             <span class="material-symbols-outlined text-[13px]">bookmark</span>
-                                            <span>{{ $video->saves_count ?? 0 }} حفظ</span>
+                                            <span>{{ $video->saves_count ?? 0 }} {{ __('حفظ') }}</span>
                                         </span>
                                     </div>
-                                    <span class="text-[9px]">ينتهي: {{ optional($video->expires_at)->format('Y-m-d') }}</span>
+                                    <span class="text-[9px]">{{ __('ينتهي:') }} {{ optional($video->expires_at)->format('Y-m-d') }}</span>
                                 </div>
                             </div>
                         @endforeach
                     @else
                         <div id="no-videos-placeholder" class="bg-clinic-card rounded-2xl p-6 border border-clinic-border text-center space-y-1.5">
                             <span class="material-symbols-outlined text-[32px] text-clinic-muted">videocam_off</span>
-                            <p class="text-xs font-bold text-clinic-text">لا توجد فيديوهات نشطة حالياً</p>
-                            <p class="text-[11px] text-clinic-muted">يمكنك رفع حتى 3 فيديوهات تثقيفية للعيادة أسبوعياً لمشاركتها مع المراجعين.</p>
+                            <p class="text-xs font-bold text-clinic-text">{{ __('لا توجد فيديوهات نشطة حالياً') }}</p>
+                            <p class="text-[11px] text-clinic-muted">{{ __('يمكنك رفع حتى 3 فيديوهات تثقيفية للعيادة أسبوعياً لمشاركتها مع المراجعين.') }}</p>
                         </div>
                     @endif
                 </div>
@@ -247,19 +248,19 @@
             </div>
 
             <div class="text-center space-y-1.5">
-                <h4 class="text-sm font-black text-clinic-text">حذف الفيديو التعريفي؟</h4>
+                <h4 class="text-sm font-black text-clinic-text">{{ __('حذف الفيديو التعريفي؟') }}</h4>
                 <p class="text-xs text-clinic-muted leading-relaxed" id="delete-confirm-message">
-                    هل أنت متأكد من حذف هذا الفيديو؟ سيتم إزالته فوراً من العرض في تطبيق المرضى.
+                    {{ __('هل أنت متأكد من حذف هذا الفيديو؟ سيتم إزالته فوراً من العرض في تطبيق المرضى.') }}
                 </p>
             </div>
 
             <div class="flex items-center gap-2 pt-1">
                 <button type="button" onclick="closeDeleteModal()" class="flex-1 min-h-[44px] py-2.5 rounded-xl border border-clinic-border text-clinic-muted hover:text-clinic-text font-bold text-xs transition-colors cursor-pointer">
-                    إلغاء
+                    {{ __('إلغاء') }}
                 </button>
                 <button type="button" id="confirm-delete-btn" onclick="executeDeleteVideo()" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px]">delete</span>
-                    <span>تأكيد الحذف</span>
+                    <span>{{ __('تأكيد الحذف') }}</span>
                 </button>
             </div>
         </div>
@@ -342,14 +343,14 @@
                 if (previewWrapper) previewWrapper.classList.add('hidden');
                 if (durationBadge) durationBadge.classList.add('hidden');
                 if (errorMsg) errorMsg.classList.add('hidden');
-                if (fileNameLabel) fileNameLabel.textContent = 'اضغط لاختيار ملف الفيديو';
+                if (fileNameLabel) fileNameLabel.textContent = {{ \Illuminate\Support\Js::from(__('اضغط لاختيار ملف الفيديو')) }};
             };
 
             window.confirmDeleteVideo = function (id, title) {
                 deleteTargetId = id;
                 const msg = document.getElementById('delete-confirm-message');
                 if (msg) {
-                    msg.textContent = `هل أنت متأكد من حذف فيديو "${title}"؟ سيتم إزالته فوراً من العرض في تطبيق المرضى.`;
+                    msg.textContent = `${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من حذف فيديو')) }} } "${title}"${ {{ \Illuminate\Support\Js::from(__('؟ سيتم إزالته فوراً من العرض في تطبيق المرضى.')) }} }`;
                 }
                 document.getElementById('delete-video-modal').classList.remove('hidden');
             };
@@ -367,7 +368,7 @@
                 const originalHtml = deleteBtn ? deleteBtn.innerHTML : '';
                 if (deleteBtn) {
                     deleteBtn.disabled = true;
-                    deleteBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>جارٍ الحذف...</span>';
+                    deleteBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>جارٍ الحذف...</span>')) }};
                 }
 
                 try {
@@ -380,7 +381,7 @@
                     const result = await response.json();
 
                     if (response.ok && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم حذف الفيديو بنجاح من العرض', 'success');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم حذف الفيديو بنجاح من العرض')) }}, 'success');
                         closeDeleteModal();
                         const card = document.getElementById(`video-card-${targetId}`);
                         if (card) {
@@ -389,13 +390,13 @@
                         const container = document.getElementById('videos-list-container');
                         const remainingCards = container ? container.querySelectorAll('.video-card-item') : [];
                         const countBadge = document.getElementById('videos-count-badge');
-                        if (countBadge) countBadge.textContent = `${remainingCards.length} فيديو`;
+                        if (countBadge) countBadge.textContent = `${remainingCards.length} ${ {{ \Illuminate\Support\Js::from(__('فيديو')) }} }`;
                         if (remainingCards.length === 0 && container) {
                             container.innerHTML = `
                                 <div id="no-videos-placeholder" class="bg-clinic-card rounded-2xl p-6 border border-clinic-border text-center space-y-1.5">
                                     <span class="material-symbols-outlined text-[32px] text-clinic-muted">videocam_off</span>
-                                    <p class="text-xs font-bold text-clinic-text">لا توجد فيديوهات نشطة حالياً</p>
-                                    <p class="text-[11px] text-clinic-muted">يمكنك رفع حتى 3 فيديوهات تثقيفية للعيادة أسبوعياً لمشاركتها مع المراجعين.</p>
+                                    <p class="text-xs font-bold text-clinic-text">${ {{ \Illuminate\Support\Js::from(__('لا توجد فيديوهات نشطة حالياً')) }} }</p>
+                                    <p class="text-[11px] text-clinic-muted">${ {{ \Illuminate\Support\Js::from(__('يمكنك رفع حتى 3 فيديوهات تثقيفية للعيادة أسبوعياً لمشاركتها مع المراجعين.')) }} }</p>
                                 </div>
                             `;
                         }
@@ -408,15 +409,15 @@
                         });
                         const fbData = await fallbackRes.json();
                         if (fallbackRes.ok && fbData.success) {
-                            showToastNotification(fbData.message || 'تم حذف الفيديو بنجاح', 'success');
+                            showToastNotification(fbData.message || {{ \Illuminate\Support\Js::from(__('تم حذف الفيديو بنجاح')) }}, 'success');
                             closeDeleteModal();
                             setTimeout(() => location.reload(), 500);
                         } else {
-                            showToastNotification(result.message || fbData.message || 'تعذر حذف الفيديو', 'error');
+                            showToastNotification(result.message || fbData.message || {{ \Illuminate\Support\Js::from(__('تعذر حذف الفيديو')) }}, 'error');
                         }
                     }
                 } catch (err) {
-                    showToastNotification(err.message || 'تعذر الاتصال بالخادم لحذف الفيديو', 'error');
+                    showToastNotification(err.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم لحذف الفيديو')) }}, 'error');
                 } finally {
                     if (deleteBtn) {
                         deleteBtn.disabled = false;
@@ -450,9 +451,9 @@
                             if (file.size > maxSizeBytes) {
                                 if (fileError) {
                                     fileError.classList.remove('hidden');
-                                    fileErrorText.textContent = 'حجم الفيديو يتجاوز 50 ميجابايت المسموح بها.';
+                                    fileErrorText.textContent = {{ \Illuminate\Support\Js::from(__('حجم الفيديو يتجاوز 50 ميجابايت المسموح بها.')) }};
                                 }
-                                showToastNotification('حجم الفيديو يتجاوز 50 ميجابايت', 'error');
+                                showToastNotification({{ \Illuminate\Support\Js::from(__('حجم الفيديو يتجاوز 50 ميجابايت')) }}, 'error');
                                 clearSelectedVideo();
                                 return;
                             }
@@ -468,9 +469,9 @@
                                 if (duration > 60) {
                                     if (fileError) {
                                         fileError.classList.remove('hidden');
-                                        fileErrorText.textContent = `مدة الفيديو (${duration} ثانية) تتجاوز الحد الأقصى المسموح (60 ثانية).`;
+                                        fileErrorText.textContent = `${ {{ \Illuminate\Support\Js::from(__('مدة الفيديو (')) }} }${duration} ${ {{ \Illuminate\Support\Js::from(__('ثانية) تتجاوز الحد الأقصى المسموح (60 ثانية).')) }} }`;
                                     }
-                                    showToastNotification(`مدة الفيديو (${duration} ثانية) تتجاوز 60 ثانية`, 'error');
+                                    showToastNotification(`${ {{ \Illuminate\Support\Js::from(__('مدة الفيديو (')) }} }${duration} ${ {{ \Illuminate\Support\Js::from(__('ثانية) تتجاوز 60 ثانية')) }} }`, 'error');
                                     clearSelectedVideo();
                                     return;
                                 }
@@ -479,7 +480,7 @@
                                 fileNameLabel.textContent = file.name + ' (' + (file.size / (1024 * 1024)).toFixed(1) + ' MB)';
                                 if (durationBadge) {
                                     durationBadge.classList.remove('hidden');
-                                    durationBadge.textContent = `${duration} ثانية`;
+                                    durationBadge.textContent = `${duration} ${ {{ \Illuminate\Support\Js::from(__('ثانية')) }} }`;
                                 }
                                 if (previewPlayer && previewWrapper) {
                                     previewPlayer.src = objectUrl;
@@ -496,12 +497,12 @@
                         const maxAllowed = {{ $data['max_allowed'] ?? 3 }};
 
                         if (recentCount >= maxAllowed) {
-                            showToastNotification('تم استهلاك الحد الأسبوعي للفيديوهات (3 فيديوهات أسبوعياً)', 'warning');
+                            showToastNotification({{ \Illuminate\Support\Js::from(__('تم استهلاك الحد الأسبوعي للفيديوهات (3 فيديوهات أسبوعياً)')) }}, 'warning');
                             return;
                         }
 
                         if (!selectedVideoFile) {
-                            showToastNotification('يرجى اختيار ملف فيديو صالح أولاً', 'warning');
+                            showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى اختيار ملف فيديو صالح أولاً')) }}, 'warning');
                             return;
                         }
 
@@ -517,7 +518,7 @@
                         const branchId = branchSelect ? branchSelect.value : '';
 
                         uploadBtn.disabled = true;
-                        uploadBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>جاري رفع ونشر الفيديو للعيادة...</span>';
+                        uploadBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>جاري رفع ونشر الفيديو للعيادة...</span>')) }};
 
                         const formData = new FormData();
                         formData.append('video', selectedVideoFile);
@@ -540,7 +541,7 @@
                             const data = await response.json();
 
                             if ((response.ok || response.status === 201) && data.success) {
-                                showToastNotification(data.message || 'تم نشر الفيديو بنجاح ومشاركته مع المرضى', 'success');
+                                showToastNotification(data.message || {{ \Illuminate\Support\Js::from(__('تم نشر الفيديو بنجاح ومشاركته مع المرضى')) }}, 'success');
                                 setTimeout(() => location.reload(), 700);
                             } else {
                                 // محاولة ثانية عبر Fallback Web route
@@ -551,23 +552,23 @@
                                 });
                                 const fbData = await fbResponse.json();
                                 if (fbResponse.ok && fbData.success) {
-                                    showToastNotification(fbData.message || 'تم نشر الفيديو بنجاح ومشاركته مع المرضى', 'success');
+                                    showToastNotification(fbData.message || {{ \Illuminate\Support\Js::from(__('تم نشر الفيديو بنجاح ومشاركته مع المرضى')) }}, 'success');
                                     setTimeout(() => location.reload(), 700);
                                 } else {
-                                    let errorMsg = data.message || fbData.message || 'حدث خطأ أثناء رفع الفيديو.';
+                                    let errorMsg = data.message || fbData.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء رفع الفيديو.')) }};
                                     if (data.errors) {
                                         const firstErr = Object.values(data.errors).flat()[0];
                                         if (firstErr) errorMsg = firstErr;
                                     }
                                     showToastNotification(errorMsg, 'error');
                                     uploadBtn.disabled = false;
-                                    uploadBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">publish</span><span>نشر الفيديو للعيادة وتوثيقه</span>';
+                                    uploadBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px]">publish</span><span>نشر الفيديو للعيادة وتوثيقه</span>')) }};
                                 }
                             }
                         } catch (err) {
-                            showToastNotification(err.message || 'فشل نشر الفيديو، يرجى المحاولة لاحقاً', 'error');
+                            showToastNotification(err.message || {{ \Illuminate\Support\Js::from(__('فشل نشر الفيديو، يرجى المحاولة لاحقاً')) }}, 'error');
                             uploadBtn.disabled = false;
-                            uploadBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">publish</span><span>نشر الفيديو للعيادة وتوثيقه</span>';
+                            uploadBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px]">publish</span><span>نشر الفيديو للعيادة وتوثيقه</span>')) }};
                         }
                     });
                 }

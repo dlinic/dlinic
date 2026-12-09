@@ -1,8 +1,8 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>تسعير وإدارة الخدمات الطبية - عيادة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('تسعير وإدارة الخدمات الطبية - عيادة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col select-none relative bg-clinic-bg" id="services-pricing-root">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تسعير وإدارة الخدمات" subtitle="الخدمات الطبية والأسعار وفروع العيادة" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('تسعير وإدارة الخدمات')" :subtitle="__('الخدمات الطبية والأسعار وفروع العيادة')" :showMenu="true" :showThemeToggle="false" />
 
         <div class="p-4 space-y-4 pb-28 text-right">
 
@@ -33,7 +33,7 @@
                         <span class="material-symbols-outlined text-lg">medical_services</span>
                     </div>
                     <div>
-                        <span class="text-[10px] text-clinic-muted block font-medium">إجمالي الخدمات</span>
+                        <span class="text-[10px] text-clinic-muted block font-medium">{{ __('إجمالي الخدمات') }}</span>
                         <span class="text-sm font-black text-clinic-text" id="stat-total-services">{{ count($data['services'] ?? []) }}</span>
                     </div>
                 </div>
@@ -43,7 +43,7 @@
                         <span class="material-symbols-outlined text-lg">check_circle</span>
                     </div>
                     <div>
-                        <span class="text-[10px] text-clinic-muted block font-medium">الخدمات المفعّلة</span>
+                        <span class="text-[10px] text-clinic-muted block font-medium">{{ __('الخدمات المفعّلة') }}</span>
                         <span class="text-sm font-black text-clinic-text" id="stat-active-services">
                             {{ ($data['services'] ?? collect())->where('is_active', true)->count() }}
                         </span>
@@ -54,22 +54,22 @@
             {{-- شريط البحث وتحديث الـ API --}}
             <div class="flex items-center gap-2">
                 <div class="relative flex-1">
-                    <input type="text" id="services-search-input" oninput="filterServices()" placeholder="ابحث باسم الخدمة، الوصف، أو التصنيف..." class="w-full bg-clinic-card border border-clinic-border rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary shadow-2xs transition-all" />
+                    <input type="text" id="services-search-input" oninput="filterServices()" placeholder="{{ __('ابحث باسم الخدمة، الوصف، أو التصنيف...') }}" class="w-full bg-clinic-card border border-clinic-border rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-clinic-text placeholder-clinic-muted/70 focus:outline-none focus:border-clinic-primary shadow-2xs transition-all" />
                     <span class="material-symbols-outlined absolute left-3 top-2.5 text-clinic-muted text-base pointer-events-none">search</span>
                 </div>
-                <button type="button" onclick="fetchServicesFromApi(true)" title="تحديث من API" class="w-10 h-10 rounded-2xl bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/40 flex items-center justify-center transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95">
+                <button type="button" onclick="fetchServicesFromApi(true)" title="{{ __('تحديث من API') }}" class="w-10 h-10 rounded-2xl bg-clinic-card border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/40 flex items-center justify-center transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95">
                     <span class="material-symbols-outlined text-lg transition-transform" id="refresh-icon">sync</span>
                 </button>
             </div>
 
             {{-- قائمة تصنيفات سريعة للفلترة (Pills) --}}
             <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none" id="category-filter-pills">
-                <a href="{{ route('mobile.doctor-admin.service-categories') }}" class="px-2.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500 hover:text-white flex items-center gap-1" title="إدارة تصنيفات الخدمات">
+                <a href="{{ route('mobile.doctor-admin.service-categories') }}" class="px-2.5 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500 hover:text-white flex items-center gap-1" title="{{ __('إدارة تصنيفات الخدمات') }}">
                     <span class="material-symbols-outlined text-[13px]">category</span>
-                    <span>تصنيفات الخدمات</span>
+                    <span>{{ __('تصنيفات الخدمات') }}</span>
                 </a>
                 <button type="button" onclick="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 bg-clinic-primary text-white shadow-2xs">
-                    الكل (<span id="count-cat-all">{{ count($data['services'] ?? []) }}</span>)
+                    {{ __('الكل (') }}<span id="count-cat-all">{{ count($data['services'] ?? []) }}</span>)
                 </button>
                 @foreach ($data['categories'] ?? [] as $cat)
                     <button type="button" onclick="selectCategoryFilter({{ $cat->id }})" data-cat-id="{{ $cat->id }}" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer shrink-0 bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text hover:border-clinic-primary/30">
@@ -83,9 +83,9 @@
                 <div class="flex items-center justify-between px-1">
                     <h3 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-base text-clinic-primary">receipt_long</span>
-                        <span>قائمة الخدمات الطبية</span>
+                        <span>{{ __('قائمة الخدمات الطبية') }}</span>
                     </h3>
-                    <span class="text-[10px] font-bold text-clinic-muted" id="services-counter-badge">مرتبة بالأحدث</span>
+                    <span class="text-[10px] font-bold text-clinic-muted" id="services-counter-badge">{{ __('مرتبة بالأحدث') }}</span>
                 </div>
 
                 {{-- الحاوية الديناميكية للبطاقات --}}
@@ -107,7 +107,7 @@
                                         @else
                                             <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                                                 <span class="material-symbols-outlined text-[12px]">domain</span>
-                                                <span>جميع الفروع</span>
+                                                <span>{{ __('جميع الفروع') }}</span>
                                             </span>
                                         @endif
 
@@ -131,12 +131,12 @@
                                         @if ($srv->is_active)
                                             <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                <span>مفعّلة</span>
+                                                <span>{{ __('مفعّلة') }}</span>
                                             </span>
                                         @else
                                             <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                                <span>معطّلة</span>
+                                                <span>{{ __('معطّلة') }}</span>
                                             </span>
                                         @endif
                                     </div>
@@ -144,7 +144,7 @@
 
                                 {{-- سعر الخدمة --}}
                                 <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1.5 rounded-xl shrink-0">
-                                    {{ number_format((float) $srv->price, 0) }} ج.م
+                                    {{ number_format((float) $srv->price, 0) }} {{ __('ج.م') }}
                                 </span>
                             </div>
 
@@ -159,7 +159,7 @@
                             @if (!empty($srv->instructions))
                                 <div class="p-2 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/60 text-[9px] text-clinic-text flex items-start gap-1.5">
                                     <span class="material-symbols-outlined text-[13px] text-amber-500 shrink-0 mt-0.5">info</span>
-                                    <span class="leading-relaxed"><strong class="font-bold text-clinic-primary">إرشادات التحضير:</strong> {{ $srv->instructions }}</span>
+                                    <span class="leading-relaxed"><strong class="font-bold text-clinic-primary">{{ __('إرشادات التحضير:') }}</strong> {{ $srv->instructions }}</span>
                                 </div>
                             @endif
 
@@ -169,9 +169,9 @@
                                 <button type="button" 
                                     onclick="handleToggleServiceStatus({{ $srv->id }})" 
                                     class="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer {{ $srv->is_active ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20' }}" 
-                                    title="{{ $srv->is_active ? 'تعطيل الخدمة' : 'تفعيل الخدمة' }}">
+                                    title="{{ $srv->is_active ? __('تعطيل الخدمة') : __('تفعيل الخدمة') }}">
                                     <span class="material-symbols-outlined text-[14px]">{{ $srv->is_active ? 'toggle_on' : 'toggle_off' }}</span>
-                                    <span>{{ $srv->is_active ? 'تعطيل' : 'تفعيل' }}</span>
+                                    <span>{{ $srv->is_active ? __('تعطيل') : __('تفعيل') }}</span>
                                 </button>
 
                                 {{-- زر التعديل --}}
@@ -188,7 +188,7 @@
                                     data-is-active="{{ $srv->is_active ? '1' : '0' }}"
                                     class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border transition-all flex items-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[14px] text-clinic-primary">edit</span>
-                                    <span>تعديل</span>
+                                    <span>{{ __('تعديل') }}</span>
                                 </button>
 
                                 {{-- زر الحذف --}}
@@ -196,15 +196,15 @@
                                     onclick="promptDeleteService({{ $srv->id }}, '{{ addslashes($srv->title) }}')" 
                                     class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[14px]">delete</span>
-                                    <span>حذف</span>
+                                    <span>{{ __('حذف') }}</span>
                                 </button>
                             </div>
                         </div>
                     @empty
                         <div id="no-services-placeholder" class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
                             <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_services</span>
-                            <h4 class="text-xs font-black text-clinic-text">لا توجد خدمات مضافة حتى الآن</h4>
-                            <p class="text-[10px] text-clinic-muted">أضف خدمات العيادة الطبية وأسعارها وحدد التصنيف والمدة والفروع التابعة لها.</p>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('لا توجد خدمات مضافة حتى الآن') }}</h4>
+                            <p class="text-[10px] text-clinic-muted">{{ __('أضف خدمات العيادة الطبية وأسعارها وحدد التصنيف والمدة والفروع التابعة لها.') }}</p>
                         </div>
                     @endforelse
                 </div>
@@ -213,7 +213,7 @@
             {{-- زر فتح نافذة إضافة خدمة جديدة --}}
             <button type="button" onclick="openAddModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                <span>إضافة خدمة طبية جديدة</span>
+                <span>{{ __('إضافة خدمة طبية جديدة') }}</span>
             </button>
         </div>
 
@@ -223,7 +223,7 @@
                 <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3 sticky top-0 bg-clinic-card z-10">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-clinic-primary text-xl">add_circle</span>
-                        <h3 class="text-xs font-black text-clinic-text">إضافة خدمة طبية جديدة</h3>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('إضافة خدمة طبية جديدة') }}</h3>
                     </div>
                     <button type="button" onclick="closeAddModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-base">close</span>
@@ -236,13 +236,13 @@
                 <form id="add-service-form" action="{{ route('mobile.doctor-admin.services.store') }}" method="POST" onsubmit="handleCreateService(event)" class="space-y-3.5 text-right">
                     @csrf
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
-                        <input type="text" id="add_title" name="title" required placeholder="مثال: كشف استشاري تخصصي / جلسة فحص وتشخيص شامل" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('اسم الخدمة الطبية') }} <span class="text-rose-500">*</span></label>
+                        <input type="text" id="add_title" name="title" required placeholder="{{ __('مثال: كشف استشاري تخصصي / جلسة فحص وتشخيص شامل') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="add_title_en" class="text-[10px] font-black text-clinic-muted block">
-                                    اسم الخدمة الطبية
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('اسم الخدمة الطبية') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="add_title_en" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
@@ -251,22 +251,22 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">سعر الخدمة (ج.م) <span class="text-rose-500">*</span></label>
-                            <input type="number" id="add_price" name="price" step="0.5" min="0" required placeholder="مثال: 450" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text font-mono focus:outline-none focus:border-clinic-primary" />
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('سعر الخدمة (ج.م)') }} <span class="text-rose-500">*</span></label>
+                            <input type="number" id="add_price" name="price" step="0.5" min="0" required placeholder="{{ __('مثال: 450') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text font-mono focus:outline-none focus:border-clinic-primary" />
                         </div>
 
                         {{-- المدة التقديرية للكشف --}}
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">المدة التقديرية للكشف</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('المدة التقديرية للكشف') }}</label>
                             <div class="relative">
-                                <input type="text" id="add_estimated_duration" name="estimated_duration" placeholder="مثال: 30 دقيقة / 45 دقيقة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
+                                <input type="text" id="add_estimated_duration" name="estimated_duration" placeholder="{{ __('مثال: 30 دقيقة / 45 دقيقة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
                                 <span class="material-symbols-outlined absolute left-2 top-2 text-clinic-muted text-base pointer-events-none">schedule</span>
                             </div>
                             @if ($bilingualContentEnabled ?? false)
                                 <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                     <label for="add_estimated_duration_en" class="text-[10px] font-black text-clinic-muted block">
-                                        المدة التقديرية للكشف
-                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                        {{ __('المدة التقديرية للكشف') }}
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                     </label>
                                     <input type="text" id="add_estimated_duration_en" name="estimated_duration_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                                 </div>
@@ -277,9 +277,9 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {{-- تصنيف الخدمة --}}
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">تصنيف الخدمة</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('تصنيف الخدمة') }}</label>
                             <select id="add_category_id" name="category_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                <option value="">بدون تصنيف (عام)</option>
+                                <option value="">{{ __('بدون تصنيف (عام)') }}</option>
                                 @foreach ($data['categories'] ?? [] as $category)
                                     <option value="{{ $category->id }}">{{ $category->name }}</option>
                                 @endforeach
@@ -288,9 +288,9 @@
 
                         {{-- الفرع المتاح به الخدمة --}}
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع المتاح به الخدمة</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الفرع المتاح به الخدمة') }}</label>
                             <select id="add_branch_id" name="branch_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                <option value="">جميع فروع العيادة (خدمة عامة)</option>
+                                <option value="">{{ __('جميع فروع العيادة (خدمة عامة)') }}</option>
                                 @foreach ($data['branches'] ?? [] as $branch)
                                     <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                                 @endforeach
@@ -300,13 +300,13 @@
 
                     {{-- وصف الخدمة --}}
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">وصف الخدمة الطبية</label>
-                        <textarea id="add_description" name="description" rows="2" placeholder="أدخل تفاصيل ومحتوى الخدمة وما تشمله من فحوصات طبية..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('وصف الخدمة الطبية') }}</label>
+                        <textarea id="add_description" name="description" rows="2" placeholder="{{ __('أدخل تفاصيل ومحتوى الخدمة وما تشمله من فحوصات طبية...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="add_description_en" class="text-[10px] font-black text-clinic-muted block">
-                                    وصف الخدمة الطبية
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('وصف الخدمة الطبية') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <textarea id="add_description_en" name="description_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                             </div>
@@ -315,13 +315,13 @@
 
                     {{-- تعليمات وإرشادات المريض --}}
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">تعليمات وإرشادات المريض قبل الخدمة</label>
-                        <textarea id="add_instructions" name="instructions" rows="2" placeholder="مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، الحضور قبل الموعد بـ 15 دقيقة..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('تعليمات وإرشادات المريض قبل الخدمة') }}</label>
+                        <textarea id="add_instructions" name="instructions" rows="2" placeholder="{{ __('مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، الحضور قبل الموعد بـ 15 دقيقة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="add_instructions_en" class="text-[10px] font-black text-clinic-muted block">
-                                    تعليمات وإرشادات المريض
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('تعليمات وإرشادات المريض') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <textarea id="add_instructions_en" name="instructions_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                             </div>
@@ -330,16 +330,16 @@
 
                     <div class="flex items-center gap-2 pt-1">
                         <input type="checkbox" name="is_active" id="add_is_active" value="1" checked class="rounded border-clinic-border text-clinic-primary focus:ring-clinic-primary cursor-pointer" />
-                        <label for="add_is_active" class="text-xs font-bold text-clinic-text select-none cursor-pointer">تفعيل الخدمة فور الإضافة</label>
+                        <label for="add_is_active" class="text-xs font-bold text-clinic-text select-none cursor-pointer">{{ __('تفعيل الخدمة فور الإضافة') }}</label>
                     </div>
 
                     <div class="flex items-center gap-2 pt-2 border-t border-clinic-border/60">
                         <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
-                            إلغاء
+                            {{ __('إلغاء') }}
                         </button>
                         <button type="submit" id="add-service-submit-btn" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
                             <span class="material-symbols-outlined text-[16px]">save</span>
-                            <span>حفظ الخدمة</span>
+                            <span>{{ __('حفظ الخدمة') }}</span>
                         </button>
                     </div>
                 </form>
@@ -352,7 +352,7 @@
                 <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3 sticky top-0 bg-clinic-card z-10">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-clinic-primary text-xl">edit_note</span>
-                        <h3 class="text-xs font-black text-clinic-text">تعديل بيانات الخدمة الطبية</h3>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('تعديل بيانات الخدمة الطبية') }}</h3>
                     </div>
                     <button type="button" onclick="closeEditModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-base">close</span>
@@ -368,13 +368,13 @@
                     <input type="hidden" id="edit_service_id" name="service_id" value="" />
 
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">اسم الخدمة الطبية <span class="text-rose-500">*</span></label>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('اسم الخدمة الطبية') }} <span class="text-rose-500">*</span></label>
                         <input type="text" id="edit_title" name="title" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="edit_title_en" class="text-[10px] font-black text-clinic-muted block">
-                                    اسم الخدمة الطبية
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('اسم الخدمة الطبية') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="edit_title_en" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
@@ -383,22 +383,22 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">سعر الخدمة (ج.م) <span class="text-rose-500">*</span></label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('سعر الخدمة (ج.م)') }} <span class="text-rose-500">*</span></label>
                             <input type="number" id="edit_price" name="price" step="0.5" min="0" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text font-mono focus:outline-none focus:border-clinic-primary" />
                         </div>
 
                         {{-- المدة التقديرية للكشف --}}
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">المدة التقديرية للكشف</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('المدة التقديرية للكشف') }}</label>
                             <div class="relative">
-                                <input type="text" id="edit_estimated_duration" name="estimated_duration" placeholder="مثال: 30 دقيقة / 45 دقيقة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
+                                <input type="text" id="edit_estimated_duration" name="estimated_duration" placeholder="{{ __('مثال: 30 دقيقة / 45 دقيقة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pl-8" />
                                 <span class="material-symbols-outlined absolute left-2 top-2 text-clinic-muted text-base pointer-events-none">schedule</span>
                             </div>
                             @if ($bilingualContentEnabled ?? false)
                                 <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                     <label for="edit_estimated_duration_en" class="text-[10px] font-black text-clinic-muted block">
-                                        المدة التقديرية للكشف
-                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                        {{ __('المدة التقديرية للكشف') }}
+                                        <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                     </label>
                                     <input type="text" id="edit_estimated_duration_en" name="estimated_duration_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                                 </div>
@@ -409,9 +409,9 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {{-- تصنيف الخدمة --}}
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">تصنيف الخدمة</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('تصنيف الخدمة') }}</label>
                             <select id="edit_category_id" name="category_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                <option value="">بدون تصنيف (عام)</option>
+                                <option value="">{{ __('بدون تصنيف (عام)') }}</option>
                                 @foreach ($data['categories'] ?? [] as $category)
                                     <option value="{{ $category->id }}">{{ $category->name }}</option>
                                 @endforeach
@@ -420,9 +420,9 @@
 
                         {{-- الفرع المتاح به الخدمة --}}
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع المتاح به الخدمة</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الفرع المتاح به الخدمة') }}</label>
                             <select id="edit_branch_id" name="branch_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                                <option value="">جميع فروع العيادة (خدمة عامة)</option>
+                                <option value="">{{ __('جميع فروع العيادة (خدمة عامة)') }}</option>
                                 @foreach ($data['branches'] ?? [] as $branch)
                                     <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                                 @endforeach
@@ -432,13 +432,13 @@
 
                     {{-- وصف الخدمة --}}
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">وصف الخدمة الطبية</label>
-                        <textarea id="edit_description" name="description" rows="2" placeholder="أدخل تفاصيل ومحتوى الخدمة الطبية..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('وصف الخدمة الطبية') }}</label>
+                        <textarea id="edit_description" name="description" rows="2" placeholder="{{ __('أدخل تفاصيل ومحتوى الخدمة الطبية...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="edit_description_en" class="text-[10px] font-black text-clinic-muted block">
-                                    وصف الخدمة الطبية
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('وصف الخدمة الطبية') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <textarea id="edit_description_en" name="description_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                             </div>
@@ -447,13 +447,13 @@
 
                     {{-- تعليمات وإرشادات المريض --}}
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">تعليمات وإرشادات المريض قبل الخدمة</label>
-                        <textarea id="edit_instructions" name="instructions" rows="2" placeholder="مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، إلخ..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('تعليمات وإرشادات المريض قبل الخدمة') }}</label>
+                        <textarea id="edit_instructions" name="instructions" rows="2" placeholder="{{ __('مثال: الصيام 6 ساعات، إحضار التحاليل السابقة، إلخ...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary resize-none"></textarea>
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="edit_instructions_en" class="text-[10px] font-black text-clinic-muted block">
-                                    تعليمات وإرشادات المريض
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('تعليمات وإرشادات المريض') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <textarea id="edit_instructions_en" name="instructions_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                             </div>
@@ -462,16 +462,16 @@
 
                     <div class="flex items-center gap-2 pt-1">
                         <input type="checkbox" name="is_active" id="edit_is_active" value="1" class="rounded border-clinic-border text-clinic-primary focus:ring-clinic-primary cursor-pointer" />
-                        <label for="edit_is_active" class="text-xs font-bold text-clinic-text select-none cursor-pointer">الخدمة نشطة ومتاحة للحجز</label>
+                        <label for="edit_is_active" class="text-xs font-bold text-clinic-text select-none cursor-pointer">{{ __('الخدمة نشطة ومتاحة للحجز') }}</label>
                     </div>
 
                     <div class="flex items-center gap-2 pt-2 border-t border-clinic-border/60">
                         <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
-                            إلغاء
+                            {{ __('إلغاء') }}
                         </button>
                         <button type="submit" id="edit-service-submit-btn" class="flex-1 py-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-xs font-black text-white shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
                             <span class="material-symbols-outlined text-[16px]">check</span>
-                            <span>حفظ التعديلات</span>
+                            <span>{{ __('حفظ التعديلات') }}</span>
                         </button>
                     </div>
                 </form>
@@ -485,17 +485,17 @@
                     <span class="material-symbols-outlined text-2xl">delete_forever</span>
                 </div>
                 <div class="space-y-1">
-                    <h3 class="text-xs font-black text-clinic-text">تأكيد حذف الخدمة الطبية</h3>
-                    <p class="text-[11px] text-clinic-muted" id="delete-service-message">هل أنت متأكد من رغبتك في حذف هذه الخدمة؟</p>
+                    <h3 class="text-xs font-black text-clinic-text">{{ __('تأكيد حذف الخدمة الطبية') }}</h3>
+                    <p class="text-[11px] text-clinic-muted" id="delete-service-message">{{ __('هل أنت متأكد من رغبتك في حذف هذه الخدمة؟') }}</p>
                 </div>
 
                 <div class="flex items-center gap-2 pt-2">
                     <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-muted hover:bg-clinic-bg-subtle cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                     <button type="button" id="confirm-delete-btn" onclick="executeDeleteService()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs cursor-pointer flex items-center justify-center gap-1">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
-                        <span>نعم، حذف الخدمة</span>
+                        <span>{{ __('نعم، حذف الخدمة') }}</span>
                     </button>
                 </div>
             </div>
@@ -582,7 +582,7 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error('فشل جلب الخدمات من الخادم (كود: ' + response.status + ')');
+                    throw new Error({{ \Illuminate\Support\Js::from(__('فشل جلب الخدمات من الخادم (كود: ')) }} + response.status + ')');
                 }
 
                 const result = await response.json();
@@ -591,13 +591,13 @@
                     renderServicesCards();
                     updateStats();
                     if (showToast) {
-                        showToastNotification('تم تحديث قائمة الخدمات بنجاح من API', 'success');
+                        showToastNotification({{ \Illuminate\Support\Js::from(__('تم تحديث قائمة الخدمات بنجاح من API')) }}, 'success');
                     }
                 }
             } catch (err) {
                 console.warn('API fetchServicesFromApi error:', err);
                 if (showToast) {
-                    showToastNotification(err.message || 'تعذر تحديث الخدمات من API', 'error');
+                    showToastNotification(err.message || {{ \Illuminate\Support\Js::from(__('تعذر تحديث الخدمات من API')) }}, 'error');
                 }
             } finally {
                 if (refreshIcon) refreshIcon.classList.remove('animate-spin');
@@ -651,7 +651,7 @@
             const editSelect = document.getElementById('edit_category_id');
 
             const makeOptionsHtml = (selectedId = null) => {
-                let html = '<option value="">بدون تصنيف (عام)</option>';
+                let html = {{ \Illuminate\Support\Js::from(__('<option value="">بدون تصنيف (عام)</option>')) }};
                 loadedCategories.forEach(cat => {
                     const isSel = selectedId && String(selectedId) === String(cat.id);
                     html += `<option value="${cat.id}" ${isSel ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`;
@@ -675,7 +675,7 @@
             const editSelect = document.getElementById('edit_branch_id');
 
             const makeOptionsHtml = (selId = null) => {
-                let html = '<option value="">جميع فروع العيادة (خدمة عامة)</option>';
+                let html = {{ \Illuminate\Support\Js::from(__('<option value="">جميع فروع العيادة (خدمة عامة)</option>')) }};
                 loadedBranches.forEach(branch => {
                     const isSel = selId && String(selId) === String(branch.id);
                     html += `<option value="${branch.id}" ${isSel ? 'selected' : ''}>${escapeHtml(branch.name)}</option>`;
@@ -700,7 +700,7 @@
 
             let html = `
                 <button type="button" onclick="selectCategoryFilter('all')" data-cat-id="all" class="cat-filter-btn px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer shrink-0 ${activeCategoryFilter === 'all' ? 'bg-clinic-primary text-white shadow-2xs' : 'bg-clinic-card text-clinic-muted border border-clinic-border hover:text-clinic-text'}">
-                    الكل (<span id="count-cat-all">${loadedServices.length}</span>)
+                    ${ {{ \Illuminate\Support\Js::from(__('الكل (')) }} }<span id="count-cat-all">${loadedServices.length}</span>)
                 </button>
             `;
 
@@ -774,8 +774,8 @@
                 wrapper.innerHTML = `
                     <div id="no-services-placeholder" class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
                         <span class="material-symbols-outlined text-4xl text-clinic-muted">medical_services</span>
-                        <h4 class="text-xs font-black text-clinic-text">لا توجد خدمات مضافة حتى الآن</h4>
-                        <p class="text-[10px] text-clinic-muted">أضف خدمات العيادة الطبية وأسعارها وحدد التصنيف والمدة والفروع التابعة لها.</p>
+                        <h4 class="text-xs font-black text-clinic-text">${ {{ \Illuminate\Support\Js::from(__('لا توجد خدمات مضافة حتى الآن')) }} }</h4>
+                        <p class="text-[10px] text-clinic-muted">${ {{ \Illuminate\Support\Js::from(__('أضف خدمات العيادة الطبية وأسعارها وحدد التصنيف والمدة والفروع التابعة لها.')) }} }</p>
                     </div>
                 `;
                 return;
@@ -801,7 +801,7 @@
                                     ` : `
                                         <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                                             <span class="material-symbols-outlined text-[12px]">domain</span>
-                                            <span>جميع الفروع</span>
+                                            <span>${ {{ \Illuminate\Support\Js::from(__('جميع الفروع')) }} }</span>
                                         </span>
                                     `}
 
@@ -822,19 +822,19 @@
                                     ${srv.is_active ? `
                                         <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                            <span>مفعّلة</span>
+                                            <span>${ {{ \Illuminate\Support\Js::from(__('مفعّلة')) }} }</span>
                                         </span>
                                     ` : `
                                         <span class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                             <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                            <span>معطّلة</span>
+                                            <span>${ {{ \Illuminate\Support\Js::from(__('معطّلة')) }} }</span>
                                         </span>
                                     `}
                                 </div>
                             </div>
 
                             <span class="text-xs font-mono font-black text-clinic-primary bg-clinic-primary-soft px-3 py-1.5 rounded-xl shrink-0">
-                                ${formatPrice(srv.price)} ج.م
+                                ${formatPrice(srv.price)} ${ {{ \Illuminate\Support\Js::from(__('ج.م')) }} }
                             </span>
                         </div>
 
@@ -847,7 +847,7 @@
                         ${srv.instructions ? `
                             <div class="p-2 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/60 text-[9px] text-clinic-text flex items-start gap-1.5">
                                 <span class="material-symbols-outlined text-[13px] text-amber-500 shrink-0 mt-0.5">info</span>
-                                <span class="leading-relaxed"><strong class="font-bold text-clinic-primary">إرشادات التحضير:</strong> ${escapeHtml(srv.instructions)}</span>
+                                <span class="leading-relaxed"><strong class="font-bold text-clinic-primary">${ {{ \Illuminate\Support\Js::from(__('إرشادات التحضير:')) }} }</strong> ${escapeHtml(srv.instructions)}</span>
                             </div>
                         ` : ''}
 
@@ -855,23 +855,23 @@
                             <button type="button" 
                                 onclick="handleToggleServiceStatus(${srv.id})" 
                                 class="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer ${srv.is_active ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'}" 
-                                title="${srv.is_active ? 'تعطيل الخدمة' : 'تفعيل الخدمة'}">
+                                title="${srv.is_active ? {{ \Illuminate\Support\Js::from(__('تعطيل الخدمة')) }} : {{ \Illuminate\Support\Js::from(__('تفعيل الخدمة')) }}}">
                                 <span class="material-symbols-outlined text-[14px]">${srv.is_active ? 'toggle_on' : 'toggle_off'}</span>
-                                <span>${srv.is_active ? 'تعطيل' : 'تفعيل'}</span>
+                                <span>${srv.is_active ? {{ \Illuminate\Support\Js::from(__('تعطيل')) }} : {{ \Illuminate\Support\Js::from(__('تفعيل')) }}}</span>
                             </button>
 
                             <button type="button" 
                                 onclick="openEditModalById(${srv.id})"
                                 class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text border border-clinic-border transition-all flex items-center gap-1 cursor-pointer">
                                 <span class="material-symbols-outlined text-[14px] text-clinic-primary">edit</span>
-                                <span>تعديل</span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                             </button>
 
                             <button type="button" 
                                 onclick="promptDeleteService(${srv.id}, '${escapeJs(srv.title)}')" 
                                 class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-all flex items-center gap-1 cursor-pointer">
                                 <span class="material-symbols-outlined text-[14px]">delete</span>
-                                <span>حذف</span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                             </button>
                         </div>
                     </div>
@@ -916,11 +916,11 @@
             const isActive = document.getElementById('add_is_active').checked;
 
             if (!title) {
-                showModalError(errorBox, 'يرجى إدخال اسم الخدمة الطبية.');
+                showModalError(errorBox, {{ \Illuminate\Support\Js::from(__('يرجى إدخال اسم الخدمة الطبية.')) }});
                 return;
             }
             if (isNaN(price) || price < 0) {
-                showModalError(errorBox, 'يرجى إدخال سعر صحيح للخدمة.');
+                showModalError(errorBox, {{ \Illuminate\Support\Js::from(__('يرجى إدخال سعر صحيح للخدمة.')) }});
                 return;
             }
 
@@ -941,7 +941,7 @@
 
             const originalBtnHtml = submitBtn.innerHTML;
             submitBtn.disabled = true;
-            submitBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جاري الحفظ...</span>`;
+            submitBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جاري الحفظ...')) }} }</span>`;
 
             try {
                 const response = await fetch('/api/v1/services', {
@@ -954,7 +954,7 @@
                 const result = await response.json();
 
                 if (response.status === 201 || (response.ok && result.success !== false)) {
-                    showToastNotification(result.message || 'تمت إضافة الخدمة الطبية بنجاح', 'success');
+                    showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تمت إضافة الخدمة الطبية بنجاح')) }}, 'success');
                     closeAddModal();
                     document.getElementById('add-service-form').reset();
                     document.getElementById('add_is_active').checked = true;
@@ -978,12 +978,12 @@
                             else if (typeof errArray === 'string') errorMsgs.push(errArray);
                         });
                     }
-                    showModalError(errorBox, errorMsgs.length > 0 ? errorMsgs.join('<br>') : (result.message || 'خطأ في صحة البيانات المدخلة'));
+                    showModalError(errorBox, errorMsgs.length > 0 ? errorMsgs.join('<br>') : (result.message || {{ \Illuminate\Support\Js::from(__('خطأ في صحة البيانات المدخلة')) }}));
                 } else if (response.status === 401 || response.status === 403) {
                     // Fallback إلى إرسال الفورم العادي
                     document.getElementById('add-service-form').submit();
                 } else {
-                    showModalError(errorBox, result.message || 'تعذر إضافة الخدمة (كود: ' + response.status + ')');
+                    showModalError(errorBox, result.message || {{ \Illuminate\Support\Js::from(__('تعذر إضافة الخدمة (كود: ')) }} + response.status + ')');
                 }
             } catch (err) {
                 console.warn('API storeService error:', err);
@@ -1020,11 +1020,11 @@
             if (!serviceId) return;
 
             if (!title) {
-                showModalError(errorBox, 'يرجى إدخال اسم الخدمة الطبية.');
+                showModalError(errorBox, {{ \Illuminate\Support\Js::from(__('يرجى إدخال اسم الخدمة الطبية.')) }});
                 return;
             }
             if (isNaN(price) || price < 0) {
-                showModalError(errorBox, 'يرجى إدخال سعر صحيح للخدمة.');
+                showModalError(errorBox, {{ \Illuminate\Support\Js::from(__('يرجى إدخال سعر صحيح للخدمة.')) }});
                 return;
             }
 
@@ -1045,7 +1045,7 @@
 
             const originalBtnHtml = submitBtn.innerHTML;
             submitBtn.disabled = true;
-            submitBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جاري حفظ التعديلات...</span>`;
+            submitBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جاري حفظ التعديلات...')) }} }</span>`;
 
             try {
                 const response = await fetch(`/api/v1/services/${serviceId}`, {
@@ -1058,7 +1058,7 @@
                 const result = await response.json();
 
                 if (response.ok && result.success !== false) {
-                    showToastNotification(result.message || 'تم تحديث بيانات الخدمة بنجاح', 'success');
+                    showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم تحديث بيانات الخدمة بنجاح')) }}, 'success');
                     closeEditModal();
 
                     if (result.data) {
@@ -1082,11 +1082,11 @@
                             else if (typeof errArray === 'string') errorMsgs.push(errArray);
                         });
                     }
-                    showModalError(errorBox, errorMsgs.length > 0 ? errorMsgs.join('<br>') : (result.message || 'خطأ في صحة البيانات'));
+                    showModalError(errorBox, errorMsgs.length > 0 ? errorMsgs.join('<br>') : (result.message || {{ \Illuminate\Support\Js::from(__('خطأ في صحة البيانات')) }}));
                 } else if (response.status === 401 || response.status === 403) {
                     document.getElementById('edit-service-form').submit();
                 } else {
-                    showModalError(errorBox, result.message || 'تعذر تعديل الخدمة (كود: ' + response.status + ')');
+                    showModalError(errorBox, result.message || {{ \Illuminate\Support\Js::from(__('تعذر تعديل الخدمة (كود: ')) }} + response.status + ')');
                 }
             } catch (err) {
                 console.warn('API updateService error:', err);
@@ -1102,7 +1102,7 @@
             servicePendingDeleteId = id;
             const msg = document.getElementById('delete-service-message');
             if (msg) {
-                msg.textContent = `هل أنت متأكد من رغبتك في حذف خدمة "${title}" نهائياً من العيادة؟`;
+                msg.textContent = `${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من رغبتك في حذف خدمة')) }} } "${title}" ${ {{ \Illuminate\Support\Js::from(__('نهائياً من العيادة؟')) }} }`;
             }
 
             const modal = document.getElementById('delete-service-modal');
@@ -1128,7 +1128,7 @@
             const deleteBtn = document.getElementById('confirm-delete-btn');
             const originalBtnHtml = deleteBtn.innerHTML;
             deleteBtn.disabled = true;
-            deleteBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جاري الحذف...</span>`;
+            deleteBtn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جاري الحذف...')) }} }</span>`;
 
             const idToDelete = servicePendingDeleteId;
 
@@ -1142,7 +1142,7 @@
                 const result = await response.json();
 
                 if (response.ok && result.success !== false) {
-                    showToastNotification(result.message || 'تم حذف الخدمة بنجاح', 'success');
+                    showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم حذف الخدمة بنجاح')) }}, 'success');
                     closeDeleteModal();
 
                     loadedServices = loadedServices.filter(s => String(s.id) !== String(idToDelete));
@@ -1154,7 +1154,7 @@
                 if (response.status === 401 || response.status === 403) {
                     submitLegacyDeleteForm(idToDelete);
                 } else {
-                    showToastNotification(result.message || 'تعذر حذف الخدمة', 'error');
+                    showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تعذر حذف الخدمة')) }}, 'error');
                 }
             } catch (err) {
                 console.warn('API deleteService error:', err);
@@ -1195,14 +1195,14 @@
                     }
                     renderServicesCards();
                     updateStats();
-                    showToastNotification(result.message || 'تم تحديث حالة الخدمة بنجاح', 'success');
+                    showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم تحديث حالة الخدمة بنجاح')) }}, 'success');
                     return;
                 }
 
                 if (response.status === 401 || response.status === 403) {
                     submitLegacyToggleForm(id);
                 } else {
-                    showToastNotification(result.message || 'تعذر تحديث حالة الخدمة', 'error');
+                    showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تحديث حالة الخدمة')) }}, 'error');
                 }
             } catch (err) {
                 console.warn('API toggleStatus error:', err);

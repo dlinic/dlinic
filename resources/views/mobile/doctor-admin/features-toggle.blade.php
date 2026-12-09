@@ -1,9 +1,9 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>التحكم في ميزات التطبيق | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('التحكم في ميزات التطبيق | لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="التحكم في ميزات التطبيق" subtitle="تفعيل أو تعطيل الخدمات المتاحة للمرضى" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('التحكم في ميزات التطبيق')" :subtitle="__('تفعيل أو تعطيل الخدمات المتاحة للمرضى')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Features List by Category -->
         <div class="p-4 space-y-4 pb-32 text-right">
@@ -12,7 +12,7 @@
             <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/25 flex items-center gap-2.5 text-clinic-primary">
                 <span class="material-symbols-outlined text-[20px] shrink-0">info</span>
                 <p class="text-[10px] font-bold leading-relaxed">
-                    التحكم الفوري في الخدمات المتاحة في تطبيق المرضى. التغييرات تنعكس مباشرة دون الحاجة لتحديث التطبيق.
+                    {{ __('التحكم الفوري في الخدمات المتاحة في تطبيق المرضى. التغييرات تنعكس مباشرة دون الحاجة لتحديث التطبيق.') }}
                 </p>
             </div>
 
@@ -44,7 +44,7 @@
                                     <div class="flex items-center gap-2">
                                         <h5 class="text-xs font-black text-clinic-text">{{ $feat['title'] }}</h5>
                                         <span class="text-[9px] font-bold px-2 py-0.2 rounded-md {{ $feat['enabled'] ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-slate-500/10 text-slate-500' }}">
-                                            {{ $feat['enabled'] ? 'مفعل' : 'معطل' }}
+                                            {{ $feat['enabled'] ? __('مفعل') : __('معطل') }}
                                         </span>
                                     </div>
                                     <p class="text-[10px] text-clinic-muted font-medium leading-relaxed">{{ $feat['desc'] }}</p>
@@ -64,7 +64,7 @@
             @if (!$anyFeatureVisible)
                 <div class="bg-clinic-card rounded-3xl border border-clinic-border p-8 text-center space-y-2">
                     <span class="material-symbols-outlined text-4xl text-clinic-muted">tune</span>
-                    <p class="text-xs font-bold text-clinic-muted">لا توجد ميزات مفعلة لهذه العيادة حالياً في باقة الاشتراك.</p>
+                    <p class="text-xs font-bold text-clinic-muted">{{ __('لا توجد ميزات مفعلة لهذه العيادة حالياً في باقة الاشتراك.') }}</p>
                 </div>
             @endif
 
@@ -73,7 +73,7 @@
                 <div class="pt-2">
                     <button type="button" onclick="saveAllFeatures()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                        <span>حفظ الميزات المحدثة</span>
+                        <span>{{ __('حفظ الميزات المحدثة') }}</span>
                     </button>
                 </div>
             @endif
@@ -108,9 +108,9 @@
                 headers: headers,
                 body: JSON.stringify(data)
             }).then(r => r.json()).then(res => {
-                if (window.showToast) window.showToast('تم حفظ وتحديث إعدادات الميزات بنجاح وتوثيقها ⚙️', 'success');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تم حفظ وتحديث إعدادات الميزات بنجاح وتوثيقها ⚙️')) }}, 'success');
             }).catch(() => {
-                if (window.showToast) window.showToast('تم حفظ وتحديث إعدادات الميزات بنجاح ⚙️', 'success');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تم حفظ وتحديث إعدادات الميزات بنجاح ⚙️')) }}, 'success');
             });
         }
     </script>

@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>إدارة طلبات المتجر والشحن | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('إدارة طلبات المتجر والشحن | لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
         <!-- 🔹 Top Header -->
         <x-mobile.header 
             :showBack="true" 
             backUrl="/mobile/doctor-admin/dashboard" 
-            title="طلبات المتجر والمستلزمات" 
-            subtitle="متابعة طلبات المرضى وتحديث حالات الشحن والتسليم" 
+            :title="__('طلبات المتجر والمستلزمات')" 
+            :subtitle="__('متابعة طلبات المرضى وتحديث حالات الشحن والتسليم')" 
             :showMenu="true" 
             :showThemeToggle="false" 
         />
@@ -18,12 +18,12 @@
                 <a href="{{ route('mobile.doctor-admin.store-orders') }}" 
                    class="flex-1 py-2 px-3 text-center text-xs font-black rounded-xl bg-clinic-primary text-white shadow-xs transition-all flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-[17px]">local_shipping</span>
-                    <span>طلبات الشحن ({{ count($data['orders'] ?? []) }})</span>
+                    <span>{{ __('طلبات الشحن (') }}{{ count($data['orders'] ?? []) }})</span>
                 </a>
                 <a href="{{ route('mobile.doctor-admin.store-products') }}" 
                    class="flex-1 py-2 px-3 text-center text-xs font-bold rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-[17px]">inventory_2</span>
-                    <span>المنتجات والمخزون</span>
+                    <span>{{ __('المنتجات والمخزون') }}</span>
                 </a>
             </div>
         </div>
@@ -39,22 +39,22 @@
         @endphp
         <div class="px-4 pt-2.5 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-20 shrink-0 text-right" id="order-status-tabs">
             <button type="button" data-status-filter="all" class="order-tab-btn min-h-[34px] text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-primary text-white shadow-xs cursor-pointer transition-all">
-                الكل ({{ count($orders) }})
+                {{ __('الكل (') }}{{ count($orders) }})
             </button>
             <button type="button" data-status-filter="pending" class="order-tab-btn min-h-[34px] text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer transition-all">
-                جديد بانتظار التأكيد ({{ $pendingCount }})
+                {{ __('جديد بانتظار التأكيد (') }}{{ $pendingCount }})
             </button>
             <button type="button" data-status-filter="preparing" class="order-tab-btn min-h-[34px] text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer transition-all">
-                قيد التجهيز ({{ $preparingCount }})
+                {{ __('قيد التجهيز (') }}{{ $preparingCount }})
             </button>
             <button type="button" data-status-filter="shipping" class="order-tab-btn min-h-[34px] text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer transition-all">
-                خرج للشحن ({{ $shippingCount }})
+                {{ __('خرج للشحن (') }}{{ $shippingCount }})
             </button>
             <button type="button" data-status-filter="delivered" class="order-tab-btn min-h-[34px] text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer transition-all">
-                تم التسليم ({{ $deliveredCount }})
+                {{ __('تم التسليم (') }}{{ $deliveredCount }})
             </button>
             <button type="button" data-status-filter="cancelled" class="order-tab-btn min-h-[34px] text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 cursor-pointer transition-all">
-                ملغي ({{ $cancelledCount }})
+                {{ __('ملغي (') }}{{ $cancelledCount }})
             </button>
         </div>
 
@@ -62,11 +62,11 @@
         <div class="p-4 space-y-3.5 pb-28 text-right">
             
             <div class="flex items-center justify-between px-1 text-xs text-clinic-muted font-bold">
-                <span id="orders-visible-summary">عرض <strong class="text-clinic-text font-black">{{ count($orders) }})</strong> طلبات</span>
+                <span id="orders-visible-summary">{{ __('عرض') }} <strong class="text-clinic-text font-black">{{ count($orders) }})</strong> {{ __('طلبات') }}</span>
                 @if ($pendingCount > 0)
                     <span class="text-amber-600 dark:text-amber-400 flex items-center gap-1 font-bold">
                         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                        <span>{{ $pendingCount }} طلبات بحاجة للمراجعة</span>
+                        <span>{{ $pendingCount }} {{ __('طلبات بحاجة للمراجعة') }}</span>
                     </span>
                 @endif
             </div>
@@ -85,12 +85,12 @@
                             default => 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
                         };
                         $statusLabel = match($statusKey) {
-                            'confirmed' => 'تم التأكيد',
-                            'preparing' => 'قيد التجهيز',
-                            'shipping' => 'خرج للشحن',
-                            'delivered' => 'تم التسليم بنجاح',
-                            'cancelled' => 'طلب ملغي',
-                            default => 'بانتظار التأكيد',
+                            'confirmed' => __('تم التأكيد'),
+                            'preparing' => __('قيد التجهيز'),
+                            'shipping' => __('خرج للشحن'),
+                            'delivered' => __('تم التسليم بنجاح'),
+                            'cancelled' => __('طلب ملغي'),
+                            default => __('بانتظار التأكيد'),
                         };
                     @endphp
                     <div class="order-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border/80 shadow-xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
@@ -106,7 +106,7 @@
                                     </span>
                                     <div>
                                         <h4 class="text-xs sm:text-sm font-black font-mono text-clinic-text tracking-wide">{{ $order['id'] }}</h4>
-                                        <p class="text-[10px] text-clinic-muted font-bold">{{ $order['date'] ?? 'مؤخراً' }}</p>
+                                        <p class="text-[10px] text-clinic-muted font-bold">{{ $order['date'] ?? __('مؤخراً') }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -122,7 +122,7 @@
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-clinic-muted font-bold flex items-center gap-1">
                                     <span class="material-symbols-outlined text-[15px] text-clinic-primary">person</span>
-                                    <span>العميل:</span>
+                                    <span>{{ __('العميل:') }}</span>
                                 </span>
                                 <strong class="text-clinic-text font-black truncate">{{ $order['customer'] }}</strong>
                             </div>
@@ -131,7 +131,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-clinic-muted font-bold flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[15px] text-clinic-primary">call</span>
-                                        <span>الهاتف:</span>
+                                        <span>{{ __('الهاتف:') }}</span>
                                     </span>
                                     <a href="tel:{{ $order['phone'] }}" class="font-mono font-bold text-clinic-primary hover:underline" dir="ltr">{{ $order['phone'] }}</a>
                                 </div>
@@ -140,7 +140,7 @@
                             <div class="flex items-start justify-between gap-2 pt-1 border-t border-clinic-border/40">
                                 <span class="text-clinic-muted font-bold flex items-center gap-1 shrink-0">
                                     <span class="material-symbols-outlined text-[15px] text-clinic-primary">location_on</span>
-                                    <span>العنوان:</span>
+                                    <span>{{ __('العنوان:') }}</span>
                                 </span>
                                 <p class="text-clinic-text font-medium text-left line-clamp-2 leading-relaxed" dir="rtl">{{ $order['address'] }}</p>
                             </div>
@@ -148,10 +148,10 @@
 
                         <!-- أصناف الطلب والإجمالي -->
                         <div class="bg-clinic-bg-subtle/40 rounded-2xl p-3 border border-clinic-border/30 space-y-1.5 text-xs">
-                            <span class="text-[10.5px] font-black text-clinic-muted block">الأصناف المشتراة:</span>
+                            <span class="text-[10.5px] font-black text-clinic-muted block">{{ __('الأصناف المشتراة:') }}</span>
                             <p class="text-xs font-bold text-clinic-text leading-relaxed">{{ $order['items'] }}</p>
                             <div class="flex items-center justify-between pt-1 border-t border-clinic-border/30">
-                                <span class="text-[11px] font-bold text-clinic-muted">إجمالي الفاتورة:</span>
+                                <span class="text-[11px] font-bold text-clinic-muted">{{ __('إجمالي الفاتورة:') }}</span>
                                 <strong class="text-xs sm:text-sm font-black font-mono text-clinic-primary">{{ $order['total'] }}</strong>
                             </div>
                         </div>
@@ -163,50 +163,50 @@
                                         onclick="updateOrderStatus('{{ $order['id'] }}', 'confirmed')" 
                                         class="flex-1 py-2 px-3 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover active:scale-95 text-white text-xs font-black shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                                    <span>تأكيد الطلب</span>
+                                    <span>{{ __('تأكيد الطلب') }}</span>
                                 </button>
                                 <button type="button" 
                                         onclick="updateOrderStatus('{{ $order['id'] }}', 'cancelled')" 
                                         class="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 active:scale-95 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">cancel</span>
-                                    <span>إلغاء</span>
+                                    <span>{{ __('إلغاء') }}</span>
                                 </button>
                             @elseif ($statusKey === 'confirmed')
                                 <button type="button" 
                                         onclick="updateOrderStatus('{{ $order['id'] }}', 'preparing')" 
                                         class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-black shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">inventory</span>
-                                    <span>بدء التجهيز</span>
+                                    <span>{{ __('بدء التجهيز') }}</span>
                                 </button>
                                 <button type="button" 
                                         onclick="updateOrderStatus('{{ $order['id'] }}', 'cancelled')" 
                                         class="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 active:scale-95 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">cancel</span>
-                                    <span>إلغاء</span>
+                                    <span>{{ __('إلغاء') }}</span>
                                 </button>
                             @elseif ($statusKey === 'preparing')
                                 <button type="button" 
                                         onclick="updateOrderStatus('{{ $order['id'] }}', 'shipping')" 
                                         class="flex-1 py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white text-xs font-black shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">local_shipping</span>
-                                    <span>تسليم للشحن</span>
+                                    <span>{{ __('تسليم للشحن') }}</span>
                                 </button>
                                 <button type="button" 
                                         onclick="updateOrderStatus('{{ $order['id'] }}', 'cancelled')" 
                                         class="py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 active:scale-95 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">cancel</span>
-                                    <span>إلغاء</span>
+                                    <span>{{ __('إلغاء') }}</span>
                                 </button>
                             @elseif ($statusKey === 'shipping')
                                 <button type="button" 
                                         onclick="updateOrderStatus('{{ $order['id'] }}', 'delivered')" 
                                         class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black shadow-2xs transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                                     <span class="material-symbols-outlined text-[17px]">task_alt</span>
-                                    <span>تأكيد التسليم للمريض وتحصيل المبلغ</span>
+                                    <span>{{ __('تأكيد التسليم للمريض وتحصيل المبلغ') }}</span>
                                 </button>
                             @else
                                 <div class="w-full py-1.5 px-3 rounded-xl bg-clinic-bg-subtle/80 border border-clinic-border/50 text-center text-[10.5px] font-bold text-clinic-muted">
-                                    <span>هذا الطلب في حالة نهائية ({{ $statusLabel }}) ولا يمكن تعديله.</span>
+                                    <span>{{ __('هذا الطلب في حالة نهائية (') }}{{ $statusLabel }}{{ __(') ولا يمكن تعديله.') }}</span>
                                 </div>
                             @endif
                         </div>
@@ -217,9 +217,9 @@
                             <span class="material-symbols-outlined text-[28px]">shopping_bag</span>
                         </div>
                         <div class="space-y-1">
-                            <h4 class="text-sm font-black text-clinic-text">لا توجد طلبات واردة في المتجر حالياً</h4>
+                            <h4 class="text-sm font-black text-clinic-text">{{ __('لا توجد طلبات واردة في المتجر حالياً') }}</h4>
                             <p class="text-xs text-clinic-muted max-w-xs mx-auto leading-relaxed">
-                                ستظهر هنا كافة طلبات المرضى الجديدة للمستلزمات الطبية والأجهزة بمجرد اعتمادها من المتجر.
+                                {{ __('ستظهر هنا كافة طلبات المرضى الجديدة للمستلزمات الطبية والأجهزة بمجرد اعتمادها من المتجر.') }}
                             </p>
                         </div>
                     </div>
@@ -258,15 +258,15 @@
                 });
 
                 if (summaryText) {
-                    summaryText.innerHTML = `عرض <strong class="text-clinic-text font-black">${visibleCount}</strong> طلبات`;
+                    summaryText.innerHTML = `${ {{ \Illuminate\Support\Js::from(__('عرض')) }} } <strong class="text-clinic-text font-black">${visibleCount}</strong> ${ {{ \Illuminate\Support\Js::from(__('طلبات')) }} }`;
                 }
             });
         });
 
         window.updateOrderStatus = async function (orderId, newStatus) {
             const confirmMsg = newStatus === 'cancelled' 
-                ? 'هل أنت متأكد من إلغاء هذا الطلب وإعادة أصنافه إلى مخزون المتجر؟'
-                : 'هل تريد تحديث حالة الطلب الآن؟';
+                ? {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من إلغاء هذا الطلب وإعادة أصنافه إلى مخزون المتجر؟')) }}
+                : {{ \Illuminate\Support\Js::from(__('هل تريد تحديث حالة الطلب الآن؟')) }};
 
             if (!confirm(confirmMsg)) return;
 
@@ -283,13 +283,13 @@
 
                 const result = await response.json();
                 if (response.ok && result.success) {
-                    alert(result.message || 'تم تحديث حالة الطلب بنجاح.');
+                    alert(result.message || {{ \Illuminate\Support\Js::from(__('تم تحديث حالة الطلب بنجاح.')) }});
                     window.location.reload();
                 } else {
-                    alert(result.message || 'تعذر تحديث حالة الطلب. تحقق من صحة الانتقال وحاول مرة أخرى.');
+                    alert(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تحديث حالة الطلب. تحقق من صحة الانتقال وحاول مرة أخرى.')) }});
                 }
             } catch (err) {
-                alert('حدث خطأ في الاتصال. يرجى إعادة المحاولة.');
+                alert({{ \Illuminate\Support\Js::from(__('حدث خطأ في الاتصال. يرجى إعادة المحاولة.')) }});
             }
         };
     });

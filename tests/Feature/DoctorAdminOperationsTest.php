@@ -1231,4 +1231,37 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertSee('notifications_active')
             ->assertDontSee('class="patient-queue-card" data-has-rx', false);
     }
+
+    public function test_every_doctor_screen_opens_in_english(): void
+    {
+        config(['clinicapps.multi_language_enabled' => true]);
+        $this->doctorA->forceFill(['locale' => 'en'])->save();
+
+        $pages = [
+            'dashboard', 'analytics', 'broadcast', 'calendar', 'chat-inbox', 'clinic-profile', 'contact-us',
+            'coupons', 'doctor-certificates', 'features-toggle', 'finance', 'lab-reports', 'patients',
+            'payment-methods', 'payments', 'pending-approvals', 'prescriptions', 'prescriptions/create',
+            'qa-management', 'queue-manager', 'referrals', 'refills', 'revenue-report', 'roles', 'schedules',
+            'service-categories', 'services-pricing', 'settings', 'branding', 'staff', 'store-orders',
+            'store-products', 'stories', 'subscription', 'subscription/plans', 'subscription/renew',
+            'video-calls', 'video-categories', 'videos-upload', 'vitals-monitor',
+        ];
+
+        foreach ($pages as $page) {
+            $response = $this->withSession([
+                'active_clinic_id' => $this->clinicA->id,
+                'active_doctor_id' => $this->doctorA->id,
+                'locale' => 'en',
+            ])->actingAs($this->doctorA, 'staff')->get('/mobile/doctor-admin/'.$page);
+
+            $this->assertLessThan(500, $response->status(), "/mobile/doctor-admin/{$page} failed in English");
+            if ($response->status() === 200) {
+                $html = $response->getContent();
+                $this->assertStringContainsString('lang="en"', $html, "{$page} is not in English");
+                // Text escaped twice shows up as &amp;amp; or &amp;#039; on screen.
+                $this->assertStringNotContainsString('&amp;#039;', $html, "{$page} escapes text twice");
+                $this->assertStringNotContainsString('&amp;amp;', $html, "{$page} escapes text twice");
+            }
+        }
+    }
 }

@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'dashboard'">
-    <x-slot:title>برنامج الإحالة والمكافآت | {{ $data['clinic_name'] ?? 'لوحة إدارة الطبيب' }}</x-slot:title>
+    <x-slot:title>{{ __('برنامج الإحالة والمكافآت |') }} {{ $data['clinic_name'] ?? __('لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl"
          x-data="{
@@ -12,8 +12,8 @@
         <x-mobile.header 
             :showBack="true" 
             :backUrl="route('mobile.doctor-admin.dashboard')" 
-            title="برنامج الإحالة والمكافآت" 
-            subtitle="نقاط الولاء، رموز الدعوة، وتوزيع المكافآت على المرضى" 
+            :title="__('برنامج الإحالة والمكافآت')" 
+            :subtitle="__('نقاط الولاء، رموز الدعوة، وتوزيع المكافآت على المرضى')" 
             :showMenu="true" 
             :showThemeToggle="false" 
         />
@@ -49,19 +49,19 @@
             <!-- 🎁 ملخص برنامج الإحالة والنقاط -->
             <div class="grid grid-cols-3 gap-2.5">
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border text-center shadow-2xs">
-                    <span class="text-[10px] text-clinic-muted font-bold block mb-1">إجمالي الإحالات</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block mb-1">{{ __('إجمالي الإحالات') }}</span>
                     <span class="text-base font-black text-clinic-primary font-mono">{{ $data['summary']['total_referrals'] ?? 0 }}</span>
-                    <span class="text-[9px] text-clinic-muted block mt-0.5">حالة ناجحة</span>
+                    <span class="text-[9px] text-clinic-muted block mt-0.5">{{ __('حالة ناجحة') }}</span>
                 </div>
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border text-center shadow-2xs">
-                    <span class="text-[10px] text-clinic-muted font-bold block mb-1">النقاط الموزعة</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block mb-1">{{ __('النقاط الموزعة') }}</span>
                     <span class="text-base font-black text-amber-500 font-mono">{{ number_format($data['summary']['total_points'] ?? 0) }}</span>
-                    <span class="text-[9px] text-clinic-muted block mt-0.5">نقطة ولاء</span>
+                    <span class="text-[9px] text-clinic-muted block mt-0.5">{{ __('نقطة ولاء') }}</span>
                 </div>
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border text-center shadow-2xs">
-                    <span class="text-[10px] text-clinic-muted font-bold block mb-1">المرضى النشطون</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block mb-1">{{ __('المرضى النشطون') }}</span>
                     <span class="text-base font-black text-emerald-500 font-mono">{{ $data['summary']['active_advocates'] ?? 0 }}</span>
-                    <span class="text-[9px] text-clinic-muted block mt-0.5">مريض</span>
+                    <span class="text-[9px] text-clinic-muted block mt-0.5">{{ __('مريض') }}</span>
                 </div>
             </div>
 
@@ -73,8 +73,8 @@
                             <span class="material-symbols-outlined text-[22px]">tune</span>
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">إعدادات برنامج الإحالة</h3>
-                            <span class="text-[10px] text-clinic-muted font-medium">التحكم في تفعيل البرنامج وقيمة النقاط والخصومات</span>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('إعدادات برنامج الإحالة') }}</h3>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('التحكم في تفعيل البرنامج وقيمة النقاط والخصومات') }}</span>
                         </div>
                     </div>
                 </div>
@@ -84,8 +84,8 @@
 
                     <div class="flex items-center justify-between p-3 rounded-2xl bg-clinic-bg border border-clinic-border">
                         <div class="space-y-0.5">
-                            <span class="text-xs font-black text-clinic-text">تفعيل برنامج الإحالة</span>
-                            <p class="text-[10px] text-clinic-muted">إتاحة رموز الدعوة وكسب النقاط لكافة مرضى العيادة</p>
+                            <span class="text-xs font-black text-clinic-text">{{ __('تفعيل برنامج الإحالة') }}</span>
+                            <p class="text-[10px] text-clinic-muted">{{ __('إتاحة رموز الدعوة وكسب النقاط لكافة مرضى العيادة') }}</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="hidden" name="is_enabled" value="0">
@@ -96,31 +96,31 @@
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="space-y-1">
-                            <label class="text-[11px] font-black text-clinic-text block">نقاط الإحالة الناجحة</label>
+                            <label class="text-[11px] font-black text-clinic-text block">{{ __('نقاط الإحالة الناجحة') }}</label>
                             <input type="number" name="points_per_referral" value="{{ $data['settings']['points_per_referral'] ?? 100 }}" min="1" max="10000" required class="w-full h-11 px-3 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-center">
                         </div>
 
                         <div class="space-y-1">
-                            <label class="text-[11px] font-black text-clinic-text block">قيمة النقطة (ج.م)</label>
+                            <label class="text-[11px] font-black text-clinic-text block">{{ __('قيمة النقطة (ج.م)') }}</label>
                             <input type="number" step="0.1" name="point_cash_value" value="{{ $data['settings']['point_cash_value'] ?? 0.5 }}" min="0.01" max="100" required class="w-full h-11 px-3 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-center">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div class="space-y-1">
-                            <label class="text-[11px] font-black text-clinic-text block">خصم الصديق المُحال (%)</label>
+                            <label class="text-[11px] font-black text-clinic-text block">{{ __('خصم الصديق المُحال (%)') }}</label>
                             <input type="number" name="patient_discount_percent" value="{{ $data['settings']['patient_discount_percent'] ?? 15 }}" min="0" max="100" required class="w-full h-11 px-3 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-center">
                         </div>
 
                         <div class="space-y-1">
-                            <label class="text-[11px] font-black text-clinic-text block">الحد الأدنى للاستبدال (نقطة)</label>
+                            <label class="text-[11px] font-black text-clinic-text block">{{ __('الحد الأدنى للاستبدال (نقطة)') }}</label>
                             <input type="number" name="min_spend_for_reward" value="{{ $data['settings']['min_spend_for_reward'] ?? 150 }}" min="0" max="10000" class="w-full h-11 px-3 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-center">
                         </div>
                     </div>
 
                     <button type="submit" class="w-full h-11 rounded-2xl bg-clinic-primary text-white text-xs font-black shadow-xs hover:bg-clinic-primary/90 transition-all flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-[18px]">save</span>
-                        <span>حفظ إعدادات البرنامج</span>
+                        <span>{{ __('حفظ إعدادات البرنامج') }}</span>
                     </button>
                 </form>
             </div>
@@ -133,8 +133,8 @@
                             <span class="material-symbols-outlined text-[22px]">loyalty</span>
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">سجل نقاط المرضى ورموز الإحالة</h3>
-                            <span class="text-[10px] text-clinic-muted font-medium">عرض رصيد النقاط، الرموز، وإمكانية التعديل اليدوي</span>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('سجل نقاط المرضى ورموز الإحالة') }}</h3>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('عرض رصيد النقاط، الرموز، وإمكانية التعديل اليدوي') }}</span>
                         </div>
                     </div>
                 </div>
@@ -142,7 +142,7 @@
                 @if (empty($data['referral_list']))
                     <div class="text-center py-8 space-y-2">
                         <span class="material-symbols-outlined text-4xl text-clinic-muted">group_off</span>
-                        <p class="text-xs font-bold text-clinic-muted">لا يوجد مرضى مسجلون في العيادة حالياً</p>
+                        <p class="text-xs font-bold text-clinic-muted">{{ __('لا يوجد مرضى مسجلون في العيادة حالياً') }}</p>
                     </div>
                 @else
                     <div class="space-y-2.5">
@@ -158,14 +158,14 @@
                                     <div class="flex items-center gap-3 text-[10px] text-clinic-muted">
                                         <span class="font-mono">{{ $item['patient_phone'] }}</span>
                                         <span>•</span>
-                                        <span>{{ $item['successful_referrals'] }} إحالة ناجحة</span>
+                                        <span>{{ $item['successful_referrals'] }} {{ __('إحالة ناجحة') }}</span>
                                     </div>
                                 </div>
 
                                 <div class="flex items-center gap-2 shrink-0">
                                     <div class="text-left">
-                                        <span class="text-xs font-black text-amber-500 font-mono block">{{ $item['points'] }} نقطة</span>
-                                        <span class="text-[9px] text-clinic-muted font-medium block">يعادل {{ $item['cash_value'] }}</span>
+                                        <span class="text-xs font-black text-amber-500 font-mono block">{{ $item['points'] }} {{ __('نقطة') }}</span>
+                                        <span class="text-[9px] text-clinic-muted font-medium block">{{ __('يعادل') }} {{ $item['cash_value'] }}</span>
                                     </div>
 
                                     <button type="button" 
@@ -190,7 +190,7 @@
                     <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3">
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-clinic-primary text-[20px]">stars</span>
-                            <h3 class="text-xs font-black text-clinic-text">تعديل رصيد النقاط</h3>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('تعديل رصيد النقاط') }}</h3>
                         </div>
                         <button type="button" @click="showAdjustModal = false" class="text-clinic-muted hover:text-clinic-text">
                             <span class="material-symbols-outlined text-[20px]">close</span>
@@ -202,28 +202,28 @@
                         <input type="hidden" name="patient_id" :value="selectedPatientId">
 
                         <div class="p-3 rounded-2xl bg-clinic-bg border border-clinic-border">
-                            <span class="text-[10px] text-clinic-muted block mb-0.5">المريض المحدد:</span>
+                            <span class="text-[10px] text-clinic-muted block mb-0.5">{{ __('المريض المحدد:') }}</span>
                             <span class="text-xs font-black text-clinic-text" x-text="selectedPatientName"></span>
                         </div>
 
                         <div class="space-y-1">
-                            <label class="text-[11px] font-black text-clinic-text block">قيمة النقاط (موجب للإضافة أو سالب للخصم)</label>
+                            <label class="text-[11px] font-black text-clinic-text block">{{ __('قيمة النقاط (موجب للإضافة أو سالب للخصم)') }}</label>
                             <input type="number" name="points" x-model="adjustPoints" required class="w-full h-11 px-3 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary text-center font-mono">
-                            <span class="text-[9px] text-clinic-muted block">مثال: 50 للإضافة، أو -50 للخصم</span>
+                            <span class="text-[9px] text-clinic-muted block">{{ __('مثال: 50 للإضافة، أو -50 للخصم') }}</span>
                         </div>
 
                         <div class="space-y-1">
-                            <label class="text-[11px] font-black text-clinic-text block">سبب التعديل</label>
-                            <input type="text" name="reason" x-model="adjustReason" placeholder="مثال: مكافأة ولاء إضافية" class="w-full h-11 px-3 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary">
+                            <label class="text-[11px] font-black text-clinic-text block">{{ __('سبب التعديل') }}</label>
+                            <input type="text" name="reason" x-model="adjustReason" placeholder="{{ __('مثال: مكافأة ولاء إضافية') }}" class="w-full h-11 px-3 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-medium text-clinic-text focus:outline-hidden focus:border-clinic-primary">
                         </div>
 
                         <div class="flex items-center gap-2 pt-2">
                             <button type="submit" class="flex-1 h-11 rounded-2xl bg-clinic-primary text-white text-xs font-black shadow-xs hover:bg-clinic-primary/90 transition-all flex items-center justify-center gap-1.5">
                                 <span class="material-symbols-outlined text-[18px]">check</span>
-                                <span>تأكيد التعديل</span>
+                                <span>{{ __('تأكيد التعديل') }}</span>
                             </button>
                             <button type="button" @click="showAdjustModal = false" class="px-4 h-11 rounded-2xl bg-clinic-bg border border-clinic-border text-xs font-bold text-clinic-muted hover:text-clinic-text transition-all">
-                                إلغاء
+                                {{ __('إلغاء') }}
                             </button>
                         </div>
                     </form>

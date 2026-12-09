@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'subscription'">
-    <x-slot:title>الباقات والمميزات المتاحة | {{ $data['clinic']->name }}</x-slot:title>
+    <x-slot:title>{{ __('الباقات والمميزات المتاحة |') }} {{ $data['clinic']->name }}</x-slot:title>
 
     @php
         $paymentMethods = $data['payment_methods'] ?? [];
@@ -12,8 +12,8 @@
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.doctor-admin.subscription')"
-            title="الباقات والمميزات الإضافية"
-            subtitle="اشترك في باقة جديدة أو فعّل ميزات إضافية لعيادتك"
+            :title="__('الباقات والمميزات الإضافية')"
+            :subtitle="__('اشترك في باقة جديدة أو فعّل ميزات إضافية لعيادتك')"
             :showMenu="true"
             :showThemeToggle="false"
         />
@@ -24,12 +24,12 @@
                 <button type="button" id="tab-btn-packages" onclick="switchPlansTab('packages')"
                         class="py-2 px-3 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-clinic-primary text-white shadow-xs">
                     <span class="material-symbols-outlined text-[16px]">workspace_premium</span>
-                    <span>الباقات المتاحة ({{ count($data['packages']) }})</span>
+                    <span>{{ __('الباقات المتاحة (') }}{{ count($data['packages']) }})</span>
                 </button>
                 <button type="button" id="tab-btn-features" onclick="switchPlansTab('features')"
                         class="py-2 px-3 rounded-xl text-[11px] font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer text-clinic-muted hover:text-clinic-text">
                     <span class="material-symbols-outlined text-[16px]">extension</span>
-                    <span>المميزات الإضافية ({{ count($data['features']) }})</span>
+                    <span>{{ __('المميزات الإضافية (') }}{{ count($data['features']) }})</span>
                 </button>
             </div>
         </div>
@@ -57,7 +57,7 @@
             @if (count($paymentMethods) === 0)
                 <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-2">
                     <span class="material-symbols-outlined text-[18px]">warning</span>
-                    <span>بوابة Paymob للمنصة غير مفعّلة حالياً من قِبل الإدارة، يرجى التواصل مع الدعم الفني.</span>
+                    <span>{{ __('بوابة Paymob للمنصة غير مفعّلة حالياً من قِبل الإدارة، يرجى التواصل مع الدعم الفني.') }}</span>
                 </div>
             @endif
 
@@ -71,7 +71,7 @@
                                     <h3 class="text-sm font-black text-clinic-text">{{ $pkg['name'] }}</h3>
                                     @if ($pkg['is_current'])
                                         <span class="px-2 py-0.5 rounded-full bg-clinic-primary/15 text-clinic-primary border border-clinic-primary/25 text-[9.5px] font-black">
-                                            باقتك الحالية
+                                            {{ __('باقتك الحالية') }}
                                         </span>
                                     @endif
                                 </div>
@@ -82,13 +82,13 @@
 
                             <div class="text-left shrink-0 bg-clinic-bg-subtle px-3 py-1.5 rounded-2xl border border-clinic-border/70">
                                 <strong class="text-sm font-black font-mono text-clinic-primary block">{{ number_format($pkg['price'], 2) }}</strong>
-                                <span class="text-[9px] text-clinic-muted font-bold block">ج.م / {{ $pkg['billing_cycle'] === 'yearly' ? 'سنة' : 'شهر' }}</span>
+                                <span class="text-[9px] text-clinic-muted font-bold block">{{ __('ج.م /') }} {{ $pkg['billing_cycle'] === 'yearly' ? __('سنة') : __('شهر') }}</span>
                             </div>
                         </div>
 
                         <!-- ميزات الباقة -->
                         <div class="space-y-1.5">
-                            <span class="text-[10px] font-black text-clinic-muted block">المميزات المشمولة في الباقة ({{ count($pkg['features']) }}):</span>
+                            <span class="text-[10px] font-black text-clinic-muted block">{{ __('المميزات المشمولة في الباقة (') }}{{ count($pkg['features']) }}):</span>
                             <div class="grid grid-cols-1 gap-1.5">
                                 @forelse ($pkg['features'] as $f)
                                     <div class="flex items-center gap-2 text-[11px] font-bold text-clinic-text bg-clinic-bg-subtle/70 px-2.5 py-1.5 rounded-xl border border-clinic-border/40">
@@ -96,7 +96,7 @@
                                         <span class="truncate">{{ $f['name'] }}</span>
                                     </div>
                                 @empty
-                                    <span class="text-[10px] text-clinic-muted">باقة أساسية بدون ميزات إضافية.</span>
+                                    <span class="text-[10px] text-clinic-muted">{{ __('باقة أساسية بدون ميزات إضافية.') }}</span>
                                 @endforelse
                             </div>
                         </div>
@@ -106,7 +106,7 @@
                                 <a href="{{ route('mobile.doctor-admin.subscription.renew') }}"
                                    class="w-full py-2.5 px-4 rounded-2xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/30 text-xs font-black transition-all flex items-center justify-center gap-1.5">
                                     <span class="material-symbols-outlined text-[16px]">autorenew</span>
-                                    <span>تجديد الباقة الحالية</span>
+                                    <span>{{ __('تجديد الباقة الحالية') }}</span>
                                 </a>
                             @else
                                 <button type="button"
@@ -114,7 +114,7 @@
                                         onclick="openPackageCheckoutModal(this)"
                                         class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                                     <span class="material-symbols-outlined text-[16px]">swap_horiz</span>
-                                    <span>اختيار والاشتراك في هذه الباقة</span>
+                                    <span>{{ __('اختيار والاشتراك في هذه الباقة') }}</span>
                                 </button>
                             @endif
                         @endif
@@ -126,7 +126,7 @@
             <section id="section-features" class="space-y-3 hidden">
                 <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/25 flex items-start gap-2 text-clinic-primary text-[10.5px] font-bold">
                     <span class="material-symbols-outlined text-[17px] shrink-0 mt-0.5">info</span>
-                    <span>يمكنك إضافة أي ميزة إضافية مباشرة على باقتك الحالية، وتُفعّل تلقائياً فور إتمام الدفع عبر Paymob.</span>
+                    <span>{{ __('يمكنك إضافة أي ميزة إضافية مباشرة على باقتك الحالية، وتُفعّل تلقائياً فور إتمام الدفع عبر Paymob.') }}</span>
                 </div>
 
                 @foreach ($data['features'] as $feat)
@@ -141,11 +141,11 @@
                                         <h4 class="text-xs font-black text-clinic-text">{{ $feat['name'] }}</h4>
                                         @if ($feat['is_enabled'])
                                             <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-black">
-                                                {{ $feat['in_current_package'] ? 'مشمولة في باقتك' : 'مفعّلة بعيادتك' }}
+                                                {{ $feat['in_current_package'] ? __('مشمولة في باقتك') : __('مفعّلة بعيادتك') }}
                                             </span>
                                         @else
                                             <span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[9px] font-black">
-                                                {{ $feat['is_one_time'] ? 'دفعة واحدة (دائمة)' : 'اشتراك شهري' }}
+                                                {{ $feat['is_one_time'] ? __('دفعة واحدة (دائمة)') : __('اشتراك شهري') }}
                                             </span>
                                         @endif
                                     </div>
@@ -157,7 +157,7 @@
 
                             <div class="text-left shrink-0 bg-clinic-bg-subtle px-2.5 py-1.5 rounded-xl border border-clinic-border/70">
                                 <strong class="text-xs font-black font-mono text-clinic-primary block">{{ number_format($feat['price'], 2) }}</strong>
-                                <span class="text-[8.5px] text-clinic-muted font-bold block">{{ $feat['is_one_time'] ? 'ج.م مرة واحدة' : 'ج.م / شهر' }}</span>
+                                <span class="text-[8.5px] text-clinic-muted font-bold block">{{ $feat['is_one_time'] ? __('ج.م مرة واحدة') : __('ج.م / شهر') }}</span>
                             </div>
                         </div>
 
@@ -167,7 +167,7 @@
                                     onclick="openFeatureCheckoutModal(this)"
                                     class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-xs hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                                <span>إضافة وتفعيل على باقتي الحالية</span>
+                                <span>{{ __('إضافة وتفعيل على باقتي الحالية') }}</span>
                             </button>
                         @endif
                     </div>
@@ -184,7 +184,7 @@
 
                     <div class="flex items-center justify-between pb-2.5 border-b border-clinic-border/60">
                         <div>
-                            <h3 id="pkg-modal-title" class="text-xs font-black text-clinic-text">الاشتراك في باقة</h3>
+                            <h3 id="pkg-modal-title" class="text-xs font-black text-clinic-text">{{ __('الاشتراك في باقة') }}</h3>
                             <span id="pkg-modal-subtitle" class="text-[10px] text-clinic-muted font-bold block"></span>
                         </div>
                         <button type="button" onclick="closePackageCheckoutModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center cursor-pointer">
@@ -199,9 +199,9 @@
 
                         <!-- المدة -->
                         <div class="space-y-1.5">
-                            <label class="text-[10.5px] font-black text-clinic-text block">مدة الاشتراك (عدد الشهور)</label>
+                            <label class="text-[10.5px] font-black text-clinic-text block">{{ __('مدة الاشتراك (عدد الشهور)') }}</label>
                             <div class="grid grid-cols-4 gap-1.5">
-                                @foreach ([1 => 'شهر', 3 => '3 شهور', 6 => '6 شهور', 12 => 'سنة'] as $mVal => $mLbl)
+                                @foreach ([1 => __('شهر'), 3 => __('3 شهور'), 6 => __('6 شهور'), 12 => __('سنة')] as $mVal => $mLbl)
                                     <button type="button" onclick="setPackageMonths({{ $mVal }})"
                                             class="pkg-month-chip py-1.5 rounded-xl border text-[10.5px] font-black cursor-pointer {{ $mVal === 1 ? 'bg-clinic-primary text-white border-clinic-primary' : 'bg-clinic-bg-subtle text-clinic-text border-clinic-border' }}"
                                             data-months="{{ $mVal }}">
@@ -216,21 +216,21 @@
 
                         <!-- توقيت التفعيل -->
                         <div class="space-y-2">
-                            <label class="text-[10.5px] font-black text-clinic-text block">توقيت تفعيل الباقة الجديدة</label>
+                            <label class="text-[10.5px] font-black text-clinic-text block">{{ __('توقيت تفعيل الباقة الجديدة') }}</label>
 
                             <label class="flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer transition-all bg-clinic-bg-subtle border-clinic-border has-[:checked]:bg-clinic-primary/10 has-[:checked]:border-clinic-primary">
                                 <input type="radio" name="activation_mode" value="after_current" checked onchange="toggleImmediateWarning()" class="mt-0.5 accent-clinic-primary" />
                                 <div>
-                                    <span class="text-xs font-black text-clinic-text block">تبدأ بعد انتهاء الفاتورة الحالية (الموصى به)</span>
-                                    <span class="text-[9.5px] text-clinic-muted font-medium block">تبدأ بتاريخ {{ $afterCurrentStart }} حفاظاً على مدتك الحالية المدفوعة.</span>
+                                    <span class="text-xs font-black text-clinic-text block">{{ __('تبدأ بعد انتهاء الفاتورة الحالية (الموصى به)') }}</span>
+                                    <span class="text-[9.5px] text-clinic-muted font-medium block">{{ __('تبدأ بتاريخ') }} {{ $afterCurrentStart }} {{ __('حفاظاً على مدتك الحالية المدفوعة.') }}</span>
                                 </div>
                             </label>
 
                             <label class="flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer transition-all bg-clinic-bg-subtle border-clinic-border has-[:checked]:bg-amber-500/10 has-[:checked]:border-amber-500">
                                 <input type="radio" name="activation_mode" value="immediate" id="pkg-mode-immediate" onchange="toggleImmediateWarning()" class="mt-0.5 accent-amber-500" />
                                 <div>
-                                    <span class="text-xs font-black text-clinic-text block">تبدأ فوراً من تاريخ الدفع (اليوم)</span>
-                                    <span class="text-[9.5px] text-clinic-muted font-medium block">تفعيل ميزات الباقة الجديدة مباشرة بمجرد سداد الفاتورة.</span>
+                                    <span class="text-xs font-black text-clinic-text block">{{ __('تبدأ فوراً من تاريخ الدفع (اليوم)') }}</span>
+                                    <span class="text-[9.5px] text-clinic-muted font-medium block">{{ __('تفعيل ميزات الباقة الجديدة مباشرة بمجرد سداد الفاتورة.') }}</span>
                                 </div>
                             </label>
 
@@ -238,38 +238,38 @@
                             <div id="pkg-immediate-warning" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 space-y-2">
                                 <div class="flex items-start gap-2 text-rose-600 dark:text-rose-400 text-[10.5px] font-black leading-relaxed">
                                     <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5">warning</span>
-                                    <span>تنبيه صريح: في حالة اختيار التفعيل الفوري، المنصة غير مسؤولة عن أي فرق مالي أو تعويض عن الأيام المتبقية من الباقة الحالية.</span>
+                                    <span>{{ __('تنبيه صريح: في حالة اختيار التفعيل الفوري، المنصة غير مسؤولة عن أي فرق مالي أو تعويض عن الأيام المتبقية من الباقة الحالية.') }}</span>
                                 </div>
                                 <label class="flex items-center gap-2 text-[11px] font-black text-clinic-text cursor-pointer">
                                     <input type="checkbox" name="acknowledge_no_refund" id="pkg-ack-checkbox" value="1"
                                            onchange="updatePackageSubmitState()" class="w-4 h-4 accent-rose-600 rounded" />
-                                    <span>أقر وأوافق على بدء الباقة فوراً وعدم مطالبة المنصة بأي فرق مالي.</span>
+                                    <span>{{ __('أقر وأوافق على بدء الباقة فوراً وعدم مطالبة المنصة بأي فرق مالي.') }}</span>
                                 </label>
                             </div>
                         </div>
 
                         <!-- وسيلة الدفع -->
                         <div class="space-y-1.5">
-                            <label class="text-[10.5px] font-black text-clinic-text block">وسيلة الدفع عبر Paymob</label>
+                            <label class="text-[10.5px] font-black text-clinic-text block">{{ __('وسيلة الدفع عبر Paymob') }}</label>
                             <div class="grid grid-cols-2 gap-2">
                                 @foreach ($paymentMethods as $method)
                                     <label class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer bg-clinic-bg-subtle border-clinic-border has-[:checked]:bg-clinic-primary/10 has-[:checked]:border-clinic-primary">
                                         <input type="radio" name="payment_method" value="{{ $method['id'] }}" {{ $defaultMethod === $method['id'] ? 'checked' : '' }} class="accent-clinic-primary" />
                                         <span class="material-symbols-outlined text-[16px] text-clinic-primary">{{ $method['icon'] }}</span>
-                                        <span class="text-[10.5px] font-black text-clinic-text truncate">{{ $method['id'] === 'wallet' ? 'محفظة' : 'بطاقة بنكية' }}</span>
+                                        <span class="text-[10.5px] font-black text-clinic-text truncate">{{ $method['id'] === 'wallet' ? __('محفظة') : __('بطاقة بنكية') }}</span>
                                     </label>
                                 @endforeach
                             </div>
                         </div>
 
                         <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border flex items-center justify-between">
-                            <span class="text-xs font-bold text-clinic-muted">الإجمالي المطلوب:</span>
-                            <strong id="pkg-modal-total" class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">0.00 ج.م</strong>
+                            <span class="text-xs font-bold text-clinic-muted">{{ __('الإجمالي المطلوب:') }}</span>
+                            <strong id="pkg-modal-total" class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">{{ __('0.00 ج.م') }}</strong>
                         </div>
 
                         <button type="submit" id="pkg-submit-btn"
                                 class="w-full py-3 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer">
-                            متابعة والدفع عبر Paymob
+                            {{ __('متابعة والدفع عبر Paymob') }}
                         </button>
                     </form>
                 </div>
@@ -282,7 +282,7 @@
 
                     <div class="flex items-center justify-between pb-2.5 border-b border-clinic-border/60">
                         <div>
-                            <h3 id="feat-modal-title" class="text-xs font-black text-clinic-text">تفعيل ميزة إضافية</h3>
+                            <h3 id="feat-modal-title" class="text-xs font-black text-clinic-text">{{ __('تفعيل ميزة إضافية') }}</h3>
                             <span id="feat-modal-subtitle" class="text-[10px] text-clinic-muted font-bold block"></span>
                         </div>
                         <button type="button" onclick="closeFeatureCheckoutModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center cursor-pointer">
@@ -296,33 +296,33 @@
                         <input type="hidden" name="feature_id" id="feat-modal-id" value="">
 
                         <div id="feat-months-wrapper" class="space-y-1.5">
-                            <label class="text-[10.5px] font-black text-clinic-text block">مدة التفعيل المبدئية (بالشهور)</label>
+                            <label class="text-[10.5px] font-black text-clinic-text block">{{ __('مدة التفعيل المبدئية (بالشهور)') }}</label>
                             <input type="number" name="months_count" id="feat-months-input" min="1" max="120" value="1"
                                    oninput="recalculateFeatureModal()"
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-black font-mono text-clinic-text" />
                         </div>
 
                         <div class="space-y-1.5">
-                            <label class="text-[10.5px] font-black text-clinic-text block">وسيلة الدفع عبر Paymob</label>
+                            <label class="text-[10.5px] font-black text-clinic-text block">{{ __('وسيلة الدفع عبر Paymob') }}</label>
                             <div class="grid grid-cols-2 gap-2">
                                 @foreach ($paymentMethods as $method)
                                     <label class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer bg-clinic-bg-subtle border-clinic-border has-[:checked]:bg-clinic-primary/10 has-[:checked]:border-clinic-primary">
                                         <input type="radio" name="payment_method" value="{{ $method['id'] }}" {{ $defaultMethod === $method['id'] ? 'checked' : '' }} class="accent-clinic-primary" />
                                         <span class="material-symbols-outlined text-[16px] text-clinic-primary">{{ $method['icon'] }}</span>
-                                        <span class="text-[10.5px] font-black text-clinic-text truncate">{{ $method['id'] === 'wallet' ? 'محفظة' : 'بطاقة بنكية' }}</span>
+                                        <span class="text-[10.5px] font-black text-clinic-text truncate">{{ $method['id'] === 'wallet' ? __('محفظة') : __('بطاقة بنكية') }}</span>
                                     </label>
                                 @endforeach
                             </div>
                         </div>
 
                         <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border flex items-center justify-between">
-                            <span class="text-xs font-bold text-clinic-muted">المبلغ المطلوب:</span>
-                            <strong id="feat-modal-total" class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">0.00 ج.م</strong>
+                            <span class="text-xs font-bold text-clinic-muted">{{ __('المبلغ المطلوب:') }}</span>
+                            <strong id="feat-modal-total" class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">{{ __('0.00 ج.م') }}</strong>
                         </div>
 
                         <button type="submit" id="feat-submit-btn"
                                 class="w-full py-3 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer">
-                            سداد عبر Paymob وتفعيل الميزة
+                            {{ __('سداد عبر Paymob وتفعيل الميزة') }}
                         </button>
                     </form>
                 </div>
@@ -363,8 +363,8 @@
                 currentPackagePrice = parseFloat(pkg.price || 0);
                 currentPackageExtraMonthly = pkg.extra_monthly_sum !== undefined ? parseFloat(pkg.extra_monthly_sum) : defaultExtraMonthlySum;
                 document.getElementById('pkg-modal-id').value = pkg.id || '';
-                document.getElementById('pkg-modal-title').textContent = 'الاشتراك في: ' + (pkg.name || '');
-                document.getElementById('pkg-modal-subtitle').textContent = 'السعر الأساسي: ' + currentPackagePrice.toFixed(2) + ' ج.م / شهر';
+                document.getElementById('pkg-modal-title').textContent = {{ \Illuminate\Support\Js::from(__('الاشتراك في: ')) }} + (pkg.name || '');
+                document.getElementById('pkg-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('السعر الأساسي: ')) }} + currentPackagePrice.toFixed(2) + {{ \Illuminate\Support\Js::from(__(' ج.م / شهر')) }};
                 document.getElementById('pkg-months-input').value = 1;
                 document.querySelector('input[name="activation_mode"][value="after_current"]').checked = true;
                 document.getElementById('pkg-ack-checkbox').checked = false;
@@ -395,7 +395,7 @@
                 });
 
                 const total = ((currentPackagePrice + currentPackageExtraMonthly) * m).toFixed(2);
-                document.getElementById('pkg-modal-total').textContent = total + ' ج.م';
+                document.getElementById('pkg-modal-total').textContent = total + {{ \Illuminate\Support\Js::from(__(' ج.م')) }};
             };
 
             window.toggleImmediateWarning = function () {
@@ -424,10 +424,10 @@
                 currentFeaturePrice = parseFloat(feat.price || 0);
                 currentFeatureOneTime = Boolean(feat.is_one_time);
                 document.getElementById('feat-modal-id').value = feat.id || '';
-                document.getElementById('feat-modal-title').textContent = 'تفعيل ميزة: ' + (feat.name || '');
+                document.getElementById('feat-modal-title').textContent = {{ \Illuminate\Support\Js::from(__('تفعيل ميزة: ')) }} + (feat.name || '');
                 document.getElementById('feat-modal-subtitle').textContent = currentFeatureOneTime
-                    ? 'تفعيل دائم (تُدفع مرة واحدة)'
-                    : 'ميزة باشتراك شهري تضاف لباقتك';
+                    ? {{ \Illuminate\Support\Js::from(__('تفعيل دائم (تُدفع مرة واحدة)')) }}
+                    : {{ \Illuminate\Support\Js::from(__('ميزة باشتراك شهري تضاف لباقتك')) }};
                 const monthsWrap = document.getElementById('feat-months-wrapper');
                 const monthsInput = document.getElementById('feat-months-input');
                 monthsInput.value = 1;
@@ -452,7 +452,7 @@
                     if (m > 120) m = 120;
                     total = currentFeaturePrice * m;
                 }
-                document.getElementById('feat-modal-total').textContent = total.toFixed(2) + ' ج.م';
+                document.getElementById('feat-modal-total').textContent = total.toFixed(2) + {{ \Illuminate\Support\Js::from(__(' ج.م')) }};
             };
         })();
     </script>

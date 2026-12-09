@@ -87,13 +87,14 @@ class PaymentReportService
                 'color' => 'gray',
                 'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20',
             ];
+            $meta['label'] = __($meta['label']);
 
             return [
                 'id' => $p->id,
                 'payment_ref' => sprintf('PAY-%s-%04d', $p->created_at ? $p->created_at->format('Y') : date('Y'), $p->id),
                 'amount' => (float) $p->amount,
                 'currency' => $p->currency ?? 'EGP',
-                'amount_formatted' => number_format((float) $p->amount, 2).' '.($p->currency ?? 'ج.م'),
+                'amount_formatted' => number_format((float) $p->amount, 2).' '.($p->currency ?? __('ج.م')),
                 'status' => $p->status,
                 'status_label' => $meta['label'],
                 'status_badge' => $meta['badge'],
@@ -109,7 +110,7 @@ class PaymentReportService
                     'branch_id' => $p->appointment->branch_id,
                     'branch_name' => $p->appointment->branch?->name,
                     'doctor_name' => $p->appointment->doctor?->name,
-                    'service_name' => $p->appointment->service?->title ?? 'كشف واستشارة طبية',
+                    'service_name' => $p->appointment->service?->title ?? __('كشف واستشارة طبية'),
                 ] : null,
                 'patient' => $p->patient ? [
                     'id' => $p->patient->id,
@@ -131,7 +132,7 @@ class PaymentReportService
                     'per_page' => $paginated->perPage(),
                     'total' => $paginated->total(),
                 ],
-                'note' => 'حالة الدفع للقراءة فقط ويتم تحديثها تلقائياً عبر Webhook بوابة الدفع الإلكتروني Paymob.',
+                'note' => __('حالة الدفع للقراءة فقط ويتم تحديثها تلقائياً عبر Webhook بوابة الدفع الإلكتروني Paymob.'),
             ],
         ];
     }
@@ -158,7 +159,7 @@ class PaymentReportService
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'عملية الدفع غير موجودة أو لا تنتمي لعيادتك.',
+                'message' => __('عملية الدفع غير موجودة أو لا تنتمي لعيادتك.'),
             ];
         }
 
@@ -167,6 +168,7 @@ class PaymentReportService
             'color' => 'gray',
             'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20',
         ];
+        $meta['label'] = __($meta['label']);
 
         return [
             'success' => true,
@@ -175,7 +177,7 @@ class PaymentReportService
                 'payment_ref' => sprintf('PAY-%s-%04d', $payment->created_at ? $payment->created_at->format('Y') : date('Y'), $payment->id),
                 'amount' => (float) $payment->amount,
                 'currency' => $payment->currency ?? 'EGP',
-                'amount_formatted' => number_format((float) $payment->amount, 2).' '.($payment->currency ?? 'ج.م'),
+                'amount_formatted' => number_format((float) $payment->amount, 2).' '.($payment->currency ?? __('ج.م')),
                 'status' => $payment->status,
                 'status_label' => $meta['label'],
                 'status_badge' => $meta['badge'],
@@ -236,7 +238,7 @@ class PaymentReportService
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'صيغة تاريخ التقرير غير صالحة. استخدم YYYY-MM-DD.',
+                'message' => __('صيغة تاريخ التقرير غير صالحة. استخدم YYYY-MM-DD.'),
             ];
         }
 
@@ -244,7 +246,7 @@ class PaymentReportService
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'تاريخ نهاية التقرير يجب أن يكون بعد تاريخ البداية.',
+                'message' => __('تاريخ نهاية التقرير يجب أن يكون بعد تاريخ البداية.'),
             ];
         }
 
@@ -252,7 +254,7 @@ class PaymentReportService
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'نطاق التقرير لا يمكن أن يتجاوز 366 يوماً.',
+                'message' => __('نطاق التقرير لا يمكن أن يتجاوز 366 يوماً.'),
             ];
         }
 
@@ -262,7 +264,7 @@ class PaymentReportService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'معرف الفرع غير صالح.',
+                    'message' => __('معرف الفرع غير صالح.'),
                 ];
             }
 
@@ -271,7 +273,7 @@ class PaymentReportService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'الفرع المحدد لا يتبع لهذه العيادة.',
+                    'message' => __('الفرع المحدد لا يتبع لهذه العيادة.'),
                 ];
             }
         }
@@ -325,7 +327,7 @@ class PaymentReportService
                 'branch_name' => $br->name,
                 'paid_count' => (int) ($branchRow?->row_count ?? 0),
                 'revenue' => $brRevenue,
-                'revenue_formatted' => number_format($brRevenue, 2).' ج.م',
+                'revenue_formatted' => number_format($brRevenue, 2).__(' ج.م'),
                 'percentage' => $pct,
             ];
         }
@@ -346,7 +348,7 @@ class PaymentReportService
                 'service' => $serviceTitle,
                 'appointments_count' => (int) $serviceRow->row_count,
                 'revenue' => $srvRevenue,
-                'revenue_formatted' => number_format($srvRevenue, 2).' ج.م',
+                'revenue_formatted' => number_format($srvRevenue, 2).__(' ج.م'),
             ];
         }
 
@@ -360,21 +362,21 @@ class PaymentReportService
                 ],
                 'filter' => [
                     'branch_id' => $branchId,
-                    'branch_name' => $branchId ? ($clinicBranches->firstWhere('id', $branchId)?->name ?? 'غير محدد') : 'جميع الفروع',
+                    'branch_name' => $branchId ? ($clinicBranches->firstWhere('id', $branchId)?->name ?? __('غير محدد')) : __('جميع الفروع'),
                 ],
                 'totals' => [
                     'total_revenue' => $totalRevenue,
-                    'total_revenue_formatted' => number_format($totalRevenue, 2).' ج.م',
+                    'total_revenue_formatted' => number_format($totalRevenue, 2).__(' ج.م'),
                     'paid_amount' => $totalRevenue,
-                    'paid_amount_formatted' => number_format($totalRevenue, 2).' ج.م',
+                    'paid_amount_formatted' => number_format($totalRevenue, 2).__(' ج.م'),
                     'pending_amount' => $totalPending,
-                    'pending_amount_formatted' => number_format($totalPending, 2).' ج.م',
+                    'pending_amount_formatted' => number_format($totalPending, 2).__(' ج.م'),
                     'refunded_amount' => $totalRefunded,
-                    'refunded_amount_formatted' => number_format($totalRefunded, 2).' ج.م',
+                    'refunded_amount_formatted' => number_format($totalRefunded, 2).__(' ج.م'),
                     'failed_amount' => $totalFailed,
-                    'failed_amount_formatted' => number_format($totalFailed, 2).' ج.م',
+                    'failed_amount_formatted' => number_format($totalFailed, 2).__(' ج.م'),
                     'partial_paid_amount' => $partialPaid,
-                    'partial_paid_formatted' => number_format($partialPaid, 2).' ج.م',
+                    'partial_paid_formatted' => number_format($partialPaid, 2).__(' ج.م'),
                     'paid_appointments_count' => $countFor('paid'),
                     'total_transactions' => (int) $statusRows->sum('row_count'),
                 ],
@@ -456,6 +458,7 @@ class PaymentReportService
                 'color' => 'gray',
                 'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20',
             ];
+            $meta['label'] = __($meta['label']);
 
             $result[] = [
                 'status' => $st,
@@ -464,7 +467,7 @@ class PaymentReportService
                 'badge' => $meta['badge'],
                 'count' => $count,
                 'total_amount' => $sum,
-                'formatted_value' => number_format($sum, 2).' ج.م',
+                'formatted_value' => number_format($sum, 2).__(' ج.م'),
             ];
         }
 

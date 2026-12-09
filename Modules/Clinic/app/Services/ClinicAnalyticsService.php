@@ -24,7 +24,7 @@ class ClinicAnalyticsService
     public function getAnalyticsData(Clinic $clinic, array $filters = []): array
     {
         $clinicId = (int) $clinic->id;
-        $currencyUnit = ($clinic->currency === 'SAR') ? 'ر.س' : 'ج.م';
+        $currencyUnit = ($clinic->currency === 'SAR') ? __('ر.س') : __('ج.م');
         $formatNumber = static fn (float $num): string => number_format($num, $num == (int) $num ? 0 : 2);
 
         // 1. Resolve Timeframe
@@ -170,19 +170,19 @@ class ClinicAnalyticsService
                 if ($parsedStart->lte($parsedEnd)) {
                     $startDate = $parsedStart;
                     $endDate = $parsedEnd;
-                    $periodLabel = $startDate->locale('ar')->translatedFormat('d M Y') . ' — ' . $endDate->locale('ar')->translatedFormat('d M Y');
+                    $periodLabel = $startDate->locale(app()->getLocale())->translatedFormat('d M Y') . ' — ' . $endDate->locale(app()->getLocale())->translatedFormat('d M Y');
                     $period = 'custom';
                 } else {
                     // Invalid range fallback to this_month
                     $startDate = Carbon::now()->startOfMonth();
                     $endDate = Carbon::now()->endOfMonth();
-                    $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+                    $periodLabel = $startDate->locale(app()->getLocale())->translatedFormat('F Y');
                     $period = 'this_month';
                 }
             } catch (\Throwable $e) {
                 $startDate = Carbon::now()->startOfMonth();
                 $endDate = Carbon::now()->endOfMonth();
-                $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+                $periodLabel = $startDate->locale(app()->getLocale())->translatedFormat('F Y');
                 $period = 'this_month';
             }
         } else {
@@ -190,34 +190,34 @@ class ClinicAnalyticsService
                 case 'today':
                     $startDate = Carbon::today()->startOfDay();
                     $endDate = Carbon::today()->endOfDay();
-                    $periodLabel = 'اليوم (' . $startDate->locale('ar')->translatedFormat('d F Y') . ')';
+                    $periodLabel = __('اليوم (') . $startDate->locale(app()->getLocale())->translatedFormat('d F Y') . ')';
                     break;
                 case 'this_week':
                     $startDate = Carbon::now()->startOfWeek(Carbon::SATURDAY);
                     $endDate = Carbon::now()->endOfWeek(Carbon::FRIDAY);
-                    $periodLabel = 'الأسبوع الحالي (' . $startDate->locale('ar')->translatedFormat('d M') . ' — ' . $endDate->locale('ar')->translatedFormat('d M Y') . ')';
+                    $periodLabel = __('الأسبوع الحالي (') . $startDate->locale(app()->getLocale())->translatedFormat('d M') . ' — ' . $endDate->locale(app()->getLocale())->translatedFormat('d M Y') . ')';
                     break;
                 case 'last_month':
                     $startDate = Carbon::now()->subMonth()->startOfMonth();
                     $endDate = Carbon::now()->subMonth()->endOfMonth();
-                    $periodLabel = 'الشهر السابق (' . $startDate->locale('ar')->translatedFormat('F Y') . ')';
+                    $periodLabel = __('الشهر السابق (') . $startDate->locale(app()->getLocale())->translatedFormat('F Y') . ')';
                     break;
                 case 'this_year':
                     $startDate = Carbon::now()->startOfYear();
                     $endDate = Carbon::now()->endOfYear();
-                    $periodLabel = 'العام الحالي (' . $startDate->format('Y') . ')';
+                    $periodLabel = __('العام الحالي (') . $startDate->format('Y') . ')';
                     break;
                 case 'all':
                     $startDate = null;
                     $endDate = null;
-                    $periodLabel = 'كافة الفترات المسجلة';
+                    $periodLabel = __('كافة الفترات المسجلة');
                     break;
                 case 'this_month':
                 default:
                     $period = 'this_month';
                     $startDate = Carbon::now()->startOfMonth();
                     $endDate = Carbon::now()->endOfMonth();
-                    $periodLabel = 'الشهر الحالي (' . $startDate->locale('ar')->translatedFormat('F Y') . ')';
+                    $periodLabel = __('الشهر الحالي (') . $startDate->locale(app()->getLocale())->translatedFormat('F Y') . ')';
                     break;
             }
         }
@@ -239,10 +239,10 @@ class ClinicAnalyticsService
     protected function calculatePeakHours(Collection $appointments): array
     {
         $slots = [
-            'morning'   => ['label' => 'الصباح (08:00 - 12:00)', 'count' => 0, 'percentage' => 0.0, 'icon' => 'wb_sunny', 'color' => 'amber'],
-            'afternoon' => ['label' => 'الظهيرة (12:00 - 16:00)', 'count' => 0, 'percentage' => 0.0, 'icon' => 'light_mode', 'color' => 'sky'],
-            'evening'   => ['label' => 'المساء (16:00 - 20:00)', 'count' => 0, 'percentage' => 0.0, 'icon' => 'wb_twilight', 'color' => 'indigo'],
-            'night'     => ['label' => 'السهرة (20:00 - 24:00)', 'count' => 0, 'percentage' => 0.0, 'icon' => 'dark_mode', 'color' => 'purple'],
+            'morning'   => ['label' => __('الصباح (08:00 - 12:00)'), 'count' => 0, 'percentage' => 0.0, 'icon' => 'wb_sunny', 'color' => 'amber'],
+            'afternoon' => ['label' => __('الظهيرة (12:00 - 16:00)'), 'count' => 0, 'percentage' => 0.0, 'icon' => 'light_mode', 'color' => 'sky'],
+            'evening'   => ['label' => __('المساء (16:00 - 20:00)'), 'count' => 0, 'percentage' => 0.0, 'icon' => 'wb_twilight', 'color' => 'indigo'],
+            'night'     => ['label' => __('السهرة (20:00 - 24:00)'), 'count' => 0, 'percentage' => 0.0, 'icon' => 'dark_mode', 'color' => 'purple'],
         ];
 
         $totalWithTime = 0;
@@ -304,13 +304,13 @@ class ClinicAnalyticsService
     protected function calculatePeakDays(Collection $appointments): array
     {
         $days = [
-            'saturday'  => ['label' => 'السبت', 'day_number' => 6, 'count' => 0, 'percentage' => 0.0],
-            'sunday'    => ['label' => 'الأحد', 'day_number' => 0, 'count' => 0, 'percentage' => 0.0],
-            'monday'    => ['label' => 'الاثنين', 'day_number' => 1, 'count' => 0, 'percentage' => 0.0],
-            'tuesday'   => ['label' => 'الثلاثاء', 'day_number' => 2, 'count' => 0, 'percentage' => 0.0],
-            'wednesday' => ['label' => 'الأربعاء', 'day_number' => 3, 'count' => 0, 'percentage' => 0.0],
-            'thursday'  => ['label' => 'الخميس', 'day_number' => 4, 'count' => 0, 'percentage' => 0.0],
-            'friday'    => ['label' => 'الجمعة', 'day_number' => 5, 'count' => 0, 'percentage' => 0.0],
+            'saturday'  => ['label' => __('السبت'), 'day_number' => 6, 'count' => 0, 'percentage' => 0.0],
+            'sunday'    => ['label' => __('الأحد'), 'day_number' => 0, 'count' => 0, 'percentage' => 0.0],
+            'monday'    => ['label' => __('الاثنين'), 'day_number' => 1, 'count' => 0, 'percentage' => 0.0],
+            'tuesday'   => ['label' => __('الثلاثاء'), 'day_number' => 2, 'count' => 0, 'percentage' => 0.0],
+            'wednesday' => ['label' => __('الأربعاء'), 'day_number' => 3, 'count' => 0, 'percentage' => 0.0],
+            'thursday'  => ['label' => __('الخميس'), 'day_number' => 4, 'count' => 0, 'percentage' => 0.0],
+            'friday'    => ['label' => __('الجمعة'), 'day_number' => 5, 'count' => 0, 'percentage' => 0.0],
         ];
 
         $totalWithDate = 0;
@@ -511,7 +511,7 @@ class ClinicAnalyticsService
         $grouped = [];
 
         foreach ($appointments as $appt) {
-            $serviceName = $appt->service?->title ?? $appt->service?->name ?? 'كشف طبي عام';
+            $serviceName = $appt->service?->title ?? $appt->service?->name ?? __('كشف طبي عام');
             $paid = in_array($appt->payment_status, ['paid', 'completed'], true) ? (float) ($appt->paid_amount ?? 0) : 0.0;
 
             if (! isset($grouped[$serviceName])) {

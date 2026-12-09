@@ -226,7 +226,7 @@ class DoctorAdminHubService
             return method_exists($clinic, 'localized') ? $clinic->localized('doctor_name') : $clinic->doctor_name;
         }
 
-        return 'طبيب العيادة المعالج';
+        return __('طبيب العيادة المعالج');
     }
 
     public function getActiveDoctorSpecialty(): string
@@ -319,10 +319,10 @@ class DoctorAdminHubService
         if ($clinic && $clinic->specialty) {
             $specialty = $clinic->specialty;
 
-            return (method_exists($specialty, 'localized') ? $specialty->localized('name') : $specialty->name) ?? 'الطب العام والاستشارات';
+            return (method_exists($specialty, 'localized') ? $specialty->localized('name') : $specialty->name) ?? __('الطب العام والاستشارات');
         }
 
-        return 'الطب العام والاستشارات';
+        return __('الطب العام والاستشارات');
     }
 
     public function isPediatricClinic(): bool
@@ -358,31 +358,31 @@ class DoctorAdminHubService
             'has_telehealth' => (bool) ($featuresFlat['video_consultations'] ?? true),
             'has_chat' => (bool) ($featuresFlat['medical_chat'] ?? true),
             'patient_label_singular' => match ($specialtySlug) {
-                'pediatrics' => 'الطفل',
-                'gynecology' => 'المريضة',
-                default => 'المريض',
+                'pediatrics' => __('الطفل'),
+                'gynecology' => __('المريضة'),
+                default => __('المريض'),
             },
             'patient_label_plural' => match ($specialtySlug) {
-                'pediatrics' => 'أطفال',
-                'gynecology' => 'مريضات',
-                default => 'مرضى',
+                'pediatrics' => __('أطفال'),
+                'gynecology' => __('مريضات'),
+                default => __('مرضى'),
             },
             'guardian_label' => match ($specialtySlug) {
-                'pediatrics' => 'ولي الأمر / الأم',
-                'gynecology' => 'الزوج / المرافق',
-                default => 'المرافق / جهة الاتصال',
+                'pediatrics' => __('ولي الأمر / الأم'),
+                'gynecology' => __('الزوج / المرافق'),
+                default => __('المرافق / جهة الاتصال'),
             },
             'vitals_type' => match ($specialtySlug) {
-                'dentistry' => 'فحص الأسنان واللثة',
-                'psychiatry' => 'الحالة النفسية والمزاج',
-                'dermatology' => 'فحص نوع البشرة والآفات',
-                'cardiology' => 'ضغط الدم ونبض القلب',
-                'orthopedics' => 'فحص المفاصل والحركة',
-                'ophthalmology' => 'فحص حدة الإبصار وقاع العين',
-                'ent' => 'فحص الأذن والحنجرة والتنفس',
-                'gynecology' => 'متابعة الحمل والنبض الجنيني',
-                'internal' => 'ضغط الدم وسكر الدم والمؤشرات الحيوية',
-                default => $isPediatric ? 'النمو والوزن والحرارة' : 'المؤشرات الحيوية والضغط',
+                'dentistry' => __('فحص الأسنان واللثة'),
+                'psychiatry' => __('الحالة النفسية والمزاج'),
+                'dermatology' => __('فحص نوع البشرة والآفات'),
+                'cardiology' => __('ضغط الدم ونبض القلب'),
+                'orthopedics' => __('فحص المفاصل والحركة'),
+                'ophthalmology' => __('فحص حدة الإبصار وقاع العين'),
+                'ent' => __('فحص الأذن والحنجرة والتنفس'),
+                'gynecology' => __('متابعة الحمل والنبض الجنيني'),
+                'internal' => __('ضغط الدم وسكر الدم والمؤشرات الحيوية'),
+                default => $isPediatric ? __('النمو والوزن والحرارة') : __('المؤشرات الحيوية والضغط'),
             },
         ];
     }
@@ -396,14 +396,14 @@ class DoctorAdminHubService
 
         $specialty = $this->getClinicSpecialtyName();
 
-        return "طبيب استشاري • {$specialty}";
+        return __('طبيب استشاري • :specialty', ['specialty' => $specialty]);
     }
 
     public function getActiveClinicName(): string
     {
         $clinic = $this->getActiveClinic();
 
-        return $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : 'العيادة الطبية';
+        return $clinic ? (method_exists($clinic, 'localized') ? $clinic->localized('name') : $clinic->name) : __('العيادة الطبية');
     }
 
     public function getActiveDoctorAvatar(): string
@@ -874,10 +874,10 @@ class DoctorAdminHubService
     private function emptyQueueData(): array
     {
         return [
-            'current_patient' => 'لا يوجد مراجع بالغرفة حالياً',
-            'current_service' => 'العيادة جاهزة لاستقبال المرضى',
+            'current_patient' => __('لا يوجد مراجع بالغرفة حالياً'),
+            'current_service' => __('العيادة جاهزة لاستقبال المرضى'),
             'current_ticket' => '-',
-            'next_patient' => 'لا يوجد مواعيد تالية بالانتظار',
+            'next_patient' => __('لا يوجد مواعيد تالية بالانتظار'),
             'next_ticket' => '-',
             'waiting_count' => 0,
             'completed_count' => 0,
@@ -923,17 +923,17 @@ class DoctorAdminHubService
 
                     foreach ($appointments as $index => $appt) {
                         $ticketNum = (string) ($appt->queue_number ?: ($index + 1));
-                        $pName = $appt->patient?->name ?? 'مريض بالعيادة';
-                        $pAge = $appt->patient?->age ? $appt->patient->age.' سنة' : 'غير مسجل';
-                        $sName = $appt->service?->title ?? $appt->service?->name ?? 'خدمة غير محددة';
+                        $pName = $appt->patient?->name ?? __('مريض بالعيادة');
+                        $pAge = $appt->patient?->age ? $appt->patient->age.__(' سنة') : __('غير مسجل');
+                        $sName = $appt->service?->title ?? $appt->service?->name ?? __('خدمة غير محددة');
                         $phone = $appt->patient?->phone ?? '';
                         $status = $appt->queue_status ?: $appt->status ?: 'waiting';
 
                         $statusLabel = match ($status) {
-                            'inside', 'in_progress', 'serving' => 'داخل الغرفة الآن',
-                            'waiting', 'confirmed' => 'بالانتظار الآن',
-                            'completed', 'served' => 'تم الكشف',
-                            default => 'حجز مجدول',
+                            'inside', 'in_progress', 'serving' => __('داخل الغرفة الآن'),
+                            'waiting', 'confirmed' => __('بالانتظار الآن'),
+                            'completed', 'served' => __('تم الكشف'),
+                            default => __('حجز مجدول'),
                         };
 
                         if (in_array($status, ['completed', 'served'])) {
@@ -977,10 +977,10 @@ class DoctorAdminHubService
                     }
 
                     return [
-                        'current_patient' => $currentPatient ?? 'لا يوجد مراجع بالغرفة حالياً',
-                        'current_service' => $currentService ?? 'العيادة جاهزة لاستقبال المرضى',
+                        'current_patient' => $currentPatient ?? __('لا يوجد مراجع بالغرفة حالياً'),
+                        'current_service' => $currentService ?? __('العيادة جاهزة لاستقبال المرضى'),
                         'current_ticket' => $currentTicket ?? '-',
-                        'next_patient' => $nextPatient ?? 'لا يوجد مواعيد تالية بالانتظار',
+                        'next_patient' => $nextPatient ?? __('لا يوجد مواعيد تالية بالانتظار'),
                         'next_ticket' => $nextTicket ?? '-',
                         'waiting_count' => $waitingCount,
                         'completed_count' => $completedCount,
@@ -1027,7 +1027,7 @@ class DoctorAdminHubService
         $unansweredQa = 0;
         $pendingRefills = 0;
         $newStoreOrders = 0;
-        $sessionSchedule = 'مواعيد العمل: غير محددة';
+        $sessionSchedule = __('مواعيد العمل: غير محددة');
 
         if ($authorized && class_exists(\App\Models\Appointment::class) && $this->tableExists('appointments')) {
             try {
@@ -1145,23 +1145,23 @@ class DoctorAdminHubService
                         $end = Carbon::parse($schedule->end_time)->format('h:i A');
 
                         return $start.' - '.$end.($schedule->branch?->name ? ' ('.$schedule->branch->name.')' : '');
-                    })->implode('، ');
+                    })->implode(__('، '));
                 } else {
-                    $sessionSchedule = 'لا يوجد جدول مسجل لهذا اليوم';
+                    $sessionSchedule = __('لا يوجد جدول مسجل لهذا اليوم');
                 }
             } catch (\Throwable $e) {
             }
         }
 
         $quickActions = [
-            ['label' => 'سجل مرضى العيادة', 'url' => '/mobile/doctor-admin/patients', 'icon' => 'folder_shared', 'color' => 'bg-emerald-600 text-white', 'badge' => $registeredPatientsCount],
-            ['label' => 'اعتمادات الحجوزات المعلقة', 'url' => '/mobile/doctor-admin/pending-approvals', 'icon' => 'pending_actions', 'color' => 'bg-amber-600 text-white', 'badge' => $pendingApprovalsCount],
-            ['label' => 'رزنامة مواعيد العيادة', 'url' => '/mobile/doctor-admin/calendar', 'icon' => 'event', 'color' => 'bg-indigo-600 text-white'],
-            ['label' => 'جدول ومواعيد العيادة', 'url' => '/mobile/doctor-admin/schedules', 'icon' => 'calendar_month', 'color' => 'bg-clinic-primary text-white'],
-            ['label' => 'نداء الدور التالي', 'url' => '/mobile/booking/queue-tracker', 'icon' => 'notifications_active', 'color' => 'bg-emerald-600 text-white'],
-            ['label' => 'مكالمات الفيديو اليوم', 'url' => '/mobile/doctor-admin/video-calls', 'icon' => 'video_call', 'color' => 'bg-sky-600 text-white'],
-            ['label' => 'إرسال إشعار للمرضى', 'url' => '/mobile/doctor-admin/broadcast', 'icon' => 'campaign', 'color' => 'bg-amber-600 text-white'],
-            ['label' => 'مدفوعات اليوم', 'url' => '/mobile/doctor-admin/payments', 'icon' => 'payments', 'color' => 'bg-indigo-600 text-white'],
+            ['label' => __('سجل مرضى العيادة'), 'url' => '/mobile/doctor-admin/patients', 'icon' => 'folder_shared', 'color' => 'bg-emerald-600 text-white', 'badge' => $registeredPatientsCount],
+            ['label' => __('اعتمادات الحجوزات المعلقة'), 'url' => '/mobile/doctor-admin/pending-approvals', 'icon' => 'pending_actions', 'color' => 'bg-amber-600 text-white', 'badge' => $pendingApprovalsCount],
+            ['label' => __('رزنامة مواعيد العيادة'), 'url' => '/mobile/doctor-admin/calendar', 'icon' => 'event', 'color' => 'bg-indigo-600 text-white'],
+            ['label' => __('جدول ومواعيد العيادة'), 'url' => '/mobile/doctor-admin/schedules', 'icon' => 'calendar_month', 'color' => 'bg-clinic-primary text-white'],
+            ['label' => __('نداء الدور التالي'), 'url' => '/mobile/booking/queue-tracker', 'icon' => 'notifications_active', 'color' => 'bg-emerald-600 text-white'],
+            ['label' => __('مكالمات الفيديو اليوم'), 'url' => '/mobile/doctor-admin/video-calls', 'icon' => 'video_call', 'color' => 'bg-sky-600 text-white'],
+            ['label' => __('إرسال إشعار للمرضى'), 'url' => '/mobile/doctor-admin/broadcast', 'icon' => 'campaign', 'color' => 'bg-amber-600 text-white'],
+            ['label' => __('مدفوعات اليوم'), 'url' => '/mobile/doctor-admin/payments', 'icon' => 'payments', 'color' => 'bg-indigo-600 text-white'],
         ];
 
         $walkInBranches = $authorized ? $this->calendarBranches($clinic, $actor) : collect();
@@ -1215,7 +1215,7 @@ class DoctorAdminHubService
             'doctor_name' => $this->getActiveDoctorName(),
             'doctor_title' => $this->getActiveDoctorTitle(),
             'clinic_name' => $this->getActiveClinicName(),
-            'clinic_status' => $clinic?->status === 'active' ? 'نشطة' : 'غير نشطة',
+            'clinic_status' => $clinic?->status === 'active' ? __('نشطة') : __('غير نشطة'),
             'specialty_name' => $specialtyName,
             'specialty_slug' => $specialtySlug,
             'is_pediatric' => $isPediatric,
@@ -1228,12 +1228,12 @@ class DoctorAdminHubService
             'unread_notifications_count' => $unreadStaffNotificationsCount,
             // Staff without access to the finance screens do not see the day's revenue.
             'kpis' => array_values(array_filter([
-                ['label' => 'مواعيد اليوم', 'value' => number_format($todayAppointmentsCount), 'unit' => 'موعد', 'icon' => 'medical_services', 'trend' => '—'],
+                ['label' => __('مواعيد اليوم'), 'value' => number_format($todayAppointmentsCount), 'unit' => __('موعد'), 'icon' => 'medical_services', 'trend' => '—'],
                 \App\Support\DoctorAdminAccess::allows($actor, 'mobile.doctor-admin.finance')
-                    ? ['label' => 'إيراد اليوم', 'value' => number_format($paidToday, $paidToday == (int) $paidToday ? 0 : 2), 'unit' => $clinic?->currency === 'SAR' ? 'ر.س' : 'ج.م', 'icon' => 'payments', 'trend' => '—']
+                    ? ['label' => __('إيراد اليوم'), 'value' => number_format($paidToday, $paidToday == (int) $paidToday ? 0 : 2), 'unit' => $clinic?->currency === 'SAR' ? __('ر.س') : __('ج.م'), 'icon' => 'payments', 'trend' => '—']
                     : null,
-                ['label' => 'الطابور الحالي', 'value' => number_format((int) ($queueData['waiting_count'] ?? 0)), 'unit' => 'بالانتظار', 'icon' => 'hourglass_top', 'trend' => '—'],
-                ['label' => 'طلبات المتجر', 'value' => number_format($newStoreOrders), 'unit' => 'طلب جديد', 'icon' => 'shopping_bag', 'trend' => '—'],
+                ['label' => __('الطابور الحالي'), 'value' => number_format((int) ($queueData['waiting_count'] ?? 0)), 'unit' => __('بالانتظار'), 'icon' => 'hourglass_top', 'trend' => '—'],
+                ['label' => __('طلبات المتجر'), 'value' => number_format($newStoreOrders), 'unit' => __('طلب جديد'), 'icon' => 'shopping_bag', 'trend' => '—'],
             ])),
             'live_queue' => $queueData,
             'telehealth_summary' => [
@@ -1344,26 +1344,26 @@ class DoctorAdminHubService
                 return [
                     'id' => $call->id,
                     'patient_id' => $call->patient_id,
-                    'patient_name' => $call->patient_name ?: ($call->patient?->name ?? 'مريض'),
-                    'patient_age' => $call->patient?->age ? $call->patient->age.' سنة' : 'غير مسجل',
+                    'patient_name' => $call->patient_name ?: ($call->patient?->name ?? __('مريض')),
+                    'patient_age' => $call->patient?->age ? $call->patient->age.__(' سنة') : __('غير مسجل'),
                     'patient_phone' => $call->patient_phone ?: ($call->patient?->phone ?? ''),
                     'appointment_id' => $call->appointment_id,
-                    'reason' => $call->appointment?->service?->title ?? 'استشارة فيديو',
-                    'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : 'غير محدد',
+                    'reason' => $call->appointment?->service?->title ?? __('استشارة فيديو'),
+                    'time' => $call->start_time ? \Carbon\Carbon::parse($call->start_time)->format('h:i A') : __('غير محدد'),
                     'date' => $call->call_date?->format('Y-m-d'),
                     'status' => $call->call_status,
                     'status_label' => match ($call->call_status) {
-                        'completed' => 'مكتملة',
-                        'ended' => 'منتهية',
-                        'ongoing' => 'جارية الآن',
-                        default => 'مؤكد وجاهز',
+                        'completed' => __('مكتملة'),
+                        'ended' => __('منتهية'),
+                        'ongoing' => __('جارية الآن'),
+                        default => __('مؤكد وجاهز'),
                     },
                     'is_completed' => $isCompleted,
                     'has_prescription' => $hasPrescription,
                     'prescription_id' => $prescriptionId,
                     'prescription_title' => $prescriptionTitle,
                     'call_url' => route('mobile.telehealth.video-call.room', $call->room_id),
-                    'duration' => 'استشارة فيديو',
+                    'duration' => __('استشارة فيديو'),
                     'phone' => $call->patient_phone ?: $call->patient?->phone,
                 ];
             })->values()->all();
@@ -1395,11 +1395,11 @@ class DoctorAdminHubService
         $relativeDir = "prescriptions/{$clinic->id}/{$patient->id}";
         $relativeFilePath = "{$relativeDir}/{$fileName}";
 
-        $doctorSpecialty = $doctor->specialty ?? $clinic->specialty?->name ?? 'استشارات طبية متخصصة';
-        $clinicName = e($clinic->name ?? 'العيادة التخصصية');
-        $doctorName = e($doctor->name ?? 'طبيب العيادة');
-        $patientName = e($patient->name ?? 'المريض');
-        $patientAge = e($patient->age ? $patient->age.' سنة' : 'غير مسجل');
+        $doctorSpecialty = $doctor->specialty ?? $clinic->specialty?->name ?? __('استشارات طبية متخصصة');
+        $clinicName = e($clinic->name ?? __('العيادة التخصصية'));
+        $doctorName = e($doctor->name ?? __('طبيب العيادة'));
+        $patientName = e($patient->name ?? __('المريض'));
+        $patientAge = e($patient->age ? $patient->age.__(' سنة') : __('غير مسجل'));
         $patientPhone = e($patient->phone ?? '-');
         $dateStr = now()->format('Y-m-d');
         $timeStr = now()->format('h:i A');
@@ -1545,7 +1545,7 @@ HTML;
             if (! $patient && $videoCall->patient_id) {
                 $patient = \Modules\Patient\Models\Patient::find($videoCall->patient_id);
             }
-            abort_unless($patient instanceof \Modules\Patient\Models\Patient, 422, 'تعذر العثور على سجل المريض المرتبط بالمكالمة.');
+            abort_unless($patient instanceof \Modules\Patient\Models\Patient, 422, __('تعذر العثور على سجل المريض المرتبط بالمكالمة.'));
 
             $patientId = $patient->id;
             $clinicId = $clinic->id;
@@ -1678,7 +1678,7 @@ HTML;
                     app(ActivityLogService::class)->log(
                         clinicId: $clinicId,
                         action: 'issue_prescription_post_video_call',
-                        description: "إصدار روشتة وتوصية طبية إلكترونية رقم #{$prescription->id} للمريض {$patient->name} عقب استشارة الفيديو #{$videoCall->id}",
+                        description: __('إصدار روشتة وتوصية طبية إلكترونية رقم #:id للمريض :name عقب استشارة الفيديو #:id2', ['id' => $prescription->id, 'name' => $patient->name, 'id2' => $videoCall->id]),
                         subject: $prescription,
                         causerType: get_class($staff),
                         causerId: $staff->id,
@@ -1700,7 +1700,7 @@ HTML;
     public function getStaffData(): array
     {
         $capabilities = $this->getClinicCapabilities();
-        $rolesList = ['الكل', 'سكرتارية واستقبال', 'ممرض'];
+        $rolesList = [__('الكل'), __('سكرتارية واستقبال'), __('ممرض')];
 
         $clinic = $this->getActiveClinic();
         $doctor = $this->getActiveDoctor();
@@ -1747,7 +1747,7 @@ HTML;
             }
 
             $roleTitle = $staff->role?->name
-                ?? ($staff->staff_type === 'nurse' ? 'تمريض ورعاية سريرية' : 'سكرتارية واستقبال');
+                ?? ($staff->staff_type === 'nurse' ? __('تمريض ورعاية سريرية') : __('سكرتارية واستقبال'));
 
             return [
                 'id' => $staff->id,
@@ -1766,7 +1766,7 @@ HTML;
                 'phone' => $staff->phone,
                 'email' => $staff->email,
                 'shift' => $staff->formatWorkingShift(),
-                'status' => $staff->is_active ? 'نشط' : 'موقوف',
+                'status' => $staff->is_active ? __('نشط') : __('موقوف'),
                 'is_active' => (bool) $staff->is_active,
                 'is_online' => (bool) $staff->is_active,
                 'permissions' => $rawPermissions,
@@ -1855,7 +1855,7 @@ HTML;
 
         $capabilities = $this->getClinicCapabilities();
         $specialtySlug = $capabilities['specialty_slug'] ?? 'general';
-        $specialtyName = $capabilities['specialty_name'] ?? 'الطب العام';
+        $specialtyName = $capabilities['specialty_name'] ?? __('الطب العام');
 
         $specialtyIcon = match ($specialtySlug) {
             'pediatrics' => 'child_care',
@@ -1879,24 +1879,24 @@ HTML;
 
         $appStatus = $appConfig?->status ?? $clinic?->app_store_status ?? 'draft';
         $statusLabels = [
-            'published' => ['label' => 'منشور ومحدث على المتاجر', 'color' => 'emerald'],
-            'ready' => ['label' => 'جاهز للنشر على المتاجر', 'color' => 'blue'],
-            'needs_update' => ['label' => 'بانتظار بناء تحديث الهوية', 'color' => 'amber'],
-            'building' => ['label' => 'قيد إنشاء حزمة البناء', 'color' => 'indigo'],
-            'failed' => ['label' => 'فشل إنشاء حزمة البناء', 'color' => 'rose'],
-            'in_review' => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
-            'under_review' => ['label' => 'قيد المراجعة في المتجر', 'color' => 'amber'],
-            'draft' => ['label' => 'مسودة هوية العيادة', 'color' => 'slate'],
-            'rejected' => ['label' => 'مرفوض - يلزم تعديل البيانات', 'color' => 'rose'],
+            'published' => ['label' => __('منشور ومحدث على المتاجر'), 'color' => 'emerald'],
+            'ready' => ['label' => __('جاهز للنشر على المتاجر'), 'color' => 'blue'],
+            'needs_update' => ['label' => __('بانتظار بناء تحديث الهوية'), 'color' => 'amber'],
+            'building' => ['label' => __('قيد إنشاء حزمة البناء'), 'color' => 'indigo'],
+            'failed' => ['label' => __('فشل إنشاء حزمة البناء'), 'color' => 'rose'],
+            'in_review' => ['label' => __('قيد المراجعة في المتجر'), 'color' => 'amber'],
+            'under_review' => ['label' => __('قيد المراجعة في المتجر'), 'color' => 'amber'],
+            'draft' => ['label' => __('مسودة هوية العيادة'), 'color' => 'slate'],
+            'rejected' => ['label' => __('مرفوض - يلزم تعديل البيانات'), 'color' => 'rose'],
         ];
-        $appStatusInfo = $statusLabels[$appStatus] ?? ['label' => 'مظهر متناسق ومحدث', 'color' => 'emerald'];
+        $appStatusInfo = $statusLabels[$appStatus] ?? ['label' => __('مظهر متناسق ومحدث'), 'color' => 'emerald'];
 
         return [
             'clinic_name' => $clinic?->name ?? $this->getActiveClinicName(),
             'clinic_name_en' => $clinic?->name_en,
             'app_name' => $appConfig?->app_name ?? $clinic?->name,
             'app_name_en' => $appConfig?->app_name_en,
-            'tagline' => $clinic?->description ?? 'رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية',
+            'tagline' => $clinic?->description ?? __('رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية'),
             'tagline_en' => $clinic?->description_en,
             'store_description' => $appConfig?->store_description,
             'store_description_en' => $appConfig?->store_description_en,
@@ -1924,7 +1924,7 @@ HTML;
         if (! $clinic) {
             return [
                 'success' => false,
-                'message' => 'تعذر العثور على بيانات العيادة.',
+                'message' => __('تعذر العثور على بيانات العيادة.'),
             ];
         }
 
@@ -2003,7 +2003,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => 'تم حفظ وتطبيق هوية وألوان العيادة بنجاح.',
+            'message' => __('تم حفظ وتطبيق هوية وألوان العيادة بنجاح.'),
             'data' => [
                 'clinic_name' => $clinic->name,
                 'app_name_en' => $clinicApp?->app_name_en,
@@ -2038,13 +2038,13 @@ HTML;
             $hasSubscriptionData = $activeSub || $startsAt || $endsAt;
             $statusKey = $hasSubscriptionData ? ($activeSub?->status ?? $clinic->status) : 'unavailable';
             $statusLabel = match ($statusKey) {
-                'active' => 'نشط',
-                'trial' => 'تجريبي',
-                'pending' => 'بانتظار التفعيل',
-                'expired' => 'منتهي',
-                'cancelled', 'canceled' => 'ملغي',
-                'unavailable' => 'لا توجد بيانات اشتراك مسجلة',
-                default => 'حالة الاشتراك غير معروفة',
+                'active' => __('نشط'),
+                'trial' => __('تجريبي'),
+                'pending' => __('بانتظار التفعيل'),
+                'expired' => __('منتهي'),
+                'cancelled', 'canceled' => __('ملغي'),
+                'unavailable' => __('لا توجد بيانات اشتراك مسجلة'),
+                default => __('حالة الاشتراك غير معروفة'),
             };
 
             if ($endsAt) {
@@ -2054,11 +2054,11 @@ HTML;
 
                 if ($daysRemaining < 0) {
                     $statusKey = 'expired';
-                    $statusLabel = 'منتهي';
+                    $statusLabel = __('منتهي');
                     $daysRemaining = 0;
                 } elseif (in_array($statusKey, ['active', 'trial'], true) && $daysRemaining <= 7) {
                     $statusKey = 'expiring_soon';
-                    $statusLabel = 'ينتهي قريباً';
+                    $statusLabel = __('ينتهي قريباً');
                 }
             }
 
@@ -2102,7 +2102,7 @@ HTML;
                 'specialty_name' => $specName,
                 'specialty_slug' => $specSlug,
                 'app_type' => $clinic->app_type ?? 'workspace',
-                'app_type_label' => ($clinic->app_type === 'white_label') ? 'تطبيق مستقل (White-label)' : 'منظومة مشتركة (Workspace)',
+                'app_type_label' => ($clinic->app_type === 'white_label') ? __('تطبيق مستقل (White-label)') : __('منظومة مشتركة (Workspace)'),
                 'workspace_short_code' => $clinic->workspace_short_code ?? ('CLINIC'.$clinic->id),
                 'address' => $mainBranch?->address,
                 'address_en' => $mainBranch?->address_en,
@@ -2121,8 +2121,8 @@ HTML;
                 'subscription' => [
                     'package_name' => $package?->name,
                     'billing_cycle' => match ($activeSub?->billing_cycle) {
-                        'yearly' => 'سنوي',
-                        'monthly' => 'شهري',
+                        'yearly' => __('سنوي'),
+                        'monthly' => __('شهري'),
                         default => null,
                     },
                     'amount' => $activeSub
@@ -2175,7 +2175,7 @@ HTML;
                 'ends_at' => null,
                 'days_remaining' => null,
                 'status' => 'unavailable',
-                'status_label' => 'لا توجد بيانات اشتراك مسجلة',
+                'status_label' => __('لا توجد بيانات اشتراك مسجلة'),
                 'auto_renew' => null,
                 'is_read_only' => true,
             ],
@@ -2318,7 +2318,7 @@ HTML;
                 app(ActivityLogService::class)->log(
                     $clinic->id,
                     'update_clinic_profile',
-                    "تم تحديث هوية وبيانات العيادة '{$clinic->name}' من واجهة الموبايل وتمت المزامنة مع Master Dashboard.",
+                    __('تم تحديث هوية وبيانات العيادة \':name\' من واجهة الموبايل وتمت المزامنة مع Master Dashboard.', ['name' => $clinic->name]),
                     $clinic
                 );
             }
@@ -2566,15 +2566,15 @@ HTML;
         if ($this->clinicHasSystemFeature('smart-queue', $clinic)) {
             $bookingFeatures[] = [
                 'key' => 'smart_queue',
-                'title' => 'شاشة الطابور اللحظي الذكي',
-                'desc' => 'إظهار ترتيب المريض التقديري وزمن الانتظار المتوقع',
+                'title' => __('شاشة الطابور اللحظي الذكي'),
+                'desc' => __('إظهار ترتيب المريض التقديري وزمن الانتظار المتوقع'),
                 'enabled' => $this->getClinicFeatureIsActive('smart-queue', $clinic),
             ];
         }
 
         if (! empty($bookingFeatures)) {
             $sections[] = [
-                'category' => 'خدمات الكشف والحجوزات',
+                'category' => __('خدمات الكشف والحجوزات'),
                 'icon' => 'calendar_month',
                 'features' => $bookingFeatures,
             ];
@@ -2585,8 +2585,8 @@ HTML;
         if ($this->clinicHasSystemFeature('video-consultations', $clinic)) {
             $telehealthFeatures[] = [
                 'key' => 'video_consultations',
-                'title' => 'مكالمات الفيديو الطبية',
-                'desc' => 'استقبال استشارات الفيديو ومناظرة الحالات أونلاين',
+                'title' => __('مكالمات الفيديو الطبية'),
+                'desc' => __('استقبال استشارات الفيديو ومناظرة الحالات أونلاين'),
                 'enabled' => $this->getClinicFeatureIsActive('video-consultations', $clinic),
             ];
         }
@@ -2594,15 +2594,15 @@ HTML;
         if ($this->clinicHasSystemFeature('medical-chat', $clinic)) {
             $telehealthFeatures[] = [
                 'key' => 'medical_chat',
-                'title' => 'المحادثة الطبية السريعة',
-                'desc' => $isPediatric ? 'تواصل أولياء الأمور للشات وإرسال صور التحاليل والأعراض' : 'محادثة فورية مع المريض وإرسال صور الفحوصات والتقارير الطبية',
+                'title' => __('المحادثة الطبية السريعة'),
+                'desc' => $isPediatric ? __('تواصل أولياء الأمور للشات وإرسال صور التحاليل والأعراض') : __('محادثة فورية مع المريض وإرسال صور الفحوصات والتقارير الطبية'),
                 'enabled' => $this->getClinicFeatureIsActive('medical-chat', $clinic),
             ];
         }
 
         if (! empty($telehealthFeatures)) {
             $sections[] = [
-                'category' => 'الاستشارات عن بُعد (Telehealth)',
+                'category' => __('الاستشارات عن بُعد (Telehealth)'),
                 'icon' => 'video_call',
                 'features' => $telehealthFeatures,
             ];
@@ -2613,8 +2613,8 @@ HTML;
         if ($this->clinicHasSystemFeature('online-payments', $clinic)) {
             $paymentFeatures[] = [
                 'key' => 'electronic_payments',
-                'title' => 'بوابات الدفع الإلكتروني (Paymob)',
-                'desc' => 'قبول الدفع بالفيزا والمحافظ الإلكترونية وفوري',
+                'title' => __('بوابات الدفع الإلكتروني (Paymob)'),
+                'desc' => __('قبول الدفع بالفيزا والمحافظ الإلكترونية وفوري'),
                 'enabled' => $this->getClinicFeatureIsActive('online-payments', $clinic),
             ];
         }
@@ -2622,15 +2622,15 @@ HTML;
         if ($this->clinicHasSystemFeature('discount-coupons', $clinic)) {
             $paymentFeatures[] = [
                 'key' => 'discount_coupons',
-                'title' => 'كوبونات الخصم والعروض الترويجية',
-                'desc' => 'إتاحة تطبيق أكواد الخصم عند تأكيد الحجز',
+                'title' => __('كوبونات الخصم والعروض الترويجية'),
+                'desc' => __('إتاحة تطبيق أكواد الخصم عند تأكيد الحجز'),
                 'enabled' => $this->getClinicFeatureIsActive('discount-coupons', $clinic),
             ];
         }
 
         if (! empty($paymentFeatures)) {
             $sections[] = [
-                'category' => 'متجر العيادة والمدفوعات',
+                'category' => __('متجر العيادة والمدفوعات'),
                 'icon' => 'shopping_bag',
                 'features' => $paymentFeatures,
             ];
@@ -2687,7 +2687,7 @@ HTML;
                     $exceptions[] = [
                         'id' => $exc->id,
                         'branch_id' => $exc->branch_id,
-                        'branch_name' => $exc->branch?->name ?? 'كل الفروع',
+                        'branch_name' => $exc->branch?->name ?? __('كل الفروع'),
                         'date' => is_string($exc->date) ? $exc->date : $exc->date?->format('Y-m-d'),
                         'is_closed' => (bool) $exc->is_closed,
                         'start_time' => $exc->start_time ? substr((string) $exc->start_time, 0, 5) : null,
@@ -2937,10 +2937,10 @@ HTML;
             return [
                 'clinic' => null,
                 'summary' => [
-                    ['label' => 'مدفوع', 'value' => '0', 'unit' => 'ج.م', 'color' => 'emerald'],
-                    ['label' => 'قيد الانتظار', 'value' => '0', 'unit' => 'ج.م', 'color' => 'amber'],
-                    ['label' => 'مسترد', 'value' => '0', 'unit' => 'ج.م', 'color' => 'blue'],
-                    ['label' => 'فشل', 'value' => '0', 'unit' => 'ج.م', 'color' => 'red'],
+                    ['label' => __('مدفوع'), 'value' => '0', 'unit' => __('ج.م'), 'color' => 'emerald'],
+                    ['label' => __('قيد الانتظار'), 'value' => '0', 'unit' => __('ج.م'), 'color' => 'amber'],
+                    ['label' => __('مسترد'), 'value' => '0', 'unit' => __('ج.م'), 'color' => 'blue'],
+                    ['label' => __('فشل'), 'value' => '0', 'unit' => __('ج.م'), 'color' => 'red'],
                 ],
                 'payments' => [],
             ];
@@ -2951,7 +2951,7 @@ HTML;
         if (! $actor instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canViewClinicFinance($actor, $clinicId)) {
             return ['clinic' => $clinic, 'summary' => [], 'payments' => [], 'user_can_refund' => false];
         }
-        $currencyUnit = ($clinic->currency === 'SAR') ? 'ر.س' : 'ج.م';
+        $currencyUnit = ($clinic->currency === 'SAR') ? __('ر.س') : __('ج.م');
         $formatNumber = static fn (float $num): string => number_format($num, $num == (int) $num ? 0 : 2);
 
         // Base query strictly scoped to this clinic
@@ -2998,10 +2998,10 @@ HTML;
             ->sum('amount');
 
         $summary = [
-            ['label' => 'مدفوع', 'value' => $formatNumber($paidAmount), 'unit' => $currencyUnit, 'color' => 'emerald'],
-            ['label' => 'قيد الانتظار', 'value' => $formatNumber($pendingAmount), 'unit' => $currencyUnit, 'color' => 'amber'],
-            ['label' => 'مسترد', 'value' => $formatNumber($refundedAmount), 'unit' => $currencyUnit, 'color' => 'blue'],
-            ['label' => 'فشل', 'value' => $formatNumber($failedAmount), 'unit' => $currencyUnit, 'color' => 'red'],
+            ['label' => __('مدفوع'), 'value' => $formatNumber($paidAmount), 'unit' => $currencyUnit, 'color' => 'emerald'],
+            ['label' => __('قيد الانتظار'), 'value' => $formatNumber($pendingAmount), 'unit' => $currencyUnit, 'color' => 'amber'],
+            ['label' => __('مسترد'), 'value' => $formatNumber($refundedAmount), 'unit' => $currencyUnit, 'color' => 'blue'],
+            ['label' => __('فشل'), 'value' => $formatNumber($failedAmount), 'unit' => $currencyUnit, 'color' => 'red'],
         ];
 
         // Apply filters to list query
@@ -3069,19 +3069,19 @@ HTML;
         $payments = $paymentRecords
             ->map(function (\App\Models\Payment $p) use ($clinic, $currencyUnit, $formatNumber, $openDisputes, $userCanRefund) {
                 $statusMap = $this->mapPaymentStatus((string) $p->status);
-                $curr = ($p->currency === 'SAR') ? 'ر.س' : $currencyUnit;
+                $curr = ($p->currency === 'SAR') ? __('ر.س') : $currencyUnit;
                 $dateObj = $p->paid_at ?? $p->created_at;
 
                 $patientName = $p->patient?->name
                     ?? $p->appointment?->patient?->name
-                    ?? 'مريض غير مسجل';
+                    ?? __('مريض غير مسجل');
 
                 $serviceTitle = $p->appointment?->service?->title
-                    ?? 'كشف واستشارة طبية';
+                    ?? __('كشف واستشارة طبية');
 
                 $branchName = $p->appointment?->branch?->name
                     ?? $clinic->name
-                    ?? 'الفرع الرئيسي';
+                    ?? __('الفرع الرئيسي');
 
                 $ref = $p->transaction_id
                     ?? sprintf('PAY-%s-%04d', $p->created_at ? $p->created_at->format('Y') : date('Y'), $p->id);
@@ -3141,16 +3141,16 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'تعذر تحديد العيادة النشطة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('تعذر تحديد العيادة النشطة.')];
         }
 
         $authenticatedStaff = auth('staff')->user() ?? (request()->user() instanceof \Modules\Clinic\Models\ClinicStaff ? request()->user() : null);
         $staff = $authenticatedStaff ?? $staff;
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canViewClinicFinance($staff, (int) $clinic->id)) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.')];
         }
         if ((int) $staff->clinic_id !== (int) $clinic->id) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بالوصول إلى معاملات هذه العيادة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بالوصول إلى معاملات هذه العيادة.')];
         }
 
         $result = app(\Modules\Payment\Services\PaymobRefundService::class)->executeRefund(
@@ -3173,14 +3173,14 @@ HTML;
         if (! ($result['success'] ?? false)) {
             $statusCode = (int) ($result['status_code'] ?? 422);
             if ($statusCode === 404) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'معاملة الدفع غير موجودة أو لا تخص هذه العيادة.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('معاملة الدفع غير موجودة أو لا تخص هذه العيادة.')];
             }
 
             return [
                 'success' => false,
                 'status_code' => $statusCode,
                 'outcome_unknown' => $result['outcome_unknown'] ?? false,
-                'message' => $result['message'] ?? 'تعذر تنفيذ الاسترداد عبر Paymob.',
+                'message' => $result['message'] ?? __('تعذر تنفيذ الاسترداد عبر Paymob.'),
             ];
         }
 
@@ -3195,7 +3195,7 @@ HTML;
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => "تم استرداد المبلغ ({$refundAmount} ج.م) بنجاح لحساب المريض على Paymob وتسوية المعاملة.",
+            'message' => __('تم استرداد المبلغ (:refund_amount ج.م) بنجاح لحساب المريض على Paymob وتسوية المعاملة.', ['refund_amount' => $refundAmount]),
             'data' => [
                 'payment_id' => $payment->id,
                 'status' => $payment->status,
@@ -3217,7 +3217,7 @@ HTML;
         $clinic = $this->getActiveClinic();
         $clinicId = (int) ($clinic?->id ?? 0);
         $actor = $this->resolvePatientDataActor();
-        $currencyUnit = ($clinic?->currency === 'SAR') ? 'ر.س' : 'ج.م';
+        $currencyUnit = ($clinic?->currency === 'SAR') ? __('ر.س') : __('ج.م');
         $formatNumber = static fn (float $num): string => number_format($num, $num == (int) $num ? 0 : 2);
 
         // 1. Determine Date Range & Period Label
@@ -3230,45 +3230,45 @@ HTML;
             try {
                 $startDate = Carbon::createFromFormat('Y-m-d', (string) $filters['start_date'])->startOfDay();
                 $endDate = Carbon::createFromFormat('Y-m-d', (string) $filters['end_date'])->endOfDay();
-                $periodLabel = $startDate->locale('ar')->translatedFormat('d M Y').' — '.$endDate->locale('ar')->translatedFormat('d M Y');
+                $periodLabel = $startDate->locale(app()->getLocale())->translatedFormat('d M Y').' — '.$endDate->locale(app()->getLocale())->translatedFormat('d M Y');
                 $period = 'custom';
             } catch (\Throwable $e) {
                 $startDate = Carbon::now()->startOfMonth();
                 $endDate = Carbon::now()->endOfMonth();
-                $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+                $periodLabel = $startDate->locale(app()->getLocale())->translatedFormat('F Y');
             }
         } else {
             switch ($period) {
                 case 'today':
                     $startDate = Carbon::today()->startOfDay();
                     $endDate = Carbon::today()->endOfDay();
-                    $periodLabel = 'اليوم ('.$startDate->locale('ar')->translatedFormat('d F Y').')';
+                    $periodLabel = __('اليوم (').$startDate->locale(app()->getLocale())->translatedFormat('d F Y').')';
                     break;
                 case 'this_week':
                     $startDate = Carbon::now()->startOfWeek();
                     $endDate = Carbon::now()->endOfWeek();
-                    $periodLabel = 'الأسبوع الحالي ('.$startDate->locale('ar')->translatedFormat('d M').' — '.$endDate->locale('ar')->translatedFormat('d M Y').')';
+                    $periodLabel = __('الأسبوع الحالي (').$startDate->locale(app()->getLocale())->translatedFormat('d M').' — '.$endDate->locale(app()->getLocale())->translatedFormat('d M Y').')';
                     break;
                 case 'last_month':
                     $startDate = Carbon::now()->subMonth()->startOfMonth();
                     $endDate = Carbon::now()->subMonth()->endOfMonth();
-                    $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+                    $periodLabel = $startDate->locale(app()->getLocale())->translatedFormat('F Y');
                     break;
                 case 'this_year':
                     $startDate = Carbon::now()->startOfYear();
                     $endDate = Carbon::now()->endOfYear();
-                    $periodLabel = 'عام '.$startDate->format('Y');
+                    $periodLabel = __('عام ').$startDate->format('Y');
                     break;
                 case 'all':
                     $startDate = null;
                     $endDate = null;
-                    $periodLabel = 'كل الفترات';
+                    $periodLabel = __('كل الفترات');
                     break;
                 case 'this_month':
                 default:
                     $startDate = Carbon::now()->startOfMonth();
                     $endDate = Carbon::now()->endOfMonth();
-                    $periodLabel = $startDate->locale('ar')->translatedFormat('F Y');
+                    $periodLabel = $startDate->locale(app()->getLocale())->translatedFormat('F Y');
                     $period = 'this_month';
                     break;
             }
@@ -3276,9 +3276,9 @@ HTML;
 
         if (empty($periodLabel) || $periodLabel === Carbon::now()->format('F Y')) {
             $arabicMonths = [
-                1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
-                5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
-                9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+                1 => __('يناير'), 2 => __('فبراير'), 3 => __('مارس'), 4 => __('أبريل'),
+                5 => __('مايو'), 6 => __('يونيو'), 7 => __('يوليو'), 8 => __('أغسطس'),
+                9 => __('سبتمبر'), 10 => __('أكتوبر'), 11 => __('نوفمبر'), 12 => __('ديسمبر'),
             ];
             $periodLabel = ($arabicMonths[(int) Carbon::now()->format('n')] ?? '').' '.Carbon::now()->format('Y');
         }
@@ -3359,7 +3359,7 @@ HTML;
                 ->get(['payments.id', 'payments.appointment_id', 'payments.amount']);
 
             $serviceGroups = $paidPayments->groupBy(function ($p) {
-                return $p->appointment?->service?->title ?? 'كشف واستشارة طبية عامة';
+                return $p->appointment?->service?->title ?? __('كشف واستشارة طبية عامة');
             });
 
             foreach ($serviceGroups as $serviceTitle => $items) {
@@ -3398,7 +3398,7 @@ HTML;
             } elseif ($totalRevenue > 0) {
                 $byBranchRaw[] = [
                     'branch_id' => null,
-                    'branch' => $clinic?->name ?? 'الفرع الرئيسي للعيادة',
+                    'branch' => $clinic?->name ?? __('الفرع الرئيسي للعيادة'),
                     'revenue' => $formatNumber($paidAmount).' '.$currencyUnit,
                     'pct' => 100,
                     'count' => $totalAppointments,
@@ -3439,27 +3439,27 @@ HTML;
         return match (strtolower(trim($status))) {
             'paid', 'completed', 'success' => [
                 'key' => 'paid',
-                'label' => 'مدفوع',
+                'label' => __('مدفوع'),
             ],
             'pending', 'processing' => [
                 'key' => 'pending',
-                'label' => 'قيد الانتظار',
+                'label' => __('قيد الانتظار'),
             ],
             'refunded' => [
                 'key' => 'refunded',
-                'label' => 'مسترد',
+                'label' => __('مسترد'),
             ],
             'partially_refunded' => [
                 'key' => 'refunded',
-                'label' => 'مسترد جزئياً',
+                'label' => __('مسترد جزئياً'),
             ],
             'partial_paid' => [
                 'key' => 'pending',
-                'label' => 'مدفوع جزئياً',
+                'label' => __('مدفوع جزئياً'),
             ],
             'failed', 'declined', 'cancelled' => [
                 'key' => 'failed',
-                'label' => 'فشل الدفع',
+                'label' => __('فشل الدفع'),
             ],
             default => [
                 'key' => $status,
@@ -3474,14 +3474,14 @@ HTML;
             return '—';
         }
 
-        $timeStr = $date->format('h:i').' '.($date->format('A') === 'AM' ? 'ص' : 'م');
+        $timeStr = $date->format('h:i').' '.($date->format('A') === 'AM' ? __('ص') : __('م'));
 
         if ($date->isToday()) {
-            return 'اليوم '.$timeStr;
+            return __('اليوم ').$timeStr;
         }
 
         if ($date->isYesterday()) {
-            return 'أمس '.$timeStr;
+            return __('أمس ').$timeStr;
         }
 
         return $date->format('Y-m-d').' '.$timeStr;
@@ -3520,12 +3520,12 @@ HTML;
                         ->map(fn ($row) => [
                             'title' => $row->title,
                             'description' => $row->description,
-                            'sent_to' => 'مستلمو إشعارات التطبيق',
+                            'sent_to' => __('مستلمو إشعارات التطبيق'),
                             'date' => Carbon::parse($row->sent_at)->translatedFormat('d F Y H:i'),
                             'dispatched_count' => (int) $row->saved_recipient_count,
                             'failed_count' => 0,
                             'target_count' => (int) $row->saved_recipient_count,
-                            'delivery_label' => 'محفوظ داخل التطبيق',
+                            'delivery_label' => __('محفوظ داخل التطبيق'),
                         ])
                         ->values()
                         ->all();
@@ -3542,7 +3542,7 @@ HTML;
             'patients_count' => $patientsCount,
             'nurses_count' => $nursesCount,
             'secretaries_count' => $secretariesCount,
-            'audience_count' => number_format($patientsCount).' مريض',
+            'audience_count' => number_format($patientsCount).__(' مريض'),
             'recent_broadcasts' => $recentBroadcasts,
         ];
     }
@@ -3551,7 +3551,7 @@ HTML;
     {
         $staff = $this->authorizedClinicStaff('manage_notifications');
         if (! $staff) {
-            return ['success' => false, 'message' => 'غير مصرح بإرسال إشعارات العيادة.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بإرسال إشعارات العيادة.'), 'error_code' => 403];
         }
         $title = trim($title);
         $message = trim($message);
@@ -3561,10 +3561,10 @@ HTML;
             'secretary', 'secretaries', 'سكرتاريا', 'السكرتارية', 'طاقم السكرتاريا',
         ];
         if ($title === '' || mb_strlen($title) > 255 || $message === '' || mb_strlen($message) > 1000) {
-            return ['success' => false, 'message' => 'عنوان الإشعار ومحتواه مطلوبان وبطول صالح.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('عنوان الإشعار ومحتواه مطلوبان وبطول صالح.'), 'error_code' => 422];
         }
         if (! in_array($sentTo, $validAudiences, true)) {
-            return ['success' => false, 'message' => 'الفئة المستهدفة غير صالحة.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('الفئة المستهدفة غير صالحة.'), 'error_code' => 422];
         }
         $clinicId = (int) $staff->clinic_id;
         $audience = match ($sentTo) {
@@ -3575,10 +3575,10 @@ HTML;
             default => 'patients',
         };
         $audienceLabel = match ($audience) {
-            'infants' => 'الأطفال تحت سن 5',
-            'nurse' => 'طاقم التمريض',
-            'secretary' => 'طاقم السكرتاريا',
-            default => 'جميع المرضى',
+            'infants' => __('الأطفال تحت سن 5'),
+            'nurse' => __('طاقم التمريض'),
+            'secretary' => __('طاقم السكرتاريا'),
+            default => __('جميع المرضى'),
         };
         $targets = collect();
         if (in_array($audience, ['patients', 'infants'], true) && $this->tableExists('patients')) {
@@ -3607,7 +3607,7 @@ HTML;
         $failedCount = 0;
         if (in_array($audience, ['patients', 'infants'], true)) {
             if ($total > 0 && ! $this->tableExists('mobile_patient_notifications')) {
-                return ['success' => false, 'message' => 'لا يمكن حفظ إشعارات المرضى حالياً.', 'error_code' => 503];
+                return ['success' => false, 'message' => __('لا يمكن حفظ إشعارات المرضى حالياً.'), 'error_code' => 503];
             }
 
             // Batch insert in chunks instead of one query per recipient: a
@@ -3682,14 +3682,14 @@ HTML;
         return [
             'success' => $failedCount === 0,
             'message' => in_array($audience, ['patients', 'infants'], true)
-                ? "تم حفظ الإشعار داخل التطبيق لـ {$sentCount} من أصل {$total} مستهدفين."
-                : "تم إرسال الإشعار إلى {$sentCount} من أصل {$total} مستهدفين.",
+                ? __('تم حفظ الإشعار داخل التطبيق لـ :sent_count من أصل :total مستهدفين.', ['sent_count' => $sentCount, 'total' => $total])
+                : __('تم إرسال الإشعار إلى :sent_count من أصل :total مستهدفين.', ['sent_count' => $sentCount, 'total' => $total]),
             'sent' => $sentCount,
             'failed' => $failedCount,
             'total' => $total,
             'targeted_count' => $total,
             'persisted_count' => $persisted,
-            'delivery_label' => in_array($audience, ['patients', 'infants'], true) ? 'محفوظ داخل التطبيق' : 'تم التوجيه',
+            'delivery_label' => in_array($audience, ['patients', 'infants'], true) ? __('محفوظ داخل التطبيق') : __('تم التوجيه'),
             'dispatched_count' => $dispatchCount,
             'failed_count' => $failedCount,
         ];
@@ -3710,11 +3710,11 @@ HTML;
                     $couponsList[] = [
                         'code' => $c->code,
                         'discount' => $c->discount_type === 'percentage'
-                            ? "خصم {$c->discount_value}%"
-                            : "خصم {$c->discount_value} ج.م",
-                        'used' => "{$c->used_count} مرة",
-                        'status' => $c->is_active ? 'نشط' : 'معطل',
-                        'expires' => $c->expires_at ? $c->expires_at->translatedFormat('d F Y') : 'مستمر',
+                            ? __('خصم :discount_value%', ['discount_value' => $c->discount_value])
+                            : __('خصم :discount_value ج.م', ['discount_value' => $c->discount_value]),
+                        'used' => __(':used_count مرة', ['used_count' => $c->used_count]),
+                        'status' => $c->is_active ? __('نشط') : __('معطل'),
+                        'expires' => $c->expires_at ? $c->expires_at->translatedFormat('d F Y') : __('مستمر'),
                         'type' => $c->discount_type === 'percentage' ? 'percent' : 'fixed',
                     ];
                 }
@@ -3734,7 +3734,7 @@ HTML;
     {
         $staff = $this->authorizedClinicStaff('manage_store');
         if (! $staff) {
-            return ['success' => false, 'message' => 'غير مصرح بإدارة طلبات المتجر.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بإدارة طلبات المتجر.'), 'error_code' => 403];
         }
         $transitions = [
             'pending' => ['confirmed', 'cancelled'],
@@ -3745,10 +3745,10 @@ HTML;
             'cancelled' => [],
         ];
         if (! in_array($status, ['confirmed', 'preparing', 'shipping', 'delivered', 'cancelled'], true)) {
-            return ['success' => false, 'message' => 'حالة الطلب المحددة غير صالحة.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('حالة الطلب المحددة غير صالحة.'), 'error_code' => 422];
         }
         if (! $this->tableExists('clinic_store_orders')) {
-            return ['success' => false, 'message' => 'طلب المتجر غير موجود.', 'error_code' => 404];
+            return ['success' => false, 'message' => __('طلب المتجر غير موجود.'), 'error_code' => 404];
         }
 
         $result = \Illuminate\Support\Facades\DB::transaction(function () use ($staff, $orderId, $status, $transitions) {
@@ -3782,10 +3782,10 @@ HTML;
 
         [$order, $error] = $result;
         if ($error === 'missing') {
-            return ['success' => false, 'message' => "طلب المتجر رقم {$orderId} غير موجود أو لا يتبع لهذه العيادة.", 'error_code' => 404];
+            return ['success' => false, 'message' => __('طلب المتجر رقم :order_id غير موجود أو لا يتبع لهذه العيادة.', ['order_id' => $orderId]), 'error_code' => 404];
         }
         if ($error === 'invalid_transition') {
-            return ['success' => false, 'message' => 'لا يمكن نقل الطلب من حالته الحالية إلى الحالة المطلوبة.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('لا يمكن نقل الطلب من حالته الحالية إلى الحالة المطلوبة.'), 'error_code' => 422];
         }
 
         $this->logAction('store_order_updated', "تحديث حالة الطلب {$orderId} إلى '{$status}'.");
@@ -3800,14 +3800,14 @@ HTML;
             report($exception);
         }
 
-        return ['success' => true, 'message' => "تم تحديث حالة الطلب {$orderId}.", 'order' => $order->toArray()];
+        return ['success' => true, 'message' => __('تم تحديث حالة الطلب :order_id.', ['order_id' => $orderId]), 'order' => $order->toArray()];
     }
 
     public function storeCoupon(array $input): array
     {
         $staff = $this->authorizedClinicStaff('manage_coupons');
         if (! $staff) {
-            return ['success' => false, 'message' => 'غير مصرح بإدارة كوبونات العيادة.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بإدارة كوبونات العيادة.'), 'error_code' => 403];
         }
         $code = strtoupper(trim((string) ($input['code'] ?? '')));
         $rawType = strtolower((string) ($input['discount_type'] ?? $input['type'] ?? ''));
@@ -3829,23 +3829,23 @@ HTML;
             || $value <= 0
             || ($type === 'percentage' && $value > 100)
             || ($maxUses !== null && $maxUses !== '' && (! ctype_digit((string) $maxUses) || (int) $maxUses < 1))) {
-            return ['success' => false, 'message' => 'أدخل كوداً ونوع خصم وقيمة صحيحة.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('أدخل كوداً ونوع خصم وقيمة صحيحة.'), 'error_code' => 422];
         }
         if (array_key_exists('is_active', $input)
             && ! in_array($input['is_active'], [true, false, 0, 1, '0', '1'], true)) {
-            return ['success' => false, 'message' => 'حالة الكوبون غير صالحة.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('حالة الكوبون غير صالحة.'), 'error_code' => 422];
         }
         try {
             $startDate = $startDate ? Carbon::parse($startDate)->toDateString() : null;
             $expiresAt = $expiresAt ? Carbon::parse($expiresAt)->toDateString() : null;
         } catch (\Throwable) {
-            return ['success' => false, 'message' => 'تاريخ الكوبون غير صالح.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('تاريخ الكوبون غير صالح.'), 'error_code' => 422];
         }
         if ($startDate && $expiresAt && $expiresAt < $startDate) {
-            return ['success' => false, 'message' => 'تاريخ الانتهاء يجب ألا يسبق تاريخ البداية.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('تاريخ الانتهاء يجب ألا يسبق تاريخ البداية.'), 'error_code' => 422];
         }
         if (! $this->tableExists('clinic_coupons')) {
-            return ['success' => false, 'message' => 'خدمة كوبونات العيادة غير متاحة حالياً.', 'error_code' => 503];
+            return ['success' => false, 'message' => __('خدمة كوبونات العيادة غير متاحة حالياً.'), 'error_code' => 503];
         }
         $coupon = \App\Models\ClinicCoupon::withoutGlobalScopes()
             ->where('clinic_id', $staff->clinic_id)
@@ -3872,7 +3872,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => 'تم حفظ كوبون العيادة بنجاح.',
+            'message' => __('تم حفظ كوبون العيادة بنجاح.'),
             'coupon' => [
                 'id' => $coupon->id,
                 'code' => $coupon->code,
@@ -3922,7 +3922,7 @@ HTML;
                 'category_en' => $product->category_en,
                 'description' => $product->description,
                 'description_en' => $product->description_en,
-                'price' => number_format((float) $product->price, 2, '.', '').' ج.م',
+                'price' => number_format((float) $product->price, 2, '.', '').__(' ج.م'),
                 'stock' => (int) $product->stock,
                 'image' => $product->image,
                 'features' => $product->features ?? [],
@@ -3937,14 +3937,14 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic || ! $this->tableExists('clinic_store_products')) {
-            return ['success' => false, 'message' => 'قاعدة بيانات متجر العيادة غير جاهزة.', 'error_code' => 503];
+            return ['success' => false, 'message' => __('قاعدة بيانات متجر العيادة غير جاهزة.'), 'error_code' => 503];
         }
-        $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string) $input['price']);
+        $cleanPrice = str_replace([',', ' ', __('ج.م'), 'EGP'], '', (string) $input['price']);
         $product = \Modules\Clinic\Models\StoreProduct::create([
             'clinic_id' => $clinic->id,
             'name' => $input['name'],
             'name_en' => \App\Support\LocalizationSanitizer::nullableString($input['name_en'] ?? null),
-            'category' => $input['category'] ?? 'مستلزمات عامة',
+            'category' => $input['category'] ?? __('مستلزمات عامة'),
             'category_en' => \App\Support\LocalizationSanitizer::nullableString($input['category_en'] ?? null),
             'description' => $input['description'] ?? null,
             'description_en' => \App\Support\LocalizationSanitizer::nullableString($input['description_en'] ?? null),
@@ -3953,7 +3953,7 @@ HTML;
             'features_en' => $this->normalizeLocalizedList($input['features_en'] ?? null),
             'is_visible' => true,
         ]);
-        $price = number_format((float) $product->price, 2).' ج.م';
+        $price = number_format((float) $product->price, 2).__(' ج.م');
         $newProduct = ['id' => $product->id, 'name' => $product->name, 'category' => $product->category, 'price' => $price, 'stock' => $product->stock, 'is_visible' => true];
 
         $this->logAction(
@@ -3963,7 +3963,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => "تمت إضافة المنتج ({$input['name']}) بنجاح إلى متجر العيادة 🛍️",
+            'message' => __('تمت إضافة المنتج (:name) بنجاح إلى متجر العيادة 🛍️', ['name' => $input['name']]),
             'product' => $newProduct,
         ];
     }
@@ -3975,7 +3975,7 @@ HTML;
         if (! $product) {
             return [
                 'success' => false,
-                'message' => 'المنتج غير موجود أو تم حذفه.',
+                'message' => __('المنتج غير موجود أو تم حذفه.'),
                 'error_code' => 404,
             ];
         }
@@ -3983,7 +3983,7 @@ HTML;
         $product->update(['is_visible' => ! $product->is_visible]);
         $newStatus = (bool) $product->is_visible;
         $newName = $product->name;
-        $statusLabel = $newStatus ? 'إظهار بالمتجر' : 'إخفاء من المتجر';
+        $statusLabel = $newStatus ? __('إظهار بالمتجر') : __('إخفاء من المتجر');
 
         $this->logAction(
             'store_product_visibility_toggled',
@@ -3992,7 +3992,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => "تم تحديث حالة عرض المنتج بنجاح ({$statusLabel})",
+            'message' => __('تم تحديث حالة عرض المنتج بنجاح (:status_label)', ['status_label' => $statusLabel]),
             'is_visible' => $newStatus,
         ];
     }
@@ -4002,9 +4002,9 @@ HTML;
         $clinic = $this->getActiveClinic();
         $product = $clinic ? \Modules\Clinic\Models\StoreProduct::withoutGlobalScopes()->where('clinic_id', $clinic->id)->whereKey($id)->first() : null;
         if (! $product) {
-            return ['success' => false, 'message' => 'المنتج غير موجود أو تم حذفه.', 'error_code' => 404];
+            return ['success' => false, 'message' => __('المنتج غير موجود أو تم حذفه.'), 'error_code' => 404];
         }
-        $cleanPrice = str_replace([',', ' ', 'ج.م', 'EGP'], '', (string) $input['price']);
+        $cleanPrice = str_replace([',', ' ', __('ج.م'), 'EGP'], '', (string) $input['price']);
         $updates = ['price' => (float) $cleanPrice, 'stock' => (int) $input['stock']];
 
         // Only touch optional English fields when they were explicitly sent.
@@ -4022,7 +4022,7 @@ HTML;
         }
 
         $product->update($updates);
-        $price = number_format((float) $product->price, 2).' ج.م';
+        $price = number_format((float) $product->price, 2).__(' ج.م');
         $updatedProd = ['id' => $product->id, 'name' => $product->name, 'price' => $price, 'stock' => $product->stock, 'is_visible' => $product->is_visible];
 
         $this->logAction(
@@ -4032,7 +4032,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => "تم تحديث بيانات ومخزون المنتج ({$updatedProd['name']}) بنجاح 📦",
+            'message' => __('تم تحديث بيانات ومخزون المنتج (:name) بنجاح 📦', ['name' => $updatedProd['name']]),
             'product' => $updatedProd,
         ];
     }
@@ -4091,15 +4091,15 @@ HTML;
                     'db_id' => $order->id,
                     'customer' => $order->customer_name,
                     'phone' => $order->customer_phone,
-                    'items' => $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->implode('، '),
-                    'total' => number_format((float) $order->total, 2).' ج.م',
+                    'items' => $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->implode(__('، ')),
+                    'total' => number_format((float) $order->total, 2).__(' ج.م'),
                     'status' => match ($order->status) {
-                        'confirmed' => 'تم تأكيد الطلب', 'preparing' => 'قيد التجهيز', 'shipping' => 'خرج للتوصيل',
-                        'delivered' => 'تم التسليم', 'cancelled' => 'ملغي', default => 'بانتظار التأكيد',
+                        'confirmed' => __('تم تأكيد الطلب'), 'preparing' => __('قيد التجهيز'), 'shipping' => __('خرج للتوصيل'),
+                        'delivered' => __('تم التسليم'), 'cancelled' => __('ملغي'), default => __('بانتظار التأكيد'),
                     },
                     'status_key' => $order->status,
                     'address' => $order->delivery_address,
-                    'date' => $order->created_at?->diffForHumans() ?? 'اليوم',
+                    'date' => $order->created_at?->diffForHumans() ?? __('اليوم'),
                 ])->values()->all();
 
             return ['pending_orders' => count(array_filter($orders, fn ($order) => in_array($order['status_key'], ['pending', 'confirmed', 'preparing'], true))), 'orders' => $orders];
@@ -4172,18 +4172,18 @@ HTML;
             $conversations = $rows->map(fn ($conversation) => [
                 'id' => (string) $conversation->id,
                 'patient_id' => (int) $conversation->patient_id,
-                'parent_name' => $conversation->patient?->name ?? 'مريض',
-                'patient_name' => $conversation->patient?->name ?? 'مريض',
-                'child_name' => $conversation->patient?->name ?? 'مريض',
+                'parent_name' => $conversation->patient?->name ?? __('مريض'),
+                'patient_name' => $conversation->patient?->name ?? __('مريض'),
+                'child_name' => $conversation->patient?->name ?? __('مريض'),
                 'parent_phone' => $conversation->patient?->phone,
                 'avatar' => 'person',
-                'last_message' => $conversation->last_message_text ?: ($conversation->attachments_count ? 'أرسل المريض مرفقاً' : 'محادثة جديدة'),
+                'last_message' => $conversation->last_message_text ?: ($conversation->attachments_count ? __('أرسل المريض مرفقاً') : __('محادثة جديدة')),
                 'time' => $conversation->last_message_at?->diffForHumans() ?? $conversation->created_at?->diffForHumans(),
                 'unread' => (int) ($conversation->unread_count ?? 0),
                 'is_urgent' => false,
-                'urgency_label' => 'محادثة عيادة',
+                'urgency_label' => __('محادثة عيادة'),
                 'has_attachment' => (int) $conversation->attachments_count > 0,
-                'attachment_label' => (int) $conversation->attachments_count > 0 ? 'مرفقات طبية' : null,
+                'attachment_label' => (int) $conversation->attachments_count > 0 ? __('مرفقات طبية') : null,
                 'last_sender' => 'patient',
             ])->values()->all();
 
@@ -4193,19 +4193,19 @@ HTML;
                 $selectedData = [
                     'id' => (string) $selected->id,
                     'patient_id' => (int) $selected->patient_id,
-                    'parent_name' => $selected->patient?->name ?? 'مريض',
-                    'patient_name' => $selected->patient?->name ?? 'مريض',
+                    'parent_name' => $selected->patient?->name ?? __('مريض'),
+                    'patient_name' => $selected->patient?->name ?? __('مريض'),
                     'parent_phone' => $selected->patient?->phone,
-                    'child_name' => $selected->patient?->name ?? 'مريض',
-                    'child_age' => $selected->patient?->age ? $selected->patient->age.' سنة' : null,
+                    'child_name' => $selected->patient?->name ?? __('مريض'),
+                    'child_age' => $selected->patient?->age ? $selected->patient->age.__(' سنة') : null,
                     'child_weight' => null,
                     'known_allergy' => null,
                     'messages' => $this->formatInboxMessages($this->boundedConversationHistory($selected)),
                     'quick_replies' => [
-                        'أهلاً بك، كيف يمكنني مساعدتك اليوم؟',
-                        'يرجى إرسال التحاليل السابقة والروشتة الحالية.',
-                        'تم الاطلاع، الحالة مستقرة ومتابعة العلاج ضرورية.',
-                        'ننصح بالحضور للعيادة لإجراء فحص سريري عاجل.',
+                        __('أهلاً بك، كيف يمكنني مساعدتك اليوم؟'),
+                        __('يرجى إرسال التحاليل السابقة والروشتة الحالية.'),
+                        __('تم الاطلاع، الحالة مستقرة ومتابعة العلاج ضرورية.'),
+                        __('ننصح بالحضور للعيادة لإجراء فحص سريري عاجل.'),
                     ],
                 ];
             }
@@ -4259,17 +4259,17 @@ HTML;
     {
         $staff = $this->authorizedClinicStaff('manage_chat');
         if (! $staff) {
-            return ['success' => false, 'message' => 'لا يوجد مستخدم مصرح له بإرسال رسائل لهذه العيادة.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('لا يوجد مستخدم مصرح له بإرسال رسائل لهذه العيادة.'), 'error_code' => 403];
         }
 
         $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
             ->where('clinic_id', $staff->clinic_id)
             ->find((int) ($input['chat_id'] ?? 0));
         if (! $conversation) {
-            return ['success' => false, 'message' => 'المحادثة المحددة غير موجودة في هذه العيادة.', 'error_code' => 404];
+            return ['success' => false, 'message' => __('المحادثة المحددة غير موجودة في هذه العيادة.'), 'error_code' => 404];
         }
         if (! $this->staffCanAccessChat($staff, $conversation)) {
-            return ['success' => false, 'message' => 'غير مصرح بالوصول إلى هذه المحادثة.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بالوصول إلى هذه المحادثة.'), 'error_code' => 403];
         }
 
         $messageText = trim((string) ($input['message'] ?? ''));
@@ -4292,13 +4292,13 @@ HTML;
         if (! empty($input['attachments']) && is_array($input['attachments'])) {
             foreach ($input['attachments'] as $attachment) {
                 if (! is_array($attachment)) {
-                    return ['success' => false, 'message' => 'بيانات المرفق غير صالحة.', 'error_code' => 422];
+                    return ['success' => false, 'message' => __('بيانات المرفق غير صالحة.'), 'error_code' => 422];
                 }
                 $encodedAttachments[] = $attachment;
             }
         }
         if ($messageText === '' && $files === [] && $encodedAttachments === []) {
-            return ['success' => false, 'message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('يرجى كتابة نص الرسالة أو إرفاق ملف.'), 'error_code' => 422];
         }
 
         $chatService = app(\Modules\Chat\Services\ChatService::class);
@@ -4306,7 +4306,7 @@ HTML;
         try {
             $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'mp3', 'm4a', 'mp4', 'mov', 'avi', 'mkv', 'wav', 'ogg', 'oga', 'aac', '3gp', '3gpp', 'amr', 'webm', 'weba'];
             if (count($files) + count($encodedAttachments) > 10) {
-                return ['success' => false, 'message' => 'الحد الأقصى هو 10 مرفقات في الرسالة الواحدة.', 'error_code' => 422];
+                return ['success' => false, 'message' => __('الحد الأقصى هو 10 مرفقات في الرسالة الواحدة.'), 'error_code' => 422];
             }
             foreach ($encodedAttachments as $attachment) {
                 [$file, $temporaryPath] = $this->decodeChatAttachment($attachment);
@@ -4315,16 +4315,16 @@ HTML;
             }
             foreach ($files as $file) {
                 if (! $file instanceof \Illuminate\Http\UploadedFile || ! $file->isValid()) {
-                    return ['success' => false, 'message' => 'الملف المرفق غير صالح.', 'error_code' => 422];
+                    return ['success' => false, 'message' => __('الملف المرفق غير صالح.'), 'error_code' => 422];
                 }
                 $extension = strtolower($file->getClientOriginalExtension());
                 if (! in_array($extension, $allowedExtensions, true)) {
-                    return ['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.', 'error_code' => 422];
+                    return ['success' => false, 'message' => __('صيغة الملف المرفق غير مدعومة.'), 'error_code' => 422];
                 }
             }
             $totalBytes = array_sum(array_map(static fn ($file) => (int) $file->getSize(), $files));
             if ($totalBytes > 50 * 1024 * 1024 || collect($files)->contains(fn ($file) => $file->getSize() > 25 * 1024 * 1024)) {
-                return ['success' => false, 'message' => 'الحد الأقصى للمرفق 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.', 'error_code' => 422];
+                return ['success' => false, 'message' => __('الحد الأقصى للمرفق 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.'), 'error_code' => 422];
             }
             \Illuminate\Support\Facades\DB::transaction(function () use ($chatService, $conversation, $staff, $input, $messageText, $files, &$savedMessages, &$savedAttachmentPaths) {
                 foreach ($files as $index => $file) {
@@ -4369,7 +4369,7 @@ HTML;
 
             return [
                 'success' => false,
-                'message' => $exception instanceof \InvalidArgumentException ? $exception->getMessage() : 'تعذر حفظ الرد في المحادثة.',
+                'message' => $exception instanceof \InvalidArgumentException ? $exception->getMessage() : __('تعذر حفظ الرد في المحادثة.'),
                 'error_code' => $exception instanceof \InvalidArgumentException ? 422 : 503,
             ];
         } finally {
@@ -4385,7 +4385,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => 'تم حفظ الرد وإرساله للمريض.',
+            'message' => __('تم حفظ الرد وإرساله للمريض.'),
             'db_saved' => true,
             'data' => $formatted[0] ?? null,
             'messages' => $formatted,
@@ -4402,14 +4402,14 @@ HTML;
         $data = $attachment['data'] ?? null;
         $name = trim((string) ($attachment['name'] ?? ''));
         if (! is_string($data) || $data === '' || $name === '') {
-            throw new \InvalidArgumentException('بيانات المرفق أو اسمه غير صالح.');
+            throw new \InvalidArgumentException(__('بيانات المرفق أو اسمه غير صالح.'));
         }
 
         $name = basename(str_replace('\\', '/', $name));
         $name = preg_replace('/[\x00-\x1F\x7F]/u', '', $name) ?? '';
         $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
         if ($name === '' || mb_strlen($name) > 255 || $extension === '') {
-            throw new \InvalidArgumentException('اسم الملف أو امتداده غير صالح.');
+            throw new \InvalidArgumentException(__('اسم الملف أو امتداده غير صالح.'));
         }
 
         if (preg_match('/^data:([^;,]+);base64,(.*)$/s', $data, $matches) === 1) {
@@ -4420,14 +4420,14 @@ HTML;
             $encoded = $data;
         }
         if ($encoded === '' || strlen($encoded) > 36_000_000 || preg_match('/[^A-Za-z0-9+\/=\r\n]/', $encoded)) {
-            throw new \InvalidArgumentException('بيانات الملف المشفرة غير صالحة.');
+            throw new \InvalidArgumentException(__('بيانات الملف المشفرة غير صالحة.'));
         }
         $contents = base64_decode($encoded, true);
         if ($contents === false || $contents === '' || strlen($contents) > 25 * 1024 * 1024) {
-            throw new \InvalidArgumentException('تعذر قراءة الملف أو تجاوز الحد الأقصى البالغ 25 ميجابايت.');
+            throw new \InvalidArgumentException(__('تعذر قراءة الملف أو تجاوز الحد الأقصى البالغ 25 ميجابايت.'));
         }
         if (isset($attachment['size']) && is_numeric($attachment['size']) && (int) $attachment['size'] !== strlen($contents)) {
-            throw new \InvalidArgumentException('حجم الملف لا يطابق البيانات المرسلة.');
+            throw new \InvalidArgumentException(__('حجم الملف لا يطابق البيانات المرسلة.'));
         }
 
         $temporaryPath = tempnam(sys_get_temp_dir(), 'clinic-chat-');
@@ -4435,13 +4435,13 @@ HTML;
             if (is_string($temporaryPath) && is_file($temporaryPath)) {
                 @unlink($temporaryPath);
             }
-            throw new \RuntimeException('تعذر تجهيز الملف المرفق.');
+            throw new \RuntimeException(__('تعذر تجهيز الملف المرفق.'));
         }
         $actualMime = strtolower((new \finfo(FILEINFO_MIME_TYPE))->file($temporaryPath) ?: 'application/octet-stream');
         if (! $this->chatAttachmentMimeMatchesExtension($actualMime, $extension)
             || ($declaredMime && $declaredMime !== 'application/octet-stream' && $declaredMime !== $actualMime)) {
             @unlink($temporaryPath);
-            throw new \InvalidArgumentException('نوع محتوى الملف لا يطابق امتداده أو نوعه المعلن.');
+            throw new \InvalidArgumentException(__('نوع محتوى الملف لا يطابق امتداده أو نوعه المعلن.'));
         }
 
         return [
@@ -4630,11 +4630,11 @@ HTML;
                 'categories' => $categories,
                 'pending_questions' => $pendingRows->map(fn ($question) => [
                     'id' => (string) $question->id,
-                    'patient_name' => $question->is_anonymous ? 'مريض' : ($question->patient?->name ?? 'مريض'),
-                    'mother_name' => $question->is_anonymous ? 'مريض' : ($question->patient?->name ?? 'مريض'),
-                    'patient_info' => $question->patient?->age ? 'العمر: '.$question->patient->age.' سنة' : 'بيانات المريض غير مكتملة',
-                    'child_info' => $question->patient?->age ? 'العمر: '.$question->patient->age.' سنة' : 'بيانات المريض غير مكتملة',
-                    'category' => $question->category?->name ?? 'استفسار عام',
+                    'patient_name' => $question->is_anonymous ? __('مريض') : ($question->patient?->name ?? __('مريض')),
+                    'mother_name' => $question->is_anonymous ? __('مريض') : ($question->patient?->name ?? __('مريض')),
+                    'patient_info' => $question->patient?->age ? __('العمر: ').$question->patient->age.__(' سنة') : __('بيانات المريض غير مكتملة'),
+                    'child_info' => $question->patient?->age ? __('العمر: ').$question->patient->age.__(' سنة') : __('بيانات المريض غير مكتملة'),
+                    'category' => $question->category?->name ?? __('استفسار عام'),
                     'time' => $question->created_at?->diffForHumans(),
                     'question' => $question->question,
                     'question_en' => $question->question_en,
@@ -4671,14 +4671,14 @@ HTML;
     {
         $staff = $this->authorizedClinicStaff('manage_chat');
         if (! $staff) {
-            return ['success' => false, 'message' => 'غير مصرح بإدارة الأسئلة الطبية.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بإدارة الأسئلة الطبية.'), 'error_code' => 403];
         }
         $question = $this->findScopedQaQuestion($staff, $id);
         if (! $question || $question->status !== 'pending') {
-            return ['success' => false, 'message' => 'السؤال غير موجود أو تمت الإجابة عليه مسبقاً.', 'error_code' => 404];
+            return ['success' => false, 'message' => __('السؤال غير موجود أو تمت الإجابة عليه مسبقاً.'), 'error_code' => 404];
         }
         if (! $this->staffCanAccessQaQuestion($staff, $question)) {
-            return ['success' => false, 'message' => 'غير مصرح بالوصول إلى هذا السؤال الطبي.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بالوصول إلى هذا السؤال الطبي.'), 'error_code' => 403];
         }
 
         $updates = [
@@ -4696,7 +4696,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => $publish ? 'تم اعتماد الرد الطبي ونشره في بنك الأسئلة الشائعة بنجاح.' : 'تم اعتماد الرد الطبي وإرساله للمريض بنجاح دون نشر.',
+            'message' => $publish ? __('تم اعتماد الرد الطبي ونشره في بنك الأسئلة الشائعة بنجاح.') : __('تم اعتماد الرد الطبي وإرساله للمريض بنجاح دون نشر.'),
             'data' => $this->getQAManagementData(),
         ];
     }
@@ -4705,14 +4705,14 @@ HTML;
     {
         $staff = $this->authorizedClinicStaff('manage_chat');
         if (! $staff) {
-            return ['success' => false, 'message' => 'غير مصرح بإدارة الأسئلة الطبية.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بإدارة الأسئلة الطبية.'), 'error_code' => 403];
         }
         $question = $this->findScopedQaQuestion($staff, $id);
         if (! $question || $question->status !== 'answered') {
-            return ['success' => false, 'message' => 'السؤال غير موجود.', 'error_code' => 404];
+            return ['success' => false, 'message' => __('السؤال غير موجود.'), 'error_code' => 404];
         }
         if (! $this->staffCanAccessQaQuestion($staff, $question)) {
-            return ['success' => false, 'message' => 'غير مصرح بالوصول إلى هذا السؤال الطبي.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بالوصول إلى هذا السؤال الطبي.'), 'error_code' => 403];
         }
 
         $newState = $publish ?? ! (bool) $question->is_published;
@@ -4723,7 +4723,7 @@ HTML;
 
         return [
             'success' => true,
-            'message' => $newState ? 'تم نشر السؤال في بنك الأسئلة الشائعة.' : 'تم إلغاء نشر السؤال من بنك الأسئلة الشائعة.',
+            'message' => $newState ? __('تم نشر السؤال في بنك الأسئلة الشائعة.') : __('تم إلغاء نشر السؤال من بنك الأسئلة الشائعة.'),
             'is_published' => $newState,
             'data' => $this->getQAManagementData(),
         ];
@@ -4733,35 +4733,35 @@ HTML;
     {
         $staff = $this->authorizedClinicStaff('manage_chat');
         if (! $staff) {
-            return ['success' => false, 'message' => 'غير مصرح بإدارة الأسئلة الطبية.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بإدارة الأسئلة الطبية.'), 'error_code' => 403];
         }
         $question = $this->findScopedQaQuestion($staff, $id);
         if (! $question || $question->status !== 'answered') {
-            return ['success' => false, 'message' => 'السؤال غير موجود.', 'error_code' => 404];
+            return ['success' => false, 'message' => __('السؤال غير موجود.'), 'error_code' => 404];
         }
         if (! $this->staffCanAccessQaQuestion($staff, $question)) {
-            return ['success' => false, 'message' => 'غير مصرح بالوصول إلى هذا السؤال الطبي.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بالوصول إلى هذا السؤال الطبي.'), 'error_code' => 403];
         }
 
         $updates = ['answer' => trim($answer)] + $this->localizedUpdatePayload($extra);
         $question->update($updates);
 
-        return ['success' => true, 'message' => 'تم تعديل الإجابة الطبية بنجاح.', 'data' => $this->getQAManagementData()];
+        return ['success' => true, 'message' => __('تم تعديل الإجابة الطبية بنجاح.'), 'data' => $this->getQAManagementData()];
     }
 
     public function storeQA(array $input): array
     {
         $staff = $this->authorizedClinicStaff('manage_chat');
         if (! $staff) {
-            return ['success' => false, 'message' => 'غير مصرح بإضافة أسئلة طبية.', 'error_code' => 403];
+            return ['success' => false, 'message' => __('غير مصرح بإضافة أسئلة طبية.'), 'error_code' => 403];
         }
         $questionText = trim((string) ($input['question'] ?? ''));
         $answerText = trim((string) ($input['answer'] ?? ''));
         if ($questionText === '' || $answerText === '') {
-            return ['success' => false, 'message' => 'السؤال والإجابة مطلوبان.', 'error_code' => 422];
+            return ['success' => false, 'message' => __('السؤال والإجابة مطلوبان.'), 'error_code' => 422];
         }
         if (! $this->tableExists('qa_questions')) {
-            return ['success' => false, 'message' => 'خدمة الأسئلة الطبية غير متاحة حالياً.', 'error_code' => 503];
+            return ['success' => false, 'message' => __('خدمة الأسئلة الطبية غير متاحة حالياً.'), 'error_code' => 503];
         }
 
         $categoryId = null;
@@ -4799,7 +4799,7 @@ HTML;
         ]);
         $this->logAction('qa_created', "إضافة سؤال طبي رقم {$row->id} لبنك المعرفة.");
 
-        return ['success' => true, 'message' => 'تمت إضافة السؤال الطبي ونشره في بنك المعرفة بنجاح.', 'data' => $this->getQAManagementData()];
+        return ['success' => true, 'message' => __('تمت إضافة السؤال الطبي ونشره في بنك المعرفة بنجاح.'), 'data' => $this->getQAManagementData()];
     }
 
     private function findScopedQaQuestion(\Modules\Clinic\Models\ClinicStaff $staff, string|int $id): ?\Modules\Patient\Models\QaQuestion
@@ -4918,18 +4918,18 @@ HTML;
                     ->get();
 
                 $dayNamesAr = [
-                    'Saturday' => 'السبت',
-                    'Sunday' => 'الأحد',
-                    'Monday' => 'الإثنين',
-                    'Tuesday' => 'الثلاثاء',
-                    'Wednesday' => 'الأربعاء',
-                    'Thursday' => 'الخميس',
-                    'Friday' => 'الجمعة',
+                    'Saturday' => __('السبت'),
+                    'Sunday' => __('الأحد'),
+                    'Monday' => __('الإثنين'),
+                    'Tuesday' => __('الثلاثاء'),
+                    'Wednesday' => __('الأربعاء'),
+                    'Thursday' => __('الخميس'),
+                    'Friday' => __('الجمعة'),
                 ];
                 $monthNamesAr = [
-                    1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
-                    5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
-                    9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+                    1 => __('يناير'), 2 => __('فبراير'), 3 => __('مارس'), 4 => __('أبريل'),
+                    5 => __('مايو'), 6 => __('يونيو'), 7 => __('يوليو'), 8 => __('أغسطس'),
+                    9 => __('سبتمبر'), 10 => __('أكتوبر'), 11 => __('نوفمبر'), 12 => __('ديسمبر'),
                 ];
 
                 foreach ($appointments as $apt) {
@@ -4942,26 +4942,26 @@ HTML;
                     $timeFormatted = '';
                     if ($apt->start_time) {
                         $startTime = Carbon::parse($apt->start_time);
-                        $timeFormatted = $startTime->format('g:i').' '.($startTime->format('A') === 'AM' ? 'ص' : 'م');
+                        $timeFormatted = $startTime->format('g:i').' '.($startTime->format('A') === 'AM' ? __('ص') : __('م'));
                     }
 
                     $diffInMinutes = $apt->created_at ? Carbon::now()->diffInMinutes($apt->created_at) : 0;
                     if ($diffInMinutes < 1) {
-                        $timeAgo = 'الآن';
+                        $timeAgo = __('الآن');
                     } elseif ($diffInMinutes < 60) {
-                        $timeAgo = "منذ {$diffInMinutes} دقيقة";
+                        $timeAgo = __('منذ :diff_in_minutes دقيقة', ['diff_in_minutes' => $diffInMinutes]);
                     } elseif ($diffInMinutes < 1440) {
                         $hours = (int) ($diffInMinutes / 60);
-                        $timeAgo = "منذ {$hours} ساعة";
+                        $timeAgo = __('منذ :hours ساعة', ['hours' => $hours]);
                     } else {
                         $days = (int) ($diffInMinutes / 1440);
-                        $timeAgo = "منذ {$days} يوم";
+                        $timeAgo = __('منذ :days يوم', ['days' => $days]);
                     }
 
                     $typeLabel = match ($apt->consultation_type) {
-                        'video' => 'استشارة فيديو أونلاين',
-                        'home' => 'كشف وزيارة منزلية',
-                        default => 'كشف بالعيادة',
+                        'video' => __('استشارة فيديو أونلاين'),
+                        'home' => __('كشف وزيارة منزلية'),
+                        default => __('كشف بالعيادة'),
                     };
                     $typeIcon = match ($apt->consultation_type) {
                         'video' => 'videocam',
@@ -4970,10 +4970,10 @@ HTML;
                     };
 
                     $paymentMethodLabel = match ($apt->payment_method) {
-                        'card', 'online', 'paymob' => 'دفع إلكتروني',
-                        'wallet' => 'محفظة إلكترونية',
-                        'insurance' => 'تأمين صحي',
-                        default => 'نقداً بالعيادة',
+                        'card', 'online', 'paymob' => __('دفع إلكتروني'),
+                        'wallet' => __('محفظة إلكترونية'),
+                        'insurance' => __('تأمين صحي'),
+                        default => __('نقداً بالعيادة'),
                     };
 
                     $feeAmount = (float) ($apt->paid_amount ?? $apt->service?->price ?? 0);
@@ -4983,17 +4983,17 @@ HTML;
                         'id' => $apt->id,
                         'booking_code' => $apt->booking_code,
                         'patient_id' => $apt->patient_id,
-                        'patient_name' => $apt->patient?->name ?? 'مريض بالعيادة',
+                        'patient_name' => $apt->patient?->name ?? __('مريض بالعيادة'),
                         'patient_phone' => $apt->patient?->phone ?? '',
-                        'patient_age' => $apt->patient?->age ? "{$apt->patient->age} سنة" : null,
-                        'patient_gender' => $apt->patient?->gender === 'female' ? 'أنثى' : ($apt->patient?->gender === 'male' ? 'ذكر' : null),
+                        'patient_age' => $apt->patient?->age ? __(':age سنة', ['age' => $apt->patient->age]) : null,
+                        'patient_gender' => $apt->patient?->gender === 'female' ? __('أنثى') : ($apt->patient?->gender === 'male' ? __('ذكر') : null),
                         'service_id' => $apt->service_id,
-                        'service_name' => $apt->service?->title ?? $apt->service?->name ?? 'كشف واستشارة طبية',
-                        'service_duration' => $apt->service?->duration_minutes ? "{$apt->service->duration_minutes} دقيقة" : '20 دقيقة',
+                        'service_name' => $apt->service?->title ?? $apt->service?->name ?? __('كشف واستشارة طبية'),
+                        'service_duration' => $apt->service?->duration_minutes ? __(':duration_minutes دقيقة', ['duration_minutes' => $apt->service->duration_minutes]) : __('20 دقيقة'),
                         'fee_amount' => $feeAmount,
                         'deposit_amount' => $depositAmount,
-                        'fee_formatted' => number_format($feeAmount, 0).' ج.م',
-                        'branch_name' => $apt->branch?->name ?? 'الفرع الرئيسي',
+                        'fee_formatted' => number_format($feeAmount, 0).__(' ج.م'),
+                        'branch_name' => $apt->branch?->name ?? __('الفرع الرئيسي'),
                         'doctor_name' => $apt->doctor?->name ?? $this->getActiveDoctorName(),
                         'appointment_date' => $aptDate->toDateString(),
                         'appointment_date_formatted' => $dateFormatted,
@@ -5080,12 +5080,12 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('العيادة غير محددة.')];
         }
 
         $staff = $this->resolvePatientDataActor();
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($staff, (int) $clinic->id)) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.')];
         }
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinic, $staff) {
@@ -5096,11 +5096,11 @@ HTML;
                 ->first();
 
             if (! $appointment) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'طلب الحجز غير موجود أو لا يتبع لهذه العيادة.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('طلب الحجز غير موجود أو لا يتبع لهذه العيادة.')];
             }
 
             if ($appointment->status !== 'pending') {
-                return ['success' => false, 'status_code' => 422, 'message' => 'يمكن اعتماد الحجوزات المعلقة فقط. حالة الحجز الحالية: '.$appointment->status];
+                return ['success' => false, 'status_code' => 422, 'message' => __('يمكن اعتماد الحجوزات المعلقة فقط. حالة الحجز الحالية: ').$appointment->status];
             }
 
             $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5121,12 +5121,12 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('العيادة غير محددة.')];
         }
 
         $staff = $this->resolvePatientDataActor();
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff || ! $this->canManageAppointments($staff, (int) $clinic->id)) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.')];
         }
 
         $cleanReason = trim($reason ?? '');
@@ -5142,11 +5142,11 @@ HTML;
                 ->first();
 
             if (! $appointment) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'طلب الحجز غير موجود أو لا يتبع لهذه العيادة.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('طلب الحجز غير موجود أو لا يتبع لهذه العيادة.')];
             }
 
             if (! in_array($appointment->status, ['pending', 'confirmed'], true)) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن رفض هذا الحجز في حالته الحالية: '.$appointment->status];
+                return ['success' => false, 'status_code' => 422, 'message' => __('لا يمكن رفض هذا الحجز في حالته الحالية: ').$appointment->status];
             }
 
             $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5167,7 +5167,7 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('العيادة غير محددة.')];
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
@@ -5176,7 +5176,7 @@ HTML;
         }
 
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.')];
         }
 
         $branchId = isset($input['branch_id']) && ! empty($input['branch_id'])
@@ -5184,7 +5184,7 @@ HTML;
             : ($clinic->branches()->where('status', 'active')->value('id') ?? $clinic->branches()->value('id'));
 
         if (! $branchId) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'لا يوجد فرع نشط متاح للحجز في هذه العيادة.'];
+            return ['success' => false, 'status_code' => 422, 'message' => __('لا يوجد فرع نشط متاح للحجز في هذه العيادة.')];
         }
 
         $doctorStaffId = isset($input['clinic_staff_id']) && ! empty($input['clinic_staff_id'])
@@ -5211,7 +5211,7 @@ HTML;
         $bookingPayload = [
             'branch_id' => $branchId,
             'clinic_staff_id' => $doctorStaffId,
-            'patient_name' => trim((string) ($input['patient_name'] ?? 'مريض بالعيادة')),
+            'patient_name' => trim((string) ($input['patient_name'] ?? __('مريض بالعيادة'))),
             'patient_phone' => trim((string) ($input['patient_phone'] ?? '')),
             'service_id' => $serviceId,
             'appointment_date' => $appointmentDate,
@@ -5245,7 +5245,7 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('العيادة غير محددة.')];
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
@@ -5254,7 +5254,7 @@ HTML;
         }
 
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.')];
         }
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinic, $staff) {
@@ -5265,11 +5265,11 @@ HTML;
                 ->first();
 
             if (! $appointment) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.')];
             }
 
             if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true)) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'يمكن تسجيل الغياب للمواعيد المؤكدة فقط. الحالة الحالية: '.$appointment->status];
+                return ['success' => false, 'status_code' => 422, 'message' => __('يمكن تسجيل الغياب للمواعيد المؤكدة فقط. الحالة الحالية: ').$appointment->status];
             }
 
             $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5290,7 +5290,7 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('العيادة غير محددة.')];
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
@@ -5299,7 +5299,7 @@ HTML;
         }
 
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.')];
         }
 
         $cleanReason = trim($reason ?? '');
@@ -5315,11 +5315,11 @@ HTML;
                 ->first();
 
             if (! $appointment) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.')];
             }
 
             if (in_array($appointment->status, ['completed', 'cancelled'], true)) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن إلغاء موعد مكتمل أو تم إلغاؤه مسبقاً. الحالة الحالية: '.$appointment->status];
+                return ['success' => false, 'status_code' => 422, 'message' => __('لا يمكن إلغاء موعد مكتمل أو تم إلغاؤه مسبقاً. الحالة الحالية: ').$appointment->status];
             }
 
             $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5340,7 +5340,7 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('العيادة غير محددة.')];
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
@@ -5349,7 +5349,7 @@ HTML;
         }
 
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.')];
         }
 
         $appointment = \App\Models\Appointment::withoutGlobalScopes()
@@ -5358,11 +5358,11 @@ HTML;
             ->first();
 
         if (! $appointment) {
-            return ['success' => false, 'status_code' => 404, 'message' => 'الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+            return ['success' => false, 'status_code' => 404, 'message' => __('الموعد المحدد غير موجود أو لا يتبع لهذه العيادة.')];
         }
 
         if (in_array($appointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
-            return ['success' => false, 'status_code' => 422, 'message' => 'لا يمكن إعادة جدولة موعد بهذه الحالة: '.$appointment->status];
+            return ['success' => false, 'status_code' => 422, 'message' => __('لا يمكن إعادة جدولة موعد بهذه الحالة: ').$appointment->status];
         }
 
         $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5382,7 +5382,7 @@ HTML;
     {
         $clinic = $this->getActiveClinic();
         if (! $clinic) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'العيادة غير محددة.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('العيادة غير محددة.')];
         }
 
         $staff = auth('staff')->user() ?? $this->getActiveDoctor();
@@ -5391,12 +5391,12 @@ HTML;
         }
 
         if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح له.')];
         }
 
         $branch = \App\Models\Branch::where('id', $branchId)->where('clinic_id', $clinic->id)->first();
         if (! $branch) {
-            return ['success' => false, 'status_code' => 404, 'message' => 'الفرع المحدد غير موجود أو لا يتبع لهذه العيادة.'];
+            return ['success' => false, 'status_code' => 404, 'message' => __('الفرع المحدد غير موجود أو لا يتبع لهذه العيادة.')];
         }
 
         $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5447,18 +5447,18 @@ HTML;
         $nextMonthCarbon = $startOfMonth->copy()->addMonth();
 
         $dayNamesAr = [
-            'Saturday' => 'السبت',
-            'Sunday' => 'الأحد',
-            'Monday' => 'الإثنين',
-            'Tuesday' => 'الثلاثاء',
-            'Wednesday' => 'الأربعاء',
-            'Thursday' => 'الخميس',
-            'Friday' => 'الجمعة',
+            'Saturday' => __('السبت'),
+            'Sunday' => __('الأحد'),
+            'Monday' => __('الإثنين'),
+            'Tuesday' => __('الثلاثاء'),
+            'Wednesday' => __('الأربعاء'),
+            'Thursday' => __('الخميس'),
+            'Friday' => __('الجمعة'),
         ];
         $monthNamesAr = [
-            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
-            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
-            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+            1 => __('يناير'), 2 => __('فبراير'), 3 => __('مارس'), 4 => __('أبريل'),
+            5 => __('مايو'), 6 => __('يونيو'), 7 => __('يوليو'), 8 => __('أغسطس'),
+            9 => __('سبتمبر'), 10 => __('أكتوبر'), 11 => __('نوفمبر'), 12 => __('ديسمبر'),
         ];
 
         $monthAppointments = collect();
@@ -5549,18 +5549,18 @@ HTML;
         }
 
         $dayNamesAr = [
-            'Saturday' => 'السبت',
-            'Sunday' => 'الأحد',
-            'Monday' => 'الإثنين',
-            'Tuesday' => 'الثلاثاء',
-            'Wednesday' => 'الأربعاء',
-            'Thursday' => 'الخميس',
-            'Friday' => 'الجمعة',
+            'Saturday' => __('السبت'),
+            'Sunday' => __('الأحد'),
+            'Monday' => __('الإثنين'),
+            'Tuesday' => __('الثلاثاء'),
+            'Wednesday' => __('الأربعاء'),
+            'Thursday' => __('الخميس'),
+            'Friday' => __('الجمعة'),
         ];
         $monthNamesAr = [
-            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
-            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
-            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر',
+            1 => __('يناير'), 2 => __('فبراير'), 3 => __('مارس'), 4 => __('أبريل'),
+            5 => __('مايو'), 6 => __('يونيو'), 7 => __('يوليو'), 8 => __('أغسطس'),
+            9 => __('سبتمبر'), 10 => __('أكتوبر'), 11 => __('نوفمبر'), 12 => __('ديسمبر'),
         ];
 
         $appointments = $this->formatAppointmentsForDate($clinic?->id, $dateStr, $dayNamesAr, $monthNamesAr, $actor);
@@ -5597,16 +5597,16 @@ HTML;
             $list = [];
             foreach ($appointments as $apt) {
                 $startTime = $apt->start_time ? Carbon::parse($apt->start_time) : null;
-                $timeFormatted = $startTime ? $startTime->format('g:i').' '.($startTime->format('A') === 'AM' ? 'ص' : 'م') : '';
+                $timeFormatted = $startTime ? $startTime->format('g:i').' '.($startTime->format('A') === 'AM' ? __('ص') : __('م')) : '';
 
                 $statusLabel = match ($apt->status) {
-                    'confirmed' => 'مؤكد',
-                    'pending' => 'معلق (بانتظار الموافقة)',
-                    'completed' => 'مكتمل',
-                    'cancelled' => 'ملغي',
-                    'rejected' => 'مرفوض',
-                    'rescheduled' => 'معاد جدولته',
-                    'no_show' => 'لم يحضر',
+                    'confirmed' => __('مؤكد'),
+                    'pending' => __('معلق (بانتظار الموافقة)'),
+                    'completed' => __('مكتمل'),
+                    'cancelled' => __('ملغي'),
+                    'rejected' => __('مرفوض'),
+                    'rescheduled' => __('معاد جدولته'),
+                    'no_show' => __('لم يحضر'),
                     default => $apt->status,
                 };
 
@@ -5620,9 +5620,9 @@ HTML;
                 };
 
                 $typeLabel = match ($apt->consultation_type) {
-                    'video' => 'استشارة فيديو أونلاين',
-                    'home' => 'كشف وزيارة منزلية',
-                    default => 'كشف بالعيادة',
+                    'video' => __('استشارة فيديو أونلاين'),
+                    'home' => __('كشف وزيارة منزلية'),
+                    default => __('كشف بالعيادة'),
                 };
 
                 $typeIcon = match ($apt->consultation_type) {
@@ -5642,12 +5642,12 @@ HTML;
                     'id' => $apt->id,
                     'booking_code' => $apt->booking_code,
                     'patient_id' => $apt->patient_id,
-                    'patient_name' => $apt->patient?->name ?? 'مريض بالعيادة',
+                    'patient_name' => $apt->patient?->name ?? __('مريض بالعيادة'),
                     'patient_phone' => $apt->patient?->phone ?? '',
                     'service_id' => $apt->service_id,
-                    'service_name' => $apt->service?->title ?? $apt->service?->name ?? 'كشف واستشارة طبية',
+                    'service_name' => $apt->service?->title ?? $apt->service?->name ?? __('كشف واستشارة طبية'),
                     'branch_id' => $apt->branch_id,
-                    'branch_name' => $apt->branch?->name ?? 'الفرع الرئيسي',
+                    'branch_name' => $apt->branch?->name ?? __('الفرع الرئيسي'),
                     'doctor_name' => $apt->doctor?->name ?? $this->getActiveDoctorName(),
                     'appointment_date' => $apt->appointment_date ? (is_string($apt->appointment_date) ? $apt->appointment_date : $apt->appointment_date->format('Y-m-d')) : $dateStr,
                     'start_time' => $apt->start_time,
@@ -5844,8 +5844,8 @@ HTML;
             || ! $this->tableExists('patients')) {
             return [
                 'clinic_id' => $clinicId,
-                'clinic_name' => $clinic?->name ?? 'العيادة',
-                'doctor_name' => $actor?->name ?? 'الطبيب',
+                'clinic_name' => $clinic?->name ?? __('العيادة'),
+                'doctor_name' => $actor?->name ?? __('الطبيب'),
                 'stats' => $stats,
                 'filters' => $filters,
                 'patients' => [],
@@ -5942,13 +5942,13 @@ HTML;
             }
 
             $statusLabels = [
-                'pending' => 'قيد الانتظار',
-                'confirmed' => 'مؤكد',
-                'rejected' => 'مرفوض',
-                'rescheduled' => 'معاد جدولته',
-                'cancelled' => 'ملغي',
-                'completed' => 'مكتمل',
-                'no_show' => 'لم يحضر',
+                'pending' => __('قيد الانتظار'),
+                'confirmed' => __('مؤكد'),
+                'rejected' => __('مرفوض'),
+                'rescheduled' => __('معاد جدولته'),
+                'cancelled' => __('ملغي'),
+                'completed' => __('مكتمل'),
+                'no_show' => __('لم يحضر'),
             ];
 
             foreach ($latestRows as $pId => $appts) {
@@ -5960,7 +5960,7 @@ HTML;
                     'time' => $latest->start_time ? substr((string) $latest->start_time, 0, 5) : null,
                     'status' => $latest->status,
                     'status_label' => $statusLabels[$latest->status] ?? $latest->status,
-                    'branch_name' => $latest->branch?->name ?? 'الفرع الرئيسي',
+                    'branch_name' => $latest->branch?->name ?? __('الفرع الرئيسي'),
                 ];
             }
         }
@@ -5969,7 +5969,7 @@ HTML;
         $formattedPatients = $patients->map(function (\App\Models\Patient $p) use ($latestAppointments, $oneWeekAgo) {
             $isNew = $p->created_at ? $p->created_at->greaterThanOrEqualTo($oneWeekAgo) : false;
             $hasAppointments = (int) $p->appointments_count > 0;
-            $joinedVia = $p->global_profile_id ? 'كود QR / مساحة العمل' : 'تسجيل مباشر';
+            $joinedVia = $p->global_profile_id ? __('كود QR / مساحة العمل') : __('تسجيل مباشر');
 
             return [
                 'id' => $p->id,
@@ -5992,7 +5992,7 @@ HTML;
 
         return [
             'clinic_id' => $clinicId,
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
             'doctor_name' => $actor->name,
             'stats' => $stats,
             'filters' => array_merge(['filter' => $tabFilter], $filters),
@@ -6020,7 +6020,7 @@ HTML;
             return [
                 'notifications' => collect(),
                 'unread_count' => 0,
-                'clinic_name' => $clinic?->name ?? 'العيادة',
+                'clinic_name' => $clinic?->name ?? __('العيادة'),
                 'doctor_name' => $this->getActiveDoctorName(),
             ];
         }
@@ -6033,14 +6033,14 @@ HTML;
                 return [
                     'id' => $n->id,
                     'type' => $n->data['type'] ?? 'general',
-                    'title' => $n->data['title'] ?? 'إشعار إداري',
+                    'title' => $n->data['title'] ?? __('إشعار إداري'),
                     'body' => $n->data['message'] ?? '',
                     'time' => $n->created_at?->format('Y/m/d H:i') ?? '',
                     'unread' => $n->read_at === null,
                     'icon' => $n->data['icon'] ?? 'notifications',
                     'color' => $n->data['color'] ?? 'primary',
                     'action_url' => $n->data['action_url'] ?? route('mobile.doctor-admin.dashboard'),
-                    'action_label' => $n->data['action_label'] ?? 'عرض',
+                    'action_label' => $n->data['action_label'] ?? __('عرض'),
                 ];
             });
 
@@ -6049,7 +6049,7 @@ HTML;
         return [
             'notifications' => $notifications,
             'unread_count' => $unreadCount,
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
             'doctor_name' => $staff->name ?? $this->getActiveDoctorName(),
         ];
     }
@@ -6112,10 +6112,10 @@ HTML;
                 'code' => 'RX-'.str_pad((string) $rx->id, 5, '0', STR_PAD_LEFT),
                 'title' => $rx->title,
                 'patient_id' => $rx->patient_id,
-                'patient_name' => $rx->patient?->name ?? 'مريض غير محدد',
+                'patient_name' => $rx->patient?->name ?? __('مريض غير محدد'),
                 'patient_phone' => $rx->patient?->phone ?? '',
-                'doctor_name' => $rx->doctor?->name ?? 'طبيب العيادة',
-                'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : 'غير محدد',
+                'doctor_name' => $rx->doctor?->name ?? __('طبيب العيادة'),
+                'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
                 'raw_date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->format('Y-m-d') : null,
                 'is_refillable' => (bool) $rx->is_refillable,
                 'refills_allowed' => (int) $rx->refills_allowed,
@@ -6142,8 +6142,8 @@ HTML;
             ->count();
 
         return [
-            'clinic_name' => $clinic?->name ?? 'العيادة',
-            'doctor_name' => $actor?->name ?? 'الطبيب',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
+            'doctor_name' => $actor?->name ?? __('الطبيب'),
             'prescriptions' => $prescriptions,
             'summary' => [
                 'total' => $totalCount,
@@ -6178,7 +6178,7 @@ HTML;
             ->map(function ($p) {
                 $notes = is_array($p->notes) ? $p->notes : (json_decode((string) $p->notes, true) ?: []);
                 $allergies = $notes['allergies'] ?? null;
-                $allergiesStr = is_array($allergies) ? implode('، ', $allergies) : (string) ($allergies ?? '');
+                $allergiesStr = is_array($allergies) ? implode(__('، '), $allergies) : (string) ($allergies ?? '');
 
                 return [
                     'id' => $p->id,
@@ -6196,9 +6196,9 @@ HTML;
 
         return [
             'clinic' => $clinic,
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
             'doctor' => $doctor,
-            'doctor_name' => $doctor?->name ?? 'الطبيب',
+            'doctor_name' => $doctor?->name ?? __('الطبيب'),
             'patients' => $patients,
             'selected_patient' => $selectedPatient,
             'today_date' => now()->format('Y-m-d'),
@@ -6221,7 +6221,7 @@ HTML;
         $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
 
         if (! $clinicId || ! $doctor || ! $this->canReadPatientData($doctor, $clinicId)) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'إصدار الروشتات متاح للطبيب المعالج فقط.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('إصدار الروشتات متاح للطبيب المعالج فقط.')];
         }
 
         $patientId = (int) ($input['patient_id'] ?? 0);
@@ -6232,11 +6232,11 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'المريض المحدد غير مسجل في هذه العيادة.',
+                'message' => __('المريض المحدد غير مسجل في هذه العيادة.'),
             ];
         }
 
-        $title = trim($input['title'] ?? 'روشتة علاجية واستشارة طبية');
+        $title = trim($input['title'] ?? __('روشتة علاجية واستشارة طبية'));
         $date = $input['prescription_date'] ?? now()->toDateString();
         $isRefillable = (bool) ($input['is_refillable'] ?? false);
         $refillsAllowed = $isRefillable ? max(1, (int) ($input['refills_allowed'] ?? 1)) : 0;
@@ -6257,7 +6257,7 @@ HTML;
                         $line .= " - {$med['frequency']}";
                     }
                     if (! empty($med['duration'])) {
-                        $line .= " لمدة {$med['duration']}";
+                        $line .= __(' لمدة :duration', ['duration' => $med['duration']]);
                     }
                     if (! empty($med['instructions'])) {
                         $line .= " [{$med['instructions']}]";
@@ -6366,12 +6366,12 @@ HTML;
         try {
             $stored = \Illuminate\Support\Facades\Storage::disk('local')->put($relativeFilePath, $html);
             if (! $stored) {
-                throw new \RuntimeException('تعذر حفظ ملف الروشتة.');
+                throw new \RuntimeException(__('تعذر حفظ ملف الروشتة.'));
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Unable to store digital prescription file', ['exception' => $e->getMessage()]);
 
-            return ['success' => false, 'status_code' => 500, 'message' => 'تعذر حفظ ملف الروشتة.'];
+            return ['success' => false, 'status_code' => 500, 'message' => __('تعذر حفظ ملف الروشتة.')];
         }
 
         $structuredPayload = [
@@ -6433,7 +6433,7 @@ HTML;
             'success' => true,
             'status_code' => 201,
             'prescription' => $prescription,
-            'message' => 'تم إصدار الروشتة الطبية الإلكترونية وتوثيقها بملف المريض بنجاح.',
+            'message' => __('تم إصدار الروشتة الطبية الإلكترونية وتوثيقها بملف المريض بنجاح.'),
         ];
     }
 
@@ -6458,7 +6458,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'الملف الطبي غير متاح.',
+                'message' => __('الملف الطبي غير متاح.'),
             ];
         }
 
@@ -6474,7 +6474,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'المريض غير مسجل في هذه العيادة.',
+                'message' => __('المريض غير مسجل في هذه العيادة.'),
             ];
         }
 
@@ -6494,10 +6494,10 @@ HTML;
             $chronic = [];
         }
 
-        $bloodType = $notes['blood_type'] ?? $notes['blood_group'] ?? ($gp?->blood_type ?? 'غير محدد');
+        $bloodType = $notes['blood_type'] ?? $notes['blood_group'] ?? ($gp?->blood_type ?? __('غير محدد'));
         $emergency = $notes['emergency_contact'] ?? [
-            'relation' => $gp?->emergency_contact_name ?? 'غير مسجل',
-            'phone' => $gp?->emergency_contact_phone ?? 'غير مسجل',
+            'relation' => $gp?->emergency_contact_name ?? __('غير مسجل'),
+            'phone' => $gp?->emergency_contact_phone ?? __('غير مسجل'),
         ];
 
         // Fetch Visit & Appointments History
@@ -6515,18 +6515,18 @@ HTML;
                 return [
                     'id' => $appt->id,
                     'code' => $appt->booking_code,
-                    'date' => $appt->appointment_date ? \Carbon\Carbon::parse($appt->appointment_date)->translatedFormat('d F Y') : 'غير محدد',
+                    'date' => $appt->appointment_date ? \Carbon\Carbon::parse($appt->appointment_date)->translatedFormat('d F Y') : __('غير محدد'),
                     'time' => $appt->start_time ? substr((string) $appt->start_time, 0, 5) : '',
                     'status' => $appt->status,
                     'status_label' => match ($appt->status) {
-                        'completed' => 'مكتملة',
-                        'confirmed' => 'مؤكدة',
-                        'pending' => 'معلقة',
-                        'cancelled', 'rejected' => 'ملغاة',
+                        'completed' => __('مكتملة'),
+                        'confirmed' => __('مؤكدة'),
+                        'pending' => __('معلقة'),
+                        'cancelled', 'rejected' => __('ملغاة'),
                         default => $appt->status,
                     },
-                    'doctor_name' => $appt->doctor?->name ?? 'طبيب العيادة',
-                    'branch_name' => $appt->branch?->name ?? 'الفرع الرئيسي',
+                    'doctor_name' => $appt->doctor?->name ?? __('طبيب العيادة'),
+                    'branch_name' => $appt->branch?->name ?? __('الفرع الرئيسي'),
                     'notes' => $appt->notes,
                 ];
             });
@@ -6545,12 +6545,12 @@ HTML;
                 return [
                     'id' => $rx->id,
                     'title' => $rx->title,
-                    'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : 'غير محدد',
+                    'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
                     'notes' => $rx->notes,
                     'is_refillable' => (bool) $rx->is_refillable,
                     'refills_used' => (int) $rx->refills_used,
                     'refills_allowed' => (int) $rx->refills_allowed,
-                    'doctor_name' => $rx->doctor?->name ?? 'طبيب العيادة',
+                    'doctor_name' => $rx->doctor?->name ?? __('طبيب العيادة'),
                 ];
             });
 
@@ -6568,8 +6568,8 @@ HTML;
                 ->map(fn ($r) => [
                     'id' => $r->id,
                     'title' => $r->title,
-                    'date' => $r->report_date ? \Carbon\Carbon::parse($r->report_date)->translatedFormat('d F Y') : 'غير محدد',
-                    'status' => $r->status ?? 'جاهز',
+                    'date' => $r->report_date ? \Carbon\Carbon::parse($r->report_date)->translatedFormat('d F Y') : __('غير محدد'),
+                    'status' => $r->status ?? __('جاهز'),
                     'file_url' => $r->file_url,
                 ]);
         }
@@ -6593,8 +6593,8 @@ HTML;
                 ->map(fn ($m) => [
                     'id' => $m->id,
                     'name' => $m->name,
-                    'relationship' => $m->relationship ?: 'تابع',
-                    'age' => $m->age !== null ? $m->age.' سنة' : 'غير مسجل',
+                    'relationship' => $m->relationship ?: __('تابع'),
+                    'age' => $m->age !== null ? $m->age.__(' سنة') : __('غير مسجل'),
                     'blood_type' => $m->blood_type,
                     'medical_notes' => $m->medical_notes,
                 ])->values()->all()
@@ -6608,15 +6608,15 @@ HTML;
         return [
             'success' => true,
             'status_code' => 200,
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
             'doctor_name' => $actor->name,
             'patient' => [
                 'id' => $patient->id,
                 'name' => $patient->name,
                 'phone' => $patient->phone,
-                'gender' => $patient->gender ?? 'غير محدد',
-                'gender_label' => $patient->gender === 'female' ? 'أنثى' : ($patient->gender === 'male' ? 'ذكر' : 'غير محدد'),
-                'age' => $patient->age ? ($patient->age.' سنة') : ($patient->birth_date ? \Carbon\Carbon::parse($patient->birth_date)->age.' سنة' : 'غير محدد'),
+                'gender' => $patient->gender ?? __('غير محدد'),
+                'gender_label' => $patient->gender === 'female' ? __('أنثى') : ($patient->gender === 'male' ? __('ذكر') : __('غير محدد')),
+                'age' => $patient->age ? ($patient->age.__(' سنة')) : ($patient->birth_date ? \Carbon\Carbon::parse($patient->birth_date)->age.__(' سنة') : __('غير محدد')),
                 'birth_date' => $patient->birth_date ? \Carbon\Carbon::parse($patient->birth_date)->format('Y-m-d') : null,
                 'blood_type' => $bloodType,
                 'allergies' => $allergies,
@@ -6694,23 +6694,23 @@ HTML;
             return [
                 'id' => $req->id,
                 'patient_id' => $req->patient_id,
-                'patient_name' => $req->patient?->name ?? 'مريض غير مسجل',
+                'patient_name' => $req->patient?->name ?? __('مريض غير مسجل'),
                 'patient_phone' => $req->patient?->phone ?? '',
                 'prescription_id' => $req->prescription_id,
-                'prescription_title' => $rx?->title ?? 'روشتة علاجية',
-                'prescription_date' => $rx?->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : 'غير محدد',
+                'prescription_title' => $rx?->title ?? __('روشتة علاجية'),
+                'prescription_date' => $rx?->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
                 'refills_used' => (int) ($rx?->refills_used ?? 0),
                 'refills_allowed' => (int) ($rx?->refills_allowed ?? 0),
                 'refills_remaining' => max(0, (int) ($rx?->refills_allowed ?? 0) - (int) ($rx?->refills_used ?? 0)),
                 'delivery_method' => $req->delivery_method,
-                'delivery_method_ar' => $req->delivery_method === 'delivery' ? 'توصيل للمنزل' : 'استلام من مقر العيادة',
+                'delivery_method_ar' => $req->delivery_method === 'delivery' ? __('توصيل للمنزل') : __('استلام من مقر العيادة'),
                 'delivery_address' => $req->delivery_address,
                 'patient_note' => $req->patient_note,
                 'status' => $req->status,
                 'status_ar' => match ($req->status) {
-                    'pending' => 'قيد الانتظار والمراجعة',
-                    'approved' => 'تمت الموافقة',
-                    'rejected' => 'مرفوض - يتطلب كشفاً جديداً',
+                    'pending' => __('قيد الانتظار والمراجعة'),
+                    'approved' => __('تمت الموافقة'),
+                    'rejected' => __('مرفوض - يتطلب كشفاً جديداً'),
                     default => $req->status,
                 },
                 'reviewed_by_name' => $req->reviewedBy?->name,
@@ -6734,8 +6734,8 @@ HTML;
         $rejectedCount = (clone $summaryQuery)->where('status', 'rejected')->count();
 
         return [
-            'clinic_name' => $clinic?->name ?? 'العيادة',
-            'doctor_name' => $actor?->name ?? 'الطبيب',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
+            'doctor_name' => $actor?->name ?? __('الطبيب'),
             'requests' => $requests,
             'summary' => [
                 'pending' => $pendingCount,
@@ -6767,11 +6767,11 @@ HTML;
                 ->first();
 
             if (! $refill) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'طلب إعادة الصرف غير موجود.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير موجود.')];
             }
 
             if ($refill->status !== 'pending') {
-                return ['success' => false, 'status_code' => 422, 'message' => 'تم البت في هذا الطلب مسبقاً.'];
+                return ['success' => false, 'status_code' => 422, 'message' => __('تم البت في هذا الطلب مسبقاً.')];
             }
 
             $prescription = \App\Models\Prescription::where('clinic_id', $clinicId)
@@ -6780,18 +6780,18 @@ HTML;
                 ->first();
 
             if (! $prescription) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'الروشتة المرتبطة غير موجودة.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('الروشتة المرتبطة غير موجودة.')];
             }
 
             if (! $staff || ($staff->staff_type === 'doctor'
                 && ((int) $prescription->doctor_id !== (int) $staff->id
                     || ! $access->canAccessPatient($staff, $clinicId, (int) $refill->patient_id)))
                 || ($staff->staff_type !== 'doctor' && ! $staff->hasPermission('manage_patients'))) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'طلب إعادة الصرف غير متاح.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير متاح.')];
             }
 
             if ((int) $prescription->refills_used >= (int) $prescription->refills_allowed) {
-                return ['success' => false, 'status_code' => 422, 'message' => 'تم استنفاد كافة مرات تكرار الصرف المسموحة لهذه الروشتة.'];
+                return ['success' => false, 'status_code' => 422, 'message' => __('تم استنفاد كافة مرات تكرار الصرف المسموحة لهذه الروشتة.')];
             }
 
             $prescription->increment('refills_used');
@@ -6828,7 +6828,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تمت الموافقة على طلب إعادة صرف الدواء وتحديث السجل بنجاح.',
+                'message' => __('تمت الموافقة على طلب إعادة صرف الدواء وتحديث السجل بنجاح.'),
             ];
         });
     }
@@ -6852,11 +6852,11 @@ HTML;
                 ->first();
 
             if (! $refill) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'طلب إعادة الصرف غير موجود.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير موجود.')];
             }
 
             if ($refill->status !== 'pending') {
-                return ['success' => false, 'status_code' => 422, 'message' => 'تم البت في هذا الطلب مسبقاً.'];
+                return ['success' => false, 'status_code' => 422, 'message' => __('تم البت في هذا الطلب مسبقاً.')];
             }
 
             $prescription = \App\Models\Prescription::where('clinic_id', $clinicId)
@@ -6864,14 +6864,14 @@ HTML;
                 ->first();
 
             if (! $prescription) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'الروشتة المرتبطة غير موجودة.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('الروشتة المرتبطة غير موجودة.')];
             }
 
             if (! $staff || ($staff->staff_type === 'doctor'
                 && ((int) $prescription->doctor_id !== (int) $staff->id
                     || ! $access->canAccessPatient($staff, $clinicId, (int) $refill->patient_id)))
                 || ($staff->staff_type !== 'doctor' && ! $staff->hasPermission('manage_patients'))) {
-                return ['success' => false, 'status_code' => 404, 'message' => 'طلب إعادة الصرف غير متاح.'];
+                return ['success' => false, 'status_code' => 404, 'message' => __('طلب إعادة الصرف غير متاح.')];
             }
 
             $rejectReason = $reason ?: 'يتطلب تقييم سريري جديد ومتابعة مع الطبيب قبل تكرار العلاج.';
@@ -6908,7 +6908,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تم رفض طلب التكرار بنجاح وتوجيه المريض لحجز موعد كشف جديد.',
+                'message' => __('تم رفض طلب التكرار بنجاح وتوجيه المريض لحجز موعد كشف جديد.'),
             ];
         });
     }
@@ -6961,9 +6961,9 @@ HTML;
                 'patient_phone' => $p->phone,
                 'referral_code' => $code,
                 'points' => $points,
-                'cash_value' => ($points * (float) ($settings['point_cash_value'] ?? 0.5)).' ج.م',
+                'cash_value' => ($points * (float) ($settings['point_cash_value'] ?? 0.5)).__(' ج.م'),
                 'successful_referrals' => $successCount,
-                'last_activity' => $p->updated_at ? $p->updated_at->translatedFormat('d F Y') : 'حديث',
+                'last_activity' => $p->updated_at ? $p->updated_at->translatedFormat('d F Y') : __('حديث'),
             ];
         }
 
@@ -6971,7 +6971,7 @@ HTML;
         usort($referralList, fn ($a, $b) => $b['points'] <=> $a['points']);
 
         return [
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
             'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
             'settings' => $settings,
             'summary' => [
@@ -7007,7 +7007,7 @@ HTML;
         return [
             'success' => true,
             'settings' => $settings,
-            'message' => 'تم حفظ وتحديث إعدادات برنامج الإحالة والمكافآت بنجاح.',
+            'message' => __('تم حفظ وتحديث إعدادات برنامج الإحالة والمكافآت بنجاح.'),
         ];
     }
 
@@ -7025,7 +7025,7 @@ HTML;
 
         if (! $actor || ! $clinicId || ! $this->canReadPatientData($actor, $clinicId)
             || ($actor->staff_type !== 'doctor' && ! $actor->hasPermission('manage_patients'))) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'غير مصرح بتعديل رصيد هذا المريض.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بتعديل رصيد هذا المريض.')];
         }
 
         $patientQuery = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId);
@@ -7034,7 +7034,7 @@ HTML;
         }
         $patient = $patientQuery->first();
         if (! $patient) {
-            return ['success' => false, 'status_code' => 404, 'message' => 'المريض غير مسجل بالعيادة.'];
+            return ['success' => false, 'status_code' => 404, 'message' => __('المريض غير مسجل بالعيادة.')];
         }
 
         $notes = is_array($patient->notes) ? $patient->notes : [];
@@ -7061,7 +7061,7 @@ HTML;
         return [
             'success' => true,
             'new_points' => $newPoints,
-            'message' => "تم تحديث رصيد نقاط المريض بنجاح (الرصيد الحالي: {$newPoints} نقطة).",
+            'message' => __('تم تحديث رصيد نقاط المريض بنجاح (الرصيد الحالي: :new_points نقطة).', ['new_points' => $newPoints]),
         ];
     }
 
@@ -7106,7 +7106,7 @@ HTML;
         $balanceData = $this->getElectronicBalanceData($clinicId);
 
         return [
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
             'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
             'methods' => $paymentMethods,
             'balance' => $balanceData,
@@ -7147,7 +7147,7 @@ HTML;
             return [
                 'success' => false,
                 'methods' => $methods,
-                'message' => 'يجب أن تبقى وسيلة دفع واحدة على الأقل مفعلة للمرضى.',
+                'message' => __('يجب أن تبقى وسيلة دفع واحدة على الأقل مفعلة للمرضى.'),
             ];
         }
 
@@ -7158,7 +7158,7 @@ HTML;
         return [
             'success' => true,
             'methods' => $methods,
-            'message' => 'تم حفظ إعدادات وسائل الدفع ومستحقات العيادة بنجاح.',
+            'message' => __('تم حفظ إعدادات وسائل الدفع ومستحقات العيادة بنجاح.'),
         ];
     }
 
@@ -7176,7 +7176,7 @@ HTML;
         $clinic = $this->getActiveClinic();
         $targetClinicId = (int) ($clinicId ?? $clinic?->id ?? 0);
 
-        $currencyUnit = ($clinic?->currency === 'SAR') ? 'ر.س' : 'ج.م';
+        $currencyUnit = ($clinic?->currency === 'SAR') ? __('ر.س') : __('ج.م');
         $formatNumber = static fn (float $num): string => number_format($num, 2);
 
         $totalElectronicRevenue = 0.0;
@@ -7264,17 +7264,17 @@ HTML;
                             'amount_formatted' => $formatNumber((float) $req->requested_amount).' '.$currencyUnit,
                             'method' => $req->payout_method,
                             'method_label' => match ($req->payout_method) {
-                                'bank_transfer' => 'تحويل بنكي',
-                                'mobile_wallet' => 'محفظة كاش',
-                                'instapay' => 'إنستاباي (InstaPay)',
+                                'bank_transfer' => __('تحويل بنكي'),
+                                'mobile_wallet' => __('محفظة كاش'),
+                                'instapay' => __('إنستاباي (InstaPay)'),
                                 default => $req->payout_method,
                             },
                             'status' => $req->status,
                             'status_label' => match ($req->status) {
-                                'pending' => 'قيد المعالجة',
-                                'approved', 'completed' => 'تم التحويل والتسوية',
-                                'rejected' => 'مرفوض',
-                                'cancelled' => 'ملغي',
+                                'pending' => __('قيد المعالجة'),
+                                'approved', 'completed' => __('تم التحويل والتسوية'),
+                                'rejected' => __('مرفوض'),
+                                'cancelled' => __('ملغي'),
                                 default => $req->status,
                             },
                             'account_details' => $req->account_details,
@@ -7291,7 +7291,7 @@ HTML;
 
         return [
             'settlement_mode' => 'direct_merchant',
-            'settlement_notice' => 'المدفوعات الإلكترونية تدخل مباشرة في حساب Paymob/المصرفي الخاص بالعيادة، والمدفوعات النقدية تُحصل مباشرة في خزينة الاستقبال.',
+            'settlement_notice' => __('المدفوعات الإلكترونية تدخل مباشرة في حساب Paymob/المصرفي الخاص بالعيادة، والمدفوعات النقدية تُحصل مباشرة في خزينة الاستقبال.'),
             'total_electronic_revenue' => $totalElectronicRevenue,
             'total_electronic_revenue_formatted' => $formatNumber($totalElectronicRevenue).' '.$currencyUnit,
             'total_cash_revenue' => $totalCashRevenue,
@@ -7331,7 +7331,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'الحد الأدنى لطلب سحب الأرباح هو 50 ج.م.',
+                'message' => __('الحد الأدنى لطلب سحب الأرباح هو 50 ج.م.'),
             ];
         }
 
@@ -7351,7 +7351,7 @@ HTML;
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'يرجى تسجيل بيانات الحساب البنكي أو رقم الآيبان (IBAN) أولاً قبل تقديم طلب السحب.',
+                    'message' => __('يرجى تسجيل بيانات الحساب البنكي أو رقم الآيبان (IBAN) أولاً قبل تقديم طلب السحب.'),
                 ];
             }
             $accountDetails = [
@@ -7366,7 +7366,7 @@ HTML;
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'يرجى تسجيل رقم محفظة الكاش المعتمدة أولاً قبل تقديم طلب السحب.',
+                    'message' => __('يرجى تسجيل رقم محفظة الكاش المعتمدة أولاً قبل تقديم طلب السحب.'),
                 ];
             }
             $accountDetails = [
@@ -7379,7 +7379,7 @@ HTML;
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'يرجى تسجيل عنوان الدفع اللحظي إنستاباي (IPA) أولاً قبل تقديم طلب السحب.',
+                    'message' => __('يرجى تسجيل عنوان الدفع اللحظي إنستاباي (IPA) أولاً قبل تقديم طلب السحب.'),
                 ];
             }
             $accountDetails = [
@@ -7407,7 +7407,7 @@ HTML;
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'المبلغ المطلوب ('.number_format($amount, 2).' ج.م) يتجاوز الرصيد الإلكتروني المتاح للسحب ('.$balance['available_balance_formatted'].').',
+                    'message' => __('المبلغ المطلوب (').number_format($amount, 2).__(' ج.م) يتجاوز الرصيد الإلكتروني المتاح للسحب (').$balance['available_balance_formatted'].').',
                 ];
             }
 
@@ -7426,7 +7426,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 201,
-                'message' => 'تم تسجيل طلب تسوية وسحب الأرباح بنجاح وجارٍ مراجعته وتحويله عبر الإدارة المالية.',
+                'message' => __('تم تسجيل طلب تسوية وسحب الأرباح بنجاح وجارٍ مراجعته وتحويله عبر الإدارة المالية.'),
                 'data' => $payout,
             ];
         });
@@ -7454,7 +7454,7 @@ HTML;
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'طلب السحب غير موجود أو لا يمكن إلغاؤه (تمت معالجته مسبقاً).',
+                    'message' => __('طلب السحب غير موجود أو لا يمكن إلغاؤه (تمت معالجته مسبقاً).'),
                 ];
             }
 
@@ -7464,7 +7464,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تم إلغاء طلب السحب بنجاح واستعادة الرصيد للمحفظة.',
+                'message' => __('تم إلغاء طلب السحب بنجاح واستعادة الرصيد للمحفظة.'),
             ];
         });
     }
@@ -7486,7 +7486,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'إجراء المعالجة المحدد غير صالح.',
+                'message' => __('إجراء المعالجة المحدد غير صالح.'),
             ];
         }
 
@@ -7501,7 +7501,7 @@ HTML;
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'طلب السحب المحدد غير موجود.',
+                    'message' => __('طلب السحب المحدد غير موجود.'),
                 ];
             }
 
@@ -7509,11 +7509,11 @@ HTML;
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'لا يمكن معالجة طلب السحب لأنه ليس قيد الانتظار (تم البت فيه مسبقاً).',
+                    'message' => __('لا يمكن معالجة طلب السحب لأنه ليس قيد الانتظار (تم البت فيه مسبقاً).'),
                 ];
             }
 
-            $processedByName = is_object($processedBy) ? ($processedBy->name ?? 'الإدارة المالية') : (string) ($processedBy ?: 'الإدارة المالية');
+            $processedByName = is_object($processedBy) ? ($processedBy->name ?? __('الإدارة المالية')) : (string) ($processedBy ?: __('الإدارة المالية'));
 
             if ($action === 'approve') {
                 $request->update([
@@ -7529,7 +7529,7 @@ HTML;
                 return [
                     'success' => true,
                     'status_code' => 200,
-                    'message' => 'تمت الموافقة على طلب السحب واعتماد التحويل المالي بنجاح.',
+                    'message' => __('تمت الموافقة على طلب السحب واعتماد التحويل المالي بنجاح.'),
                     'data' => $request->fresh(),
                 ];
             }
@@ -7539,7 +7539,7 @@ HTML;
                 'status' => 'rejected',
                 'processed_at' => now(),
                 'processed_by' => $processedByName,
-                'admin_note' => ! empty($data['admin_note']) ? trim((string) $data['admin_note']) : 'تم رفض الطلب من قبل الإدارة المالية لعدم مطابقة البيانات.',
+                'admin_note' => ! empty($data['admin_note']) ? trim((string) $data['admin_note']) : __('تم رفض الطلب من قبل الإدارة المالية لعدم مطابقة البيانات.'),
             ]);
 
             $this->logAction('payout.rejected', "Rejected payout request #{$requestId}", $request);
@@ -7547,7 +7547,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 200,
-                'message' => 'تم رفض طلب السحب وإعادة الرصيد لمحفظة الطبيب.',
+                'message' => __('تم رفض طلب السحب وإعادة الرصيد لمحفظة الطبيب.'),
                 'data' => $request->fresh(),
             ];
         });
@@ -7579,7 +7579,7 @@ HTML;
         }
 
         return [
-            'clinic_name' => $clinic?->name ?? 'العيادة',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
             'clinic_id' => $clinicId,
             'doctor' => [
                 'id' => $doctor?->id,
@@ -7620,7 +7620,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'لم يتم العثور على حساب الطبيب المرتبط بالعيادة.',
+                'message' => __('لم يتم العثور على حساب الطبيب المرتبط بالعيادة.'),
             ];
         }
 
@@ -7665,7 +7665,7 @@ HTML;
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم حفظ وتحديث المؤهلات والبيانات المهنية للطبيب بنجاح.',
+            'message' => __('تم حفظ وتحديث المؤهلات والبيانات المهنية للطبيب بنجاح.'),
             'doctor' => $doctor->fresh(),
         ];
     }
@@ -7683,7 +7683,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'لم يتم العثور على حساب الطبيب.',
+                'message' => __('لم يتم العثور على حساب الطبيب.'),
             ];
         }
 
@@ -7697,7 +7697,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'يرجى إدخال اسم الشهادة، والجهة المانحة، وسنة الحصول عليها بشكل صحيح.',
+                'message' => __('يرجى إدخال اسم الشهادة، والجهة المانحة، وسنة الحصول عليها بشكل صحيح.'),
             ];
         }
 
@@ -7717,7 +7717,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 201,
-                'message' => 'تم إضافة الشهادة الأكاديمية بنجاح إلى ملف الطبيب.',
+                'message' => __('تم إضافة الشهادة الأكاديمية بنجاح إلى ملف الطبيب.'),
                 'data' => $cert,
             ];
         });
@@ -7739,7 +7739,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'الشهادة المحددة غير موجودة.',
+                'message' => __('الشهادة المحددة غير موجودة.'),
             ];
         }
 
@@ -7749,7 +7749,7 @@ HTML;
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم حذف الشهادة بنجاح.',
+            'message' => __('تم حذف الشهادة بنجاح.'),
         ];
     }
 
@@ -7766,7 +7766,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'لم يتم العثور على حساب الطبيب.',
+                'message' => __('لم يتم العثور على حساب الطبيب.'),
             ];
         }
 
@@ -7780,7 +7780,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'يرجى إدخال مسمى الجائزة، والجهة المانحة، وسنة التكريم بشكل صحيح.',
+                'message' => __('يرجى إدخال مسمى الجائزة، والجهة المانحة، وسنة التكريم بشكل صحيح.'),
             ];
         }
 
@@ -7800,7 +7800,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 201,
-                'message' => 'تم إضافة الجائزة أو التكريم الطبي بنجاح.',
+                'message' => __('تم إضافة الجائزة أو التكريم الطبي بنجاح.'),
                 'data' => $award,
             ];
         });
@@ -7822,7 +7822,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'الجائزة المحددة غير موجودة.',
+                'message' => __('الجائزة المحددة غير موجودة.'),
             ];
         }
 
@@ -7832,7 +7832,7 @@ HTML;
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم حذف الجائزة بنجاح.',
+            'message' => __('تم حذف الجائزة بنجاح.'),
         ];
     }
 
@@ -7867,7 +7867,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'المريض غير مسجل في هذه العيادة.',
+                'message' => __('المريض غير مسجل في هذه العيادة.'),
             ];
         }
 
@@ -7881,14 +7881,14 @@ HTML;
 
         return [
             'success' => true,
-            'clinic_name' => $clinic?->name ?? 'العيادة',
-            'doctor_name' => $actor?->name ?? 'الطبيب',
+            'clinic_name' => $clinic?->name ?? __('العيادة'),
+            'doctor_name' => $actor?->name ?? __('الطبيب'),
             'patient' => [
                 'id' => $patient->id,
                 'name' => $patient->name,
                 'phone' => $patient->phone,
-                'age' => $patient->age ? ($patient->age.' سنة') : 'غير محدد',
-                'gender_label' => $patient->gender === 'female' ? 'أنثى' : ($patient->gender === 'male' ? 'ذكر' : 'غير محدد'),
+                'age' => $patient->age ? ($patient->age.__(' سنة')) : __('غير محدد'),
+                'gender_label' => $patient->gender === 'female' ? __('أنثى') : ($patient->gender === 'male' ? __('ذكر') : __('غير محدد')),
             ],
             'categories' => $categories,
             'instructions' => $instructions,
@@ -7913,7 +7913,7 @@ HTML;
         $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
 
         if (! $clinicId || ! $doctor || ! $this->canReadPatientData($doctor, $clinicId)) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'التوجيهات الطبية متاحة للطبيب المعالج فقط.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('التوجيهات الطبية متاحة للطبيب المعالج فقط.')];
         }
 
         $patientQuery = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId);
@@ -7923,7 +7923,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'المريض غير موجود بالعيادة.',
+                'message' => __('المريض غير موجود بالعيادة.'),
             ];
         }
 
@@ -7935,7 +7935,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'يرجى كتابة عنوان التوجيه أو النصيحة الطبية.',
+                'message' => __('يرجى كتابة عنوان التوجيه أو النصيحة الطبية.'),
             ];
         }
 
@@ -7995,7 +7995,7 @@ HTML;
             return [
                 'success' => true,
                 'status_code' => 201,
-                'message' => 'تم حفظ التوجيهات الطبية والغذائية في ملف المريض بنجاح.',
+                'message' => __('تم حفظ التوجيهات الطبية والغذائية في ملف المريض بنجاح.'),
                 'data' => $newItem,
             ];
         });
@@ -8015,7 +8015,7 @@ HTML;
         $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
 
         if (! $clinicId || ! $doctor || ! $this->canReadPatientData($doctor, $clinicId)) {
-            return ['success' => false, 'status_code' => 403, 'message' => 'حذف التوجيهات الطبية متاح للطبيب المعالج فقط.'];
+            return ['success' => false, 'status_code' => 403, 'message' => __('حذف التوجيهات الطبية متاح للطبيب المعالج فقط.')];
         }
 
         $patientQuery = \App\Models\Patient::where('clinic_id', $clinicId)->where('id', $patientId);
@@ -8025,7 +8025,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'المريض غير مسجل في هذه العيادة.',
+                'message' => __('المريض غير مسجل في هذه العيادة.'),
             ];
         }
 
@@ -8037,7 +8037,7 @@ HTML;
                 && (int) ($item['doctor_id'] ?? 0) === (int) $doctor->id)));
 
         if (count($filtered) === count($existing)) {
-            return ['success' => false, 'status_code' => 404, 'message' => 'التوجيه الطبي غير موجود أو غير متاح.'];
+            return ['success' => false, 'status_code' => 404, 'message' => __('التوجيه الطبي غير موجود أو غير متاح.')];
         }
 
         $notes['care_instructions'] = $filtered;
@@ -8049,7 +8049,7 @@ HTML;
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم حذف التوجيه الطبي من ملف المريض بنجاح.',
+            'message' => __('تم حذف التوجيه الطبي من ملف المريض بنجاح.'),
         ];
     }
 
@@ -8123,7 +8123,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'تعذر العثور على بيانات العيادة.',
+                'message' => __('تعذر العثور على بيانات العيادة.'),
             ];
         }
 
@@ -8131,7 +8131,7 @@ HTML;
             return [
                 'success' => false,
                 'status_code' => 403,
-                'message' => 'ليس لديك صلاحية لإدارة وتعديل هذه الصفحة.',
+                'message' => __('ليس لديك صلاحية لإدارة وتعديل هذه الصفحة.'),
             ];
         }
 
@@ -8175,11 +8175,11 @@ HTML;
                 $attributes
             );
 
-            $userName = $staff?->name ?? ($staff?->staff_type === 'doctor' ? 'طبيب العيادة' : 'طاقم العمل');
+            $userName = $staff?->name ?? ($staff?->staff_type === 'doctor' ? __('طبيب العيادة') : __('طاقم العمل'));
             app(ActivityLogService::class)->log(
                 $clinic->id,
                 'clinic_policy.updated.'.$type,
-                "تم تحديث صفحة ({$type}) للعيادة '{$clinic->name}' بواسطة [{$userName}].",
+                __('تم تحديث صفحة (:type) للعيادة \':name\' بواسطة [:user_name].', ['type' => $type, 'name' => $clinic->name, 'user_name' => $userName]),
                 $policy,
                 $staff ? get_class($staff) : null,
                 $staff?->id
@@ -8193,7 +8193,7 @@ HTML;
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم حفظ التعديلات بنجاح.',
+            'message' => __('تم حفظ التعديلات بنجاح.'),
             'data' => $this->getClinicPolicyPageData($type),
         ];
     }

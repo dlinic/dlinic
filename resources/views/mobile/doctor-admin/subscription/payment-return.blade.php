@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'subscription'">
-    <x-slot:title>نتيجة دفع الاشتراك | {{ $clinic->name }}</x-slot:title>
+    <x-slot:title>{{ __('نتيجة دفع الاشتراك |') }} {{ $clinic->name }}</x-slot:title>
 
     @php
         $isPaid = $billing && $billing->payment_status === 'paid';
@@ -11,8 +11,8 @@
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.doctor-admin.subscription')"
-            title="حالة عملية الدفع"
-            subtitle="متابعة تأكيد السداد وتفعيل الاشتراك"
+            :title="__('حالة عملية الدفع')"
+            :subtitle="__('متابعة تأكيد السداد وتفعيل الاشتراك')"
             :showMenu="true"
             :showThemeToggle="false"
         />
@@ -24,9 +24,9 @@
                         <span class="material-symbols-outlined text-[36px]">check_circle</span>
                     </div>
                     <div class="space-y-1.5">
-                        <h2 class="text-base font-black text-clinic-text">تم الدفع وتفعيل الخدمة بنجاح</h2>
+                        <h2 class="text-base font-black text-clinic-text">{{ __('تم الدفع وتفعيل الخدمة بنجاح') }}</h2>
                         <p class="text-xs text-clinic-muted font-medium leading-relaxed">
-                            تم تأكيد سداد الفاتورة <strong class="font-mono text-clinic-primary">{{ $invNumber }}</strong> بنجاح عبر Paymob، وإرسال إشعار ورسالة التأكيد.
+                            {{ __('تم تأكيد سداد الفاتورة') }} <strong class="font-mono text-clinic-primary">{{ $invNumber }}</strong> {{ __('بنجاح عبر Paymob، وإرسال إشعار ورسالة التأكيد.') }}
                         </p>
                     </div>
                 @elseif ($isPending && $paymobSuccess)
@@ -34,9 +34,9 @@
                         <span class="material-symbols-outlined text-[36px] animate-spin">sync</span>
                     </div>
                     <div class="space-y-1.5">
-                        <h2 class="text-base font-black text-clinic-text">جارٍ تأكيد عملية الدفع من Paymob</h2>
+                        <h2 class="text-base font-black text-clinic-text">{{ __('جارٍ تأكيد عملية الدفع من Paymob') }}</h2>
                         <p class="text-xs text-clinic-muted font-medium leading-relaxed">
-                            تم استلام رد البوابة للفاتورة <strong class="font-mono text-clinic-primary">{{ $invNumber }}</strong> وبانتظار إشعار التسوية النهائي لتفعيل الباقة تلقائياً.
+                            {{ __('تم استلام رد البوابة للفاتورة') }} <strong class="font-mono text-clinic-primary">{{ $invNumber }}</strong> {{ __('وبانتظار إشعار التسوية النهائي لتفعيل الباقة تلقائياً.') }}
                         </p>
                     </div>
                 @else
@@ -44,9 +44,9 @@
                         <span class="material-symbols-outlined text-[36px]">cancel</span>
                     </div>
                     <div class="space-y-1.5">
-                        <h2 class="text-base font-black text-clinic-text">لم تكتمل عملية الدفع</h2>
+                        <h2 class="text-base font-black text-clinic-text">{{ __('لم تكتمل عملية الدفع') }}</h2>
                         <p class="text-xs text-clinic-muted font-medium leading-relaxed">
-                            لم يتم تأكيد السداد لدى Paymob. يمكنك المحاولة مرة أخرى أو اختيار وسيلة دفع أخرى.
+                            {{ __('لم يتم تأكيد السداد لدى Paymob. يمكنك المحاولة مرة أخرى أو اختيار وسيلة دفع أخرى.') }}
                         </p>
                     </div>
                 @endif
@@ -54,19 +54,19 @@
                 @if ($billing)
                     <div class="bg-clinic-bg-subtle rounded-2xl p-3.5 border border-clinic-border text-right space-y-2 text-xs">
                         <div class="flex items-center justify-between">
-                            <span class="text-clinic-muted font-bold">رقم الفاتورة</span>
+                            <span class="text-clinic-muted font-bold">{{ __('رقم الفاتورة') }}</span>
                             <span class="font-black font-mono text-clinic-text">{{ $invNumber }}</span>
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-clinic-muted font-bold">الخدمة / الباقة</span>
+                            <span class="text-clinic-muted font-bold">{{ __('الخدمة / الباقة') }}</span>
                             <span class="font-black text-clinic-text">
-                                {{ ($billing->isAddon() || $billing->feature_id) ? ($billing->feature?->name ?? 'ميزة إضافية') : ($billing->package?->name ?? 'اشتراك باقة') }}
+                                {{ ($billing->isAddon() || $billing->feature_id) ? ($billing->feature?->name ?? __('ميزة إضافية')) : ($billing->package?->name ?? __('اشتراك باقة')) }}
                             </span>
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-clinic-muted font-bold">المبلغ</span>
+                            <span class="text-clinic-muted font-bold">{{ __('المبلغ') }}</span>
                             <span class="font-black font-mono text-emerald-600 dark:text-emerald-400">
-                                {{ number_format((float) ($billing->net_amount > 0 ? $billing->net_amount : $billing->amount), 2) }} ج.م
+                                {{ number_format((float) ($billing->net_amount > 0 ? $billing->net_amount : $billing->amount), 2) }} {{ __('ج.م') }}
                             </span>
                         </div>
                     </div>
@@ -77,7 +77,7 @@
                         <a href="{{ route('mobile.doctor-admin.subscription.invoice', $billing->id) }}"
                            class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs">
                             <span class="material-symbols-outlined text-[18px]">receipt_long</span>
-                            <span>عرض الفاتورة الرسمية</span>
+                            <span>{{ __('عرض الفاتورة الرسمية') }}</span>
                         </a>
                     @endif
 
@@ -85,14 +85,14 @@
                         <a href="{{ url()->full() }}"
                            class="w-full py-3 px-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-black flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-[18px]">refresh</span>
-                            <span>تحديث حالة الفاتورة</span>
+                            <span>{{ __('تحديث حالة الفاتورة') }}</span>
                         </a>
                     @endif
 
                     <a href="{{ route('mobile.doctor-admin.subscription') }}"
                        class="w-full py-3 px-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-                        <span>العودة لصفحة الاشتراك</span>
+                        <span>{{ __('العودة لصفحة الاشتراك') }}</span>
                     </a>
                 </div>
             </div>

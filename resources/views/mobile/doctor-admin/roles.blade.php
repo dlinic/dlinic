@@ -1,9 +1,9 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>الأدوار والصلاحيات | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('الأدوار والصلاحيات | لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الأدوار والصلاحيات" subtitle="إدارة مجموعات الصلاحيات وأدوار طاقم العيادة" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('الأدوار والصلاحيات')" :subtitle="__('إدارة مجموعات الصلاحيات وأدوار طاقم العيادة')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Top Action & Summary Bar -->
         <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-clinic-border/60 bg-clinic-card/80 backdrop-blur-md z-30 flex-shrink-0 text-right">
@@ -12,14 +12,14 @@
                     <span class="material-symbols-outlined text-[18px]">security</span>
                 </div>
                 <div>
-                    <h3 class="font-black text-xs text-clinic-text leading-tight">سجل الأدوار والصلاحيات</h3>
-                    <p class="text-[9.5px] text-clinic-muted">تخصيص مجموعات الصلاحيات للعيادة</p>
+                    <h3 class="font-black text-xs text-clinic-text leading-tight">{{ __('سجل الأدوار والصلاحيات') }}</h3>
+                    <p class="text-[9.5px] text-clinic-muted">{{ __('تخصيص مجموعات الصلاحيات للعيادة') }}</p>
                 </div>
             </div>
 
             <button type="button" onclick="openAddRoleModal()" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                <span>إضافة دور</span>
+                <span>{{ __('إضافة دور') }}</span>
             </button>
         </div>
 
@@ -28,19 +28,19 @@
             <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar" id="roles-filter-tabs">
                 <span class="hidden">25_RolesAndPermissionsScreen</span>
                 <button type="button" data-filter="all" class="role-filter-btn text-[10px] font-bold px-3 py-1 rounded-xl whitespace-nowrap transition-all bg-clinic-primary text-white shadow-xs">
-                    الكل (<span id="count-all">0</span>)
+                    {{ __('الكل (') }}<span id="count-all">0</span>)
                 </button>
                 <button type="button" data-filter="custom" class="role-filter-btn text-[10px] font-bold px-3 py-1 rounded-xl whitespace-nowrap transition-all bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
-                    أدوار مخصصة (<span id="count-custom">0</span>)
+                    {{ __('أدوار مخصصة (') }}<span id="count-custom">0</span>)
                 </button>
                 <button type="button" data-filter="default" class="role-filter-btn text-[10px] font-bold px-3 py-1 rounded-xl whitespace-nowrap transition-all bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
-                    أدوار النظام (<span id="count-default">0</span>)
+                    {{ __('أدوار النظام (') }}<span id="count-default">0</span>)
                 </button>
             </div>
 
             <!-- Search Input -->
             <div class="relative">
-                <input type="text" id="roles-search-input" oninput="handleRolesSearch(this.value)" placeholder="ابحث باسم الدور أو اسم الصلاحية..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                <input type="text" id="roles-search-input" oninput="handleRolesSearch(this.value)" placeholder="{{ __('ابحث باسم الدور أو اسم الصلاحية...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                 <span class="material-symbols-outlined text-clinic-muted text-[16px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
             </div>
         </div>
@@ -48,10 +48,10 @@
         <!-- 🔹 Roles Cards List -->
         <div class="flex-1 p-4 space-y-3.5 pb-28 text-right">
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
-                <span id="roles-visible-summary">جارٍ تحميل الأدوار والصلاحيات...</span>
+                <span id="roles-visible-summary">{{ __('جارٍ تحميل الأدوار والصلاحيات...') }}</span>
                 <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" onclick="fetchRolesFromApi()">
                     <span class="material-symbols-outlined text-[13px] animate-spin" id="roles-refresh-spinner" style="display: none;">sync</span>
-                    <span>تحديث القائمة</span>
+                    <span>{{ __('تحديث القائمة') }}</span>
                 </span>
             </div>
 
@@ -74,21 +74,21 @@
                                         <div class="flex items-center gap-2">
                                             <h4 class="text-xs font-black text-clinic-text leading-tight">{{ $role['name'] }}</h4>
                                             @if (!empty($role['is_default']))
-                                                <span class="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">نظام أساسي</span>
+                                                <span class="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">{{ __('نظام أساسي') }}</span>
                                             @else
-                                                <span class="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">مخصص للعيادة</span>
+                                                <span class="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">{{ __('مخصص للعيادة') }}</span>
                                             @endif
                                         </div>
                                         <div class="flex items-center gap-2 text-[10px]">
                                             @if (($role['staff_count'] ?? 0) > 0)
                                                 <span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
                                                     <span class="material-symbols-outlined text-[13px]">people</span>
-                                                    <span>{{ $role['staff_count'] }} موظف مسجل</span>
+                                                    <span>{{ $role['staff_count'] }} {{ __('موظف مسجل') }}</span>
                                                 </span>
                                             @else
                                                 <span class="text-clinic-muted font-medium flex items-center gap-0.5">
                                                     <span class="material-symbols-outlined text-[13px]">person_off</span>
-                                                    <span>لا يوجد موظفون بهذا الدور</span>
+                                                    <span>{{ __('لا يوجد موظفون بهذا الدور') }}</span>
                                                 </span>
                                             @endif
                                         </div>
@@ -99,7 +99,7 @@
                             <!-- Permissions Section -->
                             <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 space-y-1.5 text-[10px]">
                                 <div class="flex items-center justify-between text-[9px] font-black text-clinic-muted">
-                                    <span>الصلاحيات الممنوحة ({{ count($role['permissions'] ?? []) }}):</span>
+                                    <span>{{ __('الصلاحيات الممنوحة (') }}{{ count($role['permissions'] ?? []) }}):</span>
                                 </div>
                                 <div class="flex flex-wrap gap-1">
                                     @php $perms = $role['permissions'] ?? []; @endphp
@@ -109,12 +109,12 @@
                                             <span>{{ is_array($perm) ? ($perm['name'] ?? $perm['key'] ?? '') : $perm }}</span>
                                         </span>
                                     @empty
-                                        <span class="text-[9px] text-clinic-muted">لا توجد صلاحيات مخصصة</span>
+                                        <span class="text-[9px] text-clinic-muted">{{ __('لا توجد صلاحيات مخصصة') }}</span>
                                     @endforelse
 
                                     @if (count($perms) > 5)
                                         <span class="bg-clinic-primary/10 text-clinic-primary px-2 py-0.5 rounded-lg border border-clinic-primary/20 text-[9px] font-bold">
-                                            +{{ count($perms) - 5 }} صلاحيات إضافية
+                                            +{{ count($perms) - 5 }} {{ __('صلاحيات إضافية') }}
                                         </span>
                                     @endif
                                 </div>
@@ -123,26 +123,26 @@
                             <!-- Actions Footer -->
                             <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
                                 @if (empty($role['is_default']))
-                                    <button type="button" onclick="openEditRoleModal('{{ $role['id'] }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل الدور والصلاحيات">
+                                    <button type="button" onclick="openEditRoleModal('{{ $role['id'] }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل الدور والصلاحيات') }}">
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
-                                        <span>تعديل</span>
+                                        <span>{{ __('تعديل') }}</span>
                                     </button>
 
                                     @if (($role['staff_count'] ?? 0) > 0)
-                                        <button type="button" onclick="showCannotDeleteStaffToast('{{ $role['staff_count'] }}')" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="لا يمكن حذف الدور لأنه مرتبط بموظفين">
+                                        <button type="button" onclick="showCannotDeleteStaffToast('{{ $role['staff_count'] }}')" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="{{ __('لا يمكن حذف الدور لأنه مرتبط بموظفين') }}">
                                             <span class="material-symbols-outlined text-[14px]">lock</span>
-                                            <span>مرتبط بموظفين</span>
+                                            <span>{{ __('مرتبط بموظفين') }}</span>
                                         </button>
                                     @else
-                                        <button type="button" onclick="confirmDeleteRole('{{ $role['id'] }}', '{{ addslashes($role['name']) }}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="حذف الدور">
+                                        <button type="button" onclick="confirmDeleteRole('{{ $role['id'] }}', '{{ addslashes($role['name']) }}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الدور') }}">
                                             <span class="material-symbols-outlined text-[14px]">delete</span>
-                                            <span>حذف</span>
+                                            <span>{{ __('حذف') }}</span>
                                         </button>
                                     @endif
                                 @else
                                     <span class="text-amber-600 bg-amber-500/10 px-2.5 py-1 rounded-xl font-bold text-[9px] flex items-center gap-1 border border-amber-500/20">
                                         <span class="material-symbols-outlined text-[13px]">lock</span>
-                                        <span>دور افتراضي للنظام</span>
+                                        <span>{{ __('دور افتراضي للنظام') }}</span>
                                     </span>
                                 @endif
                             </div>
@@ -156,14 +156,14 @@
                 <div class="w-12 h-12 rounded-full bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[24px]">security</span>
                 </div>
-                <h4 class="font-extrabold text-xs text-clinic-text">لم يتم العثور على أي أدوار تطابق البحث</h4>
-                <p class="text-[10px] text-clinic-muted">يمكنك إضافة دور جديد وتعيين صلاحياته أو مسح فلتر البحث.</p>
+                <h4 class="font-extrabold text-xs text-clinic-text">{{ __('لم يتم العثور على أي أدوار تطابق البحث') }}</h4>
+                <p class="text-[10px] text-clinic-muted">{{ __('يمكنك إضافة دور جديد وتعيين صلاحياته أو مسح فلتر البحث.') }}</p>
                 <div class="flex items-center justify-center gap-2 pt-1">
                     <button type="button" onclick="resetRolesFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl cursor-pointer">
-                        عرض جميع الأدوار
+                        {{ __('عرض جميع الأدوار') }}
                     </button>
                     <button type="button" onclick="openAddRoleModal()" class="text-[10px] font-bold text-white bg-clinic-primary px-3 py-1 rounded-xl cursor-pointer">
-                        إضافة دور جديد
+                        {{ __('إضافة دور جديد') }}
                     </button>
                 </div>
             </div>
@@ -172,7 +172,7 @@
             <div class="pt-2">
                 <button type="button" onclick="openAddRoleModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">add_moderator</span>
-                    <span>إضافة دور وظيفي جديد</span>
+                    <span>{{ __('إضافة دور وظيفي جديد') }}</span>
                 </button>
             </div>
         </div>
@@ -188,8 +188,8 @@
                             <span class="material-symbols-outlined text-[18px]" id="role-modal-icon">add_moderator</span>
                         </div>
                         <div>
-                            <h3 class="font-black text-xs text-clinic-text" id="role-modal-title">إضافة دور جديد</h3>
-                            <p class="text-[10px] text-clinic-muted" id="role-modal-subtitle">حدد اسم الدور ومجموعة الصلاحيات الممنوحة</p>
+                            <h3 class="font-black text-xs text-clinic-text" id="role-modal-title">{{ __('إضافة دور جديد') }}</h3>
+                            <p class="text-[10px] text-clinic-muted" id="role-modal-subtitle">{{ __('حدد اسم الدور ومجموعة الصلاحيات الممنوحة') }}</p>
                         </div>
                     </div>
                     <button type="button" onclick="closeRoleModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
@@ -203,16 +203,16 @@
                 <!-- Role Name Input -->
                 <div class="space-y-1.5">
                     <label class="block text-[11px] font-black text-clinic-text">
-                        اسم الدور الوظيفي <span class="text-rose-500">*</span>
+                        {{ __('اسم الدور الوظيفي') }} <span class="text-rose-500">*</span>
                     </label>
-                    <input type="text" id="role-name-input" placeholder="مثال: سكرتارية واستقبال، تمريض ورعاية، محاسب عيادة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
-                    <span class="text-[9.5px] text-clinic-muted block">يجب أن يكون اسم الدور فريداً داخل عيادتك.</span>
+                    <input type="text" id="role-name-input" placeholder="{{ __('مثال: سكرتارية واستقبال، تمريض ورعاية، محاسب عيادة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <span class="text-[9.5px] text-clinic-muted block">{{ __('يجب أن يكون اسم الدور فريداً داخل عيادتك.') }}</span>
 
                     @if ($bilingualContentEnabled ?? false)
                         <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                             <label for="role-name-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                اسم الدور الوظيفي
-                                <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                {{ __('اسم الدور الوظيفي') }}
+                                <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                             </label>
                             <input type="text" id="role-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                         </div>
@@ -223,42 +223,42 @@
                 <div class="space-y-2 pt-1 border-t border-clinic-border/50">
                     <div class="flex items-center justify-between">
                         <label class="block text-[11px] font-black text-clinic-text">
-                            الصلاحيات المتاحة <span class="text-rose-500">*</span>
+                            {{ __('الصلاحيات المتاحة') }} <span class="text-rose-500">*</span>
                         </label>
                         <span class="text-[10px] font-bold text-clinic-primary" id="selected-permissions-counter">
-                            تم تحديد 0 صلاحية
+                            {{ __('تم تحديد 0 صلاحية') }}
                         </span>
                     </div>
 
                     <!-- Search & Quick Selection Controls -->
                     <div class="flex items-center justify-between gap-2">
                         <div class="relative flex-1">
-                            <input type="text" id="permissions-search-input" oninput="filterModalPermissions(this.value)" placeholder="بحث سريع في الصلاحيات..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-2 pr-7 py-1 text-[10px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                            <input type="text" id="permissions-search-input" oninput="filterModalPermissions(this.value)" placeholder="{{ __('بحث سريع في الصلاحيات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-2 pr-7 py-1 text-[10px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                             <span class="material-symbols-outlined text-clinic-muted text-[14px] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
                         </div>
                         <button type="button" onclick="selectAllPermissions(true)" class="text-[9.5px] font-bold text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-2 py-1 rounded-lg cursor-pointer">
-                            تحديد الكل
+                            {{ __('تحديد الكل') }}
                         </button>
                         <button type="button" onclick="selectAllPermissions(false)" class="text-[9.5px] font-bold text-clinic-muted bg-clinic-bg-subtle hover:text-clinic-text px-2 py-1 rounded-lg cursor-pointer">
-                            إلغاء التحديد
+                            {{ __('إلغاء التحديد') }}
                         </button>
                     </div>
 
                     <!-- Permissions Checklist Container -->
                     <div class="max-h-56 overflow-y-auto space-y-1.5 p-1 rounded-2xl border border-clinic-border/60 bg-clinic-bg-subtle/40" id="permissions-checklist-container">
-                        <div class="p-4 text-center text-clinic-muted text-[11px]">جارٍ جلب الصلاحيات...</div>
+                        <div class="p-4 text-center text-clinic-muted text-[11px]">{{ __('جارٍ جلب الصلاحيات...') }}</div>
                     </div>
-                    <span class="text-[9.5px] text-clinic-muted block">اختر صلاحية واحدة على الأقل لتمكين الطاقم من ممارسة مهام هذا الدور.</span>
+                    <span class="text-[9.5px] text-clinic-muted block">{{ __('اختر صلاحية واحدة على الأقل لتمكين الطاقم من ممارسة مهام هذا الدور.') }}</span>
                 </div>
 
                 <!-- Modal Actions -->
                 <div class="pt-2 flex items-center gap-2">
                     <button type="button" id="submit-role-btn" onclick="submitRoleForm()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">save</span>
-                        <span id="submit-role-btn-label">حفظ الدور</span>
+                        <span id="submit-role-btn-label">{{ __('حفظ الدور') }}</span>
                     </button>
                     <button type="button" onclick="closeRoleModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold py-2.5 px-4 rounded-xl transition-all cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                 </div>
 
@@ -272,18 +272,18 @@
                     <span class="material-symbols-outlined text-[26px]">delete_forever</span>
                 </div>
                 <div class="text-center space-y-1">
-                    <h3 class="font-black text-sm text-clinic-text">تأكيد حذف الدور</h3>
+                    <h3 class="font-black text-sm text-clinic-text">{{ __('تأكيد حذف الدور') }}</h3>
                     <p class="text-[11px] text-clinic-muted leading-relaxed" id="delete-role-confirm-text">
-                        هل أنت متأكد من رغبتك في حذف هذا الدور نهائياً من العيادة؟
+                        {{ __('هل أنت متأكد من رغبتك في حذف هذا الدور نهائياً من العيادة؟') }}
                     </p>
                 </div>
                 <div class="flex items-center gap-2 pt-1">
                     <button type="button" id="confirm-delete-role-btn" onclick="executeDeleteRole()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
-                        <span>نعم، حذف الدور</span>
+                        <span>{{ __('نعم، حذف الدور') }}</span>
                     </button>
                     <button type="button" onclick="closeDeleteRoleModal()" class="flex-1 bg-clinic-bg-subtle hover:bg-clinic-border text-clinic-muted hover:text-clinic-text text-xs font-bold py-2.5 rounded-xl transition-all cursor-pointer text-center">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                 </div>
             </div>
@@ -438,7 +438,7 @@
                 }
 
                 if (summaryEl) {
-                    summaryEl.textContent = `إجمالي الأدوار المعروضة: ${filtered.length} من أصل ${allLoadedRoles.length}`;
+                    summaryEl.textContent = `${ {{ \Illuminate\Support\Js::from(__('إجمالي الأدوار المعروضة:')) }} } ${filtered.length} ${ {{ \Illuminate\Support\Js::from(__('من أصل')) }} } ${allLoadedRoles.length}`;
                 }
 
                 if (filtered.length === 0) {
@@ -466,7 +466,7 @@
 
                     const moreBadge = perms.length > 5
                         ? `<button type="button" onclick="toggleExpandRolePerms(${role.id})" class="bg-clinic-primary/10 text-clinic-primary px-2 py-0.5 rounded-lg border border-clinic-primary/20 text-[9px] font-bold cursor-pointer hover:bg-clinic-primary/20">
-                               +${perms.length - 5} صلاحيات إضافية
+                               +${perms.length - 5} ${ {{ \Illuminate\Support\Js::from(__('صلاحيات إضافية')) }} }
                            </button>`
                         : '';
 
@@ -483,19 +483,19 @@
                     let actionButtons = '';
                     if (!isDefault) {
                         const deleteBtn = staffCount > 0
-                            ? `<button type="button" onclick="showCannotDeleteStaffToast(${staffCount})" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="لا يمكن حذف الدور لأنه مرتبط بموظفين">
+                            ? `<button type="button" onclick="showCannotDeleteStaffToast(${staffCount})" class="text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-not-allowed border border-clinic-border/60" title="${ {{ \Illuminate\Support\Js::from(__('لا يمكن حذف الدور لأنه مرتبط بموظفين')) }} }">
                                    <span class="material-symbols-outlined text-[14px]">lock</span>
-                                   <span>مرتبط بموظفين</span>
+                                   <span>${ {{ \Illuminate\Support\Js::from(__('مرتبط بموظفين')) }} }</span>
                                </button>`
-                            : `<button type="button" onclick="confirmDeleteRole(${role.id}, '${escapeForJs(role.name)}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="حذف الدور">
+                            : `<button type="button" onclick="confirmDeleteRole(${role.id}, '${escapeForJs(role.name)}')" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف الدور')) }} }">
                                    <span class="material-symbols-outlined text-[14px]">delete</span>
-                                   <span>حذف</span>
+                                   <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                                </button>`;
 
                         actionButtons = `
-                            <button type="button" onclick="openEditRoleModal(${role.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل الدور والصلاحيات">
+                            <button type="button" onclick="openEditRoleModal(${role.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل الدور والصلاحيات')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
-                                <span>تعديل</span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                             </button>
                             ${deleteBtn}
                         `;
@@ -503,7 +503,7 @@
                         actionButtons = `
                             <span class="text-amber-600 bg-amber-500/10 px-2.5 py-1 rounded-xl font-bold text-[9px] flex items-center gap-1 border border-amber-500/20">
                                 <span class="material-symbols-outlined text-[13px]">lock</span>
-                                <span>دور افتراضي للنظام</span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('دور افتراضي للنظام')) }} }</span>
                             </span>
                         `;
                     }
@@ -521,17 +521,17 @@
                                     <div class="space-y-0.5">
                                         <div class="flex items-center gap-2">
                                             <h4 class="text-xs font-black text-clinic-text leading-tight">${escapeHtml(role.name)}</h4>
-                                            ${isDefault ? '<span class="bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">نظام أساسي</span>' : '<span class="bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">مخصص للعيادة</span>'}
+                                            ${isDefault ? {{ \Illuminate\Support\Js::from(__('<span class="bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">نظام أساسي</span>')) }} : {{ \Illuminate\Support\Js::from(__('<span class="bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 text-[9px] font-bold px-2 py-0.5 rounded-full">مخصص للعيادة</span>')) }}}
                                         </div>
                                         <div class="flex items-center gap-2 text-[10px]">
                                             ${staffCount > 0
                                                 ? `<span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
                                                        <span class="material-symbols-outlined text-[13px]">people</span>
-                                                       <span>${staffCount} موظف مسجل</span>
+                                                       <span>${staffCount} ${ {{ \Illuminate\Support\Js::from(__('موظف مسجل')) }} }</span>
                                                    </span>`
                                                 : `<span class="text-clinic-muted font-medium flex items-center gap-0.5">
                                                        <span class="material-symbols-outlined text-[13px]">person_off</span>
-                                                       <span>لا يوجد موظفون بهذا الدور</span>
+                                                       <span>${ {{ \Illuminate\Support\Js::from(__('لا يوجد موظفون بهذا الدور')) }} }</span>
                                                    </span>`
                                             }
                                         </div>
@@ -542,10 +542,10 @@
                             <!-- Permissions Section -->
                             <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 space-y-1.5 text-[10px]">
                                 <div class="flex items-center justify-between text-[9px] font-black text-clinic-muted">
-                                    <span>الصلاحيات الممنوحة (${perms.length}):</span>
+                                    <span>${ {{ \Illuminate\Support\Js::from(__('الصلاحيات الممنوحة (')) }} }${perms.length}):</span>
                                 </div>
                                 <div class="flex flex-wrap gap-1">
-                                    ${perms.length > 0 ? badgesHtml : '<span class="text-[9px] text-clinic-muted">لا توجد صلاحيات مخصصة</span>'}
+                                    ${perms.length > 0 ? badgesHtml : {{ \Illuminate\Support\Js::from(__('<span class="text-[9px] text-clinic-muted">لا توجد صلاحيات مخصصة</span>')) }}}
                                     ${moreBadge}
                                 </div>
                                 <div id="role-extra-perms-${role.id}" class="hidden flex flex-wrap gap-1 pt-1 border-t border-clinic-border/40">
@@ -624,7 +624,7 @@
                 if (list.length === 0) {
                     container.innerHTML = `
                         <div class="p-3 text-center text-clinic-muted text-[10px]">
-                            لا توجد صلاحيات تطابق كلمة البحث
+                            ${ {{ \Illuminate\Support\Js::from(__('لا توجد صلاحيات تطابق كلمة البحث')) }} }
                         </div>
                     `;
                     return;
@@ -678,7 +678,7 @@
             function updateSelectedCounter() {
                 const counter = document.getElementById('selected-permissions-counter');
                 if (counter) {
-                    counter.textContent = `تم تحديد ${selectedPermissionKeys.size} من أصل ${systemPermissionsCatalog.length} صلاحية`;
+                    counter.textContent = `${ {{ \Illuminate\Support\Js::from(__('تم تحديد')) }} } ${selectedPermissionKeys.size} ${ {{ \Illuminate\Support\Js::from(__('من أصل')) }} } ${systemPermissionsCatalog.length} ${ {{ \Illuminate\Support\Js::from(__('صلاحية')) }} }`;
                 }
             }
 
@@ -688,10 +688,10 @@
                 document.getElementById('role-name-input').value = '';
                 const roleNameEnInput = document.getElementById('role-name-en-input');
                 if (roleNameEnInput) roleNameEnInput.value = '';
-                document.getElementById('role-modal-title').textContent = 'إضافة دور جديد';
-                document.getElementById('role-modal-subtitle').textContent = 'حدد اسم الدور ومجموعة الصلاحيات الممنوحة';
+                document.getElementById('role-modal-title').textContent = {{ \Illuminate\Support\Js::from(__('إضافة دور جديد')) }};
+                document.getElementById('role-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('حدد اسم الدور ومجموعة الصلاحيات الممنوحة')) }};
                 document.getElementById('role-modal-icon').textContent = 'add_moderator';
-                document.getElementById('submit-role-btn-label').textContent = 'حفظ الدور الجديد';
+                document.getElementById('submit-role-btn-label').textContent = {{ \Illuminate\Support\Js::from(__('حفظ الدور الجديد')) }};
 
                 selectedPermissionKeys.clear();
                 renderPermissionsChecklist();
@@ -703,12 +703,12 @@
             window.openEditRoleModal = function (roleId) {
                 const role = allLoadedRoles.find(r => String(r.id) === String(roleId));
                 if (!role) {
-                    showToastNotification('تعذر العثور على بيانات الدور المحدد.', 'error');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('تعذر العثور على بيانات الدور المحدد.')) }}, 'error');
                     return;
                 }
 
                 if (role.is_default) {
-                    showToastNotification('لا يمكن تعديل الأدوار الافتراضية للنظام.', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('لا يمكن تعديل الأدوار الافتراضية للنظام.')) }}, 'warning');
                     return;
                 }
 
@@ -716,10 +716,10 @@
                 document.getElementById('role-name-input').value = role.name || '';
                 const roleNameEnInput = document.getElementById('role-name-en-input');
                 if (roleNameEnInput) roleNameEnInput.value = role.name_en || '';
-                document.getElementById('role-modal-title').textContent = `تعديل دور: ${role.name}`;
-                document.getElementById('role-modal-subtitle').textContent = 'تعديل اسم الدور والصلاحيات الممنوحة له';
+                document.getElementById('role-modal-title').textContent = `${ {{ \Illuminate\Support\Js::from(__('تعديل دور:')) }} } ${role.name}`;
+                document.getElementById('role-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('تعديل اسم الدور والصلاحيات الممنوحة له')) }};
                 document.getElementById('role-modal-icon').textContent = 'edit';
-                document.getElementById('submit-role-btn-label').textContent = 'حفظ التعديلات';
+                document.getElementById('submit-role-btn-label').textContent = {{ \Illuminate\Support\Js::from(__('حفظ التعديلات')) }};
 
                 selectedPermissionKeys.clear();
                 if (Array.isArray(role.permissions)) {
@@ -746,13 +746,13 @@
                 const name = nameInput ? nameInput.value.trim() : '';
 
                 if (!name) {
-                    showToastNotification('يرجى كتابة اسم الدور الوظيفي أولاً', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى كتابة اسم الدور الوظيفي أولاً')) }}, 'warning');
                     nameInput && nameInput.focus();
                     return;
                 }
 
                 if (selectedPermissionKeys.size === 0) {
-                    showToastNotification('يجب اختيار صلاحية واحدة على الأقل لهذا الدور', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يجب اختيار صلاحية واحدة على الأقل لهذا الدور')) }}, 'warning');
                     return;
                 }
 
@@ -771,7 +771,7 @@
                     submitBtn.disabled = true;
                     submitBtn.innerHTML = `
                         <span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-                        <span>جارٍ الحفظ...</span>
+                        <span>${ {{ \Illuminate\Support\Js::from(__('جارٍ الحفظ...')) }} }</span>
                     `;
                 }
 
@@ -786,7 +786,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200 || response.status === 201) && (result.success !== false)) {
-                        showToastNotification(result.message || (isEdit ? 'تم تحديث الدور بنجاح' : 'تم إنشاء الدور الجديد بنجاح'), 'success');
+                        showToastNotification(result.message || (isEdit ? {{ \Illuminate\Support\Js::from(__('تم تحديث الدور بنجاح')) }} : {{ \Illuminate\Support\Js::from(__('تم إنشاء الدور الجديد بنجاح')) }}), 'success');
                         closeRoleModal();
 
                         // تحديث القائمة فوراً
@@ -826,7 +826,7 @@
                         // جلب أحدث نسخة موثقة من الخادم
                         fetchRolesFromApi();
                     } else {
-                        let errorMessage = result.message || 'حدث خطأ أثناء حفظ الدور.';
+                        let errorMessage = result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ الدور.')) }};
                         if (result.errors) {
                             const firstErr = Object.values(result.errors).flat()[0];
                             if (firstErr) errorMessage = firstErr;
@@ -834,7 +834,7 @@
                         showToastNotification(errorMessage, 'error');
                     }
                 } catch (error) {
-                    showToastNotification(error.message || 'تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.', 'error');
+                    showToastNotification(error.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
@@ -845,14 +845,14 @@
 
             // 🔹 9. حذف الدور
             window.showCannotDeleteStaffToast = function (count) {
-                showToastNotification(`لا يمكن حذف هذا الدور لأنه مرتبط حالياً بـ ${count} من الموظفين في العيادة.`, 'warning');
+                showToastNotification(`${ {{ \Illuminate\Support\Js::from(__('لا يمكن حذف هذا الدور لأنه مرتبط حالياً بـ')) }} } ${count} ${ {{ \Illuminate\Support\Js::from(__('من الموظفين في العيادة.')) }} }`, 'warning');
             };
 
             window.confirmDeleteRole = function (roleId, roleName) {
                 rolePendingDeleteId = roleId;
                 const textEl = document.getElementById('delete-role-confirm-text');
                 if (textEl) {
-                    textEl.textContent = `هل أنت متأكد من رغبتك في حذف دور "${roleName}" نهائياً من العيادة؟ لن يمكن التراجع عن هذا الإجراء.`;
+                    textEl.textContent = `${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من رغبتك في حذف دور')) }} } "${roleName}" ${ {{ \Illuminate\Support\Js::from(__('نهائياً من العيادة؟ لن يمكن التراجع عن هذا الإجراء.')) }} }`;
                 }
                 openModalUI('delete-role-modal', 'delete-role-card');
             };
@@ -871,7 +871,7 @@
                     deleteBtn.disabled = true;
                     deleteBtn.innerHTML = `
                         <span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-                        <span>جارٍ الحذف...</span>
+                        <span>${ {{ \Illuminate\Support\Js::from(__('جارٍ الحذف...')) }} }</span>
                     `;
                 }
 
@@ -885,7 +885,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200) && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم حذف الدور بنجاح.', 'success');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم حذف الدور بنجاح.')) }}, 'success');
                         const deletedId = rolePendingDeleteId;
                         closeDeleteRoleModal();
 
@@ -894,10 +894,10 @@
                         renderRolesCards();
                         updateRoleCounts();
                     } else {
-                        showToastNotification(result.message || 'تعذر حذف الدور المطلوب.', 'error');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تعذر حذف الدور المطلوب.')) }}, 'error');
                     }
                 } catch (error) {
-                    showToastNotification(error.message || 'تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.', 'error');
+                    showToastNotification(error.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
                 } finally {
                     if (deleteBtn) {
                         deleteBtn.disabled = false;

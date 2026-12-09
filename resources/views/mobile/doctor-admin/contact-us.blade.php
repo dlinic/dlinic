@@ -13,14 +13,14 @@
 @endphp
 
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>تواصل معنا | {{ $data['clinic_name'] ?? 'لوحة تحكم الطبيب' }}</x-slot:title>
+    <x-slot:title>{{ __('تواصل معنا |') }} {{ $data['clinic_name'] ?? __('لوحة تحكم الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
         <x-mobile.header
             :showBack="true"
             backUrl="/mobile/doctor-admin/settings"
-            title="تواصل معنا"
-            subtitle="عرض وتعديل البريد والهاتف وعنوان العيادة"
+            :title="__('تواصل معنا')"
+            :subtitle="__('عرض وتعديل البريد والهاتف وعنوان العيادة')"
             :showMenu="true"
             :showThemeToggle="false"
         />
@@ -54,14 +54,14 @@
                             <span class="material-symbols-outlined text-[20px]">contact_support</span>
                         </div>
                         <div class="min-w-0">
-                            <span class="text-[9px] font-black text-clinic-primary block">معاينة مباشرة لبطاقة التواصل</span>
-                            <h2 class="text-xs font-black text-clinic-text truncate">{{ $data['clinic_name'] ?? 'العيادة' }}</h2>
+                            <span class="text-[9px] font-black text-clinic-primary block">{{ __('معاينة مباشرة لبطاقة التواصل') }}</span>
+                            <h2 class="text-xs font-black text-clinic-text truncate">{{ $data['clinic_name'] ?? __('العيادة') }}</h2>
                         </div>
                     </div>
 
                     <a href="{{ route('mobile.contact-us', ['clinic_id' => $clinicId]) }}" target="_blank" class="min-h-[32px] px-2.5 py-1 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-text hover:text-clinic-primary border border-clinic-border text-[10px] font-bold flex items-center gap-1 shrink-0 transition-colors">
                         <span class="material-symbols-outlined text-[14px] text-clinic-primary">visibility</span>
-                        <span>عرض المريض</span>
+                        <span>{{ __('عرض المريض') }}</span>
                     </a>
                 </div>
 
@@ -71,9 +71,9 @@
                             <span class="material-symbols-outlined text-[17px]">call</span>
                         </span>
                         <div class="min-w-0 flex-1">
-                            <span class="text-[9px] text-clinic-muted font-bold block">رقم الهاتف</span>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('رقم الهاتف') }}</span>
                             <strong id="preview-contact-phone" class="text-xs font-mono font-black text-clinic-text block truncate" dir="ltr">
-                                {{ $phone ?: 'غير مسجل' }}
+                                {{ $phone ?: __('غير مسجل') }}
                             </strong>
                         </div>
                     </div>
@@ -83,9 +83,9 @@
                             <span class="material-symbols-outlined text-[17px]">mail</span>
                         </span>
                         <div class="min-w-0 flex-1">
-                            <span class="text-[9px] text-clinic-muted font-bold block">البريد الإلكتروني</span>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('البريد الإلكتروني') }}</span>
                             <strong id="preview-contact-email" class="text-xs font-mono font-black text-clinic-text block truncate" dir="ltr">
-                                {{ $email ?: 'غير مسجل' }}
+                                {{ $email ?: __('غير مسجل') }}
                             </strong>
                         </div>
                     </div>
@@ -95,17 +95,17 @@
                             <span class="material-symbols-outlined text-[17px]">location_on</span>
                         </span>
                         <div class="min-w-0 flex-1">
-                            <span class="text-[9px] text-clinic-muted font-bold block">العنوان</span>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('العنوان') }}</span>
                             <strong id="preview-contact-address" class="text-xs font-bold text-clinic-text block leading-relaxed">
-                                {{ $address ?: 'غير مسجل' }}
+                                {{ $address ?: __('غير مسجل') }}
                             </strong>
                         </div>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-between text-[10px] text-clinic-muted pt-1 border-t border-clinic-border/50">
-                    <span>آخر تحديث: <strong id="contact-updated-at" class="font-mono text-clinic-text" dir="ltr">{{ $updatedAt ?? 'النسخة الافتراضية' }}</strong></span>
-                    <span>بواسطة: <strong id="contact-updated-by" class="text-clinic-text">{{ $updatedBy ?? 'النظام الافتراضي' }}</strong></span>
+                    <span>{{ __('آخر تحديث:') }} <strong id="contact-updated-at" class="font-mono text-clinic-text" dir="ltr">{{ $updatedAt ?? __('النسخة الافتراضية') }}</strong></span>
+                    <span>{{ __('بواسطة:') }} <strong id="contact-updated-by" class="text-clinic-text">{{ $updatedBy ?? __('النظام الافتراضي') }}</strong></span>
                 </div>
             </section>
 
@@ -115,17 +115,17 @@
                 <input type="hidden" name="clinic_id" value="{{ $clinicId }}" />
 
                 <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2">
-                    <span class="text-xs font-black text-clinic-text">تعديل بيانات التواصل الرسمية</span>
-                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-clinic-primary/10 text-clinic-primary">سجل واحد</span>
+                    <span class="text-xs font-black text-clinic-text">{{ __('تعديل بيانات التواصل الرسمية') }}</span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-clinic-primary/10 text-clinic-primary">{{ __('سجل واحد') }}</span>
                 </div>
 
                 <div>
-                    <label for="contact-title-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">عنوان الصفحة</label>
+                    <label for="contact-title-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('عنوان الصفحة') }}</label>
                     <input
                         type="text"
                         id="contact-title-input"
                         name="title"
-                        value="{{ old('title', $data['title'] ?? 'تواصل معنا وبيانات الاتصال') }}"
+                        value="{{ old('title', $data['title'] ?? __('تواصل معنا وبيانات الاتصال')) }}"
                         maxlength="255"
                         @readonly(! $canEdit)
                         class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary"
@@ -133,7 +133,7 @@
                 </div>
 
                 <div>
-                    <label for="contact-email-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">البريد الإلكتروني (Email) <span class="text-rose-500">*</span></label>
+                    <label for="contact-email-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('البريد الإلكتروني (Email)') }} <span class="text-rose-500">*</span></label>
                     <div class="relative">
                         <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none">mail</span>
                         <input
@@ -151,7 +151,7 @@
                 </div>
 
                 <div>
-                    <label for="contact-phone-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">رقم الهاتف (Phone Number) <span class="text-rose-500">*</span></label>
+                    <label for="contact-phone-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('رقم الهاتف (Phone Number)') }} <span class="text-rose-500">*</span></label>
                     <div class="relative">
                         <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none">call</span>
                         <input
@@ -169,7 +169,7 @@
                 </div>
 
                 <div>
-                    <label for="contact-address-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">العنوان (Address) <span class="text-rose-500">*</span></label>
+                    <label for="contact-address-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('العنوان (Address)') }} <span class="text-rose-500">*</span></label>
                     <div class="relative">
                         <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute start-3 top-3 pointer-events-none">location_on</span>
                         <textarea
@@ -177,7 +177,7 @@
                             name="address"
                             rows="2"
                             required
-                            placeholder="المحافظة - المنطقة - الشارع - الدور"
+                            placeholder="{{ __('المحافظة - المنطقة - الشارع - الدور') }}"
                             @readonly(! $canEdit)
                             class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl ps-10 pe-3 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary resize-none leading-relaxed"
                         >{{ $address }}</textarea>
@@ -186,7 +186,7 @@
 
                 <div class="grid grid-cols-1 gap-3 pt-1 border-t border-clinic-border/50">
                     <div>
-                        <label for="contact-whatsapp-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">رقم الواتساب (اختياري)</label>
+                        <label for="contact-whatsapp-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('رقم الواتساب (اختياري)') }}</label>
                         <input
                             type="text"
                             id="contact-whatsapp-input"
@@ -200,20 +200,20 @@
                     </div>
 
                     <div>
-                        <label for="contact-hours-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">ساعات التواصل والعمل (اختياري)</label>
+                        <label for="contact-hours-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('ساعات التواصل والعمل (اختياري)') }}</label>
                         <input
                             type="text"
                             id="contact-hours-input"
                             name="working_hours"
                             value="{{ $workingHours }}"
-                            placeholder="السبت إلى الخميس • 10:00 ص - 10:00 م"
+                            placeholder="{{ __('السبت إلى الخميس • 10:00 ص - 10:00 م') }}"
                             @readonly(! $canEdit)
                             class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary"
                         />
                     </div>
 
                     <div>
-                        <label for="contact-maps-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">رابط خرائط جوجل (اختياري)</label>
+                        <label for="contact-maps-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('رابط خرائط جوجل (اختياري)') }}</label>
                         <input
                             type="url"
                             id="contact-maps-input"
@@ -227,7 +227,7 @@
                     </div>
 
                     <div>
-                        <label for="contact-content-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">رسالة ترحيبية أعلى صفحة التواصل (اختياري)</label>
+                        <label for="contact-content-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('رسالة ترحيبية أعلى صفحة التواصل (اختياري)') }}</label>
                         <textarea
                             id="contact-content-input"
                             name="content"
@@ -245,7 +245,7 @@
                         class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
                     >
                         <span class="material-symbols-outlined text-[19px]">save</span>
-                        <span id="contact-save-label">حفظ وتحديث بيانات التواصل</span>
+                        <span id="contact-save-label">{{ __('حفظ وتحديث بيانات التواصل') }}</span>
                     </button>
                 @endif
             </form>
@@ -269,9 +269,9 @@
             const apiToken = @json($data['api_token'] ?? '');
 
             const syncPreview = () => {
-                if (previewEmail && emailInput) previewEmail.textContent = emailInput.value.trim() || 'غير مسجل';
-                if (previewPhone && phoneInput) previewPhone.textContent = phoneInput.value.trim() || 'غير مسجل';
-                if (previewAddress && addressInput) previewAddress.textContent = addressInput.value.trim() || 'غير مسجل';
+                if (previewEmail && emailInput) previewEmail.textContent = emailInput.value.trim() || {{ \Illuminate\Support\Js::from(__('غير مسجل')) }};
+                if (previewPhone && phoneInput) previewPhone.textContent = phoneInput.value.trim() || {{ \Illuminate\Support\Js::from(__('غير مسجل')) }};
+                if (previewAddress && addressInput) previewAddress.textContent = addressInput.value.trim() || {{ \Illuminate\Support\Js::from(__('غير مسجل')) }};
             };
             emailInput?.addEventListener('input', syncPreview);
             phoneInput?.addEventListener('input', syncPreview);
@@ -296,7 +296,7 @@
                 }
 
                 saveBtn.disabled = true;
-                if (saveLabel) saveLabel.textContent = 'جاري الحفظ...';
+                if (saveLabel) saveLabel.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحفظ...')) }};
                 if (feedbackEl) feedbackEl.classList.add('hidden');
 
                 try {
@@ -322,7 +322,7 @@
                         syncPreview();
                         if (feedbackEl) {
                             feedbackEl.className = 'bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
-                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">check_circle</span><span>${payload.message || 'تم حفظ بيانات التواصل بنجاح.'}</span>`;
+                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">check_circle</span><span>${payload.message || {{ \Illuminate\Support\Js::from(__('تم حفظ بيانات التواصل بنجاح.')) }}}</span>`;
                         }
                         if (payload.data?.updated_at) {
                             const updatedAtEl = document.getElementById('contact-updated-at');
@@ -336,17 +336,17 @@
                         const firstErr = payload.errors ? Object.values(payload.errors).flat()[0] : null;
                         if (feedbackEl) {
                             feedbackEl.className = 'bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
-                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>${firstErr || payload.message || 'تعذر حفظ بيانات التواصل.'}</span>`;
+                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>${firstErr || payload.message || {{ \Illuminate\Support\Js::from(__('تعذر حفظ بيانات التواصل.')) }}}</span>`;
                         }
                     }
                 } catch {
                     if (feedbackEl) {
                         feedbackEl.className = 'bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
-                        feedbackEl.innerHTML = '<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.</span>';
+                        feedbackEl.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.</span>')) }};
                     }
                 } finally {
                     saveBtn.disabled = false;
-                    if (saveLabel) saveLabel.textContent = 'حفظ وتحديث بيانات التواصل';
+                    if (saveLabel) saveLabel.textContent = {{ \Illuminate\Support\Js::from(__('حفظ وتحديث بيانات التواصل')) }};
                 }
             });
         });

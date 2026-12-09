@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'subscription'">
-    <x-slot:title>تجديد اشتراك العيادة | {{ $data['clinic']->name }}</x-slot:title>
+    <x-slot:title>{{ __('تجديد اشتراك العيادة |') }} {{ $data['clinic']->name }}</x-slot:title>
 
     @php
         $monthlyPrice = (float) ($data['monthly_total'] ?? 0);
@@ -13,8 +13,8 @@
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.doctor-admin.subscription')"
-            title="تجديد اشتراك العيادة"
-            subtitle="تحديد المدة، مراجعة التواريخ، والسداد عبر Paymob"
+            :title="__('تجديد اشتراك العيادة')"
+            :subtitle="__('تحديد المدة، مراجعة التواريخ، والسداد عبر Paymob')"
             :showMenu="true"
             :showThemeToggle="false"
         />
@@ -47,18 +47,18 @@
                             <span class="material-symbols-outlined text-[20px]">workspace_premium</span>
                         </div>
                         <div>
-                            <span class="text-[10px] text-clinic-muted font-bold block">الباقة التي سيتم تجديدها</span>
-                            <h3 class="text-xs font-black text-clinic-text">{{ $data['package']?->name ?? 'الباقة الحالية' }}</h3>
+                            <span class="text-[10px] text-clinic-muted font-bold block">{{ __('الباقة التي سيتم تجديدها') }}</span>
+                            <h3 class="text-xs font-black text-clinic-text">{{ $data['package']?->name ?? __('الباقة الحالية') }}</h3>
                         </div>
                     </div>
                     <div class="text-left">
-                        <span class="text-[9.5px] text-clinic-muted font-bold block">السعر الشهري</span>
-                        <strong class="text-xs font-black font-mono text-clinic-primary">{{ number_format($monthlyPrice, 2) }} ج.م</strong>
+                        <span class="text-[9.5px] text-clinic-muted font-bold block">{{ __('السعر الشهري') }}</span>
+                        <strong class="text-xs font-black font-mono text-clinic-primary">{{ number_format($monthlyPrice, 2) }} {{ __('ج.م') }}</strong>
                     </div>
                 </div>
                 @if ($data['extra_monthly_sum'] > 0)
                     <div class="bg-clinic-bg-subtle rounded-xl px-3 py-2 border border-clinic-border/60 text-[10px] text-clinic-muted font-bold">
-                        يشمل سعر الباقة ({{ number_format((float) $data['package_base_price'], 2) }} ج.م) + الميزات الشهرية المضافة ({{ number_format((float) $data['extra_monthly_sum'], 2) }} ج.م).
+                        {{ __('يشمل سعر الباقة (') }}{{ number_format((float) $data['package_base_price'], 2) }} {{ __('ج.م) + الميزات الشهرية المضافة (') }}{{ number_format((float) $data['extra_monthly_sum'], 2) }} {{ __('ج.م).') }}
                     </div>
                 @endif
             </div>
@@ -70,11 +70,11 @@
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">
                         <span class="material-symbols-outlined text-[18px] text-clinic-primary">date_range</span>
-                        <h4 class="text-xs font-black text-clinic-text">1. مدة التجديد (بالشهور)</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('1. مدة التجديد (بالشهور)') }}</h4>
                     </div>
 
                     <div class="grid grid-cols-5 gap-1.5" id="renew-duration-chips">
-                        @foreach ([1 => 'شهر', 2 => 'شهرين', 3 => '3 شهور', 6 => '6 شهور', 12 => 'سنة'] as $mVal => $mLabel)
+                        @foreach ([1 => __('شهر'), 2 => __('شهرين'), 3 => __('3 شهور'), 6 => __('6 شهور'), 12 => __('سنة')] as $mVal => $mLabel)
                             <button type="button"
                                     data-months="{{ $mVal }}"
                                     onclick="setRenewMonths({{ $mVal }})"
@@ -85,7 +85,7 @@
                     </div>
 
                     <div class="space-y-1">
-                        <label for="months_count" class="text-[10.5px] font-black text-clinic-muted block">أو أدخل عدد الشهور يدوياً (من 1 إلى 120 شهر):</label>
+                        <label for="months_count" class="text-[10.5px] font-black text-clinic-muted block">{{ __('أو أدخل عدد الشهور يدوياً (من 1 إلى 120 شهر):') }}</label>
                         <input type="number" id="months_count" name="months_count" min="1" max="120" required
                                value="{{ $defaultMonths }}"
                                oninput="recalculateRenewPreview()"
@@ -97,12 +97,12 @@
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">
                         <span class="material-symbols-outlined text-[18px] text-clinic-primary">event</span>
-                        <h4 class="text-xs font-black text-clinic-text">2. تاريخ بداية ونهاية التجديد</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('2. تاريخ بداية ونهاية التجديد') }}</h4>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="space-y-1">
-                            <label for="starts_at" class="text-[10.5px] font-black text-clinic-muted block">من تاريخ (البداية)</label>
+                            <label for="starts_at" class="text-[10.5px] font-black text-clinic-muted block">{{ __('من تاريخ (البداية)') }}</label>
                             <input type="date" id="starts_at" name="starts_at" required
                                    min="{{ $data['min_starts_at'] }}"
                                    value="{{ $defaultStartsAt }}"
@@ -111,7 +111,7 @@
                         </div>
 
                         <div class="space-y-1">
-                            <label class="text-[10.5px] font-black text-clinic-muted block">إلى تاريخ (محسوب تلقائياً)</label>
+                            <label class="text-[10.5px] font-black text-clinic-muted block">{{ __('إلى تاريخ (محسوب تلقائياً)') }}</label>
                             <div id="renew-calculated-end-date"
                                  class="w-full bg-clinic-bg-subtle/70 border border-clinic-border rounded-xl px-3 py-2 text-xs font-black font-mono text-emerald-600 dark:text-emerald-400">
                                 --
@@ -121,7 +121,7 @@
 
                     <div class="bg-clinic-primary-soft rounded-xl p-2.5 border border-clinic-primary/20 flex items-start gap-2 text-[10px] font-bold text-clinic-primary">
                         <span class="material-symbols-outlined text-[15px] shrink-0 mt-0.5">info</span>
-                        <span>يبدأ التجديد تلقائياً من تاريخ نهاية الاشتراك الحالي (أو اليوم إذا كان منتهياً) مع التحقق من عدم تداخل الفترات.</span>
+                        <span>{{ __('يبدأ التجديد تلقائياً من تاريخ نهاية الاشتراك الحالي (أو اليوم إذا كان منتهياً) مع التحقق من عدم تداخل الفترات.') }}</span>
                     </div>
                 </div>
 
@@ -129,7 +129,7 @@
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3">
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2">
                         <span class="material-symbols-outlined text-[18px] text-clinic-primary">payments</span>
-                        <h4 class="text-xs font-black text-clinic-text">3. وسيلة الدفع عبر Paymob للمنصة</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('3. وسيلة الدفع عبر Paymob للمنصة') }}</h4>
                     </div>
 
                     @if (count($paymentMethods) > 0)
@@ -154,18 +154,18 @@
                     @else
                         <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-2">
                             <span class="material-symbols-outlined text-[18px]">warning</span>
-                            <span>بوابة الدفع الإلكتروني للمنصة غير مفعّلة حالياً من قِبل الإدارة.</span>
+                            <span>{{ __('بوابة الدفع الإلكتروني للمنصة غير مفعّلة حالياً من قِبل الإدارة.') }}</span>
                         </div>
                     @endif
 
                     <!-- الإجمالي النهائي -->
                     <div class="bg-clinic-bg-subtle rounded-2xl p-3.5 border border-clinic-border flex items-center justify-between">
                         <div>
-                            <span class="text-[10px] text-clinic-muted font-bold block">المبلغ الإجمالي المطلوب سداده</span>
-                            <span id="renew-months-summary" class="text-[10px] text-clinic-muted font-medium">عن {{ $defaultMonths }} شهر</span>
+                            <span class="text-[10px] text-clinic-muted font-bold block">{{ __('المبلغ الإجمالي المطلوب سداده') }}</span>
+                            <span id="renew-months-summary" class="text-[10px] text-clinic-muted font-medium">{{ __('عن') }} {{ $defaultMonths }} {{ __('شهر') }}</span>
                         </div>
                         <div class="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">
-                            <span id="renew-total-amount">{{ number_format($monthlyPrice * $defaultMonths, 2, '.', '') }}</span> <small class="text-xs font-cairo">ج.م</small>
+                            <span id="renew-total-amount">{{ number_format($monthlyPrice * $defaultMonths, 2, '.', '') }}</span> <small class="text-xs font-cairo">{{ __('ج.م') }}</small>
                         </div>
                     </div>
                 </div>
@@ -174,7 +174,7 @@
                     <button type="submit" id="renew-submit-btn"
                             class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black shadow-sm hover:shadow-md transition-all active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">lock</span>
-                        <span id="renew-submit-label">ادفع الآن عبر Paymob وأصدر الفاتورة</span>
+                        <span id="renew-submit-label">{{ __('ادفع الآن عبر Paymob وأصدر الفاتورة') }}</span>
                     </button>
                 @endif
             </form>
@@ -219,7 +219,7 @@
                     totalEl.textContent = (monthlyPrice * months).toFixed(2);
                 }
                 if (summaryEl) {
-                    summaryEl.textContent = 'عن ' + months + ' شهر';
+                    summaryEl.textContent = {{ \Illuminate\Support\Js::from(__('عن ')) }} + months + {{ \Illuminate\Support\Js::from(__(' شهر')) }};
                 }
 
                 if (endEl && startsInput && startsInput.value) {
@@ -243,7 +243,7 @@
                     const btn = document.getElementById('renew-submit-btn');
                     const lbl = document.getElementById('renew-submit-label');
                     if (btn) btn.disabled = true;
-                    if (lbl) lbl.textContent = 'جارٍ التحويل لبوابة Paymob...';
+                    if (lbl) lbl.textContent = {{ \Illuminate\Support\Js::from(__('جارٍ التحويل لبوابة Paymob...')) }};
                 });
             }
 

@@ -20,7 +20,7 @@
 @endphp
 
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>{{ $pageTitle }} | {{ $data['clinic_name'] ?? 'لوحة تحكم الطبيب' }}</x-slot:title>
+    <x-slot:title>{{ $pageTitle }} | {{ $data['clinic_name'] ?? __('لوحة تحكم الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
         <x-mobile.header
@@ -65,29 +65,29 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary"></span>
                                 <span>{{ $badgeText }}</span>
                             </span>
-                            <h2 class="text-sm font-black text-clinic-text truncate">{{ $data['clinic_name'] ?? 'العيادة' }}</h2>
+                            <h2 class="text-sm font-black text-clinic-text truncate">{{ $data['clinic_name'] ?? __('العيادة') }}</h2>
                         </div>
                     </div>
 
                     @if ($publicPreviewUrl)
                         <a href="{{ $publicPreviewUrl }}" target="_blank" class="min-h-[34px] px-3 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-text hover:text-clinic-primary border border-clinic-border text-[11px] font-bold flex items-center gap-1.5 shrink-0 transition-colors">
                             <span class="material-symbols-outlined text-[15px] text-clinic-primary">visibility</span>
-                            <span>معاينة المريض</span>
+                            <span>{{ __('معاينة المريض') }}</span>
                         </a>
                     @endif
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 pt-2 border-t border-clinic-border/60 text-[10px]">
                     <div class="bg-clinic-bg-subtle rounded-xl p-2 border border-clinic-border/60">
-                        <span class="text-clinic-muted block font-bold">آخر تحديث</span>
+                        <span class="text-clinic-muted block font-bold">{{ __('آخر تحديث') }}</span>
                         <strong id="policy-updated-at" class="text-clinic-text font-mono font-black block mt-0.5 truncate" dir="ltr">
-                            {{ $updatedAt ?? 'النسخة الافتراضية' }}
+                            {{ $updatedAt ?? __('النسخة الافتراضية') }}
                         </strong>
                     </div>
                     <div class="bg-clinic-bg-subtle rounded-xl p-2 border border-clinic-border/60">
-                        <span class="text-clinic-muted block font-bold">بواسطة</span>
+                        <span class="text-clinic-muted block font-bold">{{ __('بواسطة') }}</span>
                         <strong id="policy-updated-by" class="text-clinic-text font-black block mt-0.5 truncate">
-                            {{ $updatedBy ?? 'النظام الافتراضي' }}
+                            {{ $updatedBy ?? __('النظام الافتراضي') }}
                         </strong>
                     </div>
                 </div>
@@ -111,7 +111,7 @@
                 <input type="hidden" name="clinic_id" value="{{ $clinicId }}" />
 
                 <div>
-                    <label for="policy-title-input" class="text-[11px] font-black text-clinic-muted block mb-1.5">عنوان الصفحة</label>
+                    <label for="policy-title-input" class="text-[11px] font-black text-clinic-muted block mb-1.5">{{ __('عنوان الصفحة') }}</label>
                     <input
                         type="text"
                         id="policy-title-input"
@@ -125,8 +125,8 @@
 
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="policy-content-input" class="text-[11px] font-black text-clinic-muted block">النص والمحتوى المعتمد للمرضى <span class="text-rose-500">*</span></label>
-                        <span id="policy-char-counter" class="text-[10px] text-clinic-muted font-mono">0 حرف</span>
+                        <label for="policy-content-input" class="text-[11px] font-black text-clinic-muted block">{{ __('النص والمحتوى المعتمد للمرضى') }} <span class="text-rose-500">*</span></label>
+                        <span id="policy-char-counter" class="text-[10px] text-clinic-muted font-mono">{{ __('0 حرف') }}</span>
                     </div>
                     <textarea
                         id="policy-content-input"
@@ -145,7 +145,7 @@
                         class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3.5 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
                     >
                         <span class="material-symbols-outlined text-[19px]">save</span>
-                        <span id="policy-save-label">حفظ وتحديث المحتوى</span>
+                        <span id="policy-save-label">{{ __('حفظ وتحديث المحتوى') }}</span>
                     </button>
                 @endif
             </form>
@@ -167,7 +167,7 @@
 
             const updateCounter = () => {
                 if (contentInput && counterEl) {
-                    counterEl.textContent = `${contentInput.value.length} حرف`;
+                    counterEl.textContent = `${contentInput.value.length} ${ {{ \Illuminate\Support\Js::from(__('حرف')) }} }`;
                 }
             };
             updateCounter();
@@ -192,7 +192,7 @@
                 }
 
                 saveBtn.disabled = true;
-                if (saveLabel) saveLabel.textContent = 'جاري الحفظ...';
+                if (saveLabel) saveLabel.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحفظ...')) }};
                 if (feedbackEl) feedbackEl.classList.add('hidden');
 
                 try {
@@ -211,7 +211,7 @@
                     if (response.ok && payload.success) {
                         if (feedbackEl) {
                             feedbackEl.className = 'bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
-                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">check_circle</span><span>${payload.message || 'تم حفظ التعديلات بنجاح.'}</span>`;
+                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">check_circle</span><span>${payload.message || {{ \Illuminate\Support\Js::from(__('تم حفظ التعديلات بنجاح.')) }}}</span>`;
                         }
                         if (payload.data?.updated_at) {
                             const updatedAtEl = document.getElementById('policy-updated-at');
@@ -225,17 +225,17 @@
                         const firstErr = payload.errors ? Object.values(payload.errors).flat()[0] : null;
                         if (feedbackEl) {
                             feedbackEl.className = 'bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
-                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>${firstErr || payload.message || 'تعذر حفظ التعديلات.'}</span>`;
+                            feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>${firstErr || payload.message || {{ \Illuminate\Support\Js::from(__('تعذر حفظ التعديلات.')) }}}</span>`;
                         }
                     }
                 } catch {
                     if (feedbackEl) {
                         feedbackEl.className = 'bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
-                        feedbackEl.innerHTML = '<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.</span>';
+                        feedbackEl.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.</span>')) }};
                     }
                 } finally {
                     saveBtn.disabled = false;
-                    if (saveLabel) saveLabel.textContent = 'حفظ وتحديث المحتوى';
+                    if (saveLabel) saveLabel.textContent = {{ \Illuminate\Support\Js::from(__('حفظ وتحديث المحتوى')) }};
                 }
             });
         });

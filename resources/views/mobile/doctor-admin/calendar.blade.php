@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'schedules'">
-    <x-slot:title>رزنامة مواعيد العيادة - {{ $data['clinic_name'] ?? 'العيادة' }}</x-slot:title>
+    <x-slot:title>{{ __('رزنامة مواعيد العيادة -') }} {{ $data['clinic_name'] ?? __('العيادة') }}</x-slot:title>
 
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
         <!-- 🔹 1. رأس الصفحة القياسي -->
@@ -7,8 +7,8 @@
             <x-mobile.header
                 :showBack="true"
                 :backUrl="route('mobile.doctor-admin.dashboard')"
-                title="رزنامة مواعيد العيادة"
-                subtitle="استعراض وجدولة الحجوزات المستقبلية"
+                :title="__('رزنامة مواعيد العيادة')"
+                :subtitle="__('استعراض وجدولة الحجوزات المستقبلية')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />
@@ -22,7 +22,7 @@
                 <!-- الشهر السابق -->
                 <a href="{{ route('mobile.doctor-admin.calendar', ['month' => $data['prev_month'], 'year' => $data['prev_year']]) }}"
                    class="w-9 h-9 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border/60 flex items-center justify-center transition-colors shrink-0"
-                   title="الشهر السابق">
+                   title="{{ __('الشهر السابق') }}">
                     <span class="material-symbols-outlined text-[19px]">chevron_right</span>
                 </a>
 
@@ -33,7 +33,7 @@
                         <span>{{ $data['month_name_ar'] }} {{ $data['current_year'] }}</span>
                     </h3>
                     <span class="text-[9.5px] text-clinic-muted font-bold block mt-0.5">
-                        إجمالي الشهر: <span class="text-clinic-primary font-mono">{{ $data['month_summary']['total'] }}</span> موعد
+                        {{ __('إجمالي الشهر:') }} <span class="text-clinic-primary font-mono">{{ $data['month_summary']['total'] }}</span> {{ __('موعد') }}
                     </span>
                 </div>
 
@@ -41,11 +41,11 @@
                 <div class="flex items-center gap-1.5 shrink-0">
                     <a href="{{ route('mobile.doctor-admin.calendar', ['date' => now()->toDateString(), 'month' => now()->month, 'year' => now()->year]) }}"
                        class="px-2.5 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary/15 text-clinic-primary text-[10px] font-black border border-clinic-primary/20 transition-colors">
-                        اليوم
+                        {{ __('اليوم') }}
                     </a>
                     <a href="{{ route('mobile.doctor-admin.calendar', ['month' => $data['next_month'], 'year' => $data['next_year']]) }}"
                        class="w-9 h-9 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border/60 flex items-center justify-center transition-colors"
-                       title="الشهر القادم">
+                       title="{{ __('الشهر القادم') }}">
                         <span class="material-symbols-outlined text-[19px]">chevron_left</span>
                     </a>
                 </div>
@@ -54,19 +54,19 @@
             <!-- 🌟 2.2 ملخص مواعيد الشهر الحالي -->
             <div class="grid grid-cols-4 gap-2 text-center text-[10px]">
                 <div class="bg-clinic-card rounded-2xl p-2 border border-clinic-border/70 space-y-0.5">
-                    <span class="text-clinic-muted font-bold block">إجمالي</span>
+                    <span class="text-clinic-muted font-bold block">{{ __('إجمالي') }}</span>
                     <span class="text-xs font-black text-clinic-text font-mono block">{{ $data['month_summary']['total'] }}</span>
                 </div>
                 <div class="bg-clinic-card rounded-2xl p-2 border border-emerald-500/20 bg-emerald-500/5 space-y-0.5">
-                    <span class="text-emerald-600 dark:text-emerald-400 font-bold block">مؤكد</span>
+                    <span class="text-emerald-600 dark:text-emerald-400 font-bold block">{{ __('مؤكد') }}</span>
                     <span class="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono block">{{ $data['month_summary']['confirmed'] }}</span>
                 </div>
                 <a href="{{ route('mobile.doctor-admin.pending-approvals') }}" class="bg-clinic-card rounded-2xl p-2 border border-amber-500/20 bg-amber-500/5 space-y-0.5 hover:border-amber-500/50 transition-colors">
-                    <span class="text-amber-600 dark:text-amber-400 font-bold block">معلق</span>
+                    <span class="text-amber-600 dark:text-amber-400 font-bold block">{{ __('معلق') }}</span>
                     <span class="text-xs font-black text-amber-600 dark:text-amber-400 font-mono block">{{ $data['month_summary']['pending'] }}</span>
                 </a>
                 <div class="bg-clinic-card rounded-2xl p-2 border border-blue-500/20 bg-blue-500/5 space-y-0.5">
-                    <span class="text-blue-600 dark:text-blue-400 font-bold block">مكتمل</span>
+                    <span class="text-blue-600 dark:text-blue-400 font-bold block">{{ __('مكتمل') }}</span>
                     <span class="text-xs font-black text-blue-600 dark:text-blue-400 font-mono block">{{ $data['month_summary']['completed'] }}</span>
                 </div>
             </div>
@@ -75,13 +75,13 @@
             <div class="bg-clinic-card rounded-2xl border border-clinic-border/80 p-3 space-y-2.5 shadow-2xs">
                 <!-- أيام الأسبوع -->
                 <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-clinic-muted border-b border-clinic-border/60 pb-2">
-                    <div>السبت</div>
-                    <div>الأحد</div>
-                    <div>الإثنين</div>
-                    <div>الثلاثاء</div>
-                    <div>الأربعاء</div>
-                    <div>الخميس</div>
-                    <div>الجمعة</div>
+                    <div>{{ __('السبت') }}</div>
+                    <div>{{ __('الأحد') }}</div>
+                    <div>{{ __('الإثنين') }}</div>
+                    <div>{{ __('الثلاثاء') }}</div>
+                    <div>{{ __('الأربعاء') }}</div>
+                    <div>{{ __('الخميس') }}</div>
+                    <div>{{ __('الجمعة') }}</div>
                 </div>
 
                 <!-- خانات أيام الشهر -->
@@ -133,25 +133,25 @@
                         <div class="flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-clinic-primary"></span>
                             <h4 class="text-xs font-black text-clinic-text" id="selected-date-heading">
-                                مواعيد: {{ $data['selected_date_formatted'] }}
+                                {{ __('مواعيد:') }} {{ $data['selected_date_formatted'] }}
                             </h4>
                         </div>
                         <span class="text-[10px] text-clinic-muted font-bold font-mono" id="selected-date-count">
-                            {{ count($data['selected_appointments']) }} موعد
+                            {{ count($data['selected_appointments']) }} {{ __('موعد') }}
                         </span>
                     </div>
 
                     <div class="flex items-center gap-1.5 self-end sm:self-auto">
                         <!-- زر حجز كشف مباشر للمريض -->
-                        <button type="button" onclick="openWalkInModal()" class="px-2.5 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-2xs cursor-pointer" title="حجز مباشر لمريض بالعيادة (Walk-in)">
+                        <button type="button" onclick="openWalkInModal()" class="px-2.5 py-1.5 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/20 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-2xs cursor-pointer" title="{{ __('حجز مباشر لمريض بالعيادة (Walk-in)') }}">
                             <span class="material-symbols-outlined text-[15px]">person_add</span>
-                            <span>+ حجز مباشر</span>
+                            <span>{{ __('+ حجز مباشر') }}</span>
                         </button>
 
                         <!-- زر إلغاء مواعيد اليوم لظرف طارئ -->
-                        <button type="button" id="cancel-day-btn" onclick="openCancelDayModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-500/20 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-2xs cursor-pointer {{ count($data['selected_appointments']) > 0 ? '' : 'hidden' }}" title="إلغاء جميع مواعيد اليوم لظرف طارئ">
+                        <button type="button" id="cancel-day-btn" onclick="openCancelDayModal()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-500/20 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-2xs cursor-pointer {{ count($data['selected_appointments']) > 0 ? '' : 'hidden' }}" title="{{ __('إلغاء جميع مواعيد اليوم لظرف طارئ') }}">
                             <span class="material-symbols-outlined text-[15px]">event_busy</span>
-                            <span>إلغاء اليوم</span>
+                            <span>{{ __('إلغاء اليوم') }}</span>
                         </button>
                     </div>
                 </div>
@@ -166,7 +166,7 @@
                                 <div class="flex items-center gap-1.5">
                                     <span class="bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 text-[10px] font-black px-2 py-0.5 rounded-lg font-mono flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[13px]">schedule</span>
-                                        <span>{{ $apt['time_formatted'] ?: 'محدد' }}</span>
+                                        <span>{{ $apt['time_formatted'] ?: __('محدد') }}</span>
                                     </span>
 
                                     <!-- شارة الحالة -->
@@ -213,14 +213,14 @@
                                 @if (!empty($apt['patient_phone']))
                                     <div class="flex items-center gap-1 shrink-0">
                                         <a href="tel:{{ $apt['patient_phone'] }}"
-                                           title="اتصال هاتفي"
+                                           title="{{ __('اتصال هاتفي') }}"
                                            class="w-7 h-7 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-clinic-primary border border-clinic-border/60 flex items-center justify-center transition-colors">
                                             <span class="material-symbols-outlined text-[15px]">call</span>
                                         </a>
                                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $apt['patient_phone']) }}"
                                            target="_blank"
                                            rel="noopener"
-                                           title="مراسلة واتساب"
+                                           title="{{ __('مراسلة واتساب') }}"
                                            class="w-7 h-7 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 border border-emerald-500/20 flex items-center justify-center transition-colors">
                                             <span class="material-symbols-outlined text-[15px]">chat</span>
                                         </a>
@@ -231,18 +231,18 @@
                             <!-- فرع العيادة والمعالج والإجراءات السريعة -->
                             <div class="flex flex-col gap-2 pt-2 border-t border-clinic-border/40">
                                 <div class="flex items-center justify-between text-[10px] text-clinic-muted font-medium">
-                                    <span>{{ $apt['branch_name'] }} • د. {{ $apt['doctor_name'] }}</span>
+                                    <span>{{ $apt['branch_name'] }} {{ __('• د.') }} {{ $apt['doctor_name'] }}</span>
                                     @if ($apt['is_video'] && !empty($apt['video_url']))
                                         <a href="{{ $apt['video_url'] }}"
                                            class="text-sky-600 font-bold flex items-center gap-0.5 hover:underline">
                                             <span class="material-symbols-outlined text-[13px]">videocam</span>
-                                            <span>غرفة الفيديو</span>
+                                            <span>{{ __('غرفة الفيديو') }}</span>
                                         </a>
                                     @elseif ($apt['status'] === 'pending')
                                         <a href="{{ route('mobile.doctor-admin.pending-approvals') }}"
                                            class="text-amber-600 font-bold flex items-center gap-0.5 hover:underline">
                                             <span class="material-symbols-outlined text-[13px]">pending_actions</span>
-                                            <span>اعتماد الحجز</span>
+                                            <span>{{ __('اعتماد الحجز') }}</span>
                                         </a>
                                     @endif
                                 </div>
@@ -254,9 +254,9 @@
                                             <button type="button"
                                                     onclick="markAppointmentNoShow({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}')"
                                                     class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
-                                                    title="تسجيل المريض كغائب لم يحضر">
+                                                    title="{{ __('تسجيل المريض كغائب لم يحضر') }}">
                                                 <span class="material-symbols-outlined text-[13px]">person_off</span>
-                                                <span>عدم حضور</span>
+                                                <span>{{ __('عدم حضور') }}</span>
                                             </button>
                                         @endif
 
@@ -264,9 +264,9 @@
                                             <button type="button"
                                                     onclick="openRescheduleModal({{ $apt['id'] }}, '{{ $apt['appointment_date'] }}', '{{ $apt['start_time'] }}', '{{ addslashes($apt['patient_name']) }}')"
                                                     class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
-                                                    title="تغيير موعد الكشف">
+                                                    title="{{ __('تغيير موعد الكشف') }}">
                                                 <span class="material-symbols-outlined text-[13px]">edit_calendar</span>
-                                                <span>تغيير الميعاد</span>
+                                                <span>{{ __('تغيير الميعاد') }}</span>
                                             </button>
                                         @endif
 
@@ -274,9 +274,9 @@
                                             <button type="button"
                                                     onclick="openCancelModal({{ $apt['id'] }}, '{{ addslashes($apt['patient_name']) }}', '{{ $apt['booking_code'] }}', {{ !empty($apt['is_paid']) ? 'true' : 'false' }}, {{ $apt['paid_amount'] ?? 0 }})"
                                                     class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
-                                                    title="إلغاء الموعد لظرف طارئ مع استرداد المبلغ">
+                                                    title="{{ __('إلغاء الموعد لظرف طارئ مع استرداد المبلغ') }}">
                                                 <span class="material-symbols-outlined text-[13px]">close</span>
-                                                <span>إلغاء الموعد</span>
+                                                <span>{{ __('إلغاء الموعد') }}</span>
                                             </button>
                                         @endif
                                     </div>
@@ -290,9 +290,9 @@
                             <div class="w-12 h-12 rounded-2xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border flex items-center justify-center mx-auto">
                                 <span class="material-symbols-outlined text-[24px]">event_busy</span>
                             </div>
-                            <h5 class="text-xs font-black text-clinic-text">لا توجد مواعيد محجوزة في هذا اليوم</h5>
+                            <h5 class="text-xs font-black text-clinic-text">{{ __('لا توجد مواعيد محجوزة في هذا اليوم') }}</h5>
                             <p class="text-[10.5px] text-clinic-muted max-w-xs mx-auto leading-relaxed">
-                                اليوم متاح لحجز كشوفات جديدة بناءً على ساعات العمل الرسمية للعيادة.
+                                {{ __('اليوم متاح لحجز كشوفات جديدة بناءً على ساعات العمل الرسمية للعيادة.') }}
                             </p>
                         </div>
                     @endforelse
@@ -313,8 +313,8 @@
                         <span class="material-symbols-outlined text-[18px]">person_add</span>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-clinic-text">حجز كشف مباشر (Walk-in)</h4>
-                        <span class="text-[10px] text-clinic-muted block">تسجيل مريض بدون تطبيق مباشرة بالاستقبال</span>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('حجز كشف مباشر (Walk-in)') }}</h4>
+                        <span class="text-[10px] text-clinic-muted block">{{ __('تسجيل مريض بدون تطبيق مباشرة بالاستقبال') }}</span>
                     </div>
                 </div>
                 <button type="button" onclick="closeWalkInModal()" class="w-7 h-7 rounded-lg text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
@@ -324,23 +324,23 @@
 
             <form id="walkin-form" onsubmit="event.preventDefault(); submitWalkInAppointment();" class="space-y-3">
                 <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-clinic-text block">اسم المريض <span class="text-rose-500">*</span></label>
-                    <input type="text" id="walkin-patient-name" required placeholder="اسم المريض ثلاثي..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                    <label class="text-[11px] font-bold text-clinic-text block">{{ __('اسم المريض') }} <span class="text-rose-500">*</span></label>
+                    <input type="text" id="walkin-patient-name" required placeholder="{{ __('اسم المريض ثلاثي...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
                     <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-clinic-text block">رقم الهاتف <span class="text-rose-500">*</span></label>
+                        <label class="text-[11px] font-bold text-clinic-text block">{{ __('رقم الهاتف') }} <span class="text-rose-500">*</span></label>
                         <input type="tel" id="walkin-patient-phone" required placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden text-right" />
                     </div>
                     <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-clinic-text block">السن (اختياري)</label>
-                        <input type="text" id="walkin-patient-age" placeholder="مثال: 32 سنة" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                        <label class="text-[11px] font-bold text-clinic-text block">{{ __('السن (اختياري)') }}</label>
+                        <input type="text" id="walkin-patient-age" placeholder="{{ __('مثال: 32 سنة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                     </div>
                 </div>
 
                 <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-clinic-text block">الفرع <span class="text-rose-500">*</span></label>
+                    <label class="text-[11px] font-bold text-clinic-text block">{{ __('الفرع') }} <span class="text-rose-500">*</span></label>
                     <select id="walkin-branch-id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
                         @foreach ($data['branches'] ?? [] as $b)
                             <option value="{{ $b->id }}">{{ $b->name }}</option>
@@ -349,37 +349,37 @@
                 </div>
 
                 <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-clinic-text block">الخدمة الطبية <span class="text-rose-500">*</span></label>
+                    <label class="text-[11px] font-bold text-clinic-text block">{{ __('الخدمة الطبية') }} <span class="text-rose-500">*</span></label>
                     <select id="walkin-service-id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
                         @foreach ($data['services'] ?? [] as $s)
-                            <option value="{{ $s->id }}">{{ $s->title }} - {{ number_format($s->price, 0) }} ج.م</option>
+                            <option value="{{ $s->id }}">{{ $s->title }} - {{ number_format($s->price, 0) }} {{ __('ج.م') }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
                     <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-clinic-text block">تاريخ الكشف</label>
+                        <label class="text-[11px] font-bold text-clinic-text block">{{ __('تاريخ الكشف') }}</label>
                         <input type="date" id="walkin-date" value="{{ $data['selected_date'] }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                     </div>
                     <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-clinic-text block">وقت الكشف</label>
+                        <label class="text-[11px] font-bold text-clinic-text block">{{ __('وقت الكشف') }}</label>
                         <input type="time" id="walkin-time" value="{{ now()->format('H:i') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                     </div>
                 </div>
 
                 <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-clinic-text block">ملاحظات إضافية</label>
-                    <textarea id="walkin-notes" rows="2" placeholder="ملاحظات شكوى المريض أو سبب الحضور..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2 text-xs font-medium text-clinic-text focus:border-clinic-primary outline-hidden resize-none"></textarea>
+                    <label class="text-[11px] font-bold text-clinic-text block">{{ __('ملاحظات إضافية') }}</label>
+                    <textarea id="walkin-notes" rows="2" placeholder="{{ __('ملاحظات شكوى المريض أو سبب الحضور...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2 text-xs font-medium text-clinic-text focus:border-clinic-primary outline-hidden resize-none"></textarea>
                 </div>
 
                 <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
                     <button type="button" onclick="closeWalkInModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                     <button type="submit" id="submit-walkin-btn" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-clinic-primary to-clinic-primary-hover shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                        <span>تأكيد الحجز المباشر ⚡</span>
+                        <span>{{ __('تأكيد الحجز المباشر ⚡') }}</span>
                     </button>
                 </div>
             </form>
@@ -395,7 +395,7 @@
                         <span class="material-symbols-outlined text-[18px]">edit_calendar</span>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-clinic-text">تغيير موعد الكشف</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('تغيير موعد الكشف') }}</h4>
                         <span id="reschedule-patient-name" class="text-[10px] text-clinic-muted block font-bold"></span>
                     </div>
                 </div>
@@ -406,22 +406,22 @@
 
             <form id="reschedule-form" onsubmit="event.preventDefault(); submitReschedule();" class="space-y-3">
                 <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-clinic-text block">تاريخ الموعد الجديد <span class="text-rose-500">*</span></label>
+                    <label class="text-[11px] font-bold text-clinic-text block">{{ __('تاريخ الموعد الجديد') }} <span class="text-rose-500">*</span></label>
                     <input type="date" id="reschedule-date" required min="{{ date('Y-m-d') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                 </div>
 
                 <div class="space-y-1">
-                    <label class="text-[11px] font-bold text-clinic-text block">وقت الموعد الجديد <span class="text-rose-500">*</span></label>
+                    <label class="text-[11px] font-bold text-clinic-text block">{{ __('وقت الموعد الجديد') }} <span class="text-rose-500">*</span></label>
                     <input type="time" id="reschedule-time" required class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                 </div>
 
                 <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
                     <button type="button" onclick="closeRescheduleModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                     <button type="submit" id="submit-reschedule-btn" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-clinic-primary to-clinic-primary-hover shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[16px]">save</span>
-                        <span>حفظ الموعد الجديد</span>
+                        <span>{{ __('حفظ الموعد الجديد') }}</span>
                     </button>
                 </div>
             </form>
@@ -437,7 +437,7 @@
                         <span class="material-symbols-outlined text-[18px]">event_busy</span>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-clinic-text">إلغاء موعد لظرف طارئ</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('إلغاء موعد لظرف طارئ') }}</h4>
                         <span id="cancel-modal-patient" class="text-[10px] text-clinic-muted block font-bold"></span>
                     </div>
                 </div>
@@ -450,42 +450,42 @@
             <div id="cancel-refund-notice" class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-[11px] text-amber-700 dark:text-amber-400 font-medium space-y-1">
                 <div class="flex items-center gap-1 font-bold">
                     <span class="material-symbols-outlined text-[16px]">notifications_active</span>
-                    <span>سيتم إرسال إشعار فوري لهاتف المريض</span>
+                    <span>{{ __('سيتم إرسال إشعار فوري لهاتف المريض') }}</span>
                 </div>
-                <p id="cancel-refund-text" class="text-[10px] text-clinic-muted">سيتم تحرير الخانة للمرضى الآخرين وتنفيذ الاسترداد المالي بناءً على وسيلة السداد المستخدمة.</p>
+                <p id="cancel-refund-text" class="text-[10px] text-clinic-muted">{{ __('سيتم تحرير الخانة للمرضى الآخرين وتنفيذ الاسترداد المالي بناءً على وسيلة السداد المستخدمة.') }}</p>
             </div>
 
             <!-- أسباب سريعة جاهزة -->
             <div class="space-y-1.5">
-                <label class="text-[11px] font-bold text-clinic-text block">أسباب سريعة شائعة للإلغاء:</label>
+                <label class="text-[11px] font-bold text-clinic-text block">{{ __('أسباب سريعة شائعة للإلغاء:') }}</label>
                 <div class="flex flex-wrap gap-1.5">
-                    <button type="button" onclick="selectCancelReason('اعتذار طارئ من الطبيب المعالج')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
-                        اعتذار طارئ للطبيب
+                    <button type="button" onclick="selectCancelReason({{ json_encode(__('اعتذار طارئ من الطبيب المعالج'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        {{ __('اعتذار طارئ للطبيب') }}
                     </button>
-                    <button type="button" onclick="selectCancelReason('ظرف عائلي مفاجئ للطبيب')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
-                        ظرف عائلي مفاجئ
+                    <button type="button" onclick="selectCancelReason({{ json_encode(__('ظرف عائلي مفاجئ للطبيب'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        {{ __('ظرف عائلي مفاجئ') }}
                     </button>
-                    <button type="button" onclick="selectCancelReason('عطل فني في أجهزة وأدوات العيادة')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
-                        عطل فني بالعيادة
+                    <button type="button" onclick="selectCancelReason({{ json_encode(__('عطل فني في أجهزة وأدوات العيادة'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        {{ __('عطل فني بالعيادة') }}
                     </button>
-                    <button type="button" onclick="selectCancelReason('إلغاء الحجز بناءً على اتصال وطلب المريض')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
-                        بناءً على طلب المريض
+                    <button type="button" onclick="selectCancelReason({{ json_encode(__('إلغاء الحجز بناءً على اتصال وطلب المريض'), JSON_UNESCAPED_UNICODE) }})" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-border/50 text-clinic-text border border-clinic-border transition-colors cursor-pointer">
+                        {{ __('بناءً على طلب المريض') }}
                     </button>
                 </div>
             </div>
 
             <div class="space-y-1">
-                <label class="text-[11px] font-bold text-clinic-text block">سبب الإلغاء بالتفصيل</label>
-                <textarea id="cancel-reason-input" rows="2" placeholder="اكتب سبب الإلغاء ليتم إرساله للمريض..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text focus:border-rose-500 outline-hidden resize-none"></textarea>
+                <label class="text-[11px] font-bold text-clinic-text block">{{ __('سبب الإلغاء بالتفصيل') }}</label>
+                <textarea id="cancel-reason-input" rows="2" placeholder="{{ __('اكتب سبب الإلغاء ليتم إرساله للمريض...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text focus:border-rose-500 outline-hidden resize-none"></textarea>
             </div>
 
             <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
                 <button type="button" onclick="closeCancelModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
-                    تراجع
+                    {{ __('تراجع') }}
                 </button>
                 <button type="button" id="submit-cancel-btn" onclick="submitCancelAppointment()" class="px-4 py-2 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px]">event_busy</span>
-                    <span>تأكيد إلغاء الموعد</span>
+                    <span>{{ __('تأكيد إلغاء الموعد') }}</span>
                 </button>
             </div>
         </div>
@@ -500,7 +500,7 @@
                         <span class="material-symbols-outlined text-[20px]">warning</span>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-rose-600">إلغاء جميع مواعيد اليوم</h4>
+                        <h4 class="text-xs font-black text-rose-600">{{ __('إلغاء جميع مواعيد اليوم') }}</h4>
                         <span id="cancel-day-target-date" class="text-[10.5px] text-clinic-muted font-bold block"></span>
                     </div>
                 </div>
@@ -512,15 +512,15 @@
             <div class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-3.5 space-y-2 text-rose-700 dark:text-rose-400">
                 <div class="flex items-center gap-1.5 font-black text-xs">
                     <span class="material-symbols-outlined text-[17px]">emergency_home</span>
-                    <span>تحذير إجراء جماعي طارئ</span>
+                    <span>{{ __('تحذير إجراء جماعي طارئ') }}</span>
                 </div>
                 <p class="text-[11px] leading-relaxed">
-                    هذا الإجراء سيقوم بإلغاء <strong id="cancel-day-count-preview" class="text-rose-800 dark:text-rose-300 underline">جميع المواعيد القائمة</strong> في هذا اليوم، ورد المدفوعات الإلكترونية تلقائياً للمرضى، وإرسال إشعار فوري جماعي لهواتفهم.
+                    {{ __('هذا الإجراء سيقوم بإلغاء') }} <strong id="cancel-day-count-preview" class="text-rose-800 dark:text-rose-300 underline">{{ __('جميع المواعيد القائمة') }}</strong> {{ __('في هذا اليوم، ورد المدفوعات الإلكترونية تلقائياً للمرضى، وإرسال إشعار فوري جماعي لهواتفهم.') }}
                 </p>
             </div>
 
             <div class="space-y-1">
-                <label class="text-[11px] font-bold text-clinic-text block">الفرع المستهدف:</label>
+                <label class="text-[11px] font-bold text-clinic-text block">{{ __('الفرع المستهدف:') }}</label>
                 <select id="cancel-day-branch-id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden">
                     @foreach ($data['branches'] ?? [] as $b)
                         <option value="{{ $b->id }}">{{ $b->name }}</option>
@@ -530,11 +530,11 @@
 
             <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
                 <button type="button" onclick="closeCancelDayModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-clinic-muted hover:text-clinic-text bg-clinic-bg-subtle hover:bg-clinic-border/40 transition-colors cursor-pointer">
-                    تراجع
+                    {{ __('تراجع') }}
                 </button>
                 <button type="button" id="confirm-cancel-day-btn" onclick="submitCancelDay()" class="px-4 py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px]">dangerous</span>
-                    <span>نعم، إلغاء مواعيد هذا اليوم بالكامل</span>
+                    <span>{{ __('نعم، إلغاء مواعيد هذا اليوم بالكامل') }}</span>
                 </button>
             </div>
         </div>
@@ -574,13 +574,13 @@
             const notes = document.getElementById('walkin-notes')?.value?.trim();
 
             if (!name || !phone) {
-                showAppToast('يرجى إدخال اسم ورقم هاتف المريض', 'warning');
+                showAppToast({{ \Illuminate\Support\Js::from(__('يرجى إدخال اسم ورقم هاتف المريض')) }}, 'warning');
                 return;
             }
 
             const btn = document.getElementById('submit-walkin-btn');
             btn.disabled = true;
-            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ الحجز...</span>`;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جارٍ الحجز...')) }} }</span>`;
 
             try {
                 const response = await fetch('/mobile/doctor-admin/appointments/walk-in', {
@@ -597,30 +597,30 @@
                         service_id: serviceId ? parseInt(serviceId) : null,
                         appointment_date: date,
                         start_time: time,
-                        notes: (notes ? notes + ' | ' : '') + (age ? `السن: ${age}` : '')
+                        notes: (notes ? notes + ' | ' : '') + (age ? `${ {{ \Illuminate\Support\Js::from(__('السن:')) }} } ${age}` : '')
                     })
                 });
 
                 const res = await response.json();
 
                 if (res.success) {
-                    showAppToast('تم تسجيل المريض وحجز الموعد بنجاح ⚡', 'success');
+                    showAppToast({{ \Illuminate\Support\Js::from(__('تم تسجيل المريض وحجز الموعد بنجاح ⚡')) }}, 'success');
                     closeWalkInModal();
                     await refreshCurrentDateEvents();
                 } else {
-                    showAppToast(res.message || 'تعذر إتمام الحجز المباشر', 'error');
+                    showAppToast(res.message || {{ \Illuminate\Support\Js::from(__('تعذر إتمام الحجز المباشر')) }}, 'error');
                 }
             } catch (err) {
-                showAppToast('حدث خطأ أثناء معالجة الحجز المباشر.', 'error');
+                showAppToast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء معالجة الحجز المباشر.')) }}, 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">check_circle</span><span>تأكيد الحجز المباشر ⚡</span>`;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">check_circle</span><span>${ {{ \Illuminate\Support\Js::from(__('تأكيد الحجز المباشر ⚡')) }} }</span>`;
             }
         }
 
         // 🌟 2. Mark No-Show Function
         async function markAppointmentNoShow(id, patientName) {
-            if (!confirm(`هل أنت متأكد من تسجيل المريض "${patientName}" كغائب لم يحضر (No-Show)؟`)) {
+            if (!confirm(`${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من تسجيل المريض')) }} } "${patientName}" ${ {{ \Illuminate\Support\Js::from(__('كغائب لم يحضر (No-Show)؟')) }} }`)) {
                 return;
             }
 
@@ -637,13 +637,13 @@
                 const res = await response.json();
 
                 if (res.success) {
-                    showAppToast('تم تسجيل المريض كغائب (لم يحضر) وتحرير الخانة بنجاح', 'info');
+                    showAppToast({{ \Illuminate\Support\Js::from(__('تم تسجيل المريض كغائب (لم يحضر) وتحرير الخانة بنجاح')) }}, 'info');
                     await refreshCurrentDateEvents();
                 } else {
-                    showAppToast(res.message || 'تعذر تسجيل عدم الحضور', 'error');
+                    showAppToast(res.message || {{ \Illuminate\Support\Js::from(__('تعذر تسجيل عدم الحضور')) }}, 'error');
                 }
             } catch (err) {
-                showAppToast('حدث خطأ أثناء تسجيل عدم الحضور.', 'error');
+                showAppToast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء تسجيل عدم الحضور.')) }}, 'error');
             }
         }
 
@@ -668,13 +668,13 @@
             const time = document.getElementById('reschedule-time')?.value;
 
             if (!date || !time) {
-                showAppToast('يرجى تحديد التاريخ والوقت الجديدين', 'warning');
+                showAppToast({{ \Illuminate\Support\Js::from(__('يرجى تحديد التاريخ والوقت الجديدين')) }}, 'warning');
                 return;
             }
 
             const btn = document.getElementById('submit-reschedule-btn');
             btn.disabled = true;
-            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ التعديل...</span>`;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جارٍ التعديل...')) }} }</span>`;
 
             try {
                 const response = await fetch(`/mobile/doctor-admin/appointments/${targetAppointmentId}/reschedule`, {
@@ -693,17 +693,17 @@
                 const res = await response.json();
 
                 if (res.success) {
-                    showAppToast('تم تغيير موعد الكشف بنجاح', 'success');
+                    showAppToast({{ \Illuminate\Support\Js::from(__('تم تغيير موعد الكشف بنجاح')) }}, 'success');
                     closeRescheduleModal();
                     await refreshCurrentDateEvents();
                 } else {
-                    showAppToast(res.message || 'تعذر تغيير الموعد', 'error');
+                    showAppToast(res.message || {{ \Illuminate\Support\Js::from(__('تعذر تغيير الموعد')) }}, 'error');
                 }
             } catch (err) {
-                showAppToast('حدث خطأ أثناء تعديل الموعد.', 'error');
+                showAppToast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء تعديل الموعد.')) }}, 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">save</span><span>حفظ الموعد الجديد</span>`;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">save</span><span>${ {{ \Illuminate\Support\Js::from(__('حفظ الموعد الجديد')) }} }</span>`;
             }
         }
 
@@ -715,9 +715,9 @@
             const refundText = document.getElementById('cancel-refund-text');
             if (isPaid && paidAmount > 0) {
                 refundNotice.classList.remove('hidden');
-                refundText.textContent = `المريض مسدد مبلغ ${paidAmount} ج.م، سيتم تحويل العملية للاسترداد المالي وفق السياسات وإشعار المريض.`;
+                refundText.textContent = `${ {{ \Illuminate\Support\Js::from(__('المريض مسدد مبلغ')) }} } ${paidAmount} ${ {{ \Illuminate\Support\Js::from(__('ج.م، سيتم تحويل العملية للاسترداد المالي وفق السياسات وإشعار المريض.')) }} }`;
             } else {
-                refundText.textContent = 'لم يتم تسجيل دفع إلكتروني لهذا الموعد. سيتم فك حجز الخانة وإشعار المريض.';
+                refundText.textContent = {{ \Illuminate\Support\Js::from(__('لم يتم تسجيل دفع إلكتروني لهذا الموعد. سيتم فك حجز الخانة وإشعار المريض.')) }};
             }
             document.getElementById('cancel-reason-input').value = '';
             document.getElementById('cancel-modal').classList.remove('hidden');
@@ -738,7 +738,7 @@
             const reason = document.getElementById('cancel-reason-input')?.value?.trim();
             const btn = document.getElementById('submit-cancel-btn');
             btn.disabled = true;
-            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ الإلغاء...</span>`;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جارٍ الإلغاء...')) }} }</span>`;
 
             try {
                 const response = await fetch(`/mobile/doctor-admin/appointments/${targetAppointmentId}/cancel`, {
@@ -754,23 +754,23 @@
                 const res = await response.json();
 
                 if (res.success) {
-                    showAppToast('تم إلغاء الموعد وإخطار المريض بنجاح', 'success');
+                    showAppToast({{ \Illuminate\Support\Js::from(__('تم إلغاء الموعد وإخطار المريض بنجاح')) }}, 'success');
                     closeCancelModal();
                     await refreshCurrentDateEvents();
                 } else {
-                    showAppToast(res.message || 'تعذر إلغاء الموعد', 'error');
+                    showAppToast(res.message || {{ \Illuminate\Support\Js::from(__('تعذر إلغاء الموعد')) }}, 'error');
                 }
             } catch (err) {
-                showAppToast('حدث خطأ أثناء إلغاء الموعد.', 'error');
+                showAppToast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء إلغاء الموعد.')) }}, 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">event_busy</span><span>تأكيد إلغاء الموعد</span>`;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">event_busy</span><span>${ {{ \Illuminate\Support\Js::from(__('تأكيد إلغاء الموعد')) }} }</span>`;
             }
         }
 
         // 🌟 5. Cancel Day Functions
         function openCancelDayModal() {
-            document.getElementById('cancel-day-target-date').textContent = `تاريخ: ${currentSelectedDate}`;
+            document.getElementById('cancel-day-target-date').textContent = `${ {{ \Illuminate\Support\Js::from(__('تاريخ:')) }} } ${currentSelectedDate}`;
             document.getElementById('cancel-day-modal').classList.remove('hidden');
         }
 
@@ -782,7 +782,7 @@
             const branchId = document.getElementById('cancel-day-branch-id')?.value;
             const btn = document.getElementById('confirm-cancel-day-btn');
             btn.disabled = true;
-            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>جارٍ إلغاء اليوم...</span>`;
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جارٍ إلغاء اليوم...')) }} }</span>`;
 
             try {
                 const response = await fetch('/mobile/doctor-admin/calendar/cancel-day', {
@@ -802,17 +802,17 @@
                 const res = await response.json();
 
                 if (res.success) {
-                    showAppToast(res.message || 'تم إلغاء جميع مواعيد اليوم بنجاح', 'success');
+                    showAppToast(res.message || {{ \Illuminate\Support\Js::from(__('تم إلغاء جميع مواعيد اليوم بنجاح')) }}, 'success');
                     closeCancelDayModal();
                     await refreshCurrentDateEvents();
                 } else {
-                    showAppToast(res.message || 'تعذر إلغاء مواعيد اليوم', 'error');
+                    showAppToast(res.message || {{ \Illuminate\Support\Js::from(__('تعذر إلغاء مواعيد اليوم')) }}, 'error');
                 }
             } catch (err) {
-                showAppToast('حدث خطأ أثناء إلغاء مواعيد اليوم.', 'error');
+                showAppToast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء إلغاء مواعيد اليوم.')) }}, 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">dangerous</span><span>نعم، إلغاء مواعيد هذا اليوم بالكامل</span>`;
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">dangerous</span><span>${ {{ \Illuminate\Support\Js::from(__('نعم، إلغاء مواعيد هذا اليوم بالكامل')) }} }</span>`;
             }
         }
 
@@ -853,7 +853,7 @@
                 listContainer.innerHTML = `
                     <div class="p-6 text-center space-y-2">
                         <span class="material-symbols-outlined text-clinic-primary text-[28px] animate-spin">progress_activity</span>
-                        <p class="text-xs text-clinic-muted font-bold">جارٍ جلب مواعيد اليوم...</p>
+                        <p class="text-xs text-clinic-muted font-bold">${ {{ \Illuminate\Support\Js::from(__('جارٍ جلب مواعيد اليوم...')) }} }</p>
                     </div>
                 `;
             }
@@ -865,8 +865,8 @@
                 const res = await response.json();
 
                 if (res.success) {
-                    if (headingEl) headingEl.textContent = `مواعيد: ${res.date_formatted}`;
-                    if (countEl) countEl.textContent = `${res.count} موعد`;
+                    if (headingEl) headingEl.textContent = `${ {{ \Illuminate\Support\Js::from(__('مواعيد:')) }} } ${res.date_formatted}`;
+                    if (countEl) countEl.textContent = `${res.count} ${ {{ \Illuminate\Support\Js::from(__('موعد')) }} }`;
 
                     if (cancelDayBtn) {
                         if (res.count > 0) {
@@ -883,9 +883,9 @@
                                     <div class="w-12 h-12 rounded-2xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border flex items-center justify-center mx-auto">
                                         <span class="material-symbols-outlined text-[24px]">event_busy</span>
                                     </div>
-                                    <h5 class="text-xs font-black text-clinic-text">لا توجد مواعيد محجوزة في هذا اليوم</h5>
+                                    <h5 class="text-xs font-black text-clinic-text">${ {{ \Illuminate\Support\Js::from(__('لا توجد مواعيد محجوزة في هذا اليوم')) }} }</h5>
                                     <p class="text-[10.5px] text-clinic-muted max-w-xs mx-auto leading-relaxed">
-                                        اليوم متاح لحجز كشوفات جديدة بناءً على ساعات العمل الرسمية للعيادة.
+                                        ${ {{ \Illuminate\Support\Js::from(__('اليوم متاح لحجز كشوفات جديدة بناءً على ساعات العمل الرسمية للعيادة.')) }} }
                                     </p>
                                 </div>
                             `;
@@ -898,9 +898,9 @@
                                     'bg-rose-500/10 text-rose-600 border-rose-500/20';
 
                                 const actionLink = apt.is_video && apt.video_url
-                                    ? `<a href="${apt.video_url}" class="text-sky-600 font-bold flex items-center gap-0.5 hover:underline"><span class="material-symbols-outlined text-[13px]">videocam</span><span>غرفة الفيديو</span></a>`
+                                    ? `<a href="${apt.video_url}" class="text-sky-600 font-bold flex items-center gap-0.5 hover:underline"><span class="material-symbols-outlined text-[13px]">videocam</span><span>${ {{ \Illuminate\Support\Js::from(__('غرفة الفيديو')) }} }</span></a>`
                                     : (apt.status === 'pending'
-                                        ? `<a href="/mobile/doctor-admin/pending-approvals" class="text-amber-600 font-bold flex items-center gap-0.5 hover:underline"><span class="material-symbols-outlined text-[13px]">pending_actions</span><span>اعتماد الحجز</span></a>`
+                                        ? `<a href="/mobile/doctor-admin/pending-approvals" class="text-amber-600 font-bold flex items-center gap-0.5 hover:underline"><span class="material-symbols-outlined text-[13px]">pending_actions</span><span>${ {{ \Illuminate\Support\Js::from(__('اعتماد الحجز')) }} }</span></a>`
                                         : '');
 
                                 const phoneActions = apt.patient_phone
@@ -917,21 +917,21 @@
                                     actionButtons = `
                                         <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-dashed border-clinic-border/50">
                                             ${apt.can_no_show ? `
-                                                <button type="button" onclick="markAppointmentNoShow(${apt.id}, '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="تسجيل المريض كغائب لم يحضر">
+                                                <button type="button" onclick="markAppointmentNoShow(${apt.id}, '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-amber-600 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('تسجيل المريض كغائب لم يحضر')) }} }">
                                                     <span class="material-symbols-outlined text-[13px]">person_off</span>
-                                                    <span>عدم حضور</span>
+                                                    <span>${ {{ \Illuminate\Support\Js::from(__('عدم حضور')) }} }</span>
                                                 </button>
                                             ` : ''}
                                             ${apt.can_reschedule ? `
-                                                <button type="button" onclick="openRescheduleModal(${apt.id}, '${apt.appointment_date}', '${apt.start_time}', '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="تغيير موعد الكشف">
+                                                <button type="button" onclick="openRescheduleModal(${apt.id}, '${apt.appointment_date}', '${apt.start_time}', '${safeName}')" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-clinic-primary bg-clinic-primary/10 hover:bg-clinic-primary/20 border border-clinic-primary/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('تغيير موعد الكشف')) }} }">
                                                     <span class="material-symbols-outlined text-[13px]">edit_calendar</span>
-                                                    <span>تغيير الميعاد</span>
+                                                    <span>${ {{ \Illuminate\Support\Js::from(__('تغيير الميعاد')) }} }</span>
                                                 </button>
                                             ` : ''}
                                             ${apt.can_cancel ? `
-                                                <button type="button" onclick="openCancelModal(${apt.id}, '${safeName}', '${apt.booking_code}', ${apt.is_paid ? 'true' : 'false'}, ${apt.paid_amount || 0})" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="إلغاء الموعد لظرف طارئ مع استرداد المبلغ">
+                                                <button type="button" onclick="openCancelModal(${apt.id}, '${safeName}', '${apt.booking_code}', ${apt.is_paid ? 'true' : 'false'}, ${apt.paid_amount || 0})" class="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إلغاء الموعد لظرف طارئ مع استرداد المبلغ')) }} }">
                                                     <span class="material-symbols-outlined text-[13px]">close</span>
-                                                    <span>إلغاء الموعد</span>
+                                                    <span>${ {{ \Illuminate\Support\Js::from(__('إلغاء الموعد')) }} }</span>
                                                 </button>
                                             ` : ''}
                                         </div>
@@ -944,7 +944,7 @@
                                             <div class="flex items-center gap-1.5">
                                                 <span class="bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 text-[10px] font-black px-2 py-0.5 rounded-lg font-mono flex items-center gap-1">
                                                     <span class="material-symbols-outlined text-[13px]">schedule</span>
-                                                    <span>${apt.time_formatted || 'محدد'}</span>
+                                                    <span>${apt.time_formatted || {{ \Illuminate\Support\Js::from(__('محدد')) }}}</span>
                                                 </span>
                                                 <span class="text-[9px] font-bold px-2 py-0.5 rounded-md border ${badgeColor}">
                                                     ${apt.status_label}
@@ -970,7 +970,7 @@
                                         </div>
                                         <div class="flex flex-col gap-2 pt-2 border-t border-clinic-border/40">
                                             <div class="flex items-center justify-between text-[10px] text-clinic-muted font-medium">
-                                                <span>${apt.branch_name} • د. ${apt.doctor_name}</span>
+                                                <span>${apt.branch_name} ${ {{ \Illuminate\Support\Js::from(__('• د.')) }} } ${apt.doctor_name}</span>
                                                 ${actionLink}
                                             </div>
                                             ${actionButtons}
@@ -985,7 +985,7 @@
                 if (listContainer) {
                     listContainer.innerHTML = `
                         <div class="p-4 text-center text-rose-500 text-xs font-bold">
-                            تعذر تحديث المواعيد، يرجى المحاولة مرة أخرى.
+                            ${ {{ \Illuminate\Support\Js::from(__('تعذر تحديث المواعيد، يرجى المحاولة مرة أخرى.')) }} }
                         </div>
                     `;
                 }

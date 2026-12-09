@@ -1,9 +1,9 @@
 <x-mobile.layout :activeTab="'schedules'">
-    <x-slot:title>مواعيد العمل والفروع | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('مواعيد العمل والفروع | لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="مواعيد العمل والفروع" subtitle="إدارة أيام وساعات الكشف وفترات الانتظار" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('مواعيد العمل والفروع')" :subtitle="__('إدارة أيام وساعات الكشف وفترات الانتظار')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Branch Tabs Switcher -->
         <div class="px-4 pt-3 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
@@ -22,12 +22,12 @@
             <!-- شريط العنوان وزر الإضافة السريع -->
             <div class="flex items-center justify-between px-1">
                 <div>
-                    <h4 class="text-xs font-black text-clinic-text">فروع ومواعيد العيادة</h4>
-                    <span class="text-[10px] text-clinic-muted font-bold block">إدارة الجداول الزمنية لكل فرع</span>
+                    <h4 class="text-xs font-black text-clinic-text">{{ __('فروع ومواعيد العيادة') }}</h4>
+                    <span class="text-[10px] text-clinic-muted font-bold block">{{ __('إدارة الجداول الزمنية لكل فرع') }}</span>
                 </div>
                 <button type="button" onclick="openAddBranchModal()" class="flex items-center gap-1 text-xs font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-3 py-1.5 rounded-xl border border-clinic-primary/20 shadow-2xs transition-all cursor-pointer active:scale-95">
                     <span class="material-symbols-outlined text-[15px]">add</span>
-                    <span>إضافة فرع جديد</span>
+                    <span>{{ __('إضافة فرع جديد') }}</span>
                 </button>
             </div>
 
@@ -57,7 +57,7 @@
                                 </div>
 
                                 <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                                    مفتوح للعمل
+                                    {{ __('مفتوح للعمل') }}
                                 </span>
                             </div>
 
@@ -66,7 +66,7 @@
                                     @if(!empty($currentBranch['google_maps_url']))
                                         <a href="{{ $currentBranch['google_maps_url'] }}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-clinic-primary hover:underline flex items-center gap-1">
                                             <span class="material-symbols-outlined text-[14px]">map</span>
-                                            <span>خرائط جوجل</span>
+                                            <span>{{ __('خرائط جوجل') }}</span>
                                         </a>
                                     @endif
                                     @if(!empty($currentBranch['latitude']) && !empty($currentBranch['longitude']))
@@ -81,8 +81,8 @@
                         <!-- جدول أيام الأسبوع التفصيلي -->
                         <div class="space-y-2">
                             <div class="flex items-center justify-between px-1">
-                                <h5 class="text-xs font-black text-clinic-text">جدول مواعيد الأسبوع</h5>
-                                <span class="text-[9px] text-clinic-muted font-bold">تفعيل أو إغلاق الأيام</span>
+                                <h5 class="text-xs font-black text-clinic-text">{{ __('جدول مواعيد الأسبوع') }}</h5>
+                                <span class="text-[9px] text-clinic-muted font-bold">{{ __('تفعيل أو إغلاق الأيام') }}</span>
                             </div>
 
                             <div class="space-y-2">
@@ -91,13 +91,13 @@
                                          data-day-key="{{ $day['day_key'] ?? '' }}"
                                          data-start-time="{{ $day['start_time'] ?? '17:00' }}"
                                          data-end-time="{{ $day['end_time'] ?? '22:00' }}"
-                                         data-time-formatted="{{ (!empty($day['from']) && !empty($day['to']) && $day['from'] !== '-') ? $day['from'] . ' - ' . $day['to'] : '05:00 م - 10:00 م' }}">
+                                         data-time-formatted="{{ (!empty($day['from']) && !empty($day['to']) && $day['from'] !== '-') ? $day['from'] . ' - ' . $day['to'] : __('05:00 م - 10:00 م') }}">
                                         <div class="flex items-center gap-2.5">
                                             <span class="day-dot w-2.5 h-2.5 rounded-full {{ $day['is_open'] ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
                                             <div>
                                                 <h6 class="day-title text-xs font-black {{ $day['is_open'] ? 'text-clinic-text' : 'text-clinic-muted' }}">{{ $day['day'] }}</h6>
                                                 <span class="day-time-text text-[10px] {{ $day['is_open'] ? 'text-clinic-primary font-mono font-bold' : 'text-clinic-muted font-medium' }} block">
-                                                    {{ $day['is_open'] ? ($day['from'] . ' - ' . $day['to']) : 'عطلة العيادة' }}
+                                                    {{ $day['is_open'] ? ($day['from'] . ' - ' . $day['to']) : __('عطلة العيادة') }}
                                                 </span>
                                             </div>
                                         </div>
@@ -124,15 +124,15 @@
                             <span class="material-symbols-outlined text-[20px]">event_busy</span>
                         </div>
                         <div>
-                            <h5 class="text-xs font-black text-clinic-text">الإجازات والاستثناءات الطارئة</h5>
-                            <span class="text-[9px] text-clinic-muted font-bold block">إيقاف الحجز في تواريخ معينة أو تعديل أوقات الدوام</span>
+                            <h5 class="text-xs font-black text-clinic-text">{{ __('الإجازات والاستثناءات الطارئة') }}</h5>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إيقاف الحجز في تواريخ معينة أو تعديل أوقات الدوام') }}</span>
                         </div>
                     </div>
 
                     <!-- زر إضافة استثناء جديد -->
                     <button type="button" onclick="openAddExceptionModal()" class="flex items-center gap-1 text-[11px] font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1.5 rounded-xl border border-amber-500/20 transition-all cursor-pointer active:scale-95 shrink-0">
                         <span class="material-symbols-outlined text-[15px]">add</span>
-                        <span>إضافة استثناء</span>
+                        <span>{{ __('إضافة استثناء') }}</span>
                     </button>
                 </div>
 
@@ -146,14 +146,14 @@
                                 </span>
                                 <div class="space-y-1">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span class="text-xs font-black text-clinic-text">{{ $exc['reason'] ?: 'إجازة طارئة' }}</span>
+                                        <span class="text-xs font-black text-clinic-text">{{ $exc['reason'] ?: __('إجازة طارئة') }}</span>
                                         @if($exc['is_closed'])
                                             <span class="text-[9px] font-bold px-2 py-0.2 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                                                إغلاق كامل / إيقاف الحجز
+                                                {{ __('إغلاق كامل / إيقاف الحجز') }}
                                             </span>
                                         @else
                                             <span class="text-[9px] font-bold px-2 py-0.2 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                                                مواعيد معدّلة
+                                                {{ __('مواعيد معدّلة') }}
                                             </span>
                                         @endif
                                     </div>
@@ -176,21 +176,21 @@
                                         @endif
                                         @if(!empty($exc['capacity']))
                                             <span>•</span>
-                                            <span>سعة {{ $exc['capacity'] }} كشف</span>
+                                            <span>{{ __('سعة') }} {{ $exc['capacity'] }} {{ __('كشف') }}</span>
                                         @endif
                                     </div>
                                 </div>
                             </div>
 
-                            <button type="button" onclick="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="حذف الاستثناء">
+                            <button type="button" onclick="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الاستثناء') }}">
                                 <span class="material-symbols-outlined text-[15px]">delete</span>
                             </button>
                         </div>
                     @empty
                         <div id="no-exceptions-msg" class="text-center py-4 bg-clinic-bg-subtle rounded-2xl border border-dashed border-clinic-border/70 text-clinic-muted">
                             <span class="material-symbols-outlined text-[24px] text-clinic-muted/60 block mb-1">event_available</span>
-                            <p class="text-xs font-bold">لا توجد إجازات أو استثناءات مسجلة حالياً</p>
-                            <p class="text-[10px] text-clinic-muted/80 mt-0.5">يمكنك إضافة إجازة مؤقتة أو ساعات عمل مخصصة ليوم محدد</p>
+                            <p class="text-xs font-bold">{{ __('لا توجد إجازات أو استثناءات مسجلة حالياً') }}</p>
+                            <p class="text-[10px] text-clinic-muted/80 mt-0.5">{{ __('يمكنك إضافة إجازة مؤقتة أو ساعات عمل مخصصة ليوم محدد') }}</p>
                         </div>
                     @endforelse
                 </div>
@@ -200,7 +200,7 @@
             <div class="pt-2">
                 <button type="button" id="save-schedules-btn" onclick="saveCurrentBranchSchedule()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">save</span>
-                    <span id="save-schedules-btn-text">حفظ وتطبيق مواعيد العمل</span>
+                    <span id="save-schedules-btn-text">{{ __('حفظ وتطبيق مواعيد العمل') }}</span>
                 </button>
             </div>
 
@@ -216,8 +216,8 @@
                             <span class="material-symbols-outlined text-[20px]">add_business</span>
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">إضافة فرع جديد</h3>
-                            <p class="text-[9px] text-clinic-muted font-bold mt-0.5">تسجيل بيانات وموقع الفرع الجديد</p>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('إضافة فرع جديد') }}</h3>
+                            <p class="text-[9px] text-clinic-muted font-bold mt-0.5">{{ __('تسجيل بيانات وموقع الفرع الجديد') }}</p>
                         </div>
                     </div>
                     <button type="button" onclick="closeAddBranchModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
@@ -232,17 +232,17 @@
                     <!-- 1. اسم الفرع -->
                     <div>
                         <label for="branch-name-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                            اسم الفرع <span class="text-rose-500">*</span>
+                            {{ __('اسم الفرع') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
-                            <input type="text" id="branch-name-input" name="name" required placeholder="مثال: فرع مدينة نصر (شارع عباس العقاد)" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
+                            <input type="text" id="branch-name-input" name="name" required placeholder="{{ __('مثال: فرع مدينة نصر (شارع عباس العقاد)') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
                             <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px]">business</span>
                         </div>
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="branch-name-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    اسم الفرع
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('اسم الفرع') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="branch-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
@@ -252,10 +252,10 @@
                     <!-- 2. رقم تليفون الفرع -->
                     <div>
                         <label for="branch-phone-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                            رقم تليفون الفرع <span class="text-rose-500">*</span>
+                            {{ __('رقم تليفون الفرع') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
-                            <input type="tel" id="branch-phone-input" name="phone" required placeholder="01xxxxxxxxx أو 02xxxxxxxx" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right pr-9" />
+                            <input type="tel" id="branch-phone-input" name="phone" required placeholder="{{ __('01xxxxxxxxx أو 02xxxxxxxx') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right pr-9" />
                             <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px]">call</span>
                         </div>
                     </div>
@@ -263,17 +263,17 @@
                     <!-- 3. العنوان التفصيلي -->
                     <div>
                         <label for="branch-address-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                            العنوان بالتفصيل <span class="text-rose-500">*</span>
+                            {{ __('العنوان بالتفصيل') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
-                            <textarea id="branch-address-input" name="address" rows="2" required placeholder="مثال: شارع النصر، أمام جراند مول، الدور الرابع، عيادة 402" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9 resize-none"></textarea>
+                            <textarea id="branch-address-input" name="address" rows="2" required placeholder="{{ __('مثال: شارع النصر، أمام جراند مول، الدور الرابع، عيادة 402') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9 resize-none"></textarea>
                             <span class="material-symbols-outlined absolute right-2.5 top-2.5 text-clinic-muted text-[18px]">location_on</span>
                         </div>
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="branch-address-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    العنوان بالتفصيل
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('العنوان بالتفصيل') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <textarea id="branch-address-en-input" name="address_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                             </div>
@@ -283,10 +283,10 @@
                     <!-- 4. رابط خرائط جوجل -->
                     <div>
                         <label for="branch-maps-url-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                            رابط خرائط جوجل (Google Maps URL)
+                            {{ __('رابط خرائط جوجل (Google Maps URL)') }}
                         </label>
                         <div class="relative">
-                            <input type="url" id="branch-maps-url-input" name="google_maps_url" placeholder="https://maps.app.goo.gl/... أو https://goo.gl/maps/..." dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left pl-9" />
+                            <input type="url" id="branch-maps-url-input" name="google_maps_url" placeholder="{{ __('https://maps.app.goo.gl/... أو https://goo.gl/maps/...') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left pl-9" />
                             <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px]">map</span>
                         </div>
                     </div>
@@ -295,7 +295,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label for="branch-lat-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                                خط العرض (Latitude)
+                                {{ __('خط العرض (Latitude)') }}
                             </label>
                             <div class="relative">
                                 <input type="number" step="any" id="branch-lat-input" name="latitude" placeholder="30.0444" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left pl-8" />
@@ -304,7 +304,7 @@
                         </div>
                         <div>
                             <label for="branch-lng-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                                خط الطول (Longitude)
+                                {{ __('خط الطول (Longitude)') }}
                             </label>
                             <div class="relative">
                                 <input type="number" step="any" id="branch-lng-input" name="longitude" placeholder="31.2357" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left pl-8" />
@@ -317,10 +317,10 @@
                     <div class="pt-2 flex items-center gap-2">
                         <button type="submit" id="submit-branch-btn" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                             <span class="material-symbols-outlined text-[18px]">check_circle</span>
-                            <span>حفظ وإضافة الفرع</span>
+                            <span>{{ __('حفظ وإضافة الفرع') }}</span>
                         </button>
                         <button type="button" onclick="closeAddBranchModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
-                            إلغاء
+                            {{ __('إلغاء') }}
                         </button>
                     </div>
                 </form>
@@ -337,8 +337,8 @@
                             <span class="material-symbols-outlined text-[20px]">event_busy</span>
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">إضافة إجازة أو استثناء طارئ</h3>
-                            <p class="text-[9px] text-clinic-muted font-bold mt-0.5">إيقاف الحجز في موعد محدد أو تعديل ساعات العمل</p>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('إضافة إجازة أو استثناء طارئ') }}</h3>
+                            <p class="text-[9px] text-clinic-muted font-bold mt-0.5">{{ __('إيقاف الحجز في موعد محدد أو تعديل ساعات العمل') }}</p>
                         </div>
                     </div>
                     <button type="button" onclick="closeAddExceptionModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer transition-colors">
@@ -351,11 +351,11 @@
                     <!-- 1. الفرع المستهدف -->
                     <div>
                         <label for="exception-branch-id" class="text-[10px] font-black text-clinic-muted block mb-1">
-                            الفرع المستهدف <span class="text-rose-500">*</span>
+                            {{ __('الفرع المستهدف') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
                             <select id="exception-branch-id" name="branch_id" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9 appearance-none">
-                                <option value="">كل الفروع (عام للعيادة)</option>
+                                <option value="">{{ __('كل الفروع (عام للعيادة)') }}</option>
                                 @foreach($data['branches'] ?? [] as $b)
                                     <option value="{{ $b['id'] }}">{{ $b['name'] }}</option>
                                 @endforeach
@@ -368,7 +368,7 @@
                     <!-- 2. تاريخ الإجازة / الاستثناء -->
                     <div>
                         <label for="exception-date-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                            التاريخ <span class="text-rose-500">*</span>
+                            {{ __('التاريخ') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
                             <input type="date" id="exception-date-input" name="date" required value="{{ date('Y-m-d') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
@@ -379,21 +379,21 @@
                     <!-- 3. نوع الاستثناء (إغلاق كامل / ساعات عمل خاصة) -->
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1.5">
-                            طبيعة الاستثناء <span class="text-rose-500">*</span>
+                            {{ __('طبيعة الاستثناء') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="grid grid-cols-2 gap-2">
                             <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/50 transition-all has-[:checked]:border-rose-500 has-[:checked]:bg-rose-500/10">
                                 <input type="radio" name="is_closed" value="1" checked onchange="toggleCustomTimesWrapper(true)" class="accent-rose-500" />
                                 <div>
-                                    <span class="text-xs font-black text-clinic-text block">إغلاق كامل</span>
-                                    <span class="text-[9px] text-clinic-muted font-bold block">إيقاف الحجز كلياً</span>
+                                    <span class="text-xs font-black text-clinic-text block">{{ __('إغلاق كامل') }}</span>
+                                    <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إيقاف الحجز كلياً') }}</span>
                                 </div>
                             </label>
                             <label class="flex items-center gap-2 p-2.5 rounded-xl border border-clinic-border bg-clinic-bg-subtle cursor-pointer hover:border-clinic-primary/50 transition-all has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
                                 <input type="radio" name="is_closed" value="0" onchange="toggleCustomTimesWrapper(false)" class="accent-amber-500" />
                                 <div>
-                                    <span class="text-xs font-black text-clinic-text block">ساعات مخصصة</span>
-                                    <span class="text-[9px] text-clinic-muted font-bold block">تعديل الدوام والسعة</span>
+                                    <span class="text-xs font-black text-clinic-text block">{{ __('ساعات مخصصة') }}</span>
+                                    <span class="text-[9px] text-clinic-muted font-bold block">{{ __('تعديل الدوام والسعة') }}</span>
                                 </div>
                             </label>
                         </div>
@@ -404,39 +404,39 @@
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label for="exception-start-time" class="text-[10px] font-black text-clinic-muted block mb-1">
-                                    من الساعة
+                                    {{ __('من الساعة') }}
                                 </label>
                                 <input type="time" id="exception-start-time" name="start_time" value="17:00" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
                             </div>
                             <div>
                                 <label for="exception-end-time" class="text-[10px] font-black text-clinic-muted block mb-1">
-                                    إلى الساعة
+                                    {{ __('إلى الساعة') }}
                                 </label>
                                 <input type="time" id="exception-end-time" name="end_time" value="21:00" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
                             </div>
                         </div>
                         <div>
                             <label for="exception-capacity" class="text-[10px] font-black text-clinic-muted block mb-1">
-                                الحد الأقصى للكشوفات (السعة)
+                                {{ __('الحد الأقصى للكشوفات (السعة)') }}
                             </label>
-                            <input type="number" id="exception-capacity" name="capacity" min="1" max="100" placeholder="مثال: 10" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                            <input type="number" id="exception-capacity" name="capacity" min="1" max="100" placeholder="{{ __('مثال: 10') }}" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                         </div>
                     </div>
 
                     <!-- 5. سبب الإجازة أو الاستثناء -->
                     <div>
                         <label for="exception-reason-input" class="text-[10px] font-black text-clinic-muted block mb-1">
-                            سبب الاستثناء / الإجازة
+                            {{ __('سبب الاستثناء / الإجازة') }}
                         </label>
                         <div class="relative">
-                            <input type="text" id="exception-reason-input" name="reason" placeholder="مثال: حضور مؤتمر طبي، إجازة رسمية، ظرف طارئ..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
+                            <input type="text" id="exception-reason-input" name="reason" placeholder="{{ __('مثال: حضور مؤتمر طبي، إجازة رسمية، ظرف طارئ...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary pr-9" />
                             <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px]">info</span>
                         </div>
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="exception-reason-input-en" class="text-[10px] font-black text-clinic-muted block">
-                                    سبب الاستثناء / الإجازة
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('سبب الاستثناء / الإجازة') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="exception-reason-input-en" name="reason_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
@@ -447,10 +447,10 @@
                     <div class="pt-2 flex items-center gap-2">
                         <button type="submit" id="submit-exception-btn" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer text-xs">
                             <span class="material-symbols-outlined text-[18px]">save</span>
-                            <span>حفظ الاستثناء</span>
+                            <span>{{ __('حفظ الاستثناء') }}</span>
                         </button>
                         <button type="button" onclick="closeAddExceptionModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
-                            إلغاء
+                            {{ __('إلغاء') }}
                         </button>
                     </div>
                 </form>
@@ -466,9 +466,9 @@
                         <span class="material-symbols-outlined text-[24px]">delete_forever</span>
                     </div>
                     <div class="space-y-1">
-                        <h3 class="text-xs font-black text-clinic-text">تأكيد حذف الاستثناء</h3>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('تأكيد حذف الاستثناء') }}</h3>
                         <p class="text-[11px] text-clinic-muted font-bold leading-relaxed">
-                            هل أنت متأكد من حذف هذا الاستثناء؟ سيتم إلغاء الإجازة أو التعديل واستعادة جدول مواعيد العمل الطبيعي.
+                            {{ __('هل أنت متأكد من حذف هذا الاستثناء؟ سيتم إلغاء الإجازة أو التعديل واستعادة جدول مواعيد العمل الطبيعي.') }}
                         </p>
                     </div>
                 </div>
@@ -477,10 +477,10 @@
                 <div class="pt-2 flex items-center gap-2">
                     <button type="button" id="confirm-delete-btn" onclick="executeDeleteException()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">delete</span>
-                        <span id="confirm-delete-btn-text">نعم، حذف الاستثناء</span>
+                        <span id="confirm-delete-btn-text">{{ __('نعم، حذف الاستثناء') }}</span>
                     </button>
                     <button type="button" onclick="closeDeleteConfirmModal()" class="bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text text-xs font-bold py-3 px-4 rounded-2xl border border-clinic-border/60 transition-colors cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                 </div>
             </div>
@@ -672,7 +672,7 @@
                 const dot = row.querySelector('.day-dot');
                 const title = row.querySelector('.day-title');
                 const timeText = row.querySelector('.day-time-text');
-                const formatted = row.getAttribute('data-time-formatted') || '05:00 م - 10:00 م';
+                const formatted = row.getAttribute('data-time-formatted') || {{ \Illuminate\Support\Js::from(__('05:00 م - 10:00 م')) }};
 
                 if (checkbox.checked) {
                     if (dot) {
@@ -698,7 +698,7 @@
                         title.classList.add('text-clinic-muted');
                     }
                     if (timeText) {
-                        timeText.textContent = 'عطلة العيادة';
+                        timeText.textContent = {{ \Illuminate\Support\Js::from(__('عطلة العيادة')) }};
                         timeText.classList.remove('text-clinic-primary', 'font-mono', 'font-bold');
                         timeText.classList.add('text-clinic-muted', 'font-medium');
                     }
@@ -710,13 +710,13 @@
             window.saveCurrentBranchSchedule = async function () {
                 const activePanel = document.querySelector('.branch-panel:not(.hidden)');
                 if (!activePanel) {
-                    toast('يرجى اختيار فرع أولاً.', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('يرجى اختيار فرع أولاً.')) }}, 'error');
                     return;
                 }
 
                 const branchId = activePanel.getAttribute('data-branch-id');
                 if (!branchId) {
-                    toast('تعذر تحديد معرف الفرع النشط.', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('تعذر تحديد معرف الفرع النشط.')) }}, 'error');
                     return;
                 }
 
@@ -740,10 +740,10 @@
 
                 const btn = document.getElementById('save-schedules-btn');
                 const btnText = document.getElementById('save-schedules-btn-text');
-                const originalText = btnText ? btnText.textContent : 'حفظ وتطبيق مواعيد العمل';
+                const originalText = btnText ? btnText.textContent : {{ \Illuminate\Support\Js::from(__('حفظ وتطبيق مواعيد العمل')) }};
 
                 if (btn) btn.disabled = true;
-                if (btnText) btnText.textContent = 'جاري الحفظ والتطبيق...';
+                if (btnText) btnText.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحفظ والتطبيق...')) }};
 
                 try {
                     const response = await fetch(`/api/v1/doctor/branches/${branchId}/schedules`, {
@@ -755,13 +755,13 @@
 
                     const result = await response.json();
                     if (response.ok && result.success) {
-                        toast('تم حفظ وتحديث جدول مواعيد العمل بنجاح', 'success');
+                        toast({{ \Illuminate\Support\Js::from(__('تم حفظ وتحديث جدول مواعيد العمل بنجاح')) }}, 'success');
                     } else {
-                        toast(result.message || 'حدث خطأ أثناء حفظ مواعيد العمل', 'error');
+                        toast(result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ مواعيد العمل')) }}, 'error');
                     }
                 } catch (err) {
                     console.error('Error saving schedule:', err);
-                    toast('تعذر الاتصال بالخادم لحفظ المواعيد', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم لحفظ المواعيد')) }}, 'error');
                 } finally {
                     if (btn) btn.disabled = false;
                     if (btnText) btnText.textContent = originalText;
@@ -791,13 +791,13 @@
                 const lng = lngInput ? lngInput.value.trim() : '';
 
                 if (!name || !address) {
-                    toast('يرجى كتابة اسم الفرع والعنوان بالتفصيل.', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('يرجى كتابة اسم الفرع والعنوان بالتفصيل.')) }}, 'error');
                     return;
                 }
 
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>جاري حفظ الفرع...</span>';
+                    submitBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>جاري حفظ الفرع...</span>')) }};
                 }
 
                 try {
@@ -841,20 +841,20 @@
 
                             // 2. إنشاء لوحة الفرع الجديد مع جدول افتراضي
                             const workingDays = newBranch.working_days || [
-                                { day: 'السبت', day_key: 'saturday', is_open: true, from: '05:00 م', to: '10:00 م', start_time: '17:00', end_time: '22:00' },
-                                { day: 'الأحد', day_key: 'sunday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
-                                { day: 'الإثنين', day_key: 'monday', is_open: true, from: '05:00 م', to: '10:00 م', start_time: '17:00', end_time: '22:00' },
-                                { day: 'الثلاثاء', day_key: 'tuesday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
-                                { day: 'الأربعاء', day_key: 'wednesday', is_open: true, from: '05:00 م', to: '10:00 م', start_time: '17:00', end_time: '22:00' },
-                                { day: 'الخميس', day_key: 'thursday', is_open: true, from: '04:00 م', to: '08:00 م', start_time: '16:00', end_time: '20:00' },
-                                { day: 'الجمعة', day_key: 'friday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
+                                { day: {{ \Illuminate\Support\Js::from(__('السبت')) }}, day_key: 'saturday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('05:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('10:00 م')) }}, start_time: '17:00', end_time: '22:00' },
+                                { day: {{ \Illuminate\Support\Js::from(__('الأحد')) }}, day_key: 'sunday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
+                                { day: {{ \Illuminate\Support\Js::from(__('الإثنين')) }}, day_key: 'monday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('05:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('10:00 م')) }}, start_time: '17:00', end_time: '22:00' },
+                                { day: {{ \Illuminate\Support\Js::from(__('الثلاثاء')) }}, day_key: 'tuesday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
+                                { day: {{ \Illuminate\Support\Js::from(__('الأربعاء')) }}, day_key: 'wednesday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('05:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('10:00 م')) }}, start_time: '17:00', end_time: '22:00' },
+                                { day: {{ \Illuminate\Support\Js::from(__('الخميس')) }}, day_key: 'thursday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('04:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('08:00 م')) }}, start_time: '16:00', end_time: '20:00' },
+                                { day: {{ \Illuminate\Support\Js::from(__('الجمعة')) }}, day_key: 'friday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
                             ];
 
                             let mapsHtml = '';
                             if (newBranch.google_maps_url || (newBranch.latitude && newBranch.longitude)) {
                                 mapsHtml = `
                                     <div class="flex items-center gap-2 pt-1 border-t border-clinic-border/40">
-                                        ${newBranch.google_maps_url ? `<a href="${newBranch.google_maps_url}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-clinic-primary hover:underline flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">map</span><span>خرائط جوجل</span></a>` : ''}
+                                        ${newBranch.google_maps_url ? `<a href="${newBranch.google_maps_url}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-clinic-primary hover:underline flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">map</span><span>${ {{ \Illuminate\Support\Js::from(__('خرائط جوجل')) }} }</span></a>` : ''}
                                         ${(newBranch.latitude && newBranch.longitude) ? `<span class="text-[9px] font-mono text-clinic-muted" dir="ltr">(${newBranch.latitude}, ${newBranch.longitude})</span>` : ''}
                                     </div>
                                 `;
@@ -885,7 +885,7 @@
                                             ` : ''}
                                         </div>
                                         <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                                            مفتوح للعمل
+                                            ${ {{ \Illuminate\Support\Js::from(__('مفتوح للعمل')) }} }
                                         </span>
                                     </div>
                                     ${mapsHtml}
@@ -893,8 +893,8 @@
 
                                 <div class="space-y-2">
                                     <div class="flex items-center justify-between px-1">
-                                        <h5 class="text-xs font-black text-clinic-text">جدول مواعيد الأسبوع</h5>
-                                        <span class="text-[9px] text-clinic-muted font-bold">تفعيل أو إغلاق الأيام</span>
+                                        <h5 class="text-xs font-black text-clinic-text">${ {{ \Illuminate\Support\Js::from(__('جدول مواعيد الأسبوع')) }} }</h5>
+                                        <span class="text-[9px] text-clinic-muted font-bold">${ {{ \Illuminate\Support\Js::from(__('تفعيل أو إغلاق الأيام')) }} }</span>
                                     </div>
                                     <div class="space-y-2">
                                         ${workingDays.map(d => `
@@ -902,13 +902,13 @@
                                                  data-day-key="${d.day_key || ''}"
                                                  data-start-time="${d.start_time || '17:00'}"
                                                  data-end-time="${d.end_time || '22:00'}"
-                                                 data-time-formatted="${d.from && d.to && d.from !== '-' ? d.from + ' - ' + d.to : '05:00 م - 10:00 م'}">
+                                                 data-time-formatted="${d.from && d.to && d.from !== '-' ? d.from + ' - ' + d.to : {{ \Illuminate\Support\Js::from(__('05:00 م - 10:00 م')) }}}">
                                                 <div class="flex items-center gap-2.5">
                                                     <span class="day-dot w-2.5 h-2.5 rounded-full ${d.is_open ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
                                                     <div>
                                                         <h6 class="day-title text-xs font-black ${d.is_open ? 'text-clinic-text' : 'text-clinic-muted'}">${d.day}</h6>
                                                         <span class="day-time-text text-[10px] ${d.is_open ? 'text-clinic-primary font-mono font-bold' : 'text-clinic-muted font-medium'} block">
-                                                            ${d.is_open ? (d.from + ' - ' + d.to) : 'عطلة العيادة'}
+                                                            ${d.is_open ? (d.from + ' - ' + d.to) : {{ \Illuminate\Support\Js::from(__('عطلة العيادة')) }}}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -938,19 +938,19 @@
                             newTabBtn.click();
                         }
 
-                        toast('تمت إضافة الفرع بنجاح', 'success');
+                        toast({{ \Illuminate\Support\Js::from(__('تمت إضافة الفرع بنجاح')) }}, 'success');
                         closeAddBranchModal();
                         document.getElementById('add-branch-form').reset();
                     } else {
-                        toast(result.message || 'فشل إضافة الفرع، يرجى مراجعة البيانات', 'error');
+                        toast(result.message || {{ \Illuminate\Support\Js::from(__('فشل إضافة الفرع، يرجى مراجعة البيانات')) }}, 'error');
                     }
                 } catch (err) {
                     console.error('Error adding branch:', err);
-                    toast('حدث خطأ أثناء الاتصال بالخادم لإضافة الفرع', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء الاتصال بالخادم لإضافة الفرع')) }}, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
-                        submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span><span>حفظ وإضافة الفرع</span>';
+                        submitBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px]">check_circle</span><span>حفظ وإضافة الفرع</span>')) }};
                     }
                 }
             };
@@ -982,16 +982,16 @@
                 const startTime = startTimeInput ? startTimeInput.value : null;
                 const endTime = endTimeInput ? endTimeInput.value : null;
                 const capacity = (capacityInput && capacityInput.value) ? parseInt(capacityInput.value) : null;
-                const reason = (reasonInput && reasonInput.value.trim()) ? reasonInput.value.trim() : (isClosed ? 'إجازة طارئة / إيقاف الحجز' : 'ساعات عمل معدّلة');
+                const reason = (reasonInput && reasonInput.value.trim()) ? reasonInput.value.trim() : (isClosed ? {{ \Illuminate\Support\Js::from(__('إجازة طارئة / إيقاف الحجز')) }} : {{ \Illuminate\Support\Js::from(__('ساعات عمل معدّلة')) }});
 
                 if (!date) {
-                    toast('يرجى تحديد التاريخ.', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('يرجى تحديد التاريخ.')) }}, 'error');
                     return;
                 }
 
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>جاري حفظ الاستثناء...</span>';
+                    submitBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>جاري حفظ الاستثناء...</span>')) }};
                 }
 
                 try {
@@ -1037,11 +1037,11 @@
                                             <span class="text-xs font-black text-clinic-text">${reason}</span>
                                             ${isClosed ? `
                                                 <span class="text-[9px] font-bold px-2 py-0.2 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                                                    إغلاق كامل / إيقاف الحجز
+                                                    ${ {{ \Illuminate\Support\Js::from(__('إغلاق كامل / إيقاف الحجز')) }} }
                                                 </span>
                                             ` : `
                                                 <span class="text-[9px] font-bold px-2 py-0.2 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                                                    مواعيد معدّلة
+                                                    ${ {{ \Illuminate\Support\Js::from(__('مواعيد معدّلة')) }} }
                                                 </span>
                                             `}
                                         </div>
@@ -1064,13 +1064,13 @@
                                             ` : ''}
                                             ${!isClosed && capacity ? `
                                                 <span>•</span>
-                                                <span>سعة ${capacity} كشف</span>
+                                                <span>${ {{ \Illuminate\Support\Js::from(__('سعة')) }} } ${capacity} ${ {{ \Illuminate\Support\Js::from(__('كشف')) }} }</span>
                                             ` : ''}
                                         </div>
                                     </div>
                                 </div>
 
-                                <button type="button" onclick="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="حذف الاستثناء">
+                                <button type="button" onclick="deleteException(this)" class="w-7 h-7 rounded-lg bg-clinic-card hover:bg-rose-500/10 text-clinic-muted hover:text-rose-500 border border-clinic-border/60 flex items-center justify-center transition-colors cursor-pointer shrink-0" title="${ {{ \Illuminate\Support\Js::from(__('حذف الاستثناء')) }} }">
                                     <span class="material-symbols-outlined text-[15px]">delete</span>
                                 </button>
                             `;
@@ -1078,20 +1078,20 @@
                             list.insertBefore(newItem, list.firstChild);
                         }
 
-                        toast('تمت إضافة الاستثناء وإيقاف الحجز بنجاح', 'success');
+                        toast({{ \Illuminate\Support\Js::from(__('تمت إضافة الاستثناء وإيقاف الحجز بنجاح')) }}, 'success');
                         closeAddExceptionModal();
                         document.getElementById('add-exception-form').reset();
                         toggleCustomTimesWrapper(true);
                     } else {
-                        toast(result.message || 'فشل حفظ الاستثناء، تحقق من البيانات', 'error');
+                        toast(result.message || {{ \Illuminate\Support\Js::from(__('فشل حفظ الاستثناء، تحقق من البيانات')) }}, 'error');
                     }
                 } catch (err) {
                     console.error('Error adding exception:', err);
-                    toast('حدث خطأ أثناء حفظ الاستثناء', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ الاستثناء')) }}, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
-                        submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">save</span><span>حفظ الاستثناء</span>';
+                        submitBtn.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px]">save</span><span>حفظ الاستثناء</span>')) }};
                     }
                 }
             };
@@ -1122,10 +1122,10 @@
 
                 const confirmBtn = document.getElementById('confirm-delete-btn');
                 const confirmBtnText = document.getElementById('confirm-delete-btn-text');
-                const originalText = confirmBtnText ? confirmBtnText.textContent : 'نعم، حذف الاستثناء';
+                const originalText = confirmBtnText ? confirmBtnText.textContent : {{ \Illuminate\Support\Js::from(__('نعم، حذف الاستثناء')) }};
 
                 if (confirmBtn) confirmBtn.disabled = true;
-                if (confirmBtnText) confirmBtnText.textContent = 'جاري الحذف...';
+                if (confirmBtnText) confirmBtnText.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحذف...')) }};
 
                 try {
                     if (id && !isNaN(id)) {
@@ -1150,16 +1150,16 @@
                             list.innerHTML = `
                                 <div id="no-exceptions-msg" class="text-center py-4 bg-clinic-bg-subtle rounded-2xl border border-dashed border-clinic-border/70 text-clinic-muted">
                                     <span class="material-symbols-outlined text-[24px] text-clinic-muted/60 block mb-1">event_available</span>
-                                    <p class="text-xs font-bold">لا توجد إجازات أو استثناءات مسجلة حالياً</p>
-                                    <p class="text-[10px] text-clinic-muted/80 mt-0.5">يمكنك إضافة إجازة مؤقتة أو ساعات عمل مخصصة ليوم محدد</p>
+                                    <p class="text-xs font-bold">${ {{ \Illuminate\Support\Js::from(__('لا توجد إجازات أو استثناءات مسجلة حالياً')) }} }</p>
+                                    <p class="text-[10px] text-clinic-muted/80 mt-0.5">${ {{ \Illuminate\Support\Js::from(__('يمكنك إضافة إجازة مؤقتة أو ساعات عمل مخصصة ليوم محدد')) }} }</p>
                                 </div>
                             `;
                         }
-                        toast('تم حذف الاستثناء بنجاح', 'info');
+                        toast({{ \Illuminate\Support\Js::from(__('تم حذف الاستثناء بنجاح')) }}, 'info');
                     }, 200);
                 } catch (err) {
                     console.error('Error deleting exception:', err);
-                    toast('حدث خطأ أثناء حذف الاستثناء', 'error');
+                    toast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حذف الاستثناء')) }}, 'error');
                 } finally {
                     if (confirmBtn) confirmBtn.disabled = false;
                     if (confirmBtnText) confirmBtnText.textContent = originalText;

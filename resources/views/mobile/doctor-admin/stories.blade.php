@@ -1,8 +1,8 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>الحالات والفيديوهات القصيرة - WhatsApp Stories</x-slot:title>
+    <x-slot:title>{{ __('الحالات والفيديوهات القصيرة - WhatsApp Stories') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" id="stories-page-container">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="الحالات والفيديوهات القصيرة" subtitle="قصص العيادة اليومية التثقيفية (24 ساعة)" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('الحالات والفيديوهات القصيرة')" :subtitle="__('قصص العيادة اليومية التثقيفية (24 ساعة)')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Content -->
         <div class="p-4 space-y-4 pb-28 text-right">
@@ -11,13 +11,13 @@
             <div class="bg-clinic-primary-soft/70 border border-clinic-primary/30 rounded-2xl p-3.5 text-xs text-clinic-text space-y-1.5 shadow-2xs">
                 <div class="flex items-center gap-1.5 font-bold text-clinic-primary">
                     <span class="material-symbols-outlined text-[18px]">history_toggle_off</span>
-                    <span class="text-xs">ضوابط نشر الحالات والقصص اليومية:</span>
+                    <span class="text-xs">{{ __('ضوابط نشر الحالات والقصص اليومية:') }}</span>
                 </div>
                 <p class="text-[11px] text-clinic-muted leading-relaxed">
-                    • الحد الأقصى لكل حالة: <strong>60 ثانية</strong> بحجم لا يتجاوز 50 ميجابايت.<br>
-                    • <strong>حذف تلقائي بعد انتهاء الصلاحية (24 ساعة من النشر)</strong> لضمان محتوى يومي متجدد.<br>
-                    • يمكنك رفع <strong>أكثر من قصة متتالية</strong>، وستعرض تلقائياً للمرضى كشريط تشغيل متسلسل مثل الواتساب.<br>
-                    • تُحتسب مشاهدة فور فتح المريض للستوري حتى ولو لثانية واحدة.
+                    {{ __('• الحد الأقصى لكل حالة:') }} <strong>{{ __('60 ثانية') }}</strong> {{ __('بحجم لا يتجاوز 50 ميجابايت.') }}<br>
+                    • <strong>{{ __('حذف تلقائي بعد انتهاء الصلاحية (24 ساعة من النشر)') }}</strong> {{ __('لضمان محتوى يومي متجدد.') }}<br>
+                    {{ __('• يمكنك رفع') }} <strong>{{ __('أكثر من قصة متتالية') }}</strong>{{ __('، وستعرض تلقائياً للمرضى كشريط تشغيل متسلسل مثل الواتساب.') }}<br>
+                    {{ __('• تُحتسب مشاهدة فور فتح المريض للستوري حتى ولو لثانية واحدة.') }}
                 </p>
             </div>
 
@@ -28,7 +28,7 @@
                     <div class="w-8 h-8 mx-auto rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center mb-1">
                         <span class="material-symbols-outlined text-[18px]">amp_stories</span>
                     </div>
-                    <span class="text-[10px] text-clinic-muted font-bold block">الحالات النشطة</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block">{{ __('الحالات النشطة') }}</span>
                     <span class="text-base font-black text-clinic-text font-mono" id="stat-stories-count">{{ $data['stories_count'] ?? 0 }}</span>
                 </div>
 
@@ -37,7 +37,7 @@
                     <div class="w-8 h-8 mx-auto rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mb-1">
                         <span class="material-symbols-outlined text-[18px]">visibility</span>
                     </div>
-                    <span class="text-[10px] text-clinic-muted font-bold block">المشاهدات</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block">{{ __('المشاهدات') }}</span>
                     <span class="text-base font-black text-emerald-600 dark:text-emerald-400 font-mono" id="stat-views-count">{{ $data['total_views'] ?? 0 }}</span>
                 </div>
 
@@ -46,7 +46,7 @@
                     <div class="w-8 h-8 mx-auto rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mb-1">
                         <span class="material-symbols-outlined text-[18px]">favorite</span>
                     </div>
-                    <span class="text-[10px] text-clinic-muted font-bold block">الإعجابات</span>
+                    <span class="text-[10px] text-clinic-muted font-bold block">{{ __('الإعجابات') }}</span>
                     <span class="text-base font-black text-rose-600 dark:text-rose-400 font-mono" id="stat-likes-count">{{ $data['total_likes'] ?? 0 }}</span>
                 </div>
             </div>
@@ -67,15 +67,15 @@
                     </div>
                     <div>
                         <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
-                            <span>معاينة شريط الواتساب للمرضى</span>
-                            <span class="px-1.5 py-0.5 text-[9px] bg-emerald-500/20 text-emerald-400 rounded-md font-bold">مباشر</span>
+                            <span>{{ __('معاينة شريط الواتساب للمرضى') }}</span>
+                            <span class="px-1.5 py-0.5 text-[9px] bg-emerald-500/20 text-emerald-400 rounded-md font-bold">{{ __('مباشر') }}</span>
                         </h4>
-                        <p class="text-[10px] text-clinic-muted mt-0.5">شاهد كيف تظهر الحالات المتتالية للمرضى مع شريط التقدم</p>
+                        <p class="text-[10px] text-clinic-muted mt-0.5">{{ __('شاهد كيف تظهر الحالات المتتالية للمرضى مع شريط التقدم') }}</p>
                     </div>
                 </div>
                 <button type="button" onclick="openStoryPlayer(0)" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[15px]">play_circle</span>
-                    <span>تشغيل</span>
+                    <span>{{ __('تشغيل') }}</span>
                 </button>
             </div>
             @endif
@@ -85,17 +85,17 @@
                 <div class="flex items-center justify-between">
                     <h4 class="text-sm font-black text-clinic-text flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-clinic-primary text-[20px]">add_circle</span>
-                        <span>رفع حالة / ستوري جديدة</span>
+                        <span>{{ __('رفع حالة / ستوري جديدة') }}</span>
                     </h4>
                     <span class="text-[10px] bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-full font-bold border border-amber-500/20">
-                        صلاحية 24 ساعة فقط
+                        {{ __('صلاحية 24 ساعة فقط') }}
                     </span>
                 </div>
 
                 <!-- اختيار ملف الفيديو -->
                 <div class="space-y-2">
                     <label class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                        <span>فيديو الستوري (إجباري - أقصى مدة 60 ثانية) <span class="text-rose-500">*</span></span>
+                        <span>{{ __('فيديو الستوري (إجباري - أقصى مدة 60 ثانية)') }} <span class="text-rose-500">*</span></span>
                         <span id="story-duration-badge" class="hidden text-[11px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-lg font-mono font-bold">00:00</span>
                     </label>
 
@@ -104,8 +104,8 @@
                         <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                             <span class="material-symbols-outlined text-[26px]">video_call</span>
                         </div>
-                        <span id="story-filename" class="text-xs font-bold text-clinic-text">اضغط لاختيار فيديو الحالة</span>
-                        <span class="text-[11px] text-clinic-muted font-mono">MP4, MOV, WebM (أقصى حجم 50MB و 60 ثانية)</span>
+                        <span id="story-filename" class="text-xs font-bold text-clinic-text">{{ __('اضغط لاختيار فيديو الحالة') }}</span>
+                        <span class="text-[11px] text-clinic-muted font-mono">{{ __('MP4, MOV, WebM (أقصى حجم 50MB و 60 ثانية)') }}</span>
                     </div>
 
                     <!-- Video Preview Player (Hidden until selected) -->
@@ -113,10 +113,10 @@
                         <div class="flex items-center justify-between text-xs text-clinic-muted font-bold px-1">
                             <span class="flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[16px]">play_circle</span>
-                                <span>معاينة الفيديو قبل النشر:</span>
+                                <span>{{ __('معاينة الفيديو قبل النشر:') }}</span>
                             </span>
                             <button type="button" onclick="clearSelectedStoryFile()" class="text-rose-500 hover:text-rose-700 text-xs cursor-pointer">
-                                إلغاء الملف
+                                {{ __('إلغاء الملف') }}
                             </button>
                         </div>
                         <video id="story-preview-player" class="w-full max-h-56 rounded-2xl bg-black border border-slate-700 shadow-md" controls preload="metadata"></video>
@@ -124,21 +124,21 @@
 
                     <div id="story-file-error-msg" class="hidden text-xs font-bold text-rose-500 flex items-center gap-1 pt-1">
                         <span class="material-symbols-outlined text-[16px]">error</span>
-                        <span id="story-file-error-text">الملف غير صالح</span>
+                        <span id="story-file-error-text">{{ __('الملف غير صالح') }}</span>
                     </div>
                 </div>
 
                 <!-- عنوان الستوري -->
                 <div class="space-y-1.5">
-                    <label for="story-title" class="text-xs font-bold text-clinic-text">عنوان الستوري (اختياري)</label>
-                    <input type="text" id="story-title" maxlength="255" placeholder="مثال: نصيحة سريعة لسلامة أسنان طفلك، تنويه هام..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    <label for="story-title" class="text-xs font-bold text-clinic-text">{{ __('عنوان الستوري (اختياري)') }}</label>
+                    <input type="text" id="story-title" maxlength="255" placeholder="{{ __('مثال: نصيحة سريعة لسلامة أسنان طفلك، تنويه هام...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary" />
                 </div>
 
                 @if ($bilingualContentEnabled ?? false)
                     <div class="space-y-1.5">
                         <label for="story-title-en" class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                            <span>عنوان الستوري بالإنجليزية (اختياري)</span>
-                            <span class="text-[9px] font-normal text-clinic-muted">اختياري — English</span>
+                            <span>{{ __('عنوان الستوري بالإنجليزية (اختياري)') }}</span>
+                            <span class="text-[9px] font-normal text-clinic-muted">{{ __('اختياري — English') }}</span>
                         </label>
                         <input type="text" id="story-title-en" dir="ltr" maxlength="255" placeholder="English story title" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
@@ -146,9 +146,9 @@
 
                 <!-- الفرع المستهدف -->
                 <div class="space-y-1.5">
-                    <label for="story-branch-select" class="text-xs font-bold text-clinic-text">الفرع التابع له (اختياري)</label>
+                    <label for="story-branch-select" class="text-xs font-bold text-clinic-text">{{ __('الفرع التابع له (اختياري)') }}</label>
                     <select id="story-branch-select" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-3 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary">
-                        <option value="">جميع الفروع (حالة عامة للعيادة)</option>
+                        <option value="">{{ __('جميع الفروع (حالة عامة للعيادة)') }}</option>
                         @foreach ($data['branches'] ?? [] as $branch)
                             <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                         @endforeach
@@ -158,13 +158,13 @@
                 <!-- تنبيه الحذف بعد 24 ساعة -->
                 <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 flex items-start gap-2 text-amber-500 text-xs font-medium">
                     <span class="material-symbols-outlined text-[18px] shrink-0">schedule</span>
-                    <span>تنبيه: سيتم نشر هذه الستوري في شريط قصص العيادة وتظل متاحة للمرضى لمدة <strong>24 ساعة</strong> من الآن، ثم تحذف تلقائياً من النظام ووحدة التخزين.</span>
+                    <span>{{ __('تنبيه: سيتم نشر هذه الستوري في شريط قصص العيادة وتظل متاحة للمرضى لمدة') }} <strong>{{ __('24 ساعة') }}</strong> {{ __('من الآن، ثم تحذف تلقائياً من النظام ووحدة التخزين.') }}</span>
                 </div>
 
                 <!-- زر النشر -->
                 <button type="button" id="btn-submit-story" onclick="submitStoryUpload()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl font-black text-xs transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">publish</span>
-                    <span id="btn-submit-story-text">نشر الحالة الآن (24 ساعة)</span>
+                    <span id="btn-submit-story-text">{{ __('نشر الحالة الآن (24 ساعة)') }}</span>
                     <div id="btn-submit-story-spinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                 </button>
             </div>
@@ -174,10 +174,10 @@
                 <div class="flex items-center justify-between">
                     <h4 class="text-sm font-black text-clinic-text flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-emerald-500 text-[20px]">amp_stories</span>
-                        <span>الحالات المنشورة حالياً (آخر 24 ساعة)</span>
+                        <span>{{ __('الحالات المنشورة حالياً (آخر 24 ساعة)') }}</span>
                     </h4>
                     <span class="text-xs font-mono font-bold text-clinic-muted" id="active-stories-badge">
-                        {{ count($data['stories'] ?? []) }} حالات
+                        {{ count($data['stories'] ?? []) }} {{ __('حالات') }}
                     </span>
                 </div>
 
@@ -198,27 +198,27 @@
 
                                     <div class="space-y-1">
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <h5 class="text-xs font-black text-clinic-text">{{ $story->title ?: 'حالة يومية بدون عنوان' }}</h5>
+                                            <h5 class="text-xs font-black text-clinic-text">{{ $story->title ?: __('حالة يومية بدون عنوان') }}</h5>
                                             <span class="text-[10px] bg-slate-800 text-slate-300 font-mono px-1.5 py-0.2 rounded-md">
-                                                {{ $story->duration_seconds }}ث
+                                                {{ $story->duration_seconds }}{{ __('ث') }}
                                             </span>
                                         </div>
                                         <div class="flex items-center gap-2 text-[11px] text-clinic-muted font-bold">
                                             <span class="flex items-center gap-0.5">
                                                 <span class="material-symbols-outlined text-[13px]">location_on</span>
-                                                <span>{{ $story->branch?->name ?? 'جميع الفروع' }}</span>
+                                                <span>{{ $story->branch?->name ?? __('جميع الفروع') }}</span>
                                             </span>
                                             <span>•</span>
                                             <span class="text-amber-500 flex items-center gap-0.5 font-mono">
                                                 <span class="material-symbols-outlined text-[13px]">timer</span>
-                                                <span>متبقي {{ $story->remaining_hours }}س</span>
+                                                <span>{{ __('متبقي') }} {{ $story->remaining_hours }}{{ __('س') }}</span>
                                             </span>
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- زر الحذف -->
-                                <button type="button" onclick="confirmDeleteStory({{ $story->id }}, '{{ addslashes($story->title ?: 'هذه الستوري') }}')" class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0" title="حذف الستوري">
+                                <button type="button" onclick="confirmDeleteStory({{ $story->id }}, '{{ addslashes($story->title ?: __('هذه الستوري')) }}')" class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0" title="{{ __('حذف الستوري') }}">
                                     <span class="material-symbols-outlined text-[17px]">delete</span>
                                 </button>
                             </div>
@@ -229,16 +229,16 @@
                                     <span class="flex items-center gap-1 text-emerald-500">
                                         <span class="material-symbols-outlined text-[15px]">visibility</span>
                                         <span class="font-mono">{{ $story->views_count ?? 0 }}</span>
-                                        <span>مشاهدة</span>
+                                        <span>{{ __('مشاهدة') }}</span>
                                     </span>
                                     <span class="flex items-center gap-1 text-rose-500">
                                         <span class="material-symbols-outlined text-[15px]">favorite</span>
                                         <span class="font-mono">{{ $story->likes_count ?? 0 }}</span>
-                                        <span>إعجاب</span>
+                                        <span>{{ __('إعجاب') }}</span>
                                     </span>
                                 </div>
                                 <span class="text-[10px] text-clinic-muted font-mono">
-                                    نُشرت: {{ $story->uploaded_at ? $story->uploaded_at->format('h:i A') : '' }}
+                                    {{ __('نُشرت:') }} {{ $story->uploaded_at ? $story->uploaded_at->format('h:i A') : '' }}
                                 </span>
                             </div>
                         </div>
@@ -247,8 +247,8 @@
                             <div class="w-12 h-12 mx-auto rounded-full bg-slate-800 text-slate-400 flex items-center justify-center">
                                 <span class="material-symbols-outlined text-[24px]">amp_stories</span>
                             </div>
-                            <h5 class="text-xs font-bold text-clinic-text">لا توجد حالات منشورة حالياً</h5>
-                            <p class="text-[11px] text-clinic-muted">قم برفع أول حالة لعيادتك لتظهر فوراً للمرضى في شريط قصص التطبيق كشريط الواتساب.</p>
+                            <h5 class="text-xs font-bold text-clinic-text">{{ __('لا توجد حالات منشورة حالياً') }}</h5>
+                            <p class="text-[11px] text-clinic-muted">{{ __('قم برفع أول حالة لعيادتك لتظهر فوراً للمرضى في شريط قصص التطبيق كشريط الواتساب.') }}</p>
                         </div>
                     @endforelse
                 </div>
@@ -263,16 +263,16 @@
                     <span class="material-symbols-outlined text-[28px]">delete_forever</span>
                 </div>
                 <div class="text-center space-y-1">
-                    <h4 class="text-sm font-black text-clinic-text">تأكيد حذف الحالة</h4>
-                    <p class="text-xs text-clinic-muted" id="delete-story-modal-text">هل أنت متأكد من حذف هذه الستوري نهائياً؟ سيتم إزالتها من شريط الواتساب للمرضى وحذف ملف الفيديو فوراً.</p>
+                    <h4 class="text-sm font-black text-clinic-text">{{ __('تأكيد حذف الحالة') }}</h4>
+                    <p class="text-xs text-clinic-muted" id="delete-story-modal-text">{{ __('هل أنت متأكد من حذف هذه الستوري نهائياً؟ سيتم إزالتها من شريط الواتساب للمرضى وحذف ملف الفيديو فوراً.') }}</p>
                 </div>
                 <div class="flex items-center gap-2 pt-2">
                     <button type="button" onclick="closeDeleteStoryModal()" class="flex-1 py-2.5 rounded-xl border border-clinic-border text-xs font-bold text-clinic-text hover:bg-clinic-bg-subtle transition-colors cursor-pointer">
-                        تراجع
+                        {{ __('تراجع') }}
                     </button>
                     <button type="button" id="confirm-delete-story-btn" onclick="executeDeleteStory()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-colors shadow-md cursor-pointer flex items-center justify-center gap-1">
                         <span class="material-symbols-outlined text-[16px]">check</span>
-                        <span id="confirm-delete-btn-text">تأكيد الحذف</span>
+                        <span id="confirm-delete-btn-text">{{ __('تأكيد الحذف') }}</span>
                     </button>
                 </div>
             </div>
@@ -293,8 +293,8 @@
                             <span class="material-symbols-outlined text-[18px] text-emerald-400">local_hospital</span>
                         </div>
                         <div>
-                            <h4 class="text-xs font-bold" id="player-story-title">عنوان الحالة</h4>
-                            <span class="text-[10px] text-slate-300 font-mono" id="player-story-branch">الفرع الرئيسي</span>
+                            <h4 class="text-xs font-bold" id="player-story-title">{{ __('عنوان الحالة') }}</h4>
+                            <span class="text-[10px] text-slate-300 font-mono" id="player-story-branch">{{ __('الفرع الرئيسي') }}</span>
                         </div>
                     </div>
                     <button type="button" onclick="closeStoryPlayer()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white cursor-pointer transition-colors">
@@ -326,7 +326,7 @@
                     </span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span id="player-story-time" class="text-[10px] text-slate-400 font-mono">منذ ساعتين</span>
+                    <span id="player-story-time" class="text-[10px] text-slate-400 font-mono">{{ __('منذ ساعتين') }}</span>
                 </div>
             </div>
         </div>
@@ -345,13 +345,13 @@
             @foreach($data['stories'] ?? [] as $s)
             {
                 id: {{ $s->id }},
-                title: '{{ addslashes($s->title ?: 'حالة العيادة اليومية') }}',
-                branch: '{{ addslashes($s->branch?->name ?? 'جميع الفروع') }}',
+                title: '{{ addslashes($s->title ?: __('حالة العيادة اليومية')) }}',
+                branch: '{{ addslashes($s->branch?->name ?? __('جميع الفروع')) }}',
                 duration: {{ (int) $s->duration_seconds }},
                 video_url: '{{ $s->video_url }}',
                 views: {{ (int) $s->views_count }},
                 likes: {{ (int) $s->likes_count }},
-                remaining_hours: '{{ $s->remaining_hours }}س'
+                remaining_hours: {{ \Illuminate\Support\Js::from(__(':hours س', ['hours' => $s->remaining_hours])) }}
             },
             @endforeach
         ];
@@ -377,7 +377,7 @@
 
             // Check size (50MB)
             if (file.size > 50 * 1024 * 1024) {
-                showStoryError('حجم ملف الفيديو يتجاوز 50 ميجابايت.');
+                showStoryError({{ \Illuminate\Support\Js::from(__('حجم ملف الفيديو يتجاوز 50 ميجابايت.')) }});
                 clearSelectedStoryFile();
                 return;
             }
@@ -392,19 +392,19 @@
             previewPlayer.onloadedmetadata = function() {
                 const dur = Math.round(previewPlayer.duration);
                 if (dur > 60) {
-                    showStoryError('مدة الستوري (' + dur + ' ثانية) تتجاوز الحد الأقصى المسموح به (60 ثانية).');
+                    showStoryError({{ \Illuminate\Support\Js::from(__('مدة الستوري (')) }} + dur +{{ \Illuminate\Support\Js::from(__(' ثانية) تتجاوز الحد الأقصى المسموح به (60 ثانية).')) }});
                     clearSelectedStoryFile();
                     return;
                 }
                 detectedDuration = dur || 15;
-                durationBadge.textContent = 'المدة: ' + dur + ' ثانية';
+                durationBadge.textContent = {{ \Illuminate\Support\Js::from(__('المدة: ')) }} + dur + {{ \Illuminate\Support\Js::from(__(' ثانية')) }};
                 durationBadge.classList.remove('hidden');
             };
         });
 
         function clearSelectedStoryFile() {
             fileInput.value = '';
-            filenameDisplay.textContent = 'اضغط لاختيار فيديو الحالة';
+            filenameDisplay.textContent = {{ \Illuminate\Support\Js::from(__('اضغط لاختيار فيديو الحالة')) }};
             durationBadge.classList.add('hidden');
             previewWrapper.classList.add('hidden');
             previewPlayer.pause();
@@ -426,7 +426,7 @@
         async function submitStoryUpload() {
             const file = fileInput.files[0];
             if (!file) {
-                showStoryError('يرجى اختيار ملف الفيديو أولاً.');
+                showStoryError({{ \Illuminate\Support\Js::from(__('يرجى اختيار ملف الفيديو أولاً.')) }});
                 return;
             }
 
@@ -441,7 +441,7 @@
             const spinner = document.getElementById('btn-submit-story-spinner');
 
             btn.disabled = true;
-            btnText.textContent = 'جارٍ رفع ونشر الستوري...';
+            btnText.textContent = {{ \Illuminate\Support\Js::from(__('جارٍ رفع ونشر الستوري...')) }};
             spinner.classList.remove('hidden');
 
             const formData = new FormData();
@@ -484,21 +484,21 @@
                 const result = await response.json();
 
                 if (response.ok && (result.success || result.data)) {
-                    btnText.textContent = 'تم النشر بنجاح!';
+                    btnText.textContent = {{ \Illuminate\Support\Js::from(__('تم النشر بنجاح!')) }};
                     setTimeout(() => {
                         window.location.reload();
                     }, 800);
                 } else {
-                    const errorMsg = result.message || (result.errors ? Object.values(result.errors).flat().join(' ') : 'تعذر نشر الستوري');
+                    const errorMsg = result.message || (result.errors ? Object.values(result.errors).flat().join(' ') : {{ \Illuminate\Support\Js::from(__('تعذر نشر الستوري')) }});
                     showStoryError(errorMsg);
                     btn.disabled = false;
-                    btnText.textContent = 'نشر الحالة الآن (24 ساعة)';
+                    btnText.textContent = {{ \Illuminate\Support\Js::from(__('نشر الحالة الآن (24 ساعة)')) }};
                     spinner.classList.add('hidden');
                 }
             } catch (err) {
-                showStoryError('حدث خطأ في الاتصال بالخادم أثناء رفع الفيديو.');
+                showStoryError({{ \Illuminate\Support\Js::from(__('حدث خطأ في الاتصال بالخادم أثناء رفع الفيديو.')) }});
                 btn.disabled = false;
-                btnText.textContent = 'نشر الحالة الآن (24 ساعة)';
+                btnText.textContent = {{ \Illuminate\Support\Js::from(__('نشر الحالة الآن (24 ساعة)')) }};
                 spinner.classList.add('hidden');
             }
         }
@@ -506,7 +506,7 @@
         // Delete Story Modal
         function confirmDeleteStory(id, title) {
             storyToDeleteId = id;
-            document.getElementById('delete-story-modal-text').textContent = 'هل أنت متأكد من رغبتك في حذف "' + title + '"؟ سيتم حذفها نهائياً من العيادة والسيرفر.';
+            document.getElementById('delete-story-modal-text').textContent = {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من رغبتك في حذف "')) }} + title + {{ \Illuminate\Support\Js::from(__('"؟ سيتم حذفها نهائياً من العيادة والسيرفر.')) }};
             document.getElementById('delete-story-modal').classList.remove('hidden');
         }
 
@@ -521,7 +521,7 @@
             const btn = document.getElementById('confirm-delete-story-btn');
             const btnText = document.getElementById('confirm-delete-btn-text');
             btn.disabled = true;
-            btnText.textContent = 'جارٍ الحذف...';
+            btnText.textContent = {{ \Illuminate\Support\Js::from(__('جارٍ الحذف...')) }};
 
             const headers = {
                 'X-Clinic-ID': CLINIC_ID,
@@ -561,13 +561,13 @@
                         window.location.reload();
                     }
                 } else {
-                    alert('تعذر حذف الستوري، يرجى المحاولة مرة أخرى.');
+                    alert({{ \Illuminate\Support\Js::from(__('تعذر حذف الستوري، يرجى المحاولة مرة أخرى.')) }});
                 }
             } catch (e) {
-                alert('حدث خطأ في الاتصال بالخادم.');
+                alert({{ \Illuminate\Support\Js::from(__('حدث خطأ في الاتصال بالخادم.')) }});
             } finally {
                 btn.disabled = false;
-                btnText.textContent = 'تأكيد الحذف';
+                btnText.textContent = {{ \Illuminate\Support\Js::from(__('تأكيد الحذف')) }};
             }
         }
 
@@ -619,7 +619,7 @@
             playerBranch.textContent = story.branch;
             playerViews.textContent = story.views;
             playerLikes.textContent = story.likes;
-            playerTime.textContent = 'متبقي ' + story.remaining_hours;
+            playerTime.textContent = {{ \Illuminate\Support\Js::from(__('متبقي ')) }} + story.remaining_hours;
 
             // Reset progress bars
             storiesPlaylist.forEach((_, i) => {

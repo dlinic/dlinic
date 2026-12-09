@@ -1,13 +1,13 @@
 <x-mobile.layout :activeTab="'video-calls'">
-    <x-slot:title>استشارات الفيديو الطبية (Telehealth) | لوحة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('استشارات الفيديو الطبية (Telehealth) | لوحة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" data-api-endpoint="/api/v1/video-calls" dir="rtl">
         <!-- 🔹 Top Header -->
         <x-mobile.header
             :showBack="true"
             backUrl="/mobile/doctor-admin/dashboard"
-            title="مكالمات الفيديو الطبية"
-            subtitle="مواعيد اليوم ومناظرة الحالات أونلاين"
+            :title="__('مكالمات الفيديو الطبية')"
+            :subtitle="__('مواعيد اليوم ومناظرة الحالات أونلاين')"
             :showMenu="true"
             :showThemeToggle="false"
         />
@@ -23,25 +23,25 @@
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                            <h3 class="text-xs font-black">غرفة الاستشارات المرئية</h3>
+                            <h3 class="text-xs font-black">{{ __('غرفة الاستشارات المرئية') }}</h3>
                         </div>
                         <span class="text-[9.5px] font-mono font-bold bg-white/15 px-2.5 py-0.5 rounded-full border border-white/20 shrink-0">
-                            WebRTC • مشفر طبياً
+                            {{ __('WebRTC • مشفر طبياً') }}
                         </span>
                     </div>
 
                     <p class="text-[10.5px] text-white/90 font-medium leading-relaxed">
-                        يتم الربط التلقائي بالصوت والصورة عالي الدقة مع {{ !empty($data['is_pediatric']) ? 'أولياء الأمور' : 'المرضى والمراجعين' }} عند حلول موعد الاستشارة.
+                        {{ __('يتم الربط التلقائي بالصوت والصورة عالي الدقة مع') }} {{ !empty($data['is_pediatric']) ? __('أولياء الأمور') : __('المرضى والمراجعين') }} {{ __('عند حلول موعد الاستشارة.') }}
                     </p>
 
                     <!-- شريط فحص وتأكيد حالة الأجهزة السريعة -->
                     <div class="pt-2 border-t border-white/15 flex items-center justify-between text-[10.5px] text-white/95 gap-2">
                         <span class="flex items-center gap-1.5 font-bold">
                             <span class="material-symbols-outlined text-[16px] text-emerald-300">videocam</span>
-                            <span>الكاميرا والمايك: جاهزون للاتصال</span>
+                            <span>{{ __('الكاميرا والمايك: جاهزون للاتصال') }}</span>
                         </span>
                         <a href="{{ route('mobile.telehealth.pre-call-check') }}" class="bg-white/20 hover:bg-white/30 text-white text-[10.5px] font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95 border border-white/25 flex items-center gap-1 shrink-0 shadow-2xs">
-                            <span>فحص المعدات</span>
+                            <span>{{ __('فحص المعدات') }}</span>
                             <span class="material-symbols-outlined text-[13px]">arrow_back</span>
                         </a>
                     </div>
@@ -53,7 +53,7 @@
                 <div class="flex items-center justify-between px-1">
                     <div class="flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-clinic-primary"></span>
-                        <h4 class="text-xs font-black text-clinic-text">مكالمات اليوم المؤكدة</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{{ __('مكالمات اليوم المؤكدة') }}</h4>
                         <span class="w-5 h-5 rounded-full bg-clinic-primary/10 text-clinic-primary text-[10px] font-mono font-bold flex items-center justify-center">
                             {{ count($data['calls']) }}
                         </span>
@@ -61,7 +61,7 @@
 
                     <span class="inline-flex items-center gap-1 text-[10px] text-clinic-primary font-bold bg-clinic-primary/10 px-2 py-0.5 rounded-lg border border-clinic-primary/20">
                         <span class="w-1.5 h-1.5 rounded-full bg-clinic-primary animate-pulse"></span>
-                        <span>{{ count($data['calls']) }} مرضى بانتظار الاتصال</span>
+                        <span>{{ count($data['calls']) }} {{ __('مرضى بانتظار الاتصال') }}</span>
                     </span>
                 </div>
 
@@ -95,8 +95,8 @@
                             <div class="bg-clinic-bg-subtle/80 rounded-2xl p-2.5 px-3 border border-clinic-border/50 flex items-center justify-between text-xs">
                                 <div class="flex items-center gap-1.5 text-clinic-primary font-bold">
                                     <span class="material-symbols-outlined text-[15px]">schedule</span>
-                                    <span>الموعد: <strong class="font-mono text-clinic-text font-black">{{ $call['time'] }}</strong></span>
-                                    <span class="text-[9.5px] text-clinic-muted font-normal">({{ $index === 0 ? 'الموعد القادم' : 'لاحقاً' }})</span>
+                                    <span>{{ __('الموعد:') }} <strong class="font-mono text-clinic-text font-black">{{ $call['time'] }}</strong></span>
+                                    <span class="text-[9.5px] text-clinic-muted font-normal">({{ $index === 0 ? __('الموعد القادم') : __('لاحقاً') }})</span>
                                 </div>
 
                                 <div class="flex items-center gap-1 text-[10.5px] text-clinic-muted font-mono font-bold">
@@ -109,10 +109,10 @@
                             <div class="pt-0.5 flex items-center gap-2">
                                 <a href="{{ $call['call_url'] }}" class="flex-1 bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white text-xs font-black py-3 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
                                     <span class="material-symbols-outlined text-[19px]">videocam</span>
-                                    <span>دخول الكشف وبدء الاتصال المرئي</span>
+                                    <span>{{ __('دخول الكشف وبدء الاتصال المرئي') }}</span>
                                 </a>
 
-                                <a href="https://wa.me/2{{ $call['phone'] }}?text={{ urlencode('السلام عليكم، معكم ' . ($data['doctor_name'] ?? 'طبيب العيادة') . '. جاهزون لبدء استشارة الفيديو الطبية.') }}" target="_blank" class="w-11 h-11 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0 cursor-pointer" title="تذكير المريض بالواتساب">
+                                <a href="https://wa.me/2{{ $call['phone'] }}?text={{ urlencode(__('السلام عليكم، معكم ') . ($data['doctor_name'] ?? __('طبيب العيادة')) . __('. جاهزون لبدء استشارة الفيديو الطبية.')) }}" target="_blank" class="w-11 h-11 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs shrink-0 cursor-pointer" title="{{ __('تذكير المريض بالواتساب') }}">
                                     <span class="material-symbols-outlined text-[19px]">chat</span>
                                 </a>
                             </div>
@@ -125,7 +125,7 @@
                                             onclick="window.openPrescriptionModal({{ json_encode($call) }})"
                                             class="w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]">
                                         <span class="material-symbols-outlined text-[17px]">verified</span>
-                                        <span>تم إصدار الروشتة والتوصية (معاينة أو تعديل)</span>
+                                        <span>{{ __('تم إصدار الروشتة والتوصية (معاينة أو تعديل)') }}</span>
                                     </button>
                                 @else
                                     <button type="button"
@@ -133,7 +133,7 @@
                                             onclick="window.openPrescriptionModal({{ json_encode($call) }})"
                                             class="w-full bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] shadow-2xs">
                                         <span class="material-symbols-outlined text-[17px]">note_alt</span>
-                                        <span>إصدار توصية أو روشتة إلكترونية</span>
+                                        <span>{{ __('إصدار توصية أو روشتة إلكترونية') }}</span>
                                     </button>
                                 @endif
                             </div>
@@ -144,8 +144,8 @@
                                 <span class="material-symbols-outlined text-[28px]">videocam_off</span>
                             </span>
                             <div class="space-y-1">
-                                <h5 class="text-xs font-black text-clinic-text">لا توجد مكالمات فيديو مجدولة لليوم</h5>
-                                <p class="text-[10px] text-clinic-muted">سيتم إشعارك فور قيام أي مريض بحجز موعد استشارة أونلاين</p>
+                                <h5 class="text-xs font-black text-clinic-text">{{ __('لا توجد مكالمات فيديو مجدولة لليوم') }}</h5>
+                                <p class="text-[10px] text-clinic-muted">{{ __('سيتم إشعارك فور قيام أي مريض بحجز موعد استشارة أونلاين') }}</p>
                             </div>
                         </div>
                     @endforelse
@@ -176,10 +176,10 @@
 
             form.action = `/mobile/doctor-admin/video-calls/${call.id}/prescription`;
 
-            document.getElementById('rx-patient-name').textContent = call.patient_name || 'مريض';
+            document.getElementById('rx-patient-name').textContent = call.patient_name || {{ \Illuminate\Support\Js::from(__('مريض')) }};
             document.getElementById('rx-patient-age').textContent = (call.patient_age || '') + (call.phone ? ' • ' + call.phone : '');
-            document.getElementById('rx-call-time').textContent = 'موعد الكشف: ' + (call.time || 'اليوم');
-            document.getElementById('rx_title').value = call.reason ? ('استشارة فيديو - ' + call.reason) : ('استشارة فيديو - ' + (call.patient_name || ''));
+            document.getElementById('rx-call-time').textContent = {{ \Illuminate\Support\Js::from(__('موعد الكشف: ')) }} + (call.time || {{ \Illuminate\Support\Js::from(__('اليوم')) }});
+            document.getElementById('rx_title').value = call.reason ? ({{ \Illuminate\Support\Js::from(__('استشارة فيديو - ')) }} + call.reason) : ({{ \Illuminate\Support\Js::from(__('استشارة فيديو - ')) }} + (call.patient_name || ''));
 
             medsContainer.innerHTML = '';
             window.addMedicationRow('', '');
@@ -187,7 +187,7 @@
             const fileInput = document.getElementById('rx_file');
             if (fileInput) fileInput.value = '';
             const fileLabel = document.getElementById('rx_file_label');
-            if (fileLabel) fileLabel.textContent = 'اضغط لاختيار صورة أو ملف PDF';
+            if (fileLabel) fileLabel.textContent = {{ \Illuminate\Support\Js::from(__('اضغط لاختيار صورة أو ملف PDF')) }};
 
             const refillCheck = document.getElementById('rx_is_refillable');
             if (refillCheck) {
@@ -217,15 +217,15 @@
             row.className = 'bg-clinic-bg-subtle/80 rounded-2xl p-2.5 border border-clinic-border/60 space-y-2';
             row.innerHTML = `
                 <div class="flex items-center justify-between text-[10px]">
-                    <span class="font-mono font-bold text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-md border border-clinic-border">صنف #${index + 1}</span>
+                    <span class="font-mono font-bold text-clinic-primary bg-clinic-card px-2 py-0.5 rounded-md border border-clinic-border">${ {{ \Illuminate\Support\Js::from(__('صنف #')) }} }${index + 1}</span>
                     <button type="button" onclick="this.closest('.bg-clinic-bg-subtle\\\/80').remove()" class="text-rose-500 hover:text-rose-700 flex items-center gap-0.5 font-bold cursor-pointer">
                         <span class="material-symbols-outlined text-[14px]">delete</span>
-                        <span>حذف</span>
+                        <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                     </button>
                 </div>
                 <div class="space-y-1.5">
-                    <input type="text" name="medications[${index}][name]" value="${name}" required placeholder="اسم الدواء التجاري أو العلمي (مثال: أوجمنتين 1 جم)" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
-                    <input type="text" name="medications[${index}][dose]" value="${dose}" placeholder="الجرعة والتعليمات (مثال: قرص كل 12 ساعة بعد الأكل)" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                    <input type="text" name="medications[${index}][name]" value="${name}" required placeholder="${ {{ \Illuminate\Support\Js::from(__('اسم الدواء التجاري أو العلمي (مثال: أوجمنتين 1 جم)')) }} }" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
+                    <input type="text" name="medications[${index}][dose]" value="${dose}" placeholder="${ {{ \Illuminate\Support\Js::from(__('الجرعة والتعليمات (مثال: قرص كل 12 ساعة بعد الأكل)')) }} }" class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
                 </div>
             `;
             medsContainer.appendChild(row);
@@ -246,7 +246,7 @@
             if (input.files && input.files[0]) {
                 label.textContent = input.files[0].name;
             } else {
-                label.textContent = 'اضغط لاختيار صورة أو ملف PDF';
+                label.textContent = {{ \Illuminate\Support\Js::from(__('اضغط لاختيار صورة أو ملف PDF')) }};
             }
         };
 
@@ -255,7 +255,7 @@
             if (!form) return;
 
             btnSubmit.disabled = true;
-            btnSubmitText.textContent = 'جاري التوثيق والإرسال...';
+            btnSubmitText.textContent = {{ \Illuminate\Support\Js::from(__('جاري التوثيق والإرسال...')) }};
 
             const formData = new FormData(form);
 
@@ -276,19 +276,19 @@
                         cardBtn.className = 'w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-black py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition-all cursor-pointer';
                         cardBtn.innerHTML = `
                             <span class="material-symbols-outlined text-[17px]">verified</span>
-                            <span>تم إصدار الروشتة والتوصية (معاينة أو تعديل)</span>
+                            <span>${ {{ \Illuminate\Support\Js::from(__('تم إصدار الروشتة والتوصية (معاينة أو تعديل)')) }} }</span>
                         `;
                     }
                     window.closePrescriptionModal();
-                    alert(res.message || 'تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.');
+                    alert(res.message || {{ \Illuminate\Support\Js::from(__('تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.')) }});
                 } else {
-                    alert(res.message || 'حدث خطأ أثناء حفظ الروشتة. يرجى التحقق من المدخلات.');
+                    alert(res.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ الروشتة. يرجى التحقق من المدخلات.')) }});
                 }
             } catch (err) {
-                alert('تعذر إرسال الروشتة. تحقق من اتصالك وحاول مرة أخرى.');
+                alert({{ \Illuminate\Support\Js::from(__('تعذر إرسال الروشتة. تحقق من اتصالك وحاول مرة أخرى.')) }});
             } finally {
                 btnSubmit.disabled = false;
-                btnSubmitText.textContent = 'اعتماد وإصدار الروشتة للمريض';
+                btnSubmitText.textContent = {{ \Illuminate\Support\Js::from(__('اعتماد وإصدار الروشتة للمريض')) }};
             }
         };
 

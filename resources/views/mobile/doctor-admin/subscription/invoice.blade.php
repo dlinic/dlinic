@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'subscription'">
-    <x-slot:title>فاتورة رقم #INV-{{ str_pad((string) $subscription->id, 5, '0', STR_PAD_LEFT) }} | Dlinic</x-slot:title>
+    <x-slot:title>{{ __('فاتورة رقم #INV-') }}{{ str_pad((string) $subscription->id, 5, '0', STR_PAD_LEFT) }} | Dlinic</x-slot:title>
 
     @php
         $invNumber = '#INV-'.str_pad((string) $subscription->id, 5, '0', STR_PAD_LEFT);
@@ -11,10 +11,10 @@
             : $subscription->amount);
         $discountValue = max(0, round($grossAmount - $netAmount, 2));
         $statusBadge = match ($subscription->payment_status) {
-            'paid' => ['label' => 'مدفوعة (Paid)', 'cls' => 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'],
-            'pending' => ['label' => 'معلقة (Pending)', 'cls' => 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'],
-            'refunded', 'partially_refunded' => ['label' => 'مسترجعة (Refunded)', 'cls' => 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'],
-            default => ['label' => 'فشلت (Failed)', 'cls' => 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'],
+            'paid' => ['label' => __('مدفوعة (Paid)'), 'cls' => 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'],
+            'pending' => ['label' => __('معلقة (Pending)'), 'cls' => 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'],
+            'refunded', 'partially_refunded' => ['label' => __('مسترجعة (Refunded)'), 'cls' => 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'],
+            default => ['label' => __('فشلت (Failed)'), 'cls' => 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'],
         };
     @endphp
 
@@ -23,7 +23,7 @@
             <x-mobile.header
                 :showBack="true"
                 :backUrl="route('mobile.doctor-admin.subscription')"
-                title="الفاتورة الرسمية"
+                :title="__('الفاتورة الرسمية')"
                 subtitle="فاتورة اشتراك منصة Dlinic رقم {{ $invNumber }}"
                 :showMenu="true"
                 :showThemeToggle="false"
@@ -35,9 +35,9 @@
                 <!-- رأس الفاتورة -->
                 <div class="flex items-start justify-between border-b border-clinic-border/60 pb-3">
                     <div>
-                        <span class="text-[10px] font-bold text-clinic-primary block">منصة Dlinic الطبية</span>
+                        <span class="text-[10px] font-bold text-clinic-primary block">{{ __('منصة Dlinic الطبية') }}</span>
                         <h2 class="text-base font-black text-clinic-text font-mono">{{ $invNumber }}</h2>
-                        <span class="text-[10px] text-clinic-muted font-mono">تاريخ الإصدار: {{ $subscription->created_at?->format('Y-m-d') ?? date('Y-m-d') }}</span>
+                        <span class="text-[10px] text-clinic-muted font-mono">{{ __('تاريخ الإصدار:') }} {{ $subscription->created_at?->format('Y-m-d') ?? date('Y-m-d') }}</span>
                     </div>
                     <span class="px-2.5 py-1 rounded-full border text-[10px] font-black {{ $statusBadge['cls'] }}">
                         {{ $statusBadge['label'] }}
@@ -47,27 +47,27 @@
                 <!-- بيانات المورد والعيادة -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
                     <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-1">
-                        <span class="text-[9.5px] font-black text-clinic-muted block">المنصة الموردة</span>
+                        <span class="text-[9.5px] font-black text-clinic-muted block">{{ __('المنصة الموردة') }}</span>
                         <strong class="text-xs font-black text-clinic-text block">Dlinic Platform</strong>
-                        <span class="text-clinic-muted block">القاهرة، جمهورية مصر العربية</span>
+                        <span class="text-clinic-muted block">{{ __('القاهرة، جمهورية مصر العربية') }}</span>
                         <span class="text-clinic-muted block font-mono">info.dinic@gmail.com</span>
                     </div>
 
                     <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-1">
-                        <span class="text-[9.5px] font-black text-clinic-muted block">إلى العيادة العميل</span>
+                        <span class="text-[9.5px] font-black text-clinic-muted block">{{ __('إلى العيادة العميل') }}</span>
                         <strong class="text-xs font-black text-clinic-text block">{{ $clinic->name }}</strong>
-                        <span class="text-clinic-muted block">الطبيب: {{ $clinic->doctor_name ?? '-' }}</span>
-                        <span class="text-clinic-muted block">التخصص: {{ $clinic->specialty?->name ?? '-' }}</span>
+                        <span class="text-clinic-muted block">{{ __('الطبيب:') }} {{ $clinic->doctor_name ?? '-' }}</span>
+                        <span class="text-clinic-muted block">{{ __('التخصص:') }} {{ $clinic->specialty?->name ?? '-' }}</span>
                     </div>
                 </div>
 
                 <!-- تفاصيل الخدمة -->
                 <div class="bg-clinic-bg-subtle rounded-2xl p-3.5 border border-clinic-border/70 space-y-2 text-xs">
                     <div class="flex items-center justify-between border-b border-clinic-border/40 pb-2">
-                        <span class="text-clinic-muted font-bold">البيان / الخدمة</span>
+                        <span class="text-clinic-muted font-bold">{{ __('البيان / الخدمة') }}</span>
                         <strong class="font-black text-clinic-text">
                             @if ($subscription->isAddon() || $subscription->feature_id)
-                                ميزة إضافية: {{ $subscription->feature?->name ?? '-' }}
+                                {{ __('ميزة إضافية:') }} {{ $subscription->feature?->name ?? '-' }}
                             @else
                                 اشتراك باقة: {{ $subscription->package?->name ?? '-' }}
                             @endif
@@ -75,50 +75,53 @@
                     </div>
 
                     <div class="flex items-center justify-between">
-                        <span class="text-clinic-muted font-bold">فترة الفاتورة</span>
+                        <span class="text-clinic-muted font-bold">{{ __('فترة الفاتورة') }}</span>
                         <span class="font-bold font-mono text-clinic-text">
                             @if ($subscription->isAddon() && !$subscription->ends_at)
-                                {{ $subscription->starts_at?->format('Y-m-d') ?? '-' }} (دائمة)
-                            @else
-                                {{ $subscription->starts_at?->format('Y-m-d') ?? '-' }} إلى {{ $subscription->ends_at?->format('Y-m-d') ?? '-' }}
+                                {{ $subscription->starts_at?->format('Y-m-d') ?? '-' }} {{ __('(دائمة)') }}
+@else
+
+                                {{ $subscription->starts_at?->format('Y-m-d') ?? '-' }} {{ __('إلى') }} {{ $subscription->ends_at?->format('Y-m-d') ?? '-' }}
                             @endif
                         </span>
                     </div>
 
                     <div class="flex items-center justify-between">
-                        <span class="text-clinic-muted font-bold">المدة / الدورية</span>
+                        <span class="text-clinic-muted font-bold">{{ __('المدة / الدورية') }}</span>
                         <span class="font-bold text-clinic-text">
                             @if ($subscription->isAddon() && $subscription->billing_cycle === 'one_time')
-                                دفعة واحدة
-                            @else
-                                {{ $subscription->months_count }} شهر ({{ number_format((float) $subscription->amount, 2) }} ج.م/شهر)
-                            @endif
+                                {{ __('دفعة واحدة') }}
+@else
+
+                                {{ $subscription->months_count }} {{ __('شهر (') }}{{ number_format((float) $subscription->amount, 2) }} {{ __('ج.م/شهر)') }}
+@endif
+
                         </span>
                     </div>
 
                     <div class="flex items-center justify-between border-t border-clinic-border/40 pt-2">
-                        <span class="text-clinic-muted font-bold">المبلغ الإجمالي</span>
-                        <span class="font-black font-mono text-clinic-text">{{ number_format($grossAmount, 2) }} ج.م</span>
+                        <span class="text-clinic-muted font-bold">{{ __('المبلغ الإجمالي') }}</span>
+                        <span class="font-black font-mono text-clinic-text">{{ number_format($grossAmount, 2) }} {{ __('ج.م') }}</span>
                     </div>
 
                     @if ($discountValue > 0)
                         <div class="flex items-center justify-between text-amber-600 dark:text-amber-400">
-                            <span class="font-bold">الخصم المطبق</span>
-                            <span class="font-black font-mono">- {{ number_format($discountValue, 2) }} ج.م</span>
+                            <span class="font-bold">{{ __('الخصم المطبق') }}</span>
+                            <span class="font-black font-mono">- {{ number_format($discountValue, 2) }} {{ __('ج.م') }}</span>
                         </div>
                     @endif
 
                     <div class="flex items-center justify-between border-t border-clinic-border pt-2">
-                        <span class="font-black text-clinic-text">الصافي المستحق</span>
-                        <strong class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">{{ number_format($netAmount, 2) }} ج.م</strong>
+                        <span class="font-black text-clinic-text">{{ __('الصافي المستحق') }}</span>
+                        <strong class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">{{ number_format($netAmount, 2) }} {{ __('ج.م') }}</strong>
                     </div>
                 </div>
 
                 <!-- ملاحظات -->
                 <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/20 text-[10px] font-bold text-clinic-primary leading-relaxed">
-                    هذه الفاتورة صادرة إلكترونياً وتعتبر إشعاراً رسمياً بالاشتراك في منصة Dlinic.
+                    {{ __('هذه الفاتورة صادرة إلكترونياً وتعتبر إشعاراً رسمياً بالاشتراك في منصة Dlinic.') }}
                     @if (!empty($subscription->paymob_transaction_id))
-                        <span class="block mt-1 font-mono">رقم معاملة Paymob: {{ $subscription->paymob_transaction_id }}</span>
+                        <span class="block mt-1 font-mono">{{ __('رقم معاملة Paymob:') }} {{ $subscription->paymob_transaction_id }}</span>
                     @endif
                 </div>
 
@@ -127,13 +130,13 @@
                     <button type="button" onclick="window.print()"
                             class="py-2.5 px-4 rounded-2xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
                         <span class="material-symbols-outlined text-[17px]">print</span>
-                        <span>طباعة الفاتورة</span>
+                        <span>{{ __('طباعة الفاتورة') }}</span>
                     </button>
 
                     <a href="{{ route('mobile.doctor-admin.subscription') }}"
                        class="py-2.5 px-4 rounded-2xl bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold flex items-center justify-center gap-1.5">
                         <span class="material-symbols-outlined text-[17px]">arrow_forward</span>
-                        <span>رجوع للاشتراك</span>
+                        <span>{{ __('رجوع للاشتراك') }}</span>
                     </a>
                 </div>
             </div>

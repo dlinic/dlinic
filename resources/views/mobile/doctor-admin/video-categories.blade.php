@@ -1,9 +1,9 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>تصنيفات الفيديوهات | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('تصنيفات الفيديوهات | لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="تصنيفات الفيديوهات" subtitle="تصنيف وتنظيم مكتبة فيديوهات العيادة" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('تصنيفات الفيديوهات')" :subtitle="__('تصنيف وتنظيم مكتبة فيديوهات العيادة')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Top Action & Summary Bar -->
         <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-clinic-border/60 bg-clinic-card/80 backdrop-blur-md z-30 flex-shrink-0 text-right">
@@ -12,14 +12,14 @@
                     <span class="material-symbols-outlined text-[18px]">category</span>
                 </div>
                 <div>
-                    <h3 class="font-black text-xs text-clinic-text leading-tight">سجل تصنيفات الفيديوهات</h3>
-                    <p class="text-[9.5px] text-clinic-muted">تنظيم مقاطع الفيديو بالتبويبات</p>
+                    <h3 class="font-black text-xs text-clinic-text leading-tight">{{ __('سجل تصنيفات الفيديوهات') }}</h3>
+                    <p class="text-[9.5px] text-clinic-muted">{{ __('تنظيم مقاطع الفيديو بالتبويبات') }}</p>
                 </div>
             </div>
 
             <button type="button" onclick="openAddCategoryModal()" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                <span>إضافة تصنيف</span>
+                <span>{{ __('إضافة تصنيف') }}</span>
             </button>
         </div>
 
@@ -27,7 +27,7 @@
         <div class="px-4 py-2.5 bg-clinic-card/50 border-b border-clinic-border/40 space-y-2">
             <!-- Search Input -->
             <div class="relative">
-                <input type="text" id="category-search-input" oninput="handleCategorySearch(this.value)" placeholder="ابحث باسم التصنيف..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                <input type="text" id="category-search-input" oninput="handleCategorySearch(this.value)" placeholder="{{ __('ابحث باسم التصنيف...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                 <span class="material-symbols-outlined text-clinic-muted text-[16px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
             </div>
         </div>
@@ -35,10 +35,10 @@
         <!-- 🔹 Categories Cards List -->
         <div class="flex-1 p-4 space-y-3.5 pb-28 text-right">
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
-                <span id="categories-visible-summary">جارٍ تحميل تصنيفات الفيديوهات...</span>
+                <span id="categories-visible-summary">{{ __('جارٍ تحميل تصنيفات الفيديوهات...') }}</span>
                 <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" onclick="fetchCategoriesFromApi()">
                     <span class="material-symbols-outlined text-[13px] animate-spin" id="categories-refresh-spinner" style="display: none;">sync</span>
-                    <span>تحديث القائمة</span>
+                    <span>{{ __('تحديث القائمة') }}</span>
                 </span>
             </div>
 
@@ -62,12 +62,12 @@
                                             @if (($cat['videos_count'] ?? 0) > 0)
                                                 <span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
                                                     <span class="material-symbols-outlined text-[13px]">play_circle</span>
-                                                    <span>{{ $cat['videos_count'] }} فيديو مسجل</span>
+                                                    <span>{{ $cat['videos_count'] }} {{ __('فيديو مسجل') }}</span>
                                                 </span>
                                             @else
                                                 <span class="text-clinic-muted font-medium flex items-center gap-0.5">
                                                     <span class="material-symbols-outlined text-[13px]">movie</span>
-                                                    <span>لا توجد فيديوهات مرتبطة</span>
+                                                    <span>{{ __('لا توجد فيديوهات مرتبطة') }}</span>
                                                 </span>
                                             @endif
                                         </div>
@@ -75,13 +75,13 @@
                                 </div>
 
                                 <div class="flex items-center gap-1.5 text-[10px]">
-                                    <button type="button" onclick="openEditCategoryModal({{ $cat['id'] }})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل التصنيف">
+                                    <button type="button" onclick="openEditCategoryModal({{ $cat['id'] }})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل التصنيف') }}">
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
-                                        <span>تعديل</span>
+                                        <span>{{ __('تعديل') }}</span>
                                     </button>
-                                    <button type="button" onclick="confirmDeleteCategory({{ $cat['id'] }}, '{{ addslashes($cat['name']) }}', {{ $cat['videos_count'] ?? 0 }})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="حذف التصنيف">
+                                    <button type="button" onclick="confirmDeleteCategory({{ $cat['id'] }}, '{{ addslashes($cat['name']) }}', {{ $cat['videos_count'] ?? 0 }})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف التصنيف') }}">
                                         <span class="material-symbols-outlined text-[14px]">delete</span>
-                                        <span>حذف</span>
+                                        <span>{{ __('حذف') }}</span>
                                     </button>
                                 </div>
                             </div>
@@ -96,12 +96,12 @@
                     <span class="material-symbols-outlined text-[28px]">folder_off</span>
                 </div>
                 <div class="space-y-1">
-                    <h4 class="text-xs font-black text-clinic-text">لا توجد تصنيفات فيديوهات حالياً</h4>
+                    <h4 class="text-xs font-black text-clinic-text">{{ __('لا توجد تصنيفات فيديوهات حالياً') }}</h4>
                     <p class="text-[10px] text-clinic-muted max-w-xs mx-auto">قم بإضافة تصنيفات مثل "نصائح عامة"، "صحة نفسية"، أو "جراحة الفم" لتسهيل تصفح المرضى للفيديوهات.</p>
                 </div>
                 <button type="button" onclick="openAddCategoryModal()" class="inline-flex items-center gap-1.5 bg-clinic-primary text-white text-[11px] font-bold px-4 py-2 rounded-xl shadow-xs active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                    <span>إضافة أول تصنيف</span>
+                    <span>{{ __('إضافة أول تصنيف') }}</span>
                 </button>
             </div>
         </div>
@@ -117,8 +117,8 @@
                         <span class="material-symbols-outlined text-[20px]" id="category-modal-icon">add_circle</span>
                     </div>
                     <div>
-                        <h3 class="text-xs font-black text-clinic-text leading-tight" id="category-modal-title">إضافة تصنيف جديد</h3>
-                        <p class="text-[9.5px] text-clinic-muted" id="category-modal-subtitle">أدخل اسم التصنيف المراد إضافته</p>
+                        <h3 class="text-xs font-black text-clinic-text leading-tight" id="category-modal-title">{{ __('إضافة تصنيف جديد') }}</h3>
+                        <p class="text-[9.5px] text-clinic-muted" id="category-modal-subtitle">{{ __('أدخل اسم التصنيف المراد إضافته') }}</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeCategoryModal()" class="w-7 h-7 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-colors cursor-pointer">
@@ -132,17 +132,17 @@
 
                 <div class="space-y-1.5">
                     <label for="category-name-input" class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                        <span>اسم التصنيف <span class="text-rose-500">*</span></span>
-                        <span class="text-[10px] text-clinic-muted font-normal">مثال: نصائح عامة، صحة نفسية</span>
+                        <span>{{ __('اسم التصنيف') }} <span class="text-rose-500">*</span></span>
+                        <span class="text-[10px] text-clinic-muted font-normal">{{ __('مثال: نصائح عامة، صحة نفسية') }}</span>
                     </label>
-                    <input type="text" id="category-name-input" required maxlength="255" placeholder="اكتب اسم التصنيف هنا..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <input type="text" id="category-name-input" required maxlength="255" placeholder="{{ __('اكتب اسم التصنيف هنا...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                 </div>
 
                 @if ($bilingualContentEnabled ?? false)
                     <div class="space-y-1.5">
                         <label for="category-name-en-input" class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                            <span>اسم التصنيف بالإنجليزية</span>
-                            <span class="text-[10px] text-clinic-muted font-normal">اختياري — English</span>
+                            <span>{{ __('اسم التصنيف بالإنجليزية') }}</span>
+                            <span class="text-[10px] text-clinic-muted font-normal">{{ __('اختياري — English') }}</span>
                         </label>
                         <input type="text" id="category-name-en-input" maxlength="255" dir="ltr" placeholder="English category name" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
                     </div>
@@ -150,17 +150,17 @@
 
                 <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 text-[10px] text-clinic-muted flex items-center gap-1.5 leading-relaxed">
                     <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">info</span>
-                    <span>سيظهر هذا التصنيف في تبويبات شاشة الفيديوهات للمرضى لتصنيف المقاطع بسهولة.</span>
+                    <span>{{ __('سيظهر هذا التصنيف في تبويبات شاشة الفيديوهات للمرضى لتصنيف المقاطع بسهولة.') }}</span>
                 </div>
 
                 <!-- Modal Actions -->
                 <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
                     <button type="button" onclick="closeCategoryModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border/40 text-clinic-muted hover:text-clinic-text text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                     <button type="submit" id="submit-category-btn" class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black px-5 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">check</span>
-                        <span id="submit-category-btn-label">حفظ التصنيف</span>
+                        <span id="submit-category-btn-label">{{ __('حفظ التصنيف') }}</span>
                     </button>
                 </div>
             </form>
@@ -176,31 +176,31 @@
                     <span class="material-symbols-outlined text-[22px]">delete_forever</span>
                 </div>
                 <div>
-                    <h3 class="text-xs font-black text-clinic-text leading-tight">تأكيد حذف التصنيف</h3>
-                    <p class="text-[9.5px] text-rose-500 font-bold">إجراء نهائي لا يمكن التراجع عنه</p>
+                    <h3 class="text-xs font-black text-clinic-text leading-tight">{{ __('تأكيد حذف التصنيف') }}</h3>
+                    <p class="text-[9.5px] text-rose-500 font-bold">{{ __('إجراء نهائي لا يمكن التراجع عنه') }}</p>
                 </div>
             </div>
 
             <p class="text-xs text-clinic-text leading-relaxed font-medium" id="delete-category-confirm-text">
-                هل أنت متأكد من رغبتك في حذف هذا التصنيف نهائياً؟
+                {{ __('هل أنت متأكد من رغبتك في حذف هذا التصنيف نهائياً؟') }}
             </p>
 
             <div class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-2.5 text-[10px] text-rose-600 dark:text-rose-400 space-y-1">
                 <div class="font-bold flex items-center gap-1">
                     <span class="material-symbols-outlined text-[14px]">info</span>
-                    <span>تأثير الحذف:</span>
+                    <span>{{ __('تأثير الحذف:') }}</span>
                 </div>
-                <p class="leading-relaxed">الفيديوهات المرتبطة بهذا التصنيف لن تُحذف؛ بل سيتم تحويلها لفيديوهات عامة بدون تصنيف.</p>
+                <p class="leading-relaxed">{{ __('الفيديوهات المرتبطة بهذا التصنيف لن تُحذف؛ بل سيتم تحويلها لفيديوهات عامة بدون تصنيف.') }}</p>
             </div>
 
             <!-- Modal Actions -->
             <div class="pt-2 flex items-center justify-end gap-2 border-t border-clinic-border/60">
                 <button type="button" onclick="closeDeleteCategoryModal()" class="bg-clinic-bg-subtle hover:bg-clinic-border/40 text-clinic-muted hover:text-clinic-text text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer">
-                    تراجع
+                    {{ __('تراجع') }}
                 </button>
                 <button type="button" id="confirm-delete-category-btn" onclick="executeDeleteCategory()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-5 py-2 rounded-xl shadow-xs transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">delete</span>
-                    <span>نعم، حذف التصنيف</span>
+                    <span>{{ __('نعم، حذف التصنيف') }}</span>
                 </button>
             </div>
         </div>
@@ -308,7 +308,7 @@
                 }
 
                 if (summaryEl) {
-                    summaryEl.textContent = `إجمالي التصنيفات المعروضة: ${filtered.length} من أصل ${allCategories.length}`;
+                    summaryEl.textContent = `${ {{ \Illuminate\Support\Js::from(__('إجمالي التصنيفات المعروضة:')) }} } ${filtered.length} ${ {{ \Illuminate\Support\Js::from(__('من أصل')) }} } ${allCategories.length}`;
                 }
 
                 if (filtered.length === 0) {
@@ -337,11 +337,11 @@
                                             ${videosCount > 0
                                                 ? `<span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
                                                        <span class="material-symbols-outlined text-[13px]">play_circle</span>
-                                                       <span>${videosCount} فيديو مسجل</span>
+                                                       <span>${videosCount} ${ {{ \Illuminate\Support\Js::from(__('فيديو مسجل')) }} }</span>
                                                    </span>`
                                                 : `<span class="text-clinic-muted font-medium flex items-center gap-0.5">
                                                        <span class="material-symbols-outlined text-[13px]">movie</span>
-                                                       <span>لا توجد فيديوهات مرتبطة</span>
+                                                       <span>${ {{ \Illuminate\Support\Js::from(__('لا توجد فيديوهات مرتبطة')) }} }</span>
                                                    </span>`
                                             }
                                         </div>
@@ -349,13 +349,13 @@
                                 </div>
 
                                 <div class="flex items-center gap-1.5 text-[10px]">
-                                    <button type="button" onclick="openEditCategoryModal(${cat.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل التصنيف">
+                                    <button type="button" onclick="openEditCategoryModal(${cat.id})" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل التصنيف')) }} }">
                                         <span class="material-symbols-outlined text-[14px]">edit</span>
-                                        <span>تعديل</span>
+                                        <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                                     </button>
-                                    <button type="button" onclick="confirmDeleteCategory(${cat.id}, '${escapeForJs(cat.name)}', ${videosCount})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="حذف التصنيف">
+                                    <button type="button" onclick="confirmDeleteCategory(${cat.id}, '${escapeForJs(cat.name)}', ${videosCount})" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف التصنيف')) }} }">
                                         <span class="material-symbols-outlined text-[14px]">delete</span>
-                                        <span>حذف</span>
+                                        <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                                     </button>
                                 </div>
                             </div>
@@ -376,10 +376,10 @@
                 document.getElementById('category-name-input').value = '';
                 const nameEnInput = document.getElementById('category-name-en-input');
                 if (nameEnInput) nameEnInput.value = '';
-                document.getElementById('category-modal-title').textContent = 'إضافة تصنيف جديد';
-                document.getElementById('category-modal-subtitle').textContent = 'أدخل اسم التصنيف المراد إضافته';
+                document.getElementById('category-modal-title').textContent = {{ \Illuminate\Support\Js::from(__('إضافة تصنيف جديد')) }};
+                document.getElementById('category-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('أدخل اسم التصنيف المراد إضافته')) }};
                 document.getElementById('category-modal-icon').textContent = 'add_circle';
-                document.getElementById('submit-category-btn-label').textContent = 'حفظ التصنيف';
+                document.getElementById('submit-category-btn-label').textContent = {{ \Illuminate\Support\Js::from(__('حفظ التصنيف')) }};
 
                 openModalUI('category-modal', 'category-modal-card');
                 setTimeout(() => document.getElementById('category-name-input')?.focus(), 200);
@@ -388,7 +388,7 @@
             window.openEditCategoryModal = function (catId) {
                 const cat = allCategories.find(c => String(c.id) === String(catId));
                 if (!cat) {
-                    showToastNotification('تعذر العثور على بيانات التصنيف المحدد.', 'error');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('تعذر العثور على بيانات التصنيف المحدد.')) }}, 'error');
                     return;
                 }
 
@@ -396,10 +396,10 @@
                 document.getElementById('category-name-input').value = cat.name || '';
                 const nameEnInput = document.getElementById('category-name-en-input');
                 if (nameEnInput) nameEnInput.value = cat.name_en || '';
-                document.getElementById('category-modal-title').textContent = `تعديل تصنيف: ${cat.name}`;
-                document.getElementById('category-modal-subtitle').textContent = 'تعديل اسم التصنيف الحالي';
+                document.getElementById('category-modal-title').textContent = `${ {{ \Illuminate\Support\Js::from(__('تعديل تصنيف:')) }} } ${cat.name}`;
+                document.getElementById('category-modal-subtitle').textContent = {{ \Illuminate\Support\Js::from(__('تعديل اسم التصنيف الحالي')) }};
                 document.getElementById('category-modal-icon').textContent = 'edit';
-                document.getElementById('submit-category-btn-label').textContent = 'حفظ التعديلات';
+                document.getElementById('submit-category-btn-label').textContent = {{ \Illuminate\Support\Js::from(__('حفظ التعديلات')) }};
 
                 openModalUI('category-modal', 'category-modal-card');
                 setTimeout(() => document.getElementById('category-name-input')?.focus(), 200);
@@ -417,7 +417,7 @@
                 const name = nameInput ? nameInput.value.trim() : '';
 
                 if (!name) {
-                    showToastNotification('يرجى كتابة اسم التصنيف أولاً', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى كتابة اسم التصنيف أولاً')) }}, 'warning');
                     nameInput && nameInput.focus();
                     return;
                 }
@@ -434,7 +434,7 @@
                     submitBtn.disabled = true;
                     submitBtn.innerHTML = `
                         <span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-                        <span>جارٍ الحفظ...</span>
+                        <span>${ {{ \Illuminate\Support\Js::from(__('جارٍ الحفظ...')) }} }</span>
                     `;
                 }
 
@@ -449,7 +449,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200 || response.status === 201) && (result.success !== false)) {
-                        showToastNotification(result.message || (isEdit ? 'تم تحديث التصنيف بنجاح.' : 'تم إضافة التصنيف بنجاح.'), 'success');
+                        showToastNotification(result.message || (isEdit ? {{ \Illuminate\Support\Js::from(__('تم تحديث التصنيف بنجاح.')) }} : {{ \Illuminate\Support\Js::from(__('تم إضافة التصنيف بنجاح.')) }}), 'success');
                         closeCategoryModal();
 
                         const savedCat = result.data;
@@ -467,7 +467,7 @@
                         renderCategoryCards();
                         fetchCategoriesFromApi();
                     } else {
-                        let errorMessage = result.message || 'حدث خطأ أثناء حفظ التصنيف.';
+                        let errorMessage = result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ التصنيف.')) }};
                         if (result.errors) {
                             const firstErr = Object.values(result.errors).flat()[0];
                             if (firstErr) errorMessage = firstErr;
@@ -475,7 +475,7 @@
                         showToastNotification(errorMessage, 'error');
                     }
                 } catch (error) {
-                    showToastNotification(error.message || 'تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.', 'error');
+                    showToastNotification(error.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
@@ -489,7 +489,7 @@
                 categoryPendingDeleteId = catId;
                 const textEl = document.getElementById('delete-category-confirm-text');
                 if (textEl) {
-                    textEl.textContent = `هل أنت متأكد من رغبتك في حذف تصنيف "${catName}" نهائياً من العيادة؟`;
+                    textEl.textContent = `${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من رغبتك في حذف تصنيف')) }} } "${catName}" ${ {{ \Illuminate\Support\Js::from(__('نهائياً من العيادة؟')) }} }`;
                 }
                 openModalUI('delete-category-modal', 'delete-category-card');
             };
@@ -508,7 +508,7 @@
                     deleteBtn.disabled = true;
                     deleteBtn.innerHTML = `
                         <span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-                        <span>جارٍ الحذف...</span>
+                        <span>${ {{ \Illuminate\Support\Js::from(__('جارٍ الحذف...')) }} }</span>
                     `;
                 }
 
@@ -522,17 +522,17 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200) && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم حذف التصنيف بنجاح.', 'success');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم حذف التصنيف بنجاح.')) }}, 'success');
                         const deletedId = categoryPendingDeleteId;
                         closeDeleteCategoryModal();
 
                         allCategories = allCategories.filter(c => String(c.id) !== String(deletedId));
                         renderCategoryCards();
                     } else {
-                        showToastNotification(result.message || 'تعذر حذف التصنيف المطلوب.', 'error');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تعذر حذف التصنيف المطلوب.')) }}, 'error');
                     }
                 } catch (error) {
-                    showToastNotification(error.message || 'تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.', 'error');
+                    showToastNotification(error.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
                 } finally {
                     if (deleteBtn) {
                         deleteBtn.disabled = false;

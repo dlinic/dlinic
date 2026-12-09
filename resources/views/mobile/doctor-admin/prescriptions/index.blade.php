@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'dashboard'">
-    <x-slot:title>الروشتات الطبية الإلكترونية | {{ $data['clinic_name'] ?? 'لوحة إدارة الطبيب' }}</x-slot:title>
+    <x-slot:title>{{ __('الروشتات الطبية الإلكترونية |') }} {{ $data['clinic_name'] ?? __('لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
         <x-mobile.header 
             :showBack="true" 
             :backUrl="route('mobile.doctor-admin.dashboard')" 
-            title="الروشتات الطبية الإلكترونية" 
-            subtitle="أرشيف الروشتات والوصفات السريرية الصادرة" 
+            :title="__('الروشتات الطبية الإلكترونية')" 
+            :subtitle="__('أرشيف الروشتات والوصفات السريرية الصادرة')" 
             :showMenu="true" 
             :showThemeToggle="false" 
         />
@@ -16,21 +16,21 @@
             {{-- ملخص المؤشرات الإحصائية --}}
             <div class="grid grid-cols-3 gap-2">
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs space-y-1">
-                    <span class="text-[10px] font-bold text-clinic-muted block">إجمالي الروشتات</span>
+                    <span class="text-[10px] font-bold text-clinic-muted block">{{ __('إجمالي الروشتات') }}</span>
                     <span class="text-base font-black font-mono text-clinic-text block">{{ $data['summary']['total'] }}</span>
-                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 inline-block">سجل معتمد</span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 inline-block">{{ __('سجل معتمد') }}</span>
                 </div>
 
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs space-y-1">
-                    <span class="text-[10px] font-bold text-clinic-muted block">قابلة للتكرار</span>
+                    <span class="text-[10px] font-bold text-clinic-muted block">{{ __('قابلة للتكرار') }}</span>
                     <span class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400 block">{{ $data['summary']['refillable'] }}</span>
-                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 inline-block">صرف متكرر</span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 inline-block">{{ __('صرف متكرر') }}</span>
                 </div>
 
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs space-y-1">
-                    <span class="text-[10px] font-bold text-clinic-muted block">خلال هذا الشهر</span>
+                    <span class="text-[10px] font-bold text-clinic-muted block">{{ __('خلال هذا الشهر') }}</span>
                     <span class="text-base font-black font-mono text-clinic-text block">{{ $data['summary']['this_month'] }}</span>
-                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 inline-block">حديثة</span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 inline-block">{{ __('حديثة') }}</span>
                 </div>
             </div>
 
@@ -38,7 +38,7 @@
             <a href="{{ route('mobile.doctor-admin.prescriptions.create') }}" 
                class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white font-black py-3 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]">
                 <span class="material-symbols-outlined text-[20px]">add_circle</span>
-                <span>كتابة روشتة إلكترونية جديدة</span>
+                <span>{{ __('كتابة روشتة إلكترونية جديدة') }}</span>
             </a>
 
             {{-- شريط البحث والفلترة السريعة --}}
@@ -47,7 +47,7 @@
                     <input type="text" 
                            name="search" 
                            value="{{ $data['search'] ?? '' }}"
-                           placeholder="ابحث باسم المريض أو التشخيص أو رقم الهاتف..." 
+                           placeholder="{{ __('ابحث باسم المريض أو التشخيص أو رقم الهاتف...') }}" 
                            class="w-full bg-clinic-card border border-clinic-border rounded-2xl pe-10 ps-4 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted focus:outline-hidden focus:border-clinic-primary transition-colors shadow-2xs" />
                     <button type="submit" class="absolute start-3 top-1/2 -translate-y-1/2 text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">search</span>
@@ -60,15 +60,15 @@
                 <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 text-[11px] font-bold">
                     <a href="{{ route('mobile.doctor-admin.prescriptions', ['filter' => 'all', 'search' => $data['search'] ?? '']) }}" 
                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap {{ ($data['current_filter'] ?? 'all') === 'all' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle' }}">
-                        الكل ({{ $data['summary']['total'] }})
+                        {{ __('الكل (') }}{{ $data['summary']['total'] }})
                     </a>
                     <a href="{{ route('mobile.doctor-admin.prescriptions', ['filter' => 'refillable', 'search' => $data['search'] ?? '']) }}" 
                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap {{ ($data['current_filter'] ?? '') === 'refillable' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle' }}">
-                        قابلة للتكرار ({{ $data['summary']['refillable'] }})
+                        {{ __('قابلة للتكرار (') }}{{ $data['summary']['refillable'] }})
                     </a>
                     <a href="{{ route('mobile.doctor-admin.prescriptions', ['filter' => 'recent', 'search' => $data['search'] ?? '']) }}" 
                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap {{ ($data['current_filter'] ?? '') === 'recent' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle' }}">
-                        أحدث الروشتات
+                        {{ __('أحدث الروشتات') }}
                     </a>
                 </div>
             </div>
@@ -98,20 +98,20 @@
                                 @if ($rx['is_refillable'])
                                     <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black inline-flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[12px]">autorenew</span>
-                                        <span>تكرار متاح: {{ $rx['refills_used'] }}/{{ $rx['refills_allowed'] }}</span>
+                                        <span>{{ __('تكرار متاح:') }} {{ $rx['refills_used'] }}/{{ $rx['refills_allowed'] }}</span>
                                     </span>
                                 @else
                                     <span class="px-2 py-0.5 rounded-md bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20 font-bold">
-                                        غير قابلة للتكرار
+                                        {{ __('غير قابلة للتكرار') }}
                                     </span>
                                 @endif
 
                                 <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted border border-clinic-border font-bold">
-                                    {{ $rx['medications_count'] }} أصناف علاجية
+                                    {{ $rx['medications_count'] }} {{ __('أصناف علاجية') }}
                                 </span>
                             </div>
 
-                            <span class="text-[9px] text-clinic-muted font-medium">الطبيب: {{ $rx['doctor_name'] }}</span>
+                            <span class="text-[9px] text-clinic-muted font-medium">{{ __('الطبيب:') }} {{ $rx['doctor_name'] }}</span>
                         </div>
 
                         {{-- معاينة الأدوية والتعليمات --}}
@@ -124,7 +124,7 @@
                             <a href="{{ route('mobile.doctor-admin.patients.emr', ['id' => $rx['patient_id']]) }}" 
                                class="text-[11px] font-black text-clinic-primary hover:underline inline-flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[14px]">folder_shared</span>
-                                <span>فتح الملف السريري EMR</span>
+                                <span>{{ __('فتح الملف السريري EMR') }}</span>
                             </a>
                         </div>
                     </div>
@@ -134,16 +134,16 @@
                             <span class="material-symbols-outlined text-[28px]">prescriptions</span>
                         </div>
                         <div class="space-y-1">
-                            <h4 class="text-sm font-black text-clinic-text">لا توجد روشتات مسجلة في هذا القسم</h4>
+                            <h4 class="text-sm font-black text-clinic-text">{{ __('لا توجد روشتات مسجلة في هذا القسم') }}</h4>
                             <p class="text-xs text-clinic-muted max-w-xs mx-auto leading-relaxed">
-                                يمكنك البدء بإصدار روشتة إلكترونية فورية للمريض وربطها بملفه الطبي الموحد.
+                                {{ __('يمكنك البدء بإصدار روشتة إلكترونية فورية للمريض وربطها بملفه الطبي الموحد.') }}
                             </p>
                         </div>
                         <div class="pt-2">
                             <a href="{{ route('mobile.doctor-admin.prescriptions.create') }}" 
                                class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-clinic-primary text-white text-xs font-black shadow-xs transition-all active:scale-95">
                                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                                <span>إصدار روشتة أولى</span>
+                                <span>{{ __('إصدار روشتة أولى') }}</span>
                             </a>
                         </div>
                     </div>

@@ -1,5 +1,5 @@
 <x-mobile.layout :activeTab="'dashboard'">
-    <x-slot:title>وسائل الدفع ومستحقات العيادة | {{ $data['clinic_name'] ?? 'لوحة إدارة الطبيب' }}</x-slot:title>
+    <x-slot:title>{{ __('وسائل الدفع ومستحقات العيادة |') }} {{ $data['clinic_name'] ?? __('لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl"
          x-data="{ 
@@ -11,8 +11,8 @@
         <x-mobile.header 
             :showBack="true" 
             :backUrl="route('mobile.doctor-admin.dashboard')" 
-            title="وسائل الدفع ومستحقات العيادة" 
-            subtitle="طرق السداد المعتمدة، محفظة الإيرادات، وسحب الأرباح" 
+            :title="__('وسائل الدفع ومستحقات العيادة')" 
+            :subtitle="__('طرق السداد المعتمدة، محفظة الإيرادات، وسحب الأرباح')" 
             :showMenu="true" 
             :showThemeToggle="false" 
         />
@@ -53,8 +53,8 @@
                             <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">محفظة المستحقات الإلكترونية</h3>
-                            <span class="text-[10px] text-clinic-muted font-medium">إيرادات الكشوفات عبر البطاقات والمحافظ الرقمية</span>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('محفظة المستحقات الإلكترونية') }}</h3>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('إيرادات الكشوفات عبر البطاقات والمحافظ الرقمية') }}</span>
                         </div>
                     </div>
 
@@ -63,15 +63,15 @@
                                 @click="showPayoutModal = true"
                                 class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-clinic-primary to-clinic-accent text-white text-[11px] font-black shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer">
                             <span class="material-symbols-outlined text-[16px]">outbox</span>
-                            <span>طلب سحب أرباح</span>
+                            <span>{{ __('طلب سحب أرباح') }}</span>
                         </button>
                     @else
                         <button type="button" 
                                 @click="showPayoutModal = true"
-                                title="الحد الأدنى للسحب 50 ج.م"
+                                title="{{ __('الحد الأدنى للسحب 50 ج.م') }}"
                                 class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border text-[11px] font-bold transition-all cursor-pointer">
                             <span class="material-symbols-outlined text-[16px]">outbox</span>
-                            <span>طلب سحب أرباح</span>
+                            <span>{{ __('طلب سحب أرباح') }}</span>
                         </button>
                     @endif
                 </div>
@@ -79,13 +79,13 @@
                 <!-- رصيد السحب المتاح -->
                 <div class="bg-clinic-bg-subtle/80 rounded-2xl p-3.5 border border-clinic-border/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[10px] text-clinic-muted font-bold block mb-0.5">الرصيد المتاح للسحب الفوري</span>
+                        <span class="text-[10px] text-clinic-muted font-bold block mb-0.5">{{ __('الرصيد المتاح للسحب الفوري') }}</span>
                         <div class="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">
-                            {{ $data['balance']['available_balance_formatted'] ?? '0.00 ج.م' }}
+                            {{ $data['balance']['available_balance_formatted'] ?? __('0.00 ج.م') }}
                         </div>
                     </div>
                     <div class="text-start">
-                        <span class="text-[9px] text-clinic-muted font-medium block">رسوم المنصة</span>
+                        <span class="text-[9px] text-clinic-muted font-medium block">{{ __('رسوم المنصة') }}</span>
                         <span class="text-[11px] font-black text-clinic-text font-mono">{{ $data['balance']['platform_fee_percent'] ?? 0 }}%</span>
                     </div>
                 </div>
@@ -93,23 +93,23 @@
                 <!-- تفاصيل وإحصائيات التسوية -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-start">
                     <div class="bg-clinic-bg-subtle rounded-xl p-2.5 border border-clinic-border/60">
-                        <span class="text-[9px] text-clinic-muted font-medium block">إجمالي الدفع الإلكتروني</span>
-                        <strong class="text-[11px] font-black font-mono text-clinic-text">{{ $data['balance']['gross_electronic_revenue_formatted'] ?? '0.00 ج.م' }}</strong>
+                        <span class="text-[9px] text-clinic-muted font-medium block">{{ __('إجمالي الدفع الإلكتروني') }}</span>
+                        <strong class="text-[11px] font-black font-mono text-clinic-text">{{ $data['balance']['gross_electronic_revenue_formatted'] ?? __('0.00 ج.م') }}</strong>
                     </div>
 
                     <div class="bg-clinic-bg-subtle rounded-xl p-2.5 border border-clinic-border/60">
-                        <span class="text-[9px] text-clinic-muted font-medium block">صافي الإيرادات</span>
-                        <strong class="text-[11px] font-black font-mono text-clinic-primary">{{ $data['balance']['net_electronic_revenue_formatted'] ?? '0.00 ج.م' }}</strong>
+                        <span class="text-[9px] text-clinic-muted font-medium block">{{ __('صافي الإيرادات') }}</span>
+                        <strong class="text-[11px] font-black font-mono text-clinic-primary">{{ $data['balance']['net_electronic_revenue_formatted'] ?? __('0.00 ج.م') }}</strong>
                     </div>
 
                     <div class="bg-clinic-bg-subtle rounded-xl p-2.5 border border-clinic-border/60">
-                        <span class="text-[9px] text-clinic-muted font-medium block">قيد المراجعة والتحويل</span>
-                        <strong class="text-[11px] font-black font-mono text-amber-500">{{ $data['balance']['pending_amount_formatted'] ?? '0.00 ج.م' }}</strong>
+                        <span class="text-[9px] text-clinic-muted font-medium block">{{ __('قيد المراجعة والتحويل') }}</span>
+                        <strong class="text-[11px] font-black font-mono text-amber-500">{{ $data['balance']['pending_amount_formatted'] ?? __('0.00 ج.م') }}</strong>
                     </div>
 
                     <div class="bg-clinic-bg-subtle rounded-xl p-2.5 border border-clinic-border/60">
-                        <span class="text-[9px] text-clinic-muted font-medium block">إجمالي المسحوبات</span>
-                        <strong class="text-[11px] font-black font-mono text-slate-500">{{ $data['balance']['withdrawn_amount_formatted'] ?? '0.00 ج.م' }}</strong>
+                        <span class="text-[9px] text-clinic-muted font-medium block">{{ __('إجمالي المسحوبات') }}</span>
+                        <strong class="text-[11px] font-black font-mono text-slate-500">{{ $data['balance']['withdrawn_amount_formatted'] ?? __('0.00 ج.م') }}</strong>
                     </div>
                 </div>
             </div>
@@ -120,12 +120,12 @@
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">history</span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">سجل طلبات التحويل والتسوية</h4>
-                            <span class="text-[10px] text-clinic-muted font-medium">متابعة حالة التحويل للحسابات البنكية والمحافظ</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('سجل طلبات التحويل والتسوية') }}</h4>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('متابعة حالة التحويل للحسابات البنكية والمحافظ') }}</span>
                         </div>
                     </div>
                     <span class="text-[10px] font-bold text-clinic-muted bg-clinic-bg-subtle px-2 py-0.5 rounded-lg border border-clinic-border">
-                        {{ count($data['payout_requests'] ?? []) }} طلب
+                        {{ count($data['payout_requests'] ?? []) }} {{ __('طلب') }}
                     </span>
                 </div>
 
@@ -158,7 +158,7 @@
 
                                 <div class="flex items-center justify-between pt-1 border-t border-clinic-border/40 text-[10px]">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="text-clinic-muted font-medium">الحالة:</span>
+                                        <span class="text-clinic-muted font-medium">{{ __('الحالة:') }}</span>
                                         <span class="px-2 py-0.5 rounded-md font-bold text-[9px]
                                             @if ($req['status'] === 'pending') bg-amber-500/10 text-amber-600 border border-amber-500/20
                                             @elseif ($req['status'] === 'approved') bg-emerald-500/10 text-emerald-600 border border-emerald-500/20
@@ -169,11 +169,11 @@
                                     </div>
 
                                     @if ($req['status'] === 'pending')
-                                        <form action="{{ route('mobile.doctor-admin.payout-requests.cancel', $req['id']) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من رغبتك في إلغاء طلب السحب واستعادة الرصيد؟')">
+                                        <form action="{{ route('mobile.doctor-admin.payout-requests.cancel', $req['id']) }}" method="POST" onsubmit="return confirm({{ json_encode(__('هل أنت متأكد من رغبتك في إلغاء طلب السحب واستعادة الرصيد؟'), JSON_UNESCAPED_UNICODE) }})">
                                             @csrf
                                             <button type="submit" class="text-rose-500 hover:text-rose-600 font-bold text-[10px] inline-flex items-center gap-0.5 hover:underline cursor-pointer">
                                                 <span class="material-symbols-outlined text-[14px]">cancel</span>
-                                                <span>إلغاء الطلب</span>
+                                                <span>{{ __('إلغاء الطلب') }}</span>
                                             </button>
                                         </form>
                                     @endif
@@ -181,7 +181,7 @@
 
                                 @if (!empty($req['admin_note']))
                                     <div class="p-2 rounded-xl bg-clinic-card border border-clinic-border/60 text-[10px] text-clinic-muted font-medium">
-                                        <strong class="text-clinic-text font-bold">ملاحظة الإدارة:</strong> {{ $req['admin_note'] }}
+                                        <strong class="text-clinic-text font-bold">{{ __('ملاحظة الإدارة:') }}</strong> {{ $req['admin_note'] }}
                                     </div>
                                 @endif
                             </div>
@@ -190,8 +190,8 @@
                 @else
                     <div class="text-center py-6 px-4 bg-clinic-bg-subtle/50 rounded-2xl border border-dashed border-clinic-border">
                         <span class="material-symbols-outlined text-3xl text-clinic-muted block mb-1">receipt_long</span>
-                        <p class="text-xs font-bold text-clinic-text">لا توجد طلبات سحب أرباح سابقة</p>
-                        <p class="text-[10px] text-clinic-muted mt-0.5">يمكنك طلب تحويل الأرباح عند توفر رصيد بحد أدنى 50 ج.م</p>
+                        <p class="text-xs font-bold text-clinic-text">{{ __('لا توجد طلبات سحب أرباح سابقة') }}</p>
+                        <p class="text-[10px] text-clinic-muted mt-0.5">{{ __('يمكنك طلب تحويل الأرباح عند توفر رصيد بحد أدنى 50 ج.م') }}</p>
                     </div>
                 @endif
             </div>
@@ -205,8 +205,8 @@
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2.5">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">payments</span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">وسائل الدفع المفعلة للمرضى</h4>
-                            <span class="text-[10px] text-clinic-muted font-medium">حدد طرق السداد المتاحة عند حجز الكشوفات والاستشارات</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('وسائل الدفع المفعلة للمرضى') }}</h4>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('حدد طرق السداد المتاحة عند حجز الكشوفات والاستشارات') }}</span>
                         </div>
                     </div>
 
@@ -216,8 +216,8 @@
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[20px] text-indigo-600">credit_card</span>
                                 <div>
-                                    <h5 class="text-xs font-black text-clinic-text">البطاقات البنكية (Visa / Mastercard / ميزة)</h5>
-                                    <p class="text-[10px] text-clinic-muted font-medium">سداد إلكتروني فوري ومؤمن عبر بطاقات الدفع</p>
+                                    <h5 class="text-xs font-black text-clinic-text">{{ __('البطاقات البنكية (Visa / Mastercard / ميزة)') }}</h5>
+                                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('سداد إلكتروني فوري ومؤمن عبر بطاقات الدفع') }}</p>
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
@@ -231,8 +231,8 @@
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[20px] text-rose-600">account_balance_wallet</span>
                                 <div>
-                                    <h5 class="text-xs font-black text-clinic-text">المحافظ الإلكترونية (فودافون كاش، أورنج، وي، اتصالات)</h5>
-                                    <p class="text-[10px] text-clinic-muted font-medium">سداد عبر رقم محفظة الهاتف الذكي</p>
+                                    <h5 class="text-xs font-black text-clinic-text">{{ __('المحافظ الإلكترونية (فودافون كاش، أورنج، وي، اتصالات)') }}</h5>
+                                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('سداد عبر رقم محفظة الهاتف الذكي') }}</p>
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
@@ -245,8 +245,8 @@
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[20px] text-amber-600">point_of_sale</span>
                                 <div>
-                                    <h5 class="text-xs font-black text-clinic-text">الدفع نقداً عند الحضور للعيادة (Cash)</h5>
-                                    <p class="text-[10px] text-clinic-muted font-medium">السداد لموظف الاستقبال قبل الدخول للكشف</p>
+                                    <h5 class="text-xs font-black text-clinic-text">{{ __('الدفع نقداً عند الحضور للعيادة (Cash)') }}</h5>
+                                    <p class="text-[10px] text-clinic-muted font-medium">{{ __('السداد لموظف الاستقبال قبل الدخول للكشف') }}</p>
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
@@ -262,35 +262,35 @@
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2.5">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">account_balance</span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">بيانات استلام أرباح ومستحقات العيادة الافتراضية</h4>
-                            <span class="text-[10px] text-clinic-muted font-medium">الحساب البنكي والمحافظ المعتمدة لتلقي تحويلات الأرباح</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('بيانات استلام أرباح ومستحقات العيادة الافتراضية') }}</h4>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('الحساب البنكي والمحافظ المعتمدة لتلقي تحويلات الأرباح') }}</span>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <div class="space-y-1">
-                            <label for="payout_bank_name" class="text-[11px] font-bold text-clinic-text block">اسم البنك:</label>
+                            <label for="payout_bank_name" class="text-[11px] font-bold text-clinic-text block">{{ __('اسم البنك:') }}</label>
                             <input type="text" 
                                    name="payout_bank_name" 
                                    id="payout_bank_name"
                                    value="{{ $data['methods']['payout_bank_name'] ?? '' }}" 
-                                   placeholder="مثال: البنك الأهلي المصري"
+                                   placeholder="{{ __('مثال: البنك الأهلي المصري') }}"
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
                         </div>
 
                         <div class="space-y-1">
-                            <label for="payout_account_holder" class="text-[11px] font-bold text-clinic-text block">اسم صاحب الحساب:</label>
+                            <label for="payout_account_holder" class="text-[11px] font-bold text-clinic-text block">{{ __('اسم صاحب الحساب:') }}</label>
                             <input type="text" 
                                    name="payout_account_holder" 
                                    id="payout_account_holder"
                                    value="{{ $data['methods']['payout_account_holder'] ?? '' }}" 
-                                   placeholder="الاسم الرسمي بالبنك"
+                                   placeholder="{{ __('الاسم الرسمي بالبنك') }}"
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary" />
                         </div>
                     </div>
 
                     <div class="space-y-1">
-                        <label for="payout_iban" class="text-[11px] font-bold text-clinic-text block">رقم الآيبان البنكي (IBAN):</label>
+                        <label for="payout_iban" class="text-[11px] font-bold text-clinic-text block">{{ __('رقم الآيبان البنكي (IBAN):') }}</label>
                         <input type="text" 
                                name="payout_iban" 
                                id="payout_iban"
@@ -301,7 +301,7 @@
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <div class="space-y-1">
-                            <label for="payout_wallet_phone" class="text-[11px] font-bold text-clinic-text block">رقم محفظة الكاش:</label>
+                            <label for="payout_wallet_phone" class="text-[11px] font-bold text-clinic-text block">{{ __('رقم محفظة الكاش:') }}</label>
                             <input type="tel" 
                                    name="payout_wallet_phone" 
                                    id="payout_wallet_phone"
@@ -311,7 +311,7 @@
                         </div>
 
                         <div class="space-y-1">
-                            <label for="payout_instapay_ipa" class="text-[11px] font-bold text-clinic-text block">عنوان إنستاباي (IPA):</label>
+                            <label for="payout_instapay_ipa" class="text-[11px] font-bold text-clinic-text block">{{ __('عنوان إنستاباي (IPA):') }}</label>
                             <input type="text" 
                                    name="payout_instapay_ipa" 
                                    id="payout_instapay_ipa"
@@ -327,20 +327,21 @@
                     <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2.5">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">verified_user</span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">حساب Paymob الخاص بالطبيب</h4>
-                            <span class="text-[10px] text-clinic-muted font-medium">تُربط بيانات Sandbox وتُختبر وتُفعّل من مسؤول النظام لهذا الطبيب فقط.</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('حساب Paymob الخاص بالطبيب') }}</h4>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('تُربط بيانات Sandbox وتُختبر وتُفعّل من مسؤول النظام لهذا الطبيب فقط.') }}</span>
                         </div>
                     </div>
                     <div class="flex items-center justify-between rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60 p-3">
-                        <span class="text-xs font-bold text-clinic-text">حالة الربط</span>
+                        <span class="text-xs font-bold text-clinic-text">{{ __('حالة الربط') }}</span>
                         <span class="text-[10px] font-black {{ !empty($data['gateway']['is_active']) ? 'text-emerald-600' : (!empty($data['gateway']['is_configured']) ? 'text-amber-600' : 'text-clinic-muted') }}">
                             @if (!empty($data['gateway']['is_active']))
-                                مفعّل
+                                {{ __('مفعّل') }}
                             @elseif (!empty($data['gateway']['is_configured']))
-                                تم الربط وينتظر التفعيل
-                            @else
-                                غير مربوط
-                            @endif
+                                {{ __('تم الربط وينتظر التفعيل') }}
+@else
+{{ __('غير مربوط') }}
+@endif
+
                         </span>
                     </div>
                 </div>
@@ -348,7 +349,7 @@
                 {{-- زر حفظ الإعدادات --}}
                 <div class="pt-2">
                     <button type="submit" class="w-full bg-gradient-to-r from-clinic-primary-hover via-clinic-primary to-clinic-accent text-white font-black py-3.5 px-4 rounded-2xl shadow-md shadow-clinic-primary/25 hover:shadow-lg transition-all active:scale-[0.98] cursor-pointer text-xs">
-                        حفظ إعدادات وسائل الدفع ومستحقات العيادة
+                        {{ __('حفظ إعدادات وسائل الدفع ومستحقات العيادة') }}
                     </button>
                 </div>
             </form>
@@ -368,8 +369,8 @@
                             <span class="material-symbols-outlined text-[18px]">payments</span>
                         </div>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">طلب تحويل وسحب أرباح</h4>
-                            <span class="text-[10px] text-clinic-muted font-medium">الرصيد المتاح: {{ $data['balance']['available_balance_formatted'] ?? '0.00 ج.م' }}</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('طلب تحويل وسحب أرباح') }}</h4>
+                            <span class="text-[10px] text-clinic-muted font-medium">{{ __('الرصيد المتاح:') }} {{ $data['balance']['available_balance_formatted'] ?? __('0.00 ج.م') }}</span>
                         </div>
                     </div>
                     <button type="button" @click="showPayoutModal = false" class="p-1 rounded-lg text-clinic-muted hover:text-clinic-text">
@@ -382,7 +383,7 @@
 
                     <!-- المبلغ المطلوب -->
                     <div class="space-y-1.5">
-                        <label for="payout_amount" class="text-[11px] font-black text-clinic-text block">المبلغ المراد سحبه (ج.م):</label>
+                        <label for="payout_amount" class="text-[11px] font-black text-clinic-text block">{{ __('المبلغ المراد سحبه (ج.م):') }}</label>
                         <div class="relative">
                             <input type="number" 
                                    name="amount" 
@@ -393,39 +394,39 @@
                                    step="10" 
                                    required
                                    class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-sm font-black font-mono text-clinic-text focus:outline-hidden focus:border-clinic-primary ps-14" />
-                            <span class="absolute start-3 top-1/2 -translate-y-1/2 text-xs font-bold text-clinic-muted font-mono">ج.م</span>
+                            <span class="absolute start-3 top-1/2 -translate-y-1/2 text-xs font-bold text-clinic-muted font-mono">{{ __('ج.م') }}</span>
                         </div>
                         <div class="flex items-center gap-1.5 pt-1">
-                            <button type="button" @click="payoutAmount = 50" class="px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-card text-[10px] font-bold text-clinic-muted border border-clinic-border">50 ج.م</button>
+                            <button type="button" @click="payoutAmount = 50" class="px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-card text-[10px] font-bold text-clinic-muted border border-clinic-border">{{ __('50 ج.م') }}</button>
                             <button type="button" @click="payoutAmount = Math.max(50, Math.floor(maxBalance * 0.25))" class="px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-card text-[10px] font-bold text-clinic-muted border border-clinic-border">25%</button>
                             <button type="button" @click="payoutAmount = Math.max(50, Math.floor(maxBalance * 0.5))" class="px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-card text-[10px] font-bold text-clinic-muted border border-clinic-border">50%</button>
-                            <button type="button" @click="payoutAmount = Math.max(50, Math.floor(maxBalance))" class="px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-card text-[10px] font-bold text-clinic-primary border border-clinic-primary/30">كامل الرصيد</button>
+                            <button type="button" @click="payoutAmount = Math.max(50, Math.floor(maxBalance))" class="px-2 py-1 rounded-lg bg-clinic-bg-subtle hover:bg-clinic-card text-[10px] font-bold text-clinic-primary border border-clinic-primary/30">{{ __('كامل الرصيد') }}</button>
                         </div>
                     </div>
 
                     <!-- وسيلة التحويل المطلوبة -->
                     <div class="space-y-1.5">
-                        <label class="text-[11px] font-black text-clinic-text block">طريقة التحويل:</label>
+                        <label class="text-[11px] font-black text-clinic-text block">{{ __('طريقة التحويل:') }}</label>
                         <div class="grid grid-cols-3 gap-2">
                             <label class="cursor-pointer">
                                 <input type="radio" name="payout_method" value="bank_transfer" x-model="payoutMethod" class="sr-only peer">
                                 <div class="p-2 text-center rounded-xl border border-clinic-border peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 transition-colors">
                                     <span class="material-symbols-outlined text-[18px] block mb-0.5 text-clinic-text peer-checked:text-clinic-primary">account_balance</span>
-                                    <span class="text-[10px] font-bold block text-clinic-text">تحويل بنكي</span>
+                                    <span class="text-[10px] font-bold block text-clinic-text">{{ __('تحويل بنكي') }}</span>
                                 </div>
                             </label>
                             <label class="cursor-pointer">
                                 <input type="radio" name="payout_method" value="mobile_wallet" x-model="payoutMethod" class="sr-only peer">
                                 <div class="p-2 text-center rounded-xl border border-clinic-border peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 transition-colors">
                                     <span class="material-symbols-outlined text-[18px] block mb-0.5 text-clinic-text peer-checked:text-clinic-primary">smartphone</span>
-                                    <span class="text-[10px] font-bold block text-clinic-text">محفظة كاش</span>
+                                    <span class="text-[10px] font-bold block text-clinic-text">{{ __('محفظة كاش') }}</span>
                                 </div>
                             </label>
                             <label class="cursor-pointer">
                                 <input type="radio" name="payout_method" value="instapay" x-model="payoutMethod" class="sr-only peer">
                                 <div class="p-2 text-center rounded-xl border border-clinic-border peer-checked:border-clinic-primary peer-checked:bg-clinic-primary/10 transition-colors">
                                     <span class="material-symbols-outlined text-[18px] block mb-0.5 text-clinic-text peer-checked:text-clinic-primary">currency_exchange</span>
-                                    <span class="text-[10px] font-bold block text-clinic-text">إنستاباي</span>
+                                    <span class="text-[10px] font-bold block text-clinic-text">{{ __('إنستاباي') }}</span>
                                 </div>
                             </label>
                         </div>
@@ -434,19 +435,19 @@
                     <!-- حقول مخصصة حسب الطريقة (تستخدم البيانات الافتراضية إذا تُرِكت فارغة) -->
                     <div x-show="payoutMethod === 'bank_transfer'" class="space-y-2 p-3 bg-clinic-bg-subtle rounded-2xl border border-clinic-border/60">
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-clinic-text block">اسم البنك:</label>
-                            <input type="text" name="bank_name" placeholder="{{ $data['methods']['payout_bank_name'] ?: 'البنك الأهلي / CIB...' }}"
+                            <label class="text-[10px] font-bold text-clinic-text block">{{ __('اسم البنك:') }}</label>
+                            <input type="text" name="bank_name" placeholder="{{ $data['methods']['payout_bank_name'] ?: __('البنك الأهلي / CIB...') }}"
                                    value="{{ $data['methods']['payout_bank_name'] ?? '' }}"
                                    class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-1.5 text-xs text-clinic-text">
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-clinic-text block">اسم صاحب الحساب:</label>
-                            <input type="text" name="account_holder" placeholder="{{ $data['methods']['payout_account_holder'] ?: 'اسم المستفيد' }}"
+                            <label class="text-[10px] font-bold text-clinic-text block">{{ __('اسم صاحب الحساب:') }}</label>
+                            <input type="text" name="account_holder" placeholder="{{ $data['methods']['payout_account_holder'] ?: __('اسم المستفيد') }}"
                                    value="{{ $data['methods']['payout_account_holder'] ?? '' }}"
                                    class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-1.5 text-xs text-clinic-text">
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-clinic-text block">رقم الآيبان (IBAN):</label>
+                            <label class="text-[10px] font-bold text-clinic-text block">{{ __('رقم الآيبان (IBAN):') }}</label>
                             <input type="text" name="iban" placeholder="{{ $data['methods']['payout_iban'] ?: 'EG...' }}"
                                    value="{{ $data['methods']['payout_iban'] ?? '' }}"
                                    class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-1.5 text-xs font-mono text-clinic-text text-left" dir="ltr">
@@ -455,7 +456,7 @@
 
                     <div x-show="payoutMethod === 'mobile_wallet'" class="space-y-2 p-3 bg-clinic-bg-subtle rounded-2xl border border-clinic-border/60">
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-clinic-text block">رقم محفظة الكاش:</label>
+                            <label class="text-[10px] font-bold text-clinic-text block">{{ __('رقم محفظة الكاش:') }}</label>
                             <input type="tel" name="wallet_phone" placeholder="{{ $data['methods']['payout_wallet_phone'] ?: '01xxxxxxxxx' }}"
                                    value="{{ $data['methods']['payout_wallet_phone'] ?? '' }}"
                                    class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-1.5 text-xs font-mono text-clinic-text text-left" dir="ltr">
@@ -464,7 +465,7 @@
 
                     <div x-show="payoutMethod === 'instapay'" class="space-y-2 p-3 bg-clinic-bg-subtle rounded-2xl border border-clinic-border/60">
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-clinic-text block">عنوان الدفع إنستاباي (IPA):</label>
+                            <label class="text-[10px] font-bold text-clinic-text block">{{ __('عنوان الدفع إنستاباي (IPA):') }}</label>
                             <input type="text" name="instapay_ipa" placeholder="{{ $data['methods']['payout_instapay_ipa'] ?: 'name@instapay' }}"
                                    value="{{ $data['methods']['payout_instapay_ipa'] ?? '' }}"
                                    class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-1.5 text-xs font-mono text-clinic-text text-left" dir="ltr">
@@ -473,17 +474,17 @@
 
                     <!-- ملاحظات إضافية -->
                     <div class="space-y-1">
-                        <label for="doctor_note" class="text-[10px] font-bold text-clinic-text block">ملاحظات للإدارة المالية (اختياري):</label>
-                        <textarea name="doctor_note" id="doctor_note" rows="2" placeholder="أي ملاحظات خاصة بطلب التحويل..."
+                        <label for="doctor_note" class="text-[10px] font-bold text-clinic-text block">{{ __('ملاحظات للإدارة المالية (اختياري):') }}</label>
+                        <textarea name="doctor_note" id="doctor_note" rows="2" placeholder="{{ __('أي ملاحظات خاصة بطلب التحويل...') }}"
                                   class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-hidden focus:border-clinic-primary"></textarea>
                     </div>
 
                     <div class="pt-2 flex items-center gap-2">
                         <button type="submit" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer">
-                            تأكيد وإرسال طلب السحب
+                            {{ __('تأكيد وإرسال طلب السحب') }}
                         </button>
                         <button type="button" @click="showPayoutModal = false" class="px-4 py-2.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-card border border-clinic-border text-xs font-bold text-clinic-muted cursor-pointer">
-                            إلغاء
+                            {{ __('إلغاء') }}
                         </button>
                     </div>
                 </form>

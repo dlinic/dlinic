@@ -1,17 +1,17 @@
 <x-mobile.layout :activeTab="'settings'">
-    <x-slot:title>إدارة طاقم العمل والمساعدين | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('إدارة طاقم العمل والمساعدين | لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="طاقم عمل العيادة" subtitle="إدارة السكرتارية والتمريض وحسابات الموظفين" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('طاقم عمل العيادة')" :subtitle="__('إدارة السكرتارية والتمريض وحسابات الموظفين')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Filter Pills Bar (مبني على الدور الوظيفي staff_type + الكل) -->
         <div class="px-4 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right" id="staff-role-tabs">
             @php
                 $staffTypeTabs = [
-                    ['slug' => 'all', 'label' => 'الكل'],
-                    ['slug' => 'secretary', 'label' => 'سكرتارية واستقبال'],
-                    ['slug' => 'nurse', 'label' => 'ممرض'],
+                    ['slug' => 'all', 'label' => __('الكل')],
+                    ['slug' => 'secretary', 'label' => __('سكرتارية واستقبال')],
+                    ['slug' => 'nurse', 'label' => __('ممرض')],
                 ];
             @endphp
             @foreach ($staffTypeTabs as $idx => $tab)
@@ -25,7 +25,7 @@
         <div class="flex-1 p-4 space-y-3.5 pb-32 text-right">
 
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
-                <span id="staff-visible-summary">إجمالي الطاقم: <strong>{{ count($data['staff']) }}</strong> أفراد</span>
+                <span id="staff-visible-summary">{{ __('إجمالي الطاقم:') }} <strong>{{ count($data['staff']) }}</strong> {{ __('أفراد') }}</span>
             </div>
 
             <div class="space-y-3" id="staff-cards-container">
@@ -47,9 +47,9 @@
                             </div>
                             <div>
                                 @if(!empty($member['is_active']))
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-bold">نشط</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-bold">{{ __('نشط') }}</span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 text-[9px] font-bold">موقوف</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 text-[9px] font-bold">{{ __('موقوف') }}</span>
                                 @endif
                             </div>
                         </div>
@@ -58,45 +58,45 @@
                         <div class="bg-clinic-bg-subtle/60 rounded-2xl p-2.5 border border-clinic-border/40 space-y-1.5 text-[10px]">
                             <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
                                 <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">schedule</span>
-                                <span>مواعيد العمل: <strong class="text-clinic-text font-normal">{{ $member['shift'] ?? 'مواعيد العمل: غير محددة' }}</strong></span>
+                                <span>{{ __('مواعيد العمل:') }} <strong class="text-clinic-text font-normal">{{ $member['shift'] ?? __('مواعيد العمل: غير محددة') }}</strong></span>
                             </div>
                             @if(!empty($member['branches']) && count($member['branches']) > 0)
                                 <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
                                     <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">apartment</span>
-                                    <span>الفروع: <strong class="text-clinic-text font-normal">{{ implode('، ', array_column($member['branches'], 'name')) }}</strong></span>
+                                    <span>{{ __('الفروع:') }} <strong class="text-clinic-text font-normal">{{ implode(__('، '), array_column($member['branches'], 'name')) }}</strong></span>
                                 </div>
                             @endif
                         </div>
 
                         <!-- الصلاحيات الممنوحة -->
                         <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 space-y-1 text-[10px]">
-                            <span class="text-[9px] font-black text-clinic-muted block">الصلاحيات الممنوحة:</span>
+                            <span class="text-[9px] font-black text-clinic-muted block">{{ __('الصلاحيات الممنوحة:') }}</span>
                             <div class="flex flex-wrap gap-1 staff-permissions-badges">
                                 @forelse ($member['permissions'] as $perm)
                                     <span class="bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border/60 text-[9px] font-medium text-clinic-text">
                                         {{ $perm }}
                                     </span>
                                 @empty
-                                    <span class="text-[9px] text-clinic-muted font-bold">لا توجد صلاحيات ممنوحة</span>
+                                    <span class="text-[9px] text-clinic-muted font-bold">{{ __('لا توجد صلاحيات ممنوحة') }}</span>
                                 @endforelse
                             </div>
                         </div>
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
-                            <button type="button" onclick="openEditPermissionsModal('{{ $member['id'] ?? 0 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="تعديل الصلاحيات">
+                            <button type="button" onclick="openEditPermissionsModal('{{ $member['id'] ?? 0 }}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="{{ __('تعديل الصلاحيات') }}">
                                 <span class="material-symbols-outlined text-[14px]">shield_person</span>
-                                <span>الصلاحيات</span>
+                                <span>{{ __('الصلاحيات') }}</span>
                             </button>
 
-                            <button type="button" onclick="openEditStaffModal('{{ $member['id'] ?? 0 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل بيانات الموظف">
+                            <button type="button" onclick="openEditStaffModal('{{ $member['id'] ?? 0 }}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="{{ __('تعديل بيانات الموظف') }}">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
-                                <span>تعديل</span>
+                                <span>{{ __('تعديل') }}</span>
                             </button>
 
-                            <button type="button" onclick="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="حذف الموظف">
+                            <button type="button" onclick="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="{{ __('حذف الموظف') }}">
                                 <span class="material-symbols-outlined text-[14px]">delete</span>
-                                <span>حذف</span>
+                                <span>{{ __('حذف') }}</span>
                             </button>
                         </div>
                     </div>
@@ -108,10 +108,10 @@
                 <div class="w-12 h-12 rounded-full bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[24px]">group_off</span>
                 </div>
-                <h4 class="font-extrabold text-xs text-clinic-text">لا يوجد موظفون في هذا القسم</h4>
+                <h4 class="font-extrabold text-xs text-clinic-text">{{ __('لا يوجد موظفون في هذا القسم') }}</h4>
                 <p class="text-[10px] text-clinic-muted">اضغط على زر إضافة فرد جديد أو اختر "الكل" لعرض كامل الطاقم.</p>
                 <button type="button" onclick="resetStaffFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl">
-                    عرض جميع الطاقم
+                    {{ __('عرض جميع الطاقم') }}
                 </button>
             </div>
 
@@ -119,7 +119,7 @@
             <div class="pt-2">
                 <button type="button" onclick="openAddStaffModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">person_add</span>
-                    <span>إضافة فرد جديد لطاقم العيادة</span>
+                    <span>{{ __('إضافة فرد جديد لطاقم العيادة') }}</span>
                 </button>
             </div>
 
@@ -131,7 +131,7 @@
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">person_add</span>
-                        <h3 class="text-xs font-black text-clinic-text">إضافة فرد لطاقم العيادة</h3>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('إضافة فرد لطاقم العيادة') }}</h3>
                     </div>
                     <button type="button" onclick="closeAddStaffModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
                         <span class="material-symbols-outlined text-[16px]">close</span>
@@ -141,38 +141,38 @@
                 <div class="space-y-3">
                     <!-- 1. الاسم الكامل -->
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">الاسم الكامل</label>
-                        <input type="text" id="staff-name-input" placeholder="مثال: أ/ روان إبراهيم" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الاسم الكامل') }}</label>
+                        <input type="text" id="staff-name-input" placeholder="{{ __('مثال: أ/ روان إبراهيم') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
 
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="staff-name-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    الاسم الكامل
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('الاسم الكامل') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="staff-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
 
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="staff-title-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    المسمى الوظيفي
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('المسمى الوظيفي') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="staff-title-en-input" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
 
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="staff-specialty-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    التخصص
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('التخصص') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="staff-specialty-en-input" name="specialty_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
 
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="staff-bio-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    نبذة تعريفية
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('نبذة تعريفية') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <textarea id="staff-bio-en-input" name="bio_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                             </div>
@@ -183,19 +183,19 @@
                     <div class="grid grid-cols-2 gap-2">
                         <!-- الدور الوظيفي -->
                         <div class="relative ui-dropdown-container" id="staff-type-dropdown">
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الدور الوظيفي</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور الوظيفي') }}</label>
                             <input type="hidden" name="staff_type" id="staff-type-input" value="secretary" />
                             <button type="button" id="staff-type-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
-                                <span id="staff-type-label" class="truncate">سكرتارية واستقبال</span>
+                                <span id="staff-type-label" class="truncate">{{ __('سكرتارية واستقبال') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="staff-type-chevron">expand_more</span>
                             </button>
                             <div id="staff-type-menu" class="hidden absolute top-full right-0 left-0 mt-1 bg-clinic-card border border-clinic-border rounded-xl shadow-xl z-50 p-1 space-y-0.5">
-                                <div class="staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors bg-clinic-primary/10 text-clinic-primary" data-val="secretary" data-label="سكرتارية واستقبال">
-                                    <span>سكرتارية واستقبال</span>
+                                <div class="staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors bg-clinic-primary/10 text-clinic-primary" data-val="secretary" data-label="{{ __('سكرتارية واستقبال') }}">
+                                    <span>{{ __('سكرتارية واستقبال') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon">check</span>
                                 </div>
-                                <div class="staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="nurse" data-label="ممرض/ه">
-                                    <span>ممرض/ه</span>
+                                <div class="staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="nurse" data-label="{{ __('ممرض/ه') }}">
+                                    <span>{{ __('ممرض/ه') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
                                 </div>
                             </div>
@@ -203,27 +203,27 @@
 
                         <!-- الدور -->
                         <div class="relative ui-dropdown-container" id="role-dropdown">
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الدور</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور') }}</label>
                             <input type="hidden" name="role_id" id="role-input" value="1" />
                             <button type="button" id="role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
-                                <span id="role-label" class="truncate">سكرتارية واستقبال</span>
+                                <span id="role-label" class="truncate">{{ __('سكرتارية واستقبال') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="role-chevron">expand_more</span>
                             </button>
                             <div id="role-menu" class="hidden absolute top-full right-0 left-0 mt-1 bg-clinic-card border border-clinic-border rounded-xl shadow-xl z-50 p-1 space-y-0.5 max-h-44 overflow-y-auto">
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors bg-clinic-primary/10 text-clinic-primary" data-val="1" data-label="سكرتارية واستقبال">
-                                    <span class="truncate">سكرتارية واستقبال</span>
+                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors bg-clinic-primary/10 text-clinic-primary" data-val="1" data-label="{{ __('سكرتارية واستقبال') }}">
+                                    <span class="truncate">{{ __('سكرتارية واستقبال') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon">check</span>
                                 </div>
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="2" data-label="تمريض ورعاية">
-                                    <span class="truncate">تمريض ورعاية</span>
+                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="2" data-label="{{ __('تمريض ورعاية') }}">
+                                    <span class="truncate">{{ __('تمريض ورعاية') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
                                 </div>
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="3" data-label="مسؤول مواعيد">
-                                    <span class="truncate">مسؤول مواعيد</span>
+                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="3" data-label="{{ __('مسؤول مواعيد') }}">
+                                    <span class="truncate">{{ __('مسؤول مواعيد') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
                                 </div>
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="4" data-label="مساعد طبيب">
-                                    <span class="truncate">مساعد طبيب</span>
+                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="4" data-label="{{ __('مساعد طبيب') }}">
+                                    <span class="truncate">{{ __('مساعد طبيب') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
                                 </div>
                             </div>
@@ -233,11 +233,11 @@
                     <!-- 3. رقم الهاتف وكلمة المرور -->
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">رقم الهاتف</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('رقم الهاتف') }}</label>
                             <input type="tel" id="staff-phone-input" placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                         </div>
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">كلمة المرور</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('كلمة المرور') }}</label>
                             <div class="relative">
                                 <input type="password" id="staff-password-input" placeholder="••••••••" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 pl-8 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                                 <button type="button" onclick="togglePasswordVisibility('staff-password-input', this)" class="absolute left-2 top-1/2 -translate-y-1/2 text-clinic-muted hover:text-clinic-text transition-colors">
@@ -249,13 +249,13 @@
 
                     <!-- 4. البريد الإلكتروني (اختياري) -->
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">البريد الإلكتروني <span class="text-[9px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('البريد الإلكتروني') }} <span class="text-[9px] font-normal text-clinic-muted/70">{{ __('(اختياري)') }}</span></label>
                         <input type="email" id="staff-email-input" placeholder="example@clinic.com" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                     </div>
 
                     <!-- 5. الفرع أو الفروع (multi select) -->
                     <div class="relative ui-dropdown-container" id="branches-multiselect-container">
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع أو الفروع</label>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الفرع أو الفروع') }}</label>
                         <div id="branches-trigger" class="w-full min-h-[38px] bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text flex items-center justify-between cursor-pointer focus:outline-none focus:border-clinic-primary transition-all">
                             <div class="flex items-center gap-1 flex-wrap flex-1 min-w-0" id="selected-branches-badges">
                                 <!-- سيتم تعبئة الشارات ديناميكياً هنا -->
@@ -268,9 +268,9 @@
                         <!-- Dropdown Panel for Branches -->
                         <div id="branches-menu" class="hidden absolute top-full left-0 right-0 mt-1 bg-clinic-card border border-clinic-border rounded-xl shadow-xl z-50 p-2 space-y-1.5 max-h-48 overflow-y-auto">
                             <div class="flex items-center justify-between pb-1.5 border-b border-clinic-border/60 text-[10px]">
-                                <span class="font-bold text-clinic-muted">تحديد الفروع المسموح بها:</span>
+                                <span class="font-bold text-clinic-muted">{{ __('تحديد الفروع المسموح بها:') }}</span>
                                 <button type="button" id="toggle-all-branches-btn" class="font-bold text-clinic-primary hover:underline cursor-pointer">
-                                    تحديد الكل
+                                    {{ __('تحديد الكل') }}
                                 </button>
                             </div>
 
@@ -286,11 +286,11 @@
                     <!-- 6. مواعيد العمل / فترة الدوام (اختياري) -->
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">بداية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('بداية الدوام') }} <span class="text-[8px] font-normal text-clinic-muted/70">{{ __('(اختياري)') }}</span></label>
                             <input type="time" id="staff-shift-start" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
                         </div>
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">نهاية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('نهاية الدوام') }} <span class="text-[8px] font-normal text-clinic-muted/70">{{ __('(اختياري)') }}</span></label>
                             <input type="time" id="staff-shift-end" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
                         </div>
                     </div>
@@ -299,10 +299,10 @@
                 <div class="pt-2 flex items-center gap-2">
                     <button type="button" id="submit-staff-btn" onclick="submitNewStaffMember()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">send</span>
-                        <span>حفظ وإرسال دعوة الانضمام</span>
+                        <span>{{ __('حفظ وإرسال دعوة الانضمام') }}</span>
                     </button>
                     <button type="button" onclick="closeAddStaffModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                 </div>
             </div>
@@ -315,7 +315,7 @@
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">edit</span>
-                        <h3 class="text-xs font-black text-clinic-text">تعديل بيانات الموظف</h3>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('تعديل بيانات الموظف') }}</h3>
                     </div>
                     <button type="button" onclick="closeEditStaffModal()" class="w-7 h-7 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">close</span>
@@ -325,38 +325,38 @@
                 <div class="space-y-3">
                     <!-- 1. الاسم الكامل -->
                     <div>
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">الاسم الكامل</label>
-                        <input type="text" id="edit-staff-name-input" placeholder="مثال: أ/ روان إبراهيم" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الاسم الكامل') }}</label>
+                        <input type="text" id="edit-staff-name-input" placeholder="{{ __('مثال: أ/ روان إبراهيم') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
 
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="edit-staff-name-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    الاسم الكامل
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('الاسم الكامل') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="edit-staff-name-en-input" name="name_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
 
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="edit-staff-title-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    المسمى الوظيفي
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('المسمى الوظيفي') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="edit-staff-title-en-input" name="title_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
 
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="edit-staff-specialty-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    التخصص
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('التخصص') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <input type="text" id="edit-staff-specialty-en-input" name="specialty_en" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary" />
                             </div>
 
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
                                 <label for="edit-staff-bio-en-input" class="text-[10px] font-black text-clinic-muted block">
-                                    نبذة تعريفية
-                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">اختياري — English</span>
+                                    {{ __('نبذة تعريفية') }}
+                                    <span class="inline-flex items-center rounded-md bg-indigo-500/10 px-1.5 py-0.5 text-[8px] font-black text-indigo-600 dark:text-indigo-400">{{ __('اختياري — English') }}</span>
                                 </label>
                                 <textarea id="edit-staff-bio-en-input" name="bio_en" rows="2" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl p-2.5 text-xs font-medium text-clinic-text text-start focus:outline-hidden focus:border-clinic-primary resize-none leading-relaxed"></textarea>
                             </div>
@@ -367,19 +367,19 @@
                     <div class="grid grid-cols-2 gap-2">
                         <!-- الدور الوظيفي -->
                         <div class="relative ui-dropdown-container" id="edit-staff-type-dropdown">
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الدور الوظيفي</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور الوظيفي') }}</label>
                             <input type="hidden" name="staff_type" id="edit-staff-type-input" value="secretary" />
                             <button type="button" id="edit-staff-type-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
-                                <span id="edit-staff-type-label" class="truncate">سكرتارية واستقبال</span>
+                                <span id="edit-staff-type-label" class="truncate">{{ __('سكرتارية واستقبال') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="edit-staff-type-chevron">expand_more</span>
                             </button>
                             <div id="edit-staff-type-menu" class="hidden absolute top-full right-0 left-0 mt-1 bg-clinic-card border border-clinic-border rounded-xl shadow-xl z-50 p-1 space-y-0.5">
-                                <div class="edit-staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors bg-clinic-primary/10 text-clinic-primary" data-val="secretary" data-label="سكرتارية واستقبال">
-                                    <span>سكرتارية واستقبال</span>
+                                <div class="edit-staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors bg-clinic-primary/10 text-clinic-primary" data-val="secretary" data-label="{{ __('سكرتارية واستقبال') }}">
+                                    <span>{{ __('سكرتارية واستقبال') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon">check</span>
                                 </div>
-                                <div class="edit-staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="nurse" data-label="ممرض/ه">
-                                    <span>ممرض/ه</span>
+                                <div class="edit-staff-type-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="nurse" data-label="{{ __('ممرض/ه') }}">
+                                    <span>{{ __('ممرض/ه') }}</span>
                                     <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
                                 </div>
                             </div>
@@ -387,10 +387,10 @@
 
                         <!-- الدور -->
                         <div class="relative ui-dropdown-container" id="edit-role-dropdown">
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">الدور</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور') }}</label>
                             <input type="hidden" name="role_id" id="edit-role-input" value="1" />
                             <button type="button" id="edit-role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
-                                <span id="edit-role-label" class="truncate">اختر الدور...</span>
+                                <span id="edit-role-label" class="truncate">{{ __('اختر الدور...') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="edit-role-chevron">expand_more</span>
                             </button>
                             <div id="edit-role-menu" class="hidden absolute top-full right-0 left-0 mt-1 bg-clinic-card border border-clinic-border rounded-xl shadow-xl z-50 p-1 space-y-0.5 max-h-44 overflow-y-auto">
@@ -402,18 +402,18 @@
                     <!-- 3. رقم الهاتف والبريد الإلكتروني -->
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">رقم الهاتف</label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('رقم الهاتف') }}</label>
                             <input type="tel" id="edit-staff-phone-input" placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                         </div>
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">البريد الإلكتروني <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('البريد الإلكتروني') }} <span class="text-[8px] font-normal text-clinic-muted/70">{{ __('(اختياري)') }}</span></label>
                             <input type="email" id="edit-staff-email-input" placeholder="example@clinic.com" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-left" dir="ltr" />
                         </div>
                     </div>
 
                     <!-- 5. الفرع أو الفروع (multi select) -->
                     <div class="relative ui-dropdown-container" id="edit-branches-multiselect-container">
-                        <label class="text-[10px] font-black text-clinic-muted block mb-1">الفرع أو الفروع</label>
+                        <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الفرع أو الفروع') }}</label>
                         <div id="edit-branches-trigger" class="w-full min-h-[38px] bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text flex items-center justify-between cursor-pointer focus:outline-none focus:border-clinic-primary transition-all">
                             <div class="flex items-center gap-1 flex-wrap flex-1 min-w-0" id="edit-selected-branches-badges">
                                 <!-- سيتم تعبئة الشارات ديناميكياً هنا -->
@@ -426,9 +426,9 @@
                         <!-- Dropdown Panel for Branches -->
                         <div id="edit-branches-menu" class="hidden absolute top-full left-0 right-0 mt-1 bg-clinic-card border border-clinic-border rounded-xl shadow-xl z-50 p-2 space-y-1.5 max-h-48 overflow-y-auto">
                             <div class="flex items-center justify-between pb-1.5 border-b border-clinic-border/60 text-[10px]">
-                                <span class="font-bold text-clinic-muted">تحديد الفروع المسموح بها:</span>
+                                <span class="font-bold text-clinic-muted">{{ __('تحديد الفروع المسموح بها:') }}</span>
                                 <button type="button" id="edit-toggle-all-branches-btn" class="font-bold text-clinic-primary hover:underline cursor-pointer">
-                                    تحديد الكل
+                                    {{ __('تحديد الكل') }}
                                 </button>
                             </div>
 
@@ -444,11 +444,11 @@
                     <!-- 6. مواعيد العمل / فترة الدوام (اختياري) -->
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">بداية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('بداية الدوام') }} <span class="text-[8px] font-normal text-clinic-muted/70">{{ __('(اختياري)') }}</span></label>
                             <input type="time" id="edit-staff-shift-start" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
                         </div>
                         <div>
-                            <label class="text-[10px] font-black text-clinic-muted block mb-1">نهاية الدوام <span class="text-[8px] font-normal text-clinic-muted/70">(اختياري)</span></label>
+                            <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('نهاية الدوام') }} <span class="text-[8px] font-normal text-clinic-muted/70">{{ __('(اختياري)') }}</span></label>
                             <input type="time" id="edit-staff-shift-end" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-center" />
                         </div>
                     </div>
@@ -457,10 +457,10 @@
                 <div class="pt-2 flex items-center gap-2">
                     <button type="button" id="submit-edit-staff-btn" onclick="submitUpdateStaffMember()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">save</span>
-                        <span id="submit-edit-staff-btn-text">حفظ التعديلات</span>
+                        <span id="submit-edit-staff-btn-text">{{ __('حفظ التعديلات') }}</span>
                     </button>
                     <button type="button" onclick="closeEditStaffModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                 </div>
             </div>
@@ -475,9 +475,9 @@
                         <span class="material-symbols-outlined text-[24px]">delete_forever</span>
                     </div>
                     <div class="space-y-1">
-                        <h3 class="text-xs font-black text-clinic-text">تأكيد حذف الموظف</h3>
+                        <h3 class="text-xs font-black text-clinic-text">{{ __('تأكيد حذف الموظف') }}</h3>
                         <p class="text-[11px] text-clinic-muted font-bold leading-relaxed" id="delete-confirm-message">
-                            هل أنت متأكد من حذف هذا الموظف من طاقم العيادة؟ سيتم إيقاف صلاحياته وحسابه نهائياً.
+                            {{ __('هل أنت متأكد من حذف هذا الموظف من طاقم العيادة؟ سيتم إيقاف صلاحياته وحسابه نهائياً.') }}
                         </p>
                     </div>
                 </div>
@@ -486,10 +486,10 @@
                 <div class="pt-2 flex items-center gap-2">
                     <button type="button" id="confirm-delete-btn" onclick="executeDeleteStaff()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer text-xs">
                         <span class="material-symbols-outlined text-[16px]">delete</span>
-                        <span id="confirm-delete-btn-text">نعم، تأكيد الحذف</span>
+                        <span id="confirm-delete-btn-text">{{ __('نعم، تأكيد الحذف') }}</span>
                     </button>
                     <button type="button" onclick="closeDeleteConfirmModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                 </div>
             </div>
@@ -505,7 +505,7 @@
                             <span class="material-symbols-outlined text-[20px]">manage_accounts</span>
                         </div>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">تعديل صلاحيات الموظف</h3>
+                            <h3 class="text-xs font-black text-clinic-text">{{ __('تعديل صلاحيات الموظف') }}</h3>
                             <span id="edit-permissions-staff-title" class="text-[10px] text-clinic-primary font-bold block"></span>
                         </div>
                     </div>
@@ -517,14 +517,14 @@
                 <!-- Search & Quick Selection Toolbar -->
                 <div class="space-y-2 shrink-0">
                     <div class="relative">
-                        <input type="text" id="permission-search-input" placeholder="بحث في الصلاحيات المتاحة..." class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 pr-8 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <input type="text" id="permission-search-input" placeholder="{{ __('بحث في الصلاحيات المتاحة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 pr-8 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted absolute right-2.5 top-1/2 -translate-y-1/2">search</span>
                     </div>
 
                     <div class="flex items-center justify-between px-1 text-[10px]">
-                        <span class="text-clinic-muted font-bold" id="permissions-count-badge">الصلاحيات المختارة: 0</span>
+                        <span class="text-clinic-muted font-bold" id="permissions-count-badge">{{ __('الصلاحيات المختارة: 0') }}</span>
                         <button type="button" id="toggle-all-permissions-btn" class="text-clinic-primary font-bold hover:underline cursor-pointer">
-                            تحديد الكل
+                            {{ __('تحديد الكل') }}
                         </button>
                     </div>
                 </div>
@@ -538,10 +538,10 @@
                 <div class="pt-2 flex items-center gap-2 border-t border-clinic-border/60 shrink-0">
                     <button type="button" id="save-permissions-btn" onclick="saveStaffPermissions()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-transform active:scale-98 flex items-center justify-center gap-1.5 cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                        <span id="save-permissions-btn-text">حفظ الصلاحيات</span>
+                        <span id="save-permissions-btn-text">{{ __('حفظ الصلاحيات') }}</span>
                     </button>
                     <button type="button" onclick="closeEditPermissionsModal()" class="bg-clinic-bg-subtle text-clinic-muted text-xs font-bold py-3 px-4 rounded-2xl hover:text-clinic-text border border-clinic-border/60 transition-colors cursor-pointer">
-                        إلغاء
+                        {{ __('إلغاء') }}
                     </button>
                 </div>
             </div>
@@ -623,16 +623,16 @@
 
             // 🔹 كتالوج الصلاحيات الافتراضي (يتم تحديثه تلقائياً من API الصلاحيات)
             let systemPermissionsCatalog = [
-                { id: 1, key: 'manage_appointments', name: 'إدارة وحجز المواعيد', description: 'عرض وحجز وتعديل وإلغاء مواعيد المرضى بالعيادة' },
-                { id: 2, key: 'register_patients', name: 'تسجيل واستقبال المرضى', description: 'إضافة ملفات المرضى وتحديث بيانات التواصل والتأمين' },
-                { id: 3, key: 'collect_payments', name: 'تحصيل الرسوم والفواتير', description: 'إصدار الفواتير وتحصيل مبالغ الكشوفات والخدمات' },
-                { id: 4, key: 'manage_queue', name: 'إدارة الطابور والانتظار', description: 'تنظيم دور دخول المرضى لغرفة الكشف' },
-                { id: 5, key: 'vital_signs', name: 'قياس العلامات الحيوية', description: 'تسجيل الضغط والنبض والحرارة والوزن للمريض' },
-                { id: 6, key: 'give_injections', name: 'إعطاء التطعيمات والحقن', description: 'إعطاء وتوثيق التطعيمات والجرعات المقررة' },
-                { id: 7, key: 'nebulizer_sessions', name: 'جلسات النيبولايزر', description: 'تنفيذ جلسات الاستنشاق والرعاية السريرية' },
-                { id: 8, key: 'manage_chat', name: 'المحادثات والتواصل', description: 'الرد على رسائل واستفسارات المرضى عبر التطبيق' },
-                { id: 9, key: 'view_medical_records', name: 'عرض السجلات الطبية', description: 'الاطلاع على الملف الطبي والتحاليل والأشعة السابقة' },
-                { id: 10, key: 'manage_branch_schedule', name: 'إدارة مواعيد الفروع', description: 'تنظيم جداول العمل والاستثناءات للفروع' }
+                { id: 1, key: 'manage_appointments', name: {{ \Illuminate\Support\Js::from(__('إدارة وحجز المواعيد')) }}, description: {{ \Illuminate\Support\Js::from(__('عرض وحجز وتعديل وإلغاء مواعيد المرضى بالعيادة')) }} },
+                { id: 2, key: 'register_patients', name: {{ \Illuminate\Support\Js::from(__('تسجيل واستقبال المرضى')) }}, description: {{ \Illuminate\Support\Js::from(__('إضافة ملفات المرضى وتحديث بيانات التواصل والتأمين')) }} },
+                { id: 3, key: 'collect_payments', name: {{ \Illuminate\Support\Js::from(__('تحصيل الرسوم والفواتير')) }}, description: {{ \Illuminate\Support\Js::from(__('إصدار الفواتير وتحصيل مبالغ الكشوفات والخدمات')) }} },
+                { id: 4, key: 'manage_queue', name: {{ \Illuminate\Support\Js::from(__('إدارة الطابور والانتظار')) }}, description: {{ \Illuminate\Support\Js::from(__('تنظيم دور دخول المرضى لغرفة الكشف')) }} },
+                { id: 5, key: 'vital_signs', name: {{ \Illuminate\Support\Js::from(__('قياس العلامات الحيوية')) }}, description: {{ \Illuminate\Support\Js::from(__('تسجيل الضغط والنبض والحرارة والوزن للمريض')) }} },
+                { id: 6, key: 'give_injections', name: {{ \Illuminate\Support\Js::from(__('إعطاء التطعيمات والحقن')) }}, description: {{ \Illuminate\Support\Js::from(__('إعطاء وتوثيق التطعيمات والجرعات المقررة')) }} },
+                { id: 7, key: 'nebulizer_sessions', name: {{ \Illuminate\Support\Js::from(__('جلسات النيبولايزر')) }}, description: {{ \Illuminate\Support\Js::from(__('تنفيذ جلسات الاستنشاق والرعاية السريرية')) }} },
+                { id: 8, key: 'manage_chat', name: {{ \Illuminate\Support\Js::from(__('المحادثات والتواصل')) }}, description: {{ \Illuminate\Support\Js::from(__('الرد على رسائل واستفسارات المرضى عبر التطبيق')) }} },
+                { id: 9, key: 'view_medical_records', name: {{ \Illuminate\Support\Js::from(__('عرض السجلات الطبية')) }}, description: {{ \Illuminate\Support\Js::from(__('الاطلاع على الملف الطبي والتحاليل والأشعة السابقة')) }} },
+                { id: 10, key: 'manage_branch_schedule', name: {{ \Illuminate\Support\Js::from(__('إدارة مواعيد الفروع')) }}, description: {{ \Illuminate\Support\Js::from(__('تنظيم جداول العمل والاستثناءات للفروع')) }} }
             ];
             let systemPermissionsMap = {};
             systemPermissionsCatalog.forEach(p => { systemPermissionsMap[p.key] = p; });
@@ -656,12 +656,12 @@
                 name: s.name,
                 phone: s.phone || '',
                 email: s.email || '',
-                staff_type: (s.category === 'nurse' || s.category === 'nursing' || s.role?.includes('تمريض')) ? 'nurse' : 'secretary',
-                staff_type_label: (s.category === 'nurse' || s.category === 'nursing') ? 'تمريض' : 'سكرتارية',
+                staff_type: (s.category === 'nurse' || s.category === 'nursing' || s.role?.includes({{ \Illuminate\Support\Js::from(__('تمريض')) }})) ? 'nurse' : 'secretary',
+                staff_type_label: (s.category === 'nurse' || s.category === 'nursing') ? {{ \Illuminate\Support\Js::from(__('تمريض')) }} : {{ \Illuminate\Support\Js::from(__('سكرتارية')) }},
                 role_id: s.role_id,
                 role_name: s.role || '',
-                shift: s.shift || 'مواعيد العمل: غير محددة',
-                status: s.status || (s.is_active ? 'نشط' : 'موقوف'),
+                shift: s.shift || {{ \Illuminate\Support\Js::from(__('مواعيد العمل: غير محددة')) }},
+                status: s.status || (s.is_active ? {{ \Illuminate\Support\Js::from(__('نشط')) }} : {{ \Illuminate\Support\Js::from(__('موقوف')) }}),
                 is_active: s.is_active !== undefined ? Boolean(s.is_active) : true,
                 permissions: Array.isArray(s.permissions) ? s.permissions : [],
                 branches: Array.isArray(s.branches) ? s.branches : [],
@@ -711,11 +711,11 @@
                             phone: item.phone || '',
                             email: item.email || '',
                             staff_type: item.staff_type || (item.category === 'nurse' ? 'nurse' : 'secretary'),
-                            staff_type_label: item.staff_type_label || (item.staff_type === 'nurse' ? 'تمريض' : 'سكرتيرة'),
+                            staff_type_label: item.staff_type_label || (item.staff_type === 'nurse' ? {{ \Illuminate\Support\Js::from(__('تمريض')) }} : {{ \Illuminate\Support\Js::from(__('سكرتيرة')) }}),
                             role_id: item.role_id,
                             role_name: item.role_name || (item.role && item.role.name) || '',
-                            shift: item.shift || 'مواعيد العمل: غير محددة',
-                            status: item.is_active ? 'نشط' : 'موقوف',
+                            shift: item.shift || {{ \Illuminate\Support\Js::from(__('مواعيد العمل: غير محددة')) }},
+                            status: item.is_active ? {{ \Illuminate\Support\Js::from(__('نشط')) }} : {{ \Illuminate\Support\Js::from(__('موقوف')) }},
                             is_active: item.is_active !== undefined ? Boolean(item.is_active) : true,
                             permissions: Array.isArray(item.permissions) ? item.permissions : [],
                             branches: Array.isArray(item.branches) ? item.branches : [],
@@ -745,18 +745,18 @@
             function renderStaffCardHtml(member) {
                 const avatar = member.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80';
                 const staffType = (member.staff_type === 'nurse' || member.staff_type === 'nursing') ? 'nurse' : 'secretary';
-                const roleTitle = member.role_name || member.staff_type_label || (staffType === 'nurse' ? 'تمريض ورعاية سريرية' : 'سكرتارية واستقبال');
+                const roleTitle = member.role_name || member.staff_type_label || (staffType === 'nurse' ? {{ \Illuminate\Support\Js::from(__('تمريض ورعاية سريرية')) }} : {{ \Illuminate\Support\Js::from(__('سكرتارية واستقبال')) }});
                 const isActive = member.is_active !== undefined ? Boolean(member.is_active) : true;
-                const shiftText = member.shift || 'مواعيد العمل: غير محددة';
+                const shiftText = member.shift || {{ \Illuminate\Support\Js::from(__('مواعيد العمل: غير محددة')) }};
                 
                 let branchesHtml = '';
                 if (Array.isArray(member.branches) && member.branches.length > 0) {
-                    const branchNames = member.branches.map(b => (typeof b === 'object' ? b.name : b)).filter(Boolean).join('، ');
+                    const branchNames = member.branches.map(b => (typeof b === 'object' ? b.name : b)).filter(Boolean).join({{ \Illuminate\Support\Js::from(__('، ')) }});
                     if (branchNames) {
                         branchesHtml = `
                             <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
                                 <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">apartment</span>
-                                <span>الفروع: <strong class="text-clinic-text font-normal">${escapeHtml(branchNames)}</strong></span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('الفروع:')) }} } <strong class="text-clinic-text font-normal">${escapeHtml(branchNames)}</strong></span>
                             </div>
                         `;
                     }
@@ -766,7 +766,7 @@
                 const badgesHtml = perms.length > 0 ? perms.map(k => {
                     const arabicName = getPermissionArabicName(k);
                     return `<span class="bg-clinic-card px-2 py-0.5 rounded-lg border border-clinic-border/60 text-[9px] font-medium text-clinic-text">${escapeHtml(arabicName)}</span>`;
-                }).join('') : '<span class="text-[9px] text-clinic-muted font-bold">لا توجد صلاحيات ممنوحة</span>';
+                }).join('') : {{ \Illuminate\Support\Js::from(__('<span class="text-[9px] text-clinic-muted font-bold">لا توجد صلاحيات ممنوحة</span>')) }};
 
                 return `
                     <div class="staff-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
@@ -785,7 +785,7 @@
                                 </div>
                             </div>
                             <div>
-                                ${isActive ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-bold">نشط</span>' : '<span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 text-[9px] font-bold">موقوف</span>'}
+                                ${isActive ? {{ \Illuminate\Support\Js::from(__('<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[9px] font-bold">نشط</span>')) }} : {{ \Illuminate\Support\Js::from(__('<span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 text-[9px] font-bold">موقوف</span>')) }}}
                             </div>
                         </div>
 
@@ -793,14 +793,14 @@
                         <div class="bg-clinic-bg-subtle/60 rounded-2xl p-2.5 border border-clinic-border/40 space-y-1.5 text-[10px]">
                             <div class="flex items-center gap-1.5 text-clinic-muted font-bold">
                                 <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">schedule</span>
-                                <span>مواعيد العمل: <strong class="text-clinic-text font-normal">${escapeHtml(shiftText)}</strong></span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('مواعيد العمل:')) }} } <strong class="text-clinic-text font-normal">${escapeHtml(shiftText)}</strong></span>
                             </div>
                             ${branchesHtml}
                         </div>
 
                         <!-- الصلاحيات الممنوحة -->
                         <div class="bg-clinic-bg-subtle rounded-2xl p-2.5 border border-clinic-border/40 space-y-1 text-[10px]">
-                            <span class="text-[9px] font-black text-clinic-muted block">الصلاحيات الممنوحة:</span>
+                            <span class="text-[9px] font-black text-clinic-muted block">${ {{ \Illuminate\Support\Js::from(__('الصلاحيات الممنوحة:')) }} }</span>
                             <div class="flex flex-wrap gap-1 staff-permissions-badges">
                                 ${badgesHtml}
                             </div>
@@ -808,19 +808,19 @@
 
                         <!-- أزرار الإجراءات السريعة -->
                         <div class="pt-1 flex items-center justify-end gap-1.5 border-t border-clinic-border/50 text-[10px]">
-                            <button type="button" onclick="openEditPermissionsModal('${member.id}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="تعديل الصلاحيات">
+                            <button type="button" onclick="openEditPermissionsModal('${member.id}')" class="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-indigo-500/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل الصلاحيات')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">shield_person</span>
-                                <span>الصلاحيات</span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('الصلاحيات')) }} }</span>
                             </button>
 
-                            <button type="button" onclick="openEditStaffModal('${member.id}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="تعديل بيانات الموظف">
+                            <button type="button" onclick="openEditStaffModal('${member.id}')" class="text-clinic-primary hover:text-clinic-primary-hover hover:bg-clinic-primary/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-clinic-primary/20" title="${ {{ \Illuminate\Support\Js::from(__('تعديل بيانات الموظف')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">edit</span>
-                                <span>تعديل</span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('تعديل')) }} }</span>
                             </button>
 
-                            <button type="button" onclick="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="حذف الموظف">
+                            <button type="button" onclick="confirmDeleteStaff(this)" class="text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1 transition-colors cursor-pointer border border-rose-500/20" title="${ {{ \Illuminate\Support\Js::from(__('حذف الموظف')) }} }">
                                 <span class="material-symbols-outlined text-[14px]">delete</span>
-                                <span>حذف</span>
+                                <span>${ {{ \Illuminate\Support\Js::from(__('حذف')) }} }</span>
                             </button>
                         </div>
                     </div>
@@ -842,7 +842,7 @@
 
                 const keys = Array.isArray(permissionKeys) ? permissionKeys : [];
                 if (keys.length === 0) {
-                    badgesContainer.innerHTML = '<span class="text-[9px] text-clinic-muted font-bold">لا توجد صلاحيات ممنوحة</span>';
+                    badgesContainer.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="text-[9px] text-clinic-muted font-bold">لا توجد صلاحيات ممنوحة</span>')) }};
                     return;
                 }
 
@@ -868,9 +868,9 @@
                     if (filterSlug === 'all') {
                         matches = true;
                     } else if (filterSlug === 'secretary') {
-                        matches = role === 'secretary' || role === 'reception' || role.includes('سكرتار');
+                        matches = role === 'secretary' || role === 'reception' || role.includes({{ \Illuminate\Support\Js::from(__('سكرتار')) }});
                     } else if (filterSlug === 'nurse') {
-                        matches = role === 'nurse' || role === 'nursing' || role.includes('تمريض') || role.includes('ممرض');
+                        matches = role === 'nurse' || role === 'nursing' || role.includes({{ \Illuminate\Support\Js::from(__('تمريض')) }}) || role.includes({{ \Illuminate\Support\Js::from(__('ممرض')) }});
                     } else {
                         matches = role === filterSlug;
                     }
@@ -884,7 +884,7 @@
                 });
 
                 if (summaryText) {
-                    summaryText.innerHTML = 'عرض <strong>' + visibleCount + '</strong> أفراد من الطاقم';
+                    summaryText.innerHTML = {{ \Illuminate\Support\Js::from(__('عرض <strong>')) }} + visibleCount + {{ \Illuminate\Support\Js::from(__('</strong> أفراد من الطاقم')) }};
                 }
 
                 if (noFound) {
@@ -903,7 +903,7 @@
             window.openEditPermissionsModal = function (staffId) {
                 const staff = allLoadedStaff.find(s => String(s.id) === String(staffId));
                 if (!staff) {
-                    showToastNotification('تعذر العثور على بيانات الموظف.', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('تعذر العثور على بيانات الموظف.')) }}, 'warning');
                     return;
                 }
 
@@ -954,7 +954,7 @@
                     listContainer.innerHTML = `
                         <div class="text-center py-6 text-clinic-muted space-y-1">
                             <span class="material-symbols-outlined text-[24px]">search_off</span>
-                            <p class="text-xs font-bold">لا توجد صلاحيات تطابق بحثك</p>
+                            <p class="text-xs font-bold">${ {{ \Illuminate\Support\Js::from(__('لا توجد صلاحيات تطابق بحثك')) }} }</p>
                         </div>
                     `;
                 } else {
@@ -990,12 +990,12 @@
                 }
 
                 if (badge) {
-                    badge.textContent = `الصلاحيات المختارة: ${currentSelectedPermissionKeys.length} من ${systemPermissionsCatalog.length}`;
+                    badge.textContent = `${ {{ \Illuminate\Support\Js::from(__('الصلاحيات المختارة:')) }} } ${currentSelectedPermissionKeys.length} ${ {{ \Illuminate\Support\Js::from(__('من')) }} } ${systemPermissionsCatalog.length}`;
                 }
 
                 if (toggleAllBtn) {
                     const allSelected = currentSelectedPermissionKeys.length === systemPermissionsCatalog.length;
-                    toggleAllBtn.textContent = allSelected ? 'إلغاء التحديد' : 'تحديد الكل';
+                    toggleAllBtn.textContent = allSelected ? {{ \Illuminate\Support\Js::from(__('إلغاء التحديد')) }} : {{ \Illuminate\Support\Js::from(__('تحديد الكل')) }};
                 }
             }
 
@@ -1035,10 +1035,10 @@
 
                 const saveBtn = document.getElementById('save-permissions-btn');
                 const saveBtnText = document.getElementById('save-permissions-btn-text');
-                const originalText = saveBtnText ? saveBtnText.textContent : 'حفظ الصلاحيات';
+                const originalText = saveBtnText ? saveBtnText.textContent : {{ \Illuminate\Support\Js::from(__('حفظ الصلاحيات')) }};
 
                 if (saveBtn) saveBtn.disabled = true;
-                if (saveBtnText) saveBtnText.innerHTML = '<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span> جارٍ الحفظ...';
+                if (saveBtnText) saveBtnText.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span> جارٍ الحفظ...')) }};
 
                 try {
                     const response = await fetch(`/api/v1/doctor/staff/${currentEditingStaff.id}/permissions`, {
@@ -1053,7 +1053,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200) && result.success !== false) {
-                        showToastNotification(result.message || 'تم تحديث صلاحيات الموظف بنجاح', 'success');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم تحديث صلاحيات الموظف بنجاح')) }}, 'success');
 
                         // تحديث الكائن محلياً
                         currentEditingStaff.permissions = [...currentSelectedPermissionKeys];
@@ -1067,10 +1067,10 @@
 
                         closeEditPermissionsModal();
                     } else {
-                        showToastNotification(result.message || 'فشل تحديث الصلاحيات.', 'error');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('فشل تحديث الصلاحيات.')) }}, 'error');
                     }
                 } catch (err) {
-                    showToastNotification('تعذر الاتصال بالخادم لحفظ الصلاحيات.', 'error');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم لحفظ الصلاحيات.')) }}, 'error');
                 } finally {
                     if (saveBtn) saveBtn.disabled = false;
                     if (saveBtnText) saveBtnText.textContent = originalText;
@@ -1105,14 +1105,14 @@
                 const card = btn.closest('.staff-card-item');
                 if (!card) return;
 
-                const name = card.querySelector('h4')?.textContent?.trim() || 'الموظف';
+                const name = card.querySelector('h4')?.textContent?.trim() || {{ \Illuminate\Support\Js::from(__('الموظف')) }};
                 const staffId = card.getAttribute('data-id') || null;
 
                 pendingStaffToDelete = { card, id: staffId, name };
 
                 const msgEl = document.getElementById('delete-confirm-message');
                 if (msgEl) {
-                    msgEl.textContent = `هل أنت متأكد من رغبتك في حذف "${name}" من طاقم العيادة؟ سيتم إيقاف حسابه وصلاحياته نهائياً.`;
+                    msgEl.textContent = `${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من رغبتك في حذف')) }} } "${name}" ${ {{ \Illuminate\Support\Js::from(__('من طاقم العيادة؟ سيتم إيقاف حسابه وصلاحياته نهائياً.')) }} }`;
                 }
 
                 openDeleteConfirmModal();
@@ -1155,10 +1155,10 @@
                 const { card, id, name } = pendingStaffToDelete;
                 const confirmBtn = document.getElementById('confirm-delete-btn');
                 const confirmBtnText = document.getElementById('confirm-delete-btn-text');
-                const originalText = confirmBtnText ? confirmBtnText.textContent : 'نعم، تأكيد الحذف';
+                const originalText = confirmBtnText ? confirmBtnText.textContent : {{ \Illuminate\Support\Js::from(__('نعم، تأكيد الحذف')) }};
 
                 if (confirmBtn) confirmBtn.disabled = true;
-                if (confirmBtnText) confirmBtnText.innerHTML = '<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span> جارٍ الحذف...';
+                if (confirmBtnText) confirmBtnText.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span> جارٍ الحذف...')) }};
 
                 try {
                     // إذا كان المعرف صالحاً في قاعدة البيانات، استدعاء DELETE API
@@ -1171,7 +1171,7 @@
 
                         const result = await response.json();
                         if (!response.ok && response.status !== 404 && result.success === false) {
-                            showToastNotification(result.message || 'فشل حذف الموظف من الخادم.', 'error');
+                            showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('فشل حذف الموظف من الخادم.')) }}, 'error');
                             if (confirmBtn) confirmBtn.disabled = false;
                             if (confirmBtnText) confirmBtnText.textContent = originalText;
                             return;
@@ -1192,7 +1192,7 @@
                         if (confirmBtnText) confirmBtnText.textContent = originalText;
 
                         closeDeleteConfirmModal();
-                        showToastNotification(`تم حذف ${name} من طاقم العيادة بنجاح`, 'info');
+                        showToastNotification(`${ {{ \Illuminate\Support\Js::from(__('تم حذف')) }} } ${name} ${ {{ \Illuminate\Support\Js::from(__('من طاقم العيادة بنجاح')) }} }`, 'info');
                     }, 300);
                 } catch (err) {
                     // في حال انقطاع الشبكة، إزالة البطاقة محلياً مع تنبيه
@@ -1206,23 +1206,23 @@
                         if (confirmBtn) confirmBtn.disabled = false;
                         if (confirmBtnText) confirmBtnText.textContent = originalText;
                         closeDeleteConfirmModal();
-                        showToastNotification(`تم حذف ${name} بنجاح`, 'info');
+                        showToastNotification(`${ {{ \Illuminate\Support\Js::from(__('تم حذف')) }} } ${name} ${ {{ \Illuminate\Support\Js::from(__('بنجاح')) }} }`, 'info');
                     }, 300);
                 }
             };
 
             // 🔹 5. الفروع والأدوار لمودال إضافة وتعديل الموظف
             let availableClinicBranches = [
-                { id: 1, name: 'الفرع الرئيسي - المعادي' },
-                { id: 2, name: 'فرع التجمع الخامس' },
-                { id: 3, name: 'فرع المهندسين' },
-                { id: 4, name: 'فرع مدينة نصر' }
+                { id: 1, name: {{ \Illuminate\Support\Js::from(__('الفرع الرئيسي - المعادي')) }} },
+                { id: 2, name: {{ \Illuminate\Support\Js::from(__('فرع التجمع الخامس')) }} },
+                { id: 3, name: {{ \Illuminate\Support\Js::from(__('فرع المهندسين')) }} },
+                { id: 4, name: {{ \Illuminate\Support\Js::from(__('فرع مدينة نصر')) }} }
             ];
             let availableClinicRoles = [
-                { id: 1, name: 'سكرتارية واستقبال' },
-                { id: 2, name: 'تمريض ورعاية' },
-                { id: 3, name: 'مسؤول مواعيد' },
-                { id: 4, name: 'مساعد طبيب' }
+                { id: 1, name: {{ \Illuminate\Support\Js::from(__('سكرتارية واستقبال')) }} },
+                { id: 2, name: {{ \Illuminate\Support\Js::from(__('تمريض ورعاية')) }} },
+                { id: 3, name: {{ \Illuminate\Support\Js::from(__('مسؤول مواعيد')) }} },
+                { id: 4, name: {{ \Illuminate\Support\Js::from(__('مساعد طبيب')) }} }
             ];
             let selectedBranchIds = [1];
             let selectedEditBranchIds = [1];
@@ -1236,7 +1236,7 @@
                 if (!badgesContainer || !listContainer) return;
 
                 if (selectedBranchIds.length === 0) {
-                    badgesContainer.innerHTML = '<span class="text-[11px] text-clinic-muted font-medium">اختر فرعاً أو أكثر...</span>';
+                    badgesContainer.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="text-[11px] text-clinic-muted font-medium">اختر فرعاً أو أكثر...</span>')) }};
                 } else {
                     badgesContainer.innerHTML = selectedBranchIds.map(id => {
                         const b = availableClinicBranches.find(item => item.id === id);
@@ -1293,7 +1293,7 @@
 
                 if (toggleAllBtn) {
                     const allSelected = selectedBranchIds.length === availableClinicBranches.length;
-                    toggleAllBtn.textContent = allSelected ? 'إلغاء التحديد' : 'تحديد الكل';
+                    toggleAllBtn.textContent = allSelected ? {{ \Illuminate\Support\Js::from(__('إلغاء التحديد')) }} : {{ \Illuminate\Support\Js::from(__('تحديد الكل')) }};
                 }
             }
 
@@ -1306,7 +1306,7 @@
                 if (!badgesContainer || !listContainer) return;
 
                 if (selectedEditBranchIds.length === 0) {
-                    badgesContainer.innerHTML = '<span class="text-[11px] text-clinic-muted font-medium">اختر فرعاً أو أكثر...</span>';
+                    badgesContainer.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="text-[11px] text-clinic-muted font-medium">اختر فرعاً أو أكثر...</span>')) }};
                 } else {
                     badgesContainer.innerHTML = selectedEditBranchIds.map(id => {
                         const b = availableClinicBranches.find(item => item.id === id);
@@ -1363,7 +1363,7 @@
 
                 if (toggleAllBtn) {
                     const allSelected = selectedEditBranchIds.length === availableClinicBranches.length;
-                    toggleAllBtn.textContent = allSelected ? 'إلغاء التحديد' : 'تحديد الكل';
+                    toggleAllBtn.textContent = allSelected ? {{ \Illuminate\Support\Js::from(__('إلغاء التحديد')) }} : {{ \Illuminate\Support\Js::from(__('تحديد الكل')) }};
                 }
             }
 
@@ -1750,25 +1750,25 @@
                 const roleId = roleInput && roleInput.value ? parseInt(roleInput.value) : null;
 
                 if (!name) {
-                    showToastNotification('يرجى كتابة الاسم الكامل للموظف', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى كتابة الاسم الكامل للموظف')) }}, 'warning');
                     nameInput && nameInput.focus();
                     return;
                 }
 
                 if (!phone) {
-                    showToastNotification('يرجى إدخال رقم هاتف الموظف', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى إدخال رقم هاتف الموظف')) }}, 'warning');
                     phoneInput && phoneInput.focus();
                     return;
                 }
 
                 if (!password || password.length < 6) {
-                    showToastNotification('يرجى إدخال كلمة مرور لا تقل عن 6 أحرف', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى إدخال كلمة مرور لا تقل عن 6 أحرف')) }}, 'warning');
                     passwordInput && passwordInput.focus();
                     return;
                 }
 
                 if (!roleId) {
-                    showToastNotification('يرجى اختيار دور الموظف من القائمة', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى اختيار دور الموظف من القائمة')) }}, 'warning');
                     return;
                 }
 
@@ -1796,7 +1796,7 @@
                     submitBtn.disabled = true;
                     submitBtn.innerHTML = `
                         <span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-                        <span>جارٍ حفظ وإرسال الدعوة...</span>
+                        <span>${ {{ \Illuminate\Support\Js::from(__('جارٍ حفظ وإرسال الدعوة...')) }} }</span>
                     `;
                 }
 
@@ -1811,7 +1811,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 201) && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم حفظ وإرسال دعوة الانضمام للموظف بنجاح', 'success');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم حفظ وإرسال دعوة الانضمام للموظف بنجاح')) }}, 'success');
 
                         if (nameInput) nameInput.value = '';
                         if (nameEnInput) nameEnInput.value = '';
@@ -1836,11 +1836,11 @@
                                 phone: result.data.phone || phone,
                                 email: result.data.email || email,
                                 staff_type: result.data.staff_type || staffType,
-                                staff_type_label: result.data.staff_type_label || (staffType === 'nurse' ? 'تمريض' : 'سكرتيرة'),
+                                staff_type_label: result.data.staff_type_label || (staffType === 'nurse' ? {{ \Illuminate\Support\Js::from(__('تمريض')) }} : {{ \Illuminate\Support\Js::from(__('سكرتيرة')) }}),
                                 role_id: result.data.role_id || roleId,
                                 role_name: result.data.role_name || (result.data.role && result.data.role.name) || '',
-                                shift: result.data.shift || 'مواعيد العمل: غير محددة',
-                                status: result.data.status || 'نشط',
+                                shift: result.data.shift || {{ \Illuminate\Support\Js::from(__('مواعيد العمل: غير محددة')) }},
+                                status: result.data.status || {{ \Illuminate\Support\Js::from(__('نشط')) }},
                                 is_active: result.data.is_active !== undefined ? Boolean(result.data.is_active) : true,
                                 permissions: Array.isArray(result.data.permissions) ? result.data.permissions : [],
                                 branches: Array.isArray(result.data.branches) ? result.data.branches : [],
@@ -1851,7 +1851,7 @@
                             fetchStaffFromApi();
                         }
                     } else {
-                        let errorMessage = result.message || 'حدث خطأ أثناء حفظ بيانات الموظف.';
+                        let errorMessage = result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ بيانات الموظف.')) }};
                         if (result.errors) {
                             const firstErr = Object.values(result.errors).flat()[0];
                             if (firstErr) errorMessage = firstErr;
@@ -1859,7 +1859,7 @@
                         showToastNotification(errorMessage, 'error');
                     }
                 } catch (error) {
-                    showToastNotification(error.message || 'تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.', 'error');
+                    showToastNotification(error.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
@@ -1897,7 +1897,7 @@
                 // نوع الموظف
                 const currentType = (member?.staff_type === 'nurse' || member?.staff_type === 'nursing') ? 'nurse' : 'secretary';
                 if (staffTypeInput) staffTypeInput.value = currentType;
-                if (staffTypeLabel) staffTypeLabel.textContent = currentType === 'nurse' ? 'ممرض/ه' : 'سكرتارية واستقبال';
+                if (staffTypeLabel) staffTypeLabel.textContent = currentType === 'nurse' ? {{ \Illuminate\Support\Js::from(__('ممرض/ه')) }} : {{ \Illuminate\Support\Js::from(__('سكرتارية واستقبال')) }};
                 
                 const typeMenu = document.getElementById('edit-staff-type-menu');
                 if (typeMenu) {
@@ -1914,7 +1914,7 @@
                 const currentRoleId = member?.role_id || (availableClinicRoles[0]?.id || 1);
                 const roleObj = availableClinicRoles.find(r => String(r.id) === String(currentRoleId)) || availableClinicRoles[0];
                 if (roleInput) roleInput.value = roleObj ? roleObj.id : currentRoleId;
-                if (roleLabel) roleLabel.textContent = roleObj ? roleObj.name : (member?.role_name || 'اختر الدور...');
+                if (roleLabel) roleLabel.textContent = roleObj ? roleObj.name : (member?.role_name || {{ \Illuminate\Support\Js::from(__('اختر الدور...')) }});
                 renderEditRolesMenu(availableClinicRoles);
 
                 // الفروع
@@ -2014,19 +2014,19 @@
                 const shiftEndTime = document.getElementById('edit-staff-shift-end')?.value || null;
 
                 if (!name) {
-                    showToastNotification('يرجى كتابة الاسم الكامل للموظف', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى كتابة الاسم الكامل للموظف')) }}, 'warning');
                     nameInput && nameInput.focus();
                     return;
                 }
 
                 if (!phone) {
-                    showToastNotification('يرجى إدخال رقم هاتف الموظف', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى إدخال رقم هاتف الموظف')) }}, 'warning');
                     phoneInput && phoneInput.focus();
                     return;
                 }
 
                 if (!roleId) {
-                    showToastNotification('يرجى اختيار دور الموظف من القائمة', 'warning');
+                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى اختيار دور الموظف من القائمة')) }}, 'warning');
                     return;
                 }
 
@@ -2050,7 +2050,7 @@
                     submitBtn.disabled = true;
                     submitBtn.innerHTML = `
                         <span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-                        <span>جارٍ حفظ التعديلات...</span>
+                        <span>${ {{ \Illuminate\Support\Js::from(__('جارٍ حفظ التعديلات...')) }} }</span>
                     `;
                 }
 
@@ -2065,7 +2065,7 @@
                     const result = await response.json();
 
                     if ((response.ok || response.status === 200) && (result.success !== false)) {
-                        showToastNotification(result.message || 'تم تحديث بيانات الموظف بنجاح', 'success');
+                        showToastNotification(result.message || {{ \Illuminate\Support\Js::from(__('تم تحديث بيانات الموظف بنجاح')) }}, 'success');
                         closeEditStaffModal();
 
                         // تحديث بيانات الموظف في الواجهة
@@ -2076,7 +2076,7 @@
                             allLoadedStaff[idx].phone = phone;
                             allLoadedStaff[idx].email = email;
                             allLoadedStaff[idx].staff_type = staffType;
-                            allLoadedStaff[idx].staff_type_label = staffType === 'nurse' ? 'تمريض' : 'سكرتيرة';
+                            allLoadedStaff[idx].staff_type_label = staffType === 'nurse' ? {{ \Illuminate\Support\Js::from(__('تمريض')) }} : {{ \Illuminate\Support\Js::from(__('سكرتيرة')) }};
                             allLoadedStaff[idx].role_id = roleId;
                             if (roleObj) allLoadedStaff[idx].role_name = roleObj.name;
                             allLoadedStaff[idx].branches = availableClinicBranches.filter(b => selectedEditBranchIds.includes(b.id));
@@ -2087,7 +2087,7 @@
                         }
                         renderStaffCards();
                     } else {
-                        let errorMessage = result.message || 'حدث خطأ أثناء حفظ التعديلات.';
+                        let errorMessage = result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ التعديلات.')) }};
                         if (result.errors) {
                             const firstErr = Object.values(result.errors).flat()[0];
                             if (firstErr) errorMessage = firstErr;
@@ -2095,7 +2095,7 @@
                         showToastNotification(errorMessage, 'error');
                     }
                 } catch (error) {
-                    showToastNotification(error.message || 'تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.', 'error');
+                    showToastNotification(error.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;

@@ -1,26 +1,26 @@
 <x-mobile.layout :activeTab="'chat'">
-    <x-slot:title>صندوق استشارات الشات الطبي | لوحة إدارة الطبيب</x-slot:title>
+    <x-slot:title>{{ __('صندوق استشارات الشات الطبي | لوحة إدارة الطبيب') }}</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="استشارات الشات الطبي" :subtitle="!empty($data['is_pediatric']) ? 'محادثات الأمهات واستفسارات الحالات' : 'محادثات واستفسارات المرضى والمراجعين'" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('استشارات الشات الطبي')" :subtitle="!empty($data['is_pediatric']) ? 'محادثات الأمهات واستفسارات الحالات' : 'محادثات واستفسارات المرضى والمراجعين'" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Status & Filter Bar -->
         <div class="px-4 pt-3 pb-2 space-y-2.5 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
             <!-- Doctor Availability Pill Strip -->
             <div class="flex items-center justify-center gap-2 bg-clinic-bg-subtle/80 p-2 rounded-2xl border border-clinic-border/60">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span class="text-[11px] font-bold text-clinic-text">استقبال الاستشارات نشط</span>
+                <span class="text-[11px] font-bold text-clinic-text">{{ __('استقبال الاستشارات نشط') }}</span>
             </div>
 
             <!-- Filter Chips -->
             <div class="grid grid-cols-2 gap-2 w-full pb-1" id="chat-filter-chips">
                 <button type="button" data-filter="all" class="chat-filter-btn flex items-center justify-center text-center text-[11px] font-bold py-2 px-3 rounded-xl transition-all cursor-pointer bg-clinic-primary text-white shadow-xs">
-                    <span>الكل</span>
+                    <span>{{ __('الكل') }}</span>
                     <span class="font-mono text-[10px] mr-1 opacity-80">({{ $data['active_chats_count'] }})</span>
                 </button>
                 <button type="button" data-filter="unread" class="chat-filter-btn flex items-center justify-center text-center text-[11px] font-bold py-2 px-3 rounded-xl transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
-                    <span>غير مقروء</span>
+                    <span>{{ __('غير مقروء') }}</span>
                     <span id="unread-count-badge" class="font-mono text-[10px] mr-1 opacity-80 font-bold text-rose-500">({{ $data['unread_total'] }})</span>
                 </button>
             </div>
@@ -104,8 +104,8 @@
                         </div>
                         <div>
                             <div class="flex items-center gap-1.5">
-                                <h3 id="chat-header-child" class="font-extrabold text-xs text-clinic-text">{{ $data['selected_chat']['child_name'] ?? 'المريض' }}</h3>
-                                <span id="chat-header-urgent-pill" class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 border border-rose-500/20">نشط</span>
+                                <h3 id="chat-header-child" class="font-extrabold text-xs text-clinic-text">{{ $data['selected_chat']['child_name'] ?? __('المريض') }}</h3>
+                                <span id="chat-header-urgent-pill" class="text-[8px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 border border-rose-500/20">{{ __('نشط') }}</span>
                             </div>
                             <p id="chat-header-parent" class="text-[9px] text-clinic-muted font-bold">{{ $data['selected_chat']['parent_name'] ?? '' }} • {{ $data['selected_chat']['child_weight'] ?? '' }} • {{ $data['selected_chat']['known_allergy'] ?? '' }}</p>
                         </div>
@@ -117,8 +117,8 @@
                 <div class="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 flex items-center justify-between text-[10px]">
                     <div class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-amber-500 text-[15px]">info</span>
-                        <span class="font-extrabold text-amber-800 dark:text-amber-300">{{ !empty($data['is_pediatric']) ? 'الوزن المسجل: ' . ($data['selected_chat']['child_weight'] ?? '8.9 كجم') : 'العمر: ' . ($data['selected_chat']['child_age'] ?? '35 سنة') }}</span>
-                        <span class="text-clinic-muted">| {{ $data['selected_chat']['known_allergy'] ?? 'متابعة دورية' }}</span>
+                        <span class="font-extrabold text-amber-800 dark:text-amber-300">{{ !empty($data['is_pediatric']) ? __('الوزن المسجل: ') . ($data['selected_chat']['child_weight'] ?? __('8.9 كجم')) : __('العمر: ') . ($data['selected_chat']['child_age'] ?? __('35 سنة')) }}</span>
+                        <span class="text-clinic-muted">| {{ $data['selected_chat']['known_allergy'] ?? __('متابعة دورية') }}</span>
                     </div>
                 </div>
 
@@ -133,16 +133,16 @@
                                  data-chat-purged="{{ !empty($msg['attachment_purged']) ? 'true' : 'false' }}">
                                 <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs space-y-2">
                                     @if (($msg['type'] ?? '') === 'sticker' && !empty($msg['text']))
-                                        <div class="text-5xl leading-none text-center py-1" role="img" aria-label="ملصق">{{ $msg['text'] }}</div>
+                                        <div class="text-5xl leading-none text-center py-1" role="img" aria-label="{{ __('ملصق') }}">{{ $msg['text'] }}</div>
                                     @elseif (($msg['type'] ?? '') === 'voice' && !empty($msg['attachment_url']))
-                                        <audio controls preload="metadata" class="max-w-full h-9" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الصوت.</audio>
+                                        <audio controls preload="metadata" class="max-w-full h-9" data-chat-attachment-src="{{ $msg['attachment_url'] }}">{{ __('المتصفح لا يدعم تشغيل الصوت.') }}</audio>
                                     @elseif (($msg['type'] ?? '') === 'video' && !empty($msg['attachment_url']))
-                                        <video controls playsinline preload="metadata" class="max-h-56 max-w-full rounded-xl" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الفيديو.</video>
+                                        <video controls playsinline preload="metadata" class="max-h-56 max-w-full rounded-xl" data-chat-attachment-src="{{ $msg['attachment_url'] }}">{{ __('المتصفح لا يدعم تشغيل الفيديو.') }}</video>
                                     @elseif (($msg['type'] ?? '') === 'attachment' && !empty($msg['attachment_url']))
                                         @if (!empty($msg['filename']) && preg_match('/\.(jpe?g|png|gif|webp)$/i', $msg['filename']))
                                             <img data-chat-attachment-src="{{ $msg['attachment_url'] }}" alt="{{ $msg['filename'] }}" class="max-h-56 max-w-full rounded-xl object-cover" />
                                         @else
-                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? 'مرفق طبي' }}" class="flex items-center gap-2 text-white underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? 'مرفق طبي' }}</a>
+                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? __('مرفق طبي') }}" class="flex items-center gap-2 text-white underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? __('مرفق طبي') }}</a>
                                         @endif
                                     @endif
                                     @if (!empty($msg['text']) && ($msg['type'] ?? '') !== 'sticker')
@@ -150,7 +150,7 @@
                                     @endif
                                 </div>
                                 <div class="flex items-center gap-1 text-[9px] font-mono text-clinic-muted px-2">
-                                    <span>{{ $msg['time'] ?? 'الآن' }}</span>
+                                    <span>{{ $msg['time'] ?? __('الآن') }}</span>
                                     <span class="material-symbols-outlined text-clinic-primary text-[13px]">done_all</span>
                                 </div>
                             </div>
@@ -163,25 +163,25 @@
                                 <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text text-xs leading-relaxed shadow-2xs">
                                     @if (!empty($msg['image_url']))
                                         <div class="relative rounded-2xl overflow-hidden border border-clinic-border/60 bg-black/10 mb-2">
-                                            <img src="{{ $msg['image_url'] }}" alt="مرفق طبي" class="w-full h-36 object-cover" />
+                                            <img src="{{ $msg['image_url'] }}" alt="{{ __('مرفق طبي') }}" class="w-full h-36 object-cover" />
                                         </div>
                                     @endif
                                     @if (($msg['type'] ?? '') === 'sticker' && !empty($msg['text']))
-                                        <div class="text-5xl leading-none text-center py-1" role="img" aria-label="ملصق">{{ $msg['text'] }}</div>
+                                        <div class="text-5xl leading-none text-center py-1" role="img" aria-label="{{ __('ملصق') }}">{{ $msg['text'] }}</div>
                                     @elseif (($msg['type'] ?? '') === 'voice' && !empty($msg['attachment_url']))
-                                        <audio controls preload="metadata" class="max-w-full h-9" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الصوت.</audio>
+                                        <audio controls preload="metadata" class="max-w-full h-9" data-chat-attachment-src="{{ $msg['attachment_url'] }}">{{ __('المتصفح لا يدعم تشغيل الصوت.') }}</audio>
                                     @elseif (($msg['type'] ?? '') === 'video' && !empty($msg['attachment_url']))
-                                        <video controls playsinline preload="metadata" class="max-h-56 max-w-full rounded-xl" data-chat-attachment-src="{{ $msg['attachment_url'] }}">المتصفح لا يدعم تشغيل الفيديو.</video>
+                                        <video controls playsinline preload="metadata" class="max-h-56 max-w-full rounded-xl" data-chat-attachment-src="{{ $msg['attachment_url'] }}">{{ __('المتصفح لا يدعم تشغيل الفيديو.') }}</video>
                                     @elseif (($msg['type'] ?? '') === 'attachment' && !empty($msg['attachment_url']))
                                         @if (!empty($msg['filename']) && preg_match('/\.(jpe?g|png|gif|webp)$/i', $msg['filename']))
                                             <img data-chat-attachment-src="{{ $msg['attachment_url'] }}" alt="{{ $msg['filename'] }}" class="max-h-56 max-w-full rounded-xl object-cover" />
                                         @else
-                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? 'مرفق طبي' }}" class="flex items-center gap-2 text-clinic-primary underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? 'مرفق طبي' }}</a>
+                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? __('مرفق طبي') }}" class="flex items-center gap-2 text-clinic-primary underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? __('مرفق طبي') }}</a>
                                         @endif
                                     @endif
                                     @if (!empty($msg['text']) && ($msg['type'] ?? '') !== 'sticker')<p class="whitespace-pre-wrap">{{ $msg['text'] }}</p>@endif
                                 </div>
-                                <span class="text-[9px] font-mono text-clinic-muted px-2">{{ $msg['time'] ?? 'الآن' }}</span>
+                                <span class="text-[9px] font-mono text-clinic-muted px-2">{{ $msg['time'] ?? __('الآن') }}</span>
                             </div>
                         @endif
                     @endforeach
@@ -190,8 +190,8 @@
                 <!-- Quick Clinical Presets Strip -->
                 <div class="p-2 bg-clinic-card/90 border-t border-clinic-border/60 flex-shrink-0">
                     <div class="text-[9px] font-bold text-clinic-muted mb-1.5 flex items-center justify-between px-1">
-                        <span>ردود سريرية جاهزة سريعة:</span>
-                        <span class="text-clinic-primary">انقر للاختيار</span>
+                        <span>{{ __('ردود سريرية جاهزة سريعة:') }}</span>
+                        <span class="text-clinic-primary">{{ __('انقر للاختيار') }}</span>
                     </div>
                     <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
                         @foreach ($data['selected_chat']['quick_replies'] ?? [] as $qr)
@@ -204,9 +204,9 @@
 
                 <div id="doctor-chat-media-tray" class="hidden px-3 py-2 bg-clinic-card border-t border-clinic-border/70 max-h-64 overflow-hidden">
                     <div class="flex items-center justify-between mb-2">
-                        <span id="doctor-chat-media-count" class="text-[10px] font-bold text-clinic-primary">المرفقات المختارة</span>
-                        <button type="button" id="doctor-chat-clear-media" class="text-[10px] font-bold text-rose-500 flex items-center gap-1" title="مسح كل المرفقات">
-                            <span class="material-symbols-outlined text-[14px]">delete</span>مسح الكل
+                        <span id="doctor-chat-media-count" class="text-[10px] font-bold text-clinic-primary">{{ __('المرفقات المختارة') }}</span>
+                        <button type="button" id="doctor-chat-clear-media" class="text-[10px] font-bold text-rose-500 flex items-center gap-1" title="{{ __('مسح كل المرفقات') }}">
+                            <span class="material-symbols-outlined text-[14px]">delete</span>{{ __('مسح الكل') }}
                         </button>
                     </div>
                     <div id="doctor-chat-media-items" class="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto overflow-x-hidden hide-scrollbar py-1"></div>
@@ -214,19 +214,19 @@
 
                 <!-- Chat Input Controls Bar -->
                 <div class="p-3 bg-clinic-card border-t border-clinic-border/80 flex items-center gap-2 flex-shrink-0">
-                    <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="إرفاق ملفات متعددة">
+                    <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="{{ __('إرفاق ملفات متعددة') }}">
                         <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span>
                     </button>
                     <input type="file" id="doctor-chat-file-input" class="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" multiple onchange="uploadDoctorAttachment(this)" />
-                    <button type="button" id="doctor-chat-sticker-button" onclick="toggleDoctorStickerPicker()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="إرسال ملصق">
+                    <button type="button" id="doctor-chat-sticker-button" onclick="toggleDoctorStickerPicker()" class="w-9 h-9 rounded-2xl bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="{{ __('إرسال ملصق') }}">
                         <span class="material-symbols-outlined text-[18px]">mood</span>
                     </button>
 
                     <div class="flex-1 relative">
-                        <input type="text" id="doctor-chat-input" oninput="updateDoctorComposerMode()" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); handleDoctorComposerAction(); }" placeholder="{{ !empty($data['is_pediatric']) ? 'اكتب ردك الطبي هنا للأم...' : 'اكتب توجيهك الطبي هنا للمريض...' }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" class="w-full min-w-0 bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
+                        <input type="text" id="doctor-chat-input" oninput="updateDoctorComposerMode()" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); handleDoctorComposerAction(); }" placeholder="{{ !empty($data['is_pediatric']) ? __('اكتب ردك الطبي هنا للأم...') : __('اكتب توجيهك الطبي هنا للمريض...') }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" class="w-full min-w-0 bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
                     </div>
 
-                    <button type="button" id="doctor-chat-send-btn" onclick="handleDoctorComposerAction()" title="تسجيل رسالة صوتية" aria-label="تسجيل رسالة صوتية" class="w-9 h-9 rounded-full bg-[#0084FF] text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
+                    <button type="button" id="doctor-chat-send-btn" onclick="handleDoctorComposerAction()" title="{{ __('تسجيل رسالة صوتية') }}" aria-label="{{ __('تسجيل رسالة صوتية') }}" class="w-9 h-9 rounded-full bg-[#0084FF] text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
                         <span id="doctor-chat-send-icon" class="material-symbols-outlined text-[20px]">mic</span>
                     </button>
                 </div>
@@ -237,7 +237,7 @@
         <!-- 🔹 Toast Feedback Notification -->
         <div id="toast-notification" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-clinic-card border border-clinic-border shadow-xl text-xs font-extrabold text-clinic-text flex items-center gap-2 transform -translate-y-12 opacity-0 transition-all duration-300 pointer-events-none">
             <span class="material-symbols-outlined text-clinic-primary text-[18px]">check_circle</span>
-            <span id="toast-text">تمت العملية بنجاح</span>
+            <span id="toast-text">{{ __('تمت العملية بنجاح') }}</span>
         </div>
     </div>
 
@@ -283,12 +283,12 @@
                 attachment_purged: Boolean(message.attachment_purged),
                 saved_lab_report_id: message.saved_lab_report_id || null,
                 saved_prescription_id: message.saved_prescription_id || null,
-                time: message.created_at ? new Date(message.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : 'الآن',
+                time: message.created_at ? new Date(message.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : {{ \Illuminate\Support\Js::from(__('الآن')) }},
             };
         }
 
         async function getDoctorAttachmentDataUrl(url, meta = {}) {
-            if (!url) throw new Error('رابط الملف غير متاح.');
+            if (!url) throw new Error({{ \Illuminate\Support\Js::from(__('رابط الملف غير متاح.')) }});
             if (url.startsWith('data:')) return url;
             if (doctorAttachmentDataCache.has(url)) return doctorAttachmentDataCache.get(url);
 
@@ -320,7 +320,7 @@
                     });
                     const result = await response.json().catch(() => ({}));
                     if (!response.ok || !result.success || !result.data_url) {
-                        throw new Error(result.message || 'تعذر تحميل المرفق.');
+                        throw new Error(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تحميل المرفق.')) }});
                     }
                     return result.data_url;
                 })();
@@ -339,7 +339,7 @@
             if (buttonEl) {
                 buttonEl.disabled = true;
                 buttonEl.dataset.originalText = buttonEl.textContent;
-                buttonEl.textContent = 'جاري الحفظ...';
+                buttonEl.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحفظ...')) }};
             }
 
             try {
@@ -366,21 +366,21 @@
                 );
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || !result.success) {
-                    throw new Error(result.message || 'تعذر حفظ المرفق في السجل الطبي.');
+                    throw new Error(result.message || {{ \Illuminate\Support\Js::from(__('تعذر حفظ المرفق في السجل الطبي.')) }});
                 }
 
                 if (buttonEl) {
-                    buttonEl.textContent = recordType === 'prescription' ? 'محفوظ بالروشتات ✓' : 'محفوظ بالتحاليل ✓';
+                    buttonEl.textContent = recordType === 'prescription' ? {{ \Illuminate\Support\Js::from(__('محفوظ بالروشتات ✓')) }} : {{ \Illuminate\Support\Js::from(__('محفوظ بالتحاليل ✓')) }};
                     buttonEl.classList.remove('bg-black/10', 'hover:bg-black/20');
                     buttonEl.classList.add('bg-emerald-600', 'text-white');
                 }
-                if (window.showToast) window.showToast(result.message || 'تم الحفظ في السجل الطبي للمريض.', 'success');
+                if (window.showToast) window.showToast(result.message || {{ \Illuminate\Support\Js::from(__('تم الحفظ في السجل الطبي للمريض.')) }}, 'success');
             } catch (error) {
                 if (buttonEl) {
                     buttonEl.disabled = false;
-                    buttonEl.textContent = buttonEl.dataset.originalText || 'حفظ في السجل الطبي';
+                    buttonEl.textContent = buttonEl.dataset.originalText || {{ \Illuminate\Support\Js::from(__('حفظ في السجل الطبي')) }};
                 }
-                if (window.showToast) window.showToast(error.message || 'تعذر حفظ المرفق في السجل الطبي.', 'error');
+                if (window.showToast) window.showToast(error.message || {{ \Illuminate\Support\Js::from(__('تعذر حفظ المرفق في السجل الطبي.')) }}, 'error');
             }
         };
 
@@ -403,7 +403,7 @@
             const canSend = Boolean(doctorChatComposer?.value.trim()) || selectedDoctorAttachmentFiles.length > 0;
             doctorChatSendIcon.textContent = recording ? 'stop_circle' : (canSend ? 'send' : 'mic');
             doctorChatSendIcon.classList.toggle('-scale-x-100', !recording && canSend);
-            doctorChatSendButton.title = recording ? 'إيقاف التسجيل وإرساله' : (canSend ? 'إرسال' : 'تسجيل رسالة صوتية');
+            doctorChatSendButton.title = recording ? {{ \Illuminate\Support\Js::from(__('إيقاف التسجيل وإرساله')) }} : (canSend ? {{ \Illuminate\Support\Js::from(__('إرسال')) }} : {{ \Illuminate\Support\Js::from(__('تسجيل رسالة صوتية')) }});
             doctorChatSendButton.setAttribute('aria-label', doctorChatSendButton.title);
         };
 
@@ -435,7 +435,7 @@
             }
 
             const bytes = selectedDoctorAttachmentFiles.reduce((sum, file) => sum + (file.size || 0), 0);
-            doctorMediaCount.textContent = `${selectedDoctorAttachmentFiles.length} مرفق${selectedDoctorAttachmentFiles.length === 1 ? '' : 'ات'} • ${formatDoctorAttachmentSize(bytes)}`;
+            doctorMediaCount.textContent = `${selectedDoctorAttachmentFiles.length} ${ {{ \Illuminate\Support\Js::from(__('مرفق')) }} }${selectedDoctorAttachmentFiles.length === 1 ? '' : {{ \Illuminate\Support\Js::from(__('ات')) }}} • ${formatDoctorAttachmentSize(bytes)}`;
             doctorMediaTray.classList.remove('hidden');
 
             selectedDoctorAttachmentFiles.forEach((file, index) => {
@@ -445,7 +445,7 @@
                 if (kind === 'image') {
                     const image = document.createElement('img');
                     image.src = URL.createObjectURL(file);
-                    image.alt = file.name || 'صورة مرفقة';
+                    image.alt = file.name || {{ \Illuminate\Support\Js::from(__('صورة مرفقة')) }};
                     image.className = 'w-full h-full rounded-2xl object-cover';
                     card.appendChild(image);
                 } else {
@@ -458,7 +458,7 @@
                     details.className = 'min-w-0 flex-1 text-right';
                     const name = document.createElement('span');
                     name.className = 'block text-[10px] font-bold text-clinic-text truncate';
-                    name.textContent = file.name || 'ملف طبي';
+                    name.textContent = file.name || {{ \Illuminate\Support\Js::from(__('ملف طبي')) }};
                     const size = document.createElement('span');
                     size.className = 'block text-[8px] text-clinic-muted';
                     size.textContent = formatDoctorAttachmentSize(file.size);
@@ -469,8 +469,8 @@
 
                 const remove = document.createElement('button');
                 remove.type = 'button';
-                remove.title = 'حذف هذا المرفق';
-                remove.setAttribute('aria-label', `حذف ${file.name || 'المرفق'}`);
+                remove.title = {{ \Illuminate\Support\Js::from(__('حذف هذا المرفق')) }};
+                remove.setAttribute('aria-label', `${ {{ \Illuminate\Support\Js::from(__('حذف')) }} } ${file.name || {{ \Illuminate\Support\Js::from(__('المرفق')) }}}`);
                 remove.className = 'absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-slate-900/90 text-white flex items-center justify-center shadow-xs z-20 border border-white/20';
                 remove.innerHTML = '<span class="material-symbols-outlined text-[12px]">close</span>';
                 remove.onclick = () => {
@@ -581,7 +581,7 @@
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(objectUrl), 3000);
             } catch (error) {
-                window.showToast && window.showToast(error.message || 'تعذر تنزيل الملف.', 'error');
+                window.showToast && window.showToast(error.message || {{ \Illuminate\Support\Js::from(__('تعذر تنزيل الملف.')) }}, 'error');
             }
         };
 
@@ -647,7 +647,7 @@
                 })
                 .then(async response => {
                     const result = await response.json();
-                    if (!response.ok || !result.success) throw new Error(result.message || 'تعذر تحميل المحادثة.');
+                    if (!response.ok || !result.success) throw new Error(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تحميل المحادثة.')) }});
                     result.data.forEach(appendConversationMessage);
                     container.scrollTop = container.scrollHeight;
                 })
@@ -683,7 +683,7 @@
                 const sticker = document.createElement('div');
                 sticker.className = 'text-5xl leading-none text-center py-1';
                 sticker.setAttribute('role', 'img');
-                sticker.setAttribute('aria-label', 'ملصق');
+                sticker.setAttribute('aria-label', {{ \Illuminate\Support\Js::from(__('ملصق')) }});
                 sticker.textContent = message.text;
                 bubble.appendChild(sticker);
             } else if (message.type === 'voice' && message.attachment_url) {
@@ -713,12 +713,12 @@
                             const dataUrl = await getDoctorAttachmentDataUrl(message.attachment_url);
                             if (previewWindow) previewWindow.location.href = dataUrl;
                         } catch (error) {
-                            window.showToast && window.showToast(error.message || 'تعذر عرض الصورة.', 'error');
+                            window.showToast && window.showToast(error.message || {{ \Illuminate\Support\Js::from(__('تعذر عرض الصورة.')) }}, 'error');
                         }
                     });
                     const img = document.createElement('img');
                     img.dataset.chatAttachmentSrc = message.attachment_url;
-                    img.alt = message.filename || 'مرفق طبي';
+                    img.alt = message.filename || {{ \Illuminate\Support\Js::from(__('مرفق طبي')) }};
                     img.className = 'max-w-full rounded-2xl max-h-48 object-cover border border-clinic-border/60 hover:opacity-95';
                     imgLink.appendChild(img);
                     bubble.appendChild(imgLink);
@@ -735,7 +735,7 @@
                     icon.textContent = 'description';
                     const name = document.createElement('span');
                     name.className = 'truncate';
-                    name.textContent = message.filename || 'مستند طبي';
+                    name.textContent = message.filename || {{ \Illuminate\Support\Js::from(__('مستند طبي')) }};
                     link.append(icon, name);
                     bubble.appendChild(link);
                 }
@@ -747,14 +747,14 @@
                     const btnLab = document.createElement('button');
                     btnLab.type = 'button';
                     btnLab.className = `text-[10px] font-bold px-2 py-1 rounded-lg transition-colors ${message.saved_lab_report_id ? 'bg-emerald-600 text-white' : (fromDoctor ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-black/10 hover:bg-black/20 text-clinic-text')}`;
-                    btnLab.textContent = message.saved_lab_report_id ? 'محفوظ بالتحاليل ✓' : 'حفظ كتحليل';
+                    btnLab.textContent = message.saved_lab_report_id ? {{ \Illuminate\Support\Js::from(__('محفوظ بالتحاليل ✓')) }} : {{ \Illuminate\Support\Js::from(__('حفظ كتحليل')) }};
                     btnLab.disabled = Boolean(message.saved_lab_report_id);
                     btnLab.onclick = () => window.saveDoctorChatAttachmentToMedical(message.id, message.attachment_url, 'lab_report', btnLab);
 
                     const btnRx = document.createElement('button');
                     btnRx.type = 'button';
                     btnRx.className = `text-[10px] font-bold px-2 py-1 rounded-lg transition-colors ${message.saved_prescription_id ? 'bg-emerald-600 text-white' : (fromDoctor ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-black/10 hover:bg-black/20 text-clinic-text')}`;
-                    btnRx.textContent = message.saved_prescription_id ? 'محفوظ بالروشتات ✓' : 'حفظ كروشتة';
+                    btnRx.textContent = message.saved_prescription_id ? {{ \Illuminate\Support\Js::from(__('محفوظ بالروشتات ✓')) }} : {{ \Illuminate\Support\Js::from(__('حفظ كروشتة')) }};
                     btnRx.disabled = Boolean(message.saved_prescription_id);
                     btnRx.onclick = () => window.saveDoctorChatAttachmentToMedical(message.id, message.attachment_url, 'prescription', btnRx);
 
@@ -775,7 +775,7 @@
             const footer = document.createElement('div');
             footer.className = `flex items-center gap-1 text-[9px] font-mono ${fromDoctor ? 'opacity-80 justify-end' : 'text-clinic-muted'}`;
             const timeSpan = document.createElement('span');
-            timeSpan.textContent = message.time || 'الآن';
+            timeSpan.textContent = message.time || {{ \Illuminate\Support\Js::from(__('الآن')) }};
             footer.appendChild(timeSpan);
             if (fromDoctor) {
                 const checkIcon = document.createElement('span');
@@ -870,7 +870,7 @@
                     body: JSON.stringify({ message: text, type })
                 });
                 const result = await response.json();
-                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر إرسال الرد.');
+                if (!response.ok || !result.success) throw new Error(result.message || {{ \Illuminate\Support\Js::from(__('تعذر إرسال الرد.')) }});
 
                 appendConversationMessage(mapDoctorApiMessage(result.data));
                 if (type !== 'sticker') {
@@ -880,11 +880,11 @@
                 if (container) container.scrollTop = container.scrollHeight;
 
                 // تحديث نص آخر رسالة في القائمة
-                updateConversationLastMessage(currentChatId, type === 'sticker' ? 'ملصق' : text);
+                updateConversationLastMessage(currentChatId, type === 'sticker' ? {{ \Illuminate\Support\Js::from(__('ملصق')) }} : text);
 
-                if (window.showToast) window.showToast('تم إرسال الرد للمريض بنجاح.', 'success');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تم إرسال الرد للمريض بنجاح.')) }}, 'success');
             } catch (error) {
-                if (window.showToast) window.showToast(error.message || 'تعذر إرسال الرد.', 'error');
+                if (window.showToast) window.showToast(error.message || {{ \Illuminate\Support\Js::from(__('تعذر إرسال الرد.')) }}, 'error');
             } finally {
                 if (sendBtn) sendBtn.disabled = false;
                 doctorChatActiveSends = Math.max(0, doctorChatActiveSends - 1);
@@ -927,7 +927,7 @@
                     })
                 });
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok || !result.success) throw new Error(result.message || 'تعذر رفع المرفق.');
+                if (!response.ok || !result.success) throw new Error(result.message || {{ \Illuminate\Support\Js::from(__('تعذر رفع المرفق.')) }});
                 const mapped = mapDoctorApiMessage(result.data);
                 if (mapped.id && window.MyClinicChatMedia) {
                     window.MyClinicChatMedia.cacheLocalFile(mapped.id, file, mapped.attachment_url);
@@ -935,7 +935,7 @@
                 appendConversationMessage(mapped);
                 const container = document.getElementById('chat-messages-container');
                 if (container) container.scrollTop = container.scrollHeight;
-                updateConversationLastMessage(currentChatId, type === 'voice' ? 'رسالة صوتية' : 'مرفق طبي');
+                updateConversationLastMessage(currentChatId, type === 'voice' ? {{ \Illuminate\Support\Js::from(__('رسالة صوتية')) }} : {{ \Illuminate\Support\Js::from(__('مرفق طبي')) }});
                 return true;
             } finally {
                 doctorChatActiveSends = Math.max(0, doctorChatActiveSends - 1);
@@ -949,7 +949,7 @@
             input.value = '';
             const currentBytes = selectedDoctorAttachmentFiles.reduce((sum, file) => sum + (file.size || 0), 0);
             if (selectedDoctorAttachmentFiles.length + files.length > 10 || files.some(file => file.size > 25 * 1024 * 1024) || currentBytes + files.reduce((sum, file) => sum + file.size, 0) > 50 * 1024 * 1024) {
-                if (window.showToast) window.showToast('يمكنك اختيار 10 ملفات بحد أقصى، وبإجمالي 50 ميجابايت.', 'error');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('يمكنك اختيار 10 ملفات بحد أقصى، وبإجمالي 50 ميجابايت.')) }}, 'error');
                 return;
             }
 
@@ -965,7 +965,7 @@
             if (doctorChatSendButton) doctorChatSendButton.disabled = true;
             const caption = doctorChatComposer?.value.trim() || '';
             try {
-                if (window.showToast) window.showToast('جاري إرسال المرفقات الطبية...', 'info');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('جاري إرسال المرفقات الطبية...')) }}, 'info');
                 let first = true;
                 while (selectedDoctorAttachmentFiles.length > 0) {
                     const file = selectedDoctorAttachmentFiles[0];
@@ -980,9 +980,9 @@
                     doctorChatComposer.value = '';
                     doctorChatComposer.dispatchEvent(new Event('input', { bubbles: true }));
                 }
-                if (window.showToast) window.showToast('تم إرسال المرفقات بنجاح.', 'success');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تم إرسال المرفقات بنجاح.')) }}, 'success');
             } catch (error) {
-                if (window.showToast) window.showToast(error.message || 'تعذر رفع المرفق.', 'error');
+                if (window.showToast) window.showToast(error.message || {{ \Illuminate\Support\Js::from(__('تعذر رفع المرفق.')) }}, 'error');
             } finally {
                 if (doctorChatSendButton) doctorChatSendButton.disabled = false;
                 window.updateDoctorComposerMode();
@@ -995,7 +995,7 @@
                 return;
             }
             if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-                if (window.showToast) window.showToast('تسجيل الصوت غير مدعوم على هذا الجهاز.', 'error');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تسجيل الصوت غير مدعوم على هذا الجهاز.')) }}, 'error');
                 return;
             }
 
@@ -1020,16 +1020,16 @@
                     try {
                         await sendDoctorFile(new File([blob], 'voice-note-' + Date.now() + '.' + extension, { type: blob.type }), 'voice', duration);
                     } catch (error) {
-                        if (window.showToast) window.showToast(error.message || 'تعذر إرسال التسجيل الصوتي.', 'error');
+                        if (window.showToast) window.showToast(error.message || {{ \Illuminate\Support\Js::from(__('تعذر إرسال التسجيل الصوتي.')) }}, 'error');
                     }
                 };
                 doctorVoiceRecorder.start(250);
                 window.updateDoctorComposerMode();
-                if (window.showToast) window.showToast('التسجيل بدأ؛ اضغط زر الميكروفون للإرسال.', 'info');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('التسجيل بدأ؛ اضغط زر الميكروفون للإرسال.')) }}, 'info');
             } catch (error) {
                 doctorVoiceStream?.getTracks().forEach(track => track.stop());
                 doctorVoiceStream = null;
-                if (window.showToast) window.showToast('يرجى السماح باستخدام الميكروفون لتسجيل الرسالة.', 'error');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('يرجى السماح باستخدام الميكروفون لتسجيل الرسالة.')) }}, 'error');
             }
         };
 
@@ -1042,7 +1042,7 @@
                 const textEl = card.querySelector('p.line-clamp-1');
                 if (textEl) textEl.textContent = messageText;
                 const timeEl = card.querySelector('.font-mono.font-bold');
-                if (timeEl) timeEl.textContent = 'الآن';
+                if (timeEl) timeEl.textContent = {{ \Illuminate\Support\Js::from(__('الآن')) }};
 
                 const list = document.getElementById('chat-list-container');
                 if (list && list.firstElementChild !== card) {
@@ -1122,7 +1122,7 @@
                         // 1. تحديث بطاقة المحادثة في القائمة
                         const card = document.querySelector(`.chat-item-card[data-chat-id="${convId}"]`);
                         if (card) {
-                            const lastText = data.message.message || (data.message.type === 'attachment' ? 'مرفق طبي' : 'تسجيل صوتي');
+                            const lastText = data.message.message || (data.message.type === 'attachment' ? {{ \Illuminate\Support\Js::from(__('مرفق طبي')) }} : {{ \Illuminate\Support\Js::from(__('تسجيل صوتي')) }});
                             updateConversationLastMessage(convId, lastText);
 
                             const isCurrentOpen = currentChatId && String(currentChatId) === convId;
@@ -1145,7 +1145,7 @@
 
                                 updateTotalUnreadCount(1);
                                 if (window.showToast) {
-                                    window.showToast('رسالة جديدة واردة من مريض', 'info');
+                                    window.showToast({{ \Illuminate\Support\Js::from(__('رسالة جديدة واردة من مريض')) }}, 'info');
                                 }
                             }
                         }
