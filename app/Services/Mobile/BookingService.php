@@ -219,7 +219,8 @@ class BookingService
         }
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
 
-        $totalDays = $daysCount ?? ($bookingWindowDays ?? 14);
+        // Today plus every day the clinic lets patients book ahead (the server accepts up to today + window).
+        $totalDays = $daysCount ?? ($bookingWindowDays !== null ? (int) $bookingWindowDays + 1 : 14);
 
         $dayIntMap = [
             0 => 'sunday',
