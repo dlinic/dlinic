@@ -6610,6 +6610,8 @@ HTML;
                         'confirmed' => __('مؤكدة'),
                         'pending' => __('معلقة'),
                         'cancelled', 'rejected' => __('ملغاة'),
+                        'rescheduled' => __('معاد جدولته'),
+                        'no_show' => __('لم يحضر'),
                         default => $appt->status,
                     },
                     'doctor_name' => $appt->doctor?->name ?? __('طبيب العيادة'),

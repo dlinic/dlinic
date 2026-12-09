@@ -164,7 +164,7 @@
                         </div>
                         <div class="space-y-0.5">
                             <h5 class="text-xs font-black text-clinic-text">{{ $appt['date'] }} - {{ $appt['time'] }}</h5>
-                            <p class="text-[10px] text-clinic-muted font-medium">{{ $appt['branch_name'] }} {{ __('• د.') }} {{ $appt['doctor_name'] }}</p>
+                            <p class="text-[10px] text-clinic-muted font-medium">{{ $appt['branch_name'] }} {{ preg_match('/^\s*(د\.|Dr\.?\s)/u', (string) $appt['doctor_name']) ? '•' : __('• د.') }} {{ $appt['doctor_name'] }}</p>
                         </div>
                         @if (!empty($appt['notes']))
                             <div class="bg-clinic-bg-subtle p-2 rounded-xl border border-clinic-border/50 text-[11px] text-clinic-muted">
