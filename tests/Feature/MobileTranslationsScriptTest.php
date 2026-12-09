@@ -34,7 +34,7 @@ class MobileTranslationsScriptTest extends TestCase
     {
         $url = MobileTranslationsController::url('ar');
 
-        $this->assertMatchesRegularExpression('#/mobile-i18n/ar\.js\?v=[0-9a-f]{10}$#', $url);
+        $this->assertMatchesRegularExpression('#/mobile-i18n/ar\?v=[0-9a-f]{10}$#', $url);
         $this->assertSame($url, MobileTranslationsController::url('ar'));
     }
 }
