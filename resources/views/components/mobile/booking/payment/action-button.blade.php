@@ -6,6 +6,7 @@
     'url' => null,
     'formId' => null,
     'buttonId' => 'submit-payment-btn',
+    'selectedMethod' => null,
 ])
 
 @php
@@ -49,7 +50,7 @@
         wallet: 'paymob_wallet',
         paymob_cash: 'paymob_cash',
     }[method] || method);
-    let currentMethod = normalizePaymentMethod('{{ request("method", "cash") }}');
+    let currentMethod = normalizePaymentMethod(@js($selectedMethod ?? request('method', 'cash')));
     const btn = document.getElementById('{{ $buttonId }}');
     const btnText = document.getElementById('payment-btn-text');
 

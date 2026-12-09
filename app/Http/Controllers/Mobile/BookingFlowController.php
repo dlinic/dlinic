@@ -106,7 +106,8 @@ class BookingFlowController extends Controller
 
         // Electronic payment methods must be configured on this exact doctor's Paymob account.
         $clinic = $appointment->clinic;
-        if ($method === 'cash' && ! \App\Support\ClinicPaymentToggles::allows((int) $appointment->clinic_id, 'cash')) {
+        if ($method === 'cash' && $clinic && ! collect(app(\Modules\Payment\Services\PaymentManager::class)
+            ->getAvailablePaymentMethods($clinic, $appointment->doctor))->contains('id', 'cash')) {
             return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.booking.cash_disabled')], 422);
         }
         if ($method !== 'cash') {

@@ -1,3 +1,8 @@
+@php
+    // Start on the method the patient asked for if the clinic offers it, otherwise the first one it offers.
+    $offeredMethods = array_column($data['payment_methods'] ?? [], 'id');
+    $defaultMethod = in_array(request('method'), $offeredMethods, true) ? request('method') : ($offeredMethods[0] ?? 'cash');
+@endphp
 <x-mobile.layout :activeTab="'appointments'">
     <x-slot:title>{{ __('mobile.booking.payment_title_with_clinic', ['clinic' => $data['appointment']['doctor_name'] ?? __('mobile.common.clinic_label')]) }}</x-slot:title>
 
@@ -23,7 +28,7 @@
         <!-- 🌟 2.3 اختيار طريقة السداد -->
         <x-mobile.booking.payment.methods-selector
             :methods="$data['payment_methods']"
-            :selectedMethodId="request('method', 'cash')"
+            :selectedMethodId="$defaultMethod"
         />
     </div>
 
@@ -65,6 +70,7 @@
                 :bookingCode="$data['booking_code'] ?? request('booking_code') ?? request('code')"
                 :url="route('mobile.booking.success')"
                 buttonId="submit-payment-btn"
+                :selectedMethod="$defaultMethod"
             />
         </div>
     </x-slot:footer>

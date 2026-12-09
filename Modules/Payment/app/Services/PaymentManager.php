@@ -276,10 +276,14 @@ class PaymentManager
     public function getAvailablePaymentMethods(Clinic $clinic, ?ClinicStaff $staff = null): array
     {
         // Drop any method the doctor switched off on the "payment methods" screen.
-        return array_values(array_filter(
-            $this->configuredPaymentMethods($clinic, $staff),
+        $configured = $this->configuredPaymentMethods($clinic, $staff);
+        $allowed = array_values(array_filter(
+            $configured,
             fn (array $method) => \App\Support\ClinicPaymentToggles::allows((int) $clinic->id, (string) ($method['id'] ?? ''))
         ));
+
+        // Never leave patients with no way to pay (e.g. cash off but no online account set up yet): keep cash.
+        return $allowed !== [] ? $allowed : array_values(array_filter($configured, fn (array $m) => ($m['id'] ?? '') === 'cash'));
     }
 
     /**
