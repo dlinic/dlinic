@@ -52,6 +52,34 @@ class Prescription extends Model
     ];
 
     /**
+     * Doctor-issued prescriptions keep their details as JSON in notes. This gives the
+     * medicine list and the doctor's notes as plain text; other notes are returned as they are.
+     */
+    public function readableNotes(): string
+    {
+        $raw = (string) $this->notes;
+        $data = json_decode($raw, true);
+        if (! is_array($data)) {
+            return $raw;
+        }
+
+        $summary = trim((string) ($data['text_summary'] ?? ''));
+
+        return $summary !== '' ? $summary : trim((string) ($data['general_notes'] ?? ''));
+    }
+
+    /** How many medicines are listed (at least 1 for an uploaded file). */
+    public function medicationsCount(): int
+    {
+        $data = json_decode((string) $this->notes, true);
+        if (is_array($data) && is_array($data['medications'] ?? null)) {
+            return max(1, count(array_filter($data['medications'], fn ($med) => is_array($med) && ! empty($med['name']))));
+        }
+
+        return max(1, count(array_filter(explode("\n", (string) $this->notes))));
+    }
+
+    /**
      * العلاقة: الروشتة تابعة لمريض.
      */
     public function patient(): BelongsTo

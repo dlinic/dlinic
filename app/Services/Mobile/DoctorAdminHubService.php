@@ -6203,9 +6203,6 @@ HTML;
         // screen load; the newest 100 rows cover the visible list and search
         // filters, and the summary counters below stay exact.
         $prescriptions = $query->latest('prescription_date')->latest('id')->limit(100)->get()->map(function ($rx) {
-            $notes = (string) $rx->notes;
-            $lines = array_filter(explode("\n", $notes));
-
             return [
                 'id' => $rx->id,
                 'code' => 'RX-'.str_pad((string) $rx->id, 5, '0', STR_PAD_LEFT),
@@ -6220,8 +6217,8 @@ HTML;
                 'refills_allowed' => (int) $rx->refills_allowed,
                 'refills_used' => (int) $rx->refills_used,
                 'refills_remaining' => max(0, (int) $rx->refills_allowed - (int) $rx->refills_used),
-                'notes' => $rx->notes,
-                'medications_count' => count($lines) > 0 ? count($lines) : 1,
+                'notes' => $rx->readableNotes(),
+                'medications_count' => $rx->medicationsCount(),
                 'file_url' => $rx->file_url,
             ];
         });
@@ -6636,7 +6633,7 @@ HTML;
                     'id' => $rx->id,
                     'title' => $rx->title,
                     'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
-                    'notes' => $rx->notes,
+                    'notes' => $rx->readableNotes(),
                     'is_refillable' => (bool) $rx->is_refillable,
                     'refills_used' => (int) $rx->refills_used,
                     'refills_allowed' => (int) $rx->refills_allowed,
