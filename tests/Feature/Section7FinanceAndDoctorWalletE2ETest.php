@@ -453,14 +453,14 @@ class Section7FinanceAndDoctorWalletE2ETest extends TestCase
         $result = $service->processPayoutRequest($payout->id, 'approve', [
             'transaction_reference' => 'NBE-REF-99887766',
             'admin_note' => 'تم التحويل من حساب البنك الأهلي',
-        ], 'الإدارة المالية المركزية');
+        ], $this->doctorA);
 
         $this->assertTrue($result['success']);
         $payout->refresh();
 
         $this->assertEquals('completed', $payout->status);
         $this->assertEquals('NBE-REF-99887766', $payout->transaction_reference);
-        $this->assertEquals('الإدارة المالية المركزية', $payout->processed_by);
+        $this->assertEquals($this->doctorA->id, $payout->processed_by);
         $this->assertNotNull($payout->processed_at);
 
         // Immutability: Cannot re-process completed payout
@@ -493,13 +493,13 @@ class Section7FinanceAndDoctorWalletE2ETest extends TestCase
 
         $result = $service->processPayoutRequest($payout->id, 'reject', [
             'admin_note' => 'رقم المحفظة غير مسجل في خدمة فودافون كاش',
-        ], 'مسؤول الحسابات');
+        ], $this->doctorA);
 
         $this->assertTrue($result['success']);
         $payout->refresh();
 
         $this->assertEquals('rejected', $payout->status);
-        $this->assertEquals('مسؤول الحسابات', $payout->processed_by);
+        $this->assertEquals($this->doctorA->id, $payout->processed_by);
         $this->assertStringContainsString('غير مسجل', $payout->admin_note);
 
         // Amount restored

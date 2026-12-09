@@ -7612,7 +7612,10 @@ HTML;
                 ];
             }
 
-            $processedByName = is_object($processedBy) ? ($processedBy->name ?? __('الإدارة المالية')) : (string) ($processedBy ?: __('الإدارة المالية'));
+            // processed_by is a user id column (MySQL strict mode rejects a name).
+            $processedByName = is_object($processedBy)
+                ? (isset($processedBy->id) ? (int) $processedBy->id : null)
+                : (is_numeric($processedBy) ? (int) $processedBy : null);
 
             if ($action === 'approve') {
                 $request->update([

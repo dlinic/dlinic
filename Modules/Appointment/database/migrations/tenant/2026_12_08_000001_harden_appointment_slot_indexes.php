@@ -39,6 +39,14 @@ return new class extends Migration
         }
 
         if (Schema::hasTable('appointments') && $this->hasIndex('appointments', 'appointments_doctor_slot_idx')) {
+            // MySQL may be using this index for the clinic_staff_id foreign key: give the key its own index first.
+            if (Schema::getConnection()->getDriverName() !== 'sqlite'
+                && ! $this->hasIndex('appointments', 'appointments_clinic_staff_id_index')) {
+                Schema::table('appointments', function (Blueprint $table): void {
+                    $table->index('clinic_staff_id', 'appointments_clinic_staff_id_index');
+                });
+            }
+
             Schema::table('appointments', function (Blueprint $table): void {
                 $table->dropIndex('appointments_doctor_slot_idx');
             });
