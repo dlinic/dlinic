@@ -41,7 +41,7 @@ class LocaleController extends Controller
             App::setLocale('ar');
             LaravelLocalization::setLocale('ar');
 
-            $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+            $user = $this->currentUser($request);
             if ($user) {
                 $updates = ['locale' => 'ar'];
                 if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
@@ -81,7 +81,7 @@ class LocaleController extends Controller
         ]);
         cookie()->queue(cookie('mobile_locale', $locale, 60 * 24 * 365));
 
-        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        $user = $this->currentUser($request);
         if ($user) {
             $updates = ['locale' => $locale];
             if ($themeMode && in_array($themeMode, ['light', 'dark'], true)) {
@@ -172,5 +172,23 @@ class LocaleController extends Controller
         }
 
         return redirect()->route('mobile.onboarding', ['lang' => $locale]);
+    }
+
+    /**
+     * The signed-in patient or staff member. The app's patient session is not a Laravel
+     * guard, so it is resolved the same way the other mobile screens do it.
+     */
+    private function currentUser(Request $request): ?\Illuminate\Database\Eloquent\Model
+    {
+        $user = auth('patient')->user() ?? auth('staff')->user() ?? auth()->user();
+        if ($user) {
+            return $user;
+        }
+
+        try {
+            return app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

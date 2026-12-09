@@ -839,7 +839,9 @@ class PushNotificationService
         }
 
         try {
-            $locale = Patient::withoutGlobalScopes()->whereKey($patientId)->value('locale');
+            // The shared profile holds the latest choice when the patient uses several clinics.
+            $patient = Patient::withoutGlobalScopes()->find($patientId);
+            $locale = (method_exists($patient, 'globalProfile') ? $patient?->globalProfile?->locale : null) ?? $patient?->locale;
         } catch (\Throwable) {
             $locale = null;
         }
