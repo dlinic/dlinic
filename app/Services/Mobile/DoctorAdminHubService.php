@@ -49,6 +49,27 @@ class DoctorAdminHubService
      * Memoized table existence probe (information_schema queries are not free,
      * and this service checks tables up to ~70 times per render).
      */
+    /**
+     * Allergies recorded for a chat patient (clinic notes first, then the shared profile), or null.
+     */
+    private function chatPatientAllergies($patient): ?string
+    {
+        if (! $patient) {
+            return null;
+        }
+        try {
+            $notes = is_array($patient->notes) ? $patient->notes : (json_decode((string) $patient->notes, true) ?: []);
+            $raw = $notes['allergies'] ?? ($patient->globalProfile?->allergies ?? null);
+            $text = is_array($raw) ? implode(__('، '), array_filter($raw)) : trim((string) ($raw ?? ''));
+
+            return $text !== '' && ! in_array($text, ['لا توجد', 'سليم'], true)
+                ? __('حساسية: :list', ['list' => $text])
+                : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     private function tableExists(string $table): bool
     {
         return self::$memoizedTables[$table] ??= (bool) \Illuminate\Support\Facades\Schema::hasTable($table);
@@ -1063,6 +1084,21 @@ class DoctorAdminHubService
         } catch (\Throwable $e) {
         }
 
+        // Patient messages in this clinic's chats that nobody at the clinic has read yet.
+        $unreadChatMessagesCount = 0;
+        try {
+            if ($clinic && $this->tableExists('chat_messages')) {
+                $unreadChatMessagesCount = \Modules\Chat\Models\ChatMessage::query()
+                    ->where('sender_type', 'patient')
+                    ->where('is_read', false)
+                    ->whereIn('chat_conversation_id', \App\Models\ChatConversation::withoutGlobalScopes()
+                        ->where('clinic_id', $clinic->id)
+                        ->select('id'))
+                    ->count();
+            }
+        } catch (\Throwable $e) {
+        }
+
         if ($authorized && $clinic && $this->tableExists('payments')) {
             try {
                 $payments = \App\Models\Payment::withoutGlobalScopes()
@@ -1226,6 +1262,7 @@ class DoctorAdminHubService
             'pending_approvals_count' => $pendingApprovalsCount,
             'registered_patients_count' => $registeredPatientsCount,
             'unread_notifications_count' => $unreadStaffNotificationsCount,
+            'unread_chat_messages_count' => $unreadChatMessagesCount,
             // Staff without access to the finance screens do not see the day's revenue.
             'kpis' => array_values(array_filter([
                 ['label' => __('مواعيد اليوم'), 'value' => number_format($todayAppointmentsCount), 'unit' => __('موعد'), 'icon' => 'medical_services', 'trend' => '—'],
@@ -1717,6 +1754,32 @@ HTML;
             }
         }
 
+        // The clinic's real branches and assignable roles, so the add/edit staff forms start with them.
+        $clinicBranches = [];
+        $clinicRoles = [];
+        if ($clinicId) {
+            try {
+                $clinicBranches = \Modules\Clinic\Models\Branch::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn ($b) => ['id' => $b->id, 'name' => (string) $b->localized('name')])
+                    ->values()->all();
+            } catch (\Throwable $e) {
+            }
+            try {
+                $roles = \Modules\Clinic\Models\Role::withoutGlobalScopes()
+                    ->where('clinic_id', $clinicId)
+                    ->orderBy('id')
+                    ->get();
+                $assignable = $roles->where('is_default', false);
+                $clinicRoles = ($assignable->isNotEmpty() ? $assignable : $roles)
+                    ->map(fn ($r) => ['id' => $r->id, 'name' => (string) $r->localized('name')])
+                    ->values()->all();
+            } catch (\Throwable $e) {
+            }
+        }
+
         $staffMembers = collect();
         if ($clinicId && $this->tableExists('clinic_staff')) {
             $staffMembers = \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinicId)
@@ -1780,6 +1843,8 @@ HTML;
             'api_token' => $apiToken,
             'total_staff' => count($formattedStaff),
             'roles' => $rolesList,
+            'clinic_branches' => $clinicBranches,
+            'clinic_roles' => $clinicRoles,
             'staff' => $formattedStaff,
         ];
     }
@@ -4197,9 +4262,9 @@ HTML;
                     'patient_name' => $selected->patient?->name ?? __('مريض'),
                     'parent_phone' => $selected->patient?->phone,
                     'child_name' => $selected->patient?->name ?? __('مريض'),
-                    'child_age' => $selected->patient?->age ? $selected->patient->age.__(' سنة') : null,
+                    'child_age' => $selected->patient?->age ? __(':age سنة', ['age' => $selected->patient->age]) : null,
                     'child_weight' => null,
-                    'known_allergy' => null,
+                    'known_allergy' => $this->chatPatientAllergies($selected->patient),
                     'messages' => $this->formatInboxMessages($this->boundedConversationHistory($selected)),
                     'quick_replies' => [
                         __('أهلاً بك، كيف يمكنني مساعدتك اليوم؟'),

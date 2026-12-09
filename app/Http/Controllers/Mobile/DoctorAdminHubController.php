@@ -50,7 +50,7 @@ class DoctorAdminHubController extends Controller
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
         }
 
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
@@ -63,7 +63,7 @@ class DoctorAdminHubController extends Controller
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
         }
 
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
@@ -76,7 +76,7 @@ class DoctorAdminHubController extends Controller
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
         }
 
         $queueService = app(\Modules\Appointment\Services\QueueService::class);
@@ -89,7 +89,7 @@ class DoctorAdminHubController extends Controller
     {
         $staff = $this->authenticatedQueueStaff($request);
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
         }
 
         $validated = $request->validate([
@@ -126,7 +126,7 @@ class DoctorAdminHubController extends Controller
         $data = $request->except(['_token']);
         $this->adminHubService->updateSettings($data);
 
-        return redirect()->route('mobile.doctor-admin.settings')->with('status', 'تم حفظ وتحديث إعدادات وتحكم العيادة بنجاح!');
+        return redirect()->route('mobile.doctor-admin.settings')->with('status', __('تم حفظ وتحديث إعدادات وتحكم العيادة بنجاح!'));
     }
 
     public function videoCalls(): View
@@ -152,19 +152,19 @@ class DoctorAdminHubController extends Controller
             'refills_allowed' => 'nullable|integer|min:0|max:10',
             'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
         ], [
-            'title.required' => 'يرجى إدخال عنوان الروشتة أو التشخيص الطبي.',
-            'title.min' => 'عنوان الروشتة يجب ألا يقل عن 3 أحرف.',
-            'medications.*.name.required_with' => 'يرجى كتابة اسم الدواء.',
-            'file.mimes' => 'يجب أن يكون الملف بصيغة PDF أو صورة (jpg, png, webp).',
-            'file.max' => 'أقصى حجم للملف المرفق هو 10 ميجابايت.',
+            'title.required' => __('يرجى إدخال عنوان الروشتة أو التشخيص الطبي.'),
+            'title.min' => __('عنوان الروشتة يجب ألا يقل عن 3 أحرف.'),
+            'medications.*.name.required_with' => __('يرجى كتابة اسم الدواء.'),
+            'file.mimes' => __('يجب أن يكون الملف بصيغة PDF أو صورة (jpg, png, webp).'),
+            'file.max' => __('أقصى حجم للملف المرفق هو 10 ميجابايت.'),
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
-        abort_unless($clinic, 422, 'تعذر تحديد العيادة النشطة.');
+        abort_unless($clinic, 422, __('تعذر تحديد العيادة النشطة.'));
 
         $doctor = $this->adminHubService->getActiveDoctor();
         $authUser = auth('staff')->user() ?? $doctor;
-        abort_unless($authUser instanceof \Modules\Clinic\Models\ClinicStaff, 401, 'يجب تسجيل الدخول كطبيب أو موظف مصرح.');
+        abort_unless($authUser instanceof \Modules\Clinic\Models\ClinicStaff, 401, __('يجب تسجيل الدخول كطبيب أو موظف مصرح.'));
 
         abort_unless(
             $authUser->staff_type === 'doctor' ||
@@ -173,7 +173,7 @@ class DoctorAdminHubController extends Controller
             $authUser->hasPermission('manage_appointments') ||
             $authUser->hasPermission('manage_clinic_settings'),
             403,
-            'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية.'
+            __('غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية.')
         );
 
         $videoCall = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinic->id)->findOrFail($id);
@@ -186,7 +186,7 @@ class DoctorAdminHubController extends Controller
             uploadedFile: $request->file('file')
         );
 
-        $message = 'تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.';
+        $message = __('تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.');
 
         if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
@@ -218,7 +218,7 @@ class DoctorAdminHubController extends Controller
                 $authUser->hasPermission('manage_clinic_settings')
             ),
             403,
-            'غير مصرح: ليس لديك الصلاحية الكافية لإدارة طاقم العيادة.'
+            __('غير مصرح: ليس لديك الصلاحية الكافية لإدارة طاقم العيادة.')
         );
 
         $apiToken = null;
@@ -295,7 +295,7 @@ class DoctorAdminHubController extends Controller
                 $authUser->hasPermission('manage_clinic_settings')
             ),
             403,
-            'غير مصرح: ليس لديك الصلاحية الكافية لإضافة موظف جديد.'
+            __('غير مصرح: ليس لديك الصلاحية الكافية لإضافة موظف جديد.')
         );
 
         $validated = $request->validate([
@@ -324,7 +324,7 @@ class DoctorAdminHubController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
-            abort($result['status_code'] ?? 400, $result['message'] ?? 'فشلت إضافة الموظف.');
+            abort($result['status_code'] ?? 400, $result['message'] ?? __('فشلت إضافة الموظف.'));
         }
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -349,7 +349,7 @@ class DoctorAdminHubController extends Controller
                 $authUser->hasPermission('manage_clinic_settings')
             ),
             403,
-            'غير مصرح: ليس لديك الصلاحية لتعديل حالة الموظف.'
+            __('غير مصرح: ليس لديك الصلاحية لتعديل حالة الموظف.')
         );
 
         $isActive = $request->has('is_active') ? $request->boolean('is_active') : true;
@@ -361,7 +361,7 @@ class DoctorAdminHubController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
-            abort($result['status_code'] ?? 403, $result['message'] ?? 'فشل تعديل حالة الموظف.');
+            abort($result['status_code'] ?? 403, $result['message'] ?? __('فشل تعديل حالة الموظف.'));
         }
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -386,7 +386,7 @@ class DoctorAdminHubController extends Controller
                 $authUser->hasPermission('manage_clinic_settings')
             ),
             403,
-            'غير مصرح: ليس لديك الصلاحية لإدارة وتخصيص الأدوار.'
+            __('غير مصرح: ليس لديك الصلاحية لإدارة وتخصيص الأدوار.')
         );
 
         $validated = $request->validate([
@@ -414,7 +414,7 @@ class DoctorAdminHubController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
-            abort($result['status_code'] ?? 400, $result['message'] ?? 'فشل إنشاء الدور.');
+            abort($result['status_code'] ?? 400, $result['message'] ?? __('فشل إنشاء الدور.'));
         }
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -439,7 +439,7 @@ class DoctorAdminHubController extends Controller
                 $authUser->hasPermission('manage_clinic_settings')
             ),
             403,
-            'غير مصرح: ليس لديك الصلاحية لتعديل الأدوار.'
+            __('غير مصرح: ليس لديك الصلاحية لتعديل الأدوار.')
         );
 
         $validated = $request->validate([
@@ -474,7 +474,7 @@ class DoctorAdminHubController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return $this->mobileApiResponse($result, $result['status_code'] ?? 400);
             }
-            abort($result['status_code'] ?? 400, $result['message'] ?? 'فشل تحديث الدور.');
+            abort($result['status_code'] ?? 400, $result['message'] ?? __('فشل تحديث الدور.'));
         }
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -518,13 +518,13 @@ class DoctorAdminHubController extends Controller
             'doctor_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
-            'name.required' => 'اسم العيادة مطلوب.',
-            'primary_color.required' => 'اللون الأساسي مطلوب.',
-            'primary_color.regex' => 'صيغة اللون الأساسي غير صحيحة.',
-            'logo.image' => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
-            'logo.max' => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
-            'doctor_photo.image' => 'صورة الطبيب يجب أن تكون صورة صالحة.',
-            'doctor_photo.max' => 'حجم صورة الطبيب يجب ألا يتجاوز 2 ميجابايت.',
+            'name.required' => __('اسم العيادة مطلوب.'),
+            'primary_color.required' => __('اللون الأساسي مطلوب.'),
+            'primary_color.regex' => __('صيغة اللون الأساسي غير صحيحة.'),
+            'logo.image' => __('الملف المرفوع كشعار يجب أن يكون صورة صالحة.'),
+            'logo.max' => __('حجم الشعار يجب ألا يتجاوز 2 ميجابايت.'),
+            'doctor_photo.image' => __('صورة الطبيب يجب أن تكون صورة صالحة.'),
+            'doctor_photo.max' => __('حجم صورة الطبيب يجب ألا يتجاوز 2 ميجابايت.'),
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
@@ -534,7 +534,7 @@ class DoctorAdminHubController extends Controller
         }
 
         return redirect()->route('mobile.doctor-admin.clinic-profile')
-            ->with('status', 'تم حفظ وتحديث بيانات العيادة بنجاح ومزامنة الهوية مع Master Dashboard.');
+            ->with('status', __('تم حفظ وتحديث بيانات العيادة بنجاح ومزامنة الهوية مع Master Dashboard.'));
     }
 
     public function featuresToggle(): View
@@ -627,9 +627,9 @@ class DoctorAdminHubController extends Controller
             'instructions_en' => 'nullable|string',
             'is_active' => 'nullable',
         ], [
-            'title.required' => 'اسم الخدمة مطلوب.',
-            'price.required' => 'سعر الخدمة مطلوب.',
-            'price.numeric' => 'سعر الخدمة يجب أن يكون رقماً صحيحاً أو عشرياً.',
+            'title.required' => __('اسم الخدمة مطلوب.'),
+            'price.required' => __('سعر الخدمة مطلوب.'),
+            'price.numeric' => __('سعر الخدمة يجب أن يكون رقماً صحيحاً أو عشرياً.'),
         ]);
 
         if ($clinic) {
@@ -651,7 +651,7 @@ class DoctorAdminHubController extends Controller
         }
 
         return redirect()->route('mobile.doctor-admin.services-pricing')
-            ->with('status', 'تمت إضافة الخدمة الطبية بنجاح.');
+            ->with('status', __('تمت إضافة الخدمة الطبية بنجاح.'));
     }
 
     public function updateService(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\RedirectResponse
@@ -678,8 +678,8 @@ class DoctorAdminHubController extends Controller
             'instructions_en' => 'nullable|string',
             'is_active' => 'nullable',
         ], [
-            'title.required' => 'اسم الخدمة مطلوب.',
-            'price.required' => 'سعر الخدمة مطلوب.',
+            'title.required' => __('اسم الخدمة مطلوب.'),
+            'price.required' => __('سعر الخدمة مطلوب.'),
         ]);
 
         $query = \App\Models\Service::where('id', $id);
@@ -708,7 +708,7 @@ class DoctorAdminHubController extends Controller
         $service->update($updateData);
 
         return redirect()->route('mobile.doctor-admin.services-pricing')
-            ->with('status', 'تم تحديث بيانات الخدمة بنجاح.');
+            ->with('status', __('تم تحديث بيانات الخدمة بنجاح.'));
     }
 
     public function deleteService(int $id): \Illuminate\Http\RedirectResponse
@@ -722,7 +722,7 @@ class DoctorAdminHubController extends Controller
         $service->delete();
 
         return redirect()->route('mobile.doctor-admin.services-pricing')
-            ->with('status', 'تم حذف الخدمة بنجاح.');
+            ->with('status', __('تم حذف الخدمة بنجاح.'));
     }
 
     public function toggleServiceStatus(int $id): \Illuminate\Http\RedirectResponse
@@ -736,7 +736,7 @@ class DoctorAdminHubController extends Controller
         $service->is_active = ! $service->is_active;
         $service->save();
 
-        $msg = $service->is_active ? 'تم تفعيل الخدمة بنجاح.' : 'تم تعطيل الخدمة بنجاح.';
+        $msg = $service->is_active ? __('تم تفعيل الخدمة بنجاح.') : __('تم تعطيل الخدمة بنجاح.');
 
         return redirect()->route('mobile.doctor-admin.services-pricing')
             ->with('status', $msg);
@@ -755,9 +755,9 @@ class DoctorAdminHubController extends Controller
             'name' => 'required|string|max:255',
             'name_en' => 'nullable|string|max:255',
         ], [
-            'name.required' => 'اسم التصنيف مطلوب.',
-            'name.string' => 'اسم التصنيف يجب أن يكون نصاً صالحاً.',
-            'name.max' => 'اسم التصنيف يجب ألا يتجاوز 255 حرفاً.',
+            'name.required' => __('اسم التصنيف مطلوب.'),
+            'name.string' => __('اسم التصنيف يجب أن يكون نصاً صالحاً.'),
+            'name.max' => __('اسم التصنيف يجب ألا يتجاوز 255 حرفاً.'),
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
@@ -784,9 +784,9 @@ class DoctorAdminHubController extends Controller
             'name' => 'required|string|max:255',
             'name_en' => 'nullable|string|max:255',
         ], [
-            'name.required' => 'اسم التصنيف مطلوب.',
-            'name.string' => 'اسم التصنيف يجب أن يكون نصاً صالحاً.',
-            'name.max' => 'اسم التصنيف يجب ألا يتجاوز 255 حرفاً.',
+            'name.required' => __('اسم التصنيف مطلوب.'),
+            'name.string' => __('اسم التصنيف يجب أن يكون نصاً صالحاً.'),
+            'name.max' => __('اسم التصنيف يجب ألا يتجاوز 255 حرفاً.'),
         ]);
 
         $clinic = $this->adminHubService->getActiveClinic();
@@ -901,7 +901,7 @@ class DoctorAdminHubController extends Controller
         }
 
         $clinic = $this->adminHubService->getActiveClinic();
-        abort_unless($clinic, 422, 'تعذر تحديد العيادة النشطة.');
+        abort_unless($clinic, 422, __('تعذر تحديد العيادة النشطة.'));
 
         $authUser = auth('staff')->user();
         abort_unless(
@@ -909,7 +909,7 @@ class DoctorAdminHubController extends Controller
                 && $authUser->is_active
                 && (int) $authUser->clinic_id === (int) $clinic->id,
             401,
-            'يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.'
+            __('يجب تسجيل الدخول كطبيب أو موظف عيادة مصرح.')
         );
 
         $canRefund = ($authUser->staff_type === 'doctor')
@@ -921,20 +921,20 @@ class DoctorAdminHubController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return $this->mobileApiResponse([
                     'success' => false,
-                    'message' => 'غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.',
+                    'message' => __('غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.'),
                 ], 403);
             }
-            abort(403, 'غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.');
+            abort(403, __('غير مصرح: ليس لديك الصلاحية لتنفيذ عمليات استرداد الأموال.'));
         }
 
         $validated = $request->validate([
             'refund_reason' => ['required', 'string', 'max:500'],
             'refund_amount' => ['nullable', 'numeric', 'min:0.01'],
         ], [
-            'refund_reason.required' => 'يرجى كتابة سبب استرداد المبلغ.',
-            'refund_reason.max' => 'سبب الاسترداد يجب ألا يتجاوز 500 حرف.',
-            'refund_amount.numeric' => 'مبلغ الاسترداد يجب أن يكون رقماً صحيحاً أو عشرياً.',
-            'refund_amount.min' => 'أقل مبلغ للاسترداد هو 0.01.',
+            'refund_reason.required' => __('يرجى كتابة سبب استرداد المبلغ.'),
+            'refund_reason.max' => __('سبب الاسترداد يجب ألا يتجاوز 500 حرف.'),
+            'refund_amount.numeric' => __('مبلغ الاسترداد يجب أن يكون رقماً صحيحاً أو عشرياً.'),
+            'refund_amount.min' => __('أقل مبلغ للاسترداد هو 0.01.'),
         ]);
 
         $res = $this->adminHubService->refundPayment(
@@ -949,7 +949,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($res['success'] ?? false)) {
-            return redirect()->back()->with('error', $res['message'] ?? 'فشلت عملية الاسترداد.');
+            return redirect()->back()->with('error', $res['message'] ?? __('فشلت عملية الاسترداد.'));
         }
 
         return redirect()->back()->with('status', $res['message']);
@@ -1002,17 +1002,17 @@ class DoctorAdminHubController extends Controller
                 $authUser->hasPermission('manage_clinic_settings')
             ),
             403,
-            'غير مصرح: ليس لديك الصلاحية لعرض تقارير وتحليلات العيادة.'
+            __('غير مصرح: ليس لديك الصلاحية لعرض تقارير وتحليلات العيادة.')
         );
 
         $clinic = $this->adminHubService->getActiveClinic();
         if (! $clinic) {
-            abort(404, 'العيادة غير موجودة.');
+            abort(404, __('العيادة غير موجودة.'));
         }
 
         // Anti-IDOR / Tenant Isolation check:
         if ($authUser->clinic_id && (int) $authUser->clinic_id !== (int) $clinic->id) {
-            abort(403, 'غير مصرح: لا يمكنك استعراض تحليلات عيادة أخرى.');
+            abort(403, __('غير مصرح: لا يمكنك استعراض تحليلات عيادة أخرى.'));
         }
 
         $filters = [
@@ -1095,7 +1095,7 @@ class DoctorAdminHubController extends Controller
 
         $description = trim((string) ($validated['description'] ?? $validated['message'] ?? $validated['body'] ?? ''));
         if ($description === '') {
-            $message = 'اكتب محتوى الإشعار قبل إرساله.';
+            $message = __('اكتب محتوى الإشعار قبل إرساله.');
             if ($request->expectsJson() || $request->ajax()) {
                 return $this->mobileApiResponse(['success' => false, 'message' => $message], 422);
             }
@@ -1133,12 +1133,12 @@ class DoctorAdminHubController extends Controller
             'secondary_color' => ['nullable', 'string', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
         ], [
-            'clinic_name.required' => 'اسم العيادة مطلوب.',
-            'primary_color.required' => 'اللون الأساسي مطلوب.',
-            'primary_color.regex' => 'صيغة اللون الأساسي غير صحيحة.',
-            'secondary_color.regex' => 'صيغة اللون الثانوي غير صحيحة.',
-            'logo.image' => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
-            'logo.max' => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+            'clinic_name.required' => __('اسم العيادة مطلوب.'),
+            'primary_color.required' => __('اللون الأساسي مطلوب.'),
+            'primary_color.regex' => __('صيغة اللون الأساسي غير صحيحة.'),
+            'secondary_color.regex' => __('صيغة اللون الثانوي غير صحيحة.'),
+            'logo.image' => __('الملف المرفوع كشعار يجب أن يكون صورة صالحة.'),
+            'logo.max' => __('حجم الشعار يجب ألا يتجاوز 2 ميجابايت.'),
         ]);
 
         $res = $this->adminHubService->saveBranding($validated, $request->file('logo'));
@@ -1164,10 +1164,10 @@ class DoctorAdminHubController extends Controller
                 if ($request->expectsJson() || $request->ajax()) {
                     return $this->mobileApiResponse([
                         'success' => false,
-                        'message' => 'غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.',
+                        'message' => __('غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.'),
                     ], 403);
                 }
-                abort(403, 'غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.');
+                abort(403, __('غير مصرح: هذا الإجراء مخصص للطبيب أو طاقم العيادة المصرح لهم فقط.'));
             }
         }
 
@@ -1297,19 +1297,19 @@ class DoctorAdminHubController extends Controller
 
         if (empty($validated['message']) && ! $hasAttachment) {
             if ($request->expectsJson() || $request->ajax()) {
-                return $this->mobileApiResponse(['success' => false, 'message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => __('يرجى كتابة نص الرسالة أو إرفاق ملف.')], 422);
             }
 
-            return redirect()->back()->withErrors(['message' => 'يرجى كتابة نص الرسالة أو إرفاق ملف.']);
+            return redirect()->back()->withErrors(['message' => __('يرجى كتابة نص الرسالة أو إرفاق ملف.')]);
         }
 
         if (($validated['type'] ?? null) === 'sticker'
             && ! in_array($validated['message'] ?? '', self::CHAT_STICKERS, true)) {
             if ($request->expectsJson() || $request->ajax()) {
-                return $this->mobileApiResponse(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
+                return $this->mobileApiResponse(['success' => false, 'message' => __('الملصق المحدد غير متاح.')], 422);
             }
 
-            return redirect()->back()->withErrors(['message' => 'الملصق المحدد غير متاح.']);
+            return redirect()->back()->withErrors(['message' => __('الملصق المحدد غير متاح.')]);
         }
 
         if ($request->hasFile('files')) {
@@ -1360,7 +1360,7 @@ class DoctorAdminHubController extends Controller
             return $this->mobileApiResponse([
                 'success' => false,
                 'purged' => true,
-                'message' => 'تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.',
+                'message' => __('تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.'),
             ], 410);
         }
 
@@ -1410,7 +1410,7 @@ class DoctorAdminHubController extends Controller
         $chatService = app(\Modules\Chat\Services\ChatService::class);
         if (! $this->canStaffAccessChatAttachmentConversation($staff, $conversation)
             || ! $chatService->canAccess($conversation, $staff)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح بالوصول إلى هذه المحادثة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('غير مصرح بالوصول إلى هذه المحادثة.')], 403);
         }
 
         $result = $chatService->confirmAttachmentDownload($conversation, $messageId, $staff);
@@ -1428,7 +1428,7 @@ class DoctorAdminHubController extends Controller
             ->where('clinic_id', $clinic->id)
             ->findOrFail($conversationId);
         if (! $this->canStaffAccessChatAttachmentConversation($staff, $conversation)) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح بالوصول إلى هذه المحادثة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('غير مصرح بالوصول إلى هذه المحادثة.')], 403);
         }
 
         $validated = $request->validate([
@@ -1484,13 +1484,13 @@ class DoctorAdminHubController extends Controller
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
         ], [
-            'name.required' => 'اسم المنتج مطلوب.',
-            'price.required' => 'سعر المنتج مطلوب.',
-            'price.numeric' => 'سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.',
-            'price.min' => 'سعر المنتج لا يمكن أن يكون سالباً.',
-            'stock.required' => 'كمية المخزون مطلوبة.',
-            'stock.integer' => 'كمية المخزون يجب أن تكون عدداً صحيحاً.',
-            'stock.min' => 'كمية المخزون لا يمكن أن تكون سالبة.',
+            'name.required' => __('اسم المنتج مطلوب.'),
+            'price.required' => __('سعر المنتج مطلوب.'),
+            'price.numeric' => __('سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.'),
+            'price.min' => __('سعر المنتج لا يمكن أن يكون سالباً.'),
+            'stock.required' => __('كمية المخزون مطلوبة.'),
+            'stock.integer' => __('كمية المخزون يجب أن تكون عدداً صحيحاً.'),
+            'stock.min' => __('كمية المخزون لا يمكن أن تكون سالبة.'),
         ]);
 
         $res = $this->adminHubService->storeProduct($validated);
@@ -1538,12 +1538,12 @@ class DoctorAdminHubController extends Controller
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
         ], [
-            'price.required' => 'سعر المنتج مطلوب.',
-            'price.numeric' => 'سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.',
-            'price.min' => 'سعر المنتج لا يمكن أن يكون سالباً.',
-            'stock.required' => 'كمية المخزون مطلوبة.',
-            'stock.integer' => 'كمية المخزون يجب أن تكون عدداً صحيحاً.',
-            'stock.min' => 'كمية المخزون لا يمكن أن تكون سالبة.',
+            'price.required' => __('سعر المنتج مطلوب.'),
+            'price.numeric' => __('سعر المنتج يجب أن يكون رقماً صحيحاً أو عشرياً.'),
+            'price.min' => __('سعر المنتج لا يمكن أن يكون سالباً.'),
+            'stock.required' => __('كمية المخزون مطلوبة.'),
+            'stock.integer' => __('كمية المخزون يجب أن تكون عدداً صحيحاً.'),
+            'stock.min' => __('كمية المخزون لا يمكن أن تكون سالبة.'),
         ]);
 
         $res = $this->adminHubService->updateProduct($id, $validated);
@@ -1894,24 +1894,24 @@ class DoctorAdminHubController extends Controller
                 $staff->hasPermission('view_patients')
             ),
             403,
-            'غير مصرح: ليس لديك الصلاحية لمراجعة تقارير وتحاليل المرضى.'
+            __('غير مصرح: ليس لديك الصلاحية لمراجعة تقارير وتحاليل المرضى.')
         );
 
         $clinicId = (int) ($clinic?->id ?? $staff->clinic_id);
 
         $report = \Modules\Patient\Models\LabReport::where('clinic_id', $clinicId)->find($id);
         if (! $report) {
-            abort(404, 'التقرير الطبي المطلوب غير موجود في هذه العيادة.');
+            abort(404, __('التقرير الطبي المطلوب غير موجود في هذه العيادة.'));
         }
 
         if ($staff->staff_type === 'doctor') {
             $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
             if (($report->doctor_id !== null && (int) $report->doctor_id !== (int) $staff->id)
                 || ! $access->canAccessPatient($staff, $clinicId, (int) $report->patient_id)) {
-                abort(404, 'التقرير الطبي المطلوب غير متاح.');
+                abort(404, __('التقرير الطبي المطلوب غير متاح.'));
             }
         } elseif (! $staff->hasPermission('manage_patients')) {
-            abort(403, 'غير مصرح بمراجعة هذا التقرير الطبي.');
+            abort(403, __('غير مصرح بمراجعة هذا التقرير الطبي.'));
         }
 
         $validated = $request->validate([
@@ -1952,7 +1952,7 @@ class DoctorAdminHubController extends Controller
         } catch (\Throwable $e) {
         }
 
-        $msg = 'تم تسجيل التقييم الطبي وإشعار المريض بنجاح.';
+        $msg = __('تم تسجيل التقييم الطبي وإشعار المريض بنجاح.');
 
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse([
@@ -2009,7 +2009,7 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف عيادة.'], 403);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
         }
 
         $patientService = app(\App\Services\Patient\ClinicPatientService::class);
@@ -2038,7 +2038,7 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('غير مصرح')], 401);
         }
 
         $notification = $staff->notifications()->where('id', $id)->first();
@@ -2048,7 +2048,7 @@ class DoctorAdminHubController extends Controller
             return $this->mobileApiResponse(['success' => true]);
         }
 
-        return $this->mobileApiResponse(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
+        return $this->mobileApiResponse(['success' => false, 'message' => __('الإشعار غير موجود.')], 404);
     }
 
     /**
@@ -2059,7 +2059,7 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('غير مصرح')], 401);
         }
 
         $staff->unreadNotifications->markAsRead();
@@ -2075,7 +2075,7 @@ class DoctorAdminHubController extends Controller
         $doctor = $this->adminHubService->getActiveDoctor();
         $staff = auth('staff')->user() ?? $doctor;
         if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->mobileApiResponse(['success' => false, 'message' => __('غير مصرح')], 401);
         }
 
         $notification = $staff->notifications()->where('id', $id)->first();
@@ -2085,7 +2085,7 @@ class DoctorAdminHubController extends Controller
             return $this->mobileApiResponse(['success' => true]);
         }
 
-        return $this->mobileApiResponse(['success' => false, 'message' => 'الإشعار غير موجود.'], 404);
+        return $this->mobileApiResponse(['success' => false, 'message' => __('الإشعار غير موجود.')], 404);
     }
 
     /**
@@ -2136,7 +2136,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل إصدار الروشتة الطبية.')->withInput();
+            return back()->with('error', $result['message'] ?? __('فشل إصدار الروشتة الطبية.'))->withInput();
         }
 
         return redirect()->route('mobile.doctor-admin.prescriptions')->with('success', $result['message']);
@@ -2149,7 +2149,7 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getPatientEmrData($id);
         if (! ($data['success'] ?? false)) {
-            abort($data['status_code'] ?? 404, $data['message'] ?? 'الملف الطبي غير متاح.');
+            abort($data['status_code'] ?? 404, $data['message'] ?? __('الملف الطبي غير متاح.'));
         }
 
         return view('mobile.doctor-admin.emr', compact('data'));
@@ -2188,7 +2188,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشلت الموافقة على الطلب.');
+            return back()->with('error', $result['message'] ?? __('فشلت الموافقة على الطلب.'));
         }
 
         return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
@@ -2207,7 +2207,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل رفض الطلب.');
+            return back()->with('error', $result['message'] ?? __('فشل رفض الطلب.'));
         }
 
         return redirect()->route('mobile.doctor-admin.refills')->with('success', $result['message']);
@@ -2281,7 +2281,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل تقديم طلب السحب.');
+            return back()->with('error', $result['message'] ?? __('فشل تقديم طلب السحب.'));
         }
 
         return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
@@ -2299,7 +2299,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'تعذر إلغاء طلب السحب.');
+            return back()->with('error', $result['message'] ?? __('تعذر إلغاء طلب السحب.'));
         }
 
         return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
@@ -2328,7 +2328,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشلت معالجة طلب السحب.');
+            return back()->with('error', $result['message'] ?? __('فشلت معالجة طلب السحب.'));
         }
 
         return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
@@ -2374,7 +2374,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل تحديث البيانات المهنية.');
+            return back()->with('error', $result['message'] ?? __('فشل تحديث البيانات المهنية.'));
         }
 
         return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
@@ -2400,7 +2400,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل إضافة الشهادة.');
+            return back()->with('error', $result['message'] ?? __('فشل إضافة الشهادة.'));
         }
 
         return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
@@ -2418,7 +2418,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل حذف الشهادة.');
+            return back()->with('error', $result['message'] ?? __('فشل حذف الشهادة.'));
         }
 
         return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
@@ -2444,7 +2444,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل إضافة الجائزة.');
+            return back()->with('error', $result['message'] ?? __('فشل إضافة الجائزة.'));
         }
 
         return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
@@ -2462,7 +2462,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل حذف الجائزة.');
+            return back()->with('error', $result['message'] ?? __('فشل حذف الجائزة.'));
         }
 
         return redirect()->route('mobile.doctor-admin.doctor-certificates')->with('success', $result['message']);
@@ -2479,7 +2479,7 @@ class DoctorAdminHubController extends Controller
     {
         $data = $this->adminHubService->getPatientDietInstructionsData($id);
         if (! ($data['success'] ?? false)) {
-            abort($data['status_code'] ?? 404, $data['message'] ?? 'المريض غير مسجل.');
+            abort($data['status_code'] ?? 404, $data['message'] ?? __('المريض غير مسجل.'));
         }
 
         return view('mobile.doctor-admin.diet-instructions', compact('data'));
@@ -2491,7 +2491,7 @@ class DoctorAdminHubController extends Controller
     public function storePatientDietInstruction(Request $request, int $id): JsonResponse|RedirectResponse
     {
         if (! $this->canManagePatientRecords($request)) {
-            abort(403, 'ليس لديك صلاحية تعديل الملف الطبي للمريض.');
+            abort(403, __('ليس لديك صلاحية تعديل الملف الطبي للمريض.'));
         }
 
         $validated = $request->validate([
@@ -2514,7 +2514,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل إضافة التوجيه الطبي.');
+            return back()->with('error', $result['message'] ?? __('فشل إضافة التوجيه الطبي.'));
         }
 
         return redirect()->route('mobile.doctor-admin.patients.diet-instructions', $id)->with('success', $result['message']);
@@ -2526,7 +2526,7 @@ class DoctorAdminHubController extends Controller
     public function destroyPatientDietInstruction(Request $request, int $id, string $instructionId): JsonResponse|RedirectResponse
     {
         if (! $this->canManagePatientRecords($request)) {
-            abort(403, 'ليس لديك صلاحية تعديل الملف الطبي للمريض.');
+            abort(403, __('ليس لديك صلاحية تعديل الملف الطبي للمريض.'));
         }
 
         $result = $this->adminHubService->deletePatientDietInstruction($id, $instructionId);
@@ -2536,7 +2536,7 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل حذف التوجيه الطبي.');
+            return back()->with('error', $result['message'] ?? __('فشل حذف التوجيه الطبي.'));
         }
 
         return redirect()->route('mobile.doctor-admin.patients.diet-instructions', $id)->with('success', $result['message']);
@@ -2579,7 +2579,7 @@ class DoctorAdminHubController extends Controller
     {
         $result = $this->adminHubService->updateReferralProgramSettings($request->all());
 
-        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message'] ?? 'تم تحديث الإعدادات.');
+        return redirect()->route('mobile.doctor-admin.referrals')->with('success', $result['message'] ?? __('تم تحديث الإعدادات.'));
     }
 
     /**
@@ -2600,10 +2600,10 @@ class DoctorAdminHubController extends Controller
         );
 
         if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? 'فشل تعديل النقاط.');
+            return back()->with('error', $result['message'] ?? __('فشل تعديل النقاط.'));
         }
 
-        return redirect()->route('mobile.doctor-admin.referrals')->with('success', 'تم تعديل نقاط المريض بنجاح.');
+        return redirect()->route('mobile.doctor-admin.referrals')->with('success', __('تم تعديل نقاط المريض بنجاح.'));
     }
 
     // =========================================================================
@@ -2679,9 +2679,9 @@ class DoctorAdminHubController extends Controller
         }
 
         if (! ($result['success'] ?? false)) {
-            return back()->withErrors(['error' => $result['message'] ?? 'تعذر حفظ التعديلات.'])->withInput();
+            return back()->withErrors(['error' => $result['message'] ?? __('تعذر حفظ التعديلات.')])->withInput();
         }
 
-        return redirect()->route($redirectRoute)->with('status', $result['message'] ?? 'تم حفظ التعديلات بنجاح.');
+        return redirect()->route($redirectRoute)->with('status', $result['message'] ?? __('تم حفظ التعديلات بنجاح.'));
     }
 }

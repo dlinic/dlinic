@@ -259,10 +259,12 @@
                             <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 group-hover:bg-rose-600 group-hover:text-white transition-all flex items-center justify-center border border-rose-500/15 shadow-2xs">
                                 <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chat</span>
                             </div>
+                            @if (!empty($data['unread_chat_messages_count']))
                             <span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[9px] font-bold flex items-center gap-1 border border-rose-500/15">
                                 <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                                {{ __('3 غير مقروء') }}
+                                {{ __(':count غير مقروء', ['count' => $data['unread_chat_messages_count']]) }}
                             </span>
+                            @endif
                         </div>
                         <div>
                             <span class="text-xs text-clinic-text font-bold block group-hover:text-rose-600 transition-colors">{{ __('استشارات الشات الطبي') }}</span>
@@ -656,172 +658,9 @@
 
     </div>
 
-    <!-- 🔹 Modals Slot: Contained Strictly Inside Phone Shell -->
-    <x-slot:modals>
-        <!-- 🔹 مودال حاسبة الجرعات / البروتوكولات السريعة -->
-        <div id="dose-calc-modal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="dose-calc-card" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right">
-                <!-- مقبض سحب علوي -->
-                <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto -mt-1 mb-1"></div>
-
-                <div class="flex items-center justify-between pb-2.5 border-b border-clinic-border/60">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-9 h-9 rounded-xl {{ !empty($data['capabilities']['has_weight_dosing']) ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20' }} flex items-center justify-center shrink-0">
-                            <span class="material-symbols-outlined text-[20px]">{{ !empty($data['capabilities']['has_weight_dosing']) ? 'calculate' : 'medication' }}</span>
-                        </span>
-                        <div>
-                            <h3 class="text-xs font-black text-clinic-text">{{ !empty($data['capabilities']['has_weight_dosing']) ? __('حاسبة طوارئ جرعات الأطفال') : __('البروتوكولات الدوائية السريعة') }}</h3>
-                            <span class="text-[9.5px] text-clinic-muted font-bold block">{{ !empty($data['capabilities']['has_weight_dosing']) ? __('حساب الجرعات فورياً حسب وزن الرضيع والطفل') : __('الجرعات القياسية المعتمدة للأدوية الأكثر وصفاً') }}</span>
-                        </div>
-                    </div>
-                    <button type="button" onclick="closeDoseCalcModal()" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center transition-transform active:scale-90 cursor-pointer">
-                        <span class="material-symbols-outlined text-[17px]">close</span>
-                    </button>
-                </div>
-
-                @if(!empty($data['capabilities']['has_weight_dosing']))
-                <!-- حقل وزن أو معيار الجرعة التفاعلي للأطفال -->
-                <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 space-y-2">
-                    <div class="flex items-center justify-between text-xs font-bold text-clinic-text">
-                        <span>{{ __('وزن الطفل بالكيلوجرام:') }}</span>
-                        <span id="calc-weight-display" class="font-mono text-sm text-clinic-primary font-black bg-clinic-card px-2.5 py-0.5 rounded-lg border border-clinic-border">{{ __('16.0 كجم') }}</span>
-                    </div>
-                    <input type="range" id="calc-weight-slider" min="3" max="40" step="0.5" value="16" class="w-full accent-clinic-primary cursor-pointer" oninput="updateDoses(this.value)" />
-                </div>
-
-                <!-- جدول الجرعات المحسوبة تلقائياً للأطفال -->
-                <div class="space-y-2 text-xs">
-                    <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 flex items-center justify-between gap-2.5 transition-colors">
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                            <span class="font-black text-clinic-text block text-xs">{{ __('سيتال شراب • Cetal') }}</span>
-                            <span class="text-[9.5px] text-clinic-muted block font-medium">{{ __('Paracetamol 250mg/5ml • خافض حرارة') }}</span>
-                        </div>
-                        <span id="dose-cetal" class="font-mono font-black text-clinic-primary text-xs bg-clinic-card px-2.5 py-1.5 rounded-xl border border-clinic-border shrink-0 whitespace-nowrap shadow-2xs">
-                            {{ __('4.8 مل') }}
-                        </span>
-                    </div>
-
-                    <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 flex items-center justify-between gap-2.5 transition-colors">
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                            <span class="font-black text-clinic-text block text-xs">{{ __('بروفين شراب • Brufen') }}</span>
-                            <span class="text-[9.5px] text-clinic-muted block font-medium">{{ __('Ibuprofen 100mg/5ml • مسكن ومضاد التهاب') }}</span>
-                        </div>
-                        <span id="dose-brufen" class="font-mono font-black text-amber-600 dark:text-amber-400 text-xs bg-clinic-card px-2.5 py-1.5 rounded-xl border border-clinic-border shrink-0 whitespace-nowrap shadow-2xs">
-                            {{ __('8.0 مل') }}
-                        </span>
-                    </div>
-
-                    <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 flex items-center justify-between gap-2.5 transition-colors">
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                            <span class="font-black text-clinic-text block text-xs">{{ __('أوجمنتين شراب • Augmentin') }}</span>
-                            <span class="text-[9.5px] text-clinic-muted block font-medium">{{ __('Augmentin 457mg/5ml • مضاد حيوي') }}</span>
-                        </div>
-                        <span id="dose-augmentin" class="font-mono font-black text-emerald-600 dark:text-emerald-400 text-xs bg-clinic-card px-2.5 py-1.5 rounded-xl border border-clinic-border shrink-0 whitespace-nowrap shadow-2xs">
-                            {{ __('4.0 مل / 12 ساعة') }}
-                        </span>
-                    </div>
-                </div>
-                @else
-                <!-- البروتوكولات والجرعات السريرية المعتمدة للبالغين -->
-                <div class="space-y-2 text-xs">
-                    <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 flex items-center justify-between gap-2.5 transition-colors">
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-black text-clinic-text text-xs">{{ __('باراسيتامول') }}</span>
-                                <span class="text-[10px] font-mono font-bold text-slate-500 bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">1000 mg</span>
-                            </div>
-                            <span class="text-[9.5px] text-clinic-muted block font-medium">{{ __('مسكن آمن وخافض للحرارة عند اللزوم') }}</span>
-                        </div>
-                        <span class="font-black text-clinic-primary text-[10.5px] bg-clinic-card px-2.5 py-1.5 rounded-xl border border-clinic-border shrink-0 whitespace-nowrap shadow-2xs">
-                            {{ __('قرص كل 8 ساعات') }}
-                        </span>
-                    </div>
-
-                    <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 flex items-center justify-between gap-2.5 transition-colors">
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-black text-clinic-text text-xs">{{ __('إيبوبروفين') }}</span>
-                                <span class="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-500/15 px-1.5 py-0.5 rounded">600 mg</span>
-                            </div>
-                            <span class="text-[9.5px] text-clinic-muted block font-medium">{{ __('مضاد للالتهاب ومسكن بعد الوجبات') }}</span>
-                        </div>
-                        <span class="font-black text-amber-600 dark:text-amber-400 text-[10.5px] bg-clinic-card px-2.5 py-1.5 rounded-xl border border-clinic-border shrink-0 whitespace-nowrap shadow-2xs">
-                            {{ __('قرص بعد الأكل') }}
-                        </span>
-                    </div>
-
-                    <div class="bg-clinic-bg-subtle/80 hover:bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 flex items-center justify-between gap-2.5 transition-colors">
-                        <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-black text-clinic-text text-xs">{{ __('أوجمنتين') }}</span>
-                                <span class="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded">1 g</span>
-                            </div>
-                            <span class="text-[9.5px] text-clinic-muted block font-medium">{{ __('مضاد حيوي واسع المجال بعد الطعام') }}</span>
-                        </div>
-                        <span class="font-black text-emerald-600 dark:text-emerald-400 text-[10.5px] bg-clinic-card px-2.5 py-1.5 rounded-xl border border-clinic-border shrink-0 whitespace-nowrap shadow-2xs">
-                            {{ __('قرص / 12 ساعة') }}
-                        </span>
-                    </div>
-                </div>
-                @endif
-
-                <div class="pt-1.5">
-                    <button type="button" onclick="closeDoseCalcModal()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-sm transition-transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer">
-                        <span>{{ __('اعتماد الجرعة المحسوبة') }}</span>
-                        <span class="material-symbols-outlined text-[16px]">check</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </x-slot:modals>
 
     <!-- 🔹 Scripts for Calculators & Dashboard Actions -->
     <script>
-        function openDoseCalcModal() {
-            const modal = document.getElementById('dose-calc-modal');
-            const card = document.getElementById('dose-calc-card');
-            if (!modal || !card) return;
-            modal.classList.remove('opacity-0', 'pointer-events-none');
-            modal.classList.add('opacity-100', 'pointer-events-auto');
-            setTimeout(() => {
-                card.classList.remove('translate-y-full');
-                card.classList.add('translate-y-0');
-            }, 10);
-        }
-
-        function closeDoseCalcModal() {
-            const modal = document.getElementById('dose-calc-modal');
-            const card = document.getElementById('dose-calc-card');
-            if (!modal || !card) return;
-            card.classList.remove('translate-y-0');
-            card.classList.add('translate-y-full');
-            setTimeout(() => {
-                modal.classList.remove('opacity-100', 'pointer-events-auto');
-                modal.classList.add('opacity-0', 'pointer-events-none');
-            }, 300);
-        }
-
-        function updateDoses(weight) {
-            const w = parseFloat(weight);
-            const displayEl = document.getElementById('calc-weight-display');
-            if (displayEl) displayEl.textContent = w.toFixed(1) + {{ \Illuminate\Support\Js::from(__(' كجم')) }};
-
-            // Paracetamol (Cetal 250/5ml): 15mg/kg => ml = (15 * w) / (250/5) = (15 * w) / 50 = 0.3 * w
-            const cetalMl = (0.3 * w).toFixed(1);
-            const cetalEl = document.getElementById('dose-cetal');
-            if (cetalEl) cetalEl.textContent = cetalMl + {{ \Illuminate\Support\Js::from(__(' مل')) }};
-
-            // Ibuprofen (Brufen 100/5ml): 10mg/kg => ml = (10 * w) / 20 = 0.5 * w
-            const brufenMl = (0.5 * w).toFixed(1);
-            const brufenEl = document.getElementById('dose-brufen');
-            if (brufenEl) brufenEl.textContent = brufenMl + {{ \Illuminate\Support\Js::from(__(' مل')) }};
-
-            // Augmentin 457/5ml: 45mg/kg/day divided in 2 => per dose = (22.5 * w) / (457/5) ~ (22.5 * w) / 91.4 = 0.246 * w
-            const augMl = (0.25 * w).toFixed(1);
-            const augEl = document.getElementById('dose-augmentin');
-            if (augEl) augEl.textContent = augMl + {{ \Illuminate\Support\Js::from(__(' مل / 12 ساعة')) }};
-        }
-
         function callNextPatient() {
             if (window.showToast) {
                 window.showToast({{ \Illuminate\Support\Js::from(__('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه')) }}, 'success');

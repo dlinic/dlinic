@@ -114,13 +114,23 @@
                 </div>
 
                 <!-- Chat Clinical Context Warning Ribbon -->
+                @php
+                    $chatAge = $data['selected_chat']['child_age'] ?? null;
+                    $chatAllergy = $data['selected_chat']['known_allergy'] ?? null;
+                @endphp
+                @if ($chatAge || $chatAllergy)
                 <div class="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 flex items-center justify-between text-[10px]">
                     <div class="flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-amber-500 text-[15px]">info</span>
-                        <span class="font-extrabold text-amber-800 dark:text-amber-300">{{ !empty($data['is_pediatric']) ? __('الوزن المسجل: ') . ($data['selected_chat']['child_weight'] ?? __('8.9 كجم')) : __('العمر: ') . ($data['selected_chat']['child_age'] ?? __('35 سنة')) }}</span>
-                        <span class="text-clinic-muted">| {{ $data['selected_chat']['known_allergy'] ?? __('متابعة دورية') }}</span>
+                        @if ($chatAge)
+                        <span class="font-extrabold text-amber-800 dark:text-amber-300">{{ __('العمر: ') }}{{ $chatAge }}</span>
+                        @endif
+                        @if ($chatAllergy)
+                        <span class="{{ $chatAge ? 'text-clinic-muted' : 'font-extrabold text-amber-800 dark:text-amber-300' }}">{{ $chatAge ? '| ' : '' }}{{ $chatAllergy }}</span>
+                        @endif
                     </div>
                 </div>
+                @endif
 
                 <!-- Chat Messages Stream Area -->
                 <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3.5 hide-scrollbar bg-clinic-bg" id="chat-messages-container">

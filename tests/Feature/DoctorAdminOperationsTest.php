@@ -1232,6 +1232,49 @@ class DoctorAdminOperationsTest extends TestCase
             ->assertDontSee('class="patient-queue-card" data-has-rx', false);
     }
 
+    public function test_dashboard_and_staff_screens_show_the_clinics_real_data(): void
+    {
+        $session = ['active_clinic_id' => $this->clinicA->id, 'active_doctor_id' => $this->doctorA->id];
+
+        // No unread chats: no badge, and never the old fixed "3".
+        $this->withSession($session)->actingAs($this->doctorA, 'staff')
+            ->get('/mobile/doctor-admin/dashboard')
+            ->assertOk()
+            ->assertDontSee('3 غير مقروء')
+            ->assertDontSee('dose-calc-modal', false);
+
+        $conversation = ChatConversation::create(['clinic_id' => $this->clinicA->id, 'patient_id' => $this->patientA->id]);
+        foreach ([false, false, true] as $read) {
+            \Modules\Chat\Models\ChatMessage::create([
+                'chat_conversation_id' => $conversation->id,
+                'sender_type' => 'patient',
+                'sender_id' => $this->patientA->id,
+                'type' => 'text',
+                'message' => 'سؤال',
+                'is_read' => $read,
+            ]);
+        }
+
+        $this->withSession($session)->actingAs($this->doctorA, 'staff')
+            ->get('/mobile/doctor-admin/dashboard')
+            ->assertOk()
+            ->assertSee('2 غير مقروء');
+
+        $staff = $this->withSession($session)->actingAs($this->doctorA, 'staff')
+            ->get('/mobile/doctor-admin/staff')
+            ->assertOk();
+        // The branch list is handed to the page script, where Arabic is \u-escaped.
+        $staff->assertSee((string) \Illuminate\Support\Js::from([['id' => $this->branchA->id, 'name' => 'الفرع الرئيسي']]), false);
+        $staff->assertDontSee('فرع التجمع الخامس');
+        $staff->assertDontSee('فرع مدينة نصر');
+
+        $this->withSession($session)->actingAs($this->doctorA, 'staff')
+            ->get('/mobile/doctor-admin/chat-inbox')
+            ->assertOk()
+            ->assertDontSee('8.9 كجم')
+            ->assertDontSee('35 سنة');
+    }
+
     public function test_every_doctor_screen_opens_in_english(): void
     {
         config(['clinicapps.multi_language_enabled' => true]);
@@ -1261,6 +1304,10 @@ class DoctorAdminOperationsTest extends TestCase
                 // Text escaped twice shows up as &amp;amp; or &amp;#039; on screen.
                 $this->assertStringNotContainsString('&amp;#039;', $html, "{$page} escapes text twice");
                 $this->assertStringNotContainsString('&amp;amp;', $html, "{$page} escapes text twice");
+                if ($page === 'dashboard') {
+                    // The doctor can switch the app language from the side menu.
+                    $this->assertStringContainsString('data-open-language-modal', $html);
+                }
             }
         }
     }

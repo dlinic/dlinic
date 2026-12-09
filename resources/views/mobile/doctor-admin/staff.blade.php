@@ -204,28 +204,12 @@
                         <!-- الدور -->
                         <div class="relative ui-dropdown-container" id="role-dropdown">
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور') }}</label>
-                            <input type="hidden" name="role_id" id="role-input" value="1" />
+                            <input type="hidden" name="role_id" id="role-input" value="" />
                             <button type="button" id="role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
-                                <span id="role-label" class="truncate">{{ __('سكرتارية واستقبال') }}</span>
+                                <span id="role-label" class="truncate">—</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="role-chevron">expand_more</span>
                             </button>
                             <div id="role-menu" class="hidden absolute top-full right-0 left-0 mt-1 bg-clinic-card border border-clinic-border rounded-xl shadow-xl z-50 p-1 space-y-0.5 max-h-44 overflow-y-auto">
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors bg-clinic-primary/10 text-clinic-primary" data-val="1" data-label="{{ __('سكرتارية واستقبال') }}">
-                                    <span class="truncate">{{ __('سكرتارية واستقبال') }}</span>
-                                    <span class="material-symbols-outlined text-[14px] check-icon">check</span>
-                                </div>
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="2" data-label="{{ __('تمريض ورعاية') }}">
-                                    <span class="truncate">{{ __('تمريض ورعاية') }}</span>
-                                    <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
-                                </div>
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="3" data-label="{{ __('مسؤول مواعيد') }}">
-                                    <span class="truncate">{{ __('مسؤول مواعيد') }}</span>
-                                    <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
-                                </div>
-                                <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors text-clinic-text hover:bg-clinic-bg-subtle" data-val="4" data-label="{{ __('مساعد طبيب') }}">
-                                    <span class="truncate">{{ __('مساعد طبيب') }}</span>
-                                    <span class="material-symbols-outlined text-[14px] check-icon hidden">check</span>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -388,7 +372,7 @@
                         <!-- الدور -->
                         <div class="relative ui-dropdown-container" id="edit-role-dropdown">
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور') }}</label>
-                            <input type="hidden" name="role_id" id="edit-role-input" value="1" />
+                            <input type="hidden" name="role_id" id="edit-role-input" value="" />
                             <button type="button" id="edit-role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
                                 <span id="edit-role-label" class="truncate">{{ __('اختر الدور...') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="edit-role-chevron">expand_more</span>
@@ -1212,20 +1196,10 @@
             };
 
             // 🔹 5. الفروع والأدوار لمودال إضافة وتعديل الموظف
-            let availableClinicBranches = [
-                { id: 1, name: {{ \Illuminate\Support\Js::from(__('الفرع الرئيسي - المعادي')) }} },
-                { id: 2, name: {{ \Illuminate\Support\Js::from(__('فرع التجمع الخامس')) }} },
-                { id: 3, name: {{ \Illuminate\Support\Js::from(__('فرع المهندسين')) }} },
-                { id: 4, name: {{ \Illuminate\Support\Js::from(__('فرع مدينة نصر')) }} }
-            ];
-            let availableClinicRoles = [
-                { id: 1, name: {{ \Illuminate\Support\Js::from(__('سكرتارية واستقبال')) }} },
-                { id: 2, name: {{ \Illuminate\Support\Js::from(__('تمريض ورعاية')) }} },
-                { id: 3, name: {{ \Illuminate\Support\Js::from(__('مسؤول مواعيد')) }} },
-                { id: 4, name: {{ \Illuminate\Support\Js::from(__('مساعد طبيب')) }} }
-            ];
-            let selectedBranchIds = [1];
-            let selectedEditBranchIds = [1];
+            let availableClinicBranches = {{ \Illuminate\Support\Js::from($data['clinic_branches'] ?? []) }};
+            let availableClinicRoles = {{ \Illuminate\Support\Js::from($data['clinic_roles'] ?? []) }};
+            let selectedBranchIds = availableClinicBranches.length ? [availableClinicBranches[0].id] : [];
+            let selectedEditBranchIds = availableClinicBranches.length ? [availableClinicBranches[0].id] : [];
 
             function renderBranchesUI() {
                 const badgesContainer = document.getElementById('selected-branches-badges');
@@ -1911,7 +1885,7 @@
                 }
 
                 // الدور
-                const currentRoleId = member?.role_id || (availableClinicRoles[0]?.id || 1);
+                const currentRoleId = member?.role_id || (availableClinicRoles[0]?.id || '');
                 const roleObj = availableClinicRoles.find(r => String(r.id) === String(currentRoleId)) || availableClinicRoles[0];
                 if (roleInput) roleInput.value = roleObj ? roleObj.id : currentRoleId;
                 if (roleLabel) roleLabel.textContent = roleObj ? roleObj.name : (member?.role_name || {{ \Illuminate\Support\Js::from(__('اختر الدور...')) }});
@@ -2132,6 +2106,10 @@
                 }
 
                 initStaffModalControls();
+                renderBranchesUI();
+                renderEditBranchesUI();
+                renderRolesMenu(availableClinicRoles);
+                renderEditRolesMenu(availableClinicRoles);
                 fetchBranchesFromApi();
                 fetchRolesFromApi();
                 fetchPermissionsFromApi();
