@@ -6,7 +6,7 @@
             <x-mobile.header
                 :showBack="false"
                 :title="__('mobile.booking.success_header_title')"
-                :subtitle="__('mobile.booking.success_header_subtitle')"
+                :subtitle="!empty($data['awaiting_approval']) ? __('mobile.booking.success_comp.awaiting_subtitle') : __('mobile.booking.success_header_subtitle')"
                 :showMenu="false"
                 :showThemeToggle="false"
             />
@@ -17,6 +17,7 @@
             @if(!empty($data['appointment_id']))
                 <x-mobile.booking.success.celebration-header
                     :bookingId="$data['booking_id']"
+                    :title="!empty($data['awaiting_approval']) ? __('mobile.booking.success_comp.awaiting_title') : null"
                 />
 
                 <x-mobile.booking.success.ticket-card
@@ -27,6 +28,7 @@
                     :branch="$data['branch']"
                     :paymentMethod="$data['payment_method']"
                     :qrCode="$data['qr_code_sample']"
+                    :awaitingApproval="!empty($data['awaiting_approval'])"
                 />
 
                 <x-mobile.booking.success.action-buttons

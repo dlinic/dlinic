@@ -6,6 +6,7 @@
     'branch' => null,
     'paymentMethod' => null,
     'qrCode' => '',
+    'awaitingApproval' => false,
 ])
 @php
     $doctorName = $doctorName ?? __('mobile.booking.not_specified');
@@ -22,11 +23,18 @@
             <h4 class="text-xs font-black text-clinic-text truncate">{{ $doctorName }}</h4>
             <span class="text-[10px] text-clinic-muted font-bold block mt-0.5 truncate">{{ $service }}</span>
         </div>
+        @if ($awaitingApproval)
+            <span class="text-[10px] font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20 shrink-0 flex items-center gap-1">
+                <span class="material-symbols-outlined text-[13px]">hourglass_top</span>
+                <span>{{ __('mobile.booking.success_comp.awaiting_badge') }}</span>
+            </span>
+        @else
         <span
             class="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 shrink-0 flex items-center gap-1">
             <span class="material-symbols-outlined text-[13px]">verified</span>
             <span>{{ __('mobile.booking.success_comp.official_confirmed') }}</span>
         </span>
+        @endif
     </div>
 
     <!-- Appointment Key Details Section (Well Structured Cards) -->

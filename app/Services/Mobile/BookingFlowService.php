@@ -267,6 +267,9 @@ class BookingFlowService
                 'amount_paid' => $feeFormatted,
                 'payment_method' => $resolvedMethodLabel,
                 'qr_code_sample' => $this->localQrCode($code),
+                // Still waiting for the clinic to accept it: never call it confirmed.
+                'awaiting_approval' => $appointment->status === 'pending',
+                'is_confirmed' => $appointment->status === 'confirmed',
             ];
         }
 
