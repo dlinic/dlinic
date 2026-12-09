@@ -45,6 +45,13 @@ class Schedule extends Model
 
     protected static function booted(): void
     {
+        // A slot may not be shorter than any service offered in it (fixed-slot clinics only).
+        static::saving(function (Schedule $schedule) {
+            if ($schedule->isDirty(['slot_duration', 'is_active', 'branch_id'])) {
+                \App\Support\ServiceSlotFit::guardSchedule($schedule);
+            }
+        });
+
         static::creating(function (Schedule $schedule) {
             if (empty($schedule->clinic_id)) {
                 if ($schedule->branch_id) {

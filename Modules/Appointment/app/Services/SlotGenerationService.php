@@ -59,7 +59,7 @@ class SlotGenerationService
                 return [
                     'success' => false,
                     'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                    'message' => "الحجز غير متاح لهذا التاريخ. أقصى موعد متاح للحجز مسبقاً هو حتى {$maxAllowedDate} (خلال {$bookingWindowDays} يوماً).",
+                    'message' => __('الحجز غير متاح لهذا التاريخ. أقصى موعد متاح للحجز مسبقاً هو حتى :max_allowed_date (خلال :booking_window_days يوماً).', ['max_allowed_date' => $maxAllowedDate, 'booking_window_days' => $bookingWindowDays]),
                     'data' => [
                         'shifts' => [],
                         'morning' => [],
@@ -75,7 +75,7 @@ class SlotGenerationService
             return [
                 'success' => true,
                 'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                'message' => 'الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.',
+                'message' => __('الفرع أو الطبيب في إجازة أو مغلق في هذا اليوم.'),
                 'data' => [
                     'shifts' => [],
                     'morning' => [],
@@ -88,7 +88,7 @@ class SlotGenerationService
             return [
                 'success' => true,
                 'booking_mode' => $isTimeSlotEnabled ? 'time_slots' : 'capacity',
-                'message' => 'لا توجد ساعات عمل مجدولة في هذا اليوم.',
+                'message' => __('لا توجد ساعات عمل مجدولة في هذا اليوم.'),
                 'data' => [
                     'shifts' => [],
                     'morning' => [],
@@ -414,7 +414,7 @@ class SlotGenerationService
     {
         $time = Carbon::parse($timeString);
         $hour = $time->format('g:i');
-        $suffix = $time->format('A') === 'AM' ? 'ص' : 'م';
+        $suffix = $time->format('A') === 'AM' ? __('ص') : __('م');
 
         return "{$hour} {$suffix}";
     }

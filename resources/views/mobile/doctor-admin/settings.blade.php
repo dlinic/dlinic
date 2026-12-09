@@ -15,6 +15,12 @@
                     <span>{{ session('status') }}</span>
                 </div>
             @endif
+            @if ($errors->any())
+                <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-start gap-2 shadow-xs">
+                    <span class="material-symbols-outlined text-base">error</span>
+                    <span>{{ $errors->first() }}</span>
+                </div>
+            @endif
 
             <!-- 🌟 0. Doctor Identity & Clinic Hero Card (Matching Section 2 Profile Hero Card) -->
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3.5 relative overflow-hidden transition-all text-right">

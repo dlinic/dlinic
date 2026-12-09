@@ -660,8 +660,37 @@ class DoctorAdminHubService
         return $result;
     }
 
+    /**
+     * In fixed-slot booking no service may be longer than the slot. The slot length here is written
+     * to every schedule row at once, so check the result before saving anything.
+     */
+    private function guardSlotLengthAgainstServices(array $input): void
+    {
+        $clinic = $this->getActiveClinic();
+        if (! $clinic) {
+            return;
+        }
+        $setting = \App\Models\ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $clinic->id)->first();
+        $usesSlots = array_key_exists('is_time_slot_enabled', $input)
+            ? filter_var($input['is_time_slot_enabled'], FILTER_VALIDATE_BOOLEAN)
+            : (! $setting || (bool) $setting->is_time_slot_enabled);
+        if (! $usesSlots) {
+            return;
+        }
+        $slot = isset($input['slot_duration']) && (int) $input['slot_duration'] > 0
+            ? (int) $input['slot_duration']
+            : \App\Support\ServiceSlotFit::shortestSlot((int) $clinic->id);
+        $longest = \App\Support\ServiceSlotFit::longestService((int) $clinic->id);
+        if ($slot && $longest && $longest['minutes'] > $slot) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'slot_duration' => __('booking_rules.slot_shorter_than_service', ['slot' => $slot, 'service' => $longest['title'], 'minutes' => $longest['minutes']]),
+            ]);
+        }
+    }
+
     public function updateSettings(array $input): void
     {
+        $this->guardSlotLengthAgainstServices($input);
         $current = $this->getSettingsData();
         $filtered = [];
 

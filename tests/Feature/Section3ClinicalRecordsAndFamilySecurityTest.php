@@ -196,79 +196,17 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
         $response->assertRedirect(route('mobile.profile'));
     }
 
-    public function test_authenticated_patient_can_add_dependent_successfully(): void
+    public function test_family_members_cannot_be_added_or_removed_any_more(): void
     {
-        $payload = [
-            'name' => 'يوسف خالد عبد الرحمن',
-            'relation' => 'الابن',
-            'age' => 9,
-            'blood_type' => 'O+',
-            'national_id' => '31501010101010',
-            'medical_notes' => 'حساسية أطعمة موسمية',
-        ];
-
-        $response = $this->actingAs($this->patient1, 'patient')
+        $this->actingAs($this->patient1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->postJson('/mobile/profile/family-members', $payload);
+            ->postJson('/mobile/profile/family-members', ['name' => 'يوسف', 'relation' => 'الابن', 'age' => 9])
+            ->assertStatus(405);
 
-        $response->assertStatus(201)
-            ->assertJson([
-                'success' => true,
-            ]);
-
-        $this->assertDatabaseHas('patient_dependents', [
-            'clinic_id' => $this->clinic1->id,
-            'patient_id' => $this->patient1->id,
-            'name' => 'يوسف خالد عبد الرحمن',
-            'relationship' => 'الابن',
-            'age' => 9,
-            'blood_type' => 'O+',
-        ]);
-    }
-
-    public function test_patient_a_cannot_delete_patient_b_dependent_idor_protection(): void
-    {
-        $dependent = PatientDependent::create([
-            'clinic_id' => $this->clinic1->id,
-            'patient_id' => $this->patient1->id,
-            'name' => 'سلمى خالد',
-            'relationship' => 'الابنة',
-            'age' => 5,
-        ]);
-
-        // Patient 2 attempts to delete Patient 1's dependent
-        $response = $this->actingAs($this->patient2, 'patient')
+        $this->actingAs($this->patient1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->deleteJson("/mobile/profile/family-members/{$dependent->id}");
-
-        $response->assertStatus(404);
-        $this->assertDatabaseHas('patient_dependents', [
-            'id' => $dependent->id,
-        ]);
-    }
-
-    public function test_patient_can_delete_own_dependent(): void
-    {
-        $dependent = PatientDependent::create([
-            'clinic_id' => $this->clinic1->id,
-            'patient_id' => $this->patient1->id,
-            'name' => 'منى خالد',
-            'relationship' => 'الابنة',
-            'age' => 3,
-        ]);
-
-        $response = $this->actingAs($this->patient1, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->deleteJson("/mobile/profile/family-members/{$dependent->id}");
-
-        $response->assertStatus(200)
-            ->assertJson([
-                'success' => true,
-            ]);
-
-        $this->assertDatabaseMissing('patient_dependents', [
-            'id' => $dependent->id,
-        ]);
+            ->deleteJson('/mobile/profile/family-members/1')
+            ->assertNotFound();
     }
 
     public function test_blood_pressure_rejects_fatal_or_impossible_vital_signs(): void

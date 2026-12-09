@@ -17,6 +17,16 @@ class Service extends Model
 {
     use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
+    protected static function booted(): void
+    {
+        // A service may not run longer than the clinic's appointment slot (fixed-slot clinics only).
+        static::saving(function (self $service) {
+            if ($service->isDirty(['estimated_duration', 'is_active', 'branch_id'])) {
+                \App\Support\ServiceSlotFit::guardService($service);
+            }
+        });
+    }
+
     /**
      * @var list<string>
      */

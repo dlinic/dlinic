@@ -827,6 +827,48 @@ class AppointmentCapacityAndSettingsTest extends TestCase
         $this->assertSame((float) $service->price, $svc->bookingPrice($followup->fresh()));
     }
 
+    public function test_in_fixed_slots_a_service_cannot_be_longer_than_the_slot(): void
+    {
+        $this->assertSame(40, \App\Support\ServiceSlotFit::minutes('40 دقيقة'));
+        $this->assertSame(60, \App\Support\ServiceSlotFit::minutes('ساعة'));
+        $this->assertSame(30, \App\Support\ServiceSlotFit::minutes('نصف ساعة'));
+        $this->assertSame(90, \App\Support\ServiceSlotFit::minutes('1.5 hours'));
+        $this->assertSame(25, \App\Support\ServiceSlotFit::minutes('٢٥'));
+
+        \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(['clinic_id' => $this->clinic->id], ['is_time_slot_enabled' => true]);
+        \Modules\Appointment\Models\Schedule::where('clinic_id', $this->clinic->id)->delete();
+        $schedule = \Modules\Appointment\Models\Schedule::create([
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'clinic_staff_id' => $this->doctor->id,
+            'day_of_week' => 'saturday', 'start_time' => '17:00:00', 'end_time' => '21:00:00', 'slot_duration' => 30, 'is_active' => true,
+        ]);
+        $service = $this->pricedService();
+        $service->update(['estimated_duration' => '30']);
+
+        try {
+            $service->update(['estimated_duration' => '40 دقيقة']);
+            $this->fail('A 40-minute service was accepted with 30-minute slots.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('estimated_duration', $e->errors());
+        }
+        $this->assertSame('30', (string) $service->fresh()->estimated_duration);
+
+        try {
+            $schedule->update(['slot_duration' => 20]);
+            $this->fail('A 20-minute slot was accepted with a 30-minute service.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('slot_duration', $e->errors());
+        }
+
+        // Capacity clinics have no slots, so longer services are fine there.
+        \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $this->clinic->id)->update(['is_time_slot_enabled' => false]);
+        $service->update(['estimated_duration' => '90']);
+        $this->assertSame('90', (string) $service->fresh()->estimated_duration);
+
+        // ...but switching back to fixed slots is refused while it would not fit.
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        \Modules\Appointment\Models\ClinicAppointmentSetting::where('clinic_id', $this->clinic->id)->first()->update(['is_time_slot_enabled' => true]);
+    }
+
     private function pricedService(): \Modules\Appointment\Models\Service
     {
         return \Modules\Appointment\Models\Service::firstOrCreate(

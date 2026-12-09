@@ -15,6 +15,16 @@ class ClinicAppointmentSetting extends Model
 {
     use HasFactory, BelongsToTenant, HasLocalizedAttributes;
 
+    protected static function booted(): void
+    {
+        // Switching to fixed slots is refused while a service is longer than a slot.
+        static::saving(function (self $setting) {
+            if ($setting->is_time_slot_enabled && $setting->isDirty('is_time_slot_enabled') && $setting->exists) {
+                \App\Support\ServiceSlotFit::guardSwitchToSlots($setting);
+            }
+        });
+    }
+
     protected $table = 'clinic_appointment_settings';
 
     protected $fillable = [
