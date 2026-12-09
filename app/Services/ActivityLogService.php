@@ -75,12 +75,20 @@ class ActivityLogService
             $description = trim($description.' ['.$result.']');
         }
 
+        // subject_id is a number column: a string key (e.g. a session id) would be rejected by
+        // strict MySQL, so keep only a short hash of it instead of the raw value.
+        $subjectId = $subject ? $subject->getKey() : null;
+        if ($subjectId !== null && ! is_int($subjectId) && ! ctype_digit((string) $subjectId)) {
+            $enrichedMetadata['subject_ref'] = substr(hash('sha256', (string) $subjectId), 0, 16);
+            $subjectId = null;
+        }
+
         $record = ActivityLog::create([
             'clinic_id'    => $clinicId,
             'causer_type'  => $resolvedCauserType,
             'causer_id'    => $resolvedCauserId,
             'subject_type' => $subject ? get_class($subject) : null,
-            'subject_id'   => $subject ? $subject->id : null,
+            'subject_id'   => $subjectId,
             'action'       => $action,
             'description'  => $description,
             'old_values'   => $oldValues,
