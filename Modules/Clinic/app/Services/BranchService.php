@@ -208,7 +208,8 @@ class BranchService
             ->where('branch_id', $branch->id)
             ->whereIn('status', ['pending', 'confirmed'])
             ->where('appointment_date', '>=', $today)
-            ->select(['id', 'clinic_id', 'patient_id', 'booking_code', 'appointment_date'])
+            // booking_code is computed from id + appointment_date (model accessor), not a column.
+            ->select(['id', 'clinic_id', 'patient_id', 'appointment_date'])
             ->orderBy('id')
             ->chunkById(100, function ($appointments) use ($branch, $dayStart, $dayEnd, $hasNotifTable, &$notifiedCount, &$hadAppointments): void {
                 $hadAppointments = true;

@@ -6018,7 +6018,8 @@ HTML;
                 ->where('clinic_id', $clinicId)
                 ->whereIn('patient_id', $patientIds)
                 ->when($doctor, fn ($appointments) => $access->scopeAppointmentsForDoctor($appointments, $doctor, $clinicId))
-                ->select('id', 'patient_id', 'branch_id', 'booking_code', 'appointment_date', 'start_time', 'status')
+                // booking_code is computed from id + appointment_date (model accessor), not a column.
+                ->select('id', 'patient_id', 'branch_id', 'appointment_date', 'start_time', 'status')
                 ->orderByDesc('appointment_date')
                 ->orderByDesc('start_time')
                 ->orderByDesc('id')
