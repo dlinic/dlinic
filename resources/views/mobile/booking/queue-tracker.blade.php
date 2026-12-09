@@ -23,6 +23,7 @@
                 </div>
             @else
 
+            <div id="queue-live-parts" class="space-y-3.5">
             <div id="turn-arrived-banner" class="{{ (!empty($data['current_turn']) && !empty($data['my_turn']) && (int)$data['current_turn'] === (int)$data['my_turn']) ? '' : 'hidden' }} rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-clinic-primary p-4 text-white shadow-lg animate-pulse select-none text-start">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
@@ -75,6 +76,8 @@
                 :currentTurn="$data['current_turn']"
             />
 
+            </div>
+
             <!-- 🌟 2.5 أزرار الإجراءات والتحديث والاتصال بالاستقبال -->
             <x-mobile.booking.queue-tracker.action-footer
                 :appointmentId="$data['id'] ?? $data['appointment_id']"
@@ -105,52 +108,26 @@ document.addEventListener('DOMContentLoaded', function () {
             const params = new URLSearchParams();
             if (appointmentId) params.append('appointment_id', appointmentId);
             if (bookingCode) params.append('booking_code', bookingCode);
-            params.append('ajax', '1');
 
             const response = await fetch(`{{ route('mobile.booking.queue-tracker') }}?${params.toString()}`, {
                 headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
+                    'Accept': 'text/html'
                 }
             });
 
             if (!response.ok) return;
 
-            const res = await response.json();
-            if (!res.success || !res.data) return;
+            // Swap in the freshly rendered cards so every part (turn, people ahead, doctor status, history) updates together.
+            const html = await response.text();
+            const fresh = new DOMParser().parseFromString(html, "text/html").getElementById("queue-live-parts");
+            const live = document.getElementById("queue-live-parts");
+            if (!fresh || !live) return;
 
-            const q = res.data;
-
-            // 1. Update current turn
-            const currentTurnEl = document.getElementById('current-turn-num');
-            if (currentTurnEl) {
-                if (q.current_turn && !isNaN(q.current_turn)) {
-                    currentTurnEl.textContent = '#' + q.current_turn;
-                    currentTurnEl.className = 'text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight';
-                } else if (q.current_turn_display) {
-                    currentTurnEl.textContent = q.current_turn_display;
-                    currentTurnEl.className = 'text-sm font-black text-emerald-600 dark:text-emerald-400 font-sans tracking-normal leading-snug px-1';
-                }
-            }
-
-            // 2. Update estimated wait time
-            const waitTimeEl = document.getElementById('estimated-wait-time');
-            if (waitTimeEl && q.estimated_wait_time) {
-                waitTimeEl.textContent = q.estimated_wait_time;
-            }
-
-            // 3. Turn arrived alert banner
-            const turnBanner = document.getElementById('turn-arrived-banner');
-            if (turnBanner) {
-                const isMyTurn = q.current_turn && q.my_turn && (parseInt(q.current_turn, 10) === parseInt(q.my_turn, 10));
-                if (isMyTurn) {
-                    turnBanner.classList.remove('hidden');
-                    if (navigator.vibrate) {
-                        try { navigator.vibrate([200, 100, 200]); } catch (e) {}
-                    }
-                } else {
-                    turnBanner.classList.add('hidden');
-                }
+            const wasMyTurn = !document.getElementById("turn-arrived-banner")?.classList.contains("hidden");
+            live.innerHTML = fresh.innerHTML;
+            const isMyTurn = !document.getElementById("turn-arrived-banner")?.classList.contains("hidden");
+            if (isMyTurn && !wasMyTurn && navigator.vibrate) {
+                try { navigator.vibrate([200, 100, 200]); } catch (e) {}
             }
         } catch (err) {
             console.warn('Queue polling error:', err);
