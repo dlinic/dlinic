@@ -34,7 +34,7 @@ class PatientDoctorController extends Controller
         if ($error || !$clinic || !$doctor) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => $error ?: 'تعذر استرجاع بيانات العيادة أو الطبيب.',
+                'message' => $error ?: __('تعذر استرجاع بيانات العيادة أو الطبيب.'),
             ], 404);
         }
 
@@ -53,7 +53,7 @@ class PatientDoctorController extends Controller
         if ($error || !$clinic || !$doctor) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => $error ?: 'تعذر استرجاع بيانات العيادة أو الطبيب.',
+                'message' => $error ?: __('تعذر استرجاع بيانات العيادة أو الطبيب.'),
             ], 404);
         }
 
@@ -61,7 +61,7 @@ class PatientDoctorController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع فروع ومواعيد الطبيب بنجاح.',
+            'message' => __('تم استرجاع فروع ومواعيد الطبيب بنجاح.'),
             'data'    => new DoctorBranchesResource([
                 'doctor'   => $doctor,
                 'branches' => $branchesData,
@@ -82,7 +82,7 @@ class PatientDoctorController extends Controller
         if ($error || !$clinic || !$doctor) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => $error ?: 'تعذر استرجاع بيانات العيادة أو الطبيب.',
+                'message' => $error ?: __('تعذر استرجاع بيانات العيادة أو الطبيب.'),
             ], 404);
         }
 
@@ -90,7 +90,7 @@ class PatientDoctorController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع شهادات الطبيب بنجاح.',
+            'message' => __('تم استرجاع شهادات الطبيب بنجاح.'),
             'clinic'  => [
                 'id'   => $clinic->id,
                 'name' => $clinic->localized('name'),
@@ -127,7 +127,7 @@ class PatientDoctorController extends Controller
         if ($error || !$clinic || !$doctor) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => $error ?: 'تعذر استرجاع بيانات العيادة أو الطبيب.',
+                'message' => $error ?: __('تعذر استرجاع بيانات العيادة أو الطبيب.'),
             ], 404);
         }
 
@@ -135,7 +135,7 @@ class PatientDoctorController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع جوائز وتكريمات الطبيب بنجاح.',
+            'message' => __('تم استرجاع جوائز وتكريمات الطبيب بنجاح.'),
             'clinic'  => [
                 'id'   => $clinic->id,
                 'name' => $clinic->localized('name'),
@@ -178,7 +178,7 @@ class PatientDoctorController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع بيانات الطبيب بنجاح.',
+            'message' => __('تم استرجاع بيانات الطبيب بنجاح.'),
             'data'    => new PatientDoctorResource($payload),
         ]);
     }

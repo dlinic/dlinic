@@ -64,18 +64,18 @@ class UpdatePatientRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم المريض إجباري.',
-            'name.string' => 'اسم المريض يجب أن يكون نصاً صالحاً.',
-            'name.max' => 'يجب ألا يتجاوز اسم المريض 255 حرفاً.',
-            'phone.required' => 'رقم الجوال إجباري.',
-            'phone.string' => 'رقم الجوال يجب أن يكون نصاً صالحاً.',
-            'phone.max' => 'يجب ألا يتجاوز رقم الجوال 20 حرفاً.',
-            'phone.unique' => 'رقم الجوال مسجل بالفعل لمريض آخر في هذه العيادة.',
-            'email.email' => 'صيغة البريد الإلكتروني غير صالحة.',
-            'email.max' => 'يجب ألا يتجاوز البريد الإلكتروني 255 حرفاً.',
-            'email.unique' => 'البريد الإلكتروني مسجل بالفعل لمريض آخر في هذه العيادة.',
-            'notes.string' => 'الملاحظات يجب أن تكون نصاً.',
-            'notes.max' => 'يجب ألا تتجاوز الملاحظات 1000 حرف.',
+            'name.required' => __('اسم المريض إجباري.'),
+            'name.string' => __('اسم المريض يجب أن يكون نصاً صالحاً.'),
+            'name.max' => __('يجب ألا يتجاوز اسم المريض 255 حرفاً.'),
+            'phone.required' => __('رقم الجوال إجباري.'),
+            'phone.string' => __('رقم الجوال يجب أن يكون نصاً صالحاً.'),
+            'phone.max' => __('يجب ألا يتجاوز رقم الجوال 20 حرفاً.'),
+            'phone.unique' => __('رقم الجوال مسجل بالفعل لمريض آخر في هذه العيادة.'),
+            'email.email' => __('صيغة البريد الإلكتروني غير صالحة.'),
+            'email.max' => __('يجب ألا يتجاوز البريد الإلكتروني 255 حرفاً.'),
+            'email.unique' => __('البريد الإلكتروني مسجل بالفعل لمريض آخر في هذه العيادة.'),
+            'notes.string' => __('الملاحظات يجب أن تكون نصاً.'),
+            'notes.max' => __('يجب ألا تتجاوز الملاحظات 1000 حرف.'),
         ];
     }
 
@@ -87,9 +87,9 @@ class UpdatePatientRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'name' => 'اسم المريض',
-            'phone' => 'رقم الجوال',
-            'email' => 'البريد الإلكتروني',
+            'name' => __('اسم المريض'),
+            'phone' => __('رقم الجوال'),
+            'email' => __('البريد الإلكتروني'),
             'notes' => 'الملاحظات التشغيلية',
         ];
     }
@@ -101,7 +101,7 @@ class UpdatePatientRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات الطلب غير صالحة.',
+            'message' => __('بيانات الطلب غير صالحة.'),
             'errors' => $validator->errors(),
         ], 422));
     }

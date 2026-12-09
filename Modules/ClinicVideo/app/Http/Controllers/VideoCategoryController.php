@@ -65,7 +65,7 @@ class VideoCategoryController extends Controller
         if (! $category) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'تصنيف الفيديو المطلوب غير موجود أو لا ينتمي لهذه العيادة.',
+                'message' => __('تصنيف الفيديو المطلوب غير موجود أو لا ينتمي لهذه العيادة.'),
             ], 404);
         }
 

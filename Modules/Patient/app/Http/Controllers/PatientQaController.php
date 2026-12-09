@@ -108,18 +108,18 @@ class PatientQaController extends Controller
     {
         $patientId = $this->resolvePatientId($request);
         if (! $patientId) {
-            return $this->respond($request, ['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->respond($request, ['success' => false, 'message' => __('يجب تسجيل الدخول بحساب مريض.')], 401);
         }
         $clinicId = $this->resolveClinicId($request);
         if (! $clinicId) {
-            return $this->respond($request, ['success' => false, 'message' => 'لا توجد عيادة نشطة مرتبطة بهذا الحساب.'], 422);
+            return $this->respond($request, ['success' => false, 'message' => __('لا توجد عيادة نشطة مرتبطة بهذا الحساب.')], 422);
         }
 
         $question = $this->qaService->submitPatientQuestion($request->validated(), $patientId, $clinicId);
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم إرسال سؤالك إلى العيادة للمراجعة.',
+            'message' => __('تم إرسال سؤالك إلى العيادة للمراجعة.'),
             'data' => [
                 'id' => $question->id,
                 'question' => $question->question,
@@ -137,7 +137,7 @@ class PatientQaController extends Controller
     {
         $patientId = $this->resolvePatientId($request);
         if (! $patientId) {
-            return $this->respond($request, ['success' => false, 'message' => 'يجب تسجيل الدخول بحساب مريض.'], 401);
+            return $this->respond($request, ['success' => false, 'message' => __('يجب تسجيل الدخول بحساب مريض.')], 401);
         }
         $deviceUuid = $request->header('X-Device-UUID', $request->input('device_uuid', session()->getId()));
         $clinicId = $this->resolveClinicId($request);
@@ -178,7 +178,7 @@ class PatientQaController extends Controller
         if (! $patientId) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'يرجى تسجيل الدخول كمريض للاطلاع على سجل استشاراتك.',
+                'message' => __('يرجى تسجيل الدخول كمريض للاطلاع على سجل استشاراتك.'),
             ], 401);
         }
 

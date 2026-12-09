@@ -45,12 +45,12 @@ class BroadcastNotificationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => 'عنوان الإشعار مطلوب.',
-            'title.max' => 'يجب ألا يتجاوز عنوان الإشعار 255 حرفاً.',
-            'description.required_without_all' => 'تفاصيل أو نص الإشعار مطلوب.',
-            'description.max' => 'يجب ألا تتجاوز تفاصيل الإشعار 1000 حرف.',
-            'body.max' => 'يجب ألا يتجاوز نص الإشعار 1000 حرف.',
-            'message.max' => 'يجب ألا يتجاوز نص الإشعار 1000 حرف.',
+            'title.required' => __('عنوان الإشعار مطلوب.'),
+            'title.max' => __('يجب ألا يتجاوز عنوان الإشعار 255 حرفاً.'),
+            'description.required_without_all' => __('تفاصيل أو نص الإشعار مطلوب.'),
+            'description.max' => __('يجب ألا تتجاوز تفاصيل الإشعار 1000 حرف.'),
+            'body.max' => __('يجب ألا يتجاوز نص الإشعار 1000 حرف.'),
+            'message.max' => __('يجب ألا يتجاوز نص الإشعار 1000 حرف.'),
         ];
     }
 }

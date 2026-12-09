@@ -924,7 +924,7 @@ class TenantManager
                     }
                     if ($connection->getDatabaseName() !== $expected) {
                         throw new \Symfony\Component\HttpKernel\Exception\HttpException(409,
-                            'تم نقل قاعدة بيانات العيادة أثناء الطلب. أعد المحاولة لتحديث الاتصال.');
+                            __('تم نقل قاعدة بيانات العيادة أثناء الطلب. أعد المحاولة لتحديث الاتصال.'));
                     }
                 }
             }

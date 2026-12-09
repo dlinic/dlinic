@@ -99,7 +99,7 @@ class AppVersionService
     {
         if ($active && AppVersion::query()->where('platform', $platform)->where('app_type', $appType)
             ->where('is_active', true)->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))->exists()) {
-            throw ValidationException::withMessages(['platform' => 'توجد قاعدة نشطة بالفعل لنظام التشغيل ونوع التطبيق المحددين.']);
+            throw ValidationException::withMessages(['platform' => __('توجد قاعدة نشطة بالفعل لنظام التشغيل ونوع التطبيق المحددين.')]);
         }
     }
 

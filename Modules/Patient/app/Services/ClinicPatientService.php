@@ -146,7 +146,7 @@ class ClinicPatientService
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'المريض غير موجود في هذه العيادة.',
+                'message' => __('المريض غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -245,7 +245,7 @@ class ClinicPatientService
             return [
                 'success' => false,
                 'status_code' => 403,
-                'message' => 'ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.',
+                'message' => __('ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.'),
             ];
         }
 
@@ -265,7 +265,7 @@ class ClinicPatientService
             return [
                 'success' => false,
                 'status_code' => 404,
-                'message' => 'المريض غير موجود في هذه العيادة.',
+                'message' => __('المريض غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -288,7 +288,7 @@ class ClinicPatientService
         return [
             'success' => true,
             'status_code' => 200,
-            'message' => 'تم تحديث بيانات المريض بنجاح.',
+            'message' => __('تم تحديث بيانات المريض بنجاح.'),
             'data' => [
                 'id' => $patient->id,
                 'clinic_id' => $patient->clinic_id,

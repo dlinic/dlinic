@@ -28,10 +28,10 @@ class PatientVerifyOtpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.required' => 'رقم الهاتف مطلوب.',
-            'otp_code.required' => 'كود التحقق مطلوب.',
-            'otp_code.size' => 'كود التحقق يجب أن يتكون من 6 أرقام.',
-            'platform.in' => 'نوع منصة الجهاز غير صالح.',
+            'phone.required' => __('رقم الهاتف مطلوب.'),
+            'otp_code.required' => __('كود التحقق مطلوب.'),
+            'otp_code.size' => __('كود التحقق يجب أن يتكون من 6 أرقام.'),
+            'platform.in' => __('نوع منصة الجهاز غير صالح.'),
         ];
     }
 }

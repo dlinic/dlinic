@@ -33,11 +33,11 @@ class StorePlatformBroadcastRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => 'عنوان الإشعار مطلوب.',
-            'message.required' => 'نص الإشعار مطلوب.',
-            'target_audience.required' => 'يرجى تحديد الفئة المستهدفة.',
-            'clinic_id.required_if' => 'يرجى اختيار العيادة المستهدفة.',
-            'platform.required' => 'يرجى تحديد نظام التشغيل المستهدف.',
+            'title.required' => __('عنوان الإشعار مطلوب.'),
+            'message.required' => __('نص الإشعار مطلوب.'),
+            'target_audience.required' => __('يرجى تحديد الفئة المستهدفة.'),
+            'clinic_id.required_if' => __('يرجى اختيار العيادة المستهدفة.'),
+            'platform.required' => __('يرجى تحديد نظام التشغيل المستهدف.'),
         ];
     }
 }

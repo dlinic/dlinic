@@ -37,12 +37,12 @@ class StoreMedicalRecordRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required' => 'نوع السجل الطبي مطلوب (chronic_conditions أو allergies).',
-            'type.in'       => 'نوع السجل الطبي يجب أن يكون إما chronic_conditions أو allergies.',
-            'name.required' => 'اسم المرض أو الحساسية مطلوب.',
-            'name.string'   => 'اسم السجل يجب أن يكون نصاً صالحاً.',
-            'name.min'      => 'اسم السجل يجب ألا يقل عن حرفين.',
-            'name.max'      => 'اسم السجل يجب ألا يتجاوز 200 حرف.',
+            'type.required' => __('نوع السجل الطبي مطلوب (chronic_conditions أو allergies).'),
+            'type.in'       => __('نوع السجل الطبي يجب أن يكون إما chronic_conditions أو allergies.'),
+            'name.required' => __('اسم المرض أو الحساسية مطلوب.'),
+            'name.string'   => __('اسم السجل يجب أن يكون نصاً صالحاً.'),
+            'name.min'      => __('اسم السجل يجب ألا يقل عن حرفين.'),
+            'name.max'      => __('اسم السجل يجب ألا يتجاوز 200 حرف.'),
         ];
     }
 
@@ -53,7 +53,7 @@ class StoreMedicalRecordRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات السجل الطبي غير صالحة.',
+            'message' => __('بيانات السجل الطبي غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

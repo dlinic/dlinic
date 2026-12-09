@@ -25,7 +25,7 @@ class MobileDoctorProfileController extends Controller
 
         foreach (['clinic_id' => $rawClinicId, 'doctor_id' => $rawDoctorId] as $field => $value) {
             if ($value !== null && (! is_scalar($value) || ! preg_match('/^[1-9][0-9]*$/', (string) $value))) {
-                throw ValidationException::withMessages([$field => 'المعرف غير صالح.']);
+                throw ValidationException::withMessages([$field => __('المعرف غير صالح.')]);
             }
         }
 

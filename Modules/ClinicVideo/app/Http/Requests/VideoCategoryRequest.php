@@ -37,9 +37,9 @@ class VideoCategoryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم تصنيف الفيديو مطلوب.',
-            'name.string'   => 'اسم تصنيف الفيديو يجب أن يكون نصاً صالحاً.',
-            'name.max'      => 'اسم تصنيف الفيديو يجب ألا يتجاوز 255 حرفاً.',
+            'name.required' => __('اسم تصنيف الفيديو مطلوب.'),
+            'name.string'   => __('اسم تصنيف الفيديو يجب أن يكون نصاً صالحاً.'),
+            'name.max'      => __('اسم تصنيف الفيديو يجب ألا يتجاوز 255 حرفاً.'),
         ];
     }
 }

@@ -54,15 +54,15 @@ class LabReportService
             ->findOrFail($id);
 
         if ($patientId !== null && (int) $report->patient_id !== $patientId) {
-            abort(403, 'غير مصرح لك بالوصول إلى هذا التقرير.');
+            abort(403, __('غير مصرح لك بالوصول إلى هذا التقرير.'));
         }
 
         if ($clinicId !== null && (int) $report->clinic_id !== $clinicId) {
-            abort(403, 'غير مصرح لك بالوصول إلى بيانات عيادة أخرى.');
+            abort(403, __('غير مصرح لك بالوصول إلى بيانات عيادة أخرى.'));
         }
 
         if ($doctorId !== null && $report->doctor_id !== null && (int) $report->doctor_id !== $doctorId) {
-            abort(403, 'غير مصرح لك بتحميل تقرير لم يصدره حسابك الطبي.');
+            abort(403, __('غير مصرح لك بتحميل تقرير لم يصدره حسابك الطبي.'));
         }
 
         return $report;

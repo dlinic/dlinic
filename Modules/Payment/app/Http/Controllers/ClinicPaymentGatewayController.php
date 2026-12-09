@@ -29,7 +29,7 @@ class ClinicPaymentGatewayController extends Controller
     {
         $user = $request->user();
         if (! $user instanceof ClinicStaff || strtolower((string) $user->staff_type) !== 'doctor') {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح')], 401);
         }
 
         $gateways = ClinicPaymentGateway::where('clinic_id', $user->clinic_id)
@@ -51,12 +51,12 @@ class ClinicPaymentGatewayController extends Controller
     {
         $user = $request->user();
         if (! $user instanceof ClinicStaff || strtolower((string) $user->staff_type) !== 'doctor') {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح')], 401);
         }
 
         return $this->moduleApiResponse([
             'success' => false,
-            'message' => 'إعداد بيانات Paymob وتفعيلها متاح لمسؤول النظام فقط.',
+            'message' => __('إعداد بيانات Paymob وتفعيلها متاح لمسؤول النظام فقط.'),
         ], 403);
     }
 
@@ -68,7 +68,7 @@ class ClinicPaymentGatewayController extends Controller
     {
         $user = $request->user();
         if (! $user instanceof ClinicStaff || strtolower((string) $user->staff_type) !== 'doctor') {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح'], 401);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح')], 401);
         }
 
         $request->validate([
@@ -80,7 +80,7 @@ class ClinicPaymentGatewayController extends Controller
         $enabled = $request->boolean('enabled');
         $gatewayName = strtolower($request->input('gateway_name', 'paymob'));
         if ($gatewayName !== 'paymob') {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'وسائل الدفع المتاحة حالياً هي Paymob فقط.'], 422);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('وسائل الدفع المتاحة حالياً هي Paymob فقط.')], 422);
         }
 
         $gateway = ClinicPaymentGateway::where('clinic_id', $user->clinic_id)
@@ -91,7 +91,7 @@ class ClinicPaymentGatewayController extends Controller
         if (! $gateway) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'لم يتم إعداد بوابة الدفع بعد لهذا الطبيب.',
+                'message' => __('لم يتم إعداد بوابة الدفع بعد لهذا الطبيب.'),
             ], 404);
         }
 
@@ -108,7 +108,7 @@ class ClinicPaymentGatewayController extends Controller
         if ($enabled && ! in_array($method, $verifiedMethods, true)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يجب اختبار رقم تكامل وسيلة الدفع بنجاح قبل تفعيلها.',
+                'message' => __('يجب اختبار رقم تكامل وسيلة الدفع بنجاح قبل تفعيلها.'),
             ], 422);
         }
 
@@ -124,7 +124,7 @@ class ClinicPaymentGatewayController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم تحديث حالة وسيلة الدفع بنجاح.',
+            'message' => __('تم تحديث حالة وسيلة الدفع بنجاح.'),
             'enabled_methods' => $methods,
         ]);
     }

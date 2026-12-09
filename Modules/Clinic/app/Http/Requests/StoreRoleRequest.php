@@ -68,11 +68,11 @@ class StoreRoleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم الدور إجباري.',
-            'permissions.required' => 'يجب اختيار صلاحية واحدة على الأقل لهذا الدور.',
-            'permissions.array' => 'الصلاحيات المرسلة غير صالحة.',
-            'permissions.min' => 'يجب اختيار صلاحية واحدة على الأقل للـ Role.',
-            'permissions.*.exists' => 'بعض الصلاحيات المحددة غير صالحة أو تتبع ميزات غير مفعلة لباقة عيادتك.',
+            'name.required' => __('اسم الدور إجباري.'),
+            'permissions.required' => __('يجب اختيار صلاحية واحدة على الأقل لهذا الدور.'),
+            'permissions.array' => __('الصلاحيات المرسلة غير صالحة.'),
+            'permissions.min' => __('يجب اختيار صلاحية واحدة على الأقل للـ Role.'),
+            'permissions.*.exists' => __('بعض الصلاحيات المحددة غير صالحة أو تتبع ميزات غير مفعلة لباقة عيادتك.'),
         ];
     }
 }

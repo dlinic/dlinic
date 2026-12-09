@@ -23,9 +23,9 @@ class RejectCallRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reason.required' => 'يجب كتابة سبب الرفض لتوضيحه للمريض.',
-            'reason.min'      => 'سبب الرفض يجب أن يكون 3 أحرف على الأقل.',
-            'reason.max'      => 'سبب الرفض يجب ألا يتجاوز 1000 حرف.',
+            'reason.required' => __('يجب كتابة سبب الرفض لتوضيحه للمريض.'),
+            'reason.min'      => __('سبب الرفض يجب أن يكون 3 أحرف على الأقل.'),
+            'reason.max'      => __('سبب الرفض يجب ألا يتجاوز 1000 حرف.'),
         ];
     }
 }

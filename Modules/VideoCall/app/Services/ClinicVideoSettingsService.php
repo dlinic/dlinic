@@ -38,7 +38,7 @@ class ClinicVideoSettingsService
 
         return [
             'success' => true,
-            'message' => 'تم جلب إعدادات استشارات الفيديو للعيادة بنجاح.',
+            'message' => __('تم جلب إعدادات استشارات الفيديو للعيادة بنجاح.'),
             'data' => $this->format($setting),
         ];
     }
@@ -49,7 +49,7 @@ class ClinicVideoSettingsService
 
         return [
             'success' => true,
-            'message' => 'تم تحديث إعدادات استشارات الفيديو بنجاح.',
+            'message' => __('تم تحديث إعدادات استشارات الفيديو بنجاح.'),
             'data' => $this->format($setting),
         ];
     }

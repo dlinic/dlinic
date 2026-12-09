@@ -85,7 +85,7 @@ class PlatformBillingRefundService
                         'success' => false,
                         'status_code' => 404,
                         'error_code' => 'not_found',
-                        'message' => 'فاتورة الاشتراك غير موجودة أو لا تخص هذه العيادة.',
+                        'message' => __('فاتورة الاشتراك غير موجودة أو لا تخص هذه العيادة.'),
                     ],
                 ];
             }
@@ -97,7 +97,7 @@ class PlatformBillingRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'already_refunded',
-                        'message' => 'هذه الفاتورة تم استردادها بالكامل مسبقاً.',
+                        'message' => __('هذه الفاتورة تم استردادها بالكامل مسبقاً.'),
                     ],
                 ];
             }
@@ -119,7 +119,7 @@ class PlatformBillingRefundService
                         'outcome' => 'unknown',
                         'outcome_unknown' => true,
                         'error_code' => 'refund_verifying',
-                        'message' => 'يوجد طلب استرداد قيد التحقق بالفعل لهذه الفاتورة؛ لا يمكن إعادة الإرسال حتى حسم النتيجة.',
+                        'message' => __('يوجد طلب استرداد قيد التحقق بالفعل لهذه الفاتورة؛ لا يمكن إعادة الإرسال حتى حسم النتيجة.'),
                     ],
                 ];
             }
@@ -161,7 +161,7 @@ class PlatformBillingRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'no_verified_paymob_tx',
-                        'message' => 'لا توجد معاملة Paymob موثقة مرتبطة بهذه الفاتورة للاسترداد الآلي.',
+                        'message' => __('لا توجد معاملة Paymob موثقة مرتبطة بهذه الفاتورة للاسترداد الآلي.'),
                     ],
                 ];
             }
@@ -178,7 +178,7 @@ class PlatformBillingRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'platform_gateway_unavailable',
-                        'message' => 'بوابة Paymob الخاصة بالمنصة غير مفعلة أو غير مكتملة الإعداد.',
+                        'message' => __('بوابة Paymob الخاصة بالمنصة غير مفعلة أو غير مكتملة الإعداد.'),
                     ],
                 ];
             }
@@ -239,7 +239,7 @@ class PlatformBillingRefundService
                 'success' => false,
                 'outcome' => 'unknown',
                 'outcome_unknown' => true,
-                'message' => 'تعذر تأكيد نتيجة استرداد الفاتورة لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.',
+                'message' => __('تعذر تأكيد نتيجة استرداد الفاتورة لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.'),
             ];
         }
 
@@ -286,7 +286,7 @@ class PlatformBillingRefundService
                         'outcome' => 'unknown',
                         'outcome_unknown' => true,
                         'error_code' => 'transaction_mismatch',
-                        'message' => 'تعذر مطابقة المعاملة الأصلية للفاتورة؛ محاولة الاسترداد قيد التحقق.',
+                        'message' => __('تعذر مطابقة المعاملة الأصلية للفاتورة؛ محاولة الاسترداد قيد التحقق.'),
                         'attempt' => $lockedAttempt,
                     ];
                 }
@@ -297,7 +297,7 @@ class PlatformBillingRefundService
                         'status_code' => 200,
                         'outcome' => 'succeeded',
                         'outcome_unknown' => false,
-                        'message' => 'تم تأكيد استرداد الفاتورة مسبقاً.',
+                        'message' => __('تم تأكيد استرداد الفاتورة مسبقاً.'),
                         'attempt' => $lockedAttempt,
                         'billing' => $lockedBilling,
                         'is_fully_refunded' => $lockedBilling->payment_status === PaymentStateMachine::STATUS_REFUNDED,
@@ -372,7 +372,7 @@ class PlatformBillingRefundService
                 'outcome' => 'unknown',
                 'outcome_unknown' => true,
                 'error_code' => 'paymob_refund_unconfirmed',
-                'message' => 'تم إرسال طلب استرداد الفاتورة لبوابة الدفع وتعذر حفظ النتيجة محلياً؛ العملية قيد التحقق ولن يُعاد إرسالها.',
+                'message' => __('تم إرسال طلب استرداد الفاتورة لبوابة الدفع وتعذر حفظ النتيجة محلياً؛ العملية قيد التحقق ولن يُعاد إرسالها.'),
                 'attempt' => $attempt,
             ];
         }
@@ -596,7 +596,7 @@ class PlatformBillingRefundService
             'status_code' => 200,
             'outcome' => 'succeeded',
             'outcome_unknown' => false,
-            'message' => 'تم استرداد مبلغ الفاتورة عبر بوابة المنصة بنجاح.',
+            'message' => __('تم استرداد مبلغ الفاتورة عبر بوابة المنصة بنجاح.'),
             'attempt' => $attempt,
             'billing' => $billing,
             'is_fully_refunded' => $isFullyRefunded,

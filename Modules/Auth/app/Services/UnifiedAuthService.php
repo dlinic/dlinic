@@ -551,7 +551,7 @@ class UnifiedAuthService
     ): array {
         $phone = self::normalizePhone($phone);
         if ($this->isPhoneBlocked($phone)) {
-            return $this->errorResponse('PHONE_BLOCKED', 'تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.', 'This phone number is blocked.', 403);
+            return $this->errorResponse('PHONE_BLOCKED', __('تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.'), 'This phone number is blocked.', 403);
         }
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;
@@ -636,7 +636,7 @@ class UnifiedAuthService
         }
 
         if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
-            return $this->errorResponse('DOCTOR_KYC_REQUIRED', 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.', 'Doctor license verification is required.', 403);
+            return $this->errorResponse('DOCTOR_KYC_REQUIRED', __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'), 'Doctor license verification is required.', 403);
         }
 
         $prefUpdates = [
@@ -1090,7 +1090,7 @@ class UnifiedAuthService
     ): array {
         $phone = self::normalizePhone($phone);
         if ($this->isPhoneBlocked($phone)) {
-            return $this->errorResponse('PHONE_BLOCKED', 'تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.', 'This phone number is blocked.', 403);
+            return $this->errorResponse('PHONE_BLOCKED', __('تعذر تسجيل الدخول بهذا الرقم. يرجى التواصل مع الدعم.'), 'This phone number is blocked.', 403);
         }
         if ($phoneError = $this->guardValidPhone($phone)) {
             return $phoneError;

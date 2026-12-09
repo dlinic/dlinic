@@ -33,13 +33,13 @@ class WorkspaceService
     {
         if ($clinic->app_type !== 'workspace') {
             throw ValidationException::withMessages([
-                'app_type' => 'لا يمكن توليد QR إلا لعيادة من نوع Workspace.',
+                'app_type' => __('لا يمكن توليد QR إلا لعيادة من نوع Workspace.'),
             ]);
         }
 
         if ($clinic->status !== 'active') {
             throw ValidationException::withMessages([
-                'status' => 'لا يمكن توليد أو إعادة توليد QR/الكود القصير لعيادة غير نشطة.',
+                'status' => __('لا يمكن توليد أو إعادة توليد QR/الكود القصير لعيادة غير نشطة.'),
             ]);
         }
 
@@ -98,13 +98,13 @@ class WorkspaceService
 
         if (! $clinic) {
             throw ValidationException::withMessages([
-                'token' => 'رمز QR أو الكود القصير غير صالح أو منتهي. تأكد من إدخال الكود الصحيح.',
+                'token' => __('رمز QR أو الكود القصير غير صالح أو منتهي. تأكد من إدخال الكود الصحيح.'),
             ]);
         }
 
         if ($clinic->status !== 'active') {
             throw ValidationException::withMessages([
-                'token' => 'هذه العيادة متوقفة حاليًا ولا يمكن إضافتها كـ Workspace.',
+                'token' => __('هذه العيادة متوقفة حاليًا ولا يمكن إضافتها كـ Workspace.'),
             ]);
         }
 
@@ -215,7 +215,7 @@ class WorkspaceService
 
         if (! $globalProfileId) {
             throw ValidationException::withMessages([
-                'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
+                'workspace' => __('هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).'),
             ]);
         }
 
@@ -273,14 +273,14 @@ class WorkspaceService
 
             if (! $targetStaffRecord) {
                 throw ValidationException::withMessages([
-                    'clinic_id' => 'أنت غير مسجل كطبيب أو موظف في هذه العيادة.',
+                    'clinic_id' => __('أنت غير مسجل كطبيب أو موظف في هذه العيادة.'),
                 ]);
             }
 
             $clinic = Clinic::find($targetClinicId);
             if (! $clinic || $clinic->status !== 'active') {
                 throw ValidationException::withMessages([
-                    'clinic_id' => 'هذه العيادة غير متاحة أو متوقفة حالياً.',
+                    'clinic_id' => __('هذه العيادة غير متاحة أو متوقفة حالياً.'),
                 ]);
             }
 
@@ -325,7 +325,7 @@ class WorkspaceService
         if ($patient instanceof Patient && empty($patient->global_profile_id)) {
             if ((int) $patient->clinic_id !== $targetClinicId) {
                 throw ValidationException::withMessages([
-                    'clinic_id' => 'أنت غير منضم لهذه العيادة حالياً.',
+                    'clinic_id' => __('أنت غير منضم لهذه العيادة حالياً.'),
                 ]);
             }
 
@@ -355,7 +355,7 @@ class WorkspaceService
 
         if (! $globalProfileId) {
             throw ValidationException::withMessages([
-                'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
+                'workspace' => __('هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).'),
             ]);
         }
 
@@ -366,14 +366,14 @@ class WorkspaceService
 
         if (! $targetPatientRecord) {
             throw ValidationException::withMessages([
-                'clinic_id' => 'أنت غير منضم لهذه العيادة حالياً. يرجى مسح رمز الـ QR أو إدخال كود العيادة أولاً.',
+                'clinic_id' => __('أنت غير منضم لهذه العيادة حالياً. يرجى مسح رمز الـ QR أو إدخال كود العيادة أولاً.'),
             ]);
         }
 
         $clinic = Clinic::find($targetClinicId);
         if (! $clinic || $clinic->app_type !== 'workspace' || $clinic->status !== 'active') {
             throw ValidationException::withMessages([
-                'clinic_id' => 'هذه العيادة غير متاحة أو متوقفة حالياً.',
+                'clinic_id' => __('هذه العيادة غير متاحة أو متوقفة حالياً.'),
             ]);
         }
 
@@ -512,7 +512,7 @@ class WorkspaceService
 
         if (! $globalProfileId) {
             throw ValidationException::withMessages([
-                'workspace' => 'هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).',
+                'workspace' => __('هذا الحساب غير مرتبط بمنصة العيادات المشتركة (Workspace).'),
             ]);
         }
 
@@ -522,7 +522,7 @@ class WorkspaceService
 
         if ($patientRecords->isEmpty()) {
             throw ValidationException::withMessages([
-                'clinic' => 'المريض غير منضم لأي عيادة حالياً.',
+                'clinic' => __('المريض غير منضم لأي عيادة حالياً.'),
             ]);
         }
 
@@ -533,7 +533,7 @@ class WorkspaceService
 
             if (! $targetPatientRecord) {
                 throw ValidationException::withMessages([
-                    'clinic_id' => 'أنت غير منضم لهذه العيادة أو أن العيادة غير صالحة لمساحة العمل الخاصة بك.',
+                    'clinic_id' => __('أنت غير منضم لهذه العيادة أو أن العيادة غير صالحة لمساحة العمل الخاصة بك.'),
                 ]);
             }
 
@@ -565,7 +565,7 @@ class WorkspaceService
 
         if (! $clinic) {
             throw ValidationException::withMessages([
-                'clinic' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+                'clinic' => __('العيادة المطلوبة غير موجودة أو غير نشطة.'),
             ]);
         }
 

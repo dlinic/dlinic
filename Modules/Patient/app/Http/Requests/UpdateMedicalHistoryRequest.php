@@ -43,10 +43,10 @@ class UpdateMedicalHistoryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'blood_type.string'                    => 'فصيلة الدم يجب أن تكون نصاً صالحاً.',
-            'chronic_conditions.array'             => 'الأمراض المزمنة يجب أن تكون في صيغة قائمة.',
-            'emergency_contact.array'              => 'بيانات الطوارئ يجب أن تكون بصيغة صحيحة.',
-            'emergency_contact.phone.phone_number' => 'رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح مكون من 11 رقماً ويبدأ بـ 01.',
+            'blood_type.string'                    => __('فصيلة الدم يجب أن تكون نصاً صالحاً.'),
+            'chronic_conditions.array'             => __('الأمراض المزمنة يجب أن تكون في صيغة قائمة.'),
+            'emergency_contact.array'              => __('بيانات الطوارئ يجب أن تكون بصيغة صحيحة.'),
+            'emergency_contact.phone.phone_number' => __('رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح مكون من 11 رقماً ويبدأ بـ 01.'),
         ];
     }
 
@@ -57,7 +57,7 @@ class UpdateMedicalHistoryRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات السجل الطبي غير صالحة.',
+            'message' => __('بيانات السجل الطبي غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

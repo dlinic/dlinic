@@ -644,7 +644,7 @@ class ClinicService
             if ($doctorStaff && array_key_exists('doctor_phone', $data)
                 && ClinicStaff::withoutGlobalScopes()->where('clinic_id', $persistedClinic->id)
                     ->where('phone', $data['doctor_phone'])->whereKeyNot($doctorStaff->getKey())->exists()) {
-                throw ValidationException::withMessages(['doctor_phone' => 'رقم الهاتف مستخدم بواسطة أحد موظفي العيادة.']);
+                throw ValidationException::withMessages(['doctor_phone' => __('رقم الهاتف مستخدم بواسطة أحد موظفي العيادة.')]);
             }
             $kycStatus = $data['kyc_status'] ?? null;
             $kycChanged = $doctorStaff && $kycStatus !== null && $kycStatus !== ''
@@ -661,7 +661,7 @@ class ClinicService
                     if ($activeBilling->starts_at && $activeBilling->ends_at
                         && $activeBilling->ends_at->lt($activeBilling->starts_at)) {
                         throw ValidationException::withMessages([
-                            'ends_at' => 'تاريخ نهاية فاتورة الاشتراك لا يمكن أن يسبق تاريخ بدايتها.',
+                            'ends_at' => __('تاريخ نهاية فاتورة الاشتراك لا يمكن أن يسبق تاريخ بدايتها.'),
                         ]);
                     }
                 }
@@ -784,7 +784,7 @@ class ClinicService
                             if ($activeBilling->starts_at && $activeBilling->ends_at
                                 && $activeBilling->ends_at->lt($activeBilling->starts_at)) {
                                 throw ValidationException::withMessages([
-                                    'ends_at' => 'تاريخ نهاية فاتورة الاشتراك لا يمكن أن يسبق تاريخ بدايتها.',
+                                    'ends_at' => __('تاريخ نهاية فاتورة الاشتراك لا يمكن أن يسبق تاريخ بدايتها.'),
                                 ]);
                             }
                             if ($activeBilling->starts_at && $activeBilling->ends_at) {
@@ -948,13 +948,13 @@ class ClinicService
     private function authorizePermission(string $permission): void
     {
         abort_unless(AdminAccess::allows(auth('web')->user(), $permission),
-            403, 'ليس لديك الصلاحية اللازمة لتنفيذ هذا الإجراء.');
+            403, __('ليس لديك الصلاحية اللازمة لتنفيذ هذا الإجراء.'));
     }
 
     private function authorizeKycStatus(string $status, bool $updating = false): void
     {
         if (! in_array($status, ['pending', 'approved', 'rejected'], true)) {
-            throw ValidationException::withMessages(['kyc_status' => 'حالة اعتماد الطبيب غير صحيحة.']);
+            throw ValidationException::withMessages(['kyc_status' => __('حالة اعتماد الطبيب غير صحيحة.')]);
         }
 
         if ($status === 'approved') {
@@ -1040,7 +1040,7 @@ class ClinicService
                     $activeSubscription = ClinicBilling::whereKey($activeSubscription->id)->lockForUpdate()->firstOrFail();
                     app(\Modules\Payment\Services\BillingService::class)->assertInvoiceCanBeEdited($activeSubscription);
                     if ($activeSubscription->payment_status !== 'pending' || $activeSubscription->paymob_transaction_id) {
-                        throw ValidationException::withMessages(['package_id' => 'لا يمكن تغيير باقة فاتورة مدفوعة أو مرتبطة بمعاملة دفع.']);
+                        throw ValidationException::withMessages(['package_id' => __('لا يمكن تغيير باقة فاتورة مدفوعة أو مرتبطة بمعاملة دفع.')]);
                     }
                 }
                 $addedFeatureNames = [];
@@ -1219,7 +1219,7 @@ class ClinicService
     {
         $tenantManager = app(TenantManager::class);
         if ($clinic->isWriteFrozen() && $clinic->write_freeze_reason !== 'clinic_deletion') {
-            throw ValidationException::withMessages(['clinic' => 'العيادة قيد عملية أخرى ولا يمكن حذفها الآن.']);
+            throw ValidationException::withMessages(['clinic' => __('العيادة قيد عملية أخرى ولا يمكن حذفها الآن.')]);
         }
         $tenantManager->freezeClinicWrites($clinic, 'clinic_deletion');
 
@@ -1377,7 +1377,7 @@ class ClinicService
     {
         if ($clinic->app_type === 'white_label' || $newType !== 'white_label') {
             throw ValidationException::withMessages([
-                'app_type' => 'لا يمكن تحويل عيادة White-label إلى Workspace. الترقية إلى White-label نهائية للحفاظ على سلامة وعزل قاعدة البيانات.',
+                'app_type' => __('لا يمكن تحويل عيادة White-label إلى Workspace. الترقية إلى White-label نهائية للحفاظ على سلامة وعزل قاعدة البيانات.'),
             ]);
         }
 

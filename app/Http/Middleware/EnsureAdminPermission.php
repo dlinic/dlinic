@@ -12,7 +12,7 @@ class EnsureAdminPermission
     public function handle(Request $request, Closure $next): Response
     {
         abort_unless(AdminAccess::requestAllowed($request),
-            403, 'ليس لديك الصلاحية اللازمة لتنفيذ هذا الإجراء.');
+            403, __('ليس لديك الصلاحية اللازمة لتنفيذ هذا الإجراء.'));
 
         return $next($request);
     }

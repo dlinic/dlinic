@@ -28,11 +28,11 @@ class SpecialtyRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم التخصص مطلوب.',
-            'name.string' => 'اسم التخصص يجب أن يكون نصاً.',
-            'name.max' => 'اسم التخصص يجب ألا يتجاوز 255 حرفاً.',
-            'description.string' => 'الوصف يجب أن يكون نصاً.',
-            'description.max' => 'الوصف يجب ألا يتجاوز 1000 حرف.',
+            'name.required' => __('اسم التخصص مطلوب.'),
+            'name.string' => __('اسم التخصص يجب أن يكون نصاً.'),
+            'name.max' => __('اسم التخصص يجب ألا يتجاوز 255 حرفاً.'),
+            'description.string' => __('الوصف يجب أن يكون نصاً.'),
+            'description.max' => __('الوصف يجب ألا يتجاوز 1000 حرف.'),
         ];
     }
 }

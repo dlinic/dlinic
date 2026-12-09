@@ -43,7 +43,7 @@ class ClinicAppConfigController extends Controller
         if (! $payload) {
             return $this->moduleApiResponse((new ClinicAppConfigPayloadResource([
                 'success' => false,
-                'message' => 'العيادة غير موجودة أو غير نشطة.',
+                'message' => __('العيادة غير موجودة أو غير نشطة.'),
             ]))->resolve($request), 404);
         }
 

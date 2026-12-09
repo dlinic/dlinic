@@ -550,7 +550,7 @@ class TelehealthController extends Controller
             return $this->mobileApiResponse([
                 'success' => false,
                 'purged' => true,
-                'message' => 'تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.',
+                'message' => __('تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.'),
             ], 410);
         }
 

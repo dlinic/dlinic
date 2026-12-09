@@ -406,6 +406,9 @@ class DoctorPatientAssignmentSecurityTest extends TestCase
             'patient_id' => $patient->id,
             'clinic_staff_id' => $doctor->id,
             'status' => 'confirmed',
+            // A fixed date away from today: the factory's random date sometimes landed on
+            // today and leaked into the "today" calendar assertions.
+            'appointment_date' => today()->addDays(45)->toDateString(),
         ]);
     }
 }

@@ -49,7 +49,7 @@ class ClinicAppointmentSettingController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse((new ClinicSettingsPayloadResource([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو تعذر تحديدها.',
+                'message' => __('العيادة المطلوبة غير موجودة أو تعذر تحديدها.'),
             ]))->resolve($request), 404);
         }
 
@@ -76,7 +76,7 @@ class ClinicAppointmentSettingController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse((new ClinicSettingsPayloadResource([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو تعذر تحديدها.',
+                'message' => __('العيادة المطلوبة غير موجودة أو تعذر تحديدها.'),
             ]))->resolve($request), 404);
         }
         return $this->moduleApiResponse((new ClinicSettingsPayloadResource($this->settingsService->update($clinic->id, $request->validated())))->resolve($request));

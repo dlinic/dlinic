@@ -63,10 +63,10 @@ class SignalRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required'    => 'نوع إشارة WebRTC مطلوب.',
-            'type.in'          => 'نوع الإشارة يجب أن يكون offer أو answer أو ice-candidate.',
-            'payload.required' => 'حمولة الإشارة (payload) مطلوبة.',
-            'payload.array'    => 'حمولة الإشارة يجب أن تكون مصفوفة بيانات صالحة.',
+            'type.required'    => __('نوع إشارة WebRTC مطلوب.'),
+            'type.in'          => __('نوع الإشارة يجب أن يكون offer أو answer أو ice-candidate.'),
+            'payload.required' => __('حمولة الإشارة (payload) مطلوبة.'),
+            'payload.array'    => __('حمولة الإشارة يجب أن تكون مصفوفة بيانات صالحة.'),
         ];
     }
 }

@@ -52,14 +52,14 @@ class UpdateClinicProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'         => 'اسم العيادة مطلوب.',
-            'name.max'              => 'اسم العيادة لا يجب أن يتجاوز 255 حرفاً.',
-            'primary_color.required'=> 'اللون الأساسي مطلوب.',
-            'primary_color.regex'   => 'صيغة اللون الأساسي غير صحيحة (يجب أن تكون كود HEX صالح، مثال: #1E6BFF).',
-            'secondary_color.regex' => 'صيغة اللون الثانوي غير صحيحة (يجب أن تكون كود HEX صالح).',
-            'logo.image'            => 'الملف المرفوع كشعار يجب أن يكون صورة صالحة.',
-            'logo.mimes'            => 'الشعار يجب أن يكون بأحد الصيغ: jpeg, png, jpg, webp, svg.',
-            'logo.max'              => 'حجم الشعار يجب ألا يتجاوز 2 ميجابايت.',
+            'name.required'         => __('اسم العيادة مطلوب.'),
+            'name.max'              => __('اسم العيادة لا يجب أن يتجاوز 255 حرفاً.'),
+            'primary_color.required'=> __('اللون الأساسي مطلوب.'),
+            'primary_color.regex'   => __('صيغة اللون الأساسي غير صحيحة (يجب أن تكون كود HEX صالح، مثال: #1E6BFF).'),
+            'secondary_color.regex' => __('صيغة اللون الثانوي غير صحيحة (يجب أن تكون كود HEX صالح).'),
+            'logo.image'            => __('الملف المرفوع كشعار يجب أن يكون صورة صالحة.'),
+            'logo.mimes'            => __('الشعار يجب أن يكون بأحد الصيغ: jpeg, png, jpg, webp, svg.'),
+            'logo.max'              => __('حجم الشعار يجب ألا يتجاوز 2 ميجابايت.'),
         ];
     }
 }

@@ -118,7 +118,7 @@ class PaymobRefundService
                         'success' => false,
                         'status_code' => 404,
                         'error_code' => 'not_found',
-                        'message' => 'معاملة الدفع غير موجودة أو لا تخص هذه العيادة.',
+                        'message' => __('معاملة الدفع غير موجودة أو لا تخص هذه العيادة.'),
                     ],
                 ];
             }
@@ -130,7 +130,7 @@ class PaymobRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'already_refunded',
-                        'message' => 'هذه المعاملة تم استردادها بالكامل مسبقاً.',
+                        'message' => __('هذه المعاملة تم استردادها بالكامل مسبقاً.'),
                     ],
                 ];
             }
@@ -152,7 +152,7 @@ class PaymobRefundService
                         'outcome' => 'unknown',
                         'outcome_unknown' => true,
                         'error_code' => 'refund_verifying',
-                        'message' => 'يوجد طلب استرداد قيد التحقق بالفعل لهذه المعاملة؛ لا يمكن إعادة الإرسال حتى حسم النتيجة.',
+                        'message' => __('يوجد طلب استرداد قيد التحقق بالفعل لهذه المعاملة؛ لا يمكن إعادة الإرسال حتى حسم النتيجة.'),
                     ],
                 ];
             }
@@ -194,7 +194,7 @@ class PaymobRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'cash_gateway',
-                        'message' => 'معاملة الدفع النقدي لا تُسترد عبر بوابة إلكترونية.',
+                        'message' => __('معاملة الدفع النقدي لا تُسترد عبر بوابة إلكترونية.'),
                     ],
                 ];
             }
@@ -206,7 +206,7 @@ class PaymobRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'no_verified_paymob_tx',
-                        'message' => 'لا توجد معاملة Paymob صالحة للاسترداد.',
+                        'message' => __('لا توجد معاملة Paymob صالحة للاسترداد.'),
                     ],
                 ];
             }
@@ -218,7 +218,7 @@ class PaymobRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'paymob_cash_manual',
-                        'message' => 'قناة Paymob Cash/Kiosk لا تدعم الاسترداد الآلي.',
+                        'message' => __('قناة Paymob Cash/Kiosk لا تدعم الاسترداد الآلي.'),
                     ],
                 ];
             }
@@ -239,7 +239,7 @@ class PaymobRefundService
                         'success' => false,
                         'status_code' => 422,
                         'error_code' => 'missing_appointment',
-                        'message' => 'تعذر مطابقة الموعد المرتبط بمعاملة الدفع.',
+                        'message' => __('تعذر مطابقة الموعد المرتبط بمعاملة الدفع.'),
                     ],
                 ];
             }
@@ -318,7 +318,7 @@ class PaymobRefundService
                 'success' => false,
                 'outcome' => 'unknown',
                 'outcome_unknown' => true,
-                'message' => 'تعذر تأكيد نتيجة الاسترداد لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.',
+                'message' => __('تعذر تأكيد نتيجة الاسترداد لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.'),
             ];
         }
 
@@ -375,7 +375,7 @@ class PaymobRefundService
                         'outcome' => 'unknown',
                         'outcome_unknown' => true,
                         'error_code' => 'transaction_mismatch',
-                        'message' => 'تعذر مطابقة المعاملة الأصلية؛ محاولة الاسترداد قيد التحقق.',
+                        'message' => __('تعذر مطابقة المعاملة الأصلية؛ محاولة الاسترداد قيد التحقق.'),
                         'attempt' => $lockedAttempt,
                     ];
                 }
@@ -386,7 +386,7 @@ class PaymobRefundService
                         'status_code' => 200,
                         'outcome' => 'succeeded',
                         'outcome_unknown' => false,
-                        'message' => 'تم تأكيد الاسترداد مسبقاً.',
+                        'message' => __('تم تأكيد الاسترداد مسبقاً.'),
                         'attempt' => $lockedAttempt,
                         'payment' => $lockedPayment,
                         'appointment' => $lockedAppointment,
@@ -464,7 +464,7 @@ class PaymobRefundService
                 'outcome' => 'unknown',
                 'outcome_unknown' => true,
                 'error_code' => 'paymob_refund_unconfirmed',
-                'message' => 'تم إرسال طلب الاسترداد لبوابة الدفع وتعذر حفظ النتيجة محلياً؛ العملية قيد التحقق ولن يُعاد إرسالها.',
+                'message' => __('تم إرسال طلب الاسترداد لبوابة الدفع وتعذر حفظ النتيجة محلياً؛ العملية قيد التحقق ولن يُعاد إرسالها.'),
                 'attempt' => $attempt,
             ];
         }
@@ -775,7 +775,7 @@ class PaymobRefundService
             'status_code' => 200,
             'outcome' => 'succeeded',
             'outcome_unknown' => false,
-            'message' => 'تم استرداد المبلغ بنجاح.',
+            'message' => __('تم استرداد المبلغ بنجاح.'),
             'attempt' => $attempt,
             'payment' => $payment,
             'appointment' => $appointment,
@@ -893,7 +893,7 @@ class PaymobRefundService
             }
         }
 
-        throw new \InvalidArgumentException('بيانات حساب الدفع الأصلي غير مكتملة؛ لا يمكن تنفيذ الاسترداد بأمان.');
+        throw new \InvalidArgumentException(__('بيانات حساب الدفع الأصلي غير مكتملة؛ لا يمكن تنفيذ الاسترداد بأمان.'));
     }
 
     private function parseBool(mixed $value): ?bool

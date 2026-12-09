@@ -20,7 +20,7 @@ class EnsureMobilePatientAccess
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'هذه الصفحة مخصصة للمرضى فقط.',
+                    'message' => __('هذه الصفحة مخصصة للمرضى فقط.'),
                 ], 403);
             }
 
@@ -76,10 +76,10 @@ class EnsureMobilePatientAccess
             }
 
             if ($request->expectsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'code' => 'PHONE_BLOCKED', 'message' => 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.'], 403);
+                return response()->json(['success' => false, 'code' => 'PHONE_BLOCKED', 'message' => __('تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.')], 403);
             }
 
-            return redirect()->route('mobile.login')->withErrors(['phone' => 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.']);
+            return redirect()->route('mobile.login')->withErrors(['phone' => __('تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.')]);
         }
         if (! $this->isPatient($patient) && $this->isPatient($request->user())) {
             $patient = $request->user();
@@ -113,10 +113,10 @@ class EnsureMobilePatientAccess
 
             if ($isEmrRoute) {
                 if ($request->expectsJson() || $request->ajax()) {
-                    return response()->json(['success' => false, 'message' => 'هذا الحساب غير مصرح له بالوصول إلى السجلات الطبية دون تسجيل الدخول.'], 403);
+                    return response()->json(['success' => false, 'message' => __('هذا الحساب غير مصرح له بالوصول إلى السجلات الطبية دون تسجيل الدخول.')], 403);
                 }
 
-                abort(403, 'هذا الحساب غير مصرح له بالوصول إلى السجلات الطبية دون تسجيل الدخول.');
+                abort(403, __('هذا الحساب غير مصرح له بالوصول إلى السجلات الطبية دون تسجيل الدخول.'));
             }
             $isPaymentOrSuccess = in_array($routeName, [
                 'mobile.booking.payment',
@@ -165,7 +165,7 @@ class EnsureMobilePatientAccess
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب.',
+                        'message' => __('العيادة متوقفة مؤقتاً لمراجعة الحساب.'),
                         'code' => 'CLINIC_SUSPENDED',
                         'status' => $devClinic->status,
                     ], 403);
@@ -195,11 +195,11 @@ class EnsureMobilePatientAccess
                     if ($request->expectsJson() || $request->ajax()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'وضع المعاينة مخصص للقراءة فقط. يرجى تسجيل الدخول بحساب مريض حقيقي لتنفيذ أي تعديل.',
+                            'message' => __('وضع المعاينة مخصص للقراءة فقط. يرجى تسجيل الدخول بحساب مريض حقيقي لتنفيذ أي تعديل.'),
                             'code' => 'PREVIEW_READ_ONLY',
                         ], 403);
                     }
-                    return redirect()->back()->with('error', 'وضع المعاينة مخصص للاستعراض فقط. يرجى تسجيل الدخول بحساب حقيقي لإجراء العمليات.');
+                    return redirect()->back()->with('error', __('وضع المعاينة مخصص للاستعراض فقط. يرجى تسجيل الدخول بحساب حقيقي لإجراء العمليات.'));
                 }
             }
             session([
@@ -214,7 +214,7 @@ class EnsureMobilePatientAccess
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'يجب تسجيل الدخول بحساب مريض لعرض هذه البيانات.',
+                    'message' => __('يجب تسجيل الدخول بحساب مريض لعرض هذه البيانات.'),
                 ], 401);
             }
 
@@ -251,7 +251,7 @@ class EnsureMobilePatientAccess
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب.',
+                    'message' => __('العيادة متوقفة مؤقتاً لمراجعة الحساب.'),
                     'code' => 'CLINIC_SUSPENDED',
                     'status' => $targetClinic->status,
                 ], 403);
@@ -264,19 +264,19 @@ class EnsureMobilePatientAccess
 
         if ($clinicAbilities->isNotEmpty()) {
             if (! $clinicAbilities->contains($clinicId)) {
-                abort(403, 'هذا الحساب غير مصرح له بالوصول إلى مساحة العمل المطلوبة.');
+                abort(403, __('هذا الحساب غير مصرح له بالوصول إلى مساحة العمل المطلوبة.'));
             }
         } elseif ((int) $patient->clinic_id !== $clinicId) {
-            abort(403, 'هذا الحساب غير مصرح له بالوصول إلى العيادة المطلوبة.');
+            abort(403, __('هذا الحساب غير مصرح له بالوصول إلى العيادة المطلوبة.'));
         }
 
         if (! $targetClinic) {
-            abort(404, 'العيادة المطلوبة غير متاحة.');
+            abort(404, __('العيادة المطلوبة غير متاحة.'));
         }
 
         if ((int) $patient->clinic_id !== $clinicId) {
             if (! $patient->global_profile_id) {
-                abort(403, 'لا يوجد ملف مريض مرتبط بمساحة العمل المطلوبة.');
+                abort(403, __('لا يوجد ملف مريض مرتبط بمساحة العمل المطلوبة.'));
             }
 
             $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
@@ -285,7 +285,7 @@ class EnsureMobilePatientAccess
                 ->first();
 
             if (! $patient) {
-                abort(403, 'لا يوجد ملف مريض مرتبط بمساحة العمل المطلوبة.');
+                abort(403, __('لا يوجد ملف مريض مرتبط بمساحة العمل المطلوبة.'));
             }
         }
 
@@ -304,7 +304,7 @@ class EnsureMobilePatientAccess
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => false,
-                'message' => 'اختر عيادة مرتبطة بحسابك لعرض هذه البيانات.',
+                'message' => __('اختر عيادة مرتبطة بحسابك لعرض هذه البيانات.'),
             ], 422);
         }
 

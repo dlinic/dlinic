@@ -53,10 +53,10 @@ class ChangePasswordRequest extends FormRequest
         $isEn = UnifiedAuthService::isEnglish();
 
         return [
-            'current_password.required' => $isEn ? 'Current password is required.' : 'كلمة المرور الحالية مطلوبة.',
-            'password.required'         => $isEn ? 'New password is required.' : 'كلمة المرور الجديدة مطلوبة.',
-            'password.min'              => $isEn ? 'Password must be at least 8 characters.' : 'يجب ألا تقل كلمة المرور الجديدة عن 8 أحرف.',
-            'password.confirmed'        => $isEn ? 'Password confirmation does not match.' : 'تأكيد كلمة المرور الجديدة غير متطابق.',
+            'current_password.required' => $isEn ? 'Current password is required.' : __('كلمة المرور الحالية مطلوبة.'),
+            'password.required'         => $isEn ? 'New password is required.' : __('كلمة المرور الجديدة مطلوبة.'),
+            'password.min'              => $isEn ? 'Password must be at least 8 characters.' : __('يجب ألا تقل كلمة المرور الجديدة عن 8 أحرف.'),
+            'password.confirmed'        => $isEn ? 'Password confirmation does not match.' : __('تأكيد كلمة المرور الجديدة غير متطابق.'),
         ];
     }
 }

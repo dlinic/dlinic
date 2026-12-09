@@ -23,8 +23,8 @@ class RespondRescheduleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'action.required' => 'يرجى تحديد الرد على الموعد المقترح.',
-            'action.in'       => 'الإجراء يجب أن يكون accept (قبول) أو reject (رفض).',
+            'action.required' => __('يرجى تحديد الرد على الموعد المقترح.'),
+            'action.in'       => __('الإجراء يجب أن يكون accept (قبول) أو reject (رفض).'),
         ];
     }
 }

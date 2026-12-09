@@ -45,7 +45,7 @@ class PatientPaymentMethodController extends Controller
         if (! $clinic) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'العيادة غير موجودة أو لم يتم تحديدها.',
+                'message' => __('العيادة غير موجودة أو لم يتم تحديدها.'),
             ], 404);
         }
 
@@ -57,7 +57,7 @@ class PatientPaymentMethodController extends Controller
         if ($doctorId !== null && $doctorId !== '') {
             if (! is_scalar($doctorId) || ! preg_match('/^[1-9][0-9]*$/', (string) $doctorId)) {
                 throw ValidationException::withMessages([
-                    'doctor_id' => 'معرف الطبيب يجب أن يكون رقماً صحيحاً موجباً.',
+                    'doctor_id' => __('معرف الطبيب يجب أن يكون رقماً صحيحاً موجباً.'),
                 ]);
             }
 
@@ -69,7 +69,7 @@ class PatientPaymentMethodController extends Controller
 
             if (! $doctor) {
                 throw ValidationException::withMessages([
-                    'doctor_id' => 'الطبيب المحدد غير موجود أو لا يتبع للعيادة الحالية.',
+                    'doctor_id' => __('الطبيب المحدد غير موجود أو لا يتبع للعيادة الحالية.'),
                 ]);
             }
         }
@@ -154,7 +154,7 @@ class PatientPaymentMethodController extends Controller
             }
 
             throw ValidationException::withMessages([
-                'clinic_id' => 'معرف العيادة غير صالح.',
+                'clinic_id' => __('معرف العيادة غير صالح.'),
             ]);
         }
 
@@ -175,7 +175,7 @@ class PatientPaymentMethodController extends Controller
         if ($targetClinicId !== null && $targetClinicId !== '') {
             if (! is_scalar($targetClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $targetClinicId)) {
                 throw ValidationException::withMessages([
-                    'clinic_id' => 'معرف العيادة يجب أن يكون رقماً صحيحاً موجباً.',
+                    'clinic_id' => __('معرف العيادة يجب أن يكون رقماً صحيحاً موجباً.'),
                 ]);
             }
 
@@ -189,7 +189,7 @@ class PatientPaymentMethodController extends Controller
         if ($branchId !== null && $branchId !== '') {
             if (! is_scalar($branchId) || ! preg_match('/^[1-9][0-9]*$/', (string) $branchId)) {
                 throw ValidationException::withMessages([
-                    'branch_id' => 'معرف الفرع يجب أن يكون رقماً صحيحاً موجباً.',
+                    'branch_id' => __('معرف الفرع يجب أن يكون رقماً صحيحاً موجباً.'),
                 ]);
             }
 

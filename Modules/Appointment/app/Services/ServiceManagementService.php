@@ -79,8 +79,8 @@ class ServiceManagementService
                 return [
                     'success'     => false,
                     'status_code' => 422,
-                    'message'     => 'الفرع المحدد لا ينتمي إلى هذه العيادة.',
-                    'errors'      => ['branch_id' => ['الفرع المحدد غير تابع لهذه العيادة.']],
+                    'message'     => __('الفرع المحدد لا ينتمي إلى هذه العيادة.'),
+                    'errors'      => ['branch_id' => [__('الفرع المحدد غير تابع لهذه العيادة.')]],
                 ];
             }
         }
@@ -95,8 +95,8 @@ class ServiceManagementService
                 return [
                     'success'     => false,
                     'status_code' => 422,
-                    'message'     => 'التصنيف المحدد لا ينتمي إلى هذه العيادة.',
-                    'errors'      => ['category_id' => ['التصنيف المحدد غير تابع لهذه العيادة.']],
+                    'message'     => __('التصنيف المحدد لا ينتمي إلى هذه العيادة.'),
+                    'errors'      => ['category_id' => [__('التصنيف المحدد غير تابع لهذه العيادة.')]],
                 ];
             }
         }
@@ -122,7 +122,7 @@ class ServiceManagementService
         return [
             'success'     => true,
             'status_code' => 201,
-            'message'     => 'تم إضافة الخدمة بنجاح.',
+            'message'     => __('تم إضافة الخدمة بنجاح.'),
             'service'     => $service,
         ];
     }
@@ -155,7 +155,7 @@ class ServiceManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الخدمة المطلوبة غير موجودة أو غير مصرح لك بتعديلها.',
+                'message'     => __('الخدمة المطلوبة غير موجودة أو غير مصرح لك بتعديلها.'),
             ];
         }
 
@@ -168,8 +168,8 @@ class ServiceManagementService
                 return [
                     'success'     => false,
                     'status_code' => 422,
-                    'message'     => 'الفرع المحدد لا ينتمي إلى هذه العيادة.',
-                    'errors'      => ['branch_id' => ['الفرع المحدد غير تابع لهذه العيادة.']],
+                    'message'     => __('الفرع المحدد لا ينتمي إلى هذه العيادة.'),
+                    'errors'      => ['branch_id' => [__('الفرع المحدد غير تابع لهذه العيادة.')]],
                 ];
             }
         }
@@ -183,8 +183,8 @@ class ServiceManagementService
                 return [
                     'success'     => false,
                     'status_code' => 422,
-                    'message'     => 'التصنيف المحدد لا ينتمي إلى هذه العيادة.',
-                    'errors'      => ['category_id' => ['التصنيف المحدد غير تابع لهذه العيادة.']],
+                    'message'     => __('التصنيف المحدد لا ينتمي إلى هذه العيادة.'),
+                    'errors'      => ['category_id' => [__('التصنيف المحدد غير تابع لهذه العيادة.')]],
                 ];
             }
         }
@@ -205,7 +205,7 @@ class ServiceManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تحديث بيانات الخدمة بنجاح.',
+            'message'     => __('تم تحديث بيانات الخدمة بنجاح.'),
             'service'     => $service,
         ];
     }

@@ -27,10 +27,10 @@ class ForgotPasswordRequest extends FormRequest
         $isEn = \Modules\Auth\Services\UnifiedAuthService::isEnglish();
 
         return [
-            'phone.required' => $isEn ? 'Phone number is required.' : 'رقم الهاتف مطلوب.',
-            'phone.string' => $isEn ? 'Phone number must be a string.' : 'رقم الهاتف يجب أن يكون نصاً.',
-            'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
-            'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : 'العيادة المحددة غير موجودة.',
+            'phone.required' => $isEn ? 'Phone number is required.' : __('رقم الهاتف مطلوب.'),
+            'phone.string' => $isEn ? 'Phone number must be a string.' : __('رقم الهاتف يجب أن يكون نصاً.'),
+            'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : __('معرف العيادة يجب أن يكون رقماً صحيحاً.'),
+            'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : __('العيادة المحددة غير موجودة.'),
         ];
     }
 
@@ -39,8 +39,8 @@ class ForgotPasswordRequest extends FormRequest
         $isEn = \Modules\Auth\Services\UnifiedAuthService::isEnglish();
 
         return [
-            'phone' => $isEn ? 'Phone' : 'رقم الهاتف',
-            'clinic_id' => $isEn ? 'Clinic ID' : 'معرف العيادة',
+            'phone' => $isEn ? 'Phone' : __('رقم الهاتف'),
+            'clinic_id' => $isEn ? 'Clinic ID' : __('معرف العيادة'),
         ];
     }
 }

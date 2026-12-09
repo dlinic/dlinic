@@ -316,7 +316,7 @@ class MoyasarGateway implements PaymentGatewayInterface
             );
         }
 
-        $errMsg = $payload['source']['message'] ?? $payload['message'] ?? 'فشلت عملية الدفع لدى Moyasar';
+        $errMsg = $payload['source']['message'] ?? $payload['message'] ?? __('فشلت عملية الدفع لدى Moyasar');
 
         return WebhookResult::failure($errMsg, $payload);
     }
@@ -332,7 +332,7 @@ class MoyasarGateway implements PaymentGatewayInterface
         }
 
         if ($credentials['mode'] === 'sandbox_simulation') {
-            return ['success' => true, 'message' => 'إعداد محاكاة Moyasar يعمل محلياً.'];
+            return ['success' => true, 'message' => __('إعداد محاكاة Moyasar يعمل محلياً.')];
         }
 
         $apiKey = $credentials['api_key'];
@@ -345,18 +345,18 @@ class MoyasarGateway implements PaymentGatewayInterface
             if ($response->successful()) {
                 return [
                     'success' => true,
-                    'message' => 'تم الاتصال بسيرفرات Moyasar بنجاح! المفتاح صالح ومؤكد.',
+                    'message' => __('تم الاتصال بسيرفرات Moyasar بنجاح! المفتاح صالح ومؤكد.'),
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => 'فشل التحقق من مفتاح Moyasar.',
+                'message' => __('فشل التحقق من مفتاح Moyasar.'),
             ];
         } catch (\Throwable $e) {
             return [
                 'success' => false,
-                'message' => 'تعذر الاتصال بسيرفرات Moyasar. يرجى المحاولة مرة أخرى لاحقاً.',
+                'message' => __('تعذر الاتصال بسيرفرات Moyasar. يرجى المحاولة مرة أخرى لاحقاً.'),
             ];
         }
     }
@@ -375,7 +375,7 @@ class MoyasarGateway implements PaymentGatewayInterface
             return [
                 'success' => true,
                 'transaction_id' => 'mock_rf_'.bin2hex(random_bytes(6)),
-                'message' => 'تم تنفيذ الاسترداد في محاكاة Moyasar المحلية.',
+                'message' => __('تم تنفيذ الاسترداد في محاكاة Moyasar المحلية.'),
             ];
         }
 
@@ -394,21 +394,21 @@ class MoyasarGateway implements PaymentGatewayInterface
                 return [
                     'success' => true,
                     'transaction_id' => (string) ($response->json('id') ?? $transactionId),
-                    'message' => 'تم استرداد المبلغ بنجاح عبر Moyasar.',
+                    'message' => __('تم استرداد المبلغ بنجاح عبر Moyasar.'),
                     'raw_data' => $response->json(),
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => 'فشل استرداد المبلغ من Moyasar.',
+                'message' => __('فشل استرداد المبلغ من Moyasar.'),
             ];
         } catch (\Throwable $e) {
             Log::error('Moyasar refund exception', [
                 'exception' => get_class($e),
             ]);
 
-            return ['success' => false, 'message' => 'حدث خطأ أثناء طلب الاسترداد من Moyasar.'];
+            return ['success' => false, 'message' => __('حدث خطأ أثناء طلب الاسترداد من Moyasar.')];
         }
     }
 

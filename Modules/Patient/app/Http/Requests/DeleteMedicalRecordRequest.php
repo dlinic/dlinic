@@ -37,9 +37,9 @@ class DeleteMedicalRecordRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required' => 'نوع السجل الطبي مطلوب (chronic_conditions أو allergies).',
-            'type.in'       => 'نوع السجل الطبي يجب أن يكون إما chronic_conditions أو allergies.',
-            'name.required' => 'اسم المرض أو الحساسية المراد حذفها مطلوب.',
+            'type.required' => __('نوع السجل الطبي مطلوب (chronic_conditions أو allergies).'),
+            'type.in'       => __('نوع السجل الطبي يجب أن يكون إما chronic_conditions أو allergies.'),
+            'name.required' => __('اسم المرض أو الحساسية المراد حذفها مطلوب.'),
         ];
     }
 
@@ -50,7 +50,7 @@ class DeleteMedicalRecordRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات الحذف غير صالحة.',
+            'message' => __('بيانات الحذف غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

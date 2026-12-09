@@ -103,7 +103,7 @@ class StoryService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تسجيل مشاهدة الستوري بنجاح.',
+            'message'     => __('تم تسجيل مشاهدة الستوري بنجاح.'),
             'data'        => [
                 'story_id'    => $story->id,
                 'views_count' => $freshViews,
@@ -123,7 +123,7 @@ class StoryService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الستوري المطلوبة غير موجودة أو انتهت صلاحيتها.',
+                'message'     => __('الستوري المطلوبة غير موجودة أو انتهت صلاحيتها.'),
             ];
         }
 
@@ -135,7 +135,7 @@ class StoryService
             $existingLike->delete();
             $story->decrement('likes_count');
             $isLiked = false;
-            $message = 'تم إلغاء الإعجاب بالستوري.';
+            $message = __('تم إلغاء الإعجاب بالستوري.');
         } else {
             StoryLike::create([
                 'clinic_id'  => $clinicId,
@@ -144,7 +144,7 @@ class StoryService
             ]);
             $story->increment('likes_count');
             $isLiked = true;
-            $message = 'تم تسجيل الإعجاب بالستوري بنجاح.';
+            $message = __('تم تسجيل الإعجاب بالستوري بنجاح.');
         }
 
         $freshStory = $story->fresh();
@@ -238,7 +238,7 @@ class StoryService
                     return [
                         'success'     => false,
                         'status_code' => 403,
-                        'message'     => 'ميزة نشر الحالات والقصص غير مفعلة لهذه العيادة حالياً.',
+                        'message'     => __('ميزة نشر الحالات والقصص غير مفعلة لهذه العيادة حالياً.'),
                     ];
                 }
             }
@@ -253,7 +253,7 @@ class StoryService
                     'success'     => false,
                     'status_code' => 422,
                     'error_code'  => 422,
-                    'message'     => 'الفرع المحدد غير موجود أو لا ينتمي إلى هذه العيادة.',
+                    'message'     => __('الفرع المحدد غير موجود أو لا ينتمي إلى هذه العيادة.'),
                 ];
             }
         }
@@ -274,7 +274,7 @@ class StoryService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'مدة الستوري يجب ألا تتجاوز 60 ثانية.',
+                'message'     => __('مدة الستوري يجب ألا تتجاوز 60 ثانية.'),
             ];
         }
 
@@ -334,7 +334,7 @@ class StoryService
             return [
                 'success'     => false,
                 'status_code' => 500,
-                'message'     => 'فشل رفع ملف الستوري إلى وحدة التخزين.',
+                'message'     => __('فشل رفع ملف الستوري إلى وحدة التخزين.'),
             ];
         }
 
@@ -400,7 +400,7 @@ class StoryService
         return [
             'success'     => true,
             'status_code' => 201,
-            'message'     => 'تم نشر ستوري العيادة بنجاح وصلاحيتها 24 ساعة.',
+            'message'     => __('تم نشر ستوري العيادة بنجاح وصلاحيتها 24 ساعة.'),
             'data'        => new StoryResource($story),
         ];
     }
@@ -417,7 +417,7 @@ class StoryService
                 'success'     => false,
                 'status_code' => 404,
                 'error_code'  => 404,
-                'message'     => 'الستوري المطلوبة غير موجودة أو غير تابعة لهذه العيادة.',
+                'message'     => __('الستوري المطلوبة غير موجودة أو غير تابعة لهذه العيادة.'),
             ];
         }
 
@@ -428,7 +428,7 @@ class StoryService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم حذف الستوري بنجاح.',
+            'message'     => __('تم حذف الستوري بنجاح.'),
         ];
     }
 

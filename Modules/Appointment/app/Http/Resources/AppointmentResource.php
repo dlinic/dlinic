@@ -76,42 +76,42 @@ class AppointmentResource extends JsonResource
     {
         return match ($status) {
             'confirmed'   => [
-                'label' => 'مؤكد',
+                'label' => __('مؤكد'),
                 'badge' => 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
                 'icon'  => 'check_circle',
             ],
             'pending'     => [
-                'label' => 'قيد الانتظار',
+                'label' => __('قيد الانتظار'),
                 'badge' => 'bg-amber-500/10 text-amber-600 border-amber-500/20',
                 'icon'  => 'schedule',
             ],
             'completed'   => [
-                'label' => 'مكتمل',
+                'label' => __('مكتمل'),
                 'badge' => 'bg-blue-500/10 text-blue-600 border-blue-500/20',
                 'icon'  => 'task_alt',
             ],
             'rescheduled' => [
-                'label' => 'تم تعديل الموعد',
+                'label' => __('تم تعديل الموعد'),
                 'badge' => 'bg-sky-500/10 text-sky-600 border-sky-500/20',
                 'icon'  => 'update',
             ],
             'cancelled'   => [
-                'label' => 'ملغي',
+                'label' => __('ملغي'),
                 'badge' => 'bg-rose-500/10 text-rose-600 border-rose-500/20',
                 'icon'  => 'cancel',
             ],
             'rejected'    => [
-                'label' => 'مرفوض',
+                'label' => __('مرفوض'),
                 'badge' => 'bg-red-500/10 text-red-600 border-red-500/20',
                 'icon'  => 'block',
             ],
             'no_show'     => [
-                'label' => 'لم يحضر',
+                'label' => __('لم يحضر'),
                 'badge' => 'bg-gray-500/10 text-gray-600 border-gray-500/20',
                 'icon'  => 'person_off',
             ],
             default       => [
-                'label' => $status ?? 'غير محدد',
+                'label' => $status ?? __('غير محدد'),
                 'badge' => 'bg-gray-500/10 text-gray-500 border-gray-500/20',
                 'icon'  => 'help_outline',
             ],

@@ -27,7 +27,7 @@ class MobileNotificationApiService
     public function broadcastOverview(int $clinicId): array
     {
         $clinic = Clinic::find($clinicId);
-        abort_unless($clinic, 404, 'العيادة المطلوبة غير موجودة.');
+        abort_unless($clinic, 404, __('العيادة المطلوبة غير موجودة.'));
 
         $patientsCount = Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->count();
         $secretaryCount = ClinicStaff::withoutGlobalScopes()

@@ -21,7 +21,7 @@ class RemoveDeviceTokenRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'device_token.required' => 'توكن الجهاز مطلوب لحذفه.',
+            'device_token.required' => __('توكن الجهاز مطلوب لحذفه.'),
         ];
     }
 }

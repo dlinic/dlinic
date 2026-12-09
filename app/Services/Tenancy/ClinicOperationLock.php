@@ -98,7 +98,7 @@ final class ClinicOperationLock
             $result = $connection->selectOne('SELECT GET_LOCK(?, 5) AS acquired', [$key], false);
             if ((int) ($result->acquired ?? 0) !== 1) {
                 throw new \Symfony\Component\HttpKernel\Exception\HttpException(409,
-                    'توجد عملية أخرى قيد التنفيذ على هذه العيادة. حاول مرة أخرى بعد قليل.', null, ['Retry-After' => '5']);
+                    __('توجد عملية أخرى قيد التنفيذ على هذه العيادة. حاول مرة أخرى بعد قليل.'), null, ['Retry-After' => '5']);
             }
 
             return $this->held[$key] = function () use ($key, $connection): void {
@@ -126,7 +126,7 @@ final class ClinicOperationLock
             while (! flock($handle, LOCK_EX | LOCK_NB)) {
                 if (microtime(true) >= $deadline) {
                     throw new \Symfony\Component\HttpKernel\Exception\HttpException(409,
-                        'توجد عملية أخرى قيد التنفيذ على هذه العيادة. حاول مرة أخرى بعد قليل.', null, ['Retry-After' => '5']);
+                        __('توجد عملية أخرى قيد التنفيذ على هذه العيادة. حاول مرة أخرى بعد قليل.'), null, ['Retry-After' => '5']);
                 }
                 usleep(50_000);
             }

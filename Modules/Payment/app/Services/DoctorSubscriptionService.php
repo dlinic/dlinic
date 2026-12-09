@@ -260,7 +260,7 @@ class DoctorSubscriptionService
 
             if (! $package) {
                 throw ValidationException::withMessages([
-                    'package' => 'لا توجد باقة نشطة مربوطة بالعيادة حالياً.',
+                    'package' => __('لا توجد باقة نشطة مربوطة بالعيادة حالياً.'),
                 ]);
             }
 
@@ -290,7 +290,7 @@ class DoctorSubscriptionService
             $monthlyPrice = (float) ($details['monthly_price'] > 0 ? $details['monthly_price'] : $package->price);
             if ($monthlyPrice <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'قيمة الاشتراك الشهري يجب أن تكون أكبر من صفر لإتمام الدفع الإلكتروني.',
+                    'amount' => __('قيمة الاشتراك الشهري يجب أن تكون أكبر من صفر لإتمام الدفع الإلكتروني.'),
                 ]);
             }
 
@@ -335,13 +335,13 @@ class DoctorSubscriptionService
         $activationMode = (string) ($data['activation_mode'] ?? 'after_current');
         if (! in_array($activationMode, ['after_current', 'immediate'], true)) {
             throw ValidationException::withMessages([
-                'activation_mode' => 'توقيت تفعيل الباقة المحدد غير صالح.',
+                'activation_mode' => __('توقيت تفعيل الباقة المحدد غير صالح.'),
             ]);
         }
 
         if ($activationMode === 'immediate' && empty($data['acknowledge_no_refund'])) {
             throw ValidationException::withMessages([
-                'acknowledge_no_refund' => 'يجب الإقرار والموافقة على أن المنصة غير مسؤولة عن أي فرق مالي عن المدة المتبقية قبل التفعيل الفوري.',
+                'acknowledge_no_refund' => __('يجب الإقرار والموافقة على أن المنصة غير مسؤولة عن أي فرق مالي عن المدة المتبقية قبل التفعيل الفوري.'),
             ]);
         }
 
@@ -351,7 +351,7 @@ class DoctorSubscriptionService
         $package = Package::active()->with('features:id,price,price_type')->findOrFail($packageId);
         if ((float) $package->price <= 0) {
             throw ValidationException::withMessages([
-                'package_id' => 'سعر الباقة المختارة غير صالح للدفع الإلكتروني.',
+                'package_id' => __('سعر الباقة المختارة غير صالح للدفع الإلكتروني.'),
             ]);
         }
 
@@ -428,7 +428,7 @@ class DoctorSubscriptionService
         $feature = Feature::active()->findOrFail($featureId);
         if ((float) $feature->price <= 0) {
             throw ValidationException::withMessages([
-                'feature_id' => 'هذه الميزة لا تتطلب سداداً إلكترونياً عبر هذه الشاشة.',
+                'feature_id' => __('هذه الميزة لا تتطلب سداداً إلكترونياً عبر هذه الشاشة.'),
             ]);
         }
 
@@ -586,7 +586,7 @@ class DoctorSubscriptionService
 
             return [
                 'success' => false,
-                'message' => $response->message ?: 'تعذر بدء عملية الدفع عبر Paymob للمنصة.',
+                'message' => $response->message ?: __('تعذر بدء عملية الدفع عبر Paymob للمنصة.'),
                 'billing' => $billing,
             ];
         }
@@ -602,7 +602,7 @@ class DoctorSubscriptionService
 
         return [
             'success' => true,
-            'message' => 'تم تجهيز رابط الدفع عبر Paymob بنجاح.',
+            'message' => __('تم تجهيز رابط الدفع عبر Paymob بنجاح.'),
             'redirect_url' => $response->redirectUrl,
             'billing' => $billing->fresh(),
         ];
@@ -737,13 +737,13 @@ class DoctorSubscriptionService
         $availableIds = array_column($this->getPlatformPaymentMethods(), 'id');
         if ($availableIds === []) {
             throw ValidationException::withMessages([
-                'payment_method' => 'بوابة الدفع الإلكتروني للمنصة (Paymob) غير مفعلة أو غير مكتملة الإعدادات حالياً.',
+                'payment_method' => __('بوابة الدفع الإلكتروني للمنصة (Paymob) غير مفعلة أو غير مكتملة الإعدادات حالياً.'),
             ]);
         }
 
         if (! in_array($method, $availableIds, true)) {
             throw ValidationException::withMessages([
-                'payment_method' => 'وسيلة الدفع المختارة غير متاحة حالياً في إعدادات المنصة.',
+                'payment_method' => __('وسيلة الدفع المختارة غير متاحة حالياً في إعدادات المنصة.'),
             ]);
         }
     }

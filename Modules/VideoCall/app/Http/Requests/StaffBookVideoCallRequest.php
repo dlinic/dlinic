@@ -30,14 +30,14 @@ class StaffBookVideoCallRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'patient_name.required_without' => 'اسم المريض مطلوب إذا لم يتم اختيار مريض مسجل مسبقاً.',
-            'patient_phone.required_without' => 'رقم هاتف المريض مطلوب إذا لم يتم اختيار مريض مسجل مسبقاً.',
-            'call_date.required'            => 'تاريخ الموعد مطلوب.',
-            'call_date.date_format'         => 'صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).',
-            'start_time.required'           => 'وقت بدء المكالمة مطلوب.',
-            'start_time.date_format'        => 'صيغة وقت البدء غير صالحة (يجب أن تكون HH:MM).',
-            'end_time.date_format'          => 'صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).',
-            'end_time.after'                => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
+            'patient_name.required_without' => __('اسم المريض مطلوب إذا لم يتم اختيار مريض مسجل مسبقاً.'),
+            'patient_phone.required_without' => __('رقم هاتف المريض مطلوب إذا لم يتم اختيار مريض مسجل مسبقاً.'),
+            'call_date.required'            => __('تاريخ الموعد مطلوب.'),
+            'call_date.date_format'         => __('صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).'),
+            'start_time.required'           => __('وقت بدء المكالمة مطلوب.'),
+            'start_time.date_format'        => __('صيغة وقت البدء غير صالحة (يجب أن تكون HH:MM).'),
+            'end_time.date_format'          => __('صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).'),
+            'end_time.after'                => __('وقت الانتهاء يجب أن يكون بعد وقت البدء.'),
         ];
     }
 }

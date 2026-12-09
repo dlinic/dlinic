@@ -46,19 +46,19 @@ class BillingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'clinic_id.required'      => 'يرجى اختيار العيادة.',
-            'clinic_id.exists'        => 'العيادة المحددة غير موجودة بالنظام.',
-            'amount.required'         => 'يرجى إدخال السعر الشهري.',
-            'amount.numeric'          => 'السعر الشهري يجب أن يكون رقماً.',
-            'amount.min'              => 'السعر الشهري لا يمكن أن يكون أقل من 0.',
-            'starts_at.required'      => 'تاريخ بداية الاشتراك إجباري.',
-            'starts_at.date'          => 'تاريخ بداية الاشتراك غير صحيح.',
-            'months_count.required'   => 'عدد الشهور إجباري.',
-            'months_count.integer'    => 'عدد الشهور يجب أن يكون رقماً صحيحاً.',
-            'months_count.min'        => 'عدد الشهور يجب أن يكون 1 أو أكثر.',
-            'discount_percent.max'    => 'نسبة الخصم لا يمكن أن تتجاوز 100%.',
-            'payment_status.required' => 'حالة الدفع إجبارية.',
-            'payment_status.in'       => 'حالة الدفع المحددة غير صالحة.',
+            'clinic_id.required'      => __('يرجى اختيار العيادة.'),
+            'clinic_id.exists'        => __('العيادة المحددة غير موجودة بالنظام.'),
+            'amount.required'         => __('يرجى إدخال السعر الشهري.'),
+            'amount.numeric'          => __('السعر الشهري يجب أن يكون رقماً.'),
+            'amount.min'              => __('السعر الشهري لا يمكن أن يكون أقل من 0.'),
+            'starts_at.required'      => __('تاريخ بداية الاشتراك إجباري.'),
+            'starts_at.date'          => __('تاريخ بداية الاشتراك غير صحيح.'),
+            'months_count.required'   => __('عدد الشهور إجباري.'),
+            'months_count.integer'    => __('عدد الشهور يجب أن يكون رقماً صحيحاً.'),
+            'months_count.min'        => __('عدد الشهور يجب أن يكون 1 أو أكثر.'),
+            'discount_percent.max'    => __('نسبة الخصم لا يمكن أن تتجاوز 100%.'),
+            'payment_status.required' => __('حالة الدفع إجبارية.'),
+            'payment_status.in'       => __('حالة الدفع المحددة غير صالحة.'),
         ];
     }
 }

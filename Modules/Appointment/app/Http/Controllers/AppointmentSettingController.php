@@ -52,7 +52,7 @@ class AppointmentSettingController extends Controller
         if (!$clinicId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'تعذر تحديد معرف العيادة.',
+                'message' => __('تعذر تحديد معرف العيادة.'),
             ], 403);
         }
 
@@ -71,7 +71,7 @@ class AppointmentSettingController extends Controller
         if (!$clinicId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'تعذر تحديد معرف العيادة.',
+                'message' => __('تعذر تحديد معرف العيادة.'),
             ], 403);
         }
 
@@ -105,7 +105,7 @@ class AppointmentSettingController extends Controller
         if (!$payload) {
             return $this->moduleApiResponse((new AppointmentSettingsPayloadResource([
                 'success' => false,
-                'message' => 'العيادة غير موجودة أو لم يتم تحديدها.',
+                'message' => __('العيادة غير موجودة أو لم يتم تحديدها.'),
             ]))->resolve($request), 404);
         }
 

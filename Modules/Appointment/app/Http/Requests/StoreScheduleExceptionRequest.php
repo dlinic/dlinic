@@ -31,10 +31,10 @@ class StoreScheduleExceptionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'branch_id.required' => 'حقل الفرع مطلوب.',
-            'branch_id.exists'   => 'الفرع المحدد غير موجود.',
-            'date.required'      => 'حقل التاريخ مطلوب.',
-            'is_closed.required' => 'حقل حالة الإغلاق مطلوب.',
+            'branch_id.required' => __('حقل الفرع مطلوب.'),
+            'branch_id.exists'   => __('الفرع المحدد غير موجود.'),
+            'date.required'      => __('حقل التاريخ مطلوب.'),
+            'is_closed.required' => __('حقل حالة الإغلاق مطلوب.'),
         ];
     }
 }

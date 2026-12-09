@@ -213,7 +213,7 @@ class TenantDatabaseMigrationService
             ->first();
 
         if ($migration && $migration->isCutoverCompleted()) {
-            throw new \RuntimeException('لا يمكن التراجع بعد تحويل مؤشر العيادة إلى القاعدة المستقلة. يمكن استئناف تنظيف المصدر فقط.');
+            throw new \RuntimeException(__('لا يمكن التراجع بعد تحويل مؤشر العيادة إلى القاعدة المستقلة. يمكن استئناف تنظيف المصدر فقط.'));
         }
 
         $this->tenantManager->unfreezeClinicWrites($clinic);

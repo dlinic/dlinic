@@ -41,12 +41,12 @@ class CompletePatientProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.string' => 'الاسم يجب أن يكون نصاً صالحاً.',
-            'email.email' => 'البريد الإلكتروني يجب أن يكون صالحاً.',
-            'blood_type.string' => 'فصيلة الدم يجب أن تكون نصاً صالحاً.',
-            'chronic_conditions.array' => 'الأمراض المزمنة يجب أن تكون في صيغة قائمة.',
-            'emergency_contact.array' => 'بيانات الطوارئ يجب أن تكون بصيغة صحيحة.',
-            'emergency_contact.phone.phone_number' => 'رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح مكون من 11 رقماً ويبدأ بـ 01.',
+            'name.string' => __('الاسم يجب أن يكون نصاً صالحاً.'),
+            'email.email' => __('البريد الإلكتروني يجب أن يكون صالحاً.'),
+            'blood_type.string' => __('فصيلة الدم يجب أن تكون نصاً صالحاً.'),
+            'chronic_conditions.array' => __('الأمراض المزمنة يجب أن تكون في صيغة قائمة.'),
+            'emergency_contact.array' => __('بيانات الطوارئ يجب أن تكون بصيغة صحيحة.'),
+            'emergency_contact.phone.phone_number' => __('رقم هاتف الطوارئ يجب أن يكون رقم هاتف مصري صحيح مكون من 11 رقماً ويبدأ بـ 01.'),
         ];
     }
 }

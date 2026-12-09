@@ -92,7 +92,7 @@ class MobileAuthSessionController extends Controller
             return $this->mobileApiResponse([
                 'success'    => false,
                 'error_code' => 'PASSWORD_CHANGE_REQUIRED',
-                'message'    => 'يجب تغيير كلمة المرور المؤقتة قبل متابعة الدخول.',
+                'message'    => __('يجب تغيير كلمة المرور المؤقتة قبل متابعة الدخول.'),
             ], 403);
         }
 

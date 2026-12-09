@@ -52,7 +52,7 @@ class StaffQaController extends Controller
     {
         if ($error = $this->authorizeStaff($request)) return $error;
         $question = $this->qaService->findPending($id, $this->getClinicId($request));
-        if (! $question) return $this->respond($request, ['success' => false, 'message' => 'السؤال غير موجود أو تمت الإجابة عليه مسبقاً.'], 404);
+        if (! $question) return $this->respond($request, ['success' => false, 'message' => __('السؤال غير موجود أو تمت الإجابة عليه مسبقاً.')], 404);
 
         $publish = $request->boolean('publish', true);
         $validated = $request->validated();
@@ -66,7 +66,7 @@ class StaffQaController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => $publish ? 'تم اعتماد الرد الطبي ونشره في بنك الأسئلة الشائعة بنجاح.' : 'تم اعتماد الرد الطبي وإرساله للمريض بنجاح.',
+            'message' => $publish ? __('تم اعتماد الرد الطبي ونشره في بنك الأسئلة الشائعة بنجاح.') : __('تم اعتماد الرد الطبي وإرساله للمريض بنجاح.'),
             'data' => new QaQuestionResource($question),
         ]);
     }
@@ -77,7 +77,7 @@ class StaffQaController extends Controller
         $faq = $this->qaService->createFaq($this->getClinicId($request), $request->user()?->id, $request->validated());
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تمت إضافة السؤال الطبي ونشره بنجاح في بنك المعرفة.',
+            'message' => __('تمت إضافة السؤال الطبي ونشره بنجاح في بنك المعرفة.'),
             'data' => new QaQuestionResource($faq),
         ], 201);
     }
@@ -86,13 +86,13 @@ class StaffQaController extends Controller
     {
         if ($error = $this->authorizeStaff($request)) return $error;
         $question = $this->qaService->find($id, $this->getClinicId($request));
-        if (! $question) return $this->respond($request, ['success' => false, 'message' => 'السؤال غير موجود.'], 404);
+        if (! $question) return $this->respond($request, ['success' => false, 'message' => __('السؤال غير موجود.')], 404);
 
         $isPublished = $request->has('publish') ? $request->boolean('publish') : ! $question->is_published;
         $question = $this->qaService->togglePublish($question, $isPublished);
         return $this->respond($request, [
             'success' => true,
-            'message' => $isPublished ? 'تم نشر السؤال في بنك الأسئلة الشائعة.' : 'تم إخفاء السؤال من بنك الأسئلة الشائعة.',
+            'message' => $isPublished ? __('تم نشر السؤال في بنك الأسئلة الشائعة.') : __('تم إخفاء السؤال من بنك الأسئلة الشائعة.'),
             'data' => new QaQuestionResource($question),
         ]);
     }
@@ -101,14 +101,14 @@ class StaffQaController extends Controller
     {
         if ($error = $this->authorizeStaff($request)) return $error;
         $question = $this->qaService->find($id, $this->getClinicId($request));
-        if (! $question) return $this->respond($request, ['success' => false, 'message' => 'السؤال غير موجود.'], 404);
+        if (! $question) return $this->respond($request, ['success' => false, 'message' => __('السؤال غير موجود.')], 404);
         $validated = $request->validated();
         $question = $this->qaService->updateAnswer(
             $question,
             $validated['answer'],
             \Illuminate\Support\Arr::only($validated, ['answer_en', 'doctor_note_en', 'tags_en'])
         );
-        return $this->respond($request, ['success' => true, 'message' => 'تم تعديل الإجابة الطبية بنجاح.', 'data' => new QaQuestionResource($question)]);
+        return $this->respond($request, ['success' => true, 'message' => __('تم تعديل الإجابة الطبية بنجاح.'), 'data' => new QaQuestionResource($question)]);
     }
 
     private function getClinicId(Request $request): ?int
@@ -123,12 +123,12 @@ class StaffQaController extends Controller
     {
         $user = $request->user();
         if (! $user instanceof ClinicStaff) {
-            return $this->respond($request, ['success' => false, 'message' => 'غير مصرح بهذا الإجراء. هذا المسار مخصص للطاقم الطبي فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('غير مصرح بهذا الإجراء. هذا المسار مخصص للطاقم الطبي فقط.')], 403);
         }
-        if (! $user->is_active) return $this->respond($request, ['success' => false, 'message' => 'حساب الطاقم غير نشط.'], 403);
+        if (! $user->is_active) return $this->respond($request, ['success' => false, 'message' => __('حساب الطاقم غير نشط.')], 403);
         if ($user->staff_type !== 'doctor') {
             $hasPermission = $user->role?->permissions()->where('key', 'manage_chat')->where('is_active', true)->exists() ?? false;
-            if (! $hasPermission) return $this->respond($request, ['success' => false, 'message' => 'ليس لديك صلاحية إدارة الاستشارات والأسئلة الطبية.'], 403);
+            if (! $hasPermission) return $this->respond($request, ['success' => false, 'message' => __('ليس لديك صلاحية إدارة الاستشارات والأسئلة الطبية.')], 403);
         }
         return null;
     }

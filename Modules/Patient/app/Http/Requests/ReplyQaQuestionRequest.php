@@ -20,8 +20,8 @@ class ReplyQaQuestionRequest extends PatientApiRequest
     public function messages(): array
     {
         return [
-            'answer.required' => 'يرجى كتابة نص الإجابة الطبية.',
-            'answer.max' => 'يجب ألا تتجاوز الإجابة 2000 حرف.',
+            'answer.required' => __('يرجى كتابة نص الإجابة الطبية.'),
+            'answer.max' => __('يجب ألا تتجاوز الإجابة 2000 حرف.'),
         ];
     }
 }

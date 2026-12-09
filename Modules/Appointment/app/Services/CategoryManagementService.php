@@ -60,7 +60,7 @@ class CategoryManagementService
         return [
             'success'     => true,
             'status_code' => 201,
-            'message'     => 'تم إنشاء التصنيف بنجاح.',
+            'message'     => __('تم إنشاء التصنيف بنجاح.'),
             'category'    => $category,
         ];
     }
@@ -100,7 +100,7 @@ class CategoryManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'التصنيف المطلوب غير موجود أو غير مصرح لك بتعديله.',
+                'message'     => __('التصنيف المطلوب غير موجود أو غير مصرح لك بتعديله.'),
             ];
         }
 
@@ -117,7 +117,7 @@ class CategoryManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تحديث بيانات التصنيف بنجاح.',
+            'message'     => __('تم تحديث بيانات التصنيف بنجاح.'),
             'category'    => $category,
         ];
     }
@@ -135,7 +135,7 @@ class CategoryManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'التصنيف المطلوب غير موجود أو غير مصرح لك بحذفه.',
+                'message'     => __('التصنيف المطلوب غير موجود أو غير مصرح لك بحذفه.'),
             ];
         }
 
@@ -148,7 +148,7 @@ class CategoryManagementService
             return [
                 'success'        => false,
                 'status_code'    => 422,
-                'message'        => 'لا يمكن حذف التصنيف لأنه مرتبط بخدمات حالية. يرجى حذف الخدمات أو نقلها لتصنيف آخر أولاً.',
+                'message'        => __('لا يمكن حذف التصنيف لأنه مرتبط بخدمات حالية. يرجى حذف الخدمات أو نقلها لتصنيف آخر أولاً.'),
                 'services_count' => $linkedServices->count(),
                 'services'       => $linkedServices->map(fn($service) => [
                     'id'   => $service->id,
@@ -164,7 +164,7 @@ class CategoryManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم حذف التصنيف بنجاح.',
+            'message'     => __('تم حذف التصنيف بنجاح.'),
         ];
     }
 

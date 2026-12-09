@@ -34,9 +34,9 @@ class StaffLoginRequest extends FormRequest
         $isEn = \Modules\Auth\Services\UnifiedAuthService::isEnglish();
 
         return [
-            'phone.required' => $isEn ? 'Phone number is required.' : 'رقم الهاتف مطلوب.',
-            'password.required' => $isEn ? 'Password is required.' : 'كلمة المرور مطلوبة.',
-            'platform.in' => $isEn ? 'Invalid device platform.' : 'نوع منصة الجهاز غير صالح.',
+            'phone.required' => $isEn ? 'Phone number is required.' : __('رقم الهاتف مطلوب.'),
+            'password.required' => $isEn ? 'Password is required.' : __('كلمة المرور مطلوبة.'),
+            'platform.in' => $isEn ? 'Invalid device platform.' : __('نوع منصة الجهاز غير صالح.'),
         ];
     }
 
@@ -45,10 +45,10 @@ class StaffLoginRequest extends FormRequest
         $isEn = \Modules\Auth\Services\UnifiedAuthService::isEnglish();
 
         return [
-            'phone' => $isEn ? 'Phone' : 'رقم الهاتف',
-            'password' => $isEn ? 'Password' : 'كلمة المرور',
-            'clinic_id' => $isEn ? 'Clinic ID' : 'معرف العيادة',
-            'platform' => $isEn ? 'Platform' : 'نوع منصة الجهاز',
+            'phone' => $isEn ? 'Phone' : __('رقم الهاتف'),
+            'password' => $isEn ? 'Password' : __('كلمة المرور'),
+            'clinic_id' => $isEn ? 'Clinic ID' : __('معرف العيادة'),
+            'platform' => $isEn ? 'Platform' : __('نوع منصة الجهاز'),
         ];
     }
 }

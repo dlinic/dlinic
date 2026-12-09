@@ -28,7 +28,7 @@ class UpdateClinicShortCodeRequest extends FormRequest
                 function ($attribute, $value, $fail) use ($clinicId): void {
                     if (is_string($value) && \App\Models\Clinic::matchingWorkspaceCode($value)
                         ->when($clinicId, fn ($query) => $query->whereKeyNot($clinicId))->exists()) {
-                        $fail('هذا الكود المختصر مستخدم بالفعل.');
+                        $fail(__('هذا الكود المختصر مستخدم بالفعل.'));
                     }
                 },
             ],

@@ -45,13 +45,13 @@ class StoreBranchRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'name'            => 'اسم الفرع',
-            'phone'           => 'رقم هاتف الفرع',
-            'address'         => 'العنوان التفصيلي',
-            'google_maps_url' => 'رابط خرائط جوجل',
-            'latitude'        => 'خط العرض',
-            'longitude'       => 'خط الطول',
-            'status'          => 'حالة الفرع',
+            'name'            => __('اسم الفرع'),
+            'phone'           => __('رقم هاتف الفرع'),
+            'address'         => __('العنوان التفصيلي'),
+            'google_maps_url' => __('رابط خرائط جوجل'),
+            'latitude'        => __('خط العرض'),
+            'longitude'       => __('خط الطول'),
+            'status'          => __('حالة الفرع'),
         ];
     }
 
@@ -63,15 +63,15 @@ class StoreBranchRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'        => 'اسم الفرع مطلوب ولا يمكن تركه فارغاً.',
-            'name.max'             => 'يجب ألا يتجاوز اسم الفرع 255 حرفاً.',
-            'address.required'     => 'العنوان التفصيلي للفرع مطلوب.',
-            'google_maps_url.url'  => 'رابط خرائط جوجل يجب أن يكون رابطاً صالحاً يبدأ بـ http:// أو https://.',
-            'latitude.numeric'     => 'خط العرض يجب أن يكون قيمة رقمية.',
-            'latitude.between'     => 'قيمة خط العرض يجب أن تكون بين -90 و 90.',
-            'longitude.numeric'    => 'خط الطول يجب أن يكون قيمة رقمية.',
-            'longitude.between'    => 'قيمة خط الطول يجب أن تكون بين -180 و 180.',
-            'status.in'            => 'حالة الفرع يجب أن تكون إما active أو inactive.',
+            'name.required'        => __('اسم الفرع مطلوب ولا يمكن تركه فارغاً.'),
+            'name.max'             => __('يجب ألا يتجاوز اسم الفرع 255 حرفاً.'),
+            'address.required'     => __('العنوان التفصيلي للفرع مطلوب.'),
+            'google_maps_url.url'  => __('رابط خرائط جوجل يجب أن يكون رابطاً صالحاً يبدأ بـ http:// أو https://.'),
+            'latitude.numeric'     => __('خط العرض يجب أن يكون قيمة رقمية.'),
+            'latitude.between'     => __('قيمة خط العرض يجب أن تكون بين -90 و 90.'),
+            'longitude.numeric'    => __('خط الطول يجب أن يكون قيمة رقمية.'),
+            'longitude.between'    => __('قيمة خط الطول يجب أن تكون بين -180 و 180.'),
+            'status.in'            => __('حالة الفرع يجب أن تكون إما active أو inactive.'),
         ];
     }
 }

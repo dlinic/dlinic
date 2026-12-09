@@ -33,7 +33,7 @@ class EnsureClinicIsActive
             $isWebhookOrCallback = $request->is('*webhook*') || $request->is('*callback*');
 
             if ($isMutatingMethod || $isWebhookOrCallback) {
-                $message = 'العيادة قيد الترقية والصيانة المؤقتة، يرجى المحاولة بعد قليل.';
+                $message = __('العيادة قيد الترقية والصيانة المؤقتة، يرجى المحاولة بعد قليل.');
                 if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
                     return response()->json([
                         'success' => false,
@@ -55,7 +55,7 @@ class EnsureClinicIsActive
             if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'العيادة متوقفة مؤقتاً لمراجعة الحساب.',
+                    'message' => __('العيادة متوقفة مؤقتاً لمراجعة الحساب.'),
                     'code' => 'CLINIC_SUSPENDED',
                     'status' => $clinic->status,
                 ], 403);

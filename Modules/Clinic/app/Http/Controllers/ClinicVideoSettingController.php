@@ -48,7 +48,7 @@ class ClinicVideoSettingController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse((new ClinicVideoSettingsPayloadResource([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو تعذر تحديدها.',
+                'message' => __('العيادة المطلوبة غير موجودة أو تعذر تحديدها.'),
             ]))->resolve($request), 404);
         }
 
@@ -75,7 +75,7 @@ class ClinicVideoSettingController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse((new ClinicVideoSettingsPayloadResource([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو تعذر تحديدها.',
+                'message' => __('العيادة المطلوبة غير موجودة أو تعذر تحديدها.'),
             ]))->resolve($request), 404);
         }
         return $this->moduleApiResponse((new ClinicVideoSettingsPayloadResource($this->settingsService->update($clinic->id, $request->validated())))->resolve($request));

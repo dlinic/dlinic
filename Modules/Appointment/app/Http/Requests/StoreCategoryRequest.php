@@ -26,16 +26,16 @@ class StoreCategoryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم التصنيف مطلوب.',
-            'name.string'   => 'اسم التصنيف يجب أن يكون نصاً صالحاً.',
-            'name.max'      => 'اسم التصنيف يجب ألا يتجاوز 255 حرفاً.',
+            'name.required' => __('اسم التصنيف مطلوب.'),
+            'name.string'   => __('اسم التصنيف يجب أن يكون نصاً صالحاً.'),
+            'name.max'      => __('اسم التصنيف يجب ألا يتجاوز 255 حرفاً.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'name' => 'اسم التصنيف',
+            'name' => __('اسم التصنيف'),
         ];
     }
 
@@ -43,7 +43,7 @@ class StoreCategoryRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات التصنيف غير صالحة.',
+            'message' => __('بيانات التصنيف غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

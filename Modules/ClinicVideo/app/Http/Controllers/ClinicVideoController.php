@@ -76,7 +76,7 @@ class ClinicVideoController extends Controller
         if (! $video) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفيديو المطلوب غير موجود أو غير مصرح لك بالوصول إليه.',
+                'message' => __('الفيديو المطلوب غير موجود أو غير مصرح لك بالوصول إليه.'),
             ], 404);
         }
 

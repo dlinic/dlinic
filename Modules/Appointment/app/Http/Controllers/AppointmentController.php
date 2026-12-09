@@ -121,7 +121,7 @@ class AppointmentController extends Controller
         $user = $request->user();
 
         if (! $user instanceof Patient) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح للمرضى فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح للمرضى فقط.')], 403);
         }
 
         $patient = $this->resolveActingPatient($request, $user);
@@ -274,7 +274,7 @@ class AppointmentController extends Controller
             return $this->respond($request, [
                 'success' => false,
                 'status_code' => 422,
-                'message' => 'وسيلة الدفع المحددة غير مدعومة.',
+                'message' => __('وسيلة الدفع المحددة غير مدعومة.'),
             ], 422);
         }
         $result = $this->appointmentService->initiatePatientPayment($id, $user, $channel);
@@ -310,7 +310,7 @@ class AppointmentController extends Controller
 
         $appointment = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()->find($id);
         if (! $appointment) {
-            return $this->respond($request, ['message' => 'الموعد غير موجود'], 404);
+            return $this->respond($request, ['message' => __('الموعد غير موجود')], 404);
         }
 
         $allowed = match (true) {
@@ -320,7 +320,7 @@ class AppointmentController extends Controller
         };
 
         if (! $allowed) {
-            return $this->respond($request, ['message' => 'غير مصرح لك بعرض حالة دفع هذا الموعد.'], 403);
+            return $this->respond($request, ['message' => __('غير مصرح لك بعرض حالة دفع هذا الموعد.')], 403);
         }
 
         $payment = \Modules\Payment\Models\Payment::withoutGlobalScopes()

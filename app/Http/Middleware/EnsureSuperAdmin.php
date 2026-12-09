@@ -25,7 +25,7 @@ class EnsureSuperAdmin
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'يجب تسجيل الدخول كمسؤول للنظام.',
+                    'message' => __('يجب تسجيل الدخول كمسؤول للنظام.'),
                 ], 401);
             }
 
@@ -36,10 +36,10 @@ class EnsureSuperAdmin
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'غير مصرح بالوصول إلى لوحة التحكم المركزية للسوبر أدمن.',
+                    'message' => __('غير مصرح بالوصول إلى لوحة التحكم المركزية للسوبر أدمن.'),
                 ], 403);
             }
-            abort(403, 'غير مصرح بالوصول إلى لوحة التحكم المركزية للسوبر أدمن.');
+            abort(403, __('غير مصرح بالوصول إلى لوحة التحكم المركزية للسوبر أدمن.'));
         }
 
         if ($user->is_suspended) {
@@ -50,12 +50,12 @@ class EnsureSuperAdmin
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'تم إيقاف حسابك من قبل إدارة المنصة.',
+                    'message' => __('تم إيقاف حسابك من قبل إدارة المنصة.'),
                 ], 403);
             }
 
             return redirect()->route('admin.login')->withErrors([
-                'login' => 'تم إيقاف حسابك من قبل إدارة المنصة.',
+                'login' => __('تم إيقاف حسابك من قبل إدارة المنصة.'),
             ]);
         }
 
@@ -87,7 +87,7 @@ class EnsureSuperAdmin
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'مطلوب التحقق الثنائي (2FA) لإتمام الدخول.',
+                    'message' => __('مطلوب التحقق الثنائي (2FA) لإتمام الدخول.'),
                 ], 403);
             }
 

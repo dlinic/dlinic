@@ -82,7 +82,7 @@ class AppointmentSettingsService
 
         return [
             'success' => true,
-            'message' => 'تم حفظ إعدادات الحجز بنجاح.',
+            'message' => __('تم حفظ إعدادات الحجز بنجاح.'),
             'data' => $this->formatSetting($setting, $clinicId),
         ];
     }

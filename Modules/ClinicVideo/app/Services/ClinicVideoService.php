@@ -189,7 +189,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
+                'message'     => __('الفيديو المطلوب غير موجود أو غير متاح حالياً.'),
             ];
         }
 
@@ -201,7 +201,7 @@ class ClinicVideoService
             $existingLike->delete();
             $video->decrement('likes_count');
             $isLiked = false;
-            $message = 'تم إلغاء الإعجاب بالفيديو.';
+            $message = __('تم إلغاء الإعجاب بالفيديو.');
         } else {
             ClinicVideoLike::create([
                 'clinic_id'       => $clinicId,
@@ -210,7 +210,7 @@ class ClinicVideoService
             ]);
             $video->increment('likes_count');
             $isLiked = true;
-            $message = 'تم تسجيل الإعجاب بالفيديو بنجاح.';
+            $message = __('تم تسجيل الإعجاب بالفيديو بنجاح.');
         }
 
         $freshVideo = $video->fresh();
@@ -239,7 +239,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
+                'message'     => __('الفيديو المطلوب غير موجود أو غير متاح حالياً.'),
             ];
         }
 
@@ -251,7 +251,7 @@ class ClinicVideoService
             $existingSave->delete();
             $video->decrement('saves_count');
             $isSaved = false;
-            $message = 'تمت إزالة الفيديو من قائمة المحفوظات.';
+            $message = __('تمت إزالة الفيديو من قائمة المحفوظات.');
         } else {
             ClinicVideoSave::create([
                 'clinic_id'       => $clinicId,
@@ -260,7 +260,7 @@ class ClinicVideoService
             ]);
             $video->increment('saves_count');
             $isSaved = true;
-            $message = 'تم حفظ الفيديو في القائمة بنجاح.';
+            $message = __('تم حفظ الفيديو في القائمة بنجاح.');
         }
 
         $freshVideo = $video->fresh();
@@ -295,7 +295,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
+                'message'     => __('الفيديو المطلوب غير موجود أو غير متاح حالياً.'),
             ];
         }
 
@@ -318,7 +318,7 @@ class ClinicVideoService
                 'success'     => true,
                 'status_code' => 200,
                 'counted'     => true,
-                'message'     => 'تم احتساب المشاهدة بنجاح.',
+                'message'     => __('تم احتساب المشاهدة بنجاح.'),
                 'data'        => [
                     'video_id'        => $video->id,
                     'counted'         => true,
@@ -332,7 +332,7 @@ class ClinicVideoService
             'success'     => true,
             'status_code' => 200,
             'counted'     => false,
-            'message'     => 'لم يتم احتساب المشاهدة لأن مدة المشاهدة أقل من 10 ثوانٍ.',
+            'message'     => __('لم يتم احتساب المشاهدة لأن مدة المشاهدة أقل من 10 ثوانٍ.'),
             'data'        => [
                 'video_id'        => $video->id,
                 'counted'         => false,
@@ -388,7 +388,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'ميزة الفيديوهات التعريفية القصيرة غير مفعّلة لهذه العيادة.',
+                'message'     => __('ميزة الفيديوهات التعريفية القصيرة غير مفعّلة لهذه العيادة.'),
             ];
         }
 
@@ -398,7 +398,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'تم الوصول إلى الحد الأقصى المسموح به (3 فيديوهات خلال 7 أيام) للعيادة.',
+                'message'     => __('تم الوصول إلى الحد الأقصى المسموح به (3 فيديوهات خلال 7 أيام) للعيادة.'),
                 'quota'       => [
                     'used'  => $recentCount,
                     'limit' => self::MAX_VIDEOS_PER_WEEK,
@@ -414,7 +414,7 @@ class ClinicVideoService
                 return [
                     'success'     => false,
                     'status_code' => 422,
-                    'message'     => 'الفرع المحدد غير موجود أو لا ينتمي إلى هذه العيادة.',
+                    'message'     => __('الفرع المحدد غير موجود أو لا ينتمي إلى هذه العيادة.'),
                 ];
             }
         }
@@ -430,7 +430,7 @@ class ClinicVideoService
                 return [
                     'success'     => false,
                     'status_code' => 422,
-                    'message'     => 'تصنيف الفيديو المحدد غير موجود أو لا ينتمي إلى هذه العيادة.',
+                    'message'     => __('تصنيف الفيديو المحدد غير موجود أو لا ينتمي إلى هذه العيادة.'),
                 ];
             }
         }
@@ -451,7 +451,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'مدة الفيديو يجب ألا تتجاوز 60 ثانية.',
+                'message'     => __('مدة الفيديو يجب ألا تتجاوز 60 ثانية.'),
             ];
         }
 
@@ -486,7 +486,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 500,
-                'message'     => 'فشل رفع ملف الفيديو إلى وحدة التخزين.',
+                'message'     => __('فشل رفع ملف الفيديو إلى وحدة التخزين.'),
             ];
         }
 
@@ -558,7 +558,7 @@ class ClinicVideoService
         return [
             'success'     => true,
             'status_code' => 201,
-            'message'     => 'تم رفع وحفظ فيديو العيادة بنجاح.',
+            'message'     => __('تم رفع وحفظ فيديو العيادة بنجاح.'),
             'data'        => $clinicVideo,
             'quota'       => [
                 'used'      => $recentCount + 1,
@@ -579,7 +579,7 @@ class ClinicVideoService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الفيديو المطلوب غير موجود أو غير تابع لهذه العيادة.',
+                'message'     => __('الفيديو المطلوب غير موجود أو غير تابع لهذه العيادة.'),
             ];
         }
 
@@ -591,7 +591,7 @@ class ClinicVideoService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم حذف الفيديو بنجاح.',
+            'message'     => __('تم حذف الفيديو بنجاح.'),
         ];
     }
 

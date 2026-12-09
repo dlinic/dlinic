@@ -21,7 +21,7 @@ class EnsureUserIsDoctor
         if (!$user || $user->staff_type !== 'doctor') {
             return response()->json([
                 'success' => false,
-                'message' => 'غير مصرح بهذا الإجراء. هذا الإجراء مخصص للطبيب مالك العيادة فقط.'
+                'message' => __('غير مصرح بهذا الإجراء. هذا الإجراء مخصص للطبيب مالك العيادة فقط.')
             ], 403);
         }
 
@@ -32,7 +32,7 @@ class EnsureUserIsDoctor
             return response()->json([
                 'success'    => false,
                 'error_code' => 'PASSWORD_CHANGE_REQUIRED',
-                'message'    => 'يجب تغيير كلمة المرور المؤقتة قبل استخدام التطبيق.',
+                'message'    => __('يجب تغيير كلمة المرور المؤقتة قبل استخدام التطبيق.'),
             ], 403);
         }
 

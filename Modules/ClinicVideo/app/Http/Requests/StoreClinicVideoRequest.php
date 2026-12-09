@@ -39,35 +39,35 @@ class StoreClinicVideoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'video.required'             => 'ملف الفيديو إجباري ومطلوب.',
-            'video.file'                 => 'يجب أن يكون الملف المرفوع ملفاً صالحاً.',
-            'video.mimetypes'            => 'صيغة الفيديو غير مدعومة. الصيغ المسموحة: MP4, MOV, WebM.',
-            'video.max'                  => 'حجم ملف الفيديو يجب ألا يتجاوز 50 ميجابايت.',
-            'branch_id.integer'          => 'معرّف الفرع يجب أن يكون رقماً صحيحاً.',
-            'branch_id.exists'           => 'الفرع المحدد غير موجود في النظام.',
-            'video_category_id.integer'  => 'معرف تصنيف الفيديو يجب أن يكون رقماً صحيحاً.',
-            'video_category_id.exists'   => 'تصنيف الفيديو المحدد غير موجود.',
-            'title.string'               => 'عنوان الفيديو يجب أن يكون نصاً.',
-            'title.max'                  => 'عنوان الفيديو يجب ألا يتجاوز 255 حرفاً.',
-            'description.max'            => 'وصف الفيديو يجب ألا يتجاوز 1000 حرف.',            'duration_seconds.integer'   => 'مدة الفيديو يجب أن تكون رقماً صحيحاً بالثواني.',
-            'duration_seconds.min'       => 'مدة الفيديو يجب ألا تقل عن ثانية واحدة.',
-            'duration_seconds.max'       => 'مدة الفيديو يجب ألا تتجاوز 60 ثانية.',
+            'video.required'             => __('ملف الفيديو إجباري ومطلوب.'),
+            'video.file'                 => __('يجب أن يكون الملف المرفوع ملفاً صالحاً.'),
+            'video.mimetypes'            => __('صيغة الفيديو غير مدعومة. الصيغ المسموحة: MP4, MOV, WebM.'),
+            'video.max'                  => __('حجم ملف الفيديو يجب ألا يتجاوز 50 ميجابايت.'),
+            'branch_id.integer'          => __('معرّف الفرع يجب أن يكون رقماً صحيحاً.'),
+            'branch_id.exists'           => __('الفرع المحدد غير موجود في النظام.'),
+            'video_category_id.integer'  => __('معرف تصنيف الفيديو يجب أن يكون رقماً صحيحاً.'),
+            'video_category_id.exists'   => __('تصنيف الفيديو المحدد غير موجود.'),
+            'title.string'               => __('عنوان الفيديو يجب أن يكون نصاً.'),
+            'title.max'                  => __('عنوان الفيديو يجب ألا يتجاوز 255 حرفاً.'),
+            'description.max'            => __('وصف الفيديو يجب ألا يتجاوز 1000 حرف.'),            'duration_seconds.integer'   => __('مدة الفيديو يجب أن تكون رقماً صحيحاً بالثواني.'),
+            'duration_seconds.min'       => __('مدة الفيديو يجب ألا تقل عن ثانية واحدة.'),
+            'duration_seconds.max'       => __('مدة الفيديو يجب ألا تتجاوز 60 ثانية.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'video'             => 'ملف الفيديو',
-            'branch_id'         => 'الفرع',
-            'video_category_id' => 'تصنيف الفيديو',
-            'title'             => 'عنوان الفيديو',
-            'title_en'          => 'عنوان الفيديو بالإنجليزية',
-            'hashtags'          => 'الهاشتاجات',
-            'hashtags_en'       => 'الهاشتاجات بالإنجليزية',
-            'description'       => 'الوصف',
-            'description_en'    => 'الوصف بالإنجليزية',
-            'duration_seconds'  => 'مدة الفيديو',
+            'video'             => __('ملف الفيديو'),
+            'branch_id'         => __('الفرع'),
+            'video_category_id' => __('تصنيف الفيديو'),
+            'title'             => __('عنوان الفيديو'),
+            'title_en'          => __('عنوان الفيديو بالإنجليزية'),
+            'hashtags'          => __('الهاشتاجات'),
+            'hashtags_en'       => __('الهاشتاجات بالإنجليزية'),
+            'description'       => __('الوصف'),
+            'description_en'    => __('الوصف بالإنجليزية'),
+            'duration_seconds'  => __('مدة الفيديو'),
         ];
     }
 
@@ -75,7 +75,7 @@ class StoreClinicVideoRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات الفيديو غير صالحة.',
+            'message' => __('بيانات الفيديو غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

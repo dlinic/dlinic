@@ -29,15 +29,15 @@ class SaveSchedulesRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'schedules.required'                 => 'يجب تقديم قائمة المواعيد والجدول الأسبوعي.',
-            'schedules.min'                      => 'يجب تقديم موعد واحد على الأقل.',
-            'schedules.*.day_of_week.required'   => 'يوم الأسبوع مطلوب لكل موعد.',
-            'schedules.*.day_of_week.in'         => 'يوم الأسبوع غير صالح.',
-            'schedules.*.start_time.required'    => 'وقت البدء مطلوب.',
-            'schedules.*.start_time.date_format' => 'صيغة وقت البدء غير صالحة (HH:MM).',
-            'schedules.*.end_time.required'      => 'وقت الانتهاء مطلوب.',
-            'schedules.*.end_time.date_format'   => 'صيغة وقت الانتهاء غير صالحة (HH:MM).',
-            'schedules.*.end_time.after'         => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
+            'schedules.required'                 => __('يجب تقديم قائمة المواعيد والجدول الأسبوعي.'),
+            'schedules.min'                      => __('يجب تقديم موعد واحد على الأقل.'),
+            'schedules.*.day_of_week.required'   => __('يوم الأسبوع مطلوب لكل موعد.'),
+            'schedules.*.day_of_week.in'         => __('يوم الأسبوع غير صالح.'),
+            'schedules.*.start_time.required'    => __('وقت البدء مطلوب.'),
+            'schedules.*.start_time.date_format' => __('صيغة وقت البدء غير صالحة (HH:MM).'),
+            'schedules.*.end_time.required'      => __('وقت الانتهاء مطلوب.'),
+            'schedules.*.end_time.date_format'   => __('صيغة وقت الانتهاء غير صالحة (HH:MM).'),
+            'schedules.*.end_time.after'         => __('وقت الانتهاء يجب أن يكون بعد وقت البدء.'),
         ];
     }
 }

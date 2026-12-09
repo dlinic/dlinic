@@ -151,7 +151,7 @@ class FileService
     public function download(string $filePath, ?string $downloadName = null, string $disk = 'local'): StreamedResponse
     {
         if (! $this->isSafeRelativePath($filePath)) {
-            abort(404, 'الملف المطلوب غير موجود في وحدة التخزين.');
+            abort(404, __('الملف المطلوب غير موجود في وحدة التخزين.'));
         }
 
         $this->storageConfig->applyRuntimeConfig();
@@ -159,7 +159,7 @@ class FileService
         $targetDisk = $this->storageConfig->resolveDiskForPath($disk, $filePath, $isPrivate);
 
         if (! Storage::disk($targetDisk)->exists($filePath)) {
-            abort(404, 'الملف المطلوب غير موجود في وحدة التخزين.');
+            abort(404, __('الملف المطلوب غير موجود في وحدة التخزين.'));
         }
 
         return Storage::disk($targetDisk)->download($filePath, $downloadName, [

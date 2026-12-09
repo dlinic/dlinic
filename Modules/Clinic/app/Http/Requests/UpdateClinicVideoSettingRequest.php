@@ -36,16 +36,16 @@ class UpdateClinicVideoSettingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'is_enabled.boolean'           => 'حالة تفعيل مكالمات الفيديو يجب أن تكون true أو false.',
-            'booking_mode.in'              => 'نمط الحجز يجب أن يكون إما require_approval (يتطلب موافقة) أو auto_confirm (تأكيد فوري).',
-            'consultation_fee.numeric'     => 'سعر استشارة الفيديو يجب أن يكون رقماً صالحاً.',
-            'consultation_fee.min'         => 'سعر استشارة الفيديو لا يمكن أن يكون سالباً.',
-            'duration_minutes.integer'     => 'مدة مكالمة الفيديو بالدقائق يجب أن تكون رقماً صحيحاً.',
-            'duration_minutes.min'         => 'مدة مكالمة الفيديو يجب أن تكون 5 دقائق على الأقل.',
-            'duration_minutes.max'         => 'مدة مكالمة الفيديو لا يمكن أن تتجاوز 180 دقيقة.',
-            'payment_window_hours.integer' => 'مهلة السداد بالساعات يجب أن تكون رقماً صحيحاً.',
-            'payment_window_hours.min'     => 'أقل مهلة لسداد رسوم المكالمة هي ساعة واحدة.',
-            'payment_window_hours.max'     => 'أقصى مهلة لسداد رسوم المكالمة هي 72 ساعة.',
+            'is_enabled.boolean'           => __('حالة تفعيل مكالمات الفيديو يجب أن تكون true أو false.'),
+            'booking_mode.in'              => __('نمط الحجز يجب أن يكون إما require_approval (يتطلب موافقة) أو auto_confirm (تأكيد فوري).'),
+            'consultation_fee.numeric'     => __('سعر استشارة الفيديو يجب أن يكون رقماً صالحاً.'),
+            'consultation_fee.min'         => __('سعر استشارة الفيديو لا يمكن أن يكون سالباً.'),
+            'duration_minutes.integer'     => __('مدة مكالمة الفيديو بالدقائق يجب أن تكون رقماً صحيحاً.'),
+            'duration_minutes.min'         => __('مدة مكالمة الفيديو يجب أن تكون 5 دقائق على الأقل.'),
+            'duration_minutes.max'         => __('مدة مكالمة الفيديو لا يمكن أن تتجاوز 180 دقيقة.'),
+            'payment_window_hours.integer' => __('مهلة السداد بالساعات يجب أن تكون رقماً صحيحاً.'),
+            'payment_window_hours.min'     => __('أقل مهلة لسداد رسوم المكالمة هي ساعة واحدة.'),
+            'payment_window_hours.max'     => __('أقصى مهلة لسداد رسوم المكالمة هي 72 ساعة.'),
         ];
     }
 }

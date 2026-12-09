@@ -31,11 +31,11 @@ class LegacyVerifyOtpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.required' => 'رقم الهاتف مطلوب.',
-            'otp_code.required' => 'كود التحقق مطلوب.',
-            'otp_code.size' => 'كود التحقق يجب أن يتكون من 6 أرقام.',
-            'clinic_id.required' => 'رقم العيادة مطلوب.',
-            'clinic_id.exists' => 'العيادة المحددة غير موجودة أو معطلة حالياً.',
+            'phone.required' => __('رقم الهاتف مطلوب.'),
+            'otp_code.required' => __('كود التحقق مطلوب.'),
+            'otp_code.size' => __('كود التحقق يجب أن يتكون من 6 أرقام.'),
+            'clinic_id.required' => __('رقم العيادة مطلوب.'),
+            'clinic_id.exists' => __('العيادة المحددة غير موجودة أو معطلة حالياً.'),
         ];
     }
 }

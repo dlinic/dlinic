@@ -132,7 +132,7 @@ class ServiceController extends Controller
         if (!$service) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الخدمة المطلوبة غير موجودة أو غير مصرح لك بالوصول إليها.',
+                'message' => __('الخدمة المطلوبة غير موجودة أو غير مصرح لك بالوصول إليها.'),
             ], 404);
         }
 
@@ -184,13 +184,13 @@ class ServiceController extends Controller
         if (!$deleted) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الخدمة المطلوبة غير موجودة أو غير مصرح لك بحذفها.',
+                'message' => __('الخدمة المطلوبة غير موجودة أو غير مصرح لك بحذفها.'),
             ], 404);
         }
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم حذف الخدمة بنجاح.',
+            'message' => __('تم حذف الخدمة بنجاح.'),
         ]);
     }
 
@@ -209,7 +209,7 @@ class ServiceController extends Controller
         if (!$service) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الخدمة المطلوبة غير موجودة أو غير مصرح لك بتعديل حالتها.',
+                'message' => __('الخدمة المطلوبة غير موجودة أو غير مصرح لك بتعديل حالتها.'),
             ], 404);
         }
 

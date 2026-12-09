@@ -31,10 +31,10 @@ class LegacyRequestOtpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.required' => 'رقم الهاتف مطلوب.',
-            'channel.in' => 'قناة الاتصال غير صالحة.',
-            'clinic_id.required' => 'معرف العيادة مطلوب.',
-            'clinic_id.exists' => 'العيادة المحددة غير موجودة أو معطلة حالياً.',
+            'phone.required' => __('رقم الهاتف مطلوب.'),
+            'channel.in' => __('قناة الاتصال غير صالحة.'),
+            'clinic_id.required' => __('معرف العيادة مطلوب.'),
+            'clinic_id.exists' => __('العيادة المحددة غير موجودة أو معطلة حالياً.'),
         ];
     }
 }

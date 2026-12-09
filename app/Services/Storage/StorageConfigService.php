@@ -620,7 +620,7 @@ class StorageConfigService
             || trim((string) ($settings['media_r2_secret_access_key'] ?? '')) === '') {
             return [
                 'success' => false,
-                'message' => 'بيانات الربط غير مكتملة (Account ID / Access Key / Secret Key).',
+                'message' => __('بيانات الربط غير مكتملة (Account ID / Access Key / Secret Key).'),
                 'buckets' => [],
             ];
         }
@@ -636,7 +636,7 @@ class StorageConfigService
                     'configured' => false,
                     'ok' => false,
                     'bucket' => '',
-                    'message' => 'اسم الـ Bucket غير مُدخل.',
+                    'message' => __('اسم الـ Bucket غير مُدخل.'),
                 ];
                 continue;
             }
@@ -690,7 +690,7 @@ class StorageConfigService
         if (! $hasAnyBucket) {
             return [
                 'success' => false,
-                'message' => 'يرجى إدخال اسم Public Bucket أو Private Bucket على الأقل قبل الاختبار.',
+                'message' => __('يرجى إدخال اسم Public Bucket أو Private Bucket على الأقل قبل الاختبار.'),
                 'buckets' => $results,
             ];
         }
@@ -698,7 +698,7 @@ class StorageConfigService
         return [
             'success' => $allSuccess,
             'message' => $allSuccess
-                ? 'تم اختبار الاتصال بـ Cloudflare R2 بنجاح تام.'
+                ? __('تم اختبار الاتصال بـ Cloudflare R2 بنجاح تام.')
                 : 'تعذر الاتصال بأحد الـ Buckets. راجع التفاصيل أدناه.',
             'buckets' => $results,
         ];

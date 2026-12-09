@@ -91,7 +91,7 @@ class IdentifyTenant
 
     protected function buildMigrationFrozenResponse(Request $request): Response
     {
-        $message = 'العيادة قيد الترقية والصيانة المؤقتة، يرجى المحاولة بعد قليل.';
+        $message = __('العيادة قيد الترقية والصيانة المؤقتة، يرجى المحاولة بعد قليل.');
 
         if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
             return response()->json([

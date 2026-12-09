@@ -13,7 +13,7 @@ class ClinicAppCrashResource extends JsonResource
     {
         return [
             'success' => true,
-            'message' => 'تم تسجيل تقرير الخطأ بنجاح وربطه بسجل البناء.',
+            'message' => __('تم تسجيل تقرير الخطأ بنجاح وربطه بسجل البناء.'),
             'crash_id' => $this->resource['crash_id'],
         ];
     }

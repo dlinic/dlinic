@@ -28,7 +28,7 @@ class CheckPhoneRequest extends FormRequest
         $isEn = \Modules\Auth\Services\UnifiedAuthService::isEnglish();
 
         return [
-            'phone.required' => $isEn ? 'Phone number is required.' : 'رقم الهاتف مطلوب.',
+            'phone.required' => $isEn ? 'Phone number is required.' : __('رقم الهاتف مطلوب.'),
         ];
     }
 }

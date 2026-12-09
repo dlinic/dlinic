@@ -52,8 +52,8 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'اسم تصنيف الفيديو مطلوب.',
-                'errors'      => ['name' => ['اسم تصنيف الفيديو مطلوب.']],
+                'message'     => __('اسم تصنيف الفيديو مطلوب.'),
+                'errors'      => ['name' => [__('اسم تصنيف الفيديو مطلوب.')]],
             ];
         }
 
@@ -66,8 +66,8 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'هذا التصنيف موجود بالفعل في العيادة.',
-                'errors'      => ['name' => ['هذا التصنيف موجود بالفعل في العيادة.']],
+                'message'     => __('هذا التصنيف موجود بالفعل في العيادة.'),
+                'errors'      => ['name' => [__('هذا التصنيف موجود بالفعل في العيادة.')]],
             ];
         }
 
@@ -82,7 +82,7 @@ class VideoCategoryService
         return [
             'success'     => true,
             'status_code' => 201,
-            'message'     => 'تم إنشاء تصنيف الفيديو بنجاح.',
+            'message'     => __('تم إنشاء تصنيف الفيديو بنجاح.'),
             'data'        => new VideoCategoryResource($category),
         ];
     }
@@ -101,7 +101,7 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'تصنيف الفيديو غير موجود أو لا ينتمي لهذه العيادة.',
+                'message'     => __('تصنيف الفيديو غير موجود أو لا ينتمي لهذه العيادة.'),
             ];
         }
 
@@ -110,7 +110,7 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'غير مصرح لك بتعديل تصنيف تابع لعيادة أخرى.',
+                'message'     => __('غير مصرح لك بتعديل تصنيف تابع لعيادة أخرى.'),
             ];
         }
 
@@ -120,8 +120,8 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'اسم تصنيف الفيديو مطلوب.',
-                'errors'      => ['name' => ['اسم تصنيف الفيديو مطلوب.']],
+                'message'     => __('اسم تصنيف الفيديو مطلوب.'),
+                'errors'      => ['name' => [__('اسم تصنيف الفيديو مطلوب.')]],
             ];
         }
 
@@ -135,8 +135,8 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'يوجد تصنيف آخر بنفس الاسم في العيادة.',
-                'errors'      => ['name' => ['يوجد تصنيف آخر بنفس الاسم في العيادة.']],
+                'message'     => __('يوجد تصنيف آخر بنفس الاسم في العيادة.'),
+                'errors'      => ['name' => [__('يوجد تصنيف آخر بنفس الاسم في العيادة.')]],
             ];
         }
 
@@ -154,7 +154,7 @@ class VideoCategoryService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تحديث تصنيف الفيديو بنجاح.',
+            'message'     => __('تم تحديث تصنيف الفيديو بنجاح.'),
             'data'        => new VideoCategoryResource($category->fresh()),
         ];
     }
@@ -172,7 +172,7 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'تصنيف الفيديو غير موجود أو لا ينتمي لهذه العيادة.',
+                'message'     => __('تصنيف الفيديو غير موجود أو لا ينتمي لهذه العيادة.'),
             ];
         }
 
@@ -180,7 +180,7 @@ class VideoCategoryService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'غير مصرح لك بحذف تصنيف تابع لعيادة أخرى.',
+                'message'     => __('غير مصرح لك بحذف تصنيف تابع لعيادة أخرى.'),
             ];
         }
 
@@ -189,7 +189,7 @@ class VideoCategoryService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم حذف تصنيف الفيديو بنجاح.',
+            'message'     => __('تم حذف تصنيف الفيديو بنجاح.'),
         ];
     }
 }

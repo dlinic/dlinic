@@ -23,16 +23,16 @@ class SwitchWorkspaceClinicRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'clinic_id.required' => 'معرّف العيادة (clinic_id) مطلوب.',
-            'clinic_id.integer'  => 'معرّف العيادة يجب أن يكون رقماً صحيحاً.',
-            'clinic_id.exists'   => 'العيادة المحددة غير موجودة.',
+            'clinic_id.required' => __('معرّف العيادة (clinic_id) مطلوب.'),
+            'clinic_id.integer'  => __('معرّف العيادة يجب أن يكون رقماً صحيحاً.'),
+            'clinic_id.exists'   => __('العيادة المحددة غير موجودة.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'clinic_id' => 'معرّف العيادة',
+            'clinic_id' => __('معرّف العيادة'),
         ];
     }
 }

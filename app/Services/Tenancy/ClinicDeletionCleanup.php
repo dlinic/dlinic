@@ -47,17 +47,17 @@ final class ClinicDeletionCleanup
                 $query->where('status', '!=', 'draft')->orWhereNotNull('icon')->orWhereNotNull('splash_screen')
                     ->orWhereNotNull('build_number')->orWhereNotNull('build_logs')->orWhereNotNull('build_artifacts');
             })->count();
-            if ($count > 0) $blockers['published_apps'] = ['label' => 'تطبيقات تم بناؤها أو نشرها', 'count' => $count];
+            if ($count > 0) $blockers['published_apps'] = ['label' => __('تطبيقات تم بناؤها أو نشرها'), 'count' => $count];
         }
         if ($schema->hasTable('clinic_staff')) {
             $count = $db->table('clinic_staff')->where('clinic_id', $clinicId)
                 ->where(fn ($query) => $query->where('staff_type', '!=', 'doctor')->orWhereNotNull('avatar'))->count();
             $extraDoctors = max(0, $db->table('clinic_staff')->where('clinic_id', $clinicId)->where('staff_type', 'doctor')->count() - 1);
-            if ($count + $extraDoctors > 0) $blockers['additional_staff'] = ['label' => 'حسابات أو ملفات إضافية للطاقم', 'count' => $count + $extraDoctors];
+            if ($count + $extraDoctors > 0) $blockers['additional_staff'] = ['label' => __('حسابات أو ملفات إضافية للطاقم'), 'count' => $count + $extraDoctors];
         }
         if ($schema->hasTable('roles')) {
             $count = $db->table('roles')->where('clinic_id', $clinicId)->where('is_default', false)->count();
-            if ($count > 0) $blockers['additional_roles'] = ['label' => 'أدوار مخصصة', 'count' => $count];
+            if ($count > 0) $blockers['additional_roles'] = ['label' => __('أدوار مخصصة'), 'count' => $count];
         }
         return $blockers;
     }

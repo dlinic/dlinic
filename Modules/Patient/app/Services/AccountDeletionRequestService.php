@@ -176,7 +176,7 @@ class AccountDeletionRequestService
         ];
 
         return $statusMap[$action] ?? throw ValidationException::withMessages([
-            'action' => 'الإجراء المطلوب غير صالح.',
+            'action' => __('الإجراء المطلوب غير صالح.'),
         ]);
     }
 
@@ -195,7 +195,7 @@ class AccountDeletionRequestService
 
             if (in_array($previousStatus, ['completed', 'rejected'], true)) {
                 throw ValidationException::withMessages([
-                    'action' => 'لا يمكن إعادة معالجة طلب حذف تم إغلاقه مسبقاً.',
+                    'action' => __('لا يمكن إعادة معالجة طلب حذف تم إغلاقه مسبقاً.'),
                 ]);
             }
 
@@ -270,7 +270,7 @@ class AccountDeletionRequestService
 
         if ($hasActiveAppointments) {
             throw ValidationException::withMessages([
-                'action' => 'لا يمكن تنفيذ الحذف لوجود حجوزات نشطة أو قادمة للمريض. يُرجى إنهاء الحجوزات أو وضع الطلب تحت الاحتفاظ القانوني.',
+                'action' => __('لا يمكن تنفيذ الحذف لوجود حجوزات نشطة أو قادمة للمريض. يُرجى إنهاء الحجوزات أو وضع الطلب تحت الاحتفاظ القانوني.'),
             ]);
         }
 
@@ -287,7 +287,7 @@ class AccountDeletionRequestService
 
         if ($hasPendingPayments || $hasUnpaidBalances) {
             throw ValidationException::withMessages([
-                'action' => 'لا يمكن تنفيذ الحذف لوجود مدفوعات معلّقة أو مستحقات مالية غير مسددة على حساب المريض.',
+                'action' => __('لا يمكن تنفيذ الحذف لوجود مدفوعات معلّقة أو مستحقات مالية غير مسددة على حساب المريض.'),
             ]);
         }
 
@@ -302,7 +302,7 @@ class AccountDeletionRequestService
 
             if ($hasOpenDisputes) {
                 throw ValidationException::withMessages([
-                    'action' => 'لا يمكن تنفيذ الحذف لوجود نزاع أو شكوى مالية/طبية مفتوحة قيد المراجعة.',
+                    'action' => __('لا يمكن تنفيذ الحذف لوجود نزاع أو شكوى مالية/طبية مفتوحة قيد المراجعة.'),
                 ]);
             }
         }
@@ -315,7 +315,7 @@ class AccountDeletionRequestService
 
             if ($hasPendingRefills) {
                 throw ValidationException::withMessages([
-                    'action' => 'لا يمكن تنفيذ الحذف لوجود طلبات إعادة صرف دواء قيد المراجعة.',
+                    'action' => __('لا يمكن تنفيذ الحذف لوجود طلبات إعادة صرف دواء قيد المراجعة.'),
                 ]);
             }
         }

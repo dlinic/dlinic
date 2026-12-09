@@ -72,7 +72,7 @@ class DoctorStoryController extends Controller
         if (! $story) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الستوري المطلوبة غير موجودة أو انتهت صلاحيتها.',
+                'message' => __('الستوري المطلوبة غير موجودة أو انتهت صلاحيتها.'),
             ], 404);
         }
 

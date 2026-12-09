@@ -23,8 +23,8 @@ class StoreStaffFaqRequest extends PatientApiRequest
     public function messages(): array
     {
         return [
-            'question.required' => 'صيغة السؤال الطبي مطلوبة.',
-            'answer.required' => 'الإجابة والتوصية الطبية مطلوبة.',
+            'question.required' => __('صيغة السؤال الطبي مطلوبة.'),
+            'answer.required' => __('الإجابة والتوصية الطبية مطلوبة.'),
         ];
     }
 }

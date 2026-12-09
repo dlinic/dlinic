@@ -26,11 +26,11 @@ class GenerateSlotsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'branch_id.required' => 'حقل الفرع مطلوب.',
-            'branch_id.exists'   => 'الفرع المحدد غير موجود.',
-            'date.required'      => 'حقل التاريخ مطلوب.',
-            'date.date_format'   => 'صيغة التاريخ غير صحيحة (Y-m-d).',
-            'date.after_or_equal'=> 'التاريخ يجب أن يكون اليوم أو في المستقبل.',
+            'branch_id.required' => __('حقل الفرع مطلوب.'),
+            'branch_id.exists'   => __('الفرع المحدد غير موجود.'),
+            'date.required'      => __('حقل التاريخ مطلوب.'),
+            'date.date_format'   => __('صيغة التاريخ غير صحيحة (Y-m-d).'),
+            'date.after_or_equal'=> __('التاريخ يجب أن يكون اليوم أو في المستقبل.'),
         ];
     }
 }

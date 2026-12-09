@@ -56,7 +56,7 @@ class CashGateway implements PaymentGatewayInterface
     {
         return [
             'success' => true,
-            'message' => 'طريقة الدفع كاش نشطة دائماً ولا تتطلب اتصالاً خارجياً.',
+            'message' => __('طريقة الدفع كاش نشطة دائماً ولا تتطلب اتصالاً خارجياً.'),
         ];
     }
 
@@ -65,7 +65,7 @@ class CashGateway implements PaymentGatewayInterface
         return [
             'success' => true,
             'transaction_id' => 'CASH-REFUND-'.Str::upper((string) Str::uuid()),
-            'message' => 'تم تسجيل استرداد المبلغ نقداً بنجاح.',
+            'message' => __('تم تسجيل استرداد المبلغ نقداً بنجاح.'),
         ];
     }
 

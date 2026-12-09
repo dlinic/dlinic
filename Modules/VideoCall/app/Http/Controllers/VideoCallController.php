@@ -114,7 +114,7 @@ class VideoCallController extends Controller
         if (! $videoCall) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'تفاصيل مكالمة الفيديو غير موجودة.',
+                'message' => __('تفاصيل مكالمة الفيديو غير موجودة.'),
             ], 404);
         }
 
@@ -145,14 +145,14 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بتعديل إعدادات العيادة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بتعديل إعدادات العيادة.')], 403);
         }
 
         $settings = $this->settingsService->updateSettings((int) $user->clinic_id, $request->validated());
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم تحديث إعدادات مكالمات الفيديو بنجاح.',
+            'message' => __('تم تحديث إعدادات مكالمات الفيديو بنجاح.'),
             'data' => new ClinicVideoSettingResource($settings),
         ]);
     }
@@ -180,7 +180,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بحفظ جدول المواعيد.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بحفظ جدول المواعيد.')], 403);
         }
 
         $clinicId = (int) $user->clinic_id;
@@ -194,7 +194,7 @@ class VideoCallController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم حفظ جدول مواعيد مكالمات الفيديو بنجاح.',
+            'message' => __('تم حفظ جدول مواعيد مكالمات الفيديو بنجاح.'),
             'data' => VideoCallScheduleResource::collection($saved),
         ]);
     }
@@ -226,7 +226,7 @@ class VideoCallController extends Controller
         if ($user instanceof Patient) {
             $patient = $this->resolveActingPatient($request, $user);
         } else {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'هذا الإجراء مخصص للمرضى.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('هذا الإجراء مخصص للمرضى.')], 403);
         }
 
         $result = $this->bookingService->requestBooking($patient, $request->validated());
@@ -249,7 +249,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بحجز موعد نيابة عن العيادة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بحجز موعد نيابة عن العيادة.')], 403);
         }
 
         $result = $this->bookingService->bookByStaff($user, $request->validated());
@@ -272,7 +272,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بالموافقة على الطلبات.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بالموافقة على الطلبات.')], 403);
         }
 
         $result = $this->bookingService->approveBooking($id, $user);
@@ -295,7 +295,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك برفض الطلبات.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك برفض الطلبات.')], 403);
         }
 
         $result = $this->bookingService->rejectBooking($id, $user, (string) $request->validated('reason'));
@@ -318,7 +318,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof ClinicStaff)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بتعديل المواعيد.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بتعديل المواعيد.')], 403);
         }
 
         $result = $this->bookingService->rescheduleByStaff(
@@ -347,7 +347,7 @@ class VideoCallController extends Controller
     {
         $user = $request->user();
         if (! ($user instanceof Patient)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'هذا الإجراء مخصص للمريض فقط.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('هذا الإجراء مخصص للمريض فقط.')], 403);
         }
 
         $patient = $this->resolveActingPatient($request, $user);
@@ -511,7 +511,7 @@ class VideoCallController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم بدء جلسة المكالمة.',
+            'message' => __('تم بدء جلسة المكالمة.'),
             'data' => new VideoCallResource($updated),
         ]);
     }
@@ -533,7 +533,7 @@ class VideoCallController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم إنهاء جلسة المكالمة بنجاح.',
+            'message' => __('تم إنهاء جلسة المكالمة بنجاح.'),
             'data' => new VideoCallResource($updated),
         ]);
     }

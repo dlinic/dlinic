@@ -43,17 +43,17 @@ class UploadLabReportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'file.required'     => 'ملف التقرير أو التحليل الطبي مطلوب.',
-            'file.file'         => 'الملف المرفوع غير صالح.',
-            'file.max'          => 'حجم الملف يجب ألا يتجاوز 20 ميجابايت.',
-            'file.mimes'        => 'صيغة الملف يجب أن تكون PDF أو صورة (jpg, jpeg, png, webp).',
-            'title.required'    => 'عنوان أو مسمى التحليل مطلوب.',
-            'title.string'      => 'عنوان التحليل يجب أن يكون نصاً صالحاً.',
-            'title.max'         => 'عنوان التحليل يجب ألا يتجاوز 255 حرفاً.',
-            'report_date.date'  => 'تاريخ إجراء التقرير غير صالح.',
-            'doctor_id.integer' => 'معرف الطبيب غير صالح.',
-            'patient_id.integer'=> 'معرف المريض غير صالح.',
-            'notes.max'         => 'الملاحظات يجب ألا تتجاوز 1000 حرف.',
+            'file.required'     => __('ملف التقرير أو التحليل الطبي مطلوب.'),
+            'file.file'         => __('الملف المرفوع غير صالح.'),
+            'file.max'          => __('حجم الملف يجب ألا يتجاوز 20 ميجابايت.'),
+            'file.mimes'        => __('صيغة الملف يجب أن تكون PDF أو صورة (jpg, jpeg, png, webp).'),
+            'title.required'    => __('عنوان أو مسمى التحليل مطلوب.'),
+            'title.string'      => __('عنوان التحليل يجب أن يكون نصاً صالحاً.'),
+            'title.max'         => __('عنوان التحليل يجب ألا يتجاوز 255 حرفاً.'),
+            'report_date.date'  => __('تاريخ إجراء التقرير غير صالح.'),
+            'doctor_id.integer' => __('معرف الطبيب غير صالح.'),
+            'patient_id.integer'=> __('معرف المريض غير صالح.'),
+            'notes.max'         => __('الملاحظات يجب ألا تتجاوز 1000 حرف.'),
         ];
     }
 
@@ -64,7 +64,7 @@ class UploadLabReportRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات التقرير الطبي غير صالحة.',
+            'message' => __('بيانات التقرير الطبي غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

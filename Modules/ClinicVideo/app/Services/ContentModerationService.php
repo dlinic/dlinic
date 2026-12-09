@@ -150,7 +150,7 @@ class ContentModerationService
             'video' => $this->moderateVideo($id, $action, $reason, $clinicId),
             'story' => $this->moderateStory($id, $action, $reason, $clinicId),
             'qa' => $this->moderateQuestion($id, $action, $reason, $clinicId),
-            default => abort(404, 'نوع المحتوى غير صالح.'),
+            default => abort(404, __('نوع المحتوى غير صالح.')),
         };
 
         if ($type === 'qa' && $clinicId === null) {

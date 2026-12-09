@@ -74,7 +74,7 @@ class InAppBannerRequest extends FormRequest
 
         $trimmed = trim($value);
         if ($this->hasControlCharactersOrDangerousPayload($trimmed)) {
-            $fail('رابط الإجراء يحتوي على بروتوكول أو محارف غير آمنة.');
+            $fail(__('رابط الإجراء يحتوي على بروتوكول أو محارف غير آمنة.'));
 
             return;
         }
@@ -82,7 +82,7 @@ class InAppBannerRequest extends FormRequest
         $linkType = (string) $this->input('link_type', 'none');
         if ($linkType === 'url') {
             if (! $this->isValidHttpUrl($trimmed)) {
-                $fail('يجب أن يكون رابط الإجراء رابط ويب صالح يبدأ بـ http:// أو https://.');
+                $fail(__('يجب أن يكون رابط الإجراء رابط ويب صالح يبدأ بـ http:// أو https://.'));
             }
 
             return;
@@ -93,7 +93,7 @@ class InAppBannerRequest extends FormRequest
                 || str_contains($trimmed, '..')
                 || str_starts_with($trimmed, '//')
                 || preg_match('/^[A-Za-z0-9._\-\/]+$/', $trimmed) !== 1) {
-                $fail('قيمة المسار الداخلي غير صالحة.');
+                $fail(__('قيمة المسار الداخلي غير صالحة.'));
             }
 
             return;
@@ -101,14 +101,14 @@ class InAppBannerRequest extends FormRequest
 
         if (in_array($linkType, ['doctor', 'service'], true)) {
             if (preg_match('/^[A-Za-z0-9_\-]+$/', $trimmed) !== 1) {
-                $fail('معرف الوجهة المحدد غير صالح.');
+                $fail(__('معرف الوجهة المحدد غير صالح.'));
             }
 
             return;
         }
 
         if (str_contains($trimmed, ':') || str_starts_with($trimmed, '//')) {
-            $fail('قيمة رابط الإجراء غير صالحة لنوع الوجهة المحدد.');
+            $fail(__('قيمة رابط الإجراء غير صالحة لنوع الوجهة المحدد.'));
         }
     }
 
@@ -123,21 +123,21 @@ class InAppBannerRequest extends FormRequest
             || str_contains($trimmed, '..')
             || str_contains($trimmed, '\\')
             || str_starts_with($trimmed, '//')) {
-            $fail('مسار أو رابط الصورة غير آمن.');
+            $fail(__('مسار أو رابط الصورة غير آمن.'));
 
             return;
         }
 
         if (str_contains($trimmed, ':')) {
             if (! $this->isValidHttpUrl($trimmed)) {
-                $fail('يجب أن يكون رابط الصورة الخارجي بصيغة http:// أو https:// صالحة.');
+                $fail(__('يجب أن يكون رابط الصورة الخارجي بصيغة http:// أو https:// صالحة.'));
             }
 
             return;
         }
 
         if (preg_match('/^[A-Za-z0-9_\-\/\.]+$/', $trimmed) !== 1) {
-            $fail('مسار الصورة يحتوي على أحرف غير مسموح بها.');
+            $fail(__('مسار الصورة يحتوي على أحرف غير مسموح بها.'));
         }
     }
 
@@ -198,10 +198,10 @@ class InAppBannerRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'image.image' => 'ملف البنر المرفوع يجب أن يكون صورة صالحة.',
-            'image.mimes' => 'صيغ صور البنر المسموح بها هي: JPEG, PNG, JPG, WebP فقط.',
-            'image.max' => 'حجم صورة البنر يجب ألا يتجاوز 4 ميجابايت.',
-            'image.dimensions' => 'أبعاد صورة البنر يجب أن تكون بين 200×100 و 4000×4000 بكسل.',
+            'image.image' => __('ملف البنر المرفوع يجب أن يكون صورة صالحة.'),
+            'image.mimes' => __('صيغ صور البنر المسموح بها هي: JPEG, PNG, JPG, WebP فقط.'),
+            'image.max' => __('حجم صورة البنر يجب ألا يتجاوز 4 ميجابايت.'),
+            'image.dimensions' => __('أبعاد صورة البنر يجب أن تكون بين 200×100 و 4000×4000 بكسل.'),
         ];
     }
 }

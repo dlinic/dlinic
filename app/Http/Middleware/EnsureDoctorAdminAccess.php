@@ -60,7 +60,7 @@ class EnsureDoctorAdminAccess
                 ?? $request->header('X-Clinic-Id');
 
             if ($requestedClinicId && (int) $requestedClinicId !== (int) $staff->clinic_id) {
-                abort(403, 'لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى.');
+                abort(403, __('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى.'));
             }
 
             $targetClinicId = (int) $staff->clinic_id;
@@ -71,16 +71,16 @@ class EnsureDoctorAdminAccess
             app(\App\Services\Tenancy\TenantManager::class)->setTenantById($targetClinicId);
 
             if (! $staff->is_active) {
-                abort(403, 'حساب الموظف غير نشط.');
+                abort(403, __('حساب الموظف غير نشط.'));
             }
 
             if (\App\Models\BlockedPhone::isBlocked((string) $staff->phone)) {
                 $staff->currentAccessToken()?->delete();
-                abort(403, 'تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.');
+                abort(403, __('تعذر استخدام التطبيق بهذا الرقم. يرجى التواصل مع الدعم.'));
             }
 
             if ($staff->staff_type === 'doctor' && $staff->kyc_status !== 'approved') {
-                abort(403, 'لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.');
+                abort(403, __('لا يمكن للطبيب استخدام التطبيق قبل اعتماد ترخيص مزاولة المهنة.'));
             }
 
             $tokenAbilities = is_array($staff->currentAccessToken()?->abilities ?? null)
@@ -91,7 +91,7 @@ class EnsureDoctorAdminAccess
                     return response()->json([
                         'success' => false,
                         'error_code' => 'PASSWORD_CHANGE_REQUIRED',
-                        'message' => 'يجب تغيير كلمة المرور المؤقتة قبل متابعة استخدام التطبيق.',
+                        'message' => __('يجب تغيير كلمة المرور المؤقتة قبل متابعة استخدام التطبيق.'),
                     ], 403);
                 }
 
@@ -245,114 +245,114 @@ class EnsureDoctorAdminAccess
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لعرض تقارير وتحليلات العيادة.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية لعرض تقارير وتحليلات العيادة.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لعرض تقارير وتحليلات العيادة.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية لعرض تقارير وتحليلات العيادة.'));
                 }
 
                 if ($isCouponRoute) {
-                    abort(403, 'لا تملك صلاحية إدارة كوبونات العيادة.');
+                    abort(403, __('لا تملك صلاحية إدارة كوبونات العيادة.'));
                 }
 
                 if ($isStaffManagementRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإدارة طاقم العيادة والأدوار.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية لإدارة طاقم العيادة والأدوار.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإدارة طاقم العيادة والأدوار.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية لإدارة طاقم العيادة والأدوار.'));
                 }
 
                 if ($isFinanceRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك صلاحية الاطلاع على التقارير المالية والإيرادات.',
+                            'message' => __('غير مصرح: ليس لديك صلاحية الاطلاع على التقارير المالية والإيرادات.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك صلاحية الاطلاع على التقارير المالية والإيرادات.');
+                    abort(403, __('غير مصرح: ليس لديك صلاحية الاطلاع على التقارير المالية والإيرادات.'));
                 }
 
                 if ($isSubscriptionRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك صلاحية إدارة باقة العيادة والاشتراكات.',
+                            'message' => __('غير مصرح: ليس لديك صلاحية إدارة باقة العيادة والاشتراكات.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك صلاحية إدارة باقة العيادة والاشتراكات.');
+                    abort(403, __('غير مصرح: ليس لديك صلاحية إدارة باقة العيادة والاشتراكات.'));
                 }
 
                 if ($isPolicyInfoRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك صلاحية إدارة السياسات والمعلومات القانونية والتواصل للعيادة.',
+                            'message' => __('غير مصرح: ليس لديك صلاحية إدارة السياسات والمعلومات القانونية والتواصل للعيادة.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك صلاحية إدارة السياسات والمعلومات القانونية والتواصل للعيادة.');
+                    abort(403, __('غير مصرح: ليس لديك صلاحية إدارة السياسات والمعلومات القانونية والتواصل للعيادة.'));
                 }
 
                 if ($isPrescriptionsRoute || $isRefillsRoute || $isVideoCallsRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو والاستشارات الصوتية.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو والاستشارات الصوتية.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو والاستشارات الصوتية.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية لإصدار الروشتات الطبية أو إدارة طلبات إعادة الصرف أو مكالمات الفيديو والاستشارات الصوتية.'));
                 }
 
                 if ($isQaRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى استشارات وبنك أسئلة العيادة.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى استشارات وبنك أسئلة العيادة.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى استشارات وبنك أسئلة العيادة.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى استشارات وبنك أسئلة العيادة.'));
                 }
 
                 if ($isPatientsRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى سجلات المرضى والملف الطبي.'));
                 }
 
                 if ($isChatRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.'));
                 }
 
                 if ($isStoreRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.'));
                 }
 
                 if ($isBroadcastRoute) {
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية لإرسال إشعارات البث العام للعيادة.'));
                 }
 
                 // Screens the groups above do not cover (panel home, settings, schedules,
@@ -376,10 +376,10 @@ class EnsureDoctorAdminAccess
                     if ($request->expectsJson()) {
                         return response()->json([
                             'success' => false,
-                            'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.',
+                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.'),
                         ], 403);
                     }
-                    abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.');
+                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.'));
                 }
 
                 if (! app()->environment('production')) {
@@ -401,10 +401,10 @@ class EnsureDoctorAdminAccess
                 if ($request->expectsJson()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.',
+                        'message' => __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.'),
                     ], 403);
                 }
-                abort(403, 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.');
+                abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى هذا القسم.'));
             }
 
             // Bind session to authenticated staff's clinic and doctor ID
@@ -435,11 +435,11 @@ class EnsureDoctorAdminAccess
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'غير مصرح للمرضى بالدخول إلى لوحة إدارة الطبيب.',
+                    'message' => __('غير مصرح للمرضى بالدخول إلى لوحة إدارة الطبيب.'),
                 ], 403);
             }
 
-            return redirect()->route('mobile.home')->with('error', 'غير مصرح بالدخول إلى لوحة إدارة الطبيب من حساب المريض.');
+            return redirect()->route('mobile.home')->with('error', __('غير مصرح بالدخول إلى لوحة إدارة الطبيب من حساب المريض.'));
         }
 
         // 3. Check if authenticated as web user
@@ -465,23 +465,23 @@ class EnsureDoctorAdminAccess
 
                         if ($requestedClinicId !== null && is_scalar($requestedClinicId)
                             && (int) $requestedClinicId !== (int) $staff->clinic_id) {
-                            abort(403, 'لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى.');
+                            abort(403, __('لا يمكن الوصول إلى بيانات أو موارد عيادة أخرى.'));
                         }
 
                         if ($isCouponRoute && ! $staff->is_active) {
-                            abort(403, 'حساب الموظف غير نشط.');
+                            abort(403, __('حساب الموظف غير نشط.'));
                         }
 
                         if ($isCouponRoute && (int) $request->header('X-Clinic-ID', $staff->clinic_id) !== (int) $staff->clinic_id) {
-                            abort(403, 'لا يمكن الوصول إلى كوبونات عيادة أخرى.');
+                            abort(403, __('لا يمكن الوصول إلى كوبونات عيادة أخرى.'));
                         }
 
                         if (($isFinanceRoute || $isSubscriptionRoute) && ! $staff->is_active) {
-                            abort(403, 'حساب الموظف غير نشط.');
+                            abort(403, __('حساب الموظف غير نشط.'));
                         }
 
                         if (($isFinanceRoute || $isSubscriptionRoute) && (int) $request->header('X-Clinic-ID', $staff->clinic_id) !== (int) $staff->clinic_id) {
-                            abort(403, $isSubscriptionRoute ? 'لا يمكن الوصول إلى اشتراكات عيادة أخرى.' : 'لا يمكن الوصول إلى تقارير مالية لعيادة أخرى.');
+                            abort(403, $isSubscriptionRoute ? __('لا يمكن الوصول إلى اشتراكات عيادة أخرى.') : __('لا يمكن الوصول إلى تقارير مالية لعيادة أخرى.'));
                         }
 
                         if ($staff->staff_type === 'doctor') {
@@ -589,7 +589,7 @@ class EnsureDoctorAdminAccess
 
         if ($isCouponRoute) {
             if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'message' => 'يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة كوبونات العيادة.'], 401);
+                return response()->json(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة كوبونات العيادة.')], 401);
             }
 
             return redirect()->route('mobile.login', [
@@ -600,7 +600,7 @@ class EnsureDoctorAdminAccess
 
         if ($isFinanceRoute || $isSubscriptionRoute) {
             if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'message' => $isSubscriptionRoute ? 'يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة اشتراكات العيادة.' : 'يجب تسجيل الدخول كطبيب أو موظف مخول للاطلاع على التقارير المالية.'], 401);
+                return response()->json(['success' => false, 'message' => $isSubscriptionRoute ? __('يجب تسجيل الدخول كطبيب أو موظف مخول لإدارة اشتراكات العيادة.') : __('يجب تسجيل الدخول كطبيب أو موظف مخول للاطلاع على التقارير المالية.')], 401);
             }
 
             return redirect()->route('mobile.login', [
@@ -617,19 +617,19 @@ class EnsureDoctorAdminAccess
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'يجب تسجيل الدخول كطبيب مرخص للوصول إلى لوحة التحكم.',
+                    'message' => __('يجب تسجيل الدخول كطبيب مرخص للوصول إلى لوحة التحكم.'),
                 ], 401);
             }
 
             return redirect()->route('mobile.login', [
                 'role' => 'doctor',
                 'return_to' => $request->fullUrl(),
-            ])->with('error', 'يجب تسجيل الدخول أولاً للوصول إلى لوحة تحكم الطبيب.');
+            ])->with('error', __('يجب تسجيل الدخول أولاً للوصول إلى لوحة تحكم الطبيب.'));
         }
 
         // 5. In Simulator / Test Environment: Allow preview but enforce strict clinic scoping
         if (! auth()->guard('staff')->check() && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
-            abort(403, 'المعاينة تتيح التصفح فقط. سجّل الدخول بحساب طبيب لتنفيذ التعديلات.');
+            abort(403, __('المعاينة تتيح التصفح فقط. سجّل الدخول بحساب طبيب لتنفيذ التعديلات.'));
         }
 
         try {

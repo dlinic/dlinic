@@ -22,22 +22,22 @@ class JoinWorkspaceClinicRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'token.required_without' => 'رمز الـ QR أو الكود القصير مطلوب.',
-            'token.string' => 'رمز الـ QR يجب أن يكون نصاً.',
-            'token.max' => 'رمز الـ QR يجب ألا يتجاوز 64 حرفاً.',
-            'token.regex' => 'رمز الـ QR غير صالح.',
-            'short_code.required_without' => 'رمز الـ QR أو الكود القصير مطلوب.',
-            'short_code.string' => 'الكود القصير يجب أن يكون نصاً.',
-            'short_code.max' => 'كود العيادة القصير يجب ألا يتجاوز 50 حرفاً.',
-            'short_code.regex' => 'كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.',
+            'token.required_without' => __('رمز الـ QR أو الكود القصير مطلوب.'),
+            'token.string' => __('رمز الـ QR يجب أن يكون نصاً.'),
+            'token.max' => __('رمز الـ QR يجب ألا يتجاوز 64 حرفاً.'),
+            'token.regex' => __('رمز الـ QR غير صالح.'),
+            'short_code.required_without' => __('رمز الـ QR أو الكود القصير مطلوب.'),
+            'short_code.string' => __('الكود القصير يجب أن يكون نصاً.'),
+            'short_code.max' => __('كود العيادة القصير يجب ألا يتجاوز 50 حرفاً.'),
+            'short_code.regex' => __('كود العيادة القصير يجب أن يحتوي فقط على حروف، أرقام، مسافات، أو علامات - و #.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'token' => 'رمز الـ QR',
-            'short_code' => 'الكود القصير للعيادة',
+            'token' => __('رمز الـ QR'),
+            'short_code' => __('الكود القصير للعيادة'),
         ];
     }
 }

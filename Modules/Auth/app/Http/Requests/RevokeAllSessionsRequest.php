@@ -49,7 +49,7 @@ class RevokeAllSessionsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'tokenable_type.in' => 'نوع الحساب المحدد لإبطال الجلسات غير مصرح به.',
+            'tokenable_type.in' => __('نوع الحساب المحدد لإبطال الجلسات غير مصرح به.'),
         ];
     }
 }

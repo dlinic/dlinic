@@ -38,7 +38,7 @@ class DoctorSettingsController extends Controller
             if (!$clinicExists) {
                 return $this->respond($request, [
                     'success' => false,
-                    'message' => 'العيادة المطلوبة غير موجودة.',
+                    'message' => __('العيادة المطلوبة غير موجودة.'),
                 ], 404);
             }
         }
@@ -50,7 +50,7 @@ class DoctorSettingsController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع بيانات وإعدادات الطبيب والعيادة بنجاح.',
+            'message' => __('تم استرجاع بيانات وإعدادات الطبيب والعيادة بنجاح.'),
             'data' => [
                 'doctor_name'      => $data['doctor_name'] ?? '',
                 'specialty'        => $data['specialty'] ?? '',

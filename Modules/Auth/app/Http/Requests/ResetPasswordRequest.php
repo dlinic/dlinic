@@ -31,17 +31,17 @@ class ResetPasswordRequest extends FormRequest
         $isEn = \Modules\Auth\Services\UnifiedAuthService::isEnglish();
 
         return [
-            'phone.required' => $isEn ? 'Phone number is required.' : 'رقم الهاتف مطلوب.',
-            'phone.string' => $isEn ? 'Phone number must be a string.' : 'رقم الهاتف يجب أن يكون نصاً.',
-            'otp_code.required' => $isEn ? 'Verification code is required.' : 'كود التحقق مطلوب.',
-            'otp_code.size' => $isEn ? 'Verification code must be 6 digits.' : 'كود التحقق يجب أن يتكون من 6 أرقام.',
-            'otp_code.regex' => 'كود التحقق يجب أن يتكون من 6 أرقام.',
-            'otp_code.string' => $isEn ? 'Verification code must be a string.' : 'كود التحقق يجب أن يكون نصاً.',
-            'password.required' => $isEn ? 'New password is required.' : 'كلمة المرور الجديدة مطلوبة.',
-            'password.min' => $isEn ? 'Password must be at least 6 characters.' : 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
-            'password.confirmed' => $isEn ? 'Password confirmation does not match.' : 'تأكيد كلمة المرور غير متطابق.',
-            'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : 'معرف العيادة يجب أن يكون رقماً صحيحاً.',
-            'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : 'العيادة المحددة غير موجودة.',
+            'phone.required' => $isEn ? 'Phone number is required.' : __('رقم الهاتف مطلوب.'),
+            'phone.string' => $isEn ? 'Phone number must be a string.' : __('رقم الهاتف يجب أن يكون نصاً.'),
+            'otp_code.required' => $isEn ? 'Verification code is required.' : __('كود التحقق مطلوب.'),
+            'otp_code.size' => $isEn ? 'Verification code must be 6 digits.' : __('كود التحقق يجب أن يتكون من 6 أرقام.'),
+            'otp_code.regex' => __('كود التحقق يجب أن يتكون من 6 أرقام.'),
+            'otp_code.string' => $isEn ? 'Verification code must be a string.' : __('كود التحقق يجب أن يكون نصاً.'),
+            'password.required' => $isEn ? 'New password is required.' : __('كلمة المرور الجديدة مطلوبة.'),
+            'password.min' => $isEn ? 'Password must be at least 6 characters.' : __('يجب ألا تقل كلمة المرور عن 6 أحرف.'),
+            'password.confirmed' => $isEn ? 'Password confirmation does not match.' : __('تأكيد كلمة المرور غير متطابق.'),
+            'clinic_id.integer' => $isEn ? 'Clinic ID must be an integer.' : __('معرف العيادة يجب أن يكون رقماً صحيحاً.'),
+            'clinic_id.exists' => $isEn ? 'The specified clinic does not exist.' : __('العيادة المحددة غير موجودة.'),
         ];
     }
 
@@ -50,11 +50,11 @@ class ResetPasswordRequest extends FormRequest
         $isEn = \Modules\Auth\Services\UnifiedAuthService::isEnglish();
 
         return [
-            'phone' => $isEn ? 'Phone' : 'رقم الهاتف',
-            'otp_code' => $isEn ? 'Verification Code' : 'كود التحقق',
-            'password' => $isEn ? 'Password' : 'كلمة المرور',
-            'password_confirmation' => $isEn ? 'Password Confirmation' : 'تأكيد كلمة المرور',
-            'clinic_id' => $isEn ? 'Clinic ID' : 'معرف العيادة',
+            'phone' => $isEn ? 'Phone' : __('رقم الهاتف'),
+            'otp_code' => $isEn ? 'Verification Code' : __('كود التحقق'),
+            'password' => $isEn ? 'Password' : __('كلمة المرور'),
+            'password_confirmation' => $isEn ? 'Password Confirmation' : __('تأكيد كلمة المرور'),
+            'clinic_id' => $isEn ? 'Clinic ID' : __('معرف العيادة'),
         ];
     }
 }

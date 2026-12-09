@@ -23,9 +23,9 @@ class CancelCallRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reason.required' => 'يرجى ذكر سبب إلغاء الموعد.',
-            'reason.min'      => 'سبب الإلغاء يجب ألا يقل عن 3 أحرف.',
-            'reason.max'      => 'سبب الإلغاء يجب ألا يتجاوز 1000 حرف.',
+            'reason.required' => __('يرجى ذكر سبب إلغاء الموعد.'),
+            'reason.min'      => __('سبب الإلغاء يجب ألا يقل عن 3 أحرف.'),
+            'reason.max'      => __('سبب الإلغاء يجب ألا يتجاوز 1000 حرف.'),
         ];
     }
 }

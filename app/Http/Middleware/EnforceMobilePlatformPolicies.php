@@ -36,7 +36,7 @@ class EnforceMobilePlatformPolicies
                         return response()->json([
                             'success' => false,
                             'code' => 'APP_VERSION_UNSUPPORTED',
-                            'message' => $rule->update_message ?: 'يرجى تحديث التطبيق للمتابعة.',
+                            'message' => $rule->update_message ?: __('يرجى تحديث التطبيق للمتابعة.'),
                             'min_supported_version' => $rule->min_supported_version,
                             'latest_version' => $rule->latest_version,
                             'store_url' => $platform === 'ios' ? $rule->app_store_url : ($rule->google_play_url ?: $rule->app_store_url),

@@ -40,13 +40,13 @@ class BookingFlowQueryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'appointment_id.integer' => 'معرف الموعد يجب أن يكون رقماً صحيحاً.',
-            'appointment_id.min' => 'معرف الموعد غير صالح.',
-            'booking_code.max' => 'كود الحجز يتجاوز الحد المسموح به.',
-            'booking_code.regex' => 'صيغة كود الحجز غير صالحة.',
-            'code.max' => 'كود الحجز يتجاوز الحد المسموح به.',
-            'code.regex' => 'صيغة كود الحجز غير صالحة.',
-            'action.in' => 'نوع الإجراء المحدد غير مدعوم.',
+            'appointment_id.integer' => __('معرف الموعد يجب أن يكون رقماً صحيحاً.'),
+            'appointment_id.min' => __('معرف الموعد غير صالح.'),
+            'booking_code.max' => __('كود الحجز يتجاوز الحد المسموح به.'),
+            'booking_code.regex' => __('صيغة كود الحجز غير صالحة.'),
+            'code.max' => __('كود الحجز يتجاوز الحد المسموح به.'),
+            'code.regex' => __('صيغة كود الحجز غير صالحة.'),
+            'action.in' => __('نوع الإجراء المحدد غير مدعوم.'),
         ];
     }
 
@@ -58,10 +58,10 @@ class BookingFlowQueryRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'appointment_id' => 'معرف الموعد',
-            'booking_code' => 'كود الحجز',
-            'code' => 'كود الحجز',
-            'action' => 'نوع الإجراء',
+            'appointment_id' => __('معرف الموعد'),
+            'booking_code' => __('كود الحجز'),
+            'code' => __('كود الحجز'),
+            'action' => __('نوع الإجراء'),
         ];
     }
 

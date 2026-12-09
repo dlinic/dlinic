@@ -24,8 +24,8 @@ class GetScheduleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'branch_id.required' => 'حقل الفرع مطلوب.',
-            'branch_id.exists'   => 'الفرع المحدد غير موجود.',
+            'branch_id.required' => __('حقل الفرع مطلوب.'),
+            'branch_id.exists'   => __('الفرع المحدد غير موجود.'),
         ];
     }
 }

@@ -24,10 +24,10 @@ class GetAvailableVideoSlotsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'date.required'           => 'تاريخ الموعد مطلوب.',
-            'date.date_format'        => 'صيغة التاريخ غير صحيحة، يجب أن تكون Y-m-d.',
-            'date.after_or_equal'     => 'لا يمكن حجز موعد في تاريخ ماضٍ.',
-            'clinic_staff_id.integer' => 'معرف الطبيب يجب أن يكون رقماً صحيحاً.',
+            'date.required'           => __('تاريخ الموعد مطلوب.'),
+            'date.date_format'        => __('صيغة التاريخ غير صحيحة، يجب أن تكون Y-m-d.'),
+            'date.after_or_equal'     => __('لا يمكن حجز موعد في تاريخ ماضٍ.'),
+            'clinic_staff_id.integer' => __('معرف الطبيب يجب أن يكون رقماً صحيحاً.'),
         ];
     }
 }

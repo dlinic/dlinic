@@ -69,7 +69,7 @@ class WorkspaceController extends Controller
     {
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'إذا كان رقم الهاتف مرتبطاً بحساب طاقم نشط، يرجى المتابعة لإدخال بيانات الاعتماد وتأكيد الدخول.',
+            'message' => __('إذا كان رقم الهاتف مرتبطاً بحساب طاقم نشط، يرجى المتابعة لإدخال بيانات الاعتماد وتأكيد الدخول.'),
             'requires_auth' => true,
         ], 200);
     }
@@ -153,7 +153,7 @@ class WorkspaceController extends Controller
 
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'تعذر تحميل بيانات العيادة الحالية. يرجى المحاولة لاحقاً.',
+                'message' => __('تعذر تحميل بيانات العيادة الحالية. يرجى المحاولة لاحقاً.'),
             ], 500);
         }
 

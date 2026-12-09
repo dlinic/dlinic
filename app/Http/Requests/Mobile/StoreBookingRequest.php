@@ -51,16 +51,16 @@ class StoreBookingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'branch_id.required' => 'يرجى اختيار فرع العيادة المناسب لك.',
-            'service_id.required' => 'يرجى تحديد نوع الكشف أو الخدمة المطلوبة.',
-            'appointment_date.required' => 'يرجى اختيار تاريخ الموعد.',
-            'appointment_date.after_or_equal' => 'تاريخ الموعد يجب أن يكون اليوم أو تاريخاً قادماً.',
-            'appointment_time.required' => 'يرجى اختيار التوقيت المناسب من المواعيد المتاحة.',
-            'patient_name.required' => 'يرجى كتابة اسم المريض بالكامل.',
-            'patient_name.min' => 'اسم المريض يجب أن يتكون من 3 أحرف على الأقل.',
-            'patient_phone.required' => 'يرجى إدخال رقم هاتف المريض للتواصل وتأكيد الحجز.',
-            'patient_phone.regex' => 'يرجى إدخال رقم هاتف مصري صحيح (مثال: 01012345678).',
-            'notes.max' => 'الملاحظات يجب ألا تتجاوز 500 حرف.',
+            'branch_id.required' => __('يرجى اختيار فرع العيادة المناسب لك.'),
+            'service_id.required' => __('يرجى تحديد نوع الكشف أو الخدمة المطلوبة.'),
+            'appointment_date.required' => __('يرجى اختيار تاريخ الموعد.'),
+            'appointment_date.after_or_equal' => __('تاريخ الموعد يجب أن يكون اليوم أو تاريخاً قادماً.'),
+            'appointment_time.required' => __('يرجى اختيار التوقيت المناسب من المواعيد المتاحة.'),
+            'patient_name.required' => __('يرجى كتابة اسم المريض بالكامل.'),
+            'patient_name.min' => __('اسم المريض يجب أن يتكون من 3 أحرف على الأقل.'),
+            'patient_phone.required' => __('يرجى إدخال رقم هاتف المريض للتواصل وتأكيد الحجز.'),
+            'patient_phone.regex' => __('يرجى إدخال رقم هاتف مصري صحيح (مثال: 01012345678).'),
+            'notes.max' => __('الملاحظات يجب ألا تتجاوز 500 حرف.'),
         ];
     }
 }

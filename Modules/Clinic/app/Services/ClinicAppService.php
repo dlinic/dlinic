@@ -206,7 +206,7 @@ class ClinicAppService
                     }
 
                     if ($app && ! empty($app->version) && ! empty($data['version']) && version_compare($data['version'], $app->version, '<')) {
-                        throw ValidationException::withMessages(['version' => 'لا يمكن تخفيض إصدار التطبيق.']);
+                        throw ValidationException::withMessages(['version' => __('لا يمكن تخفيض إصدار التطبيق.')]);
                     }
 
                     if ($iconFile && $app && $app->icon && $app->icon !== ($data['icon'] ?? null)) {
@@ -410,11 +410,11 @@ class ClinicAppService
         // Non-local/non-testing environments must never produce simulated (fake) artifacts marked ready.
         if ($simulate && ! app()->environment(['local', 'testing'])) {
             throw ValidationException::withMessages([
-                'status' => 'البناء التجريبي (Simulate) معطل خارج بيئة التطوير والاختبار. عيّن CLINIC_APPS_SIMULATE_BUILD=false أو اربط مشروع Fastlane الحقيقي.',
+                'status' => __('البناء التجريبي (Simulate) معطل خارج بيئة التطوير والاختبار. عيّن CLINIC_APPS_SIMULATE_BUILD=false أو اربط مشروع Fastlane الحقيقي.'),
             ]);
         }
         if (! in_array($targetPlatform, ['android', 'ios', 'both'], true)) {
-            throw ValidationException::withMessages(['platform' => 'منصة البناء غير صالحة.']);
+            throw ValidationException::withMessages(['platform' => __('منصة البناء غير صالحة.')]);
         }
         $assetPaths = [];
         if (! $simulate) {
@@ -424,7 +424,7 @@ class ClinicAppService
         $tenantManager = app(TenantManager::class);
         $clinic = $app->clinic_id ? Clinic::find($app->clinic_id) : null;
         if (! $clinic) {
-            throw ValidationException::withMessages(['clinic_id' => 'تعذر العثور على العيادة المرتبطة بالتطبيق.']);
+            throw ValidationException::withMessages(['clinic_id' => __('تعذر العثور على العيادة المرتبطة بالتطبيق.')]);
         }
         $targetDb = $clinic->getDatabaseName();
 
@@ -466,7 +466,7 @@ class ClinicAppService
 
                 if (! $simulate) {
                     if ($lockedApp->icon !== $assetPaths['icon'] || $lockedApp->splash_screen !== $assetPaths['splash_screen']) {
-                        throw ValidationException::withMessages(['status' => 'تغيرت صور التطبيق أثناء فحص البناء؛ يرجى المحاولة مرة أخرى.']);
+                        throw ValidationException::withMessages(['status' => __('تغيرت صور التطبيق أثناء فحص البناء؛ يرجى المحاولة مرة أخرى.')]);
                     }
                     $connection = DB::connection($lockedApp->getConnectionName());
                     $schema = $connection->getSchemaBuilder();
@@ -476,7 +476,7 @@ class ClinicAppService
                         $needsMigration = str_starts_with($statusType, 'enum(') && ! str_contains($statusType, "'failed'");
                     }
                     if ($needsMigration) {
-                        throw ValidationException::withMessages(['status' => 'يلزم تطبيق ترحيلات حالة بناء التطبيقات على قاعدة بيانات العيادة قبل بدء البناء.']);
+                        throw ValidationException::withMessages(['status' => __('يلزم تطبيق ترحيلات حالة بناء التطبيقات على قاعدة بيانات العيادة قبل بدء البناء.')]);
                     }
                     $rules = (new \Modules\Clinic\Http\Requests\ClinicAppRequest)->rules();
                     $fields = ['app_name', 'primary_color', 'secondary_color', 'version'];
@@ -658,22 +658,22 @@ class ClinicAppService
                 || str_starts_with($comparableApplication.DIRECTORY_SEPARATOR, $comparableProject.DIRECTORY_SEPARATOR)))
             || ! is_file($project.DIRECTORY_SEPARATOR.'fastlane'.DIRECTORY_SEPARATOR.'Fastfile')
             || (! is_dir($project.DIRECTORY_SEPARATOR.'.git') && ! is_file($project.DIRECTORY_SEPARATOR.'.git'))) {
-            throw ValidationException::withMessages(['status' => 'يلزم مشروع Git يحتوي على fastlane/Fastfile ويمكن استنساخه للبناء المعزول.']);
+            throw ValidationException::withMessages(['status' => __('يلزم مشروع Git يحتوي على fastlane/Fastfile ويمكن استنساخه للبناء المعزول.')]);
         }
         if (! in_array($queue['driver'] ?? null, ['database', 'redis', 'beanstalkd'], true)
             || (int) ($queue['retry_after'] ?? 0) <= $timeout) {
-            throw ValidationException::withMessages(['status' => 'يلزم اتصال طابور غير متزامن بمهلة retry_after أكبر من مهلة البناء.']);
+            throw ValidationException::withMessages(['status' => __('يلزم اتصال طابور غير متزامن بمهلة retry_after أكبر من مهلة البناء.')]);
         }
         if (! class_exists(\ZipArchive::class)) {
-            throw ValidationException::withMessages(['status' => 'امتداد PHP zip مطلوب للتحقق من حزم البناء.']);
+            throw ValidationException::withMessages(['status' => __('امتداد PHP zip مطلوب للتحقق من حزم البناء.')]);
         }
         $cacheDriver = config('cache.stores.'.config('cache.default').'.driver');
         if (! in_array($cacheDriver, ['database', 'redis', 'memcached', 'dynamodb', 'file'], true)) {
-            throw ValidationException::withMessages(['status' => 'يلزم مخزن أقفال مشترك بين عمال البناء؛ مخزن array أو null غير مناسب.']);
+            throw ValidationException::withMessages(['status' => __('يلزم مخزن أقفال مشترك بين عمال البناء؛ مخزن array أو null غير مناسب.')]);
         }
         if (in_array($platform, ['ios', 'both'], true)) {
             if (PHP_OS_FAMILY !== 'Darwin') {
-                throw ValidationException::withMessages(['platform' => 'بناء iOS يتطلب خادم macOS.']);
+                throw ValidationException::withMessages(['platform' => __('بناء iOS يتطلب خادم macOS.')]);
             }
 
             $fastfileContents = @file_get_contents($project.DIRECTORY_SEPARATOR.'fastlane'.DIRECTORY_SEPARATOR.'Fastfile');
@@ -681,7 +681,7 @@ class ClinicAppService
                 || ! is_string($fastfileContents)
                 || preg_match('/^\s*platform\s+:ios\b/m', $fastfileContents) !== 1) {
                 throw ValidationException::withMessages([
-                    'platform' => 'بناء iOS غير مدعوم حالياً؛ لم يتم تجهيز مسار Fastlane iOS وإعدادات التوقيع بعد.',
+                    'platform' => __('بناء iOS غير مدعوم حالياً؛ لم يتم تجهيز مسار Fastlane iOS وإعدادات التوقيع بعد.'),
                 ]);
             }
         }
@@ -731,7 +731,7 @@ class ClinicAppService
         foreach ((array) config('clinicapps.build_tool_paths', []) as $path) {
             $resolved = is_string($path) ? realpath($path) : false;
             if ($resolved === false || ! is_dir($resolved) || str_contains($resolved, PATH_SEPARATOR)) {
-                throw ValidationException::withMessages(['status' => 'مسار إحدى أدوات البناء غير صالح أو غير متاح.']);
+                throw ValidationException::withMessages(['status' => __('مسار إحدى أدوات البناء غير صالح أو غير متاح.')]);
             }
             $directories[] = $resolved;
         }
@@ -748,7 +748,7 @@ class ClinicAppService
         foreach (['icon' => [1024, 1024, 2 * 1024 * 1024], 'splash_screen' => [2732, 2732, 4 * 1024 * 1024]] as $field => [$width, $height, $maxBytes]) {
             $path = $paths[$field];
             if (! is_string($path) || $path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_contains($path, ':') || str_starts_with($path, '/')) {
-                throw ValidationException::withMessages([$field => 'أعد رفع صورة صالحة ومحفوظة للتطبيق قبل البناء.']);
+                throw ValidationException::withMessages([$field => __('أعد رفع صورة صالحة ومحفوظة للتطبيق قبل البناء.')]);
             }
             try {
                 $disk = Storage::disk('public')->exists($path) ? 'public' : $storageConfig->publicDisk();
@@ -1997,7 +1997,7 @@ class ClinicAppService
 
         if ($status === 'published' && (int) $app->build_number <= 0) {
             throw ValidationException::withMessages([
-                'status' => 'لا يمكن تعيين التطبيق كمنشور قبل إتمام عملية بناء واحدة على الأقل.',
+                'status' => __('لا يمكن تعيين التطبيق كمنشور قبل إتمام عملية بناء واحدة على الأقل.'),
             ]);
         }
         if (in_array($status, ['submitted', 'in_review', 'published'], true) && ! empty(($app->build_artifacts ?? [])['simulated'])) {
@@ -2086,13 +2086,13 @@ class ClinicAppService
     {
         if (! empty($data['android_package_name']) && ! preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/', $data['android_package_name'])) {
             throw ValidationException::withMessages([
-                'android_package_name' => 'صيغة اسم حزمة أندرويد غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).',
+                'android_package_name' => __('صيغة اسم حزمة أندرويد غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).'),
             ]);
         }
 
         if (! empty($data['ios_bundle_id']) && ! preg_match('/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/', $data['ios_bundle_id'])) {
             throw ValidationException::withMessages([
-                'ios_bundle_id' => 'صيغة معرّف حزمة iOS غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).',
+                'ios_bundle_id' => __('صيغة معرّف حزمة iOS غير صحيحة. يجب أن تكون بصيغة Reverse Domain مثل: com.myclinic.markazfrensy (بدون روابط أو رموز غير مسموحة).'),
             ]);
         }
     }

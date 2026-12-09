@@ -22,7 +22,7 @@ class MobileServicesController extends Controller
             : ($request->query('clinic_id') ?? session('active_clinic_id') ?? $request->cookie('active_clinic_id'));
 
         if ($rawClinicId !== null && (! is_scalar($rawClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawClinicId))) {
-            throw ValidationException::withMessages(['clinic_id' => 'معرف العيادة غير صالح.']);
+            throw ValidationException::withMessages(['clinic_id' => __('معرف العيادة غير صالح.')]);
         }
 
         $clinic = $rawClinicId

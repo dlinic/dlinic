@@ -135,7 +135,7 @@ class CategoryController extends Controller
         if (!$category) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'التصنيف المطلوب غير موجود أو غير مصرح لك بالوصول إليه.',
+                'message' => __('التصنيف المطلوب غير موجود أو غير مصرح لك بالوصول إليه.'),
             ], 404);
         }
 

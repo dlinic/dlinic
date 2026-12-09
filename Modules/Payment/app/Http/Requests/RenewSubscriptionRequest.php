@@ -52,12 +52,12 @@ class RenewSubscriptionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'renewal_mode.required' => 'يرجى تحديد نوع عملية التجديد (طلب تجديد أو تحصيل يدوي مؤكد).',
-            'renewal_mode.in' => 'نوع عملية التجديد المحدد غير صالح.',
-            'payment_reference.required_if' => 'مرجع التحصيل (رقم الإيصال أو التحويل) إجباري عند تسجيل تحصيل يدوي مؤكد.',
-            'payment_reference.max' => 'مرجع التحصيل يجب ألا يتجاوز 120 حرفاً.',
-            'collection_reason.required_if' => 'سبب التحصيل اليدوي إجباري عند تسجيل تحصيل يدوي مؤكد.',
-            'collection_reason.max' => 'سبب التحصيل اليدوي يجب ألا يتجاوز 500 حرف.',
+            'renewal_mode.required' => __('يرجى تحديد نوع عملية التجديد (طلب تجديد أو تحصيل يدوي مؤكد).'),
+            'renewal_mode.in' => __('نوع عملية التجديد المحدد غير صالح.'),
+            'payment_reference.required_if' => __('مرجع التحصيل (رقم الإيصال أو التحويل) إجباري عند تسجيل تحصيل يدوي مؤكد.'),
+            'payment_reference.max' => __('مرجع التحصيل يجب ألا يتجاوز 120 حرفاً.'),
+            'collection_reason.required_if' => __('سبب التحصيل اليدوي إجباري عند تسجيل تحصيل يدوي مؤكد.'),
+            'collection_reason.max' => __('سبب التحصيل اليدوي يجب ألا يتجاوز 500 حرف.'),
         ];
     }
 }

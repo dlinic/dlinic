@@ -122,7 +122,7 @@ class RoleManagementService
 
         return [
             'success' => true,
-            'message' => 'تم إنشاء الدور بنجاح.',
+            'message' => __('تم إنشاء الدور بنجاح.'),
             'data'    => $this->formatRole($role),
         ];
     }
@@ -138,7 +138,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الدور المطلوب غير موجود في هذه العيادة.',
+                'message'     => __('الدور المطلوب غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -146,7 +146,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
+                'message'     => __('لا يمكن تعديل أو تغيير صلاحيات الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).'),
             ];
         }
 
@@ -186,7 +186,7 @@ class RoleManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تحديث الدور وصلاحياته. جميع جلسات الطاقم المرتبط بهذا الدور تم إنهاؤها لتطبيق التغييرات.',
+            'message'     => __('تم تحديث الدور وصلاحياته. جميع جلسات الطاقم المرتبط بهذا الدور تم إنهاؤها لتطبيق التغييرات.'),
             'data'        => $this->formatRole($role),
         ];
     }
@@ -202,7 +202,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الدور المطلوب غير موجود في هذه العيادة.',
+                'message'     => __('الدور المطلوب غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -210,7 +210,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'لا يمكن حذف الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).',
+                'message'     => __('لا يمكن حذف الأدوار الافتراضية للنظام (مثل حساب الطبيب المالك).'),
             ];
         }
 
@@ -231,7 +231,7 @@ class RoleManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم حذف الدور بنجاح.',
+            'message'     => __('تم حذف الدور بنجاح.'),
         ];
     }
 
@@ -275,7 +275,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكن تعديل الدور المعيّن لحسابك الحالي. يرجى التواصل مع طبيب العيادة.',
+                'message'     => __('لا يمكن تعديل الدور المعيّن لحسابك الحالي. يرجى التواصل مع طبيب العيادة.'),
             ];
         }
 
@@ -317,7 +317,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكنك تغيير الدور المعيّن لحسابك الحالي. يرجى التواصل مع طبيب العيادة.',
+                'message'     => __('لا يمكنك تغيير الدور المعيّن لحسابك الحالي. يرجى التواصل مع طبيب العيادة.'),
             ];
         }
 

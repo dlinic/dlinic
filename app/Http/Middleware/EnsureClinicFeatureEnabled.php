@@ -32,7 +32,7 @@ class EnsureClinicFeatureEnabled
             if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'هذه الميزة غير مفعلة في اشتراك العيادة الحالي.',
+                    'message' => __('هذه الميزة غير مفعلة في اشتراك العيادة الحالي.'),
                     'code' => 'FEATURE_DISABLED',
                     'feature' => $featureKey,
                 ], 403);

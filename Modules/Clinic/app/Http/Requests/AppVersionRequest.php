@@ -26,7 +26,7 @@ class AppVersionRequest extends FormRequest
             'min_supported_version' => ['required', 'string', 'max:20', 'regex:/^\d+\.\d+\.\d+$/'],
             'latest_version' => ['required', 'string', 'max:20', 'regex:/^\d+\.\d+\.\d+$/', function ($attribute, $value, $fail) {
                 if (is_string($this->input('min_supported_version')) && version_compare($value, $this->input('min_supported_version'), '<')) {
-                    $fail('يجب ألا يقل أحدث إصدار عن الإصدار الأدنى المدعوم.');
+                    $fail(__('يجب ألا يقل أحدث إصدار عن الإصدار الأدنى المدعوم.'));
                 }
             }],
             'is_force_update' => ['nullable', 'boolean'],
@@ -42,10 +42,10 @@ class AppVersionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'platform.required' => 'يرجى تحديد نظام التشغيل.',
-            'app_type.required' => 'يرجى تحديد نوع التطبيق.',
-            'min_supported_version.required' => 'رقم الإصدار الأدنى المدعوم مطلوب.',
-            'latest_version.required' => 'رقم أحدث إصدار متاح مطلوب.',
+            'platform.required' => __('يرجى تحديد نظام التشغيل.'),
+            'app_type.required' => __('يرجى تحديد نوع التطبيق.'),
+            'min_supported_version.required' => __('رقم الإصدار الأدنى المدعوم مطلوب.'),
+            'latest_version.required' => __('رقم أحدث إصدار متاح مطلوب.'),
         ];
     }
 }

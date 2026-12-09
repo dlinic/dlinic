@@ -29,13 +29,13 @@ class PatientMedicalHistoryController extends Controller
     {
         $patient = $this->resolveActingUserPatient($request);
         if (! $patient) {
-            return $this->respond(['success' => false, 'message' => 'غير مصرح بهذا الإجراء إلا للمرضى المسجلين.'], 403, $request);
+            return $this->respond(['success' => false, 'message' => __('غير مصرح بهذا الإجراء إلا للمرضى المسجلين.')], 403, $request);
         }
 
         $result = $this->history->index($patient, (string) $request->query('filter', 'all'));
         return $this->respond([
             'success' => true,
-            'message' => 'تم استرجاع السجل الطبي بنجاح.',
+            'message' => __('تم استرجاع السجل الطبي بنجاح.'),
             'filter' => $result['filter'],
             'data' => $result['data'],
         ], 200, $request);
@@ -45,7 +45,7 @@ class PatientMedicalHistoryController extends Controller
     {
         $patient = $this->resolveActingUserPatient($request);
         if (! $patient) {
-            return $this->respond(['success' => false, 'message' => 'غير مصرح بهذا الإجراء إلا للمرضى المسجلين.'], 403, $request);
+            return $this->respond(['success' => false, 'message' => __('غير مصرح بهذا الإجراء إلا للمرضى المسجلين.')], 403, $request);
         }
 
         $result = $this->history->addRecord(
@@ -61,7 +61,7 @@ class PatientMedicalHistoryController extends Controller
     {
         $patient = $this->resolveActingUserPatient($request);
         if (! $patient) {
-            return $this->respond(['success' => false, 'message' => 'غير مصرح بهذا الإجراء إلا للمرضى المسجلين.'], 403, $request);
+            return $this->respond(['success' => false, 'message' => __('غير مصرح بهذا الإجراء إلا للمرضى المسجلين.')], 403, $request);
         }
 
         $result = $this->history->removeRecord(
@@ -77,7 +77,7 @@ class PatientMedicalHistoryController extends Controller
     {
         $patient = $this->resolveActingUserPatient($request);
         if (! $patient) {
-            return $this->respond(['success' => false, 'message' => 'غير مصرح بهذا الإجراء إلا للمرضى المسجلين.'], 403, $request);
+            return $this->respond(['success' => false, 'message' => __('غير مصرح بهذا الإجراء إلا للمرضى المسجلين.')], 403, $request);
         }
 
         $notes = $this->history->update($patient, $request->validated());

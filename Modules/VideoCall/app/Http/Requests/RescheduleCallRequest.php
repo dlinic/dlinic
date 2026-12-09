@@ -25,13 +25,13 @@ class RescheduleCallRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'new_date.required'           => 'التاريخ الجديد مطلوب.',
-            'new_date.date_format'        => 'صيغة التاريخ الجديد غير صالحة (YYYY-MM-DD).',
-            'new_date.after_or_equal'     => 'يجب أن يكون التاريخ الجديد اليوم أو في المستقبل.',
-            'new_start_time.required'     => 'وقت البدء الجديد مطلوب.',
-            'new_start_time.date_format'  => 'صيغة وقت البدء الجديد غير صالحة (HH:MM).',
-            'new_end_time.date_format'    => 'صيغة وقت الانتهاء غير صالحة (HH:MM).',
-            'new_end_time.after'          => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
+            'new_date.required'           => __('التاريخ الجديد مطلوب.'),
+            'new_date.date_format'        => __('صيغة التاريخ الجديد غير صالحة (YYYY-MM-DD).'),
+            'new_date.after_or_equal'     => __('يجب أن يكون التاريخ الجديد اليوم أو في المستقبل.'),
+            'new_start_time.required'     => __('وقت البدء الجديد مطلوب.'),
+            'new_start_time.date_format'  => __('صيغة وقت البدء الجديد غير صالحة (HH:MM).'),
+            'new_end_time.date_format'    => __('صيغة وقت الانتهاء غير صالحة (HH:MM).'),
+            'new_end_time.after'          => __('وقت الانتهاء يجب أن يكون بعد وقت البدء.'),
         ];
     }
 }

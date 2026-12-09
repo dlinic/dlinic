@@ -77,7 +77,7 @@ class DoctorStaffManagementController extends Controller
         if (!$role) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'الدور المطلوب غير موجود في هذه العيادة.',
+                'message' => __('الدور المطلوب غير موجود في هذه العيادة.'),
             ], 404);
         }
 

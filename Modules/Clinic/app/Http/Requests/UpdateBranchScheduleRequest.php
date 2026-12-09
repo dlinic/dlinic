@@ -45,15 +45,15 @@ class UpdateBranchScheduleRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'clinic_staff_id'              => 'معرف الطبيب',
-            'slot_duration'                => 'مدة الكشف الافتراضية',
-            'working_days'                 => 'جدول أيام الأسبوع',
-            'working_days.*.day'           => 'اليوم',
-            'working_days.*.is_open'       => 'حالة تفعيل اليوم',
-            'working_days.*.start_time'    => 'وقت بداية الدوام',
-            'working_days.*.end_time'      => 'وقت نهاية الدوام',
-            'working_days.*.slot_duration' => 'مدة الكشف',
-            'working_days.*.capacity'      => 'أقصى عدد كشوفات',
+            'clinic_staff_id'              => __('معرف الطبيب'),
+            'slot_duration'                => __('مدة الكشف الافتراضية'),
+            'working_days'                 => __('جدول أيام الأسبوع'),
+            'working_days.*.day'           => __('اليوم'),
+            'working_days.*.is_open'       => __('حالة تفعيل اليوم'),
+            'working_days.*.start_time'    => __('وقت بداية الدوام'),
+            'working_days.*.end_time'      => __('وقت نهاية الدوام'),
+            'working_days.*.slot_duration' => __('مدة الكشف'),
+            'working_days.*.capacity'      => __('أقصى عدد كشوفات'),
         ];
     }
 
@@ -65,13 +65,13 @@ class UpdateBranchScheduleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'working_days.required'                 => 'يجب إرسال جدول أيام الأسبوع.',
-            'working_days.array'                    => 'يجب أن يكون جدول الأيام مصفوفة صالحة.',
-            'working_days.*.day.required'           => 'اسم اليوم مطلوب.',
-            'working_days.*.is_open.required'       => 'يجب تحديد حالة اليوم (مفتوح أو عطلة).',
-            'working_days.*.start_time.required_if' => 'وقت بداية الدوام مطلوب عندما يكون اليوم مفتوحاً.',
-            'working_days.*.end_time.required_if'   => 'وقت نهاية الدوام مطلوب عندما يكون اليوم مفتوحاً.',
-            'slot_duration.min'                     => 'مدة الكشف لا يمكن أن تقل عن 5 دقائق.',
+            'working_days.required'                 => __('يجب إرسال جدول أيام الأسبوع.'),
+            'working_days.array'                    => __('يجب أن يكون جدول الأيام مصفوفة صالحة.'),
+            'working_days.*.day.required'           => __('اسم اليوم مطلوب.'),
+            'working_days.*.is_open.required'       => __('يجب تحديد حالة اليوم (مفتوح أو عطلة).'),
+            'working_days.*.start_time.required_if' => __('وقت بداية الدوام مطلوب عندما يكون اليوم مفتوحاً.'),
+            'working_days.*.end_time.required_if'   => __('وقت نهاية الدوام مطلوب عندما يكون اليوم مفتوحاً.'),
+            'slot_duration.min'                     => __('مدة الكشف لا يمكن أن تقل عن 5 دقائق.'),
         ];
     }
 }

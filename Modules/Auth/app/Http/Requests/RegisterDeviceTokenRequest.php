@@ -22,8 +22,8 @@ class RegisterDeviceTokenRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'device_token.required' => 'توكن الجهاز مطلوب.',
-            'platform.in' => 'نوع منصة الجهاز غير صالح.',
+            'device_token.required' => __('توكن الجهاز مطلوب.'),
+            'platform.in' => __('نوع منصة الجهاز غير صالح.'),
         ];
     }
 }

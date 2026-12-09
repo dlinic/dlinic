@@ -45,7 +45,7 @@ class BranchController extends Controller
         if (!$clinicId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
+                'message' => __('يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.'),
             ], 400);
         }
 
@@ -63,7 +63,7 @@ class BranchController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+                'message' => __('العيادة المطلوبة غير موجودة أو غير نشطة.'),
             ], 404);
         }
 
@@ -103,7 +103,7 @@ class BranchController extends Controller
         if (!$clinicId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
+                'message' => __('يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.'),
             ], 400);
         }
 
@@ -121,7 +121,7 @@ class BranchController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+                'message' => __('العيادة المطلوبة غير موجودة أو غير نشطة.'),
             ], 404);
         }
 
@@ -159,7 +159,7 @@ class BranchController extends Controller
         if (!$clinicId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
+                'message' => __('يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.'),
             ], 400);
         }
 
@@ -177,7 +177,7 @@ class BranchController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+                'message' => __('العيادة المطلوبة غير موجودة أو غير نشطة.'),
             ], 404);
         }
 
@@ -189,7 +189,7 @@ class BranchController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم إنشاء وإضافة الفرع بنجاح.',
+            'message' => __('تم إنشاء وإضافة الفرع بنجاح.'),
             'data'    => new BranchResource($branch),
         ], 201);
     }
@@ -214,7 +214,7 @@ class BranchController extends Controller
         if (!$clinicId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
+                'message' => __('يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.'),
             ], 400);
         }
 
@@ -232,7 +232,7 @@ class BranchController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+                'message' => __('العيادة المطلوبة غير موجودة أو غير نشطة.'),
             ], 404);
         }
 
@@ -273,7 +273,7 @@ class BranchController extends Controller
         if (!$clinicId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.',
+                'message' => __('يرجى تحديد العيادة عبر Header X-Clinic-ID أو المعامل clinic_id.'),
             ], 400);
         }
 
@@ -291,7 +291,7 @@ class BranchController extends Controller
         if (!$clinic) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'العيادة المطلوبة غير موجودة أو غير نشطة.',
+                'message' => __('العيادة المطلوبة غير موجودة أو غير نشطة.'),
             ], 404);
         }
 
@@ -319,7 +319,7 @@ class BranchController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم حفظ وتحديث جدول مواعيد العمل الأسبوعي للفرع بنجاح.',
+            'message' => __('تم حفظ وتحديث جدول مواعيد العمل الأسبوعي للفرع بنجاح.'),
             'data'    => $updatedBranch ?? $updatedBranches,
         ]);
     }

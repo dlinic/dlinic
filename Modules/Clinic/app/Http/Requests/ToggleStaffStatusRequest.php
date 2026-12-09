@@ -23,8 +23,8 @@ class ToggleStaffStatusRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'is_active.required' => 'حالة النشاط مطلوبة.',
-            'is_active.boolean'  => 'حالة النشاط يجب أن تكون true أو false.',
+            'is_active.required' => __('حالة النشاط مطلوبة.'),
+            'is_active.boolean'  => __('حالة النشاط يجب أن تكون true أو false.'),
         ];
     }
 }

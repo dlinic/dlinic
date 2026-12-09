@@ -37,7 +37,7 @@ class PatientLabReportController extends Controller
     public function index(Request $request): JsonResponse
     {
         if (! $this->canReadMedicalFiles($request)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('ليس لديك صلاحية الاطلاع على التقارير الطبية.')], 403);
         }
         $patient = $this->resolveActingUserPatient($request);
         $clinicId = $this->resolveActingClinicId($request, $request->user());
@@ -54,7 +54,7 @@ class PatientLabReportController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم استرجاع التقارير والتحاليل بنجاح.',
+            'message' => __('تم استرجاع التقارير والتحاليل بنجاح.'),
             'count' => $reports->count(),
             'data' => LabReportResource::collection($reports),
         ]);
@@ -67,7 +67,7 @@ class PatientLabReportController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         if (! $this->canReadMedicalFiles($request)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية الاطلاع على التقارير الطبية.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('ليس لديك صلاحية الاطلاع على التقارير الطبية.')], 403);
         }
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
@@ -88,7 +88,7 @@ class PatientLabReportController extends Controller
      */
     public function download(Request $request, int $id): StreamedResponse
     {
-        abort_unless($this->canReadMedicalFiles($request), 403, 'ليس لديك صلاحية تحميل التقارير الطبية.');
+        abort_unless($this->canReadMedicalFiles($request), 403, __('ليس لديك صلاحية تحميل التقارير الطبية.'));
         $patient = $this->resolveActingUserPatient($request);
         $user = $request->user();
         $clinicId = $user instanceof ClinicStaff ? (int) $user->clinic_id : ($patient ? (int) $patient->clinic_id : null);
@@ -129,7 +129,7 @@ class PatientLabReportController extends Controller
                 ->whereIn('key', ['manage_patients', 'manage_prescriptions'])
                 ->where('is_active', true)
                 ->exists() ?? false)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'ليس لديك صلاحية رفع تقرير طبي للمريض.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('ليس لديك صلاحية رفع تقرير طبي للمريض.')], 403);
         }
 
         $patient = $this->resolveActingUserPatient($request);
@@ -139,11 +139,11 @@ class PatientLabReportController extends Controller
         if (! $patientId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يجب تحديد معرف المريض.',
+                'message' => __('يجب تحديد معرف المريض.'),
             ], 422);
         }
         if (! Patient::where('clinic_id', $clinicId)->whereKey($patientId)->exists()) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'المريض المحدد غير مسجل في هذه العيادة.'], 404);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('المريض المحدد غير مسجل في هذه العيادة.')], 404);
         }
 
         $data = $request->validated();
@@ -163,7 +163,7 @@ class PatientLabReportController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم رفع وحفظ التقرير الطبي بنجاح.',
+            'message' => __('تم رفع وحفظ التقرير الطبي بنجاح.'),
             'data' => new LabReportResource($report),
         ], 201);
     }

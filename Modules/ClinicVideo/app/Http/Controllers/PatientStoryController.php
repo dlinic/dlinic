@@ -81,7 +81,7 @@ class PatientStoryController extends Controller
         if (! $playback) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الستوري المطلوبة غير موجودة أو انتهت صلاحيتها (تم حذفها لمرور أكثر من 24 ساعة).',
+                'message' => __('الستوري المطلوبة غير موجودة أو انتهت صلاحيتها (تم حذفها لمرور أكثر من 24 ساعة).'),
             ], 404);
         }
 
@@ -104,7 +104,7 @@ class PatientStoryController extends Controller
         if (! ($user instanceof Patient)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'خاصية الإعجاب بالستوري متاحة فقط للمرضى.',
+                'message' => __('خاصية الإعجاب بالستوري متاحة فقط للمرضى.'),
             ], 403);
         }
 

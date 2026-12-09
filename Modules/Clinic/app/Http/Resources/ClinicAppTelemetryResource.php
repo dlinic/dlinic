@@ -13,7 +13,7 @@ class ClinicAppTelemetryResource extends JsonResource
     {
         return [
             'success' => true,
-            'message' => 'تم استلام تقرير الإصدار بنجاح.',
+            'message' => __('تم استلام تقرير الإصدار بنجاح.'),
             'data' => [
                 'app_version' => $this->resource['app_version'],
                 'build_id' => $this->resource['build_id'],

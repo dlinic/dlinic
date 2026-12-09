@@ -44,7 +44,7 @@ class ClinicAppointmentSettingsService
 
         return [
             'success' => true,
-            'message' => 'تم استرجاع إعدادات المواعيد للعيادة بنجاح.',
+            'message' => __('تم استرجاع إعدادات المواعيد للعيادة بنجاح.'),
             'data' => $this->format($setting),
         ];
     }
@@ -67,7 +67,7 @@ class ClinicAppointmentSettingsService
 
         return [
             'success' => true,
-            'message' => 'تم تحديث إعدادات المواعيد للعيادة بنجاح.',
+            'message' => __('تم تحديث إعدادات المواعيد للعيادة بنجاح.'),
             'data' => $this->format($setting),
         ];
     }

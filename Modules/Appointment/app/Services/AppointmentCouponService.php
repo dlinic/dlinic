@@ -28,7 +28,7 @@ class AppointmentCouponService
         DB::transaction(function () use ($appointment, $code, $consume) {
             $lockedAppointment = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
             if ($lockedAppointment->coupon_used_at && $lockedAppointment->coupon_code !== mb_strtoupper(trim((string) $code))) {
-                throw ValidationException::withMessages(['coupon_code' => 'تم استخدام كوبون هذا الحجز بالفعل ولا يمكن استبداله.']);
+                throw ValidationException::withMessages(['coupon_code' => __('تم استخدام كوبون هذا الحجز بالفعل ولا يمكن استبداله.')]);
             }
             if (! $code) {
                 if ($lockedAppointment->coupon_id && ! $lockedAppointment->coupon_used_at) {
@@ -77,7 +77,7 @@ class AppointmentCouponService
         if ($lock) $query->lockForUpdate();
         $coupon = $query->first();
         if (! $coupon || ! $this->valid($coupon)) {
-            throw ValidationException::withMessages(['coupon_code' => 'الكوبون غير صالح أو منتهي أو اكتمل حد استخدامه.']);
+            throw ValidationException::withMessages(['coupon_code' => __('الكوبون غير صالح أو منتهي أو اكتمل حد استخدامه.')]);
         }
         return $coupon;
     }

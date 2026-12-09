@@ -21,9 +21,9 @@ class SubmitPatientQuestionRequest extends PatientApiRequest
     public function messages(): array
     {
         return [
-            'title.required_without' => 'يرجى كتابة عنوان السؤال أو الاستشارة.',
-            'question.required_without' => 'يرجى كتابة عنوان السؤال أو الاستشارة.',
-            'title.min' => 'عنوان السؤال يجب أن يحتوي على 5 أحرف على الأقل.',
+            'title.required_without' => __('يرجى كتابة عنوان السؤال أو الاستشارة.'),
+            'question.required_without' => __('يرجى كتابة عنوان السؤال أو الاستشارة.'),
+            'title.min' => __('عنوان السؤال يجب أن يحتوي على 5 أحرف على الأقل.'),
         ];
     }
 }

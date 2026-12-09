@@ -106,7 +106,7 @@ class MediaCompressionService
 
         if ($this->isDangerousMime($detected) || $this->isDangerousMime($fallbackMime)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'file' => 'نوع الملف المرفوع غير مسموح به لأسباب أمنية.',
+                'file' => __('نوع الملف المرفوع غير مسموح به لأسباب أمنية.'),
             ]);
         }
 

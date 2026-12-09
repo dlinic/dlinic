@@ -186,10 +186,10 @@ class PatientQaService
      */
     public function submitPatientQuestion(array $data, ?int $patientId = null, ?int $clinicId = null): QaQuestion
     {
-        abort_unless($patientId, 401, 'يجب تسجيل الدخول بحساب مريض.');
+        abort_unless($patientId, 401, __('يجب تسجيل الدخول بحساب مريض.'));
         $clinicId = $this->resolveClinicId($clinicId);
         $clinic = $clinicId ? Clinic::whereKey($clinicId)->where('status', 'active')->first() : null;
-        abort_unless($clinic, 422, 'لا توجد عيادة نشطة مرتبطة بهذا الحساب.');
+        abort_unless($clinic, 422, __('لا توجد عيادة نشطة مرتبطة بهذا الحساب.'));
 
         $categoryId = null;
         if (! empty($data['category_id'])) {

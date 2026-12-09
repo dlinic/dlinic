@@ -40,7 +40,7 @@ class PaymentManager
         }
 
         if ($gatewayName !== 'paymob') {
-            throw new \InvalidArgumentException('دفع حجوزات الأطباء يدعم Paymob فقط.');
+            throw new \InvalidArgumentException(__('دفع حجوزات الأطباء يدعم Paymob فقط.'));
         }
 
         if (strtolower((string) $staff->staff_type) !== 'doctor' || empty($staff->clinic_id)) {
@@ -101,7 +101,7 @@ class PaymentManager
             || preg_match('/^[a-f0-9]{64}$/', $payment->credential_generation) !== 1
             || empty($payment->attempt_integration_id)
             || empty($appointment->clinic_staff_id)) {
-            throw new \InvalidArgumentException('بيانات حساب الدفع الأصلي غير مكتملة؛ لا يمكن تنفيذ الاسترداد بأمان.');
+            throw new \InvalidArgumentException(__('بيانات حساب الدفع الأصلي غير مكتملة؛ لا يمكن تنفيذ الاسترداد بأمان.'));
         }
 
         $channel = match (strtolower((string) $payment->payment_method)) {
@@ -110,7 +110,7 @@ class PaymentManager
             default => null,
         };
         if ($channel === null) {
-            throw new \InvalidArgumentException('قناة الدفع هذه لا تدعم الاسترداد الآلي.');
+            throw new \InvalidArgumentException(__('قناة الدفع هذه لا تدعم الاسترداد الآلي.'));
         }
 
         $config = ClinicPaymentGateway::withoutGlobalScopes()
@@ -133,7 +133,7 @@ class PaymentManager
             || ! hash_equals($integrationId, (string) $payment->attempt_integration_id)
             || ! is_string($fingerprint)
             || ! hash_equals($fingerprint, $payment->credential_generation)) {
-            throw new \InvalidArgumentException('تعذر مطابقة حساب الطبيب وقناة الدفع الأصليين لهذه المعاملة.');
+            throw new \InvalidArgumentException(__('تعذر مطابقة حساب الطبيب وقناة الدفع الأصليين لهذه المعاملة.'));
         }
 
         return $gateway;
@@ -169,7 +169,7 @@ class PaymentManager
         }
 
         if ($gatewayName !== 'paymob') {
-            throw new \InvalidArgumentException('العيادة لا تملك حساب دفع مشتركاً؛ استخدم حساب الطبيب المحدد.');
+            throw new \InvalidArgumentException(__('العيادة لا تملك حساب دفع مشتركاً؛ استخدم حساب الطبيب المحدد.'));
         }
 
         return $this->unconfiguredPaymobGateway();
@@ -219,7 +219,7 @@ class PaymentManager
     {
         $gatewayName = strtolower($gatewayName);
         if ($gatewayName !== 'paymob') {
-            throw new \InvalidArgumentException('بوابة الدفع المتاحة للمنصة هي Paymob فقط.');
+            throw new \InvalidArgumentException(__('بوابة الدفع المتاحة للمنصة هي Paymob فقط.'));
         }
 
         $driver = $this->gateway($gatewayName);

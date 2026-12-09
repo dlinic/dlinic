@@ -24,9 +24,9 @@ class LegacyStaffLoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required'    => 'البريد الإلكتروني مطلوب.',
-            'email.email'       => 'البريد الإلكتروني يجب أن يكون صالحاً.',
-            'password.required' => 'كلمة المرور مطلوبة.',
+            'email.required'    => __('البريد الإلكتروني مطلوب.'),
+            'email.email'       => __('البريد الإلكتروني يجب أن يكون صالحاً.'),
+            'password.required' => __('كلمة المرور مطلوبة.'),
         ];
     }
 }

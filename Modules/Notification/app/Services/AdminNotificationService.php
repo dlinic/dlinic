@@ -260,14 +260,14 @@ class AdminNotificationService
     public function notifyAppStatusChanged(ClinicApp $clinicApp, string $status, ?string $notes = null, int|User|null $except = null): void
     {
         $statusLabels = [
-            'draft'      => ['label' => 'مسودة جديدة', 'color' => 'secondary', 'icon' => 'edit_note'],
-            'building'   => ['label' => 'بدء بناء التطبيق الآلي', 'color' => 'info', 'icon' => 'construction'],
-            'failed'     => ['label' => 'فشل بناء التطبيق', 'color' => 'danger', 'icon' => 'cancel'],
-            'ready'      => ['label' => 'التطبيق جاهز للتحميل', 'color' => 'success', 'icon' => 'check_circle'],
-            'submitted'  => ['label' => 'تم رفع التطبيق للمتجر', 'color' => 'primary', 'icon' => 'upload'],
-            'in_review'  => ['label' => 'التطبيق قيد مراجعة المتجر', 'color' => 'warning', 'icon' => 'pending'],
-            'published'  => ['label' => 'تم نشر التطبيق رسمياً', 'color' => 'success', 'icon' => 'rocket_launch'],
-            'rejected'   => ['label' => 'تم رفض التطبيق من المتجر', 'color' => 'danger', 'icon' => 'cancel'],
+            'draft'      => ['label' => __('مسودة جديدة'), 'color' => 'secondary', 'icon' => 'edit_note'],
+            'building'   => ['label' => __('بدء بناء التطبيق الآلي'), 'color' => 'info', 'icon' => 'construction'],
+            'failed'     => ['label' => __('فشل بناء التطبيق'), 'color' => 'danger', 'icon' => 'cancel'],
+            'ready'      => ['label' => __('التطبيق جاهز للتحميل'), 'color' => 'success', 'icon' => 'check_circle'],
+            'submitted'  => ['label' => __('تم رفع التطبيق للمتجر'), 'color' => 'primary', 'icon' => 'upload'],
+            'in_review'  => ['label' => __('التطبيق قيد مراجعة المتجر'), 'color' => 'warning', 'icon' => 'pending'],
+            'published'  => ['label' => __('تم نشر التطبيق رسمياً'), 'color' => 'success', 'icon' => 'rocket_launch'],
+            'rejected'   => ['label' => __('تم رفض التطبيق من المتجر'), 'color' => 'danger', 'icon' => 'cancel'],
         ];
 
         $statusInfo = $statusLabels[$status] ?? [

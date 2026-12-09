@@ -74,7 +74,7 @@ class PatientClinicVideoController extends Controller
         if (! $video) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفيديو المطلوب غير موجود أو غير متاح حالياً.',
+                'message' => __('الفيديو المطلوب غير موجود أو غير متاح حالياً.'),
             ], 404);
         }
 
@@ -96,7 +96,7 @@ class PatientClinicVideoController extends Controller
         if (! ($user instanceof Patient)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'خاصية الإعجاب بالفيديوهات متاحة فقط للمرضى.',
+                'message' => __('خاصية الإعجاب بالفيديوهات متاحة فقط للمرضى.'),
             ], 403);
         }
 
@@ -118,7 +118,7 @@ class PatientClinicVideoController extends Controller
         if (! ($user instanceof Patient)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'خاصية حفظ الفيديوهات في القائمة متاحة فقط للمرضى.',
+                'message' => __('خاصية حفظ الفيديوهات في القائمة متاحة فقط للمرضى.'),
             ], 403);
         }
 
@@ -148,7 +148,7 @@ class PatientClinicVideoController extends Controller
         if ($seconds <= 0) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'يجب إرسال مدة المشاهدة بالثواني (seconds_watched) كقيمة رقمية موجبة.',
+                'message' => __('يجب إرسال مدة المشاهدة بالثواني (seconds_watched) كقيمة رقمية موجبة.'),
             ], 422);
         }
 
@@ -194,7 +194,7 @@ class PatientClinicVideoController extends Controller
         if (! ($user instanceof Patient)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'قائمة الفيديوهات المحفوظة متاحة فقط للمرضى.',
+                'message' => __('قائمة الفيديوهات المحفوظة متاحة فقط للمرضى.'),
             ], 403);
         }
 

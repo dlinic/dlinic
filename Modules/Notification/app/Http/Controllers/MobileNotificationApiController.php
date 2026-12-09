@@ -25,30 +25,30 @@ class MobileNotificationApiController extends Controller
     public function registerDeviceToken(RegisterDeviceTokenRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (! $user) return $this->respond($request, ['success' => false, 'message' => 'المستخدم غير مسجل الدخول.'], 401);
+        if (! $user) return $this->respond($request, ['success' => false, 'message' => __('المستخدم غير مسجل الدخول.')], 401);
 
         $data = $request->validated();
         $this->notifications->registerDeviceToken($user, $data['device_token'], $data['platform'] ?? 'android');
 
-        return $this->respond($request, ['success' => true, 'message' => 'تم تسجيل توكن الجهاز للإشعارات بنجاح.']);
+        return $this->respond($request, ['success' => true, 'message' => __('تم تسجيل توكن الجهاز للإشعارات بنجاح.')]);
     }
 
     public function removeDeviceToken(RemoveDeviceTokenRequest $request): JsonResponse
     {
         $user = $request->user();
-        if (! $user) return $this->respond($request, ['success' => false, 'message' => 'المستخدم غير مسجل الدخول.'], 401);
+        if (! $user) return $this->respond($request, ['success' => false, 'message' => __('المستخدم غير مسجل الدخول.')], 401);
 
         $this->notifications->removeDeviceToken($user, $request->validated('device_token'));
-        return $this->respond($request, ['success' => true, 'message' => 'تم حذف توكن الجهاز بنجاح.']);
+        return $this->respond($request, ['success' => true, 'message' => __('تم حذف توكن الجهاز بنجاح.')]);
     }
 
     public function broadcastOverview(Request $request): JsonResponse
     {
         if (! $request->user() instanceof ClinicStaff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
         $clinicId = $this->clinicId($request);
-        if (! $clinicId) return $this->respond($request, ['success' => false, 'message' => 'تعذر تحديد العيادة الحالية.'], 422);
+        if (! $clinicId) return $this->respond($request, ['success' => false, 'message' => __('تعذر تحديد العيادة الحالية.')], 422);
 
         return $this->respond($request, $this->notifications->broadcastOverview($clinicId));
     }
@@ -57,13 +57,13 @@ class MobileNotificationApiController extends Controller
     {
         $staff = $request->user();
         if (! $staff instanceof ClinicStaff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
         $clinicId = $this->clinicId($request);
-        if (! $clinicId) return $this->respond($request, ['success' => false, 'message' => 'تعذر تحديد العيادة الحالية.'], 422);
+        if (! $clinicId) return $this->respond($request, ['success' => false, 'message' => __('تعذر تحديد العيادة الحالية.')], 422);
 
         $count = $this->notifications->broadcast($clinicId, $request->validated());
-        return $this->respond($request, ['success' => true, 'message' => 'تم إرسال الإشعار الجماعي بنجاح.', 'recipients_count' => $count]);
+        return $this->respond($request, ['success' => true, 'message' => __('تم إرسال الإشعار الجماعي بنجاح.'), 'recipients_count' => $count]);
     }
 
     private function clinicId(Request $request): ?int

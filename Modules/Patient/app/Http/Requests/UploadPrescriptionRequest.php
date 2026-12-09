@@ -42,18 +42,18 @@ class UploadPrescriptionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'file.required'          => 'ملف الروشتة الطبية مطلوب.',
-            'file.file'              => 'الملف المرفوع غير صالح.',
-            'file.max'               => 'حجم الملف يجب ألا يتجاوز 20 ميجابايت.',
-            'file.mimes'             => 'صيغة الملف يجب أن تكون PDF أو صورة (jpg, jpeg, png, webp).',
-            'title.required'         => 'عنوان أو مسمى الروشتة مطلوب.',
-            'title.string'           => 'عنوان الروشتة يجب أن يكون نصاً صالحاً.',
-            'title.max'              => 'عنوان الروشتة يجب ألا يتجاوز 255 حرفاً.',
-            'prescription_date.date' => 'تاريخ الروشتة غير صالح.',
-            'date.date'              => 'تاريخ الروشتة غير صالح.',
-            'doctor_id.integer'      => 'معرف الطبيب غير صالح.',
-            'patient_id.integer'     => 'معرف المريض غير صالح.',
-            'notes.max'              => 'الملاحظات يجب ألا تتجاوز 1000 حرف.',
+            'file.required'          => __('ملف الروشتة الطبية مطلوب.'),
+            'file.file'              => __('الملف المرفوع غير صالح.'),
+            'file.max'               => __('حجم الملف يجب ألا يتجاوز 20 ميجابايت.'),
+            'file.mimes'             => __('صيغة الملف يجب أن تكون PDF أو صورة (jpg, jpeg, png, webp).'),
+            'title.required'         => __('عنوان أو مسمى الروشتة مطلوب.'),
+            'title.string'           => __('عنوان الروشتة يجب أن يكون نصاً صالحاً.'),
+            'title.max'              => __('عنوان الروشتة يجب ألا يتجاوز 255 حرفاً.'),
+            'prescription_date.date' => __('تاريخ الروشتة غير صالح.'),
+            'date.date'              => __('تاريخ الروشتة غير صالح.'),
+            'doctor_id.integer'      => __('معرف الطبيب غير صالح.'),
+            'patient_id.integer'     => __('معرف المريض غير صالح.'),
+            'notes.max'              => __('الملاحظات يجب ألا تتجاوز 1000 حرف.'),
         ];
     }
 
@@ -64,7 +64,7 @@ class UploadPrescriptionRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات الروشتة الطبية غير صالحة.',
+            'message' => __('بيانات الروشتة الطبية غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

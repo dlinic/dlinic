@@ -31,7 +31,7 @@ class RejectWritesDuringMigration
         }
 
         $reason = PlatformSetting::getWriteLockReason();
-        $message = 'النظام في وضع قفل الكتابة مؤقتاً أثناء أعمال الترحيل. يرجى المحاولة بعد قليل.';
+        $message = __('النظام في وضع قفل الكتابة مؤقتاً أثناء أعمال الترحيل. يرجى المحاولة بعد قليل.');
 
         if ($request->is('api/*') || $request->expectsJson()) {
             return response()->json([

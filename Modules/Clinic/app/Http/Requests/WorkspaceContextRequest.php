@@ -74,7 +74,7 @@ class WorkspaceContextRequest extends FormRequest
         throw new HttpResponseException(
             response()->json([
                 'success' => false,
-                'message' => 'معرف العيادة (clinic_id) يجب أن يكون رقماً صحيحاً موجباً.',
+                'message' => __('معرف العيادة (clinic_id) يجب أن يكون رقماً صحيحاً موجباً.'),
                 'errors' => $validator->errors(),
             ], 422)
         );

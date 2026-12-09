@@ -31,8 +31,8 @@ class StartConversationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'patient_id.required' => 'معرف المريض مطلوب لبدء المحادثة من جانب الطاقم.',
-            'patient_id.exists'   => 'المريض المحدد غير موجود في النظام.',
+            'patient_id.required' => __('معرف المريض مطلوب لبدء المحادثة من جانب الطاقم.'),
+            'patient_id.exists'   => __('المريض المحدد غير موجود في النظام.'),
         ];
     }
 }

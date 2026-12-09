@@ -26,8 +26,8 @@ class PurgeTelemetryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'password.required' => 'يرجى إدخال كلمة المرور لتأكيد مسح سجلات الأعطال.',
-            'scope.in' => 'نطاق المسح المحدد غير صالح.',
+            'password.required' => __('يرجى إدخال كلمة المرور لتأكيد مسح سجلات الأعطال.'),
+            'scope.in' => __('نطاق المسح المحدد غير صالح.'),
         ];
     }
 

@@ -27,11 +27,11 @@ class UpdateSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'booking_mode.in'             => 'نمط الحجز يجب أن يكون إما require_approval أو auto_confirm.',
-            'consultation_fee.min'        => 'سعر الاستشارة لا يمكن أن يكون سالباً.',
-            'duration_minutes.min'        => 'مدة المكالمة يجب أن تكون 5 دقائق على الأقل.',
-            'duration_minutes.max'        => 'مدة المكالمة لا تتجاوز 180 دقيقة.',
-            'payment_window_hours.min'    => 'مهلة السداد يجب أن تكون ساعة واحدة على الأقل.',
+            'booking_mode.in'             => __('نمط الحجز يجب أن يكون إما require_approval أو auto_confirm.'),
+            'consultation_fee.min'        => __('سعر الاستشارة لا يمكن أن يكون سالباً.'),
+            'duration_minutes.min'        => __('مدة المكالمة يجب أن تكون 5 دقائق على الأقل.'),
+            'duration_minutes.max'        => __('مدة المكالمة لا تتجاوز 180 دقيقة.'),
+            'payment_window_hours.min'    => __('مهلة السداد يجب أن تكون ساعة واحدة على الأقل.'),
         ];
     }
 }

@@ -25,16 +25,16 @@ class StoreScheduleRequest extends FormRequest
                     if (is_numeric($value)) {
                         $val = (int) $value;
                         if ($val < 0 || $val > 7) {
-                            $fail('رقم اليوم غير صالح (اختر من 1 إلى 7 أو 0 إلى 6).');
+                            $fail(__('رقم اليوم غير صالح (اختر من 1 إلى 7 أو 0 إلى 6).'));
                         }
                     } elseif (is_string($value)) {
                         $normalized = strtolower(trim($value));
                         $validDays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
                         if (!in_array($normalized, $validDays, true)) {
-                            $fail('اسم اليوم غير صالح (مثال: sunday, monday, tuesday, wednesday, thursday, friday, saturday).');
+                            $fail(__('اسم اليوم غير صالح (مثال: sunday, monday, tuesday, wednesday, thursday, friday, saturday).'));
                         }
                     } else {
-                        $fail('حقل اليوم غير صالح.');
+                        $fail(__('حقل اليوم غير صالح.'));
                     }
                 },
             ],
@@ -50,9 +50,9 @@ class StoreScheduleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'branch_id.required' => 'حقل الفرع مطلوب.',
-            'branch_id.exists'   => 'الفرع المحدد غير موجود.',
-            'schedules.required' => 'بيانات الجداول مطلوبة.',
+            'branch_id.required' => __('حقل الفرع مطلوب.'),
+            'branch_id.exists'   => __('الفرع المحدد غير موجود.'),
+            'schedules.required' => __('بيانات الجداول مطلوبة.'),
         ];
     }
 }

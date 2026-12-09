@@ -124,7 +124,7 @@ class ScheduleManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم حفظ جدول الدوام الأسبوعي للفرع بنجاح.',
+            'message'     => __('تم حفظ جدول الدوام الأسبوعي للفرع بنجاح.'),
         ];
     }
 

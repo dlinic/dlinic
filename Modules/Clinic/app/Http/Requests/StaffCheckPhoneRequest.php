@@ -24,7 +24,7 @@ class StaffCheckPhoneRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.required' => 'رقم الهاتف مطلوب للتحقق من حساب الطاقم.',
+            'phone.required' => __('رقم الهاتف مطلوب للتحقق من حساب الطاقم.'),
         ];
     }
 }

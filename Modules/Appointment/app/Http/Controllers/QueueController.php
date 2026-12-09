@@ -47,7 +47,7 @@ class QueueController extends Controller
         if (!$user instanceof Patient) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'هذا المسار متاح للمرضى المسجلين فقط.',
+                'message' => __('هذا المسار متاح للمرضى المسجلين فقط.'),
             ], 403);
         }
 
@@ -73,7 +73,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
 
         $filters = $request->only([
@@ -102,7 +102,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
 
         $result = $this->queueService->checkInPatient($staff, $id);
@@ -119,7 +119,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
 
         $branchId = $request->filled('branch_id') ? (int)$request->input('branch_id') : null;
@@ -139,7 +139,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
 
         $reason = $request->input('reason');
@@ -157,7 +157,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
 
         $result = $this->queueService->recallPatient($staff, $id);
@@ -174,7 +174,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return $this->respond($request, ['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->respond($request, ['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
 
         $result = $this->queueService->callSpecificPatient($staff, $id);
@@ -191,7 +191,7 @@ class QueueController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'هذا الإجراء متاح لطاقم العيادة فقط.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
         }
 
         $result = $this->queueService->registerWalkIn($staff, $request->validated());

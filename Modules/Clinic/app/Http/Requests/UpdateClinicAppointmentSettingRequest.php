@@ -44,22 +44,22 @@ class UpdateClinicAppointmentSettingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'is_time_slot_enabled.boolean'                 => 'قيمة تفعيل خانات الوقت يجب أن تكون صحيحة أو خاطئة (true/false).',
-            'booking_window_days.integer'                  => 'نافذة الحجز بالأيام يجب أن تكون رقماً صحيحاً.',
-            'booking_window_days.min'                      => 'نافذة الحجز يجب أن تكون يوماً واحداً على الأقل.',
-            'booking_window_days.max'                      => 'أقصى حد لنافذة الحجز هو 365 يوماً.',
-            'requires_approval.boolean'                    => 'قيمة شرط الموافقة المسبقة يجب أن تكون صحيحة أو خاطئة (true/false).',
-            'payment_timeout_hours.integer'                => 'مهلة سداد الحجز بالساعات يجب أن تكون رقماً صحيحاً.',
-            'payment_timeout_hours.min'                    => 'أقل مهلة لسداد الحجز هي ساعة واحدة.',
-            'payment_timeout_hours.max'                    => 'أقصى مهلة لسداد الحجز هي 168 ساعة.',
-            'followup_window_days.integer'                 => 'مدة نافذة الاستشارة بالأيام يجب أن تكون رقماً صحيحاً.',
-            'followup_fee.numeric'                         => 'رسوم الاستشارة يجب أن تكون رقماً.',
-            'deposit_type.Illuminate\Validation\Rules\Enum' => 'نوع العربون يجب أن يكون أحد القيم: none أو fixed أو percentage.',
-            'deposit_type.in'                              => 'نوع العربون يجب أن يكون أحد القيم: none أو fixed أو percentage.',
-            'deposit_amount.numeric'                       => 'مبلغ العربون يجب أن يكون رقماً.',
-            'cancellation_refund_days.integer'             => 'مهلة استرداد الإلغاء بالأيام يجب أن تكون رقماً صحيحاً.',
-            'cancellation_refund_hours.integer'            => 'مهلة استرداد الإلغاء بالساعات يجب أن تكون رقماً صحيحاً.',
-            'cancellation_refund_hours.max'                => 'أقصى مهلة استرداد بالساعات هي 23 ساعة.',
+            'is_time_slot_enabled.boolean'                 => __('قيمة تفعيل خانات الوقت يجب أن تكون صحيحة أو خاطئة (true/false).'),
+            'booking_window_days.integer'                  => __('نافذة الحجز بالأيام يجب أن تكون رقماً صحيحاً.'),
+            'booking_window_days.min'                      => __('نافذة الحجز يجب أن تكون يوماً واحداً على الأقل.'),
+            'booking_window_days.max'                      => __('أقصى حد لنافذة الحجز هو 365 يوماً.'),
+            'requires_approval.boolean'                    => __('قيمة شرط الموافقة المسبقة يجب أن تكون صحيحة أو خاطئة (true/false).'),
+            'payment_timeout_hours.integer'                => __('مهلة سداد الحجز بالساعات يجب أن تكون رقماً صحيحاً.'),
+            'payment_timeout_hours.min'                    => __('أقل مهلة لسداد الحجز هي ساعة واحدة.'),
+            'payment_timeout_hours.max'                    => __('أقصى مهلة لسداد الحجز هي 168 ساعة.'),
+            'followup_window_days.integer'                 => __('مدة نافذة الاستشارة بالأيام يجب أن تكون رقماً صحيحاً.'),
+            'followup_fee.numeric'                         => __('رسوم الاستشارة يجب أن تكون رقماً.'),
+            'deposit_type.Illuminate\Validation\Rules\Enum' => __('نوع العربون يجب أن يكون أحد القيم: none أو fixed أو percentage.'),
+            'deposit_type.in'                              => __('نوع العربون يجب أن يكون أحد القيم: none أو fixed أو percentage.'),
+            'deposit_amount.numeric'                       => __('مبلغ العربون يجب أن يكون رقماً.'),
+            'cancellation_refund_days.integer'             => __('مهلة استرداد الإلغاء بالأيام يجب أن تكون رقماً صحيحاً.'),
+            'cancellation_refund_hours.integer'            => __('مهلة استرداد الإلغاء بالساعات يجب أن تكون رقماً صحيحاً.'),
+            'cancellation_refund_hours.max'                => __('أقصى مهلة استرداد بالساعات هي 23 ساعة.'),
         ];
     }
 }

@@ -63,35 +63,35 @@ class VideoCallResource extends JsonResource
     {
         return match ($callStatus) {
             'pending_approval' => [
-                'label' => 'قيد الموافقة',
+                'label' => __('قيد الموافقة'),
                 'badge' => 'bg-amber-50 text-amber-700 border-amber-200',
             ],
             'pending_payment'  => [
-                'label' => 'بانتظار السداد',
+                'label' => __('بانتظار السداد'),
                 'badge' => 'bg-orange-50 text-orange-700 border-orange-200',
             ],
             'confirmed'        => [
-                'label' => 'مؤكد ومفعل',
+                'label' => __('مؤكد ومفعل'),
                 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
             ],
             'rejected'         => [
-                'label' => 'مرفوض',
+                'label' => __('مرفوض'),
                 'badge' => 'bg-rose-50 text-rose-700 border-rose-200',
             ],
             'rescheduled'      => [
-                'label' => 'موعد بديل مقترح',
+                'label' => __('موعد بديل مقترح'),
                 'badge' => 'bg-sky-50 text-sky-700 border-sky-200',
             ],
             'cancelled'        => [
-                'label' => 'ملغي',
+                'label' => __('ملغي'),
                 'badge' => 'bg-gray-100 text-gray-700 border-gray-300',
             ],
             'completed'        => [
-                'label' => 'مكتمل',
+                'label' => __('مكتمل'),
                 'badge' => 'bg-blue-50 text-blue-700 border-blue-200',
             ],
             default            => [
-                'label' => $callStatus ?? 'غير محدد',
+                'label' => $callStatus ?? __('غير محدد'),
                 'badge' => 'bg-gray-50 text-gray-700 border-gray-200',
             ],
         };

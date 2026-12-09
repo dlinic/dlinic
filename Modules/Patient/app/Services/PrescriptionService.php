@@ -54,15 +54,15 @@ class PrescriptionService
             ->findOrFail($id);
 
         if ($patientId !== null && (int) $prescription->patient_id !== $patientId) {
-            abort(403, 'غير مصرح لك بالوصول إلى هذه الروشتة.');
+            abort(403, __('غير مصرح لك بالوصول إلى هذه الروشتة.'));
         }
 
         if ($clinicId !== null && (int) $prescription->clinic_id !== $clinicId) {
-            abort(403, 'غير مصرح لك بالوصول إلى بيانات عيادة أخرى.');
+            abort(403, __('غير مصرح لك بالوصول إلى بيانات عيادة أخرى.'));
         }
 
         if ($doctorId !== null && $prescription->doctor_id !== null && (int) $prescription->doctor_id !== $doctorId) {
-            abort(403, 'غير مصرح لك بتحميل روشتة لم يصدرها حسابك الطبي.');
+            abort(403, __('غير مصرح لك بتحميل روشتة لم يصدرها حسابك الطبي.'));
         }
 
         return $prescription;
@@ -134,7 +134,7 @@ class PrescriptionService
         $prescription = $this->getPrescriptionDetails($id, $patientId, $clinicId, $doctorId);
 
         if ($doctorId !== null && (int) $prescription->doctor_id !== $doctorId) {
-            abort(403, 'غير مصرح لك بحذف روشتة لم يصدرها حسابك الطبي.');
+            abort(403, __('غير مصرح لك بحذف روشتة لم يصدرها حسابك الطبي.'));
         }
 
         app(MedicalDocumentAuditService::class)->record('prescription', $prescription, 'delete_requested');
