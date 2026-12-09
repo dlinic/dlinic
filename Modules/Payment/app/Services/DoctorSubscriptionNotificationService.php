@@ -27,23 +27,34 @@ class DoctorSubscriptionNotificationService
 
         $invoiceNumber = '#INV-'.str_pad((string) $billing->id, 5, '0', STR_PAD_LEFT);
         $amount = number_format((float) ($billing->net_amount > 0 ? $billing->net_amount : $billing->amount), 2);
+        $doctorOwner = $clinic->doctorOwner();
+
+        // Written in the doctor's language (in-app, push and SMS).
+        $localeGuard = new \App\Support\LocaleGuard(
+            $doctorOwner instanceof ClinicStaff ? $doctorOwner->preferredLocale() : 'ar'
+        );
+
         $isFeatureInvoice = $billing->isAddon() || $billing->feature_id !== null;
         $itemLabel = $isFeatureInvoice
-            ? ($billing->feature?->name ?? 'ميزة إضافية')
-            : ($billing->package?->name ?? 'باقة الاشتراك');
+            ? ($billing->feature?->name ?? __('ميزة إضافية'))
+            : ($billing->package?->name ?? __('باقة الاشتراك'));
 
         $title = $isFeatureInvoice
-            ? 'تم الدفع وتفعيل الميزة الإضافية بنجاح'
-            : 'تم الدفع وتفعيل اشتراك العيادة بنجاح';
+            ? __('تم الدفع وتفعيل الميزة الإضافية بنجاح')
+            : __('تم الدفع وتفعيل اشتراك العيادة بنجاح');
 
         $periodText = ($billing->isAddon() && ! $billing->ends_at)
-            ? 'تفعيل دائم'
-            : ('حتى '.($billing->ends_at ? $billing->ends_at->format('Y-m-d') : '-'));
+            ? __('تفعيل دائم')
+            : __('حتى :date', ['date' => $billing->ends_at ? $billing->ends_at->format('Y-m-d') : '-']);
 
-        $message = "تم سداد الفاتورة {$invoiceNumber} ({$itemLabel}) لعيادة {$clinic->name} بمبلغ {$amount} ج.م بنجاح ({$periodText}).";
+        $message = __('تم سداد الفاتورة :invoice (:item) لعيادة :clinic_name بمبلغ :amount ج.م بنجاح (:period).', [
+            'invoice' => $invoiceNumber,
+            'item' => $itemLabel,
+            'clinic_name' => $clinic->localized('name') ?: $clinic->name,
+            'amount' => $amount,
+            'period' => $periodText,
+        ]);
         $actionUrl = "/mobile/doctor-admin/subscription/invoices/{$billing->id}";
-
-        $doctorOwner = $clinic->doctorOwner();
         $recipients = collect([$doctorOwner])->filter(fn ($u) => $u instanceof ClinicStaff);
 
         if ($billing->initiated_by_staff_id) {
@@ -74,7 +85,7 @@ class DoctorSubscriptionNotificationService
                             'billing_id' => $billing->id,
                             'invoice_number' => $invoiceNumber,
                             'action_url' => $actionUrl,
-                            'action_label' => 'عرض الفاتورة الرسمية',
+                            'action_label' => __('عرض الفاتورة الرسمية'),
                         ],
                         'read_at' => null,
                     ]);

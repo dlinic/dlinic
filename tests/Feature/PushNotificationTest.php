@@ -780,4 +780,33 @@ class PushNotificationTest extends TestCase
         $en = $template->render(['doctor_name' => 'Dr. Hisham']);
         $this->assertSame('Dr. Hisham', $en['title']);
     }
+
+    /** @test */
+    public function each_staff_member_gets_the_new_booking_alert_in_their_own_language()
+    {
+        config(['clinicapps.multi_language_enabled' => true]);
+        $this->receptionist->update(['locale' => 'en']);
+        $this->doctor->update(['locale' => 'ar']);
+
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '14:30:00',
+            'end_time' => '15:00:00',
+            'status' => 'confirmed',
+        ]);
+
+        app(\Modules\Notification\Services\PushNotificationService::class)->notifyNewAppointment($appointment);
+
+        $receptionTitle = $this->receptionist->notifications()->latest()->first()?->data['title'];
+        $doctorTitle = $this->doctor->notifications()->latest()->first()?->data['title'];
+
+        $this->assertMatchesRegularExpression('/\p{Arabic}/u', (string) $doctorTitle);
+        $this->assertNotEmpty($receptionTitle);
+        $this->assertDoesNotMatchRegularExpression('/\p{Arabic}/u', (string) $receptionTitle);
+        $this->assertSame('ar', app()->getLocale(), 'the request language is restored afterwards');
+    }
 }

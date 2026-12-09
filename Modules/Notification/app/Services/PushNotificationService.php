@@ -694,22 +694,74 @@ class PushNotificationService
     }
 
     /**
-     * Get tokens for clinic staff, optionally filtered by permission.
+     * Active staff of a clinic, optionally only those with a permission.
      *
-     * @return string[]
+     * @return int[]
      */
-    public function getStaffTokensForClinic(int $clinicId, ?string $permission = null): array
+    protected function staffIdsForClinic(int $clinicId, ?string $permission = null): array
     {
         $staffQuery = ClinicStaff::where('clinic_id', $clinicId)
             ->where('is_active', true);
 
         if ($permission) {
             $staffQuery->with('role.permissions');
-            $staff = $staffQuery->get()->filter(fn (ClinicStaff $s) => $s->hasPermission($permission));
-            $staffIds = $staff->pluck('id')->toArray();
-        } else {
-            $staffIds = $staffQuery->pluck('id')->toArray();
+
+            return $staffQuery->get()->filter(fn (ClinicStaff $s) => $s->hasPermission($permission))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         }
+
+        return $staffQuery->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
+     * Calls $send once per app language among these staff, with that language active.
+     * $send gets the ids of the staff in that group.
+     *
+     * @param  int[]  $staffIds
+     */
+    protected function toStaffByLanguage(array $staffIds, callable $send): void
+    {
+        if ($staffIds === []) {
+            return;
+        }
+
+        $multiLanguage = app(\Modules\Clinic\Services\ClinicFeatureService::class)->isMultiLanguageEnabled();
+        try {
+            $locales = $multiLanguage ? ClinicStaff::whereIn('id', $staffIds)->pluck('locale', 'id')->all() : [];
+        } catch (\Throwable) {
+            $locales = [];
+        }
+
+        $groups = [];
+        foreach ($staffIds as $id) {
+            $locale = in_array($locales[$id] ?? null, ['ar', 'en'], true) ? $locales[$id] : 'ar';
+            $groups[$locale][] = $id;
+        }
+
+        foreach ($groups as $locale => $ids) {
+            $localeGuard = new \App\Support\LocaleGuard($locale);
+            $send($ids);
+            unset($localeGuard);
+        }
+    }
+
+    protected function staffLocale(int $staffId): string
+    {
+        $locale = 'ar';
+        $this->toStaffByLanguage([$staffId], function () use (&$locale): void {
+            $locale = app()->getLocale();
+        });
+
+        return $locale;
+    }
+
+    /**
+     * Get tokens for clinic staff, optionally filtered by permission.
+     *
+     * @return string[]
+     */
+    public function getStaffTokensForClinic(int $clinicId, ?string $permission = null): array
+    {
+        $staffIds = $this->staffIdsForClinic($clinicId, $permission);
 
         if (empty($staffIds)) {
             return [];
@@ -734,19 +786,33 @@ class PushNotificationService
     public function notifyNewMessage(ChatConversation $conversation, ChatMessage $message): bool
     {
         // The text depends on the message type (text, voice note or attachment), in the recipient's language.
-        $localeGuard = $this->speakTo($message->sender_type === 'patient' ? null : (int) $conversation->patient_id);
-        $bodyText = match ($message->type) {
+        $bodyFor = fn (): string => match ($message->type) {
             'voice' => __('أرسل تسجيلاً صوتياً 🎤'),
             'attachment' => __('أرسل ملفاً مرفقاً: ').($message->file_name ?? __('مستند طبي 📎')),
             default => ! empty($message->message) ? $this->truncate($message->message) : __('أرسل رسالة جديدة'),
         };
+        $data = [
+            'type' => 'new_chat_message',
+            'message_type' => (string) ($message->type ?? 'text'),
+            'conversation_id' => (string) $conversation->id,
+            'clinic_id' => (string) $conversation->clinic_id,
+        ];
 
         if ($message->sender_type === 'patient') {
-            $tokens = $this->getStaffTokensForClinic($conversation->clinic_id, 'manage_chat');
-            $patientName = $conversation->patient?->name ?? __('مريض');
-            $title = __('رسالة جديدة من :patient_name', ['patient_name' => $patientName]);
-            $body = $bodyText;
+            $sent = false;
+            $this->toStaffByLanguage($this->staffIdsForClinic((int) $conversation->clinic_id, 'manage_chat'), function (array $ids) use ($conversation, $bodyFor, $data, &$sent): void {
+                $tokens = $this->getStaffTokens($ids);
+                if (empty($tokens)) {
+                    return;
+                }
+                $patientName = $conversation->patient?->name ?? __('مريض');
+                $sent = $this->send($tokens, __('رسالة جديدة من :patient_name', ['patient_name' => $patientName]), $bodyFor(), $data) || $sent;
+            });
+
+            return $sent;
         } else {
+            $localeGuard = $this->speakTo((int) $conversation->patient_id);
+            $bodyText = $bodyFor();
             $tokens = $this->getPatientTokens($conversation->patient_id);
             $clinicName = $conversation->clinic?->localized('name') ?? __('العيادة');
             $title = __('رسالة جديدة من :clinic_name', ['clinic_name' => $clinicName]);
@@ -1161,50 +1227,48 @@ class PushNotificationService
      */
     public function notifyNewStoreOrder($order): void
     {
-        $localeGuard = $this->speakTo(null);
         if (! $order) {
             return;
         }
 
         $clinicId = (int) $order->clinic_id;
-        $title = __('طلب شراء جديد في متجر العيادة #:order_number', ['order_number' => $order->order_number]);
-        $body = __('قام العميل :customer_name بطلب منتجات بقيمة :total ج.م.', ['customer_name' => $order->customer_name, 'total' => $order->total]);
+        $staffIds = $this->staffIdsForClinic($clinicId);
 
-        $staffList = ClinicStaff::where('clinic_id', $clinicId)->where('is_active', true)->get();
-        foreach ($staffList as $staff) {
-            try {
-                if (\Illuminate\Support\Facades\Schema::connection((new \App\Models\CentralDatabaseNotification)->getConnectionName())->hasTable('notifications')) {
-                    $staff->notifications()->create([
-                        'id' => \Illuminate\Support\Str::uuid()->toString(),
-                        'type' => 'App\Notifications\Staff\NewStoreOrderNotification',
-                        'data' => [
-                            'order_id' => $order->id,
-                            'order_number' => $order->order_number,
-                            'customer_name' => $order->customer_name,
-                            'total' => $order->total,
-                            'message' => $body,
-                            'action_url' => '/mobile/doctor-admin/overview',
-                        ],
-                        'read_at' => null,
-                    ]);
+        $this->toStaffByLanguage($staffIds, function (array $ids) use ($order, $clinicId): void {
+            $title = __('طلب شراء جديد في متجر العيادة #:order_number', ['order_number' => $order->order_number]);
+            $body = __('قام العميل :customer_name بطلب منتجات بقيمة :total ج.م.', ['customer_name' => $order->customer_name, 'total' => $order->total]);
+
+            foreach (ClinicStaff::whereIn('id', $ids)->get() as $staff) {
+                try {
+                    if (\Illuminate\Support\Facades\Schema::connection((new \App\Models\CentralDatabaseNotification)->getConnectionName())->hasTable('notifications')) {
+                        $staff->notifications()->create([
+                            'id' => \Illuminate\Support\Str::uuid()->toString(),
+                            'type' => 'App\Notifications\Staff\NewStoreOrderNotification',
+                            'data' => [
+                                'order_id' => $order->id,
+                                'order_number' => $order->order_number,
+                                'customer_name' => $order->customer_name,
+                                'total' => $order->total,
+                                'message' => $body,
+                                'action_url' => '/mobile/doctor-admin/overview',
+                            ],
+                            'read_at' => null,
+                        ]);
+                    }
+                } catch (\Throwable) {
                 }
-            } catch (\Throwable) {
             }
-        }
 
-        $staffTokens = DeviceToken::whereIn('tokenable_type', [ClinicStaff::class, \Modules\Clinic\Models\ClinicStaff::class])
-            ->whereIn('tokenable_id', $staffList->pluck('id')->toArray())
-            ->pluck('token')
-            ->toArray();
-
-        if (! empty($staffTokens)) {
-            $this->send($staffTokens, $title, $body, [
-                'type' => 'new_store_order',
-                'order_id' => (string) $order->id,
-                'order_number' => (string) $order->order_number,
-                'clinic_id' => (string) $clinicId,
-            ]);
-        }
+            $staffTokens = $this->getStaffTokens($ids);
+            if (! empty($staffTokens)) {
+                $this->send($staffTokens, $title, $body, [
+                    'type' => 'new_store_order',
+                    'order_id' => (string) $order->id,
+                    'order_number' => (string) $order->order_number,
+                    'clinic_id' => (string) $clinicId,
+                ]);
+            }
+        });
     }
 
     /**
@@ -1285,7 +1349,10 @@ class PushNotificationService
         $this->notifyAppointmentConfirmed($appointment);
     }
 
-    protected function saveNewAppointmentForStaff(Appointment $appointment, string $title, string $body): void
+    /**
+     * @param  int[]|null  $onlyStaffIds  limit to these staff (one language group)
+     */
+    protected function saveNewAppointmentForStaff(Appointment $appointment, string $title, string $body, ?array $onlyStaffIds = null): void
     {
         try {
             $notificationModel = new \App\Models\CentralDatabaseNotification;
@@ -1295,6 +1362,7 @@ class PushNotificationService
 
             $staffMembers = ClinicStaff::where('clinic_id', (int) $appointment->clinic_id)
                 ->where('is_active', true)
+                ->when($onlyStaffIds !== null, fn ($q) => $q->whereIn('id', $onlyStaffIds))
                 ->with('role.permissions')
                 ->get()
                 ->filter(fn (ClinicStaff $s) => $s->hasPermission('manage_appointments'));
@@ -1333,37 +1401,43 @@ class PushNotificationService
 
     public function notifyNewAppointment(Appointment $appointment, $actingUser = null): void
     {
-        $clinicName = $appointment->clinic?->localized('name') ?? __('العيادة');
-        $branchName = $appointment->branch?->localized('name') ?? __('الفرع الرئيسي');
         $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
         $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient || $actingUser === null) {
-            $localeGuard = $this->speakTo(null);
-            $patientName = $appointment->patient?->name ?? __('مريض جديد');
-            $title = __('طلب حجز موعد جديد');
-            $statusText = $appointment->status === 'confirmed' ? __('حجز جديد مؤكد') : __('حجز جديد قيد المراجعة');
-            $body = __(':status_text من :patient_name ليوم :date الساعة :time في فرع :branch_name.', ['status_text' => $statusText, 'patient_name' => $patientName, 'date' => $date, 'time' => $time, 'branch_name' => $branchName]);
-            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('doctor_new_booking', $this->appointmentTemplateVariables($appointment), $title, $body);
+            $staffIds = $this->staffIdsForClinic((int) $appointment->clinic_id, 'manage_appointments');
+            $sentToAnyPhone = false;
 
-            // Keep a copy in the staff notifications screen, not only the phone push.
-            $this->saveNewAppointmentForStaff($appointment, $title, $body);
+            $this->toStaffByLanguage($staffIds, function (array $ids) use ($appointment, $date, $time, &$sentToAnyPhone): void {
+                $branchName = $appointment->branch?->localized('name') ?? __('الفرع الرئيسي');
+                $patientName = $appointment->patient?->name ?? __('مريض جديد');
+                $title = __('طلب حجز موعد جديد');
+                $statusText = $appointment->status === 'confirmed' ? __('حجز جديد مؤكد') : __('حجز جديد قيد المراجعة');
+                $body = __(':status_text من :patient_name ليوم :date الساعة :time في فرع :branch_name.', ['status_text' => $statusText, 'patient_name' => $patientName, 'date' => $date, 'time' => $time, 'branch_name' => $branchName]);
+                ['title' => $title, 'body' => $body] = $this->renderPushTemplate('doctor_new_booking', $this->appointmentTemplateVariables($appointment), $title, $body);
 
-            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
-            if (empty($tokens)) {
+                // Keep a copy in the staff notifications screen, not only the phone push.
+                $this->saveNewAppointmentForStaff($appointment, $title, $body, $ids);
+
+                $tokens = $this->getStaffTokens($ids);
+                if (empty($tokens)) {
+                    return;
+                }
+                $sentToAnyPhone = true;
+
+                $this->send($tokens, $title, $body, [
+                    'type' => 'new_appointment',
+                    'appointment_id' => (string) $appointment->id,
+                    'booking_code' => (string) $appointment->booking_code,
+                    'clinic_id' => (string) $appointment->clinic_id,
+                ]);
+            });
+
+            if (! $sentToAnyPhone) {
                 Log::info('[PushNotification] No clinic staff phone registered for booking alerts', ['clinic_id' => $appointment->clinic_id]);
-
-                return;
             }
-
-            $this->send($tokens, $title, $body, [
-                'type' => 'new_appointment',
-                'appointment_id' => (string) $appointment->id,
-                'booking_code' => (string) $appointment->booking_code,
-                'clinic_id' => (string) $appointment->clinic_id,
-            ]);
         } else {
             $localeGuard = $this->speakTo((int) $appointment->patient_id);
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
@@ -1371,6 +1445,8 @@ class PushNotificationService
                 return;
             }
 
+            $clinicName = $appointment->clinic?->localized('name') ?? __('العيادة');
+            $branchName = $appointment->branch?->localized('name') ?? __('الفرع الرئيسي');
             $title = __('حجز موعد جديد - :clinic_name', ['clinic_name' => $clinicName]);
             $body = __('تم تسجيل طلب حجز جديد لك ليوم :date الساعة :time في فرع :branch_name.', ['date' => $date, 'time' => $time, 'branch_name' => $branchName]);
 
@@ -1432,23 +1508,25 @@ class PushNotificationService
         $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient) {
-            $localeGuard = $this->speakTo(null);
-            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
-            if (empty($tokens)) {
-                return;
-            }
+            $staffIds = $this->staffIdsForClinic((int) $appointment->clinic_id, 'manage_appointments');
+            $this->toStaffByLanguage($staffIds, function (array $ids) use ($appointment, $date, $time, $reason): void {
+                $tokens = $this->getStaffTokens($ids);
+                if (empty($tokens)) {
+                    return;
+                }
 
-            $patientName = $appointment->patient?->name ?? __('المريض');
-            $title = __('إلغاء موعد كشف');
-            $body = __('قام :patient_name بإلغاء موعده المقبول ليوم :date الساعة :time.', ['patient_name' => $patientName, 'date' => $date, 'time' => $time]).($reason ? __(' السبب: :reason', ['reason' => $reason]) : '');
-            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_staff', $this->appointmentTemplateVariables($appointment, $reason ? __('السبب: :reason', ['reason' => $reason]) : null), $title, $body);
+                $patientName = $appointment->patient?->name ?? __('المريض');
+                $title = __('إلغاء موعد كشف');
+                $body = __('قام :patient_name بإلغاء موعده المقبول ليوم :date الساعة :time.', ['patient_name' => $patientName, 'date' => $date, 'time' => $time]).($reason ? __(' السبب: :reason', ['reason' => $reason]) : '');
+                ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_cancelled_staff', $this->appointmentTemplateVariables($appointment, $reason ? __('السبب: :reason', ['reason' => $reason]) : null), $title, $body);
 
-            $this->send($tokens, $title, $body, [
-                'type' => 'appointment_cancelled',
-                'appointment_id' => (string) $appointment->id,
-                'cancelled_by' => 'patient',
-                'clinic_id' => (string) $appointment->clinic_id,
-            ]);
+                $this->send($tokens, $title, $body, [
+                    'type' => 'appointment_cancelled',
+                    'appointment_id' => (string) $appointment->id,
+                    'cancelled_by' => 'patient',
+                    'clinic_id' => (string) $appointment->clinic_id,
+                ]);
+            });
         } else {
             $localeGuard = $this->speakTo((int) $appointment->patient_id);
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
@@ -1477,33 +1555,36 @@ class PushNotificationService
      */
     public function notifyAppointmentRescheduled(Appointment $appointment, $actingUser = null): void
     {
-        $clinicName = $appointment->clinic?->localized('name') ?? __('العيادة');
-        $branchName = $appointment->branch?->localized('name') ?? __('الفرع');
         $date = is_string($appointment->appointment_date)
             ? $appointment->appointment_date
             : $appointment->appointment_date?->format('Y-m-d');
         $time = $appointment->start_time ? date('H:i', strtotime($appointment->start_time)) : '';
 
         if ($actingUser instanceof Patient) {
-            $tokens = $this->getStaffTokensForClinic((int) $appointment->clinic_id, 'manage_appointments');
-            if (empty($tokens)) {
-                return;
-            }
+            $staffIds = $this->staffIdsForClinic((int) $appointment->clinic_id, 'manage_appointments');
+            $this->toStaffByLanguage($staffIds, function (array $ids) use ($appointment, $date, $time): void {
+                $tokens = $this->getStaffTokens($ids);
+                if (empty($tokens)) {
+                    return;
+                }
 
-            $localeGuard = $this->speakTo(null);
-            $patientName = $appointment->patient?->name ?? __('المريض');
-            $title = __('تعديل موعد كشف');
-            $body = __('قام المريض :patient_name بتعديل موعده ليصبح يوم :date الساعة :time في فرع :branch_name.', ['patient_name' => $patientName, 'date' => $date, 'time' => $time, 'branch_name' => $branchName]);
-            ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rescheduled_staff', $this->appointmentTemplateVariables($appointment), $title, $body);
+                $branchName = $appointment->branch?->localized('name') ?? __('الفرع');
+                $patientName = $appointment->patient?->name ?? __('المريض');
+                $title = __('تعديل موعد كشف');
+                $body = __('قام المريض :patient_name بتعديل موعده ليصبح يوم :date الساعة :time في فرع :branch_name.', ['patient_name' => $patientName, 'date' => $date, 'time' => $time, 'branch_name' => $branchName]);
+                ['title' => $title, 'body' => $body] = $this->renderPushTemplate('appointment_rescheduled_staff', $this->appointmentTemplateVariables($appointment), $title, $body);
 
-            $this->send($tokens, $title, $body, [
-                'type' => 'appointment_rescheduled',
-                'appointment_id' => (string) $appointment->id,
-                'clinic_id' => (string) $appointment->clinic_id,
-            ]);
+                $this->send($tokens, $title, $body, [
+                    'type' => 'appointment_rescheduled',
+                    'appointment_id' => (string) $appointment->id,
+                    'clinic_id' => (string) $appointment->clinic_id,
+                ]);
+            });
         } else {
             $localeGuard = $this->speakTo((int) $appointment->patient_id);
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
+            $clinicName = $appointment->clinic?->localized('name') ?? __('العيادة');
+            $branchName = $appointment->branch?->localized('name') ?? __('الفرع');
 
             $title = __('تعديل موعد الحجز - :clinic_name', ['clinic_name' => $clinicName]);
             $body = __('تم تعديل موعد كشفك ليصبح يوم :date الساعة :time في فرع :branch_name.', ['date' => $date, 'time' => $time, 'branch_name' => $branchName]);
@@ -1528,8 +1609,8 @@ class PushNotificationService
 
     public function notifyVideoCallRequested($videoCall): void
     {
-        $localeGuard = $this->speakTo(null);
         if ($videoCall->clinic_staff_id) {
+            $localeGuard = new \App\Support\LocaleGuard($this->staffLocale((int) $videoCall->clinic_staff_id));
             $tokens = $this->getStaffTokens((int) $videoCall->clinic_staff_id);
             $this->send($tokens, __('طلب استشارة فيديو جديدة'), __('طلب المريض :patient_name حجز استشارة فيديو يوم :call_date الساعة :start_time.', ['patient_name' => $videoCall->patient_name, 'call_date' => $videoCall->call_date, 'start_time' => $videoCall->start_time]), [
                 'type' => 'video_call_requested',

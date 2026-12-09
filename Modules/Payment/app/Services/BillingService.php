@@ -1049,15 +1049,6 @@ class BillingService
         string $cycleKey = 'no_billing'
     ): void {
         $isExpired = $daysRemaining <= 0;
-        $daysText = $daysRemaining === 1 ? 'يوم واحد' : ($daysRemaining === 2 ? 'يومين' : "{$daysRemaining} أيام");
-
-        $title = $isExpired
-            ? 'تحذير: انتهاء اشتراك العيادة'
-            : 'تنبيه: اقتراب انتهاء اشتراك العيادة';
-
-        $message = $isExpired
-            ? "انتهى اشتراك عيادة ({$clinic->name}). يرجى تجديد الاشتراك وسداد الفاتورة لتجنب إيقاف الخدمة."
-            : "اشتراك عيادة ({$clinic->name}) سينتهي خلال {$daysText}. يرجى التنسيق لتجديد الاشتراك.";
 
         $doctorOwner = null;
         try {
@@ -1065,6 +1056,21 @@ class BillingService
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('[SubscriptionAlert] Failed resolving doctor owner: '.$e->getMessage());
         }
+
+        // Written in the doctor's language (SMS, in-app and push).
+        $localeGuard = new \App\Support\LocaleGuard(
+            $doctorOwner instanceof \Modules\Clinic\Models\ClinicStaff ? $doctorOwner->preferredLocale() : 'ar'
+        );
+        $clinicName = $clinic->localized('name') ?: $clinic->name;
+        $daysText = $daysRemaining === 1 ? __('يوم واحد') : ($daysRemaining === 2 ? __('يومين') : __(':days أيام', ['days' => $daysRemaining]));
+
+        $title = $isExpired
+            ? __('تحذير: انتهاء اشتراك العيادة')
+            : __('تنبيه: اقتراب انتهاء اشتراك العيادة');
+
+        $message = $isExpired
+            ? __('انتهى اشتراك عيادة (:clinic_name). يرجى تجديد الاشتراك وسداد الفاتورة لتجنب إيقاف الخدمة.', ['clinic_name' => $clinicName])
+            : __('اشتراك عيادة (:clinic_name) سينتهي خلال :days_text. يرجى التنسيق لتجديد الاشتراك.', ['clinic_name' => $clinicName, 'days_text' => $daysText]);
 
         if ($sendSms) {
             $doctorPhone = trim((string) ($doctorOwner?->phone ?: $clinic->doctor_phone));

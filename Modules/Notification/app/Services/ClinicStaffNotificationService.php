@@ -67,12 +67,12 @@ class ClinicStaffNotificationService
             }
 
             $pushService = app(\Modules\Notification\Services\PushNotificationService::class);
-            $title = 'انضمام مريض جديد للعيادة';
-            $body = $source === 'qr_scan'
-                ? "قام المريض {$patient->name} بمسح كود العيادة والانضمام لسجل المرضى."
-                : "تم تسجيل مريض جديد بالعيادة: {$patient->name}.";
-
             foreach ($staffMembers as $staff) {
+                $localeGuard = new \App\Support\LocaleGuard($staff->preferredLocale());
+                $title = __('انضمام مريض جديد للعيادة');
+                $body = $source === 'qr_scan'
+                    ? __('قام المريض :patient_name بمسح كود العيادة والانضمام لسجل المرضى.', ['patient_name' => $patient->name])
+                    : __('تم تسجيل مريض جديد بالعيادة: :patient_name.', ['patient_name' => $patient->name]);
                 if (method_exists($staff, 'deviceTokens') && $staff->deviceTokens()->exists()) {
                     $tokens = $staff->deviceTokens()->pluck('token')->filter()->all();
                     if (! empty($tokens)) {

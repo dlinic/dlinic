@@ -16,7 +16,7 @@ use Modules\Chat\Models\ChatConversation;
 use Modules\Notification\Models\DeviceToken;
 use Modules\Auth\Models\PatientOtp;
 
-class ClinicStaff extends Authenticatable
+class ClinicStaff extends Authenticatable implements \Illuminate\Contracts\Translation\HasLocalePreference
 {
     protected static function newFactory(): \Illuminate\Database\Eloquent\Factories\Factory
     {
@@ -414,5 +414,16 @@ class ClinicStaff extends Authenticatable
     public function activePaymentGateway(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(\Modules\Payment\Models\ClinicPaymentGateway::class, 'clinic_staff_id')->where('is_active', true);
+    }
+
+    /**
+     * The language the app speaks to this staff member in (notifications, pushes).
+     * Arabic unless the clinic allows English and the staff member chose it.
+     */
+    public function preferredLocale(): string
+    {
+        $multiLanguage = app(\Modules\Clinic\Services\ClinicFeatureService::class)->isMultiLanguageEnabled();
+
+        return $multiLanguage && in_array($this->locale ?? null, ['ar', 'en'], true) ? $this->locale : 'ar';
     }
 }

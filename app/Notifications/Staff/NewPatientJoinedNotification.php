@@ -35,18 +35,18 @@ class NewPatientJoinedNotification extends Notification
     public function toArray(object $notifiable): array
     {
         $sourceLabel = $this->source === 'qr_scan'
-            ? 'مسح كود العيادة (QR)'
-            : 'التسجيل المباشر بالتطبيق';
+            ? __('مسح كود العيادة (QR)')
+            : __('التسجيل المباشر بالتطبيق');
 
         $message = $this->source === 'qr_scan'
-            ? "قام المريض {$this->patient->name} بمسح كود العيادة والانضمام لسجل المرضى."
-            : "تم تسجيل مريض جديد بالعيادة: {$this->patient->name}.";
+            ? __('قام المريض :patient_name بمسح كود العيادة والانضمام لسجل المرضى.', ['patient_name' => $this->patient->name])
+            : __('تم تسجيل مريض جديد بالعيادة: :patient_name.', ['patient_name' => $this->patient->name]);
 
         $actionUrl = route('mobile.doctor-admin.patients', ['search' => $this->patient->phone]);
 
         return [
             'type' => 'new_patient_joined',
-            'title' => 'انضمام مريض جديد للعيادة',
+            'title' => __('انضمام مريض جديد للعيادة'),
             'message' => $message,
             'patient_id' => $this->patient->id,
             'patient_name' => $this->patient->name,
@@ -55,7 +55,7 @@ class NewPatientJoinedNotification extends Notification
             'source' => $this->source,
             'source_label' => $sourceLabel,
             'action_url' => $actionUrl,
-            'action_label' => 'عرض سجل المرضى',
+            'action_label' => __('عرض سجل المرضى'),
             'icon' => 'person_add',
             'color' => 'success',
             'created_at' => now()->toIso8601String(),
