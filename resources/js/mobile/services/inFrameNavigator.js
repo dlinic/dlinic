@@ -15,8 +15,10 @@ import {initTheme} from './themeManager.js';
 import {initDrawer} from './drawerManager.js';
 import {initSimulatorClock} from './simulatorClock.js';
 
-const MAX_CACHE_AGE_MS = 10_000;
-const MAX_CACHE_ENTRIES = 5;
+// A kept copy is shown at once and then refreshed from the server straight away,
+// so it can be a couple of minutes old without anyone seeing old data for long.
+const MAX_CACHE_AGE_MS = 120_000;
+const MAX_CACHE_ENTRIES = 8;
 const CACHEABLE_PATHS = new Set([
     '/mobile/home',
     '/mobile/appointments',
@@ -24,10 +26,10 @@ const CACHEABLE_PATHS = new Set([
     '/mobile/doctor-admin/dashboard',
     '/mobile/doctor-admin/patients',
     '/mobile/doctor-admin/settings',
-    // The doctor's appointments tab, so switching to it shows the page at once and then refreshes it.
-    // (Chat and video stay out: they hold live connections that must not be set up twice.)
+    // The doctor's other bottom-bar tabs (not chat: its messages must never show an old copy).
     '/mobile/doctor-admin/schedules',
     '/mobile/doctor-admin/calendar',
+    '/mobile/doctor-admin/video-calls',
 ]);
 
 // A page that hasn't arrived by then is loaded normally (a stalled connection must not freeze the app).
@@ -411,6 +413,8 @@ export async function navigateToUrl(url, pushState = true) {
             }
 
             if (interactionAtDisplay !== interactionGeneration) return;
+            // Nothing changed on the server: keep the page as shown (no second script run).
+            if (freshHtml === cached.html) return;
             await applyPageHtml(freshHtml, targetUrl, false, {preserveScroll: true});
         }).catch(() => {
             if (generation !== navigationGeneration || !isCurrentUrl(targetUrl)) return;
@@ -540,11 +544,37 @@ function findExistingScript(src) {
     return document.querySelector('script[src="' + escaped + '"]');
 }
 
+// "mobile:navigated" listeners added by the previous page's inline scripts. Every visit runs the
+// page script again, so without this they piled up and each tab switch re-ran every old screen's setup.
+let pageNavigationListeners = [];
+
+function trackPageNavigationListeners(run) {
+    const targets = [typeof document !== 'undefined' ? document : null, typeof window !== 'undefined' ? window : null]
+        .filter(target => target && typeof target.addEventListener === 'function');
+    const originals = targets.map(target => target.addEventListener);
+    targets.forEach((target, index) => {
+        target.addEventListener = function (type, listener, options) {
+            if (type === 'mobile:navigated') pageNavigationListeners.push([target, listener, options]);
+            return originals[index].call(this, type, listener, options);
+        };
+    });
+    try {
+        run();
+    } finally {
+        targets.forEach((target, index) => { target.addEventListener = originals[index]; });
+    }
+}
+
 export function executePageScripts(newDoc) {
     const scripts = newDoc.querySelectorAll(
         'main script, #mobile-footer-container script, #mobile-modals-container script, #mobile-page-scripts script, script[data-page-script]'
     );
     const loading = [];
+
+    pageNavigationListeners.forEach(([target, listener, options]) => {
+        try { target.removeEventListener('mobile:navigated', listener, options); } catch (_) {}
+    });
+    pageNavigationListeners = [];
 
     scripts.forEach(oldScript => {
         const src = oldScript.getAttribute('src');
@@ -581,7 +611,7 @@ export function executePageScripts(newDoc) {
         Array.from(oldScript.attributes).forEach(attribute => newScript.setAttribute(attribute.name, attribute.value));
         if (oldScript.textContent) newScript.textContent = oldScript.textContent;
         try {
-            document.body.appendChild(newScript);
+            trackPageNavigationListeners(() => document.body.appendChild(newScript));
         } catch (error) {
             console.warn('[inFrameNavigator] Could not run an inline page script.', error);
         }

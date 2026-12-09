@@ -1087,6 +1087,8 @@
             activeEchoChatChannel = chatId;
 
             try {
+                // Opening the screen again must not stack a second listener on the same channel.
+                window.Echo.leave(`chat.${chatId}`);
                 window.Echo.private(`chat.${chatId}`)
                     .listen('.message.sent', (data) => {
                         if (currentChatId && String(currentChatId) === String(chatId) && data && data.message) {
@@ -1123,6 +1125,7 @@
             }
 
             try {
+                window.Echo.leave(`clinic.${clinicId}.inbox`);
                 window.Echo.private(`clinic.${clinicId}.inbox`)
                     .listen('.message.sent', (data) => {
                         if (!data || !data.message || !data.conversation) return;

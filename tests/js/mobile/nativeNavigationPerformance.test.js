@@ -84,14 +84,14 @@ describe('NativePHP mobile navigation performance', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('expires warm pages after ten seconds', async () => {
+  it('expires warm pages after two minutes', async () => {
     const { fetch } = setupNativeContext();
     const url = 'http://localhost/mobile/home';
     vi.useFakeTimers();
     vi.setSystemTime(1000);
 
     await prefetchUrl(url);
-    vi.advanceTimersByTime(10001);
+    vi.advanceTimersByTime(120001);
     await prefetchUrl(url);
 
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -241,7 +241,7 @@ describe('NativePHP mobile navigation performance', () => {
     expect(viewport.innerHTML).toBe('<main>new patient data</main>');
   });
 
-  it('limits the cache to five recent pages', async () => {
+  it('limits the cache to eight recent pages', async () => {
     const { fetch } = setupNativeContext();
     const pages = [
       '/mobile/home',
@@ -250,12 +250,15 @@ describe('NativePHP mobile navigation performance', () => {
       '/mobile/doctor-admin/dashboard',
       '/mobile/doctor-admin/patients',
       '/mobile/doctor-admin/settings',
+      '/mobile/doctor-admin/schedules',
+      '/mobile/doctor-admin/calendar',
+      '/mobile/doctor-admin/video-calls',
     ];
 
     for (const path of pages) await prefetchUrl(`http://localhost${path}`);
     await prefetchUrl('http://localhost/mobile/home');
 
-    expect(fetch).toHaveBeenCalledTimes(7);
+    expect(fetch).toHaveBeenCalledTimes(10);
   });
 
   it('starts only one speculative page request at a time', async () => {

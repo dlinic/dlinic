@@ -167,6 +167,7 @@ function setupGlobalMobileBehaviors() {
 
     // 5. Intelligent Fast Prefetching on Hover/Touch (safely disabled on local dev to prevent choking single-threaded server)
     setupLinkPrefetcher();
+    setupInstantTabFeedback();
 
     // 6. Zero-Flash In-Frame SPA Navigator
     initInFrameNavigator();
@@ -245,6 +246,25 @@ function setupGlobalMobileBehaviors() {
     window.addEventListener('mobile:navigated', () => {
         routeCurrentPage();
     });
+}
+
+// Light up the bottom-bar tab the moment it is touched, so the tap feels instant
+// even while the page is still on its way (the new page then redraws the bar).
+function setupInstantTabFeedback() {
+    if (window.__instantTabFeedback) return;
+    window.__instantTabFeedback = true;
+    document.addEventListener('pointerdown', event => {
+        const tab = event.target.closest('#mobile-footer-container nav a[href]');
+        if (!tab || tab.getAttribute('aria-current') === 'page') return;
+        tab.closest('nav').querySelectorAll('a[href]').forEach(other => {
+            const isTarget = other === tab;
+            other.classList.toggle('text-clinic-primary', isTarget);
+            other.classList.toggle('font-bold', isTarget);
+            other.classList.toggle('text-slate-400', !isTarget);
+            const icon = other.querySelector('.material-symbols-outlined');
+            if (icon) icon.classList.toggle('fill', isTarget);
+        });
+    }, {passive: true});
 }
 
 function setupLinkPrefetcher() {
