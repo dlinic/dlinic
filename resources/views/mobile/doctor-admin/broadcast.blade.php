@@ -51,7 +51,7 @@
                                     <div class="min-w-0 text-start">
                                         <div class="flex items-center gap-2">
                                             <span class="text-xs font-black text-clinic-text">{{ __('جميع المرضى') }}</span>
-                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-primary/15 text-clinic-primary">
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-primary/15 text-clinic-primary whitespace-nowrap">
                                                 {{ number_format($data['patients_count'] ?? 0) }} {{ __('مسجل') }}
                                             </span>
                                         </div>
@@ -78,7 +78,7 @@
                                     <div class="min-w-0 text-start">
                                         <div class="flex items-center gap-2">
                                             <span class="text-xs font-black text-clinic-text">{{ __('طاقم التمريض') }}</span>
-                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60">
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60 whitespace-nowrap">
                                                 {{ number_format($data['nurses_count'] ?? 0) }} {{ __('موظف') }}
                                             </span>
                                         </div>
@@ -105,7 +105,7 @@
                                     <div class="min-w-0 text-start">
                                         <div class="flex items-center gap-2">
                                             <span class="text-xs font-black text-clinic-text">{{ __('طاقم السكرتاريا') }}</span>
-                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60">
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60 whitespace-nowrap">
                                                 {{ number_format($data['secretaries_count'] ?? 0) }} {{ __('موظف') }}
                                             </span>
                                         </div>

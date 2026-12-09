@@ -375,8 +375,8 @@
                                 <span class="text-[9.5px] text-clinic-muted block">{{ __('تصفح كافة المرضى المسجلين وبياناتهم دون انتظار حجز موعد') }}</span>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-black font-mono">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-black whitespace-nowrap">
                                 {{ $data['registered_patients_count'] ?? 0 }} {{ __('مريض') }}
                             </span>
                             <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
@@ -469,9 +469,9 @@
                                 <span class="text-[9.5px] text-clinic-muted block">{{ __('مراجعة وتأكيد أو رفض مواعيد المرضى الجديدة') }}</span>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 shrink-0">
                             @if (!empty($data['pending_approvals_count']) && $data['pending_approvals_count'] > 0)
-                                <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-black font-mono">
+                                <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-black whitespace-nowrap">
                                     {{ $data['pending_approvals_count'] }} {{ __('معلق') }}
                                 </span>
                             @endif

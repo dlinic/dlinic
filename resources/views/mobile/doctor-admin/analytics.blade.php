@@ -205,7 +205,7 @@
                         <span class="material-symbols-outlined text-[17px] text-sky-500">group_add</span>
                         <span>{{ __('اكتساب وولاء المرضى (Retention & Growth)') }}</span>
                     </h5>
-                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-text">
+                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-text whitespace-nowrap">
                         {{ $data['patient_retention']['unique_patients'] }} {{ __('مريض فريد') }}
                     </span>
                 </div>
