@@ -89,7 +89,7 @@ class PatientProfileService
         $labReportCount = $patient?->labReports()->count() ?? 0;
         $familyCount = $patientId
             ? Patient::where('clinic_id', $patient?->clinic_id)->where('notes->family_head_id', $patientId)->count()
-                + (\Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+                + (\App\Support\TableCheck::exists('patient_dependents')
                     ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $patient?->clinic_id)->where('patient_id', $patientId)->count()
                     : 0)
             : 0;

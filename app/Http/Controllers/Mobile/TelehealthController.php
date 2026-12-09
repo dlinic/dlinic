@@ -95,14 +95,14 @@ class TelehealthController extends Controller
         abort_unless($clinic, 422, __('mobile.backend.common.no_linked_clinic'));
         abort_unless(
             class_exists(\Modules\Patient\Models\QaQuestion::class)
-                && \Illuminate\Support\Facades\Schema::hasTable('qa_questions'),
+                && \App\Support\TableCheck::exists('qa_questions'),
             503,
             __('mobile.backend.telehealth.consultations_unavailable')
         );
 
         try {
             $assignedDoctorId = null;
-            if (\Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            if (\App\Support\TableCheck::exists('appointments')) {
                 $assignedDoctorId = \App\Models\Appointment::withoutGlobalScopes()
                     ->where('clinic_id', $clinic->id)
                     ->where('patient_id', $patient->id)
@@ -133,7 +133,7 @@ class TelehealthController extends Controller
             $categoryId = null;
             if (! empty($validated['category_id'])) {
                 $catVal = $validated['category_id'];
-                if (\Illuminate\Support\Facades\Schema::hasTable('qa_categories')) {
+                if (\App\Support\TableCheck::exists('qa_categories')) {
                     $categoryQuery = \Modules\Patient\Models\QaCategory::where('clinic_id', $clinic->id);
                     $categoryId = is_numeric($catVal)
                         ? $categoryQuery->whereKey((int) $catVal)->value('id')
@@ -213,8 +213,8 @@ class TelehealthController extends Controller
             return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.sticker_unavailable')], 422);
         }
         if (! class_exists(\Modules\Chat\Services\ChatService::class)
-            || ! \Illuminate\Support\Facades\Schema::hasTable('chat_conversations')
-            || ! \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
+            || ! \App\Support\TableCheck::exists('chat_conversations')
+            || ! \App\Support\TableCheck::exists('chat_messages')) {
             return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.chat_unavailable')], 503);
         }
 

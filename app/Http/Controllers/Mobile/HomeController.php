@@ -21,7 +21,7 @@ class HomeController extends Controller
     public function index(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         // 1. Global Maintenance Mode Gate
-        if (\Illuminate\Support\Facades\Schema::hasTable('platform_settings')) {
+        if (\App\Support\TableCheck::exists('platform_settings')) {
             if (\App\Models\PlatformSetting::isMaintenanceMode() && ! \App\Models\PlatformSetting::isBypassed($request)) {
                 return view('mobile.maintenance', [
                     'maintenanceMessage' => \App\Models\PlatformSetting::getMaintenanceMessage(),

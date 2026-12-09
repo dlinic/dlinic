@@ -106,7 +106,7 @@ class AppointmentService
         $isVacation = false;
         $vacationMsg = __('الطبيب في إجازة حالياً ولا يستقبل حجوزات جديدة.');
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+            if (\App\Support\TableCheck::exists('clinic_appointment_settings')) {
                 $aptSetting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $clinicId)->first();
                 if ($aptSetting && (bool) $aptSetting->vacation_mode) {
                     $isVacation = true;
@@ -4322,7 +4322,7 @@ class AppointmentService
      */
     public function getClinicAppointmentSetting(?int $clinicId): ?ClinicAppointmentSetting
     {
-        if (! $clinicId || ! \Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+        if (! $clinicId || ! \App\Support\TableCheck::exists('clinic_appointment_settings')) {
             return null;
         }
 

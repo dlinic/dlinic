@@ -53,7 +53,7 @@ class HomeService
         $upcomingAppointmentUnavailable = false;
         if ($patient && $clinic) {
             try {
-                if (Schema::hasTable('appointments')) {
+                if (\App\Support\TableCheck::exists('appointments')) {
                     $upcomingAppointment = Appointment::where('clinic_id', $clinic->id)
                         ->where('patient_id', $patient->id)
                         ->where(function ($query) {
@@ -127,7 +127,7 @@ class HomeService
         $branchSchedulesUnavailable = false;
         if ($clinic) {
             try {
-                if (Schema::hasTable('branches')) {
+                if (\App\Support\TableCheck::exists('branches')) {
                     $branches = Branch::where('clinic_id', $clinic->id)
                         ->where('status', 'active')
                         ->orderBy('name')
@@ -135,7 +135,7 @@ class HomeService
                 } else {
                     $branchesUnavailable = true;
                 }
-                if (Schema::hasTable('schedules')) {
+                if (\App\Support\TableCheck::exists('schedules')) {
                     $branchSchedules = Schedule::where('clinic_id', $clinic->id)
                         ->whereIn('branch_id', $branches->pluck('id'))
                         ->where('is_active', true)
@@ -173,7 +173,7 @@ class HomeService
         $prescriptionCountUnavailable = false;
         if ($patient) {
             try {
-                if (Schema::hasTable('prescriptions')) {
+                if (\App\Support\TableCheck::exists('prescriptions')) {
                     $prescriptionCount = Prescription::where('clinic_id', $clinic?->id)
                         ->where('patient_id', $patient->id)
                         ->count();
@@ -189,7 +189,7 @@ class HomeService
         $labReportCountUnavailable = false;
         if ($patient) {
             try {
-                if (Schema::hasTable('lab_reports')) {
+                if (\App\Support\TableCheck::exists('lab_reports')) {
                     $labReportCount = $patient->labReports()->count();
                 } else {
                     $labReportCountUnavailable = true;
@@ -202,7 +202,7 @@ class HomeService
         // 5. Resolve In-App Hero Banners
         $banners = collect();
         try {
-            if (Schema::hasTable('in_app_banners')) {
+            if (\App\Support\TableCheck::exists('in_app_banners')) {
                 $banners = \App\Models\InAppBanner::active()
                     ->forClinic($clinic?->id)
                     ->ordered()

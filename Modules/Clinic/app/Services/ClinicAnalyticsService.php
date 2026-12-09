@@ -36,7 +36,7 @@ class ClinicAnalyticsService
 
         // 2. Resolve Branches
         $branches = collect();
-        if (Schema::hasTable('branches')) {
+        if (\App\Support\TableCheck::exists('branches')) {
             $branches = Branch::where('clinic_id', $clinicId)->select('id', 'name')->get();
         }
 
@@ -460,7 +460,7 @@ class ClinicAnalyticsService
         $storeRevenue = 0.0;
         $storeOrdersCount = 0;
 
-        if (Schema::hasTable('clinic_store_orders')) {
+        if (\App\Support\TableCheck::exists('clinic_store_orders')) {
             try {
                 $orderQuery = StoreOrder::withoutGlobalScopes()
                     ->where('clinic_id', $clinicId)

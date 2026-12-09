@@ -234,7 +234,7 @@ class ScheduleManagementService
                 DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('appointment_histories')) {
+            if (\App\Support\TableCheck::exists('appointment_histories')) {
                 try {
                     \Modules\Appointment\Models\AppointmentHistory::withoutGlobalScopes()->create([
                         'clinic_id' => $appointment->clinic_id,
@@ -254,7 +254,7 @@ class ScheduleManagementService
                 $message = "نعتذر منك، تقرر إغلاق العيادة ليوم ({$formattedDate}) نظراً لـ ({$reason}). تم إلغاء موعدك تلقائياً ونرجو منك الضغط لإعادة الجدولة.";
                 $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
 
-                if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+                if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                     try {
                         \Modules\Notification\Models\MobilePatientNotification::create([
                             'clinic_id' => $clinicId,

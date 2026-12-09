@@ -27,7 +27,7 @@ class BookingService
         }
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+            if (\App\Support\TableCheck::exists('clinic_appointment_settings')) {
                 $setting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $clinicId)->first();
                 if ($setting && (bool) $setting->vacation_mode) {
                     return [
@@ -212,7 +212,7 @@ class BookingService
 
         $setting = null;
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+            if (\App\Support\TableCheck::exists('clinic_appointment_settings')) {
                 $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
             }
         } catch (\Throwable) {
@@ -488,7 +488,7 @@ class BookingService
                     ->get(['start_time', 'end_time']);
 
                 $videoLocks = collect();
-                if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+                if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && \App\Support\TableCheck::exists('video_calls')) {
                     $videoLocks = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
                         ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
                         ->whereDate('call_date', $targetDate)
@@ -568,7 +568,7 @@ class BookingService
             }
 
                 $setting = null;
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+                if (\App\Support\TableCheck::exists('clinic_appointment_settings')) {
                     $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
                 }
 

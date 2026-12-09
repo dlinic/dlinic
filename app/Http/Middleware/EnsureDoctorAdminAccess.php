@@ -446,7 +446,7 @@ class EnsureDoctorAdminAccess
         if (auth()->guard('web')->check()) {
             $user = auth()->guard('web')->user();
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                if (\App\Support\TableCheck::exists('clinic_staff')) {
                     // No clinic is resolved yet; the web account's email/phone
                     // identifies its staff record (and so its clinic).
                     $staff = ClinicStaff::withoutGlobalScope(\App\Scopes\TenantScope::class)
@@ -633,7 +633,7 @@ class EnsureDoctorAdminAccess
         }
 
         try {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('clinics')) {
+            if (! \App\Support\TableCheck::exists('clinics')) {
                 return $next($request);
             }
 
@@ -679,7 +679,7 @@ class EnsureDoctorAdminAccess
                         ->orWhere('name', 'LIKE', '%عام%');
                 })->first() ?? Clinic::whereNull('specialty_id')->first();
 
-                if (! $clinic && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                if (! $clinic && \App\Support\TableCheck::exists('clinic_staff')) {
                     $clinic = Clinic::whereHas('staff', function ($q) {
                         $q->where('staff_type', 'doctor');
                     })->first();
@@ -699,10 +699,10 @@ class EnsureDoctorAdminAccess
                 // Resolve doctor for this specific clinic
                 $doctorId = $request->query('doctor_id') ?? session('active_doctor_id');
                 $doctor = null;
-                if ($doctorId && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                if ($doctorId && \App\Support\TableCheck::exists('clinic_staff')) {
                     $doctor = $clinic->staff()->where('id', $doctorId)->where('staff_type', 'doctor')->first();
                 }
-                if (! $doctor && \Illuminate\Support\Facades\Schema::hasTable('clinic_staff')) {
+                if (! $doctor && \App\Support\TableCheck::exists('clinic_staff')) {
                     $doctor = $clinic->staff()->where('staff_type', 'doctor')->first()
                         ?? ClinicStaff::where('staff_type', 'doctor')->first();
                 }

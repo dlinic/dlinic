@@ -550,7 +550,7 @@ class WorkspaceService
             }
         }
 
-        $hasBranchesTable = \Illuminate\Support\Facades\Schema::hasTable('branches');
+        $hasBranchesTable = \App\Support\TableCheck::exists('branches');
         $withRelations = ['specialty:id,name,name_en'];
         if ($hasBranchesTable) {
             $withRelations[] = 'branches:id,clinic_id,name,name_en,address,address_en,phone';
@@ -572,7 +572,7 @@ class WorkspaceService
         // Upcoming appointment for this patient in this clinic
         $upcomingAppointment = null;
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+            if (\App\Support\TableCheck::exists('appointments')) {
                 $upcomingAppointment = \Modules\Appointment\Models\Appointment::withoutGlobalScope(\App\Scopes\TenantScope::class)
                     ->where('clinic_id', $clinic->id)
                     ->where('patient_id', $targetPatientRecord->id)

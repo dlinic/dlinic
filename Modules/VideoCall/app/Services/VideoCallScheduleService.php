@@ -82,7 +82,7 @@ class VideoCallScheduleService
             ->get(['start_time', 'end_time']);
 
         $existingAppointments = collect();
-        if (class_exists(Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if (class_exists(Appointment::class) && \App\Support\TableCheck::exists('appointments')) {
             $existingAppointments = Appointment::where('clinic_id', $clinicId)
                 ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->whereDate('appointment_date', $date)
@@ -171,7 +171,7 @@ class VideoCallScheduleService
         }
 
         // 3. In-clinic Appointment clashing check
-        if (class_exists(Appointment::class) && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if (class_exists(Appointment::class) && \App\Support\TableCheck::exists('appointments')) {
             $appointmentClash = Appointment::where('clinic_id', $clinicId)
                 ->when($clinicStaffId, fn($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->when($excludeAppointmentId, fn($q) => $q->where('id', '!=', $excludeAppointmentId))

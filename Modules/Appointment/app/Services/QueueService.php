@@ -1111,7 +1111,7 @@ class QueueService
                 ]
             );
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                 \Modules\Notification\Models\MobilePatientNotification::create([
                     'clinic_id' => $clinicId,
                     'patient_id' => $appointment->patient_id,

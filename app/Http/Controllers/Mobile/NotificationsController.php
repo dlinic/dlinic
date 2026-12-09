@@ -42,7 +42,7 @@ class NotificationsController extends Controller
         $clinicId = (int) ($patient->clinic_id ?: session('active_clinic_id')); // 0 = no clinic: matches nothing (no silent fallback to clinic 1)
         $notifications = collect();
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+        if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
             $notifications = MobilePatientNotification::query()
                 ->where('clinic_id', $clinicId)
                 ->where('patient_id', $patient->id)

@@ -494,7 +494,7 @@ class ClinicFeatureService
             $activeFeatures = $this->getActiveFeaturesForAppConfig($clinic);
             $appConfig = app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic) {
                 try {
-                    if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+                    if (\App\Support\TableCheck::exists('clinic_apps')) {
                         return \Modules\Clinic\Models\ClinicApp::withoutGlobalScopes()
                             ->where('clinic_id', $clinic->id)
                             ->first();
@@ -591,7 +591,7 @@ class ClinicFeatureService
 
         if ($clinic) {
             app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): void {
-                if (\Illuminate\Support\Facades\Schema::hasTable('clinic_apps')) {
+                if (\App\Support\TableCheck::exists('clinic_apps')) {
                     $clinic->load('app');
                 }
             });

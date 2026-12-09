@@ -291,8 +291,11 @@ class AccountDeletionRequestService
             ]);
         }
 
-        if (Schema::hasTable('patient_disputes')) {
-            $hasOpenDisputes = PatientDispute::query()
+        // Disputes live in the tenant database (with the patient); use its connection,
+        // since this also runs from the admin panel where no clinic is set.
+        $disputeConnection = $patient->getConnectionName() ?: config('database.default');
+        if (Schema::connection($disputeConnection)->hasTable('patient_disputes')) {
+            $hasOpenDisputes = PatientDispute::on($disputeConnection)
                 ->where('patient_id', $patientId)
                 ->whereIn('status', ['open', 'under_review'])
                 ->exists();
@@ -304,7 +307,7 @@ class AccountDeletionRequestService
             }
         }
 
-        if (Schema::hasTable('medication_refill_requests')) {
+        if (\App\Support\TableCheck::exists('medication_refill_requests')) {
             $hasPendingRefills = MedicationRefillRequest::withoutGlobalScopes()
                 ->where('patient_id', $patientId)
                 ->where('status', 'pending')
@@ -330,22 +333,30 @@ class AccountDeletionRequestService
             $patient->getMorphClass(),
         ]));
 
-        if (Schema::hasTable('personal_access_tokens')) {
-            DB::table('personal_access_tokens')
+        // Split databases: device tokens and OTPs live with the patient (tenant DB), and
+        // personal_access_tokens exists in both. This can run from the admin panel with no
+        // clinic set, so use the patient's own connection instead of the default one.
+        $patientConnection = $patient->getConnectionName() ?: config('database.default');
+        $connections = array_values(array_unique(array_filter([config('database.default'), $patientConnection])));
+
+        foreach ($connections as $connection) {
+            if (Schema::connection($connection)->hasTable('personal_access_tokens')) {
+                DB::connection($connection)->table('personal_access_tokens')
+                    ->where('tokenable_id', $patientId)
+                    ->whereIn('tokenable_type', $morphTypes)
+                    ->delete();
+            }
+        }
+
+        if (Schema::connection($patientConnection)->hasTable('device_tokens')) {
+            DB::connection($patientConnection)->table('device_tokens')
                 ->where('tokenable_id', $patientId)
                 ->whereIn('tokenable_type', $morphTypes)
                 ->delete();
         }
 
-        if (Schema::hasTable('device_tokens')) {
-            DB::table('device_tokens')
-                ->where('tokenable_id', $patientId)
-                ->whereIn('tokenable_type', $morphTypes)
-                ->delete();
-        }
-
-        if (Schema::hasTable('patient_otps')) {
-            DB::table('patient_otps')
+        if (Schema::connection($patientConnection)->hasTable('patient_otps')) {
+            DB::connection($patientConnection)->table('patient_otps')
                 ->where('patient_id', $patientId)
                 ->delete();
         }

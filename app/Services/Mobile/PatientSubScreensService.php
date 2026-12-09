@@ -232,7 +232,7 @@ class PatientSubScreensService
     public function getFamilyMembersData(?Request $request = null): array
     {
         [$patient, $clinic] = $this->resolveContext($request);
-        $dependents = $patient && \Illuminate\Support\Facades\Schema::hasTable('patient_dependents')
+        $dependents = $patient && \App\Support\TableCheck::exists('patient_dependents')
             ? PatientDependent::where('clinic_id', $patient->clinic_id)
                 ->where('patient_id', $patient->id)
                 ->orderBy('name')

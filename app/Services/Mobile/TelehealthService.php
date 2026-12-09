@@ -99,7 +99,7 @@ class TelehealthService
         $patientId = ($user instanceof \App\Models\Patient || $user instanceof \Modules\Patient\Models\Patient) ? $user->id : null;
 
         $conversationId = null;
-        if ($patientId && \Illuminate\Support\Facades\Schema::hasTable('chat_conversations') && \Illuminate\Support\Facades\Schema::hasTable('chat_messages')) {
+        if ($patientId && \App\Support\TableCheck::exists('chat_conversations') && \App\Support\TableCheck::exists('chat_messages')) {
             if (class_exists(\Modules\Chat\Services\ChatService::class)) {
                 $chatService = app(\Modules\Chat\Services\ChatService::class);
                 $conversation = $chatService->getOrCreateConversation($patientId, $clinic->id);
@@ -148,7 +148,7 @@ class TelehealthService
         }
 
         $upcomingAppointment = null;
-        if ($patientId && \Illuminate\Support\Facades\Schema::hasTable('appointments')) {
+        if ($patientId && \App\Support\TableCheck::exists('appointments')) {
             try {
                 $upcomingAppointment = \App\Models\Appointment::query()
                     ->where('clinic_id', $clinic->id)

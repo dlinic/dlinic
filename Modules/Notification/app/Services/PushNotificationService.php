@@ -1047,7 +1047,7 @@ class PushNotificationService
 
         // In-app card
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                 \Modules\Notification\Models\MobilePatientNotification::create([
                     'clinic_id' => $appointment->clinic_id,
                     'patient_id' => $appointment->patient_id,
@@ -1127,7 +1127,7 @@ class PushNotificationService
 
         // In-app card
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                 \Modules\Notification\Models\MobilePatientNotification::create([
                     'clinic_id' => $appointment->clinic_id,
                     'patient_id' => $appointment->patient_id,
@@ -1191,7 +1191,7 @@ class PushNotificationService
 
         // In-app card
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                 \Modules\Notification\Models\MobilePatientNotification::create([
                     'clinic_id' => $order->clinic_id,
                     'patient_id' => $order->patient_id,
@@ -1306,7 +1306,7 @@ class PushNotificationService
 
         // In-app card
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                 \Modules\Notification\Models\MobilePatientNotification::create([
                     'clinic_id' => $appointment->clinic_id,
                     'patient_id' => $appointment->patient_id,

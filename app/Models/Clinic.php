@@ -399,29 +399,33 @@ class Clinic extends Model
     public function hasVideoConsultationsEnabled(): bool
     {
         try {
-            // 1. Direct setting check in clinic_video_settings table
-            if (\Illuminate\Support\Facades\Schema::hasTable('clinic_video_settings')) {
-                $setting = \Illuminate\Support\Facades\DB::table('clinic_video_settings')
-                    ->where('clinic_id', $this->id)
-                    ->first();
-                if (! $setting || ! (bool) $setting->is_enabled) {
-                    return false;
-                }
-            } else {
+            // Models route to their own database (video settings and clinic features
+            // live in the tenant one, the feature catalogue in the central one), so this
+            // gives the same answer whether or not a clinic is set for the request.
+
+            // 1. The clinic's own video settings must exist and be switched on.
+            if (! \App\Support\TableCheck::exists('clinic_video_settings')) {
+                return false;
+            }
+            $setting = \Modules\VideoCall\Models\ClinicVideoSetting::withoutGlobalScopes()
+                ->where('clinic_id', $this->id)
+                ->first();
+            if (! $setting || ! (bool) $setting->is_enabled) {
                 return false;
             }
 
-            // 2. Feature subscription check in clinic_features table
-            if (\Illuminate\Support\Facades\Schema::hasTable('features') && \Illuminate\Support\Facades\Schema::hasTable('clinic_features')) {
-                $feature = \Illuminate\Support\Facades\DB::table('features')->where('key', 'video-consultations')->first();
-                if ($feature) {
-                    $q = \Illuminate\Support\Facades\DB::table('clinic_features')
+            // 2. The clinic must have the video feature in its plan.
+            if (\App\Support\TableCheck::exists('features') && \App\Support\TableCheck::exists('clinic_features')) {
+                $featureId = \Modules\Clinic\Models\Feature::query()->where('key', 'video-consultations')->value('id');
+                if ($featureId) {
+                    $q = \Modules\Clinic\Models\ClinicFeature::withoutGlobalScopes()
                         ->where('clinic_id', $this->id)
-                        ->where('feature_id', $feature->id)
-                        ->where('is_enabled', 1);
+                        ->where('feature_id', $featureId)
+                        ->where('is_enabled', true);
 
-                    if (\Illuminate\Support\Facades\Schema::hasColumn('clinic_features', 'is_active')) {
-                        $q->where('is_active', 1);
+                    $model = new \Modules\Clinic\Models\ClinicFeature;
+                    if (\Illuminate\Support\Facades\Schema::connection($model->getConnectionName())->hasColumn($model->getTable(), 'is_active')) {
+                        $q->where('is_active', true);
                     }
 
                     return $q->exists();

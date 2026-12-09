@@ -46,7 +46,7 @@ class SlotGenerationService
         $isVideo = in_array($consultationType, ['video_call', 'video', 'online'], true);
 
         $setting = null;
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinic_appointment_settings')) {
+        if (\App\Support\TableCheck::exists('clinic_appointment_settings')) {
             $setting = $clinicId ? ClinicAppointmentSetting::where('clinic_id', $clinicId)->first() : null;
         }
         $isTimeSlotEnabled = $isVideo ? true : ($setting ? (bool) $setting->is_time_slot_enabled : true);
@@ -368,7 +368,7 @@ class SlotGenerationService
                 }
 
                 // 2. فحص حجوزات الفيديو النشطة للطبيب (Cross-Clash Prevention)
-                if (! $isBooked && $clinicStaffId && $clinicId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \Illuminate\Support\Facades\Schema::hasTable('video_calls')) {
+                if (! $isBooked && $clinicStaffId && $clinicId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \App\Support\TableCheck::exists('video_calls')) {
                     $videoClash = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
                         ->where('clinic_staff_id', $clinicStaffId)
                         ->whereDate('call_date', $date)

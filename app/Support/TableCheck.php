@@ -21,6 +21,11 @@ final class TableCheck
 
     public static function exists(string $table): bool
     {
+        // Tests create, drop and mock tables between cases, so don't remember answers there.
+        if (app()->runningUnitTests()) {
+            return self::lookup($table);
+        }
+
         $key = config('database.default').'|'.$table;
 
         return self::$memo[$key] ??= self::lookup($table);
@@ -33,12 +38,18 @@ final class TableCheck
 
     private static function lookup(string $table): bool
     {
+        try {
+            if (Schema::hasTable($table)) {
+                return true;
+            }
+        } catch (\Throwable) {
+        }
+
         $manager = app(TenantManager::class);
-        $connections = array_unique(array_filter([
-            config('database.default'),
+        $connections = array_filter(array_unique([
             $manager->getCentralConnectionName(),
             $manager->getTenantConnectionName(),
-        ]));
+        ]), fn ($connection) => $connection !== config('database.default')); // default checked above
 
         foreach ($connections as $connection) {
             try {

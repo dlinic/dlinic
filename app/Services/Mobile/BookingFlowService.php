@@ -50,7 +50,7 @@ class BookingFlowService
         $doctor = $clinic
             ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->first()
             : null;
-        $degrees = $doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_certificates')
+        $degrees = $doctor && \App\Support\TableCheck::exists('doctor_certificates')
             ? $doctor->certificates()->orderByDesc('year')->get()->map(fn ($certificate) => [
                 'title' => $certificate->localized('name'),
                 'institution' => $certificate->localized('institution'),
@@ -59,7 +59,7 @@ class BookingFlowService
                 'color' => 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
             ])->values()->all()
             : [];
-        $awards = $doctor && \Illuminate\Support\Facades\Schema::hasTable('doctor_awards')
+        $awards = $doctor && \App\Support\TableCheck::exists('doctor_awards')
             ? $doctor->awards()->orderByDesc('year')->get()->map(fn ($award) => [
                 'title' => $award->localized('title'),
                 'giver' => $award->localized('organization'),
@@ -103,7 +103,7 @@ class BookingFlowService
             ? \App\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->first()
             : null;
         $patient = auth('patient')->user();
-        $stories = $clinic && \Illuminate\Support\Facades\Schema::hasTable('stories')
+        $stories = $clinic && \App\Support\TableCheck::exists('stories')
             ? \Modules\ClinicVideo\Models\Story::query()->active()
                 ->where('clinic_id', $clinic->id)
                 ->withPatientInteractions($patient?->id)

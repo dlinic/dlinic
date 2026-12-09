@@ -1601,7 +1601,7 @@ class DoctorAdminHubController extends Controller
 
     private function notifyClinicPatientsOfContent(int $clinicId, string $title, string $message, string $referenceType, string $icon): void
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+        if (! \App\Support\TableCheck::exists('mobile_patient_notifications')) {
             return;
         }
         \App\Models\Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon) {
@@ -1862,7 +1862,7 @@ class DoctorAdminHubController extends Controller
         $doctor = $staff?->staff_type === 'doctor' ? $staff : null;
         $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
         $reports = collect();
-        if ($clinicId && \Illuminate\Support\Facades\Schema::hasTable('lab_reports')) {
+        if ($clinicId && \App\Support\TableCheck::exists('lab_reports')) {
             $query = \Modules\Patient\Models\LabReport::query()
                 ->with('patient:id,name,phone')
                 ->where('clinic_id', $clinicId);
@@ -1934,7 +1934,7 @@ class DoctorAdminHubController extends Controller
 
         // Dispatch patient notification
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('mobile_patient_notifications')) {
+            if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
                 \Modules\Notification\Models\MobilePatientNotification::create([
                     'clinic_id' => $clinicId,
                     'patient_id' => $report->patient_id,
