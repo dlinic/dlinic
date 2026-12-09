@@ -276,9 +276,11 @@ class DoctorAdminHubService
         if (! $clinic) {
             return 0;
         }
-        $count = $clinic->branches()->where('status', 'active')->count();
+        // Count by clinic id directly: the tenant scope on Branch is not always set on doctor screens.
+        $branches = \Modules\Clinic\Models\Branch::withoutGlobalScopes()->where('clinic_id', $clinic->id);
+        $count = (clone $branches)->where('status', 'active')->count();
         if ($count === 0) {
-            $count = $clinic->branches()->count();
+            $count = $branches->count();
         }
         if ($count === 0) {
             $doctor = $this->getActiveDoctor();
@@ -1997,7 +1999,7 @@ HTML;
             'secondary_color' => $clinic?->secondary_color ?? '#00A6B5',
             'logo' => $clinic?->logo,
             'logo_url' => $clinic?->logo ? asset('storage/'.ltrim($clinic->logo, '/')) : null,
-            'branches_count' => $clinic?->branches()->count() ?? 0,
+            'branches_count' => $clinic ? \Modules\Clinic\Models\Branch::withoutGlobalScopes()->where('clinic_id', $clinic->id)->count() : 0,
             'specialty_slug' => $specialtySlug,
             'specialty_name' => $specialtyName,
             'specialty_icon' => $specialtyIcon,
