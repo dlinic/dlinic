@@ -11,7 +11,7 @@ class MobileTranslationsScriptTest extends TestCase
 {
     public function test_translations_script_serves_the_mobile_strings_and_is_cacheable(): void
     {
-        $response = $this->get('/mobile-i18n/ar.js');
+        $response = $this->get('/mobile-i18n/ar');
 
         $response->assertOk();
         $this->assertStringStartsWith('application/javascript', (string) $response->headers->get('Content-Type'));
@@ -27,7 +27,7 @@ class MobileTranslationsScriptTest extends TestCase
 
     public function test_unknown_locale_is_not_found(): void
     {
-        $this->get('/mobile-i18n/zz.js')->assertNotFound();
+        $this->get('/mobile-i18n/zz')->assertNotFound();
     }
 
     public function test_script_url_is_versioned_by_the_translation_file(): void

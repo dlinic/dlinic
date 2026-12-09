@@ -38,7 +38,7 @@ class MobileTranslationsController
         $file = lang_path($locale.'/mobile.php');
         $version = is_file($file) ? substr(md5((string) filemtime($file).':'.filesize($file)), 0, 10) : '0';
 
-        return url('/mobile-i18n/'.$locale.'.js').'?v='.$version;
+        return url('/mobile-i18n/'.$locale).'?v='.$version;
     }
 
     private static function isSupported(string $locale): bool

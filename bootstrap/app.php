@@ -34,7 +34,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Support\Facades\Broadcast::routes(['middleware' => ['web', 'auth:sanctum']]);
             require __DIR__.'/../routes/channels.php';
             // Mobile JS translations as one cacheable script: no session, cookies or auth needed.
-            Route::get('/mobile-i18n/{locale}.js', [\App\Http\Controllers\Mobile\MobileTranslationsController::class, 'show'])
+            Route::get('/mobile-i18n/{locale}', [\App\Http\Controllers\Mobile\MobileTranslationsController::class, 'show'])
                 ->where('locale', '[a-z]{2}')
                 ->name('mobile.i18n');
             Route::middleware(['web', \App\Http\Middleware\SetMobileLocale::class, \App\Http\Middleware\EnsureClinicIsActive::class])
