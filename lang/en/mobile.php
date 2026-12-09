@@ -2491,6 +2491,7 @@ return [
             'not_specified' => 'Not specified',
             'not_specified_fem' => 'Not specified',
             'not_available' => 'Unavailable',
+            'free' => 'Free',
             'not_recorded' => 'Not recorded',
             'not_recorded_fem' => 'Not recorded',
             'recorded' => 'Recorded',

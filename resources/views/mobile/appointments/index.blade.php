@@ -7,7 +7,7 @@
                 :showBack="true"
                 backUrl="/mobile/home"
                 :title="__('mobile.appointments.header_title')"
-                subtitle="{{ $doctorName }} • {{ $clinicName }}"
+                :subtitle="collect([$doctorName ?? null, $clinicName ?? null])->filter()->implode(' • ')"
                 :showMenu="true"
                 :showThemeToggle="false"
             />

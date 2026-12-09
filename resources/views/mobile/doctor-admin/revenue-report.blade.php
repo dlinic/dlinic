@@ -2,7 +2,7 @@
     <x-slot:title>تقرير الإيرادات | لوحة إدارة الطبيب</x-slot:title>
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/payments" title="تقرير الإيرادات" subtitle="{{ $data['period'] }}" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/payments" title="تقرير الإيرادات" :subtitle="$data['period']" :showMenu="true" :showThemeToggle="false" />
 
         <div class="p-4 space-y-4 pb-28 text-right">
 

@@ -6,7 +6,7 @@
         :showBack="true" 
         :backUrl="request('return_url') ?: route('mobile.doctor-profile', array_filter(['clinic_id' => $clinic->id, 'doctor_id' => $effectiveDoctorId ?? $doctor?->id]))" 
         :title="__('mobile.booking.header_title')" 
-        subtitle="{{ collect([$doctorName, $clinicName])->filter()->implode(' • ') }}"
+        :subtitle="collect([$doctorName, $clinicName])->filter()->implode(' • ')"
         :showMenu="true"
         :showThemeToggle="false"
     />

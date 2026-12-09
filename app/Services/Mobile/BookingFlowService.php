@@ -419,9 +419,15 @@ class BookingFlowService
             $fee = max(0.0, app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment) - (float) ($appointment->coupon_discount ?? 0));
         }
 
-        return $fee > 0
-            ? __('mobile.backend.common.egp_amount', ['amount' => number_format($fee, 0)])
-            : __('mobile.backend.common.not_available');
+        if ($fee > 0) {
+            return __('mobile.backend.common.egp_amount', ['amount' => number_format($fee, 0)]);
+        }
+
+        // A free follow-up or free service is free, not "unavailable".
+        $isFree = in_array($appointment->payment_method ?? null, ['free_followup', 'free_service'], true)
+            || ($appointment instanceof \Modules\Appointment\Models\Appointment && $appointment->service_id);
+
+        return $isFree ? __('mobile.backend.common.free') : __('mobile.backend.common.not_available');
     }
 
     /**

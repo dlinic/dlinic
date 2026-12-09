@@ -2491,6 +2491,7 @@ return [
             'not_specified' => 'غير محدد',
             'not_specified_fem' => 'غير محددة',
             'not_available' => 'غير متاح',
+            'free' => 'مجاني',
             'not_recorded' => 'غير مسجل',
             'not_recorded_fem' => 'غير مسجلة',
             'recorded' => 'مسجل',

@@ -22,7 +22,7 @@
 
     <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" title="{{ __('تخصيص الهوية والبراند') }}" subtitle="{{ __('ألوان العيادة والشعار والمظهر العام') }}" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('تخصيص الهوية والبراند')" :subtitle="__('ألوان العيادة والشعار والمظهر العام')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Container -->
         <div class="p-4 space-y-4 pb-32 text-right">
