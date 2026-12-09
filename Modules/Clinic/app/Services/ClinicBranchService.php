@@ -47,12 +47,12 @@ class ClinicBranchService
 
                     if (!in_array($clinicId, $allowedClinicIds, true)) {
                         throw ValidationException::withMessages([
-                            'clinic_id' => ['هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (Workspace مختلف).'],
+                            'clinic_id' => [__('هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (Workspace مختلف).')],
                         ]);
                     }
                 } elseif (!empty($user->clinic_id) && (int) $user->clinic_id !== $clinicId) {
                     throw ValidationException::withMessages([
-                        'clinic_id' => ['هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (العيادة لا تتطابق مع حساب المستخدم).'],
+                        'clinic_id' => [__('هذا التوكن غير مصرح له بالوصول إلى بيانات هذه العيادة (العيادة لا تتطابق مع حساب المستخدم).')],
                     ]);
                 }
             }
@@ -276,7 +276,7 @@ class ClinicBranchService
 
         if (!$branch) {
             throw ValidationException::withMessages([
-                'branch_id' => ['الفرع المحدد غير موجود أو لا ينتمي لهذه العيادة.'],
+                'branch_id' => [__('الفرع المحدد غير موجود أو لا ينتمي لهذه العيادة.')],
             ]);
         }
 

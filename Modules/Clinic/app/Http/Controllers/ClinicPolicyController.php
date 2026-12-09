@@ -158,7 +158,7 @@ class ClinicPolicyController extends Controller
         if (! $clinic) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'تعذر العثور على بيانات العيادة.',
+                'message' => __('تعذر العثور على بيانات العيادة.'),
             ], 404);
         }
 
@@ -182,7 +182,7 @@ class ClinicPolicyController extends Controller
         if (! $clinic) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'تعذر العثور على بيانات العيادة.',
+                'message' => __('تعذر العثور على بيانات العيادة.'),
             ], 404);
         }
 
@@ -273,7 +273,7 @@ class ClinicPolicyController extends Controller
         if (! $clinic) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'العيادة غير موجودة أو غير نشطة.',
+                'message' => __('العيادة غير موجودة أو غير نشطة.'),
             ], 404);
         }
 

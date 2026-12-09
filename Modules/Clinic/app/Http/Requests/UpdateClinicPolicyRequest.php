@@ -60,14 +60,14 @@ class UpdateClinicPolicyRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'title'           => 'عنوان الوثيقة',
-            'content'         => 'نص المحتوى',
-            'email'           => 'البريد الإلكتروني',
-            'phone'           => 'رقم الهاتف',
-            'address'         => 'العنوان',
-            'whatsapp'        => 'رقم الواتساب',
-            'working_hours'   => 'ساعات العمل',
-            'google_maps_url' => 'رابط الخريطة',
+            'title'           => __('عنوان الوثيقة'),
+            'content'         => __('نص المحتوى'),
+            'email'           => __('البريد الإلكتروني'),
+            'phone'           => __('رقم الهاتف'),
+            'address'         => __('العنوان'),
+            'whatsapp'        => __('رقم الواتساب'),
+            'working_hours'   => __('ساعات العمل'),
+            'google_maps_url' => __('رابط الخريطة'),
         ];
     }
 
@@ -79,16 +79,16 @@ class UpdateClinicPolicyRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'content.required'    => 'نص المحتوى مطلوب ولا يمكن تركه فارغاً.',
-            'content.string'      => 'يجب أن يكون المحتوى نصياً صالحاً.',
-            'title.max'           => 'يجب ألا يتجاوز العنوان 255 حرفاً.',
-            'email.required'      => 'البريد الإلكتروني مطلوب.',
-            'email.email'         => 'يرجى إدخال بريد إلكتروني صحيح.',
-            'phone.required'      => 'رقم الهاتف مطلوب.',
-            'phone.max'           => 'رقم الهاتف طويل جداً.',
-            'address.required'    => 'عنوان العيادة مطلوب.',
-            'address.max'         => 'يجب ألا يتجاوز العنوان 500 حرف.',
-            'google_maps_url.url' => 'رابط خرائط جوجل يجب أن يكون رابطاً صحيحاً.',
+            'content.required'    => __('نص المحتوى مطلوب ولا يمكن تركه فارغاً.'),
+            'content.string'      => __('يجب أن يكون المحتوى نصياً صالحاً.'),
+            'title.max'           => __('يجب ألا يتجاوز العنوان 255 حرفاً.'),
+            'email.required'      => __('البريد الإلكتروني مطلوب.'),
+            'email.email'         => __('يرجى إدخال بريد إلكتروني صحيح.'),
+            'phone.required'      => __('رقم الهاتف مطلوب.'),
+            'phone.max'           => __('رقم الهاتف طويل جداً.'),
+            'address.required'    => __('عنوان العيادة مطلوب.'),
+            'address.max'         => __('يجب ألا يتجاوز العنوان 500 حرف.'),
+            'google_maps_url.url' => __('رابط خرائط جوجل يجب أن يكون رابطاً صحيحاً.'),
         ];
     }
 }

@@ -83,7 +83,7 @@ class PaymobGateway implements PaymentGatewayInterface
             return [
                 'mode' => null,
                 'valid' => false,
-                'error' => 'وضع بوابة Paymob غير محدد أو غير صالح. يرجى مراجعة إعدادات البوابة.',
+                'error' => __('وضع بوابة Paymob غير محدد أو غير صالح. يرجى مراجعة إعدادات البوابة.'),
                 'api_key' => null,
                 'secret_key' => null,
                 'public_key' => null,
@@ -100,7 +100,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 return [
                     'mode' => 'production_live',
                     'valid' => false,
-                    'error' => 'غير مسموح باستخدام وضع الدفع الحي في هذه البيئة التجريبية.',
+                    'error' => __('غير مسموح باستخدام وضع الدفع الحي في هذه البيئة التجريبية.'),
                     'api_key' => null,
                     'secret_key' => null,
                     'public_key' => null,
@@ -150,7 +150,7 @@ class PaymobGateway implements PaymentGatewayInterface
             return [
                 'mode' => 'production_live',
                 'valid' => $valid,
-                'error' => $valid ? null : 'بيانات الربط مع Paymob في وضع الإنتاج غير مكتملة.',
+                'error' => $valid ? null : __('بيانات الربط مع Paymob في وضع الإنتاج غير مكتملة.'),
                 'api_key' => $apiKey ?: null,
                 'secret_key' => $this->credentials['production_secret_key'] ?? $extra['production_secret_key'] ?? null,
                 'public_key' => $this->credentials['production_public_key'] ?? $extra['production_public_key'] ?? null,
@@ -211,7 +211,7 @@ class PaymobGateway implements PaymentGatewayInterface
         return [
             'mode' => 'sandbox_test',
             'valid' => $valid,
-            'error' => $valid ? null : 'بيانات اعتماد Sandbox غير متوفرة بشكل صريح.',
+            'error' => $valid ? null : __('بيانات اعتماد Sandbox غير متوفرة بشكل صريح.'),
             'api_key' => $apiKey ?: null,
             'secret_key' => $secretKey ?: null,
             'public_key' => $publicKey ?: null,
@@ -726,7 +726,7 @@ class PaymobGateway implements PaymentGatewayInterface
     {
         $resolvedMode = $this->resolveMode();
         if ($resolvedMode === null) {
-            return ['success' => false, 'message' => 'وضع بوابة Paymob غير محدد أو غير صالح.'];
+            return ['success' => false, 'message' => __('وضع بوابة Paymob غير محدد أو غير صالح.')];
         }
 
         $creds = $this->resolveActiveCredentials();
@@ -746,7 +746,7 @@ class PaymobGateway implements PaymentGatewayInterface
 
             $authToken = $response->json('token');
             if (! $response->successful() || ! is_string($authToken) || trim($authToken) === '') {
-                return ['success' => false, 'message' => 'فشل التحقق من مفتاح Paymob لدى مزود الخدمة.'];
+                return ['success' => false, 'message' => __('فشل التحقق من مفتاح Paymob لدى مزود الخدمة.')];
             }
 
             $profileId = $response->json('profile.id');
@@ -759,7 +759,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 return [
                     'success' => false,
                     'integration_verified' => false,
-                    'message' => 'تعذر التحقق من هوية حساب التاجر لدى Paymob.',
+                    'message' => __('تعذر التحقق من هوية حساب التاجر لدى Paymob.'),
                 ];
             }
 
@@ -768,7 +768,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 return [
                     'success' => false,
                     'integration_verified' => false,
-                    'message' => 'تعذر التحقق الآمن من هوية حساب Paymob.',
+                    'message' => __('تعذر التحقق الآمن من هوية حساب Paymob.'),
                 ];
             }
             $merchantRef = hash_hmac('sha256', 'paymob-merchant-profile:'.(string) $profileId, $applicationKey);
@@ -780,12 +780,12 @@ class PaymobGateway implements PaymentGatewayInterface
             ], static fn ($integrationId): bool => is_string($integrationId) || is_int($integrationId));
 
             if ($channels === []) {
-                return ['success' => false, 'message' => 'لا توجد وسيلة Sandbox مفعلة لاختبارها.'];
+                return ['success' => false, 'message' => __('لا توجد وسيلة Sandbox مفعلة لاختبارها.')];
             }
 
             $currency = strtoupper((string) ($this->credentials['currency'] ?? 'EGP'));
             if (! preg_match('/^[A-Z]{3}$/', $currency)) {
-                return ['success' => false, 'message' => 'عملة حساب Paymob غير صالحة.'];
+                return ['success' => false, 'message' => __('عملة حساب Paymob غير صالحة.')];
             }
 
             foreach ($channels as $channel => $integrationId) {
@@ -794,7 +794,7 @@ class PaymobGateway implements PaymentGatewayInterface
                     return [
                         'success' => false,
                         'integration_verified' => false,
-                        'message' => 'تعذر التحقق من رقم التكامل ووسيلة الدفع في حساب Paymob Sandbox.',
+                        'message' => __('تعذر التحقق من رقم التكامل ووسيلة الدفع في حساب Paymob Sandbox.'),
                     ];
                 }
             }
@@ -804,13 +804,13 @@ class PaymobGateway implements PaymentGatewayInterface
                 'integration_verified' => true,
                 'merchant_ref' => $merchantRef,
                 'verified_channels' => array_keys($channels),
-                'message' => 'تم التحقق من مفتاح الحساب وأرقام تكامل Sandbox المفعلة دون تنفيذ عملية خصم.',
+                'message' => __('تم التحقق من مفتاح الحساب وأرقام تكامل Sandbox المفعلة دون تنفيذ عملية خصم.'),
             ];
         } catch (\Throwable $e) {
             return [
                 'success' => false,
                 'integration_verified' => false,
-                'message' => 'تعذر الوصول لسيرفرات Paymob أو التحقق من التكامل. يرجى المحاولة مرة أخرى لاحقاً.',
+                'message' => __('تعذر الوصول لسيرفرات Paymob أو التحقق من التكامل. يرجى المحاولة مرة أخرى لاحقاً.'),
             ];
         }
     }
@@ -825,7 +825,7 @@ class PaymobGateway implements PaymentGatewayInterface
         ], static fn ($id): bool => is_string($id) || is_int($id));
 
         if ($channels === []) {
-            return ['success' => false, 'integration_verified' => false, 'message' => 'لا توجد أرقام تكامل Paymob لاختبارها.'];
+            return ['success' => false, 'integration_verified' => false, 'message' => __('لا توجد أرقام تكامل Paymob لاختبارها.')];
         }
 
         // Each channel is checked on its own: one channel that the Paymob account doesn't offer
@@ -851,13 +851,13 @@ class PaymobGateway implements PaymentGatewayInterface
 
         $applicationKey = (string) config('app.key');
         if ($applicationKey === '') {
-            return ['success' => false, 'integration_verified' => false, 'message' => 'تعذر إنشاء بصمة آمنة لحساب Paymob.'];
+            return ['success' => false, 'integration_verified' => false, 'message' => __('تعذر إنشاء بصمة آمنة لحساب Paymob.')];
         }
 
         $accountMaterial = hash('sha256', (string) $credentials['secret_key'].'|'.(string) $credentials['public_key']);
         $merchantRef = hash_hmac('sha256', 'paymob-merchant-credentials:'.$accountMaterial, $applicationKey);
 
-        $message = 'تم التحقق من مفاتيح Paymob والقنوات المحددة بإنشاء جلسات Sandbox غير مدفوعة.';
+        $message = __('تم التحقق من مفاتيح Paymob والقنوات المحددة بإنشاء جلسات Sandbox غير مدفوعة.');
         if ($failures !== []) {
             $message = 'تم التحقق من القنوات: '.implode('، ', $verifiedChannels)
                 .'. لم تنجح القنوات: '.implode('، ', array_keys($failures))
@@ -1007,7 +1007,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 'success' => false,
                 'outcome' => 'failed',
                 'outcome_unknown' => false,
-                'message' => 'وضع بوابة Paymob غير محدد أو غير صالح.',
+                'message' => __('وضع بوابة Paymob غير محدد أو غير صالح.'),
             ];
         }
 
@@ -1034,7 +1034,7 @@ class PaymobGateway implements PaymentGatewayInterface
                     'success' => false,
                     'outcome' => 'failed',
                     'outcome_unknown' => false,
-                    'message' => 'فشل التوثيق لدى Paymob أثناء طلب الاسترداد.',
+                    'message' => __('فشل التوثيق لدى Paymob أثناء طلب الاسترداد.'),
                 ];
             }
 
@@ -1069,7 +1069,7 @@ class PaymobGateway implements PaymentGatewayInterface
                         'transaction_id' => $providerRefundId,
                         'provider_refund_id' => $providerRefundId,
                         'raw' => $raw,
-                        'message' => 'تم استرداد المبلغ بنجاح عبر Paymob.',
+                        'message' => __('تم استرداد المبلغ بنجاح عبر Paymob.'),
                     ];
                 }
 
@@ -1079,7 +1079,7 @@ class PaymobGateway implements PaymentGatewayInterface
                         'outcome' => 'failed',
                         'outcome_unknown' => false,
                         'raw' => $raw,
-                        'message' => 'فشل استرداد المبلغ عبر بوابة الدفع.',
+                        'message' => __('فشل استرداد المبلغ عبر بوابة الدفع.'),
                     ];
                 }
 
@@ -1088,7 +1088,7 @@ class PaymobGateway implements PaymentGatewayInterface
                     'outcome' => 'unknown',
                     'outcome_unknown' => true,
                     'raw' => $raw,
-                    'message' => 'استجابة Paymob لطلب الاسترداد غير حاسمة؛ العملية قيد التحقق.',
+                    'message' => __('استجابة Paymob لطلب الاسترداد غير حاسمة؛ العملية قيد التحقق.'),
                 ];
             }
 
@@ -1099,7 +1099,7 @@ class PaymobGateway implements PaymentGatewayInterface
                     'outcome' => 'failed',
                     'outcome_unknown' => false,
                     'raw' => $raw,
-                    'message' => 'فشل استرداد المبلغ عبر بوابة الدفع.',
+                    'message' => __('فشل استرداد المبلغ عبر بوابة الدفع.'),
                 ];
             }
 
@@ -1108,7 +1108,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 'outcome' => 'unknown',
                 'outcome_unknown' => true,
                 'raw' => $raw,
-                'message' => 'تعذر تأكيد نتيجة الاسترداد من Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.',
+                'message' => __('تعذر تأكيد نتيجة الاسترداد من Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.'),
             ];
         } catch (\Throwable $e) {
             Log::error('Paymob refund exception', [
@@ -1121,7 +1121,7 @@ class PaymobGateway implements PaymentGatewayInterface
                 'outcome' => $refundRequestSent ? 'unknown' : 'failed',
                 'outcome_unknown' => $refundRequestSent,
                 'message' => $refundRequestSent
-                    ? 'تعذر تأكيد نتيجة الاسترداد لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.'
+                    ? __('تعذر تأكيد نتيجة الاسترداد لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.')
                     : 'حدث خطأ أثناء الاتصال ببوابة الدفع قبل إرسال الاسترداد.',
             ];
         }

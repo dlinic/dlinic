@@ -39,7 +39,7 @@ class ClinicProfileController extends Controller
         if (!$clinic) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'تعذر العثور على العيادة.',
+                'message' => __('تعذر العثور على العيادة.'),
             ], 404);
         }
 
@@ -49,7 +49,7 @@ class ClinicProfileController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => 'تم استرجاع بيانات الملف الشخصي للعيادة بنجاح.',
+            'message' => __('تم استرجاع بيانات الملف الشخصي للعيادة بنجاح.'),
             'data'    => [
                 'clinic'       => $this->formatClinicData($clinic),
                 'subscription' => $this->formatSubscriptionData($clinic),
@@ -74,7 +74,7 @@ class ClinicProfileController extends Controller
         if (!$clinic) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => 'تعذر العثور على العيادة.',
+                'message' => __('تعذر العثور على العيادة.'),
             ], 404);
         }
 
@@ -184,7 +184,7 @@ class ClinicProfileController extends Controller
 
             return $this->respond($request, [
                 'success' => true,
-                'message' => 'تم تحديث بيانات الملف الشخصي للعيادة ومزامنتها بنجاح.',
+                'message' => __('تم تحديث بيانات الملف الشخصي للعيادة ومزامنتها بنجاح.'),
                 'data'    => [
                     'clinic'       => $this->formatClinicData($clinic),
                     'subscription' => $this->formatSubscriptionData($clinic),

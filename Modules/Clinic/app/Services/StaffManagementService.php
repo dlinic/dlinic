@@ -94,7 +94,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الموظف المطلوب غير موجود في هذه العيادة.',
+                'message'     => __('الموظف المطلوب غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -102,7 +102,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكن إدارة حسابات الأطباء من شاشة إدارة الطاقم.',
+                'message'     => __('لا يمكن إدارة حسابات الأطباء من شاشة إدارة الطاقم.'),
             ];
         }
 
@@ -190,7 +190,7 @@ class StaffManagementService
         return [
             'success'     => true,
             'status_code' => 201,
-            'message'     => 'تم إضافة الموظف بنجاح.',
+            'message'     => __('تم إضافة الموظف بنجاح.'),
             'data'        => (new ClinicStaffResource($staff))
                 ->withEnabledFeatureIds($enabledFeatureIds)
                 ->toArray(request()),
@@ -208,7 +208,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الموظف المطلوب غير موجود في هذه العيادة.',
+                'message'     => __('الموظف المطلوب غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -216,7 +216,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكن تعديل حسابات الأطباء من واجهة إدارة الطاقم.',
+                'message'     => __('لا يمكن تعديل حسابات الأطباء من واجهة إدارة الطاقم.'),
             ];
         }
 
@@ -315,7 +315,7 @@ class StaffManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تحديث بيانات الموظف بنجاح.' . ($roleChanged ? ' تم إنهاء جلسات الموظف لتطبيق الدور الجديد.' : ''),
+            'message'     => __('تم تحديث بيانات الموظف بنجاح.') . ($roleChanged ? ' '.__('تم إنهاء جلسات الموظف لتطبيق الدور الجديد.') : ''),
             'data'        => (new ClinicStaffResource($staff))
                 ->withEnabledFeatureIds($enabledFeatureIds)
                 ->toArray(request()),
@@ -333,7 +333,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الموظف المطلوب غير موجود في هذه العيادة.',
+                'message'     => __('الموظف المطلوب غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -341,7 +341,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكن تعديل حالة حساب الطبيب من هذه الواجهة.',
+                'message'     => __('لا يمكن تعديل حالة حساب الطبيب من هذه الواجهة.'),
             ];
         }
 
@@ -357,7 +357,7 @@ class StaffManagementService
         $staff->load(['role.permissions', 'branches']);
 
         $message = $isActive
-            ? 'تم تفعيل حساب الموظف بنجاح.'
+            ? __('تم تفعيل حساب الموظف بنجاح.')
             : 'تم إيقاف حساب الموظف وإنهاء جميع جلساته الفعالة.';
 
         return [
@@ -381,7 +381,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الموظف المطلوب غير موجود في هذه العيادة.',
+                'message'     => __('الموظف المطلوب غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -389,7 +389,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكن حذف حساب الطبيب أو مالك العيادة.',
+                'message'     => __('لا يمكن حذف حساب الطبيب أو مالك العيادة.'),
             ];
         }
 
@@ -402,7 +402,7 @@ class StaffManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم حذف الموظف بنجاح.',
+            'message'     => __('تم حذف الموظف بنجاح.'),
         ];
     }
 
@@ -419,7 +419,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 404,
-                'message'     => 'الموظف المطلوب غير موجود في هذه العيادة.',
+                'message'     => __('الموظف المطلوب غير موجود في هذه العيادة.'),
             ];
         }
 
@@ -427,7 +427,7 @@ class StaffManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكن تعديل صلاحيات حساب الطبيب من هذه الواجهة.',
+                'message'     => __('لا يمكن تعديل صلاحيات حساب الطبيب من هذه الواجهة.'),
             ];
         }
 
@@ -456,7 +456,7 @@ class StaffManagementService
         return [
             'success'     => true,
             'status_code' => 200,
-            'message'     => 'تم تحديث صلاحيات الموظف بنجاح.',
+            'message'     => __('تم تحديث صلاحيات الموظف بنجاح.'),
             'data'        => (new ClinicStaffResource($staff))
                 ->withEnabledFeatureIds($enabledFeatureIds)
                 ->toArray(request()),

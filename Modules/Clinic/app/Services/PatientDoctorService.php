@@ -74,12 +74,12 @@ class PatientDoctorService
         }
 
         if (!$clinicId) {
-            return [null, null, 'تعذر تحديد العيادة الحالية.'];
+            return [null, null, __('تعذر تحديد العيادة الحالية.')];
         }
 
         $clinic = Clinic::find($clinicId);
         if (!$clinic) {
-            return [null, null, 'العيادة المطلوبة غير موجودة.'];
+            return [null, null, __('العيادة المطلوبة غير موجودة.')];
         }
 
         $doctorId = $request->query('doctor_id');

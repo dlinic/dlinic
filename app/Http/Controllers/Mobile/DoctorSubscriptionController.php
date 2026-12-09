@@ -56,13 +56,13 @@ class DoctorSubscriptionController extends Controller
             'starts_at' => ['nullable', 'date'],
             'payment_method' => ['required', 'in:card,wallet'],
         ], [
-            'months_count.required' => 'يرجى تحديد عدد شهور التجديد.',
-            'months_count.integer' => 'عدد الشهور يجب أن يكون رقماً صحيحاً.',
-            'months_count.min' => 'أقل مدة للتجديد هي شهر واحد.',
-            'months_count.max' => 'أقصى مدة للتجديد في الفاتورة الواحدة هي 120 شهراً.',
-            'starts_at.date' => 'تاريخ بداية التجديد غير صالح.',
-            'payment_method.required' => 'يرجى اختيار وسيلة الدفع.',
-            'payment_method.in' => 'وسيلة الدفع المختارة غير مدعومة.',
+            'months_count.required' => __('يرجى تحديد عدد شهور التجديد.'),
+            'months_count.integer' => __('عدد الشهور يجب أن يكون رقماً صحيحاً.'),
+            'months_count.min' => __('أقل مدة للتجديد هي شهر واحد.'),
+            'months_count.max' => __('أقصى مدة للتجديد في الفاتورة الواحدة هي 120 شهراً.'),
+            'starts_at.date' => __('تاريخ بداية التجديد غير صالح.'),
+            'payment_method.required' => __('يرجى اختيار وسيلة الدفع.'),
+            'payment_method.in' => __('وسيلة الدفع المختارة غير مدعومة.'),
         ]);
 
         try {
@@ -72,7 +72,7 @@ class DoctorSubscriptionController extends Controller
         }
 
         if (! ($result['success'] ?? false) || empty($result['redirect_url'])) {
-            return back()->with('error', $result['message'] ?? 'تعذر بدء الدفع عبر Paymob.')->withInput();
+            return back()->with('error', $result['message'] ?? __('تعذر بدء الدفع عبر Paymob.'))->withInput();
         }
 
         return redirect()->away($result['redirect_url']);
@@ -100,9 +100,9 @@ class DoctorSubscriptionController extends Controller
             'checkout_type' => ['required', 'in:package,feature'],
             'payment_method' => ['required', 'in:card,wallet'],
         ], [
-            'checkout_type.required' => 'يرجى تحديد نوع الاشتراك المطلوب.',
-            'payment_method.required' => 'يرجى اختيار وسيلة الدفع عبر Paymob.',
-            'payment_method.in' => 'وسيلة الدفع المختارة غير صالحة.',
+            'checkout_type.required' => __('يرجى تحديد نوع الاشتراك المطلوب.'),
+            'payment_method.required' => __('يرجى اختيار وسيلة الدفع عبر Paymob.'),
+            'payment_method.in' => __('وسيلة الدفع المختارة غير صالحة.'),
         ]);
 
         try {
@@ -113,13 +113,13 @@ class DoctorSubscriptionController extends Controller
                     'activation_mode' => ['required', 'in:after_current,immediate'],
                     'acknowledge_no_refund' => ['required_if:activation_mode,immediate', 'accepted'],
                 ], [
-                    'package_id.required' => 'يرجى اختيار الباقة المطلوبة.',
-                    'months_count.required' => 'يرجى تحديد مدة الاشتراك بالشهور.',
-                    'months_count.min' => 'أقل مدة للاشتراك هي شهر واحد.',
-                    'months_count.max' => 'أقصى مدة للاشتراك هي 120 شهراً.',
-                    'activation_mode.required' => 'يرجى اختيار توقيت تفعيل الباقة الجديدة.',
-                    'acknowledge_no_refund.required_if' => 'يجب تأكيد إقرار عدم مسؤولية المنصة عن فرق السعر عند التفعيل الفوري.',
-                    'acknowledge_no_refund.accepted' => 'يجب تأكيد إقرار عدم مسؤولية المنصة عن فرق السعر عند التفعيل الفوري.',
+                    'package_id.required' => __('يرجى اختيار الباقة المطلوبة.'),
+                    'months_count.required' => __('يرجى تحديد مدة الاشتراك بالشهور.'),
+                    'months_count.min' => __('أقل مدة للاشتراك هي شهر واحد.'),
+                    'months_count.max' => __('أقصى مدة للاشتراك هي 120 شهراً.'),
+                    'activation_mode.required' => __('يرجى اختيار توقيت تفعيل الباقة الجديدة.'),
+                    'acknowledge_no_refund.required_if' => __('يجب تأكيد إقرار عدم مسؤولية المنصة عن فرق السعر عند التفعيل الفوري.'),
+                    'acknowledge_no_refund.accepted' => __('يجب تأكيد إقرار عدم مسؤولية المنصة عن فرق السعر عند التفعيل الفوري.'),
                 ]);
 
                 $result = $this->subscriptionService->initiatePackageSwitchCheckout(
@@ -132,9 +132,9 @@ class DoctorSubscriptionController extends Controller
                     'feature_id' => ['required', 'integer', 'min:1'],
                     'months_count' => ['nullable', 'integer', 'min:1', 'max:120'],
                 ], [
-                    'feature_id.required' => 'يرجى اختيار الميزة الإضافية المطلوبة.',
-                    'months_count.min' => 'أقل مدة لتفعيل الميزة الشهرية هي شهر واحد.',
-                    'months_count.max' => 'أقصى مدة هي 120 شهراً.',
+                    'feature_id.required' => __('يرجى اختيار الميزة الإضافية المطلوبة.'),
+                    'months_count.min' => __('أقل مدة لتفعيل الميزة الشهرية هي شهر واحد.'),
+                    'months_count.max' => __('أقصى مدة هي 120 شهراً.'),
                 ]);
 
                 $result = $this->subscriptionService->initiateFeatureCheckout(
@@ -148,7 +148,7 @@ class DoctorSubscriptionController extends Controller
         }
 
         if (! ($result['success'] ?? false) || empty($result['redirect_url'])) {
-            return back()->with('error', $result['message'] ?? 'تعذر تجهيز رابط الدفع عبر Paymob.')->withInput();
+            return back()->with('error', $result['message'] ?? __('تعذر تجهيز رابط الدفع عبر Paymob.'))->withInput();
         }
 
         return redirect()->away($result['redirect_url']);
@@ -206,7 +206,7 @@ class DoctorSubscriptionController extends Controller
                 ->first();
         }
 
-        abort_unless($actor instanceof ClinicStaff && $actor->is_active && $actor->clinic_id, 403, 'يجب تسجيل الدخول بحساب طبيب أو موظف مصرح له.');
+        abort_unless($actor instanceof ClinicStaff && $actor->is_active && $actor->clinic_id, 403, __('يجب تسجيل الدخول بحساب طبيب أو موظف مصرح له.'));
 
         $clinic = Clinic::findOrFail((int) $actor->clinic_id);
 

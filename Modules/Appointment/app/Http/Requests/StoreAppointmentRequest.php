@@ -86,34 +86,34 @@ class StoreAppointmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'branch_id.required' => 'يرجى اختيار فرع العيادة.',
-            'branch_id.exists' => 'الفرع المحدد غير موجود.',
-            'clinic_staff_id.exists' => 'الطبيب المعالج المحدد غير موجود.',
-            'patient_id.exists' => 'المريض المحدد غير مسجل لدينا.',
-            'appointment_date.required' => 'تاريخ الموعد مطلوب.',
-            'appointment_date.date_format' => 'صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).',
-            'start_time.required' => 'يرجى تحديد وقت بدء الموعد.',
-            'start_time.date_format' => 'يرجى اختيار وقت بدء الموعد بصيغة صحيحة (ساعة:دقيقة).',
-            'end_time.date_format' => 'صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).',
-            'end_time.after' => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
-            'notes.max' => 'الملاحظات يجب ألا تتجاوز 1000 حرف.',
+            'branch_id.required' => __('يرجى اختيار فرع العيادة.'),
+            'branch_id.exists' => __('الفرع المحدد غير موجود.'),
+            'clinic_staff_id.exists' => __('الطبيب المعالج المحدد غير موجود.'),
+            'patient_id.exists' => __('المريض المحدد غير مسجل لدينا.'),
+            'appointment_date.required' => __('تاريخ الموعد مطلوب.'),
+            'appointment_date.date_format' => __('صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).'),
+            'start_time.required' => __('يرجى تحديد وقت بدء الموعد.'),
+            'start_time.date_format' => __('يرجى اختيار وقت بدء الموعد بصيغة صحيحة (ساعة:دقيقة).'),
+            'end_time.date_format' => __('صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).'),
+            'end_time.after' => __('وقت الانتهاء يجب أن يكون بعد وقت البدء.'),
+            'notes.max' => __('الملاحظات يجب ألا تتجاوز 1000 حرف.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'branch_id' => 'فرع العيادة',
-            'clinic_staff_id' => 'الطبيب المعالج',
-            'patient_id' => 'المريض',
-            'service_id' => 'الخدمة الطبية',
-            'appointment_date' => 'تاريخ الموعد',
-            'start_time' => 'وقت البدء',
-            'end_time' => 'وقت الانتهاء',
+            'branch_id' => __('فرع العيادة'),
+            'clinic_staff_id' => __('الطبيب المعالج'),
+            'patient_id' => __('المريض'),
+            'service_id' => __('الخدمة الطبية'),
+            'appointment_date' => __('تاريخ الموعد'),
+            'start_time' => __('وقت البدء'),
+            'end_time' => __('وقت الانتهاء'),
             'notes' => 'الملاحظات',
-            'patient_name' => 'اسم المريض',
-            'patient_phone' => 'رقم هاتف المريض',
-            'idempotency_key' => 'مفتاح منع تكرار الحجز',
+            'patient_name' => __('اسم المريض'),
+            'patient_phone' => __('رقم هاتف المريض'),
+            'idempotency_key' => __('مفتاح منع تكرار الحجز'),
         ];
     }
 }

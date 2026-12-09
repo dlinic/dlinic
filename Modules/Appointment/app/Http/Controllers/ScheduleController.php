@@ -72,14 +72,14 @@ class ScheduleController extends Controller
         if (!$this->scheduleService->checkBranchClinic($branchId, (int) $user->clinic_id)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
+                'message' => __('الفرع المحدد لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
         if ($clinicStaffId && !ClinicStaff::where('id', $clinicStaffId)->where('clinic_id', $user->clinic_id)->exists()) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الطبيب المحدد لا ينتمي لهذه العيادة.',
+                'message' => __('الطبيب المحدد لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
@@ -107,7 +107,7 @@ class ScheduleController extends Controller
         if (!$clinicId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
+                'message' => __('الفرع المحدد لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
@@ -138,14 +138,14 @@ class ScheduleController extends Controller
         if (!$this->scheduleService->checkBranchClinic($branchId, (int) $user->clinic_id)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
+                'message' => __('الفرع المحدد لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
         if ($clinicStaffId && !ClinicStaff::where('id', $clinicStaffId)->where('clinic_id', $user->clinic_id)->exists()) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الطبيب المحدد لا ينتمي لهذه العيادة.',
+                'message' => __('الطبيب المحدد لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
@@ -153,7 +153,7 @@ class ScheduleController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم حفظ الاستثناء بنجاح.',
+            'message' => __('تم حفظ الاستثناء بنجاح.'),
             'data'    => new ScheduleExceptionResource($exception),
         ]);
     }
@@ -177,7 +177,7 @@ class ScheduleController extends Controller
         if (!$clinicId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
+                'message' => __('الفرع المحدد لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
@@ -209,7 +209,7 @@ class ScheduleController extends Controller
         if (!$exception) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الاستثناء غير موجود أو لا تملك صلاحية حذفه.',
+                'message' => __('الاستثناء غير موجود أو لا تملك صلاحية حذفه.'),
             ], 404);
         }
 
@@ -217,7 +217,7 @@ class ScheduleController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم حذف الاستثناء بنجاح.',
+            'message' => __('تم حذف الاستثناء بنجاح.'),
         ]);
     }
 
@@ -239,14 +239,14 @@ class ScheduleController extends Controller
         if (!$clinicStaffId) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'لم يتم العثور على طبيب مسجل لهذه العيادة لتوليد المواعيد.',
+                'message' => __('لم يتم العثور على طبيب مسجل لهذه العيادة لتوليد المواعيد.'),
             ], 422);
         }
 
         if (!$clinicId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفرع المحدد لا ينتمي لهذه العيادة.',
+                'message' => __('الفرع المحدد لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
@@ -277,7 +277,7 @@ class ScheduleController extends Controller
         if (!$clinicId || !$branchId || !$this->scheduleService->checkBranchClinic($branchId, (int) $clinicId)) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'الفرع المحدد غير متاح أو لا ينتمي لهذه العيادة.',
+                'message' => __('الفرع المحدد غير متاح أو لا ينتمي لهذه العيادة.'),
             ], 403);
         }
 
@@ -364,7 +364,7 @@ class ScheduleController extends Controller
             if (!$isWithinWindow) {
                 $statusText = 'خارج نافذة الحجز المسبق';
             } elseif ($isClosed) {
-                $statusText = $exception->reason ?? 'إجازة استثنائية';
+                $statusText = $exception->reason ?? __('إجازة استثنائية');
             } elseif (!$isRegularWorkDay) {
                 $statusText = 'عطلة أسبوعية';
             } else {

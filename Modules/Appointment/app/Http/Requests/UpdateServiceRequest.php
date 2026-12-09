@@ -52,35 +52,35 @@ class UpdateServiceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required'             => 'اسم الخدمة مطلوب.',
-            'title.string'               => 'اسم الخدمة يجب أن يكون نصاً صالحاً.',
-            'title.max'                  => 'اسم الخدمة يجب ألا يتجاوز 255 حرفاً.',
-            'price.required'             => 'سعر الخدمة مطلوب.',
-            'price.numeric'              => 'سعر الخدمة يجب أن يكون قيمة عددية صالحة.',
-            'price.min'                  => 'سعر الخدمة لا يمكن أن يكون سالباً.',
-            'branch_id.integer'          => 'معرّف الفرع يجب أن يكون رقماً صحيحاً.',
-            'branch_id.exists'           => 'الفرع المحدد غير موجود.',
-            'category_id.integer'        => 'معرّف التصنيف يجب أن يكون رقماً صحيحاً.',
-            'category_id.exists'         => 'التصنيف المحدد غير موجود.',
-            'estimated_duration.string'  => 'المدة التقديرية للفحص يجب أن تكون نصاً صالحاً.',
-            'estimated_duration.max'     => 'المدة التقديرية يجب ألا تتجاوز 100 حرف.',
-            'description.string'         => 'وصف الفحص يجب أن يكون نصاً صالحاً.',
-            'instructions.string'        => 'تعليمات الفحص يجب أن تكون نصاً صالحاً.',
-            'is_active.boolean'          => 'حالة الخدمة يجب أن تكون قيمة منطقية (true أو false).',
+            'title.required'             => __('اسم الخدمة مطلوب.'),
+            'title.string'               => __('اسم الخدمة يجب أن يكون نصاً صالحاً.'),
+            'title.max'                  => __('اسم الخدمة يجب ألا يتجاوز 255 حرفاً.'),
+            'price.required'             => __('سعر الخدمة مطلوب.'),
+            'price.numeric'              => __('سعر الخدمة يجب أن يكون قيمة عددية صالحة.'),
+            'price.min'                  => __('سعر الخدمة لا يمكن أن يكون سالباً.'),
+            'branch_id.integer'          => __('معرّف الفرع يجب أن يكون رقماً صحيحاً.'),
+            'branch_id.exists'           => __('الفرع المحدد غير موجود.'),
+            'category_id.integer'        => __('معرّف التصنيف يجب أن يكون رقماً صحيحاً.'),
+            'category_id.exists'         => __('التصنيف المحدد غير موجود.'),
+            'estimated_duration.string'  => __('المدة التقديرية للفحص يجب أن تكون نصاً صالحاً.'),
+            'estimated_duration.max'     => __('المدة التقديرية يجب ألا تتجاوز 100 حرف.'),
+            'description.string'         => __('وصف الفحص يجب أن يكون نصاً صالحاً.'),
+            'instructions.string'        => __('تعليمات الفحص يجب أن تكون نصاً صالحاً.'),
+            'is_active.boolean'          => __('حالة الخدمة يجب أن تكون قيمة منطقية (true أو false).'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'title'              => 'اسم الخدمة',
-            'price'              => 'سعر الخدمة',
-            'branch_id'          => 'الفرع',
-            'category_id'        => 'التصنيف',
-            'estimated_duration' => 'المدة التقديرية للفحص',
-            'description'        => 'وصف الفحص',
-            'instructions'       => 'تعليمات الفحص',
-            'is_active'          => 'حالة التفعيل',
+            'title'              => __('اسم الخدمة'),
+            'price'              => __('سعر الخدمة'),
+            'branch_id'          => __('الفرع'),
+            'category_id'        => __('التصنيف'),
+            'estimated_duration' => __('المدة التقديرية للفحص'),
+            'description'        => __('وصف الفحص'),
+            'instructions'       => __('تعليمات الفحص'),
+            'is_active'          => __('حالة التفعيل'),
         ];
     }
 
@@ -88,7 +88,7 @@ class UpdateServiceRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'بيانات الخدمة غير صالحة.',
+            'message' => __('بيانات الخدمة غير صالحة.'),
             'errors'  => $validator->errors(),
         ], 422));
     }

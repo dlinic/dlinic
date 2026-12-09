@@ -348,7 +348,7 @@ class ChatService
                 $mime = strtolower((string) ($attachmentFile->getMimeType() ?? 'application/octet-stream'));
                 $ext = $this->compression->sanitizeExtension((string) ($attachmentFile->getClientOriginalExtension() ?: $attachmentFile->guessExtension() ?: ''), '');
                 if ($this->compression->isDangerousMime($mime)) {
-                    throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+                    throw new \InvalidArgumentException(__('نوع الملف المرفق غير مسموح به لأسباب أمنية.'));
                 }
                 $sizeCheck = $this->compression->validateSizeLimits((int) $attachmentFile->getSize(), $mime, $ext);
                 if (! $sizeCheck['valid']) {
@@ -358,7 +358,7 @@ class ChatService
                 $rawMime = strtolower((string) ($data['attachment_mime'] ?? 'application/octet-stream'));
                 $detectedMime = $this->compression->detectActualMime($attachmentBytes, $rawMime);
                 if ($this->compression->isDangerousMime($rawMime) || $this->compression->isDangerousMime($detectedMime)) {
-                    throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+                    throw new \InvalidArgumentException(__('نوع الملف المرفق غير مسموح به لأسباب أمنية.'));
                 }
                 $rawName = basename(trim((string) (($data['file_name'] ?? null) ?: 'attachment')));
                 $rawExt = $this->compression->sanitizeExtension(pathinfo($rawName, PATHINFO_EXTENSION), '');
@@ -625,7 +625,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'الرسالة المطلوبة غير موجودة.',
+                    'message' => __('الرسالة المطلوبة غير موجودة.'),
                 ];
             }
 
@@ -633,7 +633,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 403,
-                    'message' => 'لا يمكن للمرسل تأكيد استلام مرفق أرسله بنفسه.',
+                    'message' => __('لا يمكن للمرسل تأكيد استلام مرفق أرسله بنفسه.'),
                 ];
             }
 
@@ -641,7 +641,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'هذه الرسالة لا تحتوي على مرفق.',
+                    'message' => __('هذه الرسالة لا تحتوي على مرفق.'),
                 ];
             }
 
@@ -651,7 +651,7 @@ class ChatService
                     'status_code' => 200,
                     'purged' => true,
                     'already_purged' => true,
-                    'message' => 'تم حذف المرفق من الخادم مسبقاً.',
+                    'message' => __('تم حذف المرفق من الخادم مسبقاً.'),
                 ];
             }
 
@@ -673,7 +673,7 @@ class ChatService
                 'purged' => $purged,
                 'already_purged' => false,
                 'message' => $purged
-                    ? 'تم تأكيد التحميل وحذف المرفق مؤقتاً من الخادم.'
+                    ? __('تم تأكيد التحميل وحذف المرفق مؤقتاً من الخادم.')
                     : 'تم تسجيل استلام المرفق بنجاح.',
             ];
         });
@@ -697,7 +697,7 @@ class ChatService
             return [
                 'success' => false,
                 'status_code' => 403,
-                'message' => 'غير مصرح لك بحفظ مرفقات هذه المحادثة في السجل الطبي.',
+                'message' => __('غير مصرح لك بحفظ مرفقات هذه المحادثة في السجل الطبي.'),
             ];
         }
 
@@ -715,7 +715,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 404,
-                    'message' => 'المرفق المطلوب غير موجود.',
+                    'message' => __('المرفق المطلوب غير موجود.'),
                 ];
             }
 
@@ -723,7 +723,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'يمكن حفظ الصور والمستندات الطبية فقط في السجل الطبي.',
+                    'message' => __('يمكن حفظ الصور والمستندات الطبية فقط في السجل الطبي.'),
                 ];
             }
 
@@ -734,7 +734,7 @@ class ChatService
                     'already_saved' => true,
                     'record_type' => 'lab_report',
                     'record_id' => $message->saved_lab_report_id,
-                    'message' => 'تم حفظ هذا المرفق مسبقاً في تحاليل المريض.',
+                    'message' => __('تم حفظ هذا المرفق مسبقاً في تحاليل المريض.'),
                 ];
             }
 
@@ -745,7 +745,7 @@ class ChatService
                     'already_saved' => true,
                     'record_type' => 'prescription',
                     'record_id' => $message->saved_prescription_id,
-                    'message' => 'تم حفظ هذا المرفق مسبقاً في روشتات المريض.',
+                    'message' => __('تم حفظ هذا المرفق مسبقاً في روشتات المريض.'),
                 ];
             }
 
@@ -771,7 +771,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 410,
-                    'message' => 'تعذر العثور على ملف المرفق على الخادم أو تم حذفه.',
+                    'message' => __('تعذر العثور على ملف المرفق على الخادم أو تم حذفه.'),
                 ];
             }
 
@@ -780,7 +780,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'نوع الملف غير مسموح بحفظه في السجل الطبي.',
+                    'message' => __('نوع الملف غير مسموح بحفظه في السجل الطبي.'),
                 ];
             }
 
@@ -800,7 +800,7 @@ class ChatService
                 return [
                     'success' => false,
                     'status_code' => 422,
-                    'message' => 'يمكن حفظ الصور (JPG/PNG/WebP) وملفات PDF فقط في السجل الطبي.',
+                    'message' => __('يمكن حفظ الصور (JPG/PNG/WebP) وملفات PDF فقط في السجل الطبي.'),
                 ];
             }
 
@@ -839,7 +839,7 @@ class ChatService
             $doctorId = $staff->staff_type === 'doctor'
                 ? $staff->id
                 : ($conversation->clinic_staff_id ?: $staff->id);
-            $title = trim((string) ($options['title'] ?? '')) ?: pathinfo($fileName, PATHINFO_FILENAME) ?: 'مستند طبي من المحادثة';
+            $title = trim((string) ($options['title'] ?? '')) ?: pathinfo($fileName, PATHINFO_FILENAME) ?: __('مستند طبي من المحادثة');
 
             try {
                 if ($recordType === 'prescription') {
@@ -866,7 +866,7 @@ class ChatService
                         'doctor_id' => $doctorId,
                         'source' => 'chat_archive',
                         'title' => $title,
-                        'lab_name' => $options['lab_name'] ?? 'مرفق من المحادثة',
+                        'lab_name' => $options['lab_name'] ?? __('مرفق من المحادثة'),
                         'report_date' => now()->toDateString(),
                         'status' => 'طبيعي',
                         'notes' => $options['notes'] ?? 'تم الحفظ من المحادثة الطبية',
@@ -907,7 +907,7 @@ class ChatService
                 'record_type' => $recordType,
                 'record_id' => $record->id,
                 'message' => $recordType === 'prescription'
-                    ? 'تم حفظ المرفق في سجل الروشتات الطبية للمريض بنجاح.'
+                    ? __('تم حفظ المرفق في سجل الروشتات الطبية للمريض بنجاح.')
                     : 'تم حفظ المرفق في سجل تحاليل المريض بنجاح.',
             ];
         });

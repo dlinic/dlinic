@@ -373,7 +373,7 @@ class BillingService
             $this->assertInvoiceCanBeEdited($lockedBilling);
             if ($lockedBilling->paymob_transaction_id) {
                 throw ValidationException::withMessages([
-                    'payment_status' => 'لا يمكن تعديل فاتورة مرتبطة بمعاملة Paymob؛ استخدم مسار الاسترداد المخصص.',
+                    'payment_status' => __('لا يمكن تعديل فاتورة مرتبطة بمعاملة Paymob؛ استخدم مسار الاسترداد المخصص.'),
                 ]);
             }
 
@@ -486,14 +486,14 @@ class BillingService
     {
         if ($billing->isAddon()) {
             throw ValidationException::withMessages([
-                'renew' => 'لا يمكن تجديد فاتورة ميزة إضافية تُدفع لمرة واحدة (One-time Add-on).',
+                'renew' => __('لا يمكن تجديد فاتورة ميزة إضافية تُدفع لمرة واحدة (One-time Add-on).'),
             ]);
         }
 
         $renewalMode = (string) ($data['renewal_mode'] ?? 'request_renewal');
         if (! in_array($renewalMode, ['request_renewal', 'manual_collection'], true)) {
             throw ValidationException::withMessages([
-                'renewal_mode' => 'نوع عملية التجديد المحدد غير صالح.',
+                'renewal_mode' => __('نوع عملية التجديد المحدد غير صالح.'),
             ]);
         }
 
@@ -505,19 +505,19 @@ class BillingService
         if ($isManualCollection) {
             if (! $resolvedActor || ! $resolvedActor->id) {
                 throw ValidationException::withMessages([
-                    'renew' => 'تعذر تحديد هوية المنفّذ لتسجيل التحصيل اليدوي المؤكد.',
+                    'renew' => __('تعذر تحديد هوية المنفّذ لتسجيل التحصيل اليدوي المؤكد.'),
                 ]);
             }
 
             if ($paymentReference === null || $paymentReference === '') {
                 throw ValidationException::withMessages([
-                    'payment_reference' => 'مرجع التحصيل (رقم الإيصال أو التحويل) إجباري عند تسجيل تحصيل يدوي مؤكد.',
+                    'payment_reference' => __('مرجع التحصيل (رقم الإيصال أو التحويل) إجباري عند تسجيل تحصيل يدوي مؤكد.'),
                 ]);
             }
 
             if ($collectionReason === null || $collectionReason === '') {
                 throw ValidationException::withMessages([
-                    'collection_reason' => 'سبب التحصيل اليدوي إجباري عند تسجيل تحصيل يدوي مؤكد.',
+                    'collection_reason' => __('سبب التحصيل اليدوي إجباري عند تسجيل تحصيل يدوي مؤكد.'),
                 ]);
             }
         }
@@ -539,13 +539,13 @@ class BillingService
 
             if ($lockedBilling->isAddon()) {
                 throw ValidationException::withMessages([
-                    'renew' => 'لا يمكن تجديد فاتورة ميزة إضافية تُدفع لمرة واحدة (One-time Add-on).',
+                    'renew' => __('لا يمكن تجديد فاتورة ميزة إضافية تُدفع لمرة واحدة (One-time Add-on).'),
                 ]);
             }
 
             if ($lockedBilling->payment_status !== 'paid') {
                 throw ValidationException::withMessages([
-                    'renew' => 'لا يمكن تجديد فاتورة غير مدفوعة. يرجى تحصيل الفاتورة الحالية أولاً أو إنشاء فاتورة جديدة.',
+                    'renew' => __('لا يمكن تجديد فاتورة غير مدفوعة. يرجى تحصيل الفاتورة الحالية أولاً أو إنشاء فاتورة جديدة.'),
                 ]);
             }
 
@@ -556,7 +556,7 @@ class BillingService
 
             if ($alreadyRenewed) {
                 throw ValidationException::withMessages([
-                    'renew' => 'تم تجديد هذه الفاتورة مسبقاً ولا يمكن تكرار نفس التجديد.',
+                    'renew' => __('تم تجديد هذه الفاتورة مسبقاً ولا يمكن تكرار نفس التجديد.'),
                 ]);
             }
 
@@ -582,7 +582,7 @@ class BillingService
 
             if ($newerInvoiceExists) {
                 throw ValidationException::withMessages([
-                    'renew' => 'توجد فاتورة اشتراك أحدث لهذه العيادة بالفعل؛ يرجى التجديد من أحدث فاتورة فقط.',
+                    'renew' => __('توجد فاتورة اشتراك أحدث لهذه العيادة بالفعل؛ يرجى التجديد من أحدث فاتورة فقط.'),
                 ]);
             }
 
@@ -641,7 +641,7 @@ class BillingService
                 ]);
             } catch (UniqueConstraintViolationException $e) {
                 throw ValidationException::withMessages([
-                    'renew' => 'تم تجديد هذه الفاتورة مسبقاً ولا يمكن تكرار نفس التجديد.',
+                    'renew' => __('تم تجديد هذه الفاتورة مسبقاً ولا يمكن تكرار نفس التجديد.'),
                 ]);
             }
 
@@ -765,7 +765,7 @@ class BillingService
             $this->assertInvoiceCanBeEdited($billing);
             if ($billing->paymob_transaction_id || \Modules\Payment\Models\ClinicBillingRefundAttempt::withoutGlobalScopes()
                 ->where('clinic_billing_id', $billing->id)->exists()) {
-                throw ValidationException::withMessages(['payment_status' => 'لا يمكن حذف فاتورة لها معاملة دفع أو سجل استرداد.']);
+                throw ValidationException::withMessages(['payment_status' => __('لا يمكن حذف فاتورة لها معاملة دفع أو سجل استرداد.')]);
             }
 
             $clinicName = $billing->clinic?->name ?? '-';
@@ -789,7 +789,7 @@ class BillingService
             $billing = ClinicBilling::query()->whereKey($billing->id)->lockForUpdate()->firstOrFail();
             $this->assertInvoiceCanBeEdited($billing);
             if ($billing->paymob_transaction_id && $status !== $billing->payment_status) {
-                throw ValidationException::withMessages(['payment_status' => 'لا يمكن تغيير حالة معاملة Paymob يدوياً.']);
+                throw ValidationException::withMessages(['payment_status' => __('لا يمكن تغيير حالة معاملة Paymob يدوياً.')]);
             }
             $billing->update(['payment_status' => $status]);
 
@@ -812,7 +812,7 @@ class BillingService
             || \Modules\Payment\Models\ClinicBillingRefundAttempt::withoutGlobalScopes()
                 ->where('clinic_billing_id', $billing->id)
                 ->whereIn('status', ['processing', 'verifying', 'succeeded'])->exists()) {
-            throw ValidationException::withMessages(['payment_status' => 'لا يمكن تعديل أو حذف فاتورة مرتبطة باسترداد.']);
+            throw ValidationException::withMessages(['payment_status' => __('لا يمكن تعديل أو حذف فاتورة مرتبطة باسترداد.')]);
         }
 
         // A pending invoice with an open Paymob checkout can still capture.
@@ -822,7 +822,7 @@ class BillingService
             && $billing->paymob_order_id
             && ! $billing->paymob_transaction_id) {
             throw ValidationException::withMessages([
-                'payment_status' => 'لا يمكن تعديل فاتورة مرتبطة بعملية دفع مفتوحة على Paymob؛ انتظر نتيجة الدفع أو استخدم مسار الاسترداد بعد التحصيل.',
+                'payment_status' => __('لا يمكن تعديل فاتورة مرتبطة بعملية دفع مفتوحة على Paymob؛ انتظر نتيجة الدفع أو استخدم مسار الاسترداد بعد التحصيل.'),
             ]);
         }
     }
@@ -1264,7 +1264,7 @@ class BillingService
     private function subscriptionMonths(mixed $value): int
     {
         if ((! is_int($value) && (! is_string($value) || ! ctype_digit($value))) || (int) $value < 1 || (int) $value > 120) {
-            throw ValidationException::withMessages(['months_count' => 'عدد الشهور يجب أن يكون بين 1 و120.']);
+            throw ValidationException::withMessages(['months_count' => __('عدد الشهور يجب أن يكون بين 1 و120.')]);
         }
 
         return (int) $value;
@@ -1275,13 +1275,13 @@ class BillingService
     {
         if ($discountAmount > $grossAmount || $discountPercent > 100) {
             throw ValidationException::withMessages([
-                'discount_amount' => 'لا يمكن أن يتجاوز الخصم إجمالي الفاتورة.',
+                'discount_amount' => __('لا يمكن أن يتجاوز الخصم إجمالي الفاتورة.'),
             ]);
         }
 
         if ($discountPercent > 0 && $discountAmount > 0) {
             throw ValidationException::withMessages([
-                'discount_percent' => 'لا يمكن إدخال نسبة خصم وقيمة خصم ثابتة معاً. يرجى إدخال أحدهما فقط.',
+                'discount_percent' => __('لا يمكن إدخال نسبة خصم وقيمة خصم ثابتة معاً. يرجى إدخال أحدهما فقط.'),
             ]);
         }
 

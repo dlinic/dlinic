@@ -47,30 +47,30 @@ class RescheduleAppointmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'appointment_date.required' => 'تاريخ الموعد الجديد مطلوب.',
-            'appointment_date.date_format' => 'صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).',
-            'start_time.required' => 'يرجى تحديد وقت البدء الجديد.',
-            'start_time.date_format' => 'يرجى اختيار وقت البدء الجديد بصيغة صحيحة (ساعة:دقيقة).',
-            'end_time.date_format' => 'صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).',
-            'end_time.after' => 'وقت الانتهاء يجب أن يكون بعد وقت البدء.',
-            'branch_id.exists' => 'فرع العيادة المحدد غير موجود.',
-            'clinic_staff_id.exists' => 'الطبيب المعالج المحدد غير موجود.',
-            'service_id.exists' => 'الخدمة الطبية المحددة غير موجودة.',
-            'payment_method.in' => 'طريقة الدفع المختارة غير صالحة.',
-            'notes.max' => 'الملاحظات يجب ألا تتجاوز 1000 حرف.',
+            'appointment_date.required' => __('تاريخ الموعد الجديد مطلوب.'),
+            'appointment_date.date_format' => __('صيغة تاريخ الموعد غير صالحة (يجب أن تكون YYYY-MM-DD).'),
+            'start_time.required' => __('يرجى تحديد وقت البدء الجديد.'),
+            'start_time.date_format' => __('يرجى اختيار وقت البدء الجديد بصيغة صحيحة (ساعة:دقيقة).'),
+            'end_time.date_format' => __('صيغة وقت الانتهاء غير صالحة (يجب أن تكون HH:MM).'),
+            'end_time.after' => __('وقت الانتهاء يجب أن يكون بعد وقت البدء.'),
+            'branch_id.exists' => __('فرع العيادة المحدد غير موجود.'),
+            'clinic_staff_id.exists' => __('الطبيب المعالج المحدد غير موجود.'),
+            'service_id.exists' => __('الخدمة الطبية المحددة غير موجودة.'),
+            'payment_method.in' => __('طريقة الدفع المختارة غير صالحة.'),
+            'notes.max' => __('الملاحظات يجب ألا تتجاوز 1000 حرف.'),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'appointment_date' => 'تاريخ الموعد الجديد',
-            'start_time' => 'وقت البدء الجديد',
-            'end_time' => 'وقت الانتهاء الجديد',
-            'branch_id' => 'فرع العيادة',
-            'clinic_staff_id' => 'الطبيب المعالج',
-            'service_id' => 'الخدمة الطبية',
-            'payment_method' => 'طريقة الدفع',
+            'appointment_date' => __('تاريخ الموعد الجديد'),
+            'start_time' => __('وقت البدء الجديد'),
+            'end_time' => __('وقت الانتهاء الجديد'),
+            'branch_id' => __('فرع العيادة'),
+            'clinic_staff_id' => __('الطبيب المعالج'),
+            'service_id' => __('الخدمة الطبية'),
+            'payment_method' => __('طريقة الدفع'),
             'notes' => 'الملاحظات',
         ];
     }

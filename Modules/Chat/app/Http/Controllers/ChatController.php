@@ -54,7 +54,7 @@ class ChatController extends Controller
         if ($user instanceof ClinicStaff && ! $user->hasPermission('manage_chat')) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.',
+                'message' => __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.'),
             ], 403);
         }
 
@@ -87,7 +87,7 @@ class ChatController extends Controller
         if ($user instanceof ClinicStaff && ! $user->hasPermission('manage_chat')) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => 'غير مصرح: ليس لديك الصلاحية الكافية لبدء محادثات العيادة.',
+                'message' => __('غير مصرح: ليس لديك الصلاحية الكافية لبدء محادثات العيادة.'),
             ], 403);
         }
 
@@ -124,7 +124,7 @@ class ChatController extends Controller
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بالوصول لهذه المحادثة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بالوصول لهذه المحادثة.')], 403);
         }
 
         // Mark incoming messages as read when opening the conversation
@@ -155,20 +155,20 @@ class ChatController extends Controller
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بالوصول لهذه المحادثة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بالوصول لهذه المحادثة.')], 403);
         }
 
         $validated = $request->validated();
         if (($validated['type'] ?? null) === 'sticker'
             && ! in_array($validated['message'] ?? '', ['😊', '😍', '🥰', '👍', '👏', '🙏', '❤️', '🌷', '🩺', '💊', '🌡️', '🤒'], true)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'الملصق المحدد غير متاح.'], 422);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('الملصق المحدد غير متاح.')], 422);
         }
 
         $uploadedFiles = $request->file('files');
         if (is_array($uploadedFiles) && count($uploadedFiles) > 0) {
             $totalBytes = array_sum(array_map(fn ($f) => (int) $f->getSize(), $uploadedFiles));
             if ($totalBytes > 50 * 1024 * 1024) {
-                return $this->moduleApiResponse(['success' => false, 'message' => 'إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.'], 422);
+                return $this->moduleApiResponse(['success' => false, 'message' => __('إجمالي المرفقات يجب ألا يتجاوز 50 ميجابايت.')], 422);
             }
             $batchItems = [];
             foreach ($uploadedFiles as $index => $file) {
@@ -198,7 +198,7 @@ class ChatController extends Controller
 
             return $this->moduleApiResponse([
                 'success' => true,
-                'message' => 'تم إرسال الرسالة بنجاح.',
+                'message' => __('تم إرسال الرسالة بنجاح.'),
                 'data' => $serializedMessages[0],
                 'messages' => $serializedMessages,
             ], 201);
@@ -225,18 +225,18 @@ class ChatController extends Controller
                 $raw = (string) ($attachment['data'] ?? '');
                 $comma = strpos($raw, ',');
                 if ($comma === false) {
-                    return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                    return $this->moduleApiResponse(['success' => false, 'message' => __('تعذر قراءة أحد الملفات المرفقة.')], 422);
                 }
 
                 $header = substr($raw, 0, $comma);
                 if (! preg_match('/^data:([a-z0-9.+\-]+\/[a-z0-9.+\-]+)(?:;[a-z0-9=.+_-]+)*;base64$/i', $header, $headerMatches)) {
-                    return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                    return $this->moduleApiResponse(['success' => false, 'message' => __('تعذر قراءة أحد الملفات المرفقة.')], 422);
                 }
 
                 $rawLen = strlen($raw);
                 $payloadLen = $rawLen - $comma - 1;
                 if ($payloadLen <= 0) {
-                    return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                    return $this->moduleApiResponse(['success' => false, 'message' => __('تعذر قراءة أحد الملفات المرفقة.')], 422);
                 }
 
                 $padding = 0;
@@ -250,7 +250,7 @@ class ChatController extends Controller
                 $estimatedBytes = max(0, intdiv($payloadLen * 3, 4) - $padding);
                 $estimatedTotalBytes += $estimatedBytes;
                 if ($estimatedBytes > $maxFileBytes || $estimatedTotalBytes > $maxTotalBytes) {
-                    return $this->moduleApiResponse(['success' => false, 'message' => 'الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.'], 422);
+                    return $this->moduleApiResponse(['success' => false, 'message' => __('الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.')], 422);
                 }
 
                 $mimeType = strtolower($headerMatches[1]);
@@ -275,7 +275,7 @@ class ChatController extends Controller
                     $fileName = $extension ? 'attachment.'.$extension : 'attachment';
                 }
                 if (! in_array($extension, $allowedExtensions, true)) {
-                    return $this->moduleApiResponse(['success' => false, 'message' => 'صيغة الملف المرفق غير مدعومة.'], 422);
+                    return $this->moduleApiResponse(['success' => false, 'message' => __('صيغة الملف المرفق غير مدعومة.')], 422);
                 }
 
                 $parsedMeta[$index] = [
@@ -294,13 +294,13 @@ class ChatController extends Controller
                 $raw = (string) ($attachment['data'] ?? '');
                 $decodedData = base64_decode(substr($raw, $meta['comma'] + 1), true);
                 if ($decodedData === false || $decodedData === '') {
-                    return $this->moduleApiResponse(['success' => false, 'message' => 'تعذر قراءة أحد الملفات المرفقة.'], 422);
+                    return $this->moduleApiResponse(['success' => false, 'message' => __('تعذر قراءة أحد الملفات المرفقة.')], 422);
                 }
 
                 $fileBytes = strlen($decodedData);
                 $totalBytes += $fileBytes;
                 if ($fileBytes > $maxFileBytes || $totalBytes > $maxTotalBytes) {
-                    return $this->moduleApiResponse(['success' => false, 'message' => 'الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.'], 422);
+                    return $this->moduleApiResponse(['success' => false, 'message' => __('الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.')], 422);
                 }
 
                 $messageType = match (true) {
@@ -333,7 +333,7 @@ class ChatController extends Controller
 
             return $this->moduleApiResponse([
                 'success' => true,
-                'message' => 'تم إرسال الرسالة بنجاح.',
+                'message' => __('تم إرسال الرسالة بنجاح.'),
                 'data' => $serializedMessages[0],
                 'messages' => $serializedMessages,
             ], 201);
@@ -349,7 +349,7 @@ class ChatController extends Controller
 
         return $this->moduleApiResponse([
             'success' => true,
-            'message' => 'تم إرسال الرسالة بنجاح.',
+            'message' => __('تم إرسال الرسالة بنجاح.'),
             'data' => new ChatMessageResource($savedMessage),
         ], 201);
     }
@@ -366,12 +366,12 @@ class ChatController extends Controller
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بالوصول لهذه المحادثة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بالوصول لهذه المحادثة.')], 403);
         }
 
         $this->chatService->markAsRead($conversation, $user);
 
-        return $this->moduleApiResponse(['success' => true, 'message' => 'تم تحديد الرسائل كمقروءة.']);
+        return $this->moduleApiResponse(['success' => true, 'message' => __('تم تحديد الرسائل كمقروءة.')]);
     }
 
     public function downloadAttachment(Request $request, int $id, int $messageId): JsonResponse|\Symfony\Component\HttpFoundation\StreamedResponse
@@ -391,7 +391,7 @@ class ChatController extends Controller
             return $this->moduleApiResponse([
                 'success' => false,
                 'purged' => true,
-                'message' => 'تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.',
+                'message' => __('تم تحميل هذا الملف مسبقاً أو انتهت صلاحيته على الخادم.'),
             ], 410);
         }
 
@@ -454,7 +454,7 @@ class ChatController extends Controller
         $conversation = ChatConversation::findOrFail($id);
 
         if (! $this->chatService->canAccess($conversation, $user)) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'غير مصرح لك بالوصول لهذه المحادثة.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('غير مصرح لك بالوصول لهذه المحادثة.')], 403);
         }
 
         $result = $this->chatService->confirmAttachmentDownload($conversation, $messageId, $user);
@@ -471,7 +471,7 @@ class ChatController extends Controller
     {
         $user = $this->resolveUser($request);
         if (! $user instanceof ClinicStaff) {
-            return $this->moduleApiResponse(['success' => false, 'message' => 'هذه الميزة متاحة للطبيب وطاقم العيادة فقط.'], 403);
+            return $this->moduleApiResponse(['success' => false, 'message' => __('هذه الميزة متاحة للطبيب وطاقم العيادة فقط.')], 403);
         }
 
         $conversation = ChatConversation::findOrFail($id);
