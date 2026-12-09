@@ -240,22 +240,6 @@
                                 <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
                             </label>
                         </div>
-
-                        {{-- إنستاباي --}}
-                        <div class="flex items-center justify-between p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[20px] text-emerald-600">currency_exchange</span>
-                                <div>
-                                    <h5 class="text-xs font-black text-clinic-text">شبكة المدفوعات اللحظية (InstaPay)</h5>
-                                    <p class="text-[10px] text-clinic-muted font-medium">تحويل بنكي لحظي عبر عنوان الدفع IPA</p>
-                                </div>
-                            </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" name="instapay_enabled" value="1" {{ !empty($data['methods']['instapay_enabled']) ? 'checked' : '' }} class="sr-only peer">
-                                <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                            </label>
-                        </div>
-
                         {{-- نقداً بالعيادة --}}
                         <div class="flex items-center justify-between p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60">
                             <div class="flex items-center gap-2.5">

@@ -2251,7 +2251,7 @@ class DoctorAdminHubController extends Controller
             return $this->mobileApiResponse($result);
         }
 
-        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
     }
 
     // =========================================================================
@@ -2284,7 +2284,7 @@ class DoctorAdminHubController extends Controller
             return back()->with('error', $result['message'] ?? 'فشل تقديم طلب السحب.');
         }
 
-        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
     }
 
     /**
@@ -2302,7 +2302,7 @@ class DoctorAdminHubController extends Controller
             return back()->with('error', $result['message'] ?? 'تعذر إلغاء طلب السحب.');
         }
 
-        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
     }
 
     /**
@@ -2331,7 +2331,7 @@ class DoctorAdminHubController extends Controller
             return back()->with('error', $result['message'] ?? 'فشلت معالجة طلب السحب.');
         }
 
-        return redirect()->route('mobile.doctor-admin.payment-methods')->with('success', $result['message']);
+        return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
     }
 
     // =========================================================================

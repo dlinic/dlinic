@@ -404,6 +404,48 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertSame(['cash', 'card', 'wallet'], array_column($available, 'id'));
     }
 
+    public function test_payment_methods_the_doctor_switches_off_are_hidden_from_patients(): void
+    {
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $this->onlinePaymentFeature->id],
+            ['is_enabled' => true, 'price' => 400.00]
+        );
+        $gateway = ClinicPaymentGateway::create([
+            'clinic_id' => $this->clinic->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'gateway_name' => 'paymob',
+            'is_active' => true,
+            'extra_settings' => [
+                'mode' => 'sandbox_test',
+                'sandbox_api_key' => 'toggle_test_key',
+                'sandbox_integration_id_card' => '5001',
+                'sandbox_integration_id_wallet' => '5002',
+                'sandbox_iframe_id' => '5004',
+                'sandbox_hmac_secret' => 'toggle_test_hmac',
+            ],
+        ]);
+        $this->markSandboxGatewayVerified($gateway, 1201);
+
+        $manager = app(PaymentManager::class);
+        $this->assertSame(['cash', 'card', 'wallet'], array_column($manager->getAvailablePaymentMethods($this->clinic, $this->doctor), 'id'));
+
+        $this->setPaymentToggles(['card_enabled' => true, 'vodafone_cash_enabled' => false, 'cash_on_arrival_enabled' => false]);
+        $this->assertSame(['card'], array_column($manager->getAvailablePaymentMethods($this->clinic, $this->doctor), 'id'));
+        $this->assertFalse(\App\Support\ClinicPaymentToggles::allows((int) $this->clinic->id, 'cash'));
+
+        $this->setPaymentToggles(['card_enabled' => false, 'vodafone_cash_enabled' => false, 'cash_on_arrival_enabled' => true]);
+        $this->assertSame(['cash'], array_column($manager->getAvailablePaymentMethods($this->clinic, $this->doctor), 'id'));
+    }
+
+    private function setPaymentToggles(array $toggles): void
+    {
+        DB::table('clinic_settings')->updateOrInsert(
+            ['clinic_id' => $this->clinic->id, 'key' => 'clinic_payment_methods'],
+            ['value' => json_encode($toggles), 'updated_at' => now()]
+        );
+        \Illuminate\Support\Facades\Cache::forget('doctor_hub_c'.$this->clinic->id.'_clinic_payment_methods');
+    }
+
     /**
      * 3. Test: Patient can book with default Cash method.
      */

@@ -7054,7 +7054,6 @@ HTML;
         $defaultMethods = [
             'card_enabled' => true,
             'vodafone_cash_enabled' => true,
-            'instapay_enabled' => true,
             'cash_on_arrival_enabled' => true,
             'payout_bank_name' => '',
             'payout_account_holder' => $clinic?->name ?? '',
@@ -7104,16 +7103,24 @@ HTML;
         $clinicId = (int) ($clinic?->id ?? 0);
 
         $methods = [
+            // An unchecked switch is simply not sent, so missing means off.
             'card_enabled' => (bool) ($input['card_enabled'] ?? false),
             'vodafone_cash_enabled' => (bool) ($input['vodafone_cash_enabled'] ?? false),
-            'instapay_enabled' => (bool) ($input['instapay_enabled'] ?? false),
-            'cash_on_arrival_enabled' => (bool) ($input['cash_on_arrival_enabled'] ?? true),
+            'cash_on_arrival_enabled' => (bool) ($input['cash_on_arrival_enabled'] ?? false),
             'payout_bank_name' => trim($input['payout_bank_name'] ?? ''),
             'payout_account_holder' => trim($input['payout_account_holder'] ?? ''),
             'payout_iban' => trim($input['payout_iban'] ?? ''),
             'payout_wallet_phone' => trim($input['payout_wallet_phone'] ?? ''),
             'payout_instapay_ipa' => trim($input['payout_instapay_ipa'] ?? ''),
         ];
+
+        if (! $methods['card_enabled'] && ! $methods['vodafone_cash_enabled'] && ! $methods['cash_on_arrival_enabled']) {
+            return [
+                'success' => false,
+                'methods' => $methods,
+                'message' => 'يجب أن تبقى وسيلة دفع واحدة على الأقل مفعلة للمرضى.',
+            ];
+        }
 
         $this->setClinicState('clinic_payment_methods', $methods);
 

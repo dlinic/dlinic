@@ -2879,6 +2879,9 @@ class AppointmentService
         }
 
         $appointment = Appointment::with(['clinic', 'patient', 'service'])->find($appointmentId);
+        if ($appointment && ! \App\Support\ClinicPaymentToggles::allows((int) $appointment->clinic_id, $channel)) {
+            return $this->error(422, __('mobile.backend.booking.online_payment_unavailable'));
+        }
         if (! $appointment) {
             return $this->error(404, 'الموعد غير موجود.');
         }

@@ -2533,6 +2533,7 @@ return [
             'choose_appointment_to_pay' => 'Please select the appointment to pay for first.',
             'no_booking_for_page' => 'No booking is associated with this page.',
             'invalid_payment_method' => 'Invalid payment method.',
+            'cash_disabled' => 'The clinic is not taking cash right now. Please choose another payment method.',
             'awaiting_clinic_approval' => 'Your booking request is still being reviewed by the clinic. You will be notified once it is approved to choose how to pay.',
             'online_payment_unavailable' => 'Online payment is currently unavailable for this doctor. Please select Cash on Arrival.',
             'invalid_coupon' => 'Invalid coupon code.',

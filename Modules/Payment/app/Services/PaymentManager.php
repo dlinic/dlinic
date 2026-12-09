@@ -275,6 +275,18 @@ class PaymentManager
      */
     public function getAvailablePaymentMethods(Clinic $clinic, ?ClinicStaff $staff = null): array
     {
+        // Drop any method the doctor switched off on the "payment methods" screen.
+        return array_values(array_filter(
+            $this->configuredPaymentMethods($clinic, $staff),
+            fn (array $method) => \App\Support\ClinicPaymentToggles::allows((int) $clinic->id, (string) ($method['id'] ?? ''))
+        ));
+    }
+
+    /**
+     * Methods the clinic can take at all (cash, plus what the doctor's Paymob account supports).
+     */
+    protected function configuredPaymentMethods(Clinic $clinic, ?ClinicStaff $staff = null): array
+    {
         $methods = [
             [
                 'id' => 'cash',
