@@ -721,15 +721,15 @@
                         // 4. سنوات الخبرة
                         if (d.experience_years !== undefined && d.experience_years !== null) {
                             const expEl = document.getElementById('doctor-hero-experience');
-                            if (expEl) expEl.textContent = `${d.experience_years}` + @json(__('+ سنة خبرة'));
+                            if (expEl) expEl.textContent = `${d.experience_years}` + {{ \Illuminate\Support\Js::from(__('+ سنة خبرة')) }};
                         }
 
                         // 5. عدد الفروع النشطة
                         if (d.branches_count !== undefined && d.branches_count !== null) {
                             const count = parseInt(d.branches_count, 10);
-                            let branchesText = @json(__(':count فروع نشطة')).replace(':count', count);
-                            if (count === 1) branchesText = @json(__('فرع واحد نشط'));
-                            else if (count === 2) branchesText = @json(__('فرعان نشطان'));
+                            let branchesText = {{ \Illuminate\Support\Js::from(__(':count فروع نشطة')) }}.replace(':count', count);
+                            if (count === 1) branchesText = {{ \Illuminate\Support\Js::from(__('فرع واحد نشط')) }};
+                            else if (count === 2) branchesText = {{ \Illuminate\Support\Js::from(__('فرعان نشطان')) }};
                             const branchEl = document.getElementById('doctor-hero-branches');
                             if (branchEl) branchEl.textContent = branchesText;
                         }

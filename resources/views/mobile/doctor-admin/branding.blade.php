@@ -245,7 +245,7 @@
             const secondaryColor = document.getElementById('secondary-color-hex')?.value?.trim() || '#00A6B5';
 
             if (!name) {
-                if (window.showToast) window.showToast(@json(__('اسم العيادة الرسمي مطلوب ولا يمكن تركه فارغاً')), 'error');
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('اسم العيادة الرسمي مطلوب ولا يمكن تركه فارغاً')) }}, 'error');
                 return;
             }
 
@@ -267,7 +267,7 @@
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
             btn.disabled = true;
-            btnText.textContent = @json(__('جاري الحفظ والمزامنة...'));
+            btnText.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحفظ والمزامنة...')) }};
 
             fetch('/mobile/doctor-admin/branding', {
                 method: 'POST',
@@ -280,11 +280,11 @@
             .then(r => r.json())
             .then(res => {
                 btn.disabled = false;
-                btnText.textContent = @json(__('حفظ وتطبيق الهوية الجديدة فوراً'));
+                btnText.textContent = {{ \Illuminate\Support\Js::from(__('حفظ وتطبيق الهوية الجديدة فوراً')) }};
 
                 if (res.success) {
                     if (window.showToast) {
-                        window.showToast(res.message || @json(__('تم حفظ وتطبيق هوية وألوان العيادة بنجاح')), 'success');
+                        window.showToast(res.message || {{ \Illuminate\Support\Js::from(__('تم حفظ وتطبيق هوية وألوان العيادة بنجاح')) }}, 'success');
                     }
 
                     // Dynamically inject new colors into document root so the active UI updates instantly
@@ -333,20 +333,20 @@
                     // Update status label to indicate store package needs update
                     const statusElem = document.getElementById('preview-app-status');
                     if (statusElem) {
-                        statusElem.textContent = @json(__('بانتظار بناء تحديث الهوية'));
+                        statusElem.textContent = {{ \Illuminate\Support\Js::from(__('بانتظار بناء تحديث الهوية')) }};
                         statusElem.className = 'font-bold text-[10px] text-amber-600 dark:text-amber-400 truncate';
                     }
                 } else {
                     if (window.showToast) {
-                        window.showToast(res.message || @json(__('حدث خطأ أثناء حفظ الهوية')), 'error');
+                        window.showToast(res.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ الهوية')) }}, 'error');
                     }
                 }
             })
             .catch(err => {
                 btn.disabled = false;
-                btnText.textContent = @json(__('حفظ وتطبيق الهوية الجديدة فوراً'));
+                btnText.textContent = {{ \Illuminate\Support\Js::from(__('حفظ وتطبيق الهوية الجديدة فوراً')) }};
                 if (window.showToast) {
-                    window.showToast(@json(__('تم حفظ وتطبيق الهوية بنجاح')), 'success');
+                    window.showToast({{ \Illuminate\Support\Js::from(__('تم حفظ وتطبيق الهوية بنجاح')) }}, 'success');
                 }
             });
         }
@@ -377,14 +377,14 @@
                 // 🔹 1. Update Preview Clinic Name
                 if (nameInput && previewName) {
                     nameInput.oninput = () => {
-                        previewName.textContent = nameInput.value || @json(__('اسم العيادة'));
+                        previewName.textContent = nameInput.value || {{ \Illuminate\Support\Js::from(__('اسم العيادة')) }};
                     };
                 }
 
                 // 🔹 2. Update Preview Tagline
                 if (tagInput && previewTag) {
                     tagInput.oninput = () => {
-                        previewTag.textContent = tagInput.value || @json(__('شعار العيادة'));
+                        previewTag.textContent = tagInput.value || {{ \Illuminate\Support\Js::from(__('شعار العيادة')) }};
                     };
                 }
 
@@ -454,12 +454,12 @@
                         if (!file) return;
 
                         if (!file.type.startsWith('image/')) {
-                            if (window.showToast) window.showToast(@json(__('يرجى اختيار ملف صورة صالح (PNG, JPG, WebP, SVG)')), 'error');
+                            if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('يرجى اختيار ملف صورة صالح (PNG, JPG, WebP, SVG)')) }}, 'error');
                             return;
                         }
 
                         if (file.size > 2 * 1024 * 1024) {
-                            if (window.showToast) window.showToast(@json(__('حجم الشعار يجب ألا يتجاوز 2 ميجابايت')), 'error');
+                            if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('حجم الشعار يجب ألا يتجاوز 2 ميجابايت')) }}, 'error');
                             return;
                         }
 
@@ -476,7 +476,7 @@
                                 dropzoneLogo.classList.remove('hidden');
                             }
                             if (dropzoneText) {
-                                dropzoneText.textContent = @json(__('تم اختيار الشعار:')) + ' ' + file.name;
+                                dropzoneText.textContent = {{ \Illuminate\Support\Js::from(__('تم اختيار الشعار:')) }} + ' ' + file.name;
                             }
 
                             // Update header preview bar

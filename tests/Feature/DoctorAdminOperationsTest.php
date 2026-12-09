@@ -1147,6 +1147,7 @@ class DoctorAdminOperationsTest extends TestCase
             'start_time' => now()->format('H:i:s'),
             'end_time' => now()->addMinutes(30)->format('H:i:s'),
             'status' => 'confirmed',
+            // The day is renumbered by time on save, so the only booking of the day is number 1.
             'queue_number' => 7,
             'queue_status' => 'serving',
         ]);
@@ -1156,7 +1157,7 @@ class DoctorAdminOperationsTest extends TestCase
         // 1. Doctor A in Clinic A sees real appointment
         $hub->setActiveDoctorContext($this->clinicA, $this->doctorA);
         $queueA = $hub->getSpecialtyQueueData();
-        $this->assertEquals('7', $queueA['current_ticket']);
+        $this->assertEquals('1', $queueA['current_ticket']);
         $this->assertStringContainsString('خالد مصطفى العبد', $queueA['current_patient']);
         $this->assertEquals('فحص إكلينيكي وتشخيص دقيق', $queueA['current_service']);
 
@@ -1182,7 +1183,7 @@ class DoctorAdminOperationsTest extends TestCase
         // 3. Queue in Clinic B does NOT see Clinic A's appointment
         $hub->setActiveDoctorContext($this->clinicB, $this->doctorB);
         $queueB = $hub->getSpecialtyQueueData();
-        $this->assertNotEquals('7', $queueB['current_ticket']);
+        $this->assertNotEquals('1', $queueB['current_ticket']);
         $this->assertStringNotContainsString('خالد مصطفى العبد', $queueB['current_patient']);
     }
 
