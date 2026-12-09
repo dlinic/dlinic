@@ -72,29 +72,8 @@ class DoctorAdminHubService
 
     private function tableExists(string $table): bool
     {
-        // With split databases a table lives either in the central database (clinics) or in
-        // the tenant one (staff, branches, appointments, payments, chats), and the default
-        // connection switches to the tenant once a clinic is set. Check all of them, or a
-        // central table looks missing on clinic requests (and a tenant one on the rest).
-        return self::$memoizedTables[$table] ??= (function () use ($table): bool {
-            $manager = app(\App\Services\Tenancy\TenantManager::class);
-            $connections = array_unique(array_filter([
-                config('database.default'),
-                $manager->getCentralConnectionName(),
-                $manager->getTenantConnectionName(),
-            ]));
-            foreach ($connections as $connection) {
-                try {
-                    if (config("database.connections.{$connection}")
-                        && \Illuminate\Support\Facades\Schema::connection($connection)->hasTable($table)) {
-                        return true;
-                    }
-                } catch (\Throwable $e) {
-                }
-            }
-
-            return false;
-        })();
+        // Split databases: see App\Support\TableCheck.
+        return self::$memoizedTables[$table] ??= \App\Support\TableCheck::exists($table);
     }
 
     /**
@@ -103,6 +82,7 @@ class DoctorAdminHubService
     public static function resetMemoization(): void
     {
         self::$memoizedTables = [];
+        \App\Support\TableCheck::flush();
         self::$memoizedSystemFeatures = [];
         self::$memoizedActiveFeatures = [];
     }

@@ -441,7 +441,7 @@ class ClinicFeatureService
 
         return Cache::remember($cacheKey, 600, function () use ($clinic) {
             return app(TenantManager::class)->runInDatabase($clinic->getDatabaseName(), function () use ($clinic): array {
-                if (! \Illuminate\Support\Facades\Schema::hasTable('clinic_features') || ! \Illuminate\Support\Facades\Schema::hasTable('features')) {
+                if (! \App\Support\TableCheck::exists('clinic_features') || ! \App\Support\TableCheck::exists('features')) {
                     return [];
                 }
 
