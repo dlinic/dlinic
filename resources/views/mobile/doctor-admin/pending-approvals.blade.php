@@ -229,7 +229,7 @@
 
     <!-- 🌟 مودال تأكيد رفض الحجز مع السبب -->
     <div id="reject-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl transform transition-all text-start animate-slide-up">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-5 space-y-4 shadow-xl transform transition-all text-start animate-slide-up">
             
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">

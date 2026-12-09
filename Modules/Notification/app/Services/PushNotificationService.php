@@ -1441,14 +1441,17 @@ class PushNotificationService
         } else {
             $localeGuard = $this->speakTo((int) $appointment->patient_id);
             $tokens = $this->getPatientTokens((int) $appointment->patient_id);
-            if (empty($tokens)) {
-                return;
-            }
 
             $clinicName = $appointment->clinic?->localized('name') ?? __('العيادة');
             $branchName = $appointment->branch?->localized('name') ?? __('الفرع الرئيسي');
             $title = __('حجز موعد جديد - :clinic_name', ['clinic_name' => $clinicName]);
             $body = __('تم تسجيل طلب حجز جديد لك ليوم :date الساعة :time في فرع :branch_name.', ['date' => $date, 'time' => $time, 'branch_name' => $branchName]);
+
+            // Keep a copy in the patient's notifications screen, not only the phone push.
+            $this->saveAppointmentCardForPatient($appointment, 'new_appointment', $title, $body, 'event_available', 'info');
+            if (empty($tokens)) {
+                return;
+            }
 
             $this->send($tokens, $title, $body, [
                 'type' => 'new_appointment',

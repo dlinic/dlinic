@@ -39,7 +39,7 @@
             </div>
 
             <!-- 3. نموذج رفع الفيديو (Form Inputs) -->
-            <div class="bg-clinic-card rounded-3xl p-4.5 border border-clinic-border shadow-xs space-y-4">
+            <div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-xs space-y-4">
                 <h4 class="text-sm font-black text-clinic-text">{{ __('رفع فيديو تعريفي جديد') }}</h4>
 
                 <!-- اختيار ملف الفيديو -->

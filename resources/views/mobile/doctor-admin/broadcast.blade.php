@@ -11,7 +11,7 @@
         <div class="p-4 space-y-4 pb-28 text-start">
 
             <!-- 1. بطاقة إنشاء وبث إشعار فوري جديد -->
-            <div class="bg-clinic-card rounded-3xl p-4.5 sm:p-5 border border-clinic-border shadow-xs space-y-4.5">
+            <div class="bg-clinic-card rounded-3xl p-5 sm:p-5 border border-clinic-border shadow-xs space-y-5">
                 
                 <!-- رأس البطاقة -->
                 <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60 gap-2">

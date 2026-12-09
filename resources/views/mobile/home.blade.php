@@ -127,7 +127,7 @@
             </section>
         @else
             <!-- كارت تشجيعي عند عدم وجود موعد قادم -->
-            <section class="bg-clinic-card rounded-3xl p-4.5 border border-clinic-border/80 shadow-2xs space-y-3 transition-all hover:border-clinic-primary/30">
+            <section class="bg-clinic-card rounded-3xl p-5 border border-clinic-border/80 shadow-2xs space-y-3 transition-all hover:border-clinic-primary/30">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <div class="w-9 h-9 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center border border-clinic-primary/20 shrink-0">

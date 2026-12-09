@@ -3793,5 +3793,6 @@
     "يرجى إدخال رقم هاتف صحيح.": "Please enter a valid phone number.",
     "تم حفظ جدول الدوام الأسبوعي للفرع بنجاح.": "The branch's weekly schedule was saved.",
     "تم حفظ إعدادات الحجز بنجاح.": "Booking settings saved.",
-    "التصنيف المطلوب غير موجود أو غير مصرح لك بالوصول إليه.": "The requested category doesn't exist or you aren't allowed to access it."
+    "التصنيف المطلوب غير موجود أو غير مصرح لك بالوصول إليه.": "The requested category doesn't exist or you aren't allowed to access it.",
+    "جارٍ الإلغاء واسترداد المبلغ...": "Cancelling and refunding..."
 }

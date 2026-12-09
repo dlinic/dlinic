@@ -81,7 +81,7 @@
             @endif
 
             <!-- 4. نموذج رفع ونشر ستوري جديدة (Form Inputs) -->
-            <div class="bg-clinic-card rounded-3xl p-4.5 border border-clinic-border shadow-xs space-y-4">
+            <div class="bg-clinic-card rounded-3xl p-5 border border-clinic-border shadow-xs space-y-4">
                 <div class="flex items-center justify-between">
                     <h4 class="text-sm font-black text-clinic-text flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-clinic-primary text-[20px]">add_circle</span>

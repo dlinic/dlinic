@@ -306,7 +306,7 @@
 
     <!-- 🌟 4. مودال تسجيل كشف مباشر بالعيادة (Walk-in Booking Modal) -->
     <div id="walkin-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto text-start animate-slide-up">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
@@ -388,7 +388,7 @@
 
     <!-- 🌟 5. مودال تغيير موعد الكشف (Reschedule Modal) -->
     <div id="reschedule-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-start animate-slide-up">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-5 space-y-4 shadow-xl text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
@@ -430,7 +430,7 @@
 
     <!-- 🌟 6. مودال إلغاء موعد معين لظرف طارئ (Cancel Appointment Modal with Refund) -->
     <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-start animate-slide-up">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-5 space-y-4 shadow-xl text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20">
@@ -493,7 +493,7 @@
 
     <!-- 🌟 7. مودال إلغاء يوم كامل لظرف طارئ (Cancel Day Modal) -->
     <div id="cancel-day-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-rose-500/30 p-5 space-y-4 shadow-2xl text-start animate-slide-up">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-rose-500/30 p-5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+1rem))] sm:pb-5 space-y-4 shadow-2xl text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20">
@@ -543,6 +543,7 @@
     <script>
         let currentSelectedDate = '{{ $data['selected_date'] }}';
         let targetAppointmentId = null;
+        let targetAppointmentHasRefund = false;
 
         function showAppToast(msg, type = 'info') {
             if (window.showToast) {
@@ -710,6 +711,7 @@
         // 🌟 4. Emergency Cancel Functions
         function openCancelModal(id, patientName, bookingCode, isPaid, paidAmount) {
             targetAppointmentId = id;
+            targetAppointmentHasRefund = Boolean(isPaid && paidAmount > 0);
             document.getElementById('cancel-modal-patient').textContent = `${patientName} (${bookingCode})`;
             const refundNotice = document.getElementById('cancel-refund-notice');
             const refundText = document.getElementById('cancel-refund-text');
@@ -737,8 +739,12 @@
 
             const reason = document.getElementById('cancel-reason-input')?.value?.trim();
             const btn = document.getElementById('submit-cancel-btn');
-            btn.disabled = true;
-            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${ {{ \Illuminate\Support\Js::from(__('جارٍ الإلغاء...')) }} }</span>`;
+            // A paid booking waits for Paymob to confirm the refund, which can take several seconds.
+            const busyLabel = targetAppointmentHasRefund
+                ? {{ \Illuminate\Support\Js::from(__('جارٍ الإلغاء واسترداد المبلغ...')) }}
+                : {{ \Illuminate\Support\Js::from(__('جارٍ الإلغاء...')) }};
+            document.querySelectorAll('#cancel-modal button').forEach((el) => { el.disabled = true; });
+            btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>${busyLabel}</span>`;
 
             try {
                 const response = await fetch(`/mobile/doctor-admin/appointments/${targetAppointmentId}/cancel`, {
@@ -763,7 +769,7 @@
             } catch (err) {
                 showAppToast({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء إلغاء الموعد.')) }}, 'error');
             } finally {
-                btn.disabled = false;
+                document.querySelectorAll('#cancel-modal button').forEach((el) => { el.disabled = false; });
                 btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">event_busy</span><span>${ {{ \Illuminate\Support\Js::from(__('تأكيد إلغاء الموعد')) }} }</span>`;
             }
         }
