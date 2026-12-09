@@ -20,7 +20,7 @@ final class ServiceSlotFit
     public const DEFAULT_SLOT_MINUTES = 30;
 
     /** Minutes in a service's free-text duration ("40", "40 دقيقة", "ساعة", "نصف ساعة"), or null if none can be read. */
-    public static function minutes(?string $text): ?int
+    public static function minutes(string|int|float|null $text): ?int
     {
         $text = trim((string) $text);
         if ($text === '') {
