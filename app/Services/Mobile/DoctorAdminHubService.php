@@ -5708,7 +5708,7 @@ HTML;
             return ['text' => __('mobile.backend.staff_payment.paid_full', ['paid' => $egp($paid)]), 'tone' => 'emerald', 'remaining' => 0.0];
         }
 
-        $due = max(0.0, round((float) ($apt->service?->price ?? 0) - (float) ($apt->coupon_discount ?? 0), 2));
+        $due = max(0.0, round(($apt instanceof \Modules\Appointment\Models\Appointment ? app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($apt) : (float) ($apt->service?->price ?? 0)) - (float) ($apt->coupon_discount ?? 0), 2));
         if ($due > 0 && ($apt->payment_method ?? 'cash') === 'cash') {
             return ['text' => __('mobile.backend.staff_payment.cash_due', ['amount' => $egp($due)]), 'tone' => 'amber', 'remaining' => $due];
         }

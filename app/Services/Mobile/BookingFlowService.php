@@ -415,7 +415,8 @@ class BookingFlowService
     {
         $fee = (float) ($appointment->paid_amount ?? 0) + (float) ($appointment->remaining_amount ?? 0);
         if ($fee <= 0 && $appointment instanceof \Modules\Appointment\Models\Appointment) {
-            $fee = app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment);
+            // Nothing paid yet: show what the patient will pay at the visit, after any coupon.
+            $fee = max(0.0, app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment) - (float) ($appointment->coupon_discount ?? 0));
         }
 
         return $fee > 0

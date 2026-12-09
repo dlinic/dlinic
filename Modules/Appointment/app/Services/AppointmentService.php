@@ -4058,7 +4058,8 @@ class AppointmentService
                 $recordedPaidAmount = (float) ($appointment->paid_amount ?? 0.0);
                 $isPreviouslySettled = in_array($appointment->payment_status, ['paid', 'partial_paid'], true);
                 $paidAmount = $isPreviouslySettled ? $recordedPaidAmount : 0.0;
-                $totalAmount = (float) ($appointment->service?->price ?? 0.0);
+                // What the patient owes: the follow-up fee or service price, less any coupon.
+                $totalAmount = max(0.0, $this->bookingPrice($appointment) - (float) ($appointment->coupon_discount ?? 0));
                 $remainingAmount = $appointment->remaining_amount !== null
                     ? (float) $appointment->remaining_amount
                     : max(0.0, $totalAmount - $paidAmount);

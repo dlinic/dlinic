@@ -852,6 +852,63 @@ class MultiTenantPaymentStrategyTest extends TestCase
         $this->assertSame(350.0, (float) Payment::where('appointment_id', $appointment->id)->where('gateway_name', 'cash')->value('amount'));
     }
 
+    public function test_cash_collected_at_reception_is_the_price_after_the_coupon(): void
+    {
+        $managePerm = Permission::firstOrCreate(
+            ['key' => 'manage_appointments'],
+            ['name' => 'إدارة المواعيد', 'is_active' => true]
+        );
+
+        $role = Role::create([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'سكرتيرة الاستقبال',
+            'is_default' => false,
+        ]);
+        $role->permissions()->attach($managePerm->id);
+
+        $secretary = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id,
+            'role_id' => $role->id,
+            'name' => 'سارة أحمد',
+            'phone' => '01011223399',
+            'password' => bcrypt('password123'),
+            'staff_type' => 'secretary',
+            'is_active' => true,
+        ]);
+
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'),
+            'start_time' => '15:00:00',
+            'end_time' => '15:30:00',
+            'status' => 'confirmed',
+            'payment_method' => 'cash',
+            'payment_status' => 'unpaid',
+            'coupon_code' => 'SAVE10',
+            'coupon_discount' => 35.00,
+        ]);
+
+        $token = $secretary->createToken('staff-token', ['clinic_id:'.$this->clinic->id])->plainTextToken;
+
+        $response = $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson("/api/v1/appointments/{$appointment->id}/mark-paid-cash");
+
+        $response->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('appointments', [
+            'id' => $appointment->id,
+            'payment_status' => 'paid',
+            'payment_method' => 'cash',
+        ]);
+
+        $this->assertSame(315.0, (float) Payment::where('appointment_id', $appointment->id)->where('gateway_name', 'cash')->value('amount'));
+    }
+
     /**
      * 8. Test: Super Admin must verify doctor Sandbox credentials before activating them.
      */
