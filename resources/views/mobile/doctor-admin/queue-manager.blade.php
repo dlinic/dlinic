@@ -688,7 +688,7 @@
         }
 
         // 🔹 سحب وإفلات لإعادة ترتيب أدوار الطابور باللمس أو الماوس (Drag & Drop Reordering)
-        let draggedCard = null;
+        var draggedCard = null;
         function initQueueDragAndDrop() {
             const list = document.getElementById('live-queue-patient-list');
             if (!list) return;

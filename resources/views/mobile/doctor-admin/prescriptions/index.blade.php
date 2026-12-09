@@ -14,17 +14,11 @@
         <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
 
             {{-- ملخص المؤشرات الإحصائية --}}
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 gap-2">
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs space-y-1">
                     <span class="text-[10px] font-bold text-clinic-muted block">{{ __('إجمالي الروشتات') }}</span>
                     <span class="text-base font-black font-mono text-clinic-text block">{{ $data['summary']['total'] }}</span>
                     <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 inline-block">{{ __('سجل معتمد') }}</span>
-                </div>
-
-                <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs space-y-1">
-                    <span class="text-[10px] font-bold text-clinic-muted block">{{ __('قابلة للتكرار') }}</span>
-                    <span class="text-base font-black font-mono text-emerald-600 dark:text-emerald-400 block">{{ $data['summary']['refillable'] }}</span>
-                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 inline-block">{{ __('صرف متكرر') }}</span>
                 </div>
 
                 <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs space-y-1">
@@ -62,10 +56,6 @@
                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap {{ ($data['current_filter'] ?? 'all') === 'all' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle' }}">
                         {{ __('الكل (') }}{{ $data['summary']['total'] }})
                     </a>
-                    <a href="{{ route('mobile.doctor-admin.prescriptions', ['filter' => 'refillable', 'search' => $data['search'] ?? '']) }}" 
-                       class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap {{ ($data['current_filter'] ?? '') === 'refillable' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle' }}">
-                        {{ __('قابلة للتكرار (') }}{{ $data['summary']['refillable'] }})
-                    </a>
                     <a href="{{ route('mobile.doctor-admin.prescriptions', ['filter' => 'recent', 'search' => $data['search'] ?? '']) }}" 
                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap {{ ($data['current_filter'] ?? '') === 'recent' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle' }}">
                         {{ __('أحدث الروشتات') }}
@@ -95,16 +85,6 @@
                         {{-- شارات وتفاصيل الروشتة --}}
                         <div class="flex items-center justify-between text-[10px] flex-wrap gap-1.5">
                             <div class="flex items-center gap-1.5">
-                                @if ($rx['is_refillable'])
-                                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black inline-flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-[12px]">autorenew</span>
-                                        <span>{{ __('تكرار متاح:') }} {{ $rx['refills_used'] }}/{{ $rx['refills_allowed'] }}</span>
-                                    </span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-md bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20 font-bold">
-                                        {{ __('غير قابلة للتكرار') }}
-                                    </span>
-                                @endif
 
                                 <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted border border-clinic-border font-bold">
                                     {{ $rx['medications_count'] }} {{ __('أصناف علاجية') }}

@@ -230,7 +230,7 @@
 
     <!-- 🔹 Interactive Script for Live Preview, Pickers & Real Upload -->
     <script>
-        let selectedLogoFile = null;
+        var selectedLogoFile = null;
 
         function saveBrandingSettings() {
             const btn = document.getElementById('save-branding-btn');

@@ -143,10 +143,11 @@
     <script>
         window.__locale = '{{ app()->getLocale() }}';
         window.__dir = '{{ \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocaleDirection() ?? (app()->getLocale() === 'ar' ? 'rtl' : 'ltr') }}';
-        window.__translations = @json(__('mobile'));
         window.__multiLanguageEnabled = {{ app(\App\Services\Admin\ClinicFeatureService::class)->isMultiLanguageEnabled() ? 'true' : 'false' }};
         window.__appMode = '{{ $appMode }}';
     </script>
+    {{-- Translations load once as a cached script instead of ~400 KB inside every page. --}}
+    <script src="{{ \App\Http\Controllers\Mobile\MobileTranslationsController::url(app()->getLocale()) }}"></script>
 
     <!-- 🚀 Critical Inline Theme Controller to Ensure Flawless Zero-Lag Operation -->
     <script>

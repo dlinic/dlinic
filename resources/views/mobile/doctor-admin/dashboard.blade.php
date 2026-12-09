@@ -429,20 +429,6 @@
                     </a>
                     @endif
 
-                    @if ($canOpen('refills'))
-                    <a href="{{ route('mobile.doctor-admin.refills') }}" class="p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle transition-colors group">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
-                                <span class="material-symbols-outlined text-[17px]">autorenew</span>
-                            </div>
-                            <div>
-                                <span class="text-xs font-bold text-clinic-text block group-hover:text-amber-600 transition-colors">{{ __('طلبات إعادة صرف الدواء') }}</span>
-                                <span class="text-[9.5px] text-clinic-muted block">{{ __('مراجعة وتجديد الروشتات المخولة بالتكرار أو طلب كشف جديد') }}</span>
-                            </div>
-                        </div>
-                        <span class="material-symbols-outlined text-[16px] text-clinic-muted">chevron_left</span>
-                    </a>
-                    @endif
                 </div>
 
                 <!-- موديول 2: الفروع والإعدادات والهوية -->

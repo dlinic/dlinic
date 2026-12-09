@@ -24,7 +24,14 @@ const CACHEABLE_PATHS = new Set([
     '/mobile/doctor-admin/dashboard',
     '/mobile/doctor-admin/patients',
     '/mobile/doctor-admin/settings',
+    // The doctor's appointments tab, so switching to it shows the page at once and then refreshes it.
+    // (Chat and video stay out: they hold live connections that must not be set up twice.)
+    '/mobile/doctor-admin/schedules',
+    '/mobile/doctor-admin/calendar',
 ]);
+
+// A page that hasn't arrived by then is loaded normally (a stalled connection must not freeze the app).
+const FOREGROUND_TIMEOUT_MS = 12_000;
 
 const pageCache = new Map();
 const pendingRequests = new Map();
@@ -420,6 +427,13 @@ export async function navigateToUrl(url, pushState = true) {
     }
 
     showProgress(progressBar, 0.25);
+    const stalledTimer = setTimeout(() => {
+        if (stillCurrent()) {
+            navigationGeneration += 1;
+            abortPendingRequests();
+            window.location.href = targetUrl;
+        }
+    }, FOREGROUND_TIMEOUT_MS);
     try {
         const html = await fetchPageHtml(targetUrl, 'foreground');
         if (!stillCurrent()) return;
@@ -435,6 +449,7 @@ export async function navigateToUrl(url, pushState = true) {
             if (stillCurrent()) window.location.href = targetUrl;
         }
     } finally {
+        clearTimeout(stalledTimer);
         if (generation === navigationGeneration) {
             showProgress(progressBar, 0);
             if (mainViewport) mainViewport.style.opacity = '1';

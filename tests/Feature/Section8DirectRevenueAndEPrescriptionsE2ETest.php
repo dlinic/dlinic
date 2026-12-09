@@ -313,113 +313,6 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
     }
 
     /**
-     * Test 6: Patient can submit a valid medication refill request.
-     */
-    public function test_patient_can_submit_valid_medication_refill_request(): void
-    {
-        $rx = Prescription::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'doctor_id' => $this->doctorStaffA->id,
-            'title' => 'علاج الحساسية المزمنة',
-            'prescription_date' => now(),
-            'file_path' => 'prescriptions/rx_test_2.pdf',
-            'file_name' => 'rx_test_2.pdf',
-            'file_type' => 'pdf',
-            'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 3,
-            'refills_used' => 0,
-        ]);
-
-        $this->actingAs($this->patientA, 'patient');
-
-        $response = $this->post(route('mobile.profile.refill-request.store'), [
-            'medications' => [$rx->id],
-            'delivery_method' => 'pickup',
-            'patient_note' => 'العلاج أوشك على الانتهاء وأرغب في استلامه من فرع العيادة.',
-        ]);
-
-        $response->assertRedirect(route('mobile.profile.prescriptions'));
-
-        $this->assertDatabaseHas('medication_refill_requests', [
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'prescription_id' => $rx->id,
-            'delivery_method' => 'pickup',
-            'status' => 'pending',
-        ]);
-    }
-
-    /**
-     * Test 7: Patient cannot submit duplicate refill request while one is pending.
-     */
-    public function test_patient_cannot_submit_duplicate_refill_while_request_is_pending(): void
-    {
-        $rx = Prescription::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'doctor_id' => $this->doctorStaffA->id,
-            'title' => 'علاج الربو الشعبي',
-            'prescription_date' => now(),
-            'file_path' => 'prescriptions/rx_test_3.pdf',
-            'file_name' => 'rx_test_3.pdf',
-            'file_type' => 'pdf',
-            'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 3,
-            'refills_used' => 0,
-        ]);
-
-        MedicationRefillRequest::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'prescription_id' => $rx->id,
-            'delivery_method' => 'pickup',
-            'status' => 'pending',
-        ]);
-
-        $this->actingAs($this->patientA, 'patient');
-
-        $response = $this->postJson(route('mobile.profile.refill-request.store'), [
-            'medications' => [$rx->id],
-            'delivery_method' => 'pickup',
-        ]);
-
-        $response->assertStatus(409);
-    }
-
-    /**
-     * Test 8: Patient cannot submit refill request when quota is exhausted.
-     */
-    public function test_patient_cannot_submit_refill_when_quota_exhausted(): void
-    {
-        $rx = Prescription::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA->id,
-            'doctor_id' => $this->doctorStaffA->id,
-            'title' => 'مضاد حيوي',
-            'prescription_date' => now(),
-            'file_path' => 'prescriptions/rx_test_4.pdf',
-            'file_name' => 'rx_test_4.pdf',
-            'file_type' => 'pdf',
-            'file_size' => 1024,
-            'is_refillable' => true,
-            'refills_allowed' => 2,
-            'refills_used' => 2, // Quota exhausted
-        ]);
-
-        $this->actingAs($this->patientA, 'patient');
-
-        $response = $this->postJson(route('mobile.profile.refill-request.store'), [
-            'medications' => [$rx->id],
-            'delivery_method' => 'pickup',
-        ]);
-
-        $response->assertStatus(422);
-    }
-
-    /**
      * Test 9: Doctor can approve refill request, incrementing refills_used and notifying patient.
      */
     public function test_doctor_can_approve_refill_request_incrementing_quota_and_notifying_patient(): void
@@ -588,13 +481,13 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
             'status' => 'pending',
         ]);
 
-        // 1. Patient A cannot request refill for Patient B's prescription
+        // 1. Refill requests are switched off: nobody can submit one
         $this->actingAs($this->patientA, 'patient');
         $response = $this->postJson(route('mobile.profile.refill-request.store'), [
             'medications' => [$rxB->id],
             'delivery_method' => 'pickup',
         ]);
-        $response->assertStatus(422);
+        $response->assertNotFound();
 
         // 2. Doctor in Clinic A cannot approve refill of Clinic B
         $this->actingAs($this->doctorStaffA, 'staff');

@@ -264,7 +264,7 @@
 
     @push('scripts')
     <script>
-        let currentRefundPayment = null;
+        var currentRefundPayment = null;
 
         function openRefundModal(payment) {
             currentRefundPayment = payment;

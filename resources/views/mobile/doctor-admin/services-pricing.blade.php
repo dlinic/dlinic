@@ -506,19 +506,19 @@
     @push('scripts')
     <script>
         // إعداد بيانات العميل وترويسات الـ API
-        const clinicId = {{ (int) ($data['clinic_id'] ?? 0) }};
-        const csrfToken = '{{ csrf_token() }}';
-        let authToken = '{{ $data['api_token'] ?? '' }}' || localStorage.getItem('myclinic_auth_token') || localStorage.getItem('token') || '';
+        var clinicId = {{ (int) ($data['clinic_id'] ?? 0) }};
+        var csrfToken = '{{ csrf_token() }}';
+        var authToken = '{{ $data['api_token'] ?? '' }}' || localStorage.getItem('myclinic_auth_token') || localStorage.getItem('token') || '';
         if ('{{ $data['api_token'] ?? '' }}') {
             localStorage.setItem('myclinic_auth_token', '{{ $data['api_token'] ?? '' }}');
         }
 
         // بيانات الخدمات والتصنيفات في الواجهة (Client State)
-        let loadedServices = @json($data['services'] ?? []);
-        let loadedCategories = @json($data['categories'] ?? []);
-        let loadedBranches = @json($data['branches'] ?? []);
-        let activeCategoryFilter = 'all';
-        let servicePendingDeleteId = null;
+        var loadedServices = @json($data['services'] ?? []);
+        var loadedCategories = @json($data['categories'] ?? []);
+        var loadedBranches = @json($data['branches'] ?? []);
+        var activeCategoryFilter = 'all';
+        var servicePendingDeleteId = null;
 
         function getApiHeaders() {
             const headers = {

@@ -2170,6 +2170,9 @@ class DoctorAdminHubController extends Controller
      */
     public function refills(Request $request): View
     {
+        // Medication refills are switched off: doctors aren't linked to a pharmacy.
+        abort(404);
+
         $data = $this->adminHubService->getRefillRequestsData($request);
 
         return view('mobile.doctor-admin.refills', compact('data'));
@@ -2180,6 +2183,9 @@ class DoctorAdminHubController extends Controller
      */
     public function approveRefill(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        // Medication refills are switched off: doctors aren't linked to a pharmacy.
+        abort(404);
+
         $doctorNote = $request->input('review_note') ?? $request->input('doctor_note');
         $result = $this->adminHubService->approveRefillRequest($id, $doctorNote);
 
@@ -2199,6 +2205,9 @@ class DoctorAdminHubController extends Controller
      */
     public function rejectRefill(Request $request, int $id): JsonResponse|RedirectResponse
     {
+        // Medication refills are switched off: doctors aren't linked to a pharmacy.
+        abort(404);
+
         $reason = $request->input('reason') ?? $request->input('review_note');
         $result = $this->adminHubService->rejectRefillRequest($id, $reason);
 

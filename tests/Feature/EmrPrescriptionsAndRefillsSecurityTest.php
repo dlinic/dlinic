@@ -531,66 +531,6 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
     }
 
     /**
-     * Test 10: Refill approval fails when refills quota is already exhausted.
-     */
-    public function test_refill_approval_fails_when_refills_quota_is_exhausted(): void
-    {
-        // Exhaust quota: refills_allowed = 1, refills_used = 1
-        $this->prescriptionA1->update([
-            'refills_allowed' => 1,
-            'refills_used' => 1,
-        ]);
-
-        $refill = MedicationRefillRequest::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA1->id,
-            'prescription_id' => $this->prescriptionA1->id,
-            'delivery_method' => 'pickup',
-            'status' => 'pending',
-        ]);
-
-        $response = $this->actingAs($this->doctorA, 'staff')
-            ->withSession([
-                'active_clinic_id' => $this->clinicA->id,
-                'active_doctor_id' => $this->doctorA->id,
-            ])
-            ->postJson("/mobile/doctor-admin/refills/{$refill->id}/approve", [
-                'review_note' => 'محاولة موافقة بعد استنفاد الحصة',
-            ]);
-
-        $response->assertStatus(422);
-        $response->assertJsonPath('success', false);
-        $response->assertJsonPath('message', 'تم استنفاد كافة مرات تكرار الصرف المسموحة لهذه الروشتة.');
-        $this->assertEquals('pending', $refill->fresh()->status);
-    }
-
-    /**
-     * Test 11: Refill request cannot be approved or rejected twice.
-     */
-    public function test_refill_request_cannot_be_decided_twice(): void
-    {
-        $refill = MedicationRefillRequest::create([
-            'clinic_id' => $this->clinicA->id,
-            'patient_id' => $this->patientA1->id,
-            'prescription_id' => $this->prescriptionA1->id,
-            'delivery_method' => 'pickup',
-            'status' => 'approved',
-            'reviewed_at' => now(),
-        ]);
-
-        $response = $this->actingAs($this->doctorA, 'staff')
-            ->withSession([
-                'active_clinic_id' => $this->clinicA->id,
-                'active_doctor_id' => $this->doctorA->id,
-            ])
-            ->postJson("/mobile/doctor-admin/refills/{$refill->id}/approve");
-
-        $response->assertStatus(422);
-        $response->assertJsonPath('success', false);
-        $response->assertJsonPath('message', 'تم البت في هذا الطلب مسبقاً.');
-    }
-
-    /**
      * Test 12: Disallowed executable files are rejected during prescription/lab report upload.
      */
     public function test_disallowed_executable_files_are_rejected(): void

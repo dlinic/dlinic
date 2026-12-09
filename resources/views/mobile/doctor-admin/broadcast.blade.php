@@ -300,9 +300,9 @@
     </div>
 
     <script>
-        let selectedAudienceKey = 'patients';
-        let selectedAudienceLabel = {{ \Illuminate\Support\Js::from(__('جميع المرضى')) }};
-        let selectedAudienceCount = {{ (int) ($data['patients_count'] ?? 0) }};
+        var selectedAudienceKey = 'patients';
+        var selectedAudienceLabel = {{ \Illuminate\Support\Js::from(__('جميع المرضى')) }};
+        var selectedAudienceCount = {{ (int) ($data['patients_count'] ?? 0) }};
 
         function updateAudienceSelection(radio, key, label, count) {
             selectedAudienceKey = key;

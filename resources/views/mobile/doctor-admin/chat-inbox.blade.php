@@ -256,16 +256,16 @@
     <!-- 🔹 Client-Side JavaScript Logic & Real-time WebSockets -->
     <script>
         // المتغيرات العامة للمحادثة والعيادة
-        const clinicId = @json($data['clinic_id'] ?? null);
-        let currentChatId = @json($data['selected_chat']['id'] ?? null);
-        let currentPatientId = @json($data['selected_chat']['patient_id'] ?? null);
-        let activeEchoChatChannel = null;
-        let doctorVoiceRecorder = null;
-        let doctorVoiceStream = null;
-        let doctorVoiceChunks = [];
-        let doctorVoiceStartedAt = 0;
-        let selectedDoctorAttachmentFiles = [];
-        const doctorAttachmentDataCache = new Map();
+        var clinicId = @json($data['clinic_id'] ?? null);
+        var currentChatId = @json($data['selected_chat']['id'] ?? null);
+        var currentPatientId = @json($data['selected_chat']['patient_id'] ?? null);
+        var activeEchoChatChannel = null;
+        var doctorVoiceRecorder = null;
+        var doctorVoiceStream = null;
+        var doctorVoiceChunks = [];
+        var doctorVoiceStartedAt = 0;
+        var selectedDoctorAttachmentFiles = [];
+        var doctorAttachmentDataCache = new Map();
 
         function getDoctorChatHeaders(json = false) {
             const token = localStorage.getItem('myclinic_auth_token') || localStorage.getItem('patient_token') || localStorage.getItem('sanctum_token');
@@ -394,18 +394,18 @@
             }
         };
 
-        const doctorChatComposer = document.getElementById('doctor-chat-input');
-        const doctorChatSendButton = document.getElementById('doctor-chat-send-btn');
-        const doctorChatSendIcon = document.getElementById('doctor-chat-send-icon');
-        const doctorMediaTray = document.getElementById('doctor-chat-media-tray');
-        const doctorMediaItems = document.getElementById('doctor-chat-media-items');
-        const doctorMediaCount = document.getElementById('doctor-chat-media-count');
-        const doctorClearMediaButton = document.getElementById('doctor-chat-clear-media');
-        const doctorChatMediaRoot = document.getElementById('chat-messages-container');
-        const doctorChatMediaQueue = [];
-        let doctorChatMediaLoadTimer = null;
-        let doctorChatMediaLoadActive = false;
-        let doctorChatActiveSends = 0;
+        var doctorChatComposer = document.getElementById('doctor-chat-input');
+        var doctorChatSendButton = document.getElementById('doctor-chat-send-btn');
+        var doctorChatSendIcon = document.getElementById('doctor-chat-send-icon');
+        var doctorMediaTray = document.getElementById('doctor-chat-media-tray');
+        var doctorMediaItems = document.getElementById('doctor-chat-media-items');
+        var doctorMediaCount = document.getElementById('doctor-chat-media-count');
+        var doctorClearMediaButton = document.getElementById('doctor-chat-clear-media');
+        var doctorChatMediaRoot = document.getElementById('chat-messages-container');
+        var doctorChatMediaQueue = [];
+        var doctorChatMediaLoadTimer = null;
+        var doctorChatMediaLoadActive = false;
+        var doctorChatActiveSends = 0;
 
         window.updateDoctorComposerMode = function () {
             if (!doctorChatSendButton || !doctorChatSendIcon) return;
@@ -525,7 +525,7 @@
             }, delay);
         }
 
-        const doctorChatMediaObserver = ('IntersectionObserver' in window && doctorChatMediaRoot)
+        var doctorChatMediaObserver = ('IntersectionObserver' in window && doctorChatMediaRoot)
             ? new IntersectionObserver(entries => {
                 entries.forEach(entry => {
                     if (!entry.isIntersecting) return;

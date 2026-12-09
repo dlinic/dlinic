@@ -171,38 +171,8 @@
                     </div>
                 </div>
 
-                {{-- 3. تكرار الصرف وملاحظات الطبيب السريرية --}}
+                {{-- 3. ملاحظات الطبيب السريرية --}}
                 <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5">
-                    <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
-                        <div class="flex items-center gap-2">
-                            <span class="material-symbols-outlined text-[20px] text-clinic-primary">autorenew</span>
-                            <h4 class="text-xs font-black text-clinic-text">{{ __('إعادة الصرف (Refill Policy)') }}</h4>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" 
-                                   name="is_refillable" 
-                                   value="1" 
-                                   x-model="isRefillable"
-                                   class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-clinic-primary"></div>
-                        </label>
-                    </div>
-
-                    <div x-show="isRefillable" x-transition class="space-y-1.5 bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/70">
-                        <label for="refills_allowed" class="text-[11px] font-bold text-clinic-text block">{{ __('عدد مرات تكرار الصرف المسموحة للمريض:') }}</label>
-                        <select name="refills_allowed" 
-                                id="refills_allowed"
-                                x-model="refillsAllowed"
-                                class="w-full bg-clinic-card border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary">
-                            <option value="1">{{ __('مرة واحدة (1 تكرار)') }}</option>
-                            <option value="2">{{ __('مرتان (2 تكرار)') }}</option>
-                            <option value="3">{{ __('ثلاث مرات (3 تكرار)') }}</option>
-                            <option value="4">{{ __('أربع مرات (4 تكرار - حالات مزمنة)') }}</option>
-                        </select>
-                        <p class="text-[10px] text-clinic-muted font-medium mt-1">{{ __('يستطيع المريض طلب تجديد الدواء عبر تطبيقه وفقاً لهذا العدد، وتخضع الطلبات لموافقة الطبيب.') }}</p>
-                    </div>
-
-                    {{-- تعليمات عامة وملاحظات للمريض --}}
                     <div class="space-y-1.5">
                         <label for="general_notes" class="text-[11px] font-bold text-clinic-text block">{{ __('تعليمات إضافية وموعد المتابعة:') }}</label>
                         <textarea name="general_notes" 

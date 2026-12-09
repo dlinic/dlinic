@@ -115,38 +115,6 @@
                 </div>
             </div>
 
-            <!-- 4. خيارات إعادة الصرف (Refill) -->
-            <div class="bg-clinic-bg-subtle/70 rounded-2xl p-3 border border-clinic-border/60 space-y-2">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[16px] text-clinic-primary">autorenew</span>
-                        <span class="text-xs font-black text-clinic-text">{{ __('إعادة الصرف (Refill)') }}</span>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox"
-                               name="is_refillable"
-                               id="rx_is_refillable"
-                               value="1"
-                               onchange="window.toggleRefillsSection(this.checked)"
-                               class="sr-only peer">
-                        <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-clinic-primary"></div>
-                    </label>
-                </div>
-
-                <div id="rx-refills-options" class="hidden space-y-1 pt-1 border-t border-clinic-border/40">
-                    <label for="rx_refills_allowed" class="text-[10px] font-bold text-clinic-muted block">
-                        {{ __('عدد مرات تكرار الصرف المسموحة للمريض:') }}
-                    </label>
-                    <select name="refills_allowed"
-                            id="rx_refills_allowed"
-                            class="w-full bg-clinic-card border border-clinic-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-clinic-text focus:outline-hidden focus:border-clinic-primary">
-                        <option value="1">{{ __('مرة واحدة (1 تكرار)') }}</option>
-                        <option value="2">{{ __('مرتان (2 تكرار)') }}</option>
-                        <option value="3">{{ __('3 مرات (3 تكرار)') }}</option>
-                    </select>
-                </div>
-            </div>
-
             <!-- 5. إرفاق ملف أو صورة للروشتة الورقية (اختياري) -->
             <div class="space-y-1.5">
                 <label class="text-[11px] font-bold text-clinic-text flex items-center justify-between">

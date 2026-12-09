@@ -334,8 +334,8 @@
 
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
-        let currentTargetCard = null;
-        let currentToggleBtn = null;
+        var currentTargetCard = null;
+        var currentToggleBtn = null;
 
         function openAddProductModal() {
             document.getElementById('new-product-name').value = '';

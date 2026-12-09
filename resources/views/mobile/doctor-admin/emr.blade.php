@@ -192,9 +192,6 @@
                         </div>
                         <div class="flex items-center justify-between text-[10px] text-clinic-muted pt-1">
                             <span>{{ __('الطبيب:') }} {{ $rx['doctor_name'] }}</span>
-                            @if ($rx['is_refillable'])
-                                <span class="font-bold text-emerald-600">{{ __('تكرار متاح (صرف') }} {{ $rx['refills_used'] }} {{ __('من') }} {{ $rx['refills_allowed'] }})</span>
-                            @endif
                         </div>
                     </div>
                 @empty

@@ -295,7 +295,7 @@
     <div id="toast-container" class="fixed top-5 start-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"></div>
 
     <script>
-        let currentTargetAppointmentId = null;
+        var currentTargetAppointmentId = null;
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');

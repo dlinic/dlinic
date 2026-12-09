@@ -357,6 +357,9 @@ class PatientSubScreensController extends Controller
      */
     public function submitRefillRequest(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
+        // Medication refills are switched off: doctors aren't linked to a pharmacy.
+        abort(404);
+
         $patient = auth('patient')->user() ?? $request->user();
         abort_unless($patient instanceof \App\Models\Patient && $patient->clinic_id, 401, __('mobile.backend.profile.login_patient_linked_clinic'));
         $validated = $request->validate([

@@ -541,9 +541,9 @@
     </div>
 
     <script>
-        let currentSelectedDate = '{{ $data['selected_date'] }}';
-        let targetAppointmentId = null;
-        let targetAppointmentHasRefund = false;
+        var currentSelectedDate = '{{ $data['selected_date'] }}';
+        var targetAppointmentId = null;
+        var targetAppointmentHasRefund = false;
 
         function showAppToast(msg, type = 'info') {
             if (window.showToast) {

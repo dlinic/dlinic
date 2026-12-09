@@ -335,13 +335,13 @@
 
     <!-- 🔹 Client Side Script -->
     <script>
-        const CLINIC_ID = {{ $data['clinic_id'] ?? 0 }};
-        const API_TOKEN = '{{ $data['api_token'] ?? '' }}';
-        let detectedDuration = 15;
-        let storyToDeleteId = null;
+        var CLINIC_ID = {{ $data['clinic_id'] ?? 0 }};
+        var API_TOKEN = '{{ $data['api_token'] ?? '' }}';
+        var detectedDuration = 15;
+        var storyToDeleteId = null;
 
         // Active stories data for WhatsApp Player
-        const storiesPlaylist = [
+        var storiesPlaylist = [
             @foreach($data['stories'] ?? [] as $s)
             {
                 id: {{ $s->id }},
@@ -356,17 +356,17 @@
             @endforeach
         ];
 
-        let currentPlayIndex = 0;
-        let progressInterval = null;
+        var currentPlayIndex = 0;
+        var progressInterval = null;
 
         // Video selection and client-side duration detection
-        const fileInput = document.getElementById('story-file-input');
-        const filenameDisplay = document.getElementById('story-filename');
-        const durationBadge = document.getElementById('story-duration-badge');
-        const previewWrapper = document.getElementById('story-preview-wrapper');
-        const previewPlayer = document.getElementById('story-preview-player');
-        const errorBox = document.getElementById('story-file-error-msg');
-        const errorText = document.getElementById('story-file-error-text');
+        var fileInput = document.getElementById('story-file-input');
+        var filenameDisplay = document.getElementById('story-filename');
+        var durationBadge = document.getElementById('story-duration-badge');
+        var previewWrapper = document.getElementById('story-preview-wrapper');
+        var previewPlayer = document.getElementById('story-preview-player');
+        var errorBox = document.getElementById('story-file-error-msg');
+        var errorText = document.getElementById('story-file-error-text');
 
         fileInput.addEventListener('change', function(e) {
             const file = e.target.files[0];
@@ -572,14 +572,14 @@
         }
 
         // 🔹 WhatsApp Stories Player Implementation
-        const playerModal = document.getElementById('story-player-modal');
-        const playerVideo = document.getElementById('player-active-video');
-        const playerTitle = document.getElementById('player-story-title');
-        const playerBranch = document.getElementById('player-story-branch');
-        const playerViews = document.getElementById('player-story-views');
-        const playerLikes = document.getElementById('player-story-likes');
-        const playerTime = document.getElementById('player-story-time');
-        const progressBarsBox = document.getElementById('story-progress-bars');
+        var playerModal = document.getElementById('story-player-modal');
+        var playerVideo = document.getElementById('player-active-video');
+        var playerTitle = document.getElementById('player-story-title');
+        var playerBranch = document.getElementById('player-story-branch');
+        var playerViews = document.getElementById('player-story-views');
+        var playerLikes = document.getElementById('player-story-likes');
+        var playerTime = document.getElementById('player-story-time');
+        var progressBarsBox = document.getElementById('story-progress-bars');
 
         function openStoryPlayer(index) {
             if (!storiesPlaylist || storiesPlaylist.length === 0) return;
