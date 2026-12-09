@@ -2157,9 +2157,12 @@ HTML;
                 }
             }
 
+            // features lives in the central database and clinic_features in the tenant
+            // one, so a whereHas sub-query can't join them; filter by active ids instead.
+            $activeFeatureIds = \Modules\Clinic\Models\Feature::query()->where('is_active', true)->pluck('id');
             $enabledFeatures = $clinic->clinicFeatures()
                 ->where('is_enabled', true)
-                ->whereHas('feature', fn ($q) => $q->where('is_active', true))
+                ->whereIn('feature_id', $activeFeatureIds)
                 ->with('feature')
                 ->get()
                 ->map(fn ($cf) => [
