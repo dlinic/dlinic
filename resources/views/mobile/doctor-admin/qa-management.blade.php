@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'chat'">
     <x-slot:title>{{ __('إدارة بنك الأسئلة والاستشارات الطبية | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('بنك الأسئلة والاستشارات')" :subtitle="__('الرد على استفسارات المرضى وإدارة الأسئلة الشائعة')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Sticky Tab Switcher -->
-        <div class="px-4 pt-3 pb-2 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
+        <div class="px-4 pt-3 pb-2 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-start">
             <div class="flex items-center gap-1.5 p-1 bg-clinic-bg-subtle rounded-2xl border border-clinic-border/60">
                 <button type="button" onclick="switchQATab('pending')" id="tab-btn-pending" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl bg-clinic-primary text-white shadow-xs transition-all flex items-center justify-center gap-1.5">
                     <span>{{ __('أسئلة بانتظار الإجابة') }}</span>
@@ -20,7 +20,7 @@
         </div>
 
         <!-- 🔹 Main Scrollable Content Area -->
-        <div class="p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-start">
             
             <!-- 🌟 SECTION 1: PENDING QUESTIONS (أسئلة بانتظار الإجابة) -->
             <div id="section-pending" class="space-y-4">
@@ -30,7 +30,7 @@
                 </div>
 
                 @forelse ($data['pending_questions'] as $q)
-                    <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 hover:border-clinic-primary/40 transition-all text-right" id="card-{{ $q['id'] }}">
+                    <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 hover:border-clinic-primary/40 transition-all text-start" id="card-{{ $q['id'] }}">
                         <!-- Question Header -->
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-center gap-2.5">
@@ -62,7 +62,7 @@
                         <!-- Doctor Reply Box -->
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold text-clinic-text block">{{ __('إجابتك الطبية المعتمدة للمريض:') }}</label>
-                            <textarea id="reply-{{ $q['id'] }}" rows="4" class="w-full bg-clinic-card border border-clinic-border/80 rounded-2xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed text-right resize-none shadow-2xs">{{ $q['suggested_answer'] }}</textarea>
+                            <textarea id="reply-{{ $q['id'] }}" rows="4" class="w-full bg-clinic-card border border-clinic-border/80 rounded-2xl p-3 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary leading-relaxed text-start resize-none shadow-2xs">{{ $q['suggested_answer'] }}</textarea>
                             @if ($bilingualContentEnabled ?? false)
                                 <label for="reply-en-{{ $q['id'] }}" class="text-[10px] font-bold text-clinic-muted flex items-center justify-between pt-1">
                                     <span>{{ __('الإجابة بالإنجليزية') }}</span>
@@ -108,7 +108,7 @@
 
                 <div class="space-y-3">
                     @forelse ($data['published_faqs'] as $faq)
-                        <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5 hover:border-clinic-primary/40 transition-all text-right" id="faq-card-{{ $faq['raw_id'] ?? $faq['id'] }}">
+                        <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5 hover:border-clinic-primary/40 transition-all text-start" id="faq-card-{{ $faq['raw_id'] ?? $faq['id'] }}">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -164,7 +164,7 @@
 
         <!-- 🔹 Edit Answer Modal (تعديل الإجابة الطبية) -->
         <div id="edit-answer-modal" class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-all duration-300">
-            <div class="w-full max-w-md bg-clinic-card rounded-t-3xl border-t border-clinic-border p-4 space-y-3 transform translate-y-full transition-transform duration-300 text-right overflow-hidden shadow-2xl">
+            <div class="w-full max-w-md bg-clinic-card rounded-t-3xl border-t border-clinic-border p-4 space-y-3 transform translate-y-full transition-transform duration-300 text-start overflow-hidden shadow-2xl">
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <h3 class="font-extrabold text-sm text-clinic-text">{{ __('تعديل الإجابة الطبية') }}</h3>
                     <button type="button" onclick="closeEditAnswerModal()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">

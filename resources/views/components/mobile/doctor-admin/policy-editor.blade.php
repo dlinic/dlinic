@@ -22,7 +22,7 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ $pageTitle }} | {{ $data['clinic_name'] ?? __('لوحة تحكم الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
             backUrl="/mobile/doctor-admin/settings"

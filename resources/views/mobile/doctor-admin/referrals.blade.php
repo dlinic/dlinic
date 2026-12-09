@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('برنامج الإحالة والمكافآت |') }} {{ $data['clinic_name'] ?? __('لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl"
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
          x-data="{
             showAdjustModal: false,
             selectedPatientId: '',
@@ -18,7 +18,7 @@
             :showThemeToggle="false" 
         />
 
-        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar">
+        <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
 
             {{-- رسائل التنبيه والنجاح --}}
             @if (session('success'))
@@ -184,7 +184,7 @@
             <div x-show="showAdjustModal" 
                  x-cloak 
                  class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-                <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-xl space-y-4 text-right"
+                <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-xl space-y-4 text-start"
                      @click.away="showAdjustModal = false">
                     
                     <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3">

@@ -20,12 +20,12 @@
         }
     @endphp
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('تخصيص الهوية والبراند')" :subtitle="__('ألوان العيادة والشعار والمظهر العام')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Container -->
-        <div class="p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-start">
 
             <!-- 🌟 1. معاينة حية لشكل التطبيق بالهوية المختارة (Live App Preview) -->
             <div class="space-y-1.5">
@@ -136,12 +136,12 @@
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3">
                 <div>
                     <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('اسم العيادة الرسمي (يظهر في الترويسة والروشتات والتطبيق)') }}</label>
-                    <input type="text" id="clinic-name-input" value="{{ $data['clinic_name'] }}" placeholder="{{ __('مثال: عيادة د. أحمد الطبية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <input type="text" id="clinic-name-input" value="{{ $data['clinic_name'] }}" placeholder="{{ __('مثال: عيادة د. أحمد الطبية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                 </div>
 
                 <div>
                     <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الشعار والوصف الترويجي (Slogan)') }}</label>
-                    <input type="text" id="clinic-tagline-input" value="{{ $data['tagline'] }}" placeholder="{{ __('مثال: رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <input type="text" id="clinic-tagline-input" value="{{ $data['tagline'] }}" placeholder="{{ __('مثال: رعاية تخصصية متكاملة بأحدث المعايير الطبية الدولية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
 
                     @if ($bilingualContentEnabled ?? false)
                         <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">

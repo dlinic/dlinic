@@ -7,7 +7,7 @@
         $invNumber = $billing ? '#INV-'.str_pad((string) $billing->id, 5, '0', STR_PAD_LEFT) : null;
     @endphp
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.doctor-admin.subscription')"
@@ -17,7 +17,7 @@
             :showThemeToggle="false"
         />
 
-        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar">
+        <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
             <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border shadow-xs text-center space-y-4">
                 @if ($isPaid)
                     <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 flex items-center justify-center mx-auto">
@@ -52,7 +52,7 @@
                 @endif
 
                 @if ($billing)
-                    <div class="bg-clinic-bg-subtle rounded-2xl p-3.5 border border-clinic-border text-right space-y-2 text-xs">
+                    <div class="bg-clinic-bg-subtle rounded-2xl p-3.5 border border-clinic-border text-start space-y-2 text-xs">
                         <div class="flex items-center justify-between">
                             <span class="text-clinic-muted font-bold">{{ __('رقم الفاتورة') }}</span>
                             <span class="font-black font-mono text-clinic-text">{{ $invNumber }}</span>

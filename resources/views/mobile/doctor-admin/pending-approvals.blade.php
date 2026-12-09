@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'schedules'">
     <x-slot:title>{{ __('اعتمادات الحجوزات المعلقة -') }} {{ $data['clinic_name'] ?? __('العيادة') }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 1. رأس الصفحة القياسي -->
         <div class="shrink-0 z-30">
             <x-mobile.header
@@ -15,7 +15,7 @@
         </div>
 
         <!-- 🔹 2. المحتوى القابل للتمرير -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-8 text-right" id="pending-approvals-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-8 text-start" id="pending-approvals-container">
 
             <!-- 🌟 2.1 كروت إحصائيات المعلقات -->
             <div class="grid grid-cols-4 gap-2 text-center">
@@ -81,7 +81,7 @@
                     <div id="appointment-card-{{ $apt['id'] }}"
                          data-card-id="{{ $apt['id'] }}"
                          data-search-text="{{ mb_strtolower($apt['patient_name'] . ' ' . $apt['patient_phone'] . ' ' . $apt['booking_code']) }}"
-                         class="pending-appointment-card bg-clinic-card rounded-2xl border border-clinic-border/80 p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-right">
+                         class="pending-appointment-card bg-clinic-card rounded-2xl border border-clinic-border/80 p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-start">
                         
                         <!-- رأس البطاقة: كود الحجز + وقت الطلب + نوع الاستشارة -->
                         <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2.5">
@@ -228,8 +228,8 @@
     </div>
 
     <!-- 🌟 مودال تأكيد رفض الحجز مع السبب -->
-    <div id="reject-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl transform transition-all text-right animate-slide-up">
+    <div id="reject-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl transform transition-all text-start animate-slide-up">
             
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
@@ -254,16 +254,16 @@
             <div class="space-y-1.5">
                 <label class="text-[10px] font-black text-clinic-text block">{{ __('اختر سبب الرفض (أو اكتب سبباً مخصصاً):') }}</label>
                 <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                    <button type="button" onclick="selectReason({{ json_encode(__('الموعد غير متاح في هذا التوقيت'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-right font-medium transition-colors">
+                    <button type="button" onclick="selectReason({{ json_encode(__('الموعد غير متاح في هذا التوقيت'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('الموعد غير متاح') }}
                     </button>
-                    <button type="button" onclick="selectReason({{ json_encode(__('خارج أوقات العمل الرسمية للعيادة'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-right font-medium transition-colors">
+                    <button type="button" onclick="selectReason({{ json_encode(__('خارج أوقات العمل الرسمية للعيادة'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('خارج أوقات العمل') }}
                     </button>
-                    <button type="button" onclick="selectReason({{ json_encode(__('الطبيب في إجازة أو مهمة طبية خارجية'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-right font-medium transition-colors">
+                    <button type="button" onclick="selectReason({{ json_encode(__('الطبيب في إجازة أو مهمة طبية خارجية'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('الطبيب في إجازة') }}
                     </button>
-                    <button type="button" onclick="selectReason({{ json_encode(__('يرجى اختيار فرع أو موعد بديل'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-right font-medium transition-colors">
+                    <button type="button" onclick="selectReason({{ json_encode(__('يرجى اختيار فرع أو موعد بديل'), JSON_UNESCAPED_UNICODE) }})" class="reason-pill p-2 rounded-xl border border-clinic-border/70 hover:border-clinic-primary bg-clinic-bg-subtle text-clinic-text text-start font-medium transition-colors">
                         {{ __('يرجى اختيار بديل') }}
                     </button>
                 </div>
@@ -292,7 +292,7 @@
     </div>
 
     <!-- 🌟 حاوية إشعارات التوست (Toast) -->
-    <div id="toast-container" class="fixed top-5 start-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm" dir="rtl"></div>
+    <div id="toast-container" class="fixed top-5 start-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"></div>
 
     <script>
         let currentTargetAppointmentId = null;

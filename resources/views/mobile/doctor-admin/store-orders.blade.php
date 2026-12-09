@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('إدارة طلبات المتجر والشحن | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 Top Header -->
         <x-mobile.header 
             :showBack="true" 
@@ -37,7 +37,7 @@
             $deliveredCount = count(array_filter($orders, fn ($o) => ($o['status_key'] ?? '') === 'delivered'));
             $cancelledCount = count(array_filter($orders, fn ($o) => ($o['status_key'] ?? '') === 'cancelled'));
         @endphp
-        <div class="px-4 pt-2.5 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-20 shrink-0 text-right" id="order-status-tabs">
+        <div class="px-4 pt-2.5 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-20 shrink-0 text-start" id="order-status-tabs">
             <button type="button" data-status-filter="all" class="order-tab-btn min-h-[34px] text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap bg-clinic-primary text-white shadow-xs cursor-pointer transition-all">
                 {{ __('الكل (') }}{{ count($orders) }})
             </button>
@@ -59,7 +59,7 @@
         </div>
 
         <!-- 🔹 Main Orders Container -->
-        <div class="p-4 space-y-3.5 pb-28 text-right">
+        <div class="p-4 space-y-3.5 pb-28 text-start">
             
             <div class="flex items-center justify-between px-1 text-xs text-clinic-muted font-bold">
                 <span id="orders-visible-summary">{{ __('عرض') }} <strong class="text-clinic-text font-black">{{ count($orders) }})</strong> {{ __('طلبات') }}</span>
@@ -93,7 +93,7 @@
                             default => __('بانتظار التأكيد'),
                         };
                     @endphp
-                    <div class="order-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border/80 shadow-xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                    <div class="order-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border/80 shadow-xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                          data-status="{{ $statusKey }}"
                          data-order-id="{{ $order['id'] }}">
 
@@ -142,7 +142,7 @@
                                     <span class="material-symbols-outlined text-[15px] text-clinic-primary">location_on</span>
                                     <span>{{ __('العنوان:') }}</span>
                                 </span>
-                                <p class="text-clinic-text font-medium text-left line-clamp-2 leading-relaxed" dir="rtl">{{ $order['address'] }}</p>
+                                <p class="text-clinic-text font-medium text-left line-clamp-2 leading-relaxed" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">{{ $order['address'] }}</p>
                             </div>
                         </div>
 

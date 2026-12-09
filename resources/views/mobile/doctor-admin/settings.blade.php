@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('إعدادات وتحكم العيادة |') }} {{ $data['doctor_name'] ?? __('طبيب العيادة') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 1. Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('التحكم وإعدادات العيادة')" :subtitle="__('إدارة حالة الكشف، التنبيهات، وقواعد العمل')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 2. Main Scrollable Container -->
-        <div class="p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-start">
 
             <!-- رسالة نجاح الحفظ -->
             @if (session('status'))
@@ -23,7 +23,7 @@
             @endif
 
             <!-- 🌟 0. Doctor Identity & Clinic Hero Card (Matching Section 2 Profile Hero Card) -->
-            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3.5 relative overflow-hidden transition-all text-right">
+            <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3.5 relative overflow-hidden transition-all text-start">
                 <div class="flex items-center gap-3.5">
                     <!-- صورة الطبيب مع شارة التعديل -->
                     <div class="relative shrink-0">
@@ -315,7 +315,7 @@
                                 <!-- Custom Floating Dropdown Menu (Dark theme, rounded-2xl, shadow, primary check) -->
                                 <div id="apt-deposit-type-menu"
                                      role="listbox"
-                                     class="hidden absolute left-0 top-full mt-1.5 w-44 bg-clinic-card border border-clinic-border rounded-2xl shadow-xl shadow-black/50 p-1.5 z-50 space-y-1 text-right backdrop-blur-md">
+                                     class="hidden absolute left-0 top-full mt-1.5 w-44 bg-clinic-card border border-clinic-border rounded-2xl shadow-xl shadow-black/50 p-1.5 z-50 space-y-1 text-start backdrop-blur-md">
                                     @foreach(\Modules\Appointment\Enums\DepositType::cases() as $depositCase)
                                         @php $isActive = $selectedDepositType === $depositCase->value; @endphp
                                         <div role="option"
@@ -444,7 +444,7 @@
                                 <!-- Custom Floating Dropdown Menu -->
                                 <div id="vid-booking-mode-menu"
                                      role="listbox"
-                                     class="hidden absolute left-0 top-full mt-1.5 w-48 bg-clinic-card border border-clinic-border rounded-2xl shadow-xl shadow-black/50 p-1.5 z-50 space-y-1 text-right backdrop-blur-md">
+                                     class="hidden absolute left-0 top-full mt-1.5 w-48 bg-clinic-card border border-clinic-border rounded-2xl shadow-xl shadow-black/50 p-1.5 z-50 space-y-1 text-start backdrop-blur-md">
                                     <div role="option"
                                          aria-selected="{{ $selectedBookingMode === 'require_approval' ? 'true' : 'false' }}"
                                          data-val="require_approval"

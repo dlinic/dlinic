@@ -5,19 +5,19 @@
     @endphp
     <x-slot:title>{{ __('غرفة قيادة وتحكم الطبيب |') }} {{ $data['doctor_name'] }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 1. Unified Master Header (Identical to Section 2 Home with Doctor Avatar & Live Dot) -->
         <x-mobile.header
             :showBack="false"
             :title="$data['doctor_name']"
-            :subtitle="'مفتوحة للكشوفات • ' . ($data['specialty_name'] ?? 'الطب العام')"
+            :subtitle="(!empty($data['clinic_on_vacation']) ? __('العيادة في إجازة') : __('مفتوحة للكشوفات')) . ' • ' . ($data['specialty_name'] ?? __('الطب العام'))"
             :avatar="$data['doctor_avatar'] ?? '/images/default-doctor.svg'"
             :showMenu="true"
             :showNotifications="true"
         />
 
         <!-- 🔹 2. Main Scrollable Container -->
-        <div class="p-4 space-y-4 pb-36 text-right">
+        <div class="p-4 space-y-4 pb-36 text-start">
 
             <!-- 🌟 1. Flagship Hero Cockpit (Mesh Gradient + ECG Pulse - Identical to Section 2 Patient Card) -->
             <section class="mesh-gradient text-white rounded-3xl p-5 relative overflow-hidden shadow-lg border border-white/15 space-y-4">
@@ -88,8 +88,8 @@
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">groups</span>
                             </div>
                             <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">{{ __('كشوفات اليوم') }}</span>
-                            <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['live_queue']['total_today'] ?? 18 }} {{ __('حالة') }}</span>
-                            <span class="text-[9px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 whitespace-nowrap">{{ $data['live_queue']['completed_count'] ?? 15 }} {{ __('مكتمل') }}</span>
+                            <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['live_queue']['total_today'] ?? 0 }} {{ __('كشف') }}</span>
+                            <span class="text-[9px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 whitespace-nowrap">{{ $data['live_queue']['completed_count'] ?? 0 }} {{ __('مكتمل') }}</span>
                         </div>
 
                         <!-- 2. قيد الانتظار -->
@@ -157,6 +157,17 @@
                 <div class="bg-clinic-card border border-clinic-primary/20 rounded-2xl p-4 shadow-sm space-y-3.5 relative overflow-hidden">
                     <div class="absolute top-0 right-0 bottom-0 w-1 bg-clinic-primary"></div>
 
+                    @if (empty($data['live_queue']['has_next']))
+                    <div class="flex items-center gap-2.5 pr-1">
+                        <div class="w-12 h-12 bg-clinic-bg-subtle border border-clinic-border rounded-xl flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[22px] text-clinic-muted">event_available</span>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-xs text-clinic-text font-black leading-tight">{{ $data['live_queue']['next_patient'] }}</h3>
+                            <span class="text-clinic-muted text-[10px] mt-1 block">{{ $data['live_queue']['current_service'] }}</span>
+                        </div>
+                    </div>
+                    @else
                     <!-- تفاصيل التذكرة والمريض -->
                     <div class="flex items-start justify-between gap-2.5 pr-1">
                         <div class="flex items-center gap-2.5 min-w-0">
@@ -169,8 +180,12 @@
                             <div class="min-w-0">
                                 <h3 class="text-xs text-clinic-text font-black leading-tight truncate">{{ $data['live_queue']['next_patient'] }}</h3>
                                 <div class="flex items-center gap-1.5 text-clinic-muted text-[10px] mt-1 flex-wrap">
-                                    <span class="font-medium text-clinic-text/80">{{ $data['live_queue']['next_service'] ?? $data['live_queue']['current_service'] ?? __('كشف واستشارة طبية') }}</span>
-                                    <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted font-bold text-[9.5px] border border-clinic-border">{{ __('انتظار') }} <span class="font-mono text-clinic-primary font-black">10</span> {{ __('دقائق') }}</span>
+                                    @if (!empty($data['live_queue']['next_service']))
+                                    <span class="font-medium text-clinic-text/80">{{ $data['live_queue']['next_service'] }}</span>
+                                    @endif
+                                    @if (!empty($data['live_queue']['next_time']))
+                                    <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted font-bold text-[9.5px] border border-clinic-border font-mono" dir="ltr">{{ $data['live_queue']['next_time'] }}</span>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -182,18 +197,14 @@
                         </span>
                     </div>
 
-                    <!-- إشعار المساعد السريري -->
-                    <div class="bg-clinic-bg-subtle rounded-xl p-2.5 border border-clinic-border/40 text-[10.5px] text-clinic-muted flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">info</span>
-                        <span>{{ $data['is_pediatric'] ? __('تم قياس الحرارة والوزن بالاستقبال، والملف جاهز للاطلاع السريري.') : __('تم تسجيل الحضور وتوثيق المؤشرات الحيوية بالاستقبال، والملف جاهز للاطلاع.') }}</span>
-                    </div>
-
                     <!-- أزرار الإجراء السريع -->
                     <div class="pt-2 flex items-center justify-between border-t border-clinic-border/40 gap-2">
-                        <button type="button" onclick="callNextPatient()" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer">
+                        @if ($canOpen('queue-manager'))
+                        <a href="{{ route('mobile.doctor-admin.queue-manager') }}" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
                             <span class="material-symbols-outlined text-[16px]">volume_up</span>
-                            <span>{{ __('نداء لدخول غرفة الكشف') }}</span>
-                        </button>
+                            <span>{{ __('نداء الدور التالي') }}</span>
+                        </a>
+                        @endif
 
                         @if ($canOpen('chat-inbox'))
                         <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="px-4 py-2.5 bg-clinic-card border border-clinic-border text-clinic-text hover:bg-clinic-bg-subtle rounded-xl text-xs font-bold transition-all flex items-center gap-1 shrink-0">
@@ -202,6 +213,7 @@
                         </a>
                         @endif
                     </div>
+                    @endif
                 </div>
             </section>
 
@@ -661,14 +673,6 @@
 
     <!-- 🔹 Scripts for Calculators & Dashboard Actions -->
     <script>
-        function callNextPatient() {
-            if (window.showToast) {
-                window.showToast({{ \Illuminate\Support\Js::from(__('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه')) }}, 'success');
-            } else {
-                alert({{ \Illuminate\Support\Js::from(__('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه')) }});
-            }
-        }
-
         window.refreshDashboardQueue = function () {
             if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('جاري تحديث بيانات الطابور والمؤشرات الحيوية...')) }}, 'info');
             setTimeout(() => {

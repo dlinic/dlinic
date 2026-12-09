@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('سجل مرضى العيادة -') }} {{ $data['clinic_name'] ?? __('العيادة') }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 1. رأس الصفحة القياسي -->
         <div class="shrink-0 z-30">
             <x-mobile.header
@@ -15,7 +15,7 @@
         </div>
 
         <!-- 🔹 2. المحتوى القابل للتمرير -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-12 text-right" id="patients-directory-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-12 text-start" id="patients-directory-container">
 
             <!-- 🌟 2.1 كروت إحصائيات سجل المرضى -->
             <div class="grid grid-cols-4 gap-2 text-center">
@@ -92,7 +92,7 @@
                     <div id="patient-card-{{ $patient['id'] }}"
                          data-card-id="{{ $patient['id'] }}"
                          data-search-text="{{ mb_strtolower($patient['name'] . ' ' . $patient['phone'] . ' ' . (is_array($patient['notes'] ?? null) ? implode(' ', $patient['notes']) : ($patient['notes'] ?? ''))) }}"
-                         class="patient-directory-card bg-clinic-card rounded-2xl border border-clinic-border/80 p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-right">
+                         class="patient-directory-card bg-clinic-card rounded-2xl border border-clinic-border/80 p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-start">
 
                         <!-- رأس البطاقة: الأفاتار + الاسم + الشارات -->
                         <div class="flex items-start justify-between gap-2.5">
@@ -238,7 +238,7 @@
     <!-- 🔹 Modals Slot: Bottom Sheet Modal for Patient Details -->
     <x-slot:modals>
         <div id="patient-details-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="patient-details-sheet" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right max-h-[85vh] flex flex-col">
+            <div id="patient-details-sheet" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-start max-h-[85vh] flex flex-col">
                 <!-- مقبض سحب علوي -->
                 <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto -mt-1 mb-1 shrink-0"></div>
 

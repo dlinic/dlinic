@@ -1,11 +1,11 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('الملف الشخصي للعيادة -') }} {{ $data['name'] ?? __('عيادة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" id="clinic-profile-root">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" id="clinic-profile-root">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/settings" :title="__('الملف الشخصي للعيادة')" :subtitle="__('البيانات الأساسية، الفروع، حالة الاشتراك والميزات')" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-start">
 
             {{-- رسالة النجاح عند التحديث --}}
             @if (session('status'))

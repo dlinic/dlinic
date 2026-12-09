@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'chat'">
     <x-slot:title>{{ __('صندوق استشارات الشات الطبي | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
-        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('استشارات الشات الطبي')" :subtitle="!empty($data['is_pediatric']) ? 'محادثات الأمهات واستفسارات الحالات' : 'محادثات واستفسارات المرضى والمراجعين'" :showMenu="true" :showThemeToggle="false" />
+        <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('استشارات الشات الطبي')" :subtitle="!empty($data['is_pediatric']) ? __('محادثات الأمهات واستفسارات الحالات') : __('محادثات واستفسارات المرضى والمراجعين')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Status & Filter Bar -->
-        <div class="px-4 pt-3 pb-2 space-y-2.5 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
+        <div class="px-4 pt-3 pb-2 space-y-2.5 bg-clinic-card/90 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-start">
             <!-- Doctor Availability Pill Strip -->
             <div class="flex items-center justify-center gap-2 bg-clinic-bg-subtle/80 p-2 rounded-2xl border border-clinic-border/60">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -27,10 +27,10 @@
         </div>
 
         <!-- 🔹 Scrollable Conversations List -->
-        <div class="p-4 space-y-2.5 pb-32 text-right">
+        <div class="p-4 space-y-2.5 pb-32 text-start">
             <div class="space-y-2.5" id="chat-list-container">
                 @foreach ($data['conversations'] as $chat)
-                    <div class="chat-item-card bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs hover:border-clinic-primary/50 transition-all cursor-pointer text-right {{ $chat['unread'] > 0 ? 'ring-1 ring-clinic-primary/30' : '' }}"
+                    <div class="chat-item-card bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs hover:border-clinic-primary/50 transition-all cursor-pointer text-start {{ $chat['unread'] > 0 ? 'ring-1 ring-clinic-primary/30' : '' }}"
                          data-chat-id="{{ $chat['id'] }}"
                          data-patient-id="{{ $chat['patient_id'] ?? '' }}"
                          data-parent-name="{{ $chat['parent_name'] ?? $chat['patient_name'] }}"
@@ -91,7 +91,7 @@
 
         <!-- 🔹 Full Screen Chat Drawer / Conversation Modal -->
         <div id="active-chat-drawer" class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs opacity-0 pointer-events-none transition-all duration-300">
-            <div class="w-full max-w-md bg-clinic-card h-full flex flex-col transform translate-y-full transition-transform duration-300 text-right overflow-hidden shadow-2xl">
+            <div class="w-full max-w-md bg-clinic-card h-full flex flex-col transform translate-y-full transition-transform duration-300 text-start overflow-hidden shadow-2xl">
                 
                 <!-- Chat Header -->
                 <div class="p-3 bg-clinic-card border-b border-clinic-border/80 flex items-center justify-between flex-shrink-0 z-10 shadow-xs">
@@ -233,7 +233,7 @@
                     </button>
 
                     <div class="flex-1 relative">
-                        <input type="text" id="doctor-chat-input" oninput="updateDoctorComposerMode()" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); handleDoctorComposerAction(); }" placeholder="{{ !empty($data['is_pediatric']) ? __('اكتب ردك الطبي هنا للأم...') : __('اكتب توجيهك الطبي هنا للمريض...') }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" class="w-full min-w-0 bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-right" />
+                        <input type="text" id="doctor-chat-input" oninput="updateDoctorComposerMode()" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); handleDoctorComposerAction(); }" placeholder="{{ !empty($data['is_pediatric']) ? __('اكتب ردك الطبي هنا للأم...') : __('اكتب توجيهك الطبي هنا للمريض...') }}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" class="w-full min-w-0 bg-clinic-bg-subtle border border-clinic-border rounded-2xl pr-3 pl-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary transition-all text-start" />
                     </div>
 
                     <button type="button" id="doctor-chat-send-btn" onclick="handleDoctorComposerAction()" title="{{ __('تسجيل رسالة صوتية') }}" aria-label="{{ __('تسجيل رسالة صوتية') }}" class="w-9 h-9 rounded-full bg-[#0084FF] text-white flex items-center justify-center shrink-0 shadow-xs hover:opacity-90 transition-all">
@@ -465,7 +465,7 @@
                     icon.className = 'material-symbols-outlined w-9 h-9 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center shrink-0';
                     icon.textContent = kind === 'video' ? 'videocam' : (kind === 'audio' ? 'audio_file' : (kind === 'pdf' ? 'picture_as_pdf' : 'description'));
                     const details = document.createElement('span');
-                    details.className = 'min-w-0 flex-1 text-right';
+                    details.className = 'min-w-0 flex-1 text-start';
                     const name = document.createElement('span');
                     name.className = 'block text-[10px] font-bold text-clinic-text truncate';
                     name.textContent = file.name || {{ \Illuminate\Support\Js::from(__('ملف طبي')) }};

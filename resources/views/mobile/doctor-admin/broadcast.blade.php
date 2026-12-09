@@ -3,12 +3,12 @@
 
     <meta name="clinic-id" content="{{ $data['clinic_id'] ?? '' }}">
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('الإشعارات الجماعية (Broadcast)')" :subtitle="__('إرسال تنبيهات لحظية ومباشرة لطاقم العيادة والمرضى')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Container -->
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             <!-- 1. بطاقة إنشاء وبث إشعار فوري جديد -->
             <div class="bg-clinic-card rounded-3xl p-4.5 sm:p-5 border border-clinic-border shadow-xs space-y-4.5">
@@ -48,7 +48,7 @@
                                     <span class="audience-icon w-9 h-9 rounded-xl bg-clinic-primary text-white flex items-center justify-center shrink-0">
                                         <span class="material-symbols-outlined text-[19px]">groups</span>
                                     </span>
-                                    <div class="min-w-0 text-right">
+                                    <div class="min-w-0 text-start">
                                         <div class="flex items-center gap-2">
                                             <span class="text-xs font-black text-clinic-text">{{ __('جميع المرضى') }}</span>
                                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-primary/15 text-clinic-primary">
@@ -75,7 +75,7 @@
                                     <span class="audience-icon w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center shrink-0 border border-clinic-border/60">
                                         <span class="material-symbols-outlined text-[19px]">medical_services</span>
                                     </span>
-                                    <div class="min-w-0 text-right">
+                                    <div class="min-w-0 text-start">
                                         <div class="flex items-center gap-2">
                                             <span class="text-xs font-black text-clinic-text">{{ __('طاقم التمريض') }}</span>
                                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60">
@@ -102,7 +102,7 @@
                                     <span class="audience-icon w-9 h-9 rounded-xl bg-clinic-bg-subtle text-clinic-muted flex items-center justify-center shrink-0 border border-clinic-border/60">
                                         <span class="material-symbols-outlined text-[19px]">support_agent</span>
                                     </span>
-                                    <div class="min-w-0 text-right">
+                                    <div class="min-w-0 text-start">
                                         <div class="flex items-center gap-2">
                                             <span class="text-xs font-black text-clinic-text">{{ __('طاقم السكرتاريا') }}</span>
                                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-clinic-bg-subtle text-clinic-muted border border-clinic-border/60">
@@ -134,7 +134,7 @@
                             </label>
                             <span id="title-counter" class="text-[11px] font-mono font-bold text-clinic-muted">0/80</span>
                         </div>
-                        <input type="text" id="broadcast-title-input" maxlength="80" oninput="updateLivePreview()" placeholder="{{ __('مثال: تنبيه هام بشأن مواعيد العمل أو تنظيم العيادة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-right transition-all" />
+                        <input type="text" id="broadcast-title-input" maxlength="80" oninput="updateLivePreview()" placeholder="{{ __('مثال: تنبيه هام بشأن مواعيد العمل أو تنظيم العيادة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-start transition-all" />
                     </div>
 
                     <!-- حقل Description -->
@@ -146,7 +146,7 @@
                             </label>
                             <span id="desc-counter" class="text-[11px] font-mono font-bold text-clinic-muted">0/500</span>
                         </div>
-                        <textarea rows="3" id="broadcast-description-input" maxlength="500" oninput="updateLivePreview()" placeholder="{{ __('اكتب نص وتفاصيل الإشعار الذي سيظهر للمستهدفين في شريط التنبيهات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 text-xs font-medium text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-right leading-relaxed transition-all resize-none"></textarea>
+                        <textarea rows="3" id="broadcast-description-input" maxlength="500" oninput="updateLivePreview()" placeholder="{{ __('اكتب نص وتفاصيل الإشعار الذي سيظهر للمستهدفين في شريط التنبيهات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-2xl p-3 text-xs font-medium text-clinic-text placeholder:text-clinic-muted/60 focus:outline-none focus:border-clinic-primary focus:ring-1 focus:ring-clinic-primary text-start leading-relaxed transition-all resize-none"></textarea>
                     </div>
                 </div>
 
@@ -269,7 +269,7 @@
 
     <!-- 🛑 Confirmation Modal Before Sending Broadcast -->
     <div id="broadcast-confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-start">
             <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 mx-auto flex items-center justify-center">
                 <span class="material-symbols-outlined text-[26px]">notification_important</span>
             </div>

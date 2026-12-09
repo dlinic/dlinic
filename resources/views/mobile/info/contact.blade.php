@@ -18,7 +18,7 @@
 <x-mobile.layout :activeTab="'profile'">
     <x-slot:title>{{ $data['title'] }}@if (!empty($data['clinic_name'])) - {{ $data['clinic_name'] }}@endif</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
             :backUrl="$backUrl"

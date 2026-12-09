@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'schedules'">
     <x-slot:title>{{ __('رزنامة مواعيد العيادة -') }} {{ $data['clinic_name'] ?? __('العيادة') }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 1. رأس الصفحة القياسي -->
         <div class="shrink-0 z-30">
             <x-mobile.header
@@ -15,7 +15,7 @@
         </div>
 
         <!-- 🔹 2. المحتوى القابل للتمرير -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-8 text-right" id="calendar-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-8 text-start" id="calendar-container">
 
             <!-- 🌟 2.1 شريط التنقل بين الشهور وزر اليوم -->
             <div class="bg-clinic-card rounded-2xl border border-clinic-border/80 p-3 flex items-center justify-between gap-2 shadow-2xs">
@@ -159,7 +159,7 @@
                 <!-- قائمة المواعيد المجدولة لليوم -->
                 <div id="appointments-timeline-list" class="space-y-2.5">
                     @forelse ($data['selected_appointments'] as $apt)
-                        <div class="bg-clinic-card rounded-2xl border border-clinic-border/80 p-3 space-y-2.5 shadow-2xs hover:border-clinic-primary/40 transition-all text-right">
+                        <div class="bg-clinic-card rounded-2xl border border-clinic-border/80 p-3 space-y-2.5 shadow-2xs hover:border-clinic-primary/40 transition-all text-start">
                             
                             <!-- رأس كارت الموعد: الوقت + الحالة + نوع الاستشارة -->
                             <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2">
@@ -305,8 +305,8 @@
     </div>
 
     <!-- 🌟 4. مودال تسجيل كشف مباشر بالعيادة (Walk-in Booking Modal) -->
-    <div id="walkin-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto text-right animate-slide-up">
+    <div id="walkin-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
@@ -331,7 +331,7 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('رقم الهاتف') }} <span class="text-rose-500">*</span></label>
-                        <input type="tel" id="walkin-patient-phone" required placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden text-right" />
+                        <input type="tel" id="walkin-patient-phone" required placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden text-start" />
                     </div>
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('السن (اختياري)') }}</label>
@@ -387,8 +387,8 @@
     </div>
 
     <!-- 🌟 5. مودال تغيير موعد الكشف (Reschedule Modal) -->
-    <div id="reschedule-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-right animate-slide-up">
+    <div id="reschedule-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
@@ -429,8 +429,8 @@
     </div>
 
     <!-- 🌟 6. مودال إلغاء موعد معين لظرف طارئ (Cancel Appointment Modal with Refund) -->
-    <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-right animate-slide-up">
+    <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-clinic-border p-4.5 space-y-4 shadow-xl text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20">
@@ -492,8 +492,8 @@
     </div>
 
     <!-- 🌟 7. مودال إلغاء يوم كامل لظرف طارئ (Cancel Day Modal) -->
-    <div id="cancel-day-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="rtl">
-        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-rose-500/30 p-5 space-y-4 shadow-2xl text-right animate-slide-up">
+    <div id="cancel-day-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+        <div class="bg-clinic-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-rose-500/30 p-5 space-y-4 shadow-2xl text-start animate-slide-up">
             <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                 <div class="flex items-center gap-2">
                     <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20">
@@ -939,7 +939,7 @@
                                 }
 
                                 return `
-                                    <div class="bg-clinic-card rounded-2xl border border-clinic-border/80 p-3 space-y-2.5 shadow-2xs text-right">
+                                    <div class="bg-clinic-card rounded-2xl border border-clinic-border/80 p-3 space-y-2.5 shadow-2xs text-start">
                                         <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2">
                                             <div class="flex items-center gap-1.5">
                                                 <span class="bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 text-[10px] font-black px-2 py-0.5 rounded-lg font-mono flex items-center gap-1">

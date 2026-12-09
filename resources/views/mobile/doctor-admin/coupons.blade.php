@@ -1,10 +1,10 @@
 ﻿<x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('كوبونات الخصم والعروض الترويجية') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('كوبونات الخصم والعروض')" :subtitle="__('إدارة أكواد الخصم والعروض الترويجية للحجوزات')" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-start">
             <div class="grid grid-cols-3 gap-2">
                 <div class="bg-clinic-card rounded-2xl p-2.5 border border-clinic-border text-center shadow-2xs">
                     <span id="coupon-active-count" class="text-xs font-mono font-black text-clinic-primary block">0</span>
@@ -33,7 +33,7 @@
         </div>
 
         <div id="add-coupon-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="add-coupon-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right">
+            <div id="add-coupon-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-start">
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">redeem</span>

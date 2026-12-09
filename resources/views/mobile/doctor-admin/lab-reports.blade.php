@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('صندوق التحاليل والأشعة الواردة') }}</x-slot:title>
     <x-mobile.header :showBack="true" :backUrl="route('mobile.doctor-admin.dashboard')" :title="__('التحاليل والأشعة الواردة')" :subtitle="__('تقارير المرضى المسجلة في العيادة')" :showMenu="true" :showThemeToggle="false" />
-    <main class="p-4 space-y-3 text-right">
+    <main class="p-4 space-y-3 text-start">
         <a href="{{ route('mobile.doctor-admin.vitals-monitor') }}" class="block rounded-2xl bg-clinic-primary-soft p-3 text-sm font-bold text-clinic-primary">{{ __('الانتقال إلى مراقبة القياسات الحيوية ←') }}</a>
         @forelse($reports as $report)
             <article class="rounded-2xl border border-clinic-border bg-clinic-card p-4 space-y-2">

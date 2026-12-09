@@ -18,7 +18,7 @@
         };
     @endphp
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <div class="print:hidden">
             <x-mobile.header
                 :showBack="true"
@@ -30,7 +30,7 @@
             />
         </div>
 
-        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar">
+        <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-4">
                 <!-- رأس الفاتورة -->
                 <div class="flex items-start justify-between border-b border-clinic-border/60 pb-3">

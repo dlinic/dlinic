@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'video-calls'">
     <x-slot:title>{{ __('استشارات الفيديو الطبية (Telehealth) | لوحة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" data-api-endpoint="/api/v1/video-calls" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" data-api-endpoint="/api/v1/video-calls" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 Top Header -->
         <x-mobile.header
             :showBack="true"
@@ -13,7 +13,7 @@
         />
 
         <!-- 🔹 Main Telehealth Container -->
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             <!-- 🌟 1. كارت غرفة الكشف المرئي (Mesh Gradient Section 2 Flagship Style) -->
             <div class="mesh-gradient text-white rounded-3xl p-4 sm:p-5 shadow-lg border border-white/15 space-y-3 relative overflow-hidden">
@@ -67,7 +67,7 @@
 
                 <div class="space-y-3">
                     @forelse ($data['calls'] as $index => $call)
-                        <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border/80 shadow-xs space-y-3 hover:border-clinic-primary/40 transition-all text-right">
+                        <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border/80 shadow-xs space-y-3 hover:border-clinic-primary/40 transition-all text-start">
                             <!-- رأس الكارت: الأفاتار، الاسم الكامل، السن، والحالة -->
                             <div class="flex items-start justify-between gap-2.5">
                                 <div class="flex items-center gap-3 min-w-0">

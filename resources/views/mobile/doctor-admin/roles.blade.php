@@ -6,7 +6,7 @@
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('الأدوار والصلاحيات')" :subtitle="__('إدارة مجموعات الصلاحيات وأدوار طاقم العيادة')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Top Action & Summary Bar -->
-        <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-clinic-border/60 bg-clinic-card/80 backdrop-blur-md z-30 flex-shrink-0 text-right">
+        <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-clinic-border/60 bg-clinic-card/80 backdrop-blur-md z-30 flex-shrink-0 text-start">
             <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20">
                     <span class="material-symbols-outlined text-[18px]">security</span>
@@ -40,13 +40,13 @@
 
             <!-- Search Input -->
             <div class="relative">
-                <input type="text" id="roles-search-input" oninput="handleRolesSearch(this.value)" placeholder="{{ __('ابحث باسم الدور أو اسم الصلاحية...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                <input type="text" id="roles-search-input" oninput="handleRolesSearch(this.value)" placeholder="{{ __('ابحث باسم الدور أو اسم الصلاحية...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                 <span class="material-symbols-outlined text-clinic-muted text-[16px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
             </div>
         </div>
 
         <!-- 🔹 Roles Cards List -->
-        <div class="flex-1 p-4 space-y-3.5 pb-28 text-right">
+        <div class="flex-1 p-4 space-y-3.5 pb-28 text-start">
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
                 <span id="roles-visible-summary">{{ __('جارٍ تحميل الأدوار والصلاحيات...') }}</span>
                 <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" onclick="fetchRolesFromApi()">
@@ -60,7 +60,7 @@
                 <!-- Rendered dynamically via JavaScript with fallback from SSR data -->
                 @if (!empty($data['roles']))
                     @foreach ($data['roles'] as $role)
-                        <div class="role-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                        <div class="role-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                              data-id="{{ $role['id'] }}"
                              data-is-default="{{ !empty($role['is_default']) ? '1' : '0' }}"
                              data-name="{{ $role['name'] }}">
@@ -179,7 +179,7 @@
 
         <!-- 🔹 مودال إضافة / تعديل دور (Add / Edit Role Modal) -->
         <div id="role-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="role-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[90vh] overflow-y-auto text-right">
+            <div id="role-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[90vh] overflow-y-auto text-start">
                 
                 <!-- Modal Header -->
                 <div class="flex items-center justify-between border-b border-clinic-border/60 pb-3">
@@ -205,7 +205,7 @@
                     <label class="block text-[11px] font-black text-clinic-text">
                         {{ __('اسم الدور الوظيفي') }} <span class="text-rose-500">*</span>
                     </label>
-                    <input type="text" id="role-name-input" placeholder="{{ __('مثال: سكرتارية واستقبال، تمريض ورعاية، محاسب عيادة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <input type="text" id="role-name-input" placeholder="{{ __('مثال: سكرتارية واستقبال، تمريض ورعاية، محاسب عيادة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                     <span class="text-[9.5px] text-clinic-muted block">{{ __('يجب أن يكون اسم الدور فريداً داخل عيادتك.') }}</span>
 
                     @if ($bilingualContentEnabled ?? false)
@@ -233,7 +233,7 @@
                     <!-- Search & Quick Selection Controls -->
                     <div class="flex items-center justify-between gap-2">
                         <div class="relative flex-1">
-                            <input type="text" id="permissions-search-input" oninput="filterModalPermissions(this.value)" placeholder="{{ __('بحث سريع في الصلاحيات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-2 pr-7 py-1 text-[10px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                            <input type="text" id="permissions-search-input" oninput="filterModalPermissions(this.value)" placeholder="{{ __('بحث سريع في الصلاحيات...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-2 pr-7 py-1 text-[10px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                             <span class="material-symbols-outlined text-clinic-muted text-[14px] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
                         </div>
                         <button type="button" onclick="selectAllPermissions(true)" class="text-[9.5px] font-bold text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 px-2 py-1 rounded-lg cursor-pointer">
@@ -267,7 +267,7 @@
 
         <!-- 🔹 مودال تأكيد الحذف (Delete Confirmation Modal) -->
         <div id="delete-role-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-center justify-center p-4">
-            <div id="delete-role-card" class="w-full max-w-sm bg-clinic-card border border-clinic-border rounded-3xl p-5 space-y-4 text-right transform scale-95 transition-transform duration-300">
+            <div id="delete-role-card" class="w-full max-w-sm bg-clinic-card border border-clinic-border rounded-3xl p-5 space-y-4 text-start transform scale-95 transition-transform duration-300">
                 <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto border border-rose-500/20">
                     <span class="material-symbols-outlined text-[26px]">delete_forever</span>
                 </div>
@@ -346,7 +346,7 @@
                     info: 'info'
                 };
 
-                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-right pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
+                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-start pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
                 toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${message}</span>`;
 
                 setTimeout(() => {
@@ -509,7 +509,7 @@
                     }
 
                     return `
-                        <div class="role-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                        <div class="role-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                              data-id="${role.id}"
                              data-is-default="${isDefault ? '1' : '0'}">
                             <!-- Role Header -->

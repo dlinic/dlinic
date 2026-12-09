@@ -8,7 +8,7 @@
         $extraMonthlySum = (float) ($data['extra_monthly_sum'] ?? 0);
     @endphp
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
             :backUrl="route('mobile.doctor-admin.subscription')"
@@ -34,7 +34,7 @@
             </div>
         </div>
 
-        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar">
+        <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
 
             @if (session('error'))
                 <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2">
@@ -179,7 +179,7 @@
         <x-slot:modals>
             <!-- مودال الاشتراك في باقة جديدة -->
             <div id="package-checkout-modal" class="hidden absolute inset-0 bg-slate-900/65 backdrop-blur-xs z-[70] flex items-end justify-center">
-                <div class="w-full max-h-[88%] overflow-y-auto bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 text-right">
+                <div class="w-full max-h-[88%] overflow-y-auto bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 text-start">
                     <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto -mt-1"></div>
 
                     <div class="flex items-center justify-between pb-2.5 border-b border-clinic-border/60">
@@ -277,7 +277,7 @@
 
             <!-- مودال شراء ميزة إضافية -->
             <div id="feature-checkout-modal" class="hidden absolute inset-0 bg-slate-900/65 backdrop-blur-xs z-[70] flex items-end justify-center">
-                <div class="w-full max-h-[85%] overflow-y-auto bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 text-right">
+                <div class="w-full max-h-[85%] overflow-y-auto bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 text-start">
                     <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto -mt-1"></div>
 
                     <div class="flex items-center justify-between pb-2.5 border-b border-clinic-border/60">

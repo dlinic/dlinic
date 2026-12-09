@@ -1,11 +1,11 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('الحالات والفيديوهات القصيرة - WhatsApp Stories') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" id="stories-page-container">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" id="stories-page-container">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('الحالات والفيديوهات القصيرة')" :subtitle="__('قصص العيادة اليومية التثقيفية (24 ساعة)')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Content -->
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             <!-- 1. شريط سياسة وقواعد الحالات اليومية -->
             <div class="bg-clinic-primary-soft/70 border border-clinic-primary/30 rounded-2xl p-3.5 text-xs text-clinic-text space-y-1.5 shadow-2xs">
@@ -258,7 +258,7 @@
 
         <!-- 🔹 مودال تأكيد حذف الستوري (Delete Confirmation Modal) -->
         <div id="delete-story-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-clinic-card border border-clinic-border rounded-3xl p-5 w-full max-w-sm space-y-4 shadow-2xl text-right">
+            <div class="bg-clinic-card border border-clinic-border rounded-3xl p-5 w-full max-w-sm space-y-4 shadow-2xl text-start">
                 <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
                     <span class="material-symbols-outlined text-[28px]">delete_forever</span>
                 </div>

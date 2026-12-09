@@ -1,11 +1,11 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('فيديوهات العيادة التعريفية القصيرة (SRS 2.9)') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('فيديوهات العيادة التعريفية')" :subtitle="__('الفيديوهات التوعوية والتعريفية القصيرة')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Main Content -->
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             <!-- 1. شريط سياسة وقواعد النظام (SRS 2.9) -->
             <div class="bg-clinic-primary-soft/70 border border-clinic-primary/30 rounded-2xl p-3.5 text-xs text-clinic-text space-y-1.5">
@@ -171,7 +171,7 @@
                 <div class="space-y-2.5" id="videos-list-container">
                     @if(isset($data['active_videos']) && count($data['active_videos']) > 0)
                         @foreach ($data['active_videos'] as $video)
-                            <div class="video-card-item bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5 text-right" id="video-card-{{ $video->id }}">
+                            <div class="video-card-item bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5 text-start" id="video-card-{{ $video->id }}">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="flex items-center gap-3 overflow-hidden">
                                         <div class="w-11 h-11 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
@@ -242,7 +242,7 @@
 
     <!-- 🛑 Confirmation Modal for Video Deletion -->
     <div id="delete-video-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-start">
             <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-600 mx-auto flex items-center justify-center">
                 <span class="material-symbols-outlined text-[28px]">delete_forever</span>
             </div>
@@ -317,7 +317,7 @@
                     info: 'info'
                 };
 
-                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-right pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
+                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-start pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
                 toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${message}</span>`;
 
                 setTimeout(() => {

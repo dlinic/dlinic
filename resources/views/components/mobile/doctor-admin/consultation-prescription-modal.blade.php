@@ -8,7 +8,7 @@
      class="hidden fixed inset-0 z-50 flex items-end justify-center pointer-events-auto select-none overflow-hidden transition-all duration-300"
      role="dialog"
      aria-modal="true"
-     dir="rtl">
+     dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 
     <!-- خلفية معتمة -->
     <div id="prescription-modal-backdrop"
@@ -18,7 +18,7 @@
 
     <!-- نافذة تحرير الروشتة السفلية (Bottom Sheet) -->
     <div id="prescription-modal-sheet"
-         class="relative w-full max-w-lg bg-clinic-card rounded-t-[32px] border-t border-clinic-border p-4 sm:p-5 max-h-[92vh] z-10 transform translate-y-full transition-transform duration-300 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col text-right overflow-hidden">
+         class="relative w-full max-w-lg bg-clinic-card rounded-t-[32px] border-t border-clinic-border p-4 sm:p-5 max-h-[92vh] z-10 transform translate-y-full transition-transform duration-300 shadow-[0_-20px_50px_rgba(0,0,0,0.4)] flex flex-col text-start overflow-hidden">
         
         <!-- مقبض السحب -->
         <div class="w-12 h-1.5 rounded-full bg-clinic-border/80 hover:bg-clinic-primary mx-auto cursor-pointer transition-colors mb-3 shrink-0"

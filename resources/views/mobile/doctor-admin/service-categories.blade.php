@@ -6,7 +6,7 @@
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/services-pricing" :title="__('تصنيفات الخدمات')" :subtitle="__('تنظيم وتصنيف الخدمات الطبية بالعيادة')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Top Action & Summary Bar -->
-        <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-clinic-border/60 bg-clinic-card/80 backdrop-blur-md z-30 flex-shrink-0 text-right">
+        <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2 border-b border-clinic-border/60 bg-clinic-card/80 backdrop-blur-md z-30 flex-shrink-0 text-start">
             <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-xl bg-clinic-primary/10 text-clinic-primary flex items-center justify-center border border-clinic-primary/20">
                     <span class="material-symbols-outlined text-[18px]">category</span>
@@ -33,13 +33,13 @@
         <!-- 🔹 Search & Filter Bar -->
         <div class="px-4 py-2.5 bg-clinic-card/50 border-b border-clinic-border/40 space-y-2">
             <div class="relative">
-                <input type="text" id="category-search-input" oninput="handleCategorySearch(this.value)" placeholder="{{ __('ابحث باسم تصنيف الخدمة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                <input type="text" id="category-search-input" oninput="handleCategorySearch(this.value)" placeholder="{{ __('ابحث باسم تصنيف الخدمة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pl-3 pr-8 py-1.5 text-[11px] font-medium text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                 <span class="material-symbols-outlined text-clinic-muted text-[16px] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
             </div>
         </div>
 
         <!-- 🔹 Categories Cards List -->
-        <div class="flex-1 p-4 space-y-3.5 pb-28 text-right">
+        <div class="flex-1 p-4 space-y-3.5 pb-28 text-start">
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
                 <span id="categories-visible-summary">{{ __('جارٍ تحميل تصنيفات الخدمات...') }}</span>
                 <span class="text-[10px] text-clinic-primary font-bold flex items-center gap-1 cursor-pointer hover:underline" onclick="fetchCategoriesFromApi()">
@@ -52,7 +52,7 @@
             <div class="space-y-3" id="categories-cards-container">
                 @if (!empty($data['categories']))
                     @foreach ($data['categories'] as $cat)
-                        <div class="category-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                        <div class="category-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                              data-id="{{ $cat['id'] }}"
                              data-name="{{ $cat['name'] }}">
                             <div class="flex items-center justify-between gap-2.5">
@@ -113,7 +113,7 @@
 
     <!-- 🌟 Popup 1: Add / Edit Category Modal -->
     <div id="category-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs opacity-0 pointer-events-none transition-all duration-300">
-        <div id="category-modal-card" class="bg-clinic-card border border-clinic-border rounded-3xl w-full max-w-sm shadow-2xl p-5 space-y-4 text-right transform scale-95 transition-all duration-300">
+        <div id="category-modal-card" class="bg-clinic-card border border-clinic-border rounded-3xl w-full max-w-sm shadow-2xl p-5 space-y-4 text-start transform scale-95 transition-all duration-300">
             <!-- Modal Header -->
             <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60">
                 <div class="flex items-center gap-2">
@@ -139,7 +139,7 @@
                         <span>{{ __('اسم التصنيف') }} <span class="text-rose-500">*</span></span>
                         <span class="text-[10px] text-clinic-muted font-normal">{{ __('الحقل: name') }}</span>
                     </label>
-                    <input type="text" id="category-name-input" name="name" required maxlength="255" placeholder="{{ __('مثال: كشوفات عامة، جراحات صغرى، استشارات أونلاين...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                    <input type="text" id="category-name-input" name="name" required maxlength="255" placeholder="{{ __('مثال: كشوفات عامة، جراحات صغرى، استشارات أونلاين...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
 
                     @if ($bilingualContentEnabled ?? false)
                         <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
@@ -173,7 +173,7 @@
 
     <!-- 🌟 Popup 2: Delete Confirmation Modal -->
     <div id="delete-category-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs opacity-0 pointer-events-none transition-all duration-300">
-        <div id="delete-category-card" class="bg-clinic-card border border-rose-500/30 rounded-3xl w-full max-w-sm shadow-2xl p-5 space-y-4 text-right transform scale-95 transition-all duration-300">
+        <div id="delete-category-card" class="bg-clinic-card border border-rose-500/30 rounded-3xl w-full max-w-sm shadow-2xl p-5 space-y-4 text-start transform scale-95 transition-all duration-300">
             <!-- Modal Header -->
             <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center border border-rose-500/20 shrink-0">
@@ -258,7 +258,7 @@
                     info: 'info'
                 };
 
-                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-right pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
+                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-start pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
                 toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${message}</span>`;
 
                 setTimeout(() => {
@@ -352,7 +352,7 @@
                 container.innerHTML = filtered.map(cat => {
                     const servicesCount = cat.services_count || 0;
                     return `
-                        <div class="category-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                        <div class="category-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                              data-id="${cat.id}"
                              data-name="${escapeHtml(cat.name)}">
                             <div class="flex items-center justify-between gap-2.5">

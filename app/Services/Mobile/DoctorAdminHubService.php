@@ -902,6 +902,10 @@ class DoctorAdminHubService
             'next_ticket' => '-',
             'waiting_count' => 0,
             'completed_count' => 0,
+            'total_today' => 0,
+            'has_next' => false,
+            'next_service' => null,
+            'next_time' => null,
             'queue_patients' => [],
         ];
     }
@@ -941,6 +945,8 @@ class DoctorAdminHubService
                     $currentTicket = null;
                     $nextPatient = null;
                     $nextTicket = null;
+                    $nextService = null;
+                    $nextTime = null;
 
                     foreach ($appointments as $index => $appt) {
                         $ticketNum = (string) ($appt->queue_number ?: ($index + 1));
@@ -970,6 +976,8 @@ class DoctorAdminHubService
                         } elseif (in_array($status, ['waiting', 'confirmed']) && ! $nextPatient && $currentPatient) {
                             $nextPatient = "{$pName} ({$pAge})";
                             $nextTicket = $ticketNum;
+                            $nextService = $sName;
+                            $nextTime = $appt->start_time ? \Carbon\Carbon::parse($appt->start_time)->format('h:i A') : null;
                         }
 
                         $queueList[] = [
@@ -992,6 +1000,8 @@ class DoctorAdminHubService
                             if (in_array($queuedPatient['status'], ['waiting', 'confirmed'], true)) {
                                 $nextPatient = "{$queuedPatient['name']} ({$queuedPatient['age']})";
                                 $nextTicket = $queuedPatient['ticket'];
+                                $nextService = $queuedPatient['service'];
+                                $nextTime = $queuedPatient['arrival_time'];
                                 break;
                             }
                         }
@@ -1005,6 +1015,10 @@ class DoctorAdminHubService
                         'next_ticket' => $nextTicket ?? '-',
                         'waiting_count' => $waitingCount,
                         'completed_count' => $completedCount,
+                        'total_today' => count($queueList),
+                        'has_next' => $nextTicket !== null,
+                        'next_service' => $nextService,
+                        'next_time' => $nextTime,
                         'queue_patients' => $queueList,
                     ];
                 } else {
@@ -1080,6 +1094,17 @@ class DoctorAdminHubService
             $activeStaff = auth('staff')->user() ?? request()->user();
             if ($activeStaff && method_exists($activeStaff, 'unreadNotifications')) {
                 $unreadStaffNotificationsCount = $activeStaff->unreadNotifications()->count();
+            }
+        } catch (\Throwable $e) {
+        }
+
+        // Whether the clinic is taking bookings today (vacation mode stops new bookings).
+        $clinicOnVacation = false;
+        try {
+            if ($clinic && class_exists(\App\Models\ClinicAppointmentSetting::class)) {
+                $clinicOnVacation = (bool) (\App\Models\ClinicAppointmentSetting::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->value('vacation_mode') ?? false);
             }
         } catch (\Throwable $e) {
         }
@@ -1263,6 +1288,7 @@ class DoctorAdminHubService
             'registered_patients_count' => $registeredPatientsCount,
             'unread_notifications_count' => $unreadStaffNotificationsCount,
             'unread_chat_messages_count' => $unreadChatMessagesCount,
+            'clinic_on_vacation' => $clinicOnVacation,
             // Staff without access to the finance screens do not see the day's revenue.
             'kpis' => array_values(array_filter([
                 ['label' => __('مواعيد اليوم'), 'value' => number_format($todayAppointmentsCount), 'unit' => __('موعد'), 'icon' => 'medical_services', 'trend' => '—'],

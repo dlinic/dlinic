@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('وسائل الدفع ومستحقات العيادة |') }} {{ $data['clinic_name'] ?? __('لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl"
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
          x-data="{ 
             showPayoutModal: false, 
             payoutMethod: 'bank_transfer',
@@ -17,7 +17,7 @@
             :showThemeToggle="false" 
         />
 
-        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar">
+        <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
 
             {{-- رسائل التنبيه والنجاح --}}
             @if (session('success'))

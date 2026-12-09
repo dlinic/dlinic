@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('مراقبة القياسات الحيوية') }}</x-slot:title>
     <x-mobile.header :showBack="true" :backUrl="route('mobile.doctor-admin.dashboard')" :title="__('مراقبة القياسات الحيوية')" :subtitle="__('قراءات الضغط والنبض التي سجلها المرضى')" :showMenu="true" :showThemeToggle="false" />
-    <main class="p-4 space-y-3 text-right">
+    <main class="p-4 space-y-3 text-start">
         <a href="{{ route('mobile.doctor-admin.lab-reports') }}" class="block rounded-2xl bg-clinic-primary-soft p-3 text-sm font-bold text-clinic-primary">{{ __('الانتقال إلى التحاليل والأشعة الواردة ←') }}</a>
         @forelse($readings as $reading)
             <article class="rounded-2xl border p-4 space-y-2 {{ $reading['is_critical'] ? 'border-red-400 bg-red-50 dark:bg-red-950/30' : 'border-clinic-border bg-clinic-card' }}">

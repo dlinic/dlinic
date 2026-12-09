@@ -1,10 +1,10 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('لوحة التقارير والذكاء الإداري | إدارة العيادة') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('لوحة التقارير والذكاء الإداري')" :subtitle="$data['period']" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             {{-- 1. فلاتر التقرير: الفترة الزمنية والفرع --}}
             <div class="bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs space-y-2.5">

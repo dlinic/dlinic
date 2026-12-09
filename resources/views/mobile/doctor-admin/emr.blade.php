@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('الملف السريري للمريض (EMR) |') }} {{ $data['patient']['name'] }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl"
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
          x-data="{ activeTab: 'visits' }">
         <x-mobile.header 
             :showBack="true" 
@@ -12,7 +12,7 @@
             :showThemeToggle="false" 
         />
 
-        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar">
+        <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
 
             {{-- 1. بطاقة المريض الأساسية مع العلامات الحيوية وتنبيه الحساسية --}}
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 relative overflow-hidden">
@@ -155,7 +155,7 @@
             {{-- تبويب الزيارات --}}
             <div x-show="activeTab === 'visits'" x-transition class="space-y-2.5">
                 @forelse ($data['appointments'] as $appt)
-                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-right">
+                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-start">
                         <div class="flex items-center justify-between border-b border-clinic-border/50 pb-2">
                             <span class="text-[10px] font-mono font-bold text-clinic-primary">{{ $appt['code'] }}</span>
                             <span class="text-[9px] font-black px-2 py-0.5 rounded-full {{ $appt['status'] === 'completed' ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20' : 'bg-clinic-bg-subtle text-clinic-muted border border-clinic-border' }}">
@@ -182,7 +182,7 @@
             {{-- تبويب الروشتات --}}
             <div x-show="activeTab === 'prescriptions'" x-transition class="space-y-2.5">
                 @forelse ($data['prescriptions'] as $rx)
-                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-right">
+                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-start">
                         <div class="flex items-center justify-between border-b border-clinic-border/50 pb-2">
                             <h5 class="text-xs font-black text-clinic-text">{{ $rx['title'] }}</h5>
                             <span class="text-[9px] font-mono text-clinic-muted">{{ $rx['date'] }}</span>
@@ -216,7 +216,7 @@
                 </div>
 
                 @forelse ($data['care_instructions'] as $plan)
-                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-right">
+                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs space-y-2 text-start">
                         <div class="flex items-center justify-between border-b border-clinic-border/50 pb-2">
                             <span class="text-[9px] font-black px-2 py-0.5 rounded-md bg-{{ $plan['color'] ?? 'emerald' }}-500/10 text-{{ $plan['color'] ?? 'emerald' }}-700 dark:text-{{ $plan['color'] ?? 'emerald' }}-400 border border-{{ $plan['color'] ?? 'emerald' }}-500/20">
                                 {{ $plan['category'] ?? __('الحمية والتغذية') }}
@@ -255,7 +255,7 @@
             {{-- تبويب التحاليل والفحوصات --}}
             <div x-show="activeTab === 'labs'" x-transition class="space-y-2.5">
                 @forelse ($data['lab_reports'] as $lab)
-                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs flex items-center justify-between text-right">
+                    <div class="bg-clinic-card rounded-2xl p-3.5 border border-clinic-border shadow-2xs flex items-center justify-between text-start">
                         <div class="space-y-0.5">
                             <h5 class="text-xs font-black text-clinic-text">{{ $lab['title'] }}</h5>
                             <span class="text-[10px] text-clinic-muted">{{ $lab['date'] }}</span>
@@ -277,7 +277,7 @@
             {{-- تبويب العلامات الحيوية وضغط الدم --}}
             <div x-show="activeTab === 'vitals'" x-transition class="space-y-2.5">
                 @forelse ($data['blood_pressure_readings'] as $reading)
-                    <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between text-right">
+                    <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between text-start">
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-[18px] text-rose-500">favorite</span>
                             <div>

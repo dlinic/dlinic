@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('إدارة منتجات ومخزون المتجر | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('منتجات ومخزون المتجر')" :subtitle="__('إدارة المستلزمات الطبية والأجهزة ومستويات المخزون')" :showMenu="true" :showThemeToggle="false" />
 
@@ -25,7 +25,7 @@
         @php
             $productCategories = collect($data['products'])->pluck('category')->unique()->filter()->values();
         @endphp
-        <div class="px-4 pt-3 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right" id="product-category-tabs">
+        <div class="px-4 pt-3 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-start" id="product-category-tabs">
             <button type="button" data-filter="all" class="product-tab-btn min-h-[36px] text-xs font-bold px-3.5 py-1.5 rounded-xl whitespace-nowrap bg-clinic-primary text-white shadow-xs cursor-pointer transition-all">
                 {{ __('الكل (') }}{{ count($data['products']) }})
             </button>
@@ -37,7 +37,7 @@
         </div>
 
         <!-- 🔹 Main Products Content (No nested scroll) -->
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             <!-- شريط ملخص المخزون وزر الإضافة السريع -->
             <div class="flex items-center justify-between px-1 text-xs text-clinic-muted font-bold">
@@ -65,7 +65,7 @@
                         };
                         $isVisible = $prod['is_visible'] ?? true;
                     @endphp
-                    <div class="product-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                    <div class="product-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                          data-category="{{ $prod['category'] }}"
                          data-id="{{ $prod['id'] ?? $loop->iteration }}"
                          data-name="{{ $prod['name'] }}"
@@ -154,7 +154,7 @@
 
     <!-- 🛍️ Modal: إضافة منتج جديد -->
     <div id="add-product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-start">
             <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                 <h4 class="text-sm font-black text-clinic-text">{{ __('إضافة منتج طبي للمتجر') }}</h4>
                 <button type="button" onclick="closeAddProductModal()" aria-label="{{ __('إغلاق النافذة') }}" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
@@ -235,7 +235,7 @@
 
     <!-- ✏️ Modal: تعديل السعر والمخزون -->
     <div id="edit-product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-start">
             <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                 <h4 class="text-sm font-black text-clinic-text">{{ __('تعديل بيانات المنتج') }}</h4>
                 <button type="button" onclick="closeEditProductModal()" aria-label="{{ __('إغلاق النافذة') }}" class="w-8 h-8 rounded-xl bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center cursor-pointer">
@@ -308,7 +308,7 @@
 
     <!-- 🛑 Modal: تأكيد إخفاء/إظهار المنتج -->
     <div id="visibility-confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right">
+        <div class="bg-clinic-card w-full max-w-sm rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-start">
             <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 mx-auto flex items-center justify-center">
                 <span class="material-symbols-outlined text-[26px]">visibility_off</span>
             </div>

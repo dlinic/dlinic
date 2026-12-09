@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'schedules'">
     <x-slot:title>{{ __('مواعيد العمل والفروع | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('مواعيد العمل والفروع')" :subtitle="__('إدارة أيام وساعات الكشف وفترات الانتظار')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Branch Tabs Switcher -->
-        <div class="px-4 pt-3 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right">
+        <div class="px-4 pt-3 pb-2 flex items-center gap-2 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-start">
             <div id="branch-tabs-container" class="flex items-center gap-2 overflow-x-auto hide-scrollbar w-full">
                 @foreach ($data['branches'] as $idx => $b)
                     <button type="button" data-branch-index="{{ $idx }}" class="branch-tab-btn flex-1 text-xs font-black py-2.5 px-3 rounded-2xl whitespace-nowrap transition-all cursor-pointer {{ $idx === 0 ? 'bg-clinic-primary text-white shadow-xs' : 'bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60' }}">
@@ -17,7 +17,7 @@
         </div>
 
         <!-- 🔹 Main Schedules Content -->
-        <div class="p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-start">
 
             <!-- شريط العنوان وزر الإضافة السريع -->
             <div class="flex items-center justify-between px-1">
@@ -208,7 +208,7 @@
 
         <!-- 🔹 مودال إضافة فرع جديد (Add Branch Modal Popup) -->
         <div id="add-branch-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div id="add-branch-card" class="w-full max-w-md bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 max-h-[90vh] overflow-y-auto text-right shadow-2xl">
+            <div id="add-branch-card" class="w-full max-w-md bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 max-h-[90vh] overflow-y-auto text-start shadow-2xl">
                 <!-- رأس المودال -->
                 <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
@@ -226,7 +226,7 @@
                 </div>
 
                 <!-- نموذج إضافة الفرع -->
-                <form id="add-branch-form" onsubmit="handleAddBranchSubmit(event)" class="space-y-3.5 text-right">
+                <form id="add-branch-form" onsubmit="handleAddBranchSubmit(event)" class="space-y-3.5 text-start">
                     @csrf
 
                     <!-- 1. اسم الفرع -->
@@ -255,7 +255,7 @@
                             {{ __('رقم تليفون الفرع') }} <span class="text-rose-500">*</span>
                         </label>
                         <div class="relative">
-                            <input type="tel" id="branch-phone-input" name="phone" required placeholder="{{ __('01xxxxxxxxx أو 02xxxxxxxx') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right pr-9" />
+                            <input type="tel" id="branch-phone-input" name="phone" required placeholder="{{ __('01xxxxxxxxx أو 02xxxxxxxx') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start pr-9" />
                             <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-clinic-muted text-[18px]">call</span>
                         </div>
                     </div>
@@ -329,7 +329,7 @@
 
         <!-- 🔹 مودال إضافة إجازة أو استثناء طارئ (Add Exception Modal Popup) متوافق مع /api/v1/schedules/exceptions -->
         <div id="add-exception-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div id="add-exception-card" class="w-full max-w-md bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 max-h-[90vh] overflow-y-auto text-right shadow-2xl">
+            <div id="add-exception-card" class="w-full max-w-md bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 max-h-[90vh] overflow-y-auto text-start shadow-2xl">
                 <!-- رأس المودال -->
                 <div class="flex items-center justify-between pb-3 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
@@ -347,7 +347,7 @@
                 </div>
 
                 <!-- نموذج إضافة الاستثناء -->
-                <form id="add-exception-form" onsubmit="handleAddExceptionSubmit(event)" class="space-y-3.5 text-right">
+                <form id="add-exception-form" onsubmit="handleAddExceptionSubmit(event)" class="space-y-3.5 text-start">
                     <!-- 1. الفرع المستهدف -->
                     <div>
                         <label for="exception-branch-id" class="text-[10px] font-black text-clinic-muted block mb-1">
@@ -459,7 +459,7 @@
 
         <!-- 🔹 مودال تأكيد حذف الاستثناء (Delete Confirmation Modal Popup) -->
         <div id="delete-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div id="delete-confirm-card" class="w-full max-w-sm bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 text-right shadow-2xl">
+            <div id="delete-confirm-card" class="w-full max-w-sm bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 text-start shadow-2xl">
                 <!-- رأس ورسالة التأكيد -->
                 <div class="flex items-start gap-3">
                     <div class="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">

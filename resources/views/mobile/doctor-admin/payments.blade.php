@@ -1,10 +1,10 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('مدفوعات المواعيد | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('مدفوعات المواعيد')" :subtitle="__('إدارة عمليات السداد الإلكتروني واسترداد الأموال (Paymob)')" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             {{-- تنبيهات الحالة --}}
             @if(session('status') || session('success'))
@@ -160,7 +160,7 @@
 
     {{-- نافذة محرك استرداد الأموال التفاعلية (Executive Refund Bottom Sheet Modal) --}}
     <div id="refund-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs">
-        <div class="bg-clinic-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-right max-h-[90vh] overflow-y-auto">
+        <div class="bg-clinic-card w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-clinic-border shadow-2xl space-y-4 text-start max-h-[90vh] overflow-y-auto">
 
             {{-- رأس النافذة --}}
             <div class="flex items-center justify-between border-b border-clinic-border/50 pb-3">

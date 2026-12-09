@@ -1,12 +1,12 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('التحكم في ميزات التطبيق | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('التحكم في ميزات التطبيق')" :subtitle="__('تفعيل أو تعطيل الخدمات المتاحة للمرضى')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Features List by Category -->
-        <div class="p-4 space-y-4 pb-32 text-right">
+        <div class="p-4 space-y-4 pb-32 text-start">
 
             <!-- شريط تنبيه توضيحي -->
             <div class="bg-clinic-primary-soft rounded-2xl p-3 border border-clinic-primary/25 flex items-center gap-2.5 text-clinic-primary">

@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('إدارة وتنظيم طابور العيادة -') }} {{ $data['clinic_name'] ?? __('العيادة') }}</x-slot:title>
 
-    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="rtl">
+    <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <!-- 🔹 1. رأس الصفحة القياسي (مع زر الرجوع للوحة التحكم) -->
         <div class="shrink-0 z-30">
             <x-mobile.header
@@ -15,7 +15,7 @@
         </div>
 
         <!-- 🔹 2. المحتوى القابل للتمرير -->
-        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-right" id="queue-manager-container">
+        <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-3.5 pb-6 text-start" id="queue-manager-container">
 
             <!-- 🌟 2.1 شريط ملخص الطابور والتحكم السريع -->
             <div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3">
@@ -66,7 +66,7 @@
                         $isInside = ($qp['status'] === 'inside');
                         $isNext = str_contains($qp['status_label'] ?? '', __('التالي'));
                     @endphp
-                    <div id="patient-row-{{ $qp['ticket'] }}" data-ticket="{{ $qp['ticket'] }}" data-status="{{ $qp['status'] }}" class="patient-queue-card bg-clinic-card rounded-2xl border p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-right {{ $isInside ? 'border-emerald-500/40 bg-emerald-500/5 ring-1 ring-emerald-500/20' : 'border-clinic-border/80' }}">
+                    <div id="patient-row-{{ $qp['ticket'] }}" data-ticket="{{ $qp['ticket'] }}" data-status="{{ $qp['status'] }}" class="patient-queue-card bg-clinic-card rounded-2xl border p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-start {{ $isInside ? 'border-emerald-500/40 bg-emerald-500/5 ring-1 ring-emerald-500/20' : 'border-clinic-border/80' }}">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="ticket-badge w-10 h-10 rounded-2xl {{ $isInside ? 'bg-emerald-500 text-white shadow-xs' : 'bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 shadow-2xs' }} font-mono font-black flex items-center justify-center text-xs shrink-0">
@@ -195,7 +195,7 @@
     <!-- 🔹 Modals Slot: مودال الحجز المباشر بالعيادة (Walk-in Modal) -->
     <x-slot:modals>
         <div id="walkin-modal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] {{ request()->has('open_walkin') ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none' }} transition-opacity duration-300 flex items-end justify-center">
-            <div id="walkin-modal-card" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform {{ request()->has('open_walkin') ? 'translate-y-0' : 'translate-y-full' }} transition-transform duration-300 text-right select-none max-h-[85%] overflow-y-auto hide-scrollbar">
+            <div id="walkin-modal-card" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform {{ request()->has('open_walkin') ? 'translate-y-0' : 'translate-y-full' }} transition-transform duration-300 text-start select-none max-h-[85%] overflow-y-auto hide-scrollbar">
                 <!-- مقبض سحب علوي -->
                 <div class="w-12 h-1.5 bg-clinic-border/80 rounded-full mx-auto -mt-1 mb-1"></div>
 
@@ -225,7 +225,7 @@
                     <div class="grid grid-cols-2 gap-2.5">
                         <div class="space-y-1">
                             <label class="text-[11px] font-bold text-clinic-text block">{{ __('رقم الهاتف') }} <span class="text-rose-500">*</span></label>
-                            <input type="tel" id="walkin-phone" placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden dir-ltr text-right" />
+                            <input type="tel" id="walkin-phone" placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden dir-ltr text-start" />
                         </div>
                         <div class="space-y-1">
                             <label class="text-[11px] font-bold text-clinic-text block">{{ __('السن') }}</label>
@@ -274,7 +274,7 @@
 
         <!-- مودال الملف السريري السريع (Quick EMR Modal) -->
         <div id="emr-modal" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="emr-modal-card" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-right select-none max-h-[85%] overflow-y-auto hide-scrollbar">
+            <div id="emr-modal-card" class="w-full bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 text-start select-none max-h-[85%] overflow-y-auto hide-scrollbar">
                 <!-- مقبض سحب علوي -->
                 <div class="w-12 h-1.5 bg-clinic-border/80 rounded-full mx-auto -mt-1 mb-1"></div>
 

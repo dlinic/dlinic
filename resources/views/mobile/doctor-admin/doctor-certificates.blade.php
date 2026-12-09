@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'settings'">
     <x-slot:title>{{ __('إدارة الشهادات والاعتمادات الطبية |') }} {{ $data['doctor']['name'] }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl"
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
          x-data="{ 
             activeTab: 'credentials',
             showCertModal: false,
@@ -17,7 +17,7 @@
             :showThemeToggle="false" 
         />
 
-        <div class="p-4 space-y-4 pb-32 text-right flex-1 overflow-y-auto hide-scrollbar">
+        <div class="p-4 space-y-4 pb-32 text-start flex-1 overflow-y-auto hide-scrollbar">
 
             {{-- رسالة نجاح العملية --}}
             @if (session('success'))
@@ -257,7 +257,7 @@
                     {{-- قائمة الشهادات الحالية --}}
                     <div class="space-y-2.5">
                         @forelse ($data['certificates'] as $cert)
-                            <div class="p-3.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60 flex items-start justify-between gap-3 text-right">
+                            <div class="p-3.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60 flex items-start justify-between gap-3 text-start">
                                 <div class="flex items-start gap-2.5 min-w-0">
                                     <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 flex items-center justify-center shrink-0 mt-0.5">
                                         <span class="material-symbols-outlined text-[18px]">school</span>
@@ -307,7 +307,7 @@
                     {{-- قائمة الجوائز الحالية --}}
                     <div class="space-y-2.5">
                         @forelse ($data['awards'] as $award)
-                            <div class="p-3.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60 flex items-start justify-between gap-3 text-right">
+                            <div class="p-3.5 rounded-2xl bg-clinic-bg-subtle border border-clinic-border/60 flex items-start justify-between gap-3 text-start">
                                 <div class="flex items-start gap-2.5 min-w-0">
                                     <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0 mt-0.5">
                                         <span class="material-symbols-outlined text-[18px]">military_tech</span>
@@ -339,7 +339,7 @@
 
         <!-- 🔹 Modal: Add Certificate -->
         <div x-show="showCertModal" x-cloak class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-            <div @click.away="showCertModal = false" class="bg-clinic-card border border-clinic-border rounded-3xl w-full max-w-md p-4 space-y-4 shadow-xl text-right">
+            <div @click.away="showCertModal = false" class="bg-clinic-card border border-clinic-border rounded-3xl w-full max-w-md p-4 space-y-4 shadow-xl text-start">
                 <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                     <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-clinic-primary text-[18px]">school</span>
@@ -402,7 +402,7 @@
 
         <!-- 🔹 Modal: Add Award -->
         <div x-show="showAwardModal" x-cloak class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-            <div @click.away="showAwardModal = false" class="bg-clinic-card border border-clinic-border rounded-3xl w-full max-w-md p-4 space-y-4 shadow-xl text-right">
+            <div @click.away="showAwardModal = false" class="bg-clinic-card border border-clinic-border rounded-3xl w-full max-w-md p-4 space-y-4 shadow-xl text-start">
                 <div class="flex items-center justify-between border-b border-clinic-border/60 pb-2.5">
                     <h4 class="text-xs font-black text-clinic-text flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-amber-500 text-[18px]">military_tech</span>

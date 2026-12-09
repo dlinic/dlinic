@@ -4,7 +4,7 @@
     <div class="min-h-full flex flex-col select-none relative bg-clinic-bg" id="services-pricing-root">
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('تسعير وإدارة الخدمات')" :subtitle="__('الخدمات الطبية والأسعار وفروع العيادة')" :showMenu="true" :showThemeToggle="false" />
 
-        <div class="p-4 space-y-4 pb-28 text-right">
+        <div class="p-4 space-y-4 pb-28 text-start">
 
             {{-- رسالة النجاح عند الحفظ أو التعديل (SSR Fallback) --}}
             @if (session('status'))
@@ -233,7 +233,7 @@
                 {{-- رسالة أخطاء الـ API --}}
                 <div id="add-modal-errors" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1"></div>
 
-                <form id="add-service-form" action="{{ route('mobile.doctor-admin.services.store') }}" method="POST" onsubmit="handleCreateService(event)" class="space-y-3.5 text-right">
+                <form id="add-service-form" action="{{ route('mobile.doctor-admin.services.store') }}" method="POST" onsubmit="handleCreateService(event)" class="space-y-3.5 text-start">
                     @csrf
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('اسم الخدمة الطبية') }} <span class="text-rose-500">*</span></label>
@@ -362,7 +362,7 @@
                 {{-- رسالة أخطاء الـ API --}}
                 <div id="edit-modal-errors" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold space-y-1"></div>
 
-                <form id="edit-service-form" action="" method="POST" onsubmit="handleUpdateService(event)" class="space-y-3.5 text-right">
+                <form id="edit-service-form" action="" method="POST" onsubmit="handleUpdateService(event)" class="space-y-3.5 text-start">
                     @csrf
                     @method('PUT')
                     <input type="hidden" id="edit_service_id" name="service_id" value="" />
@@ -561,7 +561,7 @@
                 info: 'info'
             };
 
-            toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-right pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
+            toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-start pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
             toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${message}</span>`;
 
             setTimeout(() => {

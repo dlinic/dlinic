@@ -6,7 +6,7 @@
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('طاقم عمل العيادة')" :subtitle="__('إدارة السكرتارية والتمريض وحسابات الموظفين')" :showMenu="true" :showThemeToggle="false" />
 
         <!-- 🔹 Filter Pills Bar (مبني على الدور الوظيفي staff_type + الكل) -->
-        <div class="px-4 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-right" id="staff-role-tabs">
+        <div class="px-4 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto hide-scrollbar bg-clinic-card/80 backdrop-blur-md border-b border-clinic-border/60 z-30 flex-shrink-0 text-start" id="staff-role-tabs">
             @php
                 $staffTypeTabs = [
                     ['slug' => 'all', 'label' => __('الكل')],
@@ -22,7 +22,7 @@
         </div>
 
         <!-- 🔹 Staff Cards List -->
-        <div class="flex-1 p-4 space-y-3.5 pb-32 text-right">
+        <div class="flex-1 p-4 space-y-3.5 pb-32 text-start">
 
             <div class="flex items-center justify-between px-1 text-[11px] text-clinic-muted font-bold">
                 <span id="staff-visible-summary">{{ __('إجمالي الطاقم:') }} <strong>{{ count($data['staff']) }}</strong> {{ __('أفراد') }}</span>
@@ -30,7 +30,7 @@
 
             <div class="space-y-3" id="staff-cards-container">
                 @foreach ($data['staff'] as $member)
-                    <div class="staff-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                    <div class="staff-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                          data-id="{{ $member['id'] ?? 0 }}"
                          data-role="{{ $member['category'] ?? 'all' }}">
                         <!-- رأس كارت الموظف -->
@@ -127,7 +127,7 @@
 
         <!-- 🔹 مودال إضافة موظف جديد -->
         <div id="add-staff-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="add-staff-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[88vh] overflow-y-auto text-right">
+            <div id="add-staff-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[88vh] overflow-y-auto text-start">
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[20px] text-clinic-primary">person_add</span>
@@ -142,7 +142,7 @@
                     <!-- 1. الاسم الكامل -->
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الاسم الكامل') }}</label>
-                        <input type="text" id="staff-name-input" placeholder="{{ __('مثال: أ/ روان إبراهيم') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <input type="text" id="staff-name-input" placeholder="{{ __('مثال: أ/ روان إبراهيم') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
 
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
@@ -185,7 +185,7 @@
                         <div class="relative ui-dropdown-container" id="staff-type-dropdown">
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور الوظيفي') }}</label>
                             <input type="hidden" name="staff_type" id="staff-type-input" value="secretary" />
-                            <button type="button" id="staff-type-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
+                            <button type="button" id="staff-type-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-start shadow-2xs">
                                 <span id="staff-type-label" class="truncate">{{ __('سكرتارية واستقبال') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="staff-type-chevron">expand_more</span>
                             </button>
@@ -205,7 +205,7 @@
                         <div class="relative ui-dropdown-container" id="role-dropdown">
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور') }}</label>
                             <input type="hidden" name="role_id" id="role-input" value="" />
-                            <button type="button" id="role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
+                            <button type="button" id="role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-start shadow-2xs">
                                 <span id="role-label" class="truncate">—</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="role-chevron">expand_more</span>
                             </button>
@@ -294,7 +294,7 @@
 
         <!-- 🔹 مودال تعديل بيانات الموظف (Edit Staff Modal) -->
         <div id="edit-staff-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end justify-center">
-            <div id="edit-staff-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[88vh] overflow-y-auto text-right">
+            <div id="edit-staff-card" class="w-full max-w-md bg-clinic-card border-t border-clinic-border rounded-t-[32px] p-5 space-y-4 transform translate-y-full transition-transform duration-300 max-h-[88vh] overflow-y-auto text-start">
                 <input type="hidden" id="edit-staff-id" value="" />
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60">
                     <div class="flex items-center gap-2">
@@ -310,7 +310,7 @@
                     <!-- 1. الاسم الكامل -->
                     <div>
                         <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الاسم الكامل') }}</label>
-                        <input type="text" id="edit-staff-name-input" placeholder="{{ __('مثال: أ/ روان إبراهيم') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <input type="text" id="edit-staff-name-input" placeholder="{{ __('مثال: أ/ روان إبراهيم') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
 
                         @if ($bilingualContentEnabled ?? false)
                             <div class="mt-2 space-y-1 rounded-xl border border-clinic-border/70 bg-clinic-bg-subtle/50 p-2.5">
@@ -353,7 +353,7 @@
                         <div class="relative ui-dropdown-container" id="edit-staff-type-dropdown">
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور الوظيفي') }}</label>
                             <input type="hidden" name="staff_type" id="edit-staff-type-input" value="secretary" />
-                            <button type="button" id="edit-staff-type-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
+                            <button type="button" id="edit-staff-type-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-start shadow-2xs">
                                 <span id="edit-staff-type-label" class="truncate">{{ __('سكرتارية واستقبال') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="edit-staff-type-chevron">expand_more</span>
                             </button>
@@ -373,7 +373,7 @@
                         <div class="relative ui-dropdown-container" id="edit-role-dropdown">
                             <label class="text-[10px] font-black text-clinic-muted block mb-1">{{ __('الدور') }}</label>
                             <input type="hidden" name="role_id" id="edit-role-input" value="" />
-                            <button type="button" id="edit-role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-right shadow-2xs">
+                            <button type="button" id="edit-role-trigger" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary flex items-center justify-between cursor-pointer transition-colors text-start shadow-2xs">
                                 <span id="edit-role-label" class="truncate">{{ __('اختر الدور...') }}</span>
                                 <span class="material-symbols-outlined text-[16px] text-clinic-muted transition-transform shrink-0" id="edit-role-chevron">expand_more</span>
                             </button>
@@ -452,7 +452,7 @@
 
         <!-- 🔹 مودال تأكيد حذف الموظف (Delete Confirmation Modal Popup) -->
         <div id="delete-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div id="delete-confirm-card" class="w-full max-w-sm bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 text-right shadow-2xl">
+            <div id="delete-confirm-card" class="w-full max-w-sm bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-4 transform translate-y-full sm:translate-y-0 transition-transform duration-300 text-start shadow-2xl">
                 <!-- رأس ورسالة التأكيد -->
                 <div class="flex items-start gap-3">
                     <div class="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
@@ -481,7 +481,7 @@
 
         <!-- 🔹 مودال تعديل صلاحيات الموظف (Edit Permissions Multi-select Modal Popup) -->
         <div id="edit-permissions-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div id="edit-permissions-card" class="w-full max-w-md bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-3.5 transform translate-y-full sm:translate-y-0 transition-transform duration-300 max-h-[88vh] flex flex-col text-right shadow-2xl">
+            <div id="edit-permissions-card" class="w-full max-w-md bg-clinic-card border-t sm:border border-clinic-border rounded-t-[32px] sm:rounded-3xl p-5 space-y-3.5 transform translate-y-full sm:translate-y-0 transition-transform duration-300 max-h-[88vh] flex flex-col text-start shadow-2xl">
                 <!-- Header -->
                 <div class="flex items-center justify-between pb-2 border-b border-clinic-border/60 shrink-0">
                     <div class="flex items-center gap-2">
@@ -501,7 +501,7 @@
                 <!-- Search & Quick Selection Toolbar -->
                 <div class="space-y-2 shrink-0">
                     <div class="relative">
-                        <input type="text" id="permission-search-input" placeholder="{{ __('بحث في الصلاحيات المتاحة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 pr-8 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-right" />
+                        <input type="text" id="permission-search-input" placeholder="{{ __('بحث في الصلاحيات المتاحة...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 pr-8 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary text-start" />
                         <span class="material-symbols-outlined text-[16px] text-clinic-muted absolute right-2.5 top-1/2 -translate-y-1/2">search</span>
                     </div>
 
@@ -596,7 +596,7 @@
                     info: 'info'
                 };
 
-                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-right pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
+                toast.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 flex items-center gap-2 max-w-[90vw] text-start pointer-events-none opacity-100 translate-y-0 ${colors[type] || colors.info}`;
                 toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icons[type] || 'info'}</span><span>${message}</span>`;
 
                 setTimeout(() => {
@@ -753,7 +753,7 @@
                 }).join('') : {{ \Illuminate\Support\Js::from(__('<span class="text-[9px] text-clinic-muted font-bold">لا توجد صلاحيات ممنوحة</span>')) }};
 
                 return `
-                    <div class="staff-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-right"
+                    <div class="staff-card-item bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3 hover:border-clinic-primary/40 transition-all text-start"
                          data-id="${member.id}"
                          data-role="${staffType}">
                         <!-- رأس كارت الموظف -->

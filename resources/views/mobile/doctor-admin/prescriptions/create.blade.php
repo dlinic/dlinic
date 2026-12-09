@@ -1,7 +1,7 @@
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('كتابة روشتة إلكترونية |') }} {{ $data['clinic_name'] ?? __('لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-between select-none relative bg-clinic-bg" dir="rtl">
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header 
             :showBack="true" 
             :backUrl="route('mobile.doctor-admin.prescriptions')" 
@@ -11,7 +11,7 @@
             :showThemeToggle="false" 
         />
 
-        <div class="p-4 space-y-4 pb-28 text-right flex-1 overflow-y-auto hide-scrollbar"
+        <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar"
              x-data="{
                 medications: [
                     { name: '', dose: '', frequency: 'كل 12 ساعة بعد الأكل', duration: '5 أيام', instructions: '' }
