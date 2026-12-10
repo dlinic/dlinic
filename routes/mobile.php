@@ -155,6 +155,14 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     Route::get('/profile/prescriptions/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadPrescription'])->whereNumber('id')->name('profile.prescriptions.download');
     Route::get('/profile/lab-reports/{id}/download', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'downloadLabReport'])->whereNumber('id')->name('profile.lab-reports.download');
 
+    // Questions to the doctor are open to every clinic, not tied to the video-consultations feature.
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
+        Route::get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])->name('telehealth.qa');
+        Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
+        Route::post('/telehealth/qa/faqs/{id}/like', [\App\Http\Controllers\Mobile\TelehealthController::class, 'toggleLikeFaq'])->name('telehealth.qa.faqs.like');
+        Route::post('/telehealth/qa/faqs/{id}/view', [\App\Http\Controllers\Mobile\TelehealthController::class, 'incrementFaqView'])->name('telehealth.qa.faqs.view');
+    });
+
     // Section 4: Telehealth & Consultations Flow
     Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':video-consultations'])->group(function () {
         Route::get('/video-waiting-room', \App\Http\Controllers\Mobile\MobileVideoWaitingRoomController::class)->name('video-waiting-room');
@@ -167,13 +175,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
             Route::post('/telehealth/chat/attachments/{messageId}/confirm-download', [\App\Http\Controllers\Mobile\TelehealthController::class, 'confirmChatAttachmentDownload'])->whereNumber('messageId')->name('telehealth.chat.confirm-download');
             Route::get('/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('telehealth.audio-call');
             Route::get('/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('telehealth.pre-call-check');
-            Route::post('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'submitQuestion'])->name('telehealth.qa.store');
-            Route::post('/telehealth/qa/faqs/{id}/like', [\App\Http\Controllers\Mobile\TelehealthController::class, 'toggleLikeFaq'])->name('telehealth.qa.faqs.like');
-            Route::post('/telehealth/qa/faqs/{id}/view', [\App\Http\Controllers\Mobile\TelehealthController::class, 'incrementFaqView'])->name('telehealth.qa.faqs.view');
         });
-        Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)
-            ->get('/telehealth/qa', [\App\Http\Controllers\Mobile\TelehealthController::class, 'qa'])
-            ->name('telehealth.qa');
 
         // The same authorized room is accessible to its patient and assigned doctor.
         Route::middleware(\App\Http\Middleware\EnsureTelehealthParticipantAccess::class)->group(function () {
@@ -313,6 +315,11 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/qa/{id}/reply', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'replyQA'])->name('doctor-admin.qa.reply');
         Route::post('/doctor-admin/qa/{id}/toggle-publish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'togglePublishQA'])->name('doctor-admin.qa.toggle-publish');
         Route::post('/doctor-admin/qa/{id}/update-answer', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateAnswer'])->name('doctor-admin.qa.update-answer');
+        Route::post('/doctor-admin/qa-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeQaCategory'])->name('doctor-admin.qa-categories.store');
+        Route::post('/doctor-admin/qa-categories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateQaCategory'])->whereNumber('id')->name('doctor-admin.qa-categories.update');
+        Route::delete('/doctor-admin/qa-categories/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteQaCategory'])->whereNumber('id')->name('doctor-admin.qa-categories.delete');
+        Route::post('/doctor-admin/qa/{id}/reject', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rejectQA'])->name('doctor-admin.qa.reject');
+        Route::delete('/doctor-admin/qa/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteQA'])->name('doctor-admin.qa.delete');
         Route::post('/doctor-admin/qa', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeQA'])->name('doctor-admin.qa.store');
 
         // Patient Directory (Section 6)

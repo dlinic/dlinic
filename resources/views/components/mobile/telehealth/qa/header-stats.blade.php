@@ -1,6 +1,7 @@
 @props([
     'totalFaqs' => 0,
     'answeredCount' => 0,
+    'chatAvailable' => true,
 ])
 
 <!-- 🌟 شريط إحصائي علوي متناسق 100% مع نمط صفحات العيادة -->
@@ -18,7 +19,7 @@
     </div>
 
     <!-- أزرار الإجراء السريع: سطر واحد أنيق بدون أي انكسار أو اقتطاع -->
-    <div class="grid grid-cols-2 gap-2 pt-1 border-t border-clinic-border/60">
+    <div class="grid {{ $chatAvailable ? 'grid-cols-2' : 'grid-cols-1' }} gap-2 pt-1 border-t border-clinic-border/60">
         <button type="button" 
                 id="btn-open-ask-modal-cta"
                 class="bg-clinic-primary hover:bg-clinic-primary-hover active:scale-[0.98] text-white text-[10.5px] font-black py-2.5 px-1.5 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap">
@@ -26,10 +27,12 @@
             <span>{{ __('mobile.telehealth.qa.ask_short') }}</span>
         </button>
 
+        @if ($chatAvailable)
         <a href="{{ route('mobile.telehealth.chat') }}" 
            class="bg-clinic-primary-soft hover:bg-clinic-primary/20 active:scale-[0.98] text-clinic-primary border border-clinic-primary/30 text-[10.5px] font-black py-2.5 px-1.5 rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap">
             <span class="material-symbols-outlined text-[15px] text-clinic-primary shrink-0">forum</span>
             <span>{{ __('mobile.telehealth.qa.live_chat_short') }}</span>
         </a>
+        @endif
     </div>
 </div>

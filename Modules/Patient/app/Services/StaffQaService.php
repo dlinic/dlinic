@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Modules\Patient\Services;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
-use Modules\Notification\Models\MobilePatientNotification;
 use Modules\Patient\Models\QaQuestion;
 
 class StaffQaService
@@ -58,25 +55,7 @@ class StaffQaService
         $question->update($updates);
         $question->refresh();
 
-        if ($question->patient_id) {
-            try {
-                MobilePatientNotification::create([
-                    'clinic_id' => $question->clinic_id,
-                    'patient_id' => $question->patient_id,
-                    'type' => 'qa_reply',
-                    'reference_type' => 'qa_question',
-                    'reference_id' => $question->id,
-                    'title' => 'تم الرد على استشارتك الطبية',
-                    'message' => 'قام الطبيب بالرد على سؤالك: '.Str::limit($question->question, 60),
-                    'action_url' => '/mobile/telehealth/qa',
-                    'action_label' => 'عرض الإجابة',
-                    'icon' => 'medical_services',
-                    'color' => 'emerald',
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning('Failed to dispatch QA reply notification: '.$e->getMessage());
-            }
-        }
+        app(QaNotificationService::class)->notifyPatientAnswered($question);
 
         return $question->load(['patient', 'category']);
     }

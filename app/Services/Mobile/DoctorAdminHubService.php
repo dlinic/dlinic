@@ -4716,6 +4716,19 @@ HTML;
                 'published_count' => $publishedRows->count(),
                 'is_pediatric' => $isPediatric,
                 'categories' => $categories,
+                'category_list' => \Modules\Patient\Models\QaCategory::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)
+                    ->withCount(['questions' => fn ($questions) => $questions->withoutGlobalScopes()])
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn ($category) => [
+                        'id' => $category->id,
+                        'name' => $category->name,
+                        'name_en' => $category->name_en,
+                        'is_active' => (bool) $category->is_active,
+                        'questions_count' => (int) $category->questions_count,
+                    ])->values()->all(),
                 'pending_questions' => $pendingRows->map(fn ($question) => [
                     'id' => (string) $question->id,
                     'patient_name' => $question->is_anonymous ? __('مريض') : ($question->patient?->name ?? __('مريض')),
@@ -4813,6 +4826,150 @@ HTML;
             'success' => true,
             'message' => $newState ? __('تم نشر السؤال في بنك الأسئلة الشائعة.') : __('تم إلغاء نشر السؤال من بنك الأسئلة الشائعة.'),
             'is_published' => $newState,
+            'data' => $this->getQAManagementData(),
+        ];
+    }
+
+    /**
+     * Add a question category, or rename / show / hide one when $id is given. Patients pick from active ones.
+     *
+     * @param  array{name: string, name_en?: ?string, is_active?: bool}  $input
+     */
+    public function saveQaCategory(array $input, string|int|null $id = null): array
+    {
+        $staff = $this->authorizedClinicStaff('manage_chat');
+        if (! $staff) {
+            return ['success' => false, 'message' => __('غير مصرح بإدارة الأسئلة الطبية.'), 'error_code' => 403];
+        }
+
+        $clinicId = (int) $staff->clinic_id;
+        $category = null;
+        if ($id !== null) {
+            $category = \Modules\Patient\Models\QaCategory::withoutGlobalScopes()->where('clinic_id', $clinicId)->find((int) $id);
+            if (! $category) {
+                return ['success' => false, 'message' => __('التصنيف غير موجود.'), 'error_code' => 404];
+            }
+        }
+
+        $name = trim($input['name']);
+        $duplicate = \Modules\Patient\Models\QaCategory::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->where('name', $name)
+            ->when($category, fn ($query) => $query->whereKeyNot($category->id))
+            ->exists();
+        if ($duplicate) {
+            return ['success' => false, 'message' => __('يوجد تصنيف بنفس الاسم.'), 'error_code' => 422];
+        }
+
+        $values = [
+            'name' => $name,
+            'name_en' => filled($input['name_en'] ?? null) ? trim((string) $input['name_en']) : null,
+        ];
+        if (array_key_exists('is_active', $input)) {
+            $values['is_active'] = (bool) $input['is_active'];
+        }
+
+        if ($category) {
+            $category->update($values);
+        } else {
+            // Arabic names give an empty slug, so fall back to a unique code; the slug only filters the patient list.
+            $slug = \Illuminate\Support\Str::slug((string) ($values['name_en'] ?? $name)) ?: 'cat';
+            $slug .= '-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(5));
+            $category = \Modules\Patient\Models\QaCategory::create($values + [
+                'clinic_id' => $clinicId,
+                'slug' => $slug,
+                'icon' => 'quiz',
+                'sort_order' => (int) \Modules\Patient\Models\QaCategory::withoutGlobalScopes()->where('clinic_id', $clinicId)->max('sort_order') + 1,
+                'is_active' => $values['is_active'] ?? true,
+            ]);
+        }
+
+        return [
+            'success' => true,
+            'message' => $id === null ? __('تمت إضافة التصنيف.') : __('تم حفظ التصنيف.'),
+            'category_id' => $category->id,
+            'data' => $this->getQAManagementData(),
+        ];
+    }
+
+    /**
+     * Delete a category. Its questions stay, without a category.
+     */
+    public function deleteQaCategory(string|int $id): array
+    {
+        $staff = $this->authorizedClinicStaff('manage_chat');
+        if (! $staff) {
+            return ['success' => false, 'message' => __('غير مصرح بإدارة الأسئلة الطبية.'), 'error_code' => 403];
+        }
+        $category = \Modules\Patient\Models\QaCategory::withoutGlobalScopes()->where('clinic_id', (int) $staff->clinic_id)->find((int) $id);
+        if (! $category) {
+            return ['success' => false, 'message' => __('التصنيف غير موجود.'), 'error_code' => 404];
+        }
+
+        \Modules\Patient\Models\QaQuestion::withoutGlobalScopes()->where('category_id', $category->id)->update(['category_id' => null]);
+        $category->delete();
+
+        return [
+            'success' => true,
+            'message' => __('تم حذف التصنيف.'),
+            'data' => $this->getQAManagementData(),
+        ];
+    }
+
+    /**
+     * Decline a waiting question; the patient sees it as declined, with the optional reason, and is notified.
+     */
+    public function rejectQA(string|int $id, ?string $reason = null): array
+    {
+        $staff = $this->authorizedClinicStaff('manage_chat');
+        if (! $staff) {
+            return ['success' => false, 'message' => __('غير مصرح بإدارة الأسئلة الطبية.'), 'error_code' => 403];
+        }
+        $question = $this->findScopedQaQuestion($staff, $id);
+        if (! $question || $question->status !== 'pending') {
+            return ['success' => false, 'message' => __('السؤال غير موجود.'), 'error_code' => 404];
+        }
+        if (! $this->staffCanAccessQaQuestion($staff, $question)) {
+            return ['success' => false, 'message' => __('غير مصرح بالوصول إلى هذا السؤال الطبي.'), 'error_code' => 403];
+        }
+
+        $question->update([
+            'status' => 'rejected',
+            'is_published' => false,
+            'published_at' => null,
+            'moderation_reason' => filled($reason) ? trim((string) $reason) : null,
+        ]);
+        app(\Modules\Patient\Services\QaNotificationService::class)->notifyPatientRejected($question);
+
+        return [
+            'success' => true,
+            'message' => __('تم رفض السؤال وإبلاغ المريض.'),
+            'data' => $this->getQAManagementData(),
+        ];
+    }
+
+    /**
+     * Remove a question for good, whatever its state. The patient no longer sees it.
+     */
+    public function deleteQA(string|int $id): array
+    {
+        $staff = $this->authorizedClinicStaff('manage_chat');
+        if (! $staff) {
+            return ['success' => false, 'message' => __('غير مصرح بإدارة الأسئلة الطبية.'), 'error_code' => 403];
+        }
+        $question = $this->findScopedQaQuestion($staff, $id);
+        if (! $question) {
+            return ['success' => false, 'message' => __('السؤال غير موجود.'), 'error_code' => 404];
+        }
+        if (! $this->staffCanAccessQaQuestion($staff, $question)) {
+            return ['success' => false, 'message' => __('غير مصرح بالوصول إلى هذا السؤال الطبي.'), 'error_code' => 403];
+        }
+
+        $question->delete();
+
+        return [
+            'success' => true,
+            'message' => __('تم حذف السؤال.'),
             'data' => $this->getQAManagementData(),
         ];
     }
@@ -4938,24 +5095,7 @@ HTML;
 
     private function notifyPatientOfQaAnswer(\Modules\Patient\Models\QaQuestion $question): void
     {
-        if (! $question->patient_id || ! $this->tableExists('mobile_patient_notifications')) {
-            return;
-        }
-        try {
-            \Modules\Notification\Models\MobilePatientNotification::create([
-                'clinic_id' => $question->clinic_id,
-                'patient_id' => $question->patient_id,
-                'type' => 'qa_answered',
-                'reference_type' => 'qa_question',
-                'reference_id' => $question->id,
-                'title' => 'تم الرد على استفسارك الطبي',
-                'message' => 'أضاف الطبيب رداً على استفسارك: '.$question->question,
-                'icon' => 'medical_services',
-                'color' => 'primary',
-            ]);
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
+        app(\Modules\Patient\Services\QaNotificationService::class)->notifyPatientAnswered($question);
     }
 
     /**

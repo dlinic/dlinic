@@ -1210,8 +1210,8 @@ class DoctorAdminHubController extends Controller
     public function storeQA(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $validated = $request->validate([
-            'question' => 'required|string|max:500',
-            'question_en' => 'nullable|string|max:500',
+            'question' => 'required|string|max:255',
+            'question_en' => 'nullable|string|max:255',
             'answer' => 'required|string|max:2000',
             'answer_en' => 'nullable|string|max:2000',
             'details_en' => 'nullable|string|max:2000',
@@ -1242,6 +1242,56 @@ class DoctorAdminHubController extends Controller
         }
 
         return redirect()->back()->with('status', $res['message']);
+    }
+
+    public function rejectQA(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate(['reason' => 'nullable|string|max:500']);
+
+        return $this->qaActionResponse($request, $this->adminHubService->rejectQA($id, $validated['reason'] ?? null));
+    }
+
+    public function deleteQA(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        return $this->qaActionResponse($request, $this->adminHubService->deleteQA($id));
+    }
+
+    public function storeQaCategory(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        return $this->qaActionResponse($request, $this->adminHubService->saveQaCategory($this->validateQaCategory($request)));
+    }
+
+    public function updateQaCategory(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        return $this->qaActionResponse($request, $this->adminHubService->saveQaCategory($this->validateQaCategory($request), $id));
+    }
+
+    public function deleteQaCategory(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        return $this->qaActionResponse($request, $this->adminHubService->deleteQaCategory($id));
+    }
+
+    /**
+     * @return array{name: string, name_en?: ?string, is_active?: bool}
+     */
+    private function validateQaCategory(\Illuminate\Http\Request $request): array
+    {
+        return $request->validate([
+            'name' => 'required|string|max:100',
+            'name_en' => 'nullable|string|max:100',
+            'is_active' => 'sometimes|boolean',
+        ]);
+    }
+
+    private function qaActionResponse(\Illuminate\Http\Request $request, array $res): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        if ($request->expectsJson() || $request->ajax()) {
+            return $this->mobileApiResponse($res, ! empty($res['success']) ? 200 : ($res['error_code'] ?? 400));
+        }
+
+        return empty($res['success'])
+            ? redirect()->back()->with('error', $res['message'])
+            : redirect()->back()->with('status', $res['message']);
     }
 
     public function updateAnswer(\Illuminate\Http\Request $request, string $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse

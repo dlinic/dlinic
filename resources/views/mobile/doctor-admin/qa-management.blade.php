@@ -16,6 +16,10 @@
                     <span>{{ __('الأسئلة الشائعة المنشورة') }}</span>
                     <span id="qa-published-count" class="text-[10px] font-mono text-clinic-muted font-bold">({{ $data['published_count'] ?? count($data['published_faqs']) }})</span>
                 </button>
+                <button type="button" onclick="switchQATab('categories')" id="tab-btn-categories" class="qa-tab-btn flex-1 py-2 text-xs font-black rounded-xl text-clinic-muted hover:text-clinic-text transition-all flex items-center justify-center gap-1.5">
+                    <span>{{ __('التصنيفات') }}</span>
+                    <span class="text-[10px] font-mono text-clinic-muted font-bold">({{ count($data['category_list'] ?? []) }})</span>
+                </button>
             </div>
         </div>
 
@@ -89,6 +93,16 @@
                                 <span class="material-symbols-outlined text-[16px]">send</span>
                                 <span>{{ __('إرسال الرد واعتماده') }}</span>
                             </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="rejectQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-amber-600 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-amber-500/40 transition-all cursor-pointer">
+                                    <span class="material-symbols-outlined text-[15px]">block</span>
+                                    <span>{{ __('رفض السؤال') }}</span>
+                                </button>
+                                <button type="button" onclick="deleteQuestion('{{ $q['id'] }}')" class="flex-1 py-2 bg-clinic-bg-subtle border border-clinic-border text-rose-500 text-[11px] font-bold rounded-2xl flex items-center justify-center gap-1 hover:border-rose-500/40 transition-all cursor-pointer">
+                                    <span class="material-symbols-outlined text-[15px]">delete</span>
+                                    <span>{{ __('حذف') }}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 @empty
@@ -147,6 +161,10 @@
                                     <button type="button" onclick="hideFaq('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
                                         {{ __('إخفاء') }}
                                     </button>
+                                    <span class="text-clinic-muted">•</span>
+                                    <button type="button" onclick="deleteQuestion('{{ $faq['raw_id'] ?? $faq['id'] }}')" class="text-[9px] font-bold text-rose-500 hover:underline cursor-pointer">
+                                        {{ __('حذف') }}
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -155,6 +173,54 @@
                             <span class="material-symbols-outlined text-3xl text-clinic-muted">quiz</span>
                             <h4 class="text-xs font-bold text-clinic-text">{{ __('لا توجد استشارات منشورة حالياً') }}</h4>
                             <p class="text-[10px] text-clinic-muted">{{ __('يمكنك نشر الإجابات المعتمدة في بنك الأسئلة الشائعة بنقرة واحدة.') }}</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+
+            <!-- 🌟 SECTION 3: CATEGORIES (تصنيفات الأسئلة) -->
+            <div id="section-categories" class="hidden space-y-3.5">
+                <div class="px-1">
+                    <span class="text-[11px] font-bold text-clinic-muted">{{ __('يختار المريض تصنيف سؤاله من التصنيفات الظاهرة، وتُستخدم لفرز الأسئلة الشائعة.') }}</span>
+                </div>
+
+                <form id="qa-category-form" onsubmit="event.preventDefault(); saveQaCategory();" class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-2.5">
+                    <input type="hidden" id="qa-category-id" value="" />
+                    <label for="qa-category-name" class="text-[10px] font-bold text-clinic-text block" id="qa-category-form-title">{{ __('إضافة تصنيف جديد') }}</label>
+                    <input id="qa-category-name" type="text" maxlength="100" required placeholder="{{ __('مثال: التغذية') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    @if ($bilingualContentEnabled ?? false)
+                        <input id="qa-category-name-en" type="text" dir="ltr" maxlength="100" placeholder="English name (optional)" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs text-start text-clinic-text focus:outline-none focus:border-clinic-primary" />
+                    @endif
+                    <div class="flex items-center gap-2">
+                        <button type="submit" class="flex-1 py-2 bg-clinic-primary text-white text-xs font-extrabold rounded-2xl hover:opacity-90 transition-all cursor-pointer">{{ __('حفظ التصنيف') }}</button>
+                        <button type="button" id="qa-category-cancel" onclick="resetQaCategoryForm()" class="hidden px-4 py-2 bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-xs font-bold rounded-2xl cursor-pointer">{{ __('إلغاء') }}</button>
+                    </div>
+                </form>
+
+                <div class="space-y-2">
+                    @forelse ($data['category_list'] ?? [] as $category)
+                        <div class="bg-clinic-card rounded-2xl px-3.5 py-3 border border-clinic-border shadow-2xs flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full {{ $category['is_active'] ? 'bg-emerald-500' : 'bg-clinic-border' }}"></span>
+                                    <h4 class="font-extrabold text-xs text-clinic-text truncate">{{ $category['name'] }}</h4>
+                                    @if (! empty($category['name_en']))<span class="text-[10px] text-clinic-muted truncate" dir="ltr">{{ $category['name_en'] }}</span>@endif
+                                </div>
+                                <span class="text-[9px] text-clinic-muted font-bold">{{ __(':count سؤال', ['count' => $category['questions_count']]) }}@unless ($category['is_active']) • {{ __('مخفي عن المرضى') }}@endunless</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 text-[10px] font-bold">
+                                <button type="button" onclick="editQaCategory({{ $category['id'] }}, @js($category['name']), @js($category['name_en'] ?? ''))" class="text-clinic-primary hover:underline cursor-pointer">{{ __('تعديل') }}</button>
+                                <span class="text-clinic-muted">•</span>
+                                <button type="button" onclick="toggleQaCategory({{ $category['id'] }}, @js($category['name']), @js($category['name_en'] ?? ''), {{ $category['is_active'] ? 'false' : 'true' }})" class="text-amber-600 hover:underline cursor-pointer">{{ $category['is_active'] ? __('إخفاء') : __('إظهار') }}</button>
+                                <span class="text-clinic-muted">•</span>
+                                <button type="button" onclick="deleteQaCategory({{ $category['id'] }})" class="text-rose-500 hover:underline cursor-pointer">{{ __('حذف') }}</button>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="bg-clinic-card rounded-3xl p-6 border border-clinic-border text-center space-y-2">
+                            <span class="material-symbols-outlined text-3xl text-clinic-muted">category</span>
+                            <h4 class="text-xs font-bold text-clinic-text">{{ __('لا توجد تصنيفات بعد') }}</h4>
+                            <p class="text-[10px] text-clinic-muted">{{ __('أضف تصنيفات ليختار منها المريض عند إرسال سؤاله.') }}</p>
                         </div>
                     @endforelse
                 </div>
@@ -216,31 +282,20 @@
     <!-- 🔹 Client-Side JavaScript Logic -->
     <script>
         window.switchQATab = function (tab) {
-            const btnPending = document.getElementById('tab-btn-pending');
-            const btnPub = document.getElementById('tab-btn-published');
-            const secPending = document.getElementById('section-pending');
-            const secPub = document.getElementById('section-published');
-
-            if (!btnPending || !btnPub || !secPending || !secPub) return;
-
-            if (tab === 'pending') {
-                btnPending.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
-                btnPending.classList.remove('text-clinic-muted');
-                btnPub.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
-                btnPub.classList.add('text-clinic-muted');
-
-                secPending.classList.remove('hidden');
-                secPub.classList.add('hidden');
-            } else {
-                btnPub.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
-                btnPub.classList.remove('text-clinic-muted');
-                btnPending.classList.remove('bg-clinic-primary', 'text-white', 'shadow-xs');
-                btnPending.classList.add('text-clinic-muted');
-
-                secPub.classList.remove('hidden');
-                secPending.classList.add('hidden');
-            }
+            ['pending', 'published', 'categories'].forEach(function (name) {
+                const btn = document.getElementById('tab-btn-' + name);
+                const section = document.getElementById('section-' + name);
+                if (!btn || !section) return;
+                const active = name === tab;
+                btn.classList.toggle('bg-clinic-primary', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('shadow-xs', active);
+                btn.classList.toggle('text-clinic-muted', !active);
+                section.classList.toggle('hidden', !active);
+            });
+            try { sessionStorage.setItem('qa-tab', tab); } catch (e) {}
         };
+        try { const savedTab = sessionStorage.getItem('qa-tab'); if (savedTab) window.switchQATab(savedTab); } catch (e) {}
 
         window.submitDoctorAnswer = async function (id, patientName) {
             const card = document.getElementById('card-' + id);
@@ -363,6 +418,95 @@
                 window.location.reload();
             } catch (error) {
                 if (window.showToast) window.showToast(error.message || {{ \Illuminate\Support\Js::from(__('تعذر إخفاء السؤال.')) }}, 'error');
+            }
+        };
+        window.qaRequest = async function (url, method, body, fallbackError) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const response = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token || '' },
+                body: body ? JSON.stringify(body) : undefined
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) throw new Error(result.message || fallbackError);
+            return result;
+        };
+
+        // Decline a waiting question; the optional reason is shown to the patient.
+        window.rejectQuestion = async function (id) {
+            const reason = window.prompt({{ \Illuminate\Support\Js::from(__('سبب الرفض (اختياري) — سيظهر للمريض:')) }}, '');
+            if (reason === null) return;
+            const rawId = String(id).replace(/^(QA|FAQ)-/, '');
+            try {
+                const result = await window.qaRequest('/mobile/doctor-admin/qa/' + rawId + '/reject', 'POST', { reason }, {{ \Illuminate\Support\Js::from(__('تعذر رفض السؤال.')) }});
+                if (window.showToast) window.showToast(result.message, 'success');
+                window.location.reload();
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message, 'error');
+            }
+        };
+
+        window.deleteQuestion = async function (id) {
+            if (!window.confirm({{ \Illuminate\Support\Js::from(__('حذف السؤال نهائياً؟ لن يظهر للمريض بعد ذلك.')) }})) return;
+            const rawId = String(id).replace(/^(QA|FAQ)-/, '');
+            try {
+                const result = await window.qaRequest('/mobile/doctor-admin/qa/' + rawId, 'DELETE', null, {{ \Illuminate\Support\Js::from(__('تعذر حذف السؤال.')) }});
+                if (window.showToast) window.showToast(result.message, 'success');
+                window.location.reload();
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message, 'error');
+            }
+        };
+        window.resetQaCategoryForm = function () {
+            document.getElementById('qa-category-id').value = '';
+            document.getElementById('qa-category-name').value = '';
+            const en = document.getElementById('qa-category-name-en');
+            if (en) en.value = '';
+            document.getElementById('qa-category-form-title').textContent = {{ \Illuminate\Support\Js::from(__('إضافة تصنيف جديد')) }};
+            document.getElementById('qa-category-cancel').classList.add('hidden');
+        };
+
+        window.editQaCategory = function (id, name, nameEn) {
+            document.getElementById('qa-category-id').value = id;
+            document.getElementById('qa-category-name').value = name;
+            const en = document.getElementById('qa-category-name-en');
+            if (en) en.value = nameEn || '';
+            document.getElementById('qa-category-form-title').textContent = {{ \Illuminate\Support\Js::from(__('تعديل التصنيف')) }};
+            document.getElementById('qa-category-cancel').classList.remove('hidden');
+            document.getElementById('qa-category-name').focus();
+        };
+
+        window.sendQaCategory = async function (id, body) {
+            const url = '/mobile/doctor-admin/qa-categories' + (id ? '/' + id : '');
+            try {
+                const result = await window.qaRequest(url, 'POST', body, {{ \Illuminate\Support\Js::from(__('تعذر حفظ التصنيف.')) }});
+                if (window.showToast) window.showToast(result.message, 'success');
+                window.location.reload();
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message, 'error');
+            }
+        };
+
+        window.saveQaCategory = function () {
+            const name = document.getElementById('qa-category-name').value.trim();
+            if (!name) return;
+            const en = document.getElementById('qa-category-name-en');
+            const body = { name, ...(en ? { name_en: en.value.trim() } : {}) };
+            window.sendQaCategory(document.getElementById('qa-category-id').value, body);
+        };
+
+        window.toggleQaCategory = function (id, name, nameEn, active) {
+            window.sendQaCategory(id, { name, name_en: nameEn, is_active: active });
+        };
+
+        window.deleteQaCategory = async function (id) {
+            if (!window.confirm({{ \Illuminate\Support\Js::from(__('حذف التصنيف؟ ستبقى أسئلته بدون تصنيف.')) }})) return;
+            try {
+                const result = await window.qaRequest('/mobile/doctor-admin/qa-categories/' + id, 'DELETE', null, {{ \Illuminate\Support\Js::from(__('تعذر حذف التصنيف.')) }});
+                if (window.showToast) window.showToast(result.message, 'success');
+                window.location.reload();
+            } catch (error) {
+                if (window.showToast) window.showToast(error.message, 'error');
             }
         };
     </script>

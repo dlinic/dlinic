@@ -64,6 +64,9 @@ class TelehealthController extends Controller
         if (empty($data['clinic_name'])) {
             return redirect()->route('mobile.workspaces');
         }
+        // Questions are open to every clinic, but the chat screen still needs the video-consultations feature.
+        $clinic = $this->telehealthService->resolveClinic();
+        $data['chat_available'] = ! $clinic || $clinic->hasFeature('video-consultations');
 
         return view('mobile.telehealth.qa', compact('data'));
     }
@@ -83,7 +86,7 @@ class TelehealthController extends Controller
     public function submitQuestion(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $validated = $request->validate([
-            'question' => 'required|string|min:5',
+            'question' => 'required|string|min:5|max:255',
             'details' => 'nullable|string|max:5000',
             'category_id' => 'nullable',
             'is_anonymous' => 'sometimes|boolean',
@@ -159,6 +162,8 @@ class TelehealthController extends Controller
 
             return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.telehealth.qa_save_error')], 503);
         }
+
+        app(\Modules\Patient\Services\QaNotificationService::class)->notifyStaffOfNewQuestion($qaQuestion);
 
         $successMsg = __('mobile.backend.telehealth.qa_sent_success');
 

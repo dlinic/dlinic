@@ -116,6 +116,7 @@ class PatientQaController extends Controller
         }
 
         $question = $this->qaService->submitPatientQuestion($request->validated(), $patientId, $clinicId);
+        app(\Modules\Patient\Services\QaNotificationService::class)->notifyStaffOfNewQuestion($question);
 
         return $this->respond($request, [
             'success' => true,

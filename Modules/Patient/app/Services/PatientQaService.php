@@ -122,28 +122,41 @@ class PatientQaService
 
         $questions = $query->get();
 
-        if (! empty($filters['question_id'])) {
-            $specificQ = QaQuestion::where('id', (int) $filters['question_id'])->with('category')->first();
-            if ($specificQ && ! $questions->contains('id', $specificQ->id)) {
-                $questions->prepend($specificQ);
-            }
-        } elseif ($patientId) {
-            $myAnsweredQuestions = QaQuestion::where('patient_id', $patientId)
-                ->where('status', 'answered')
-                ->where('is_published', false)
+        if ($patientId) {
+            // The patient's own questions missing from the public list: waiting, declined or answered privately.
+            $myQuestions = QaQuestion::where('clinic_id', $clinicId ?? 0)
+                ->where('patient_id', $patientId)
+                ->where(fn ($own) => $own->where('status', '!=', 'answered')->orWhere('is_published', false))
                 ->with('category')
+                ->orderBy('created_at')
                 ->get();
-            foreach ($myAnsweredQuestions as $myQ) {
+            foreach ($myQuestions as $myQ) {
                 if (! $questions->contains('id', $myQ->id)) {
                     $questions->prepend($myQ);
                 }
             }
         }
+        if (! empty($filters['question_id'])) {
+            // A direct link opens a published answer or the patient's own question, never another patient's.
+            $specificQ = QaQuestion::where('id', (int) $filters['question_id'])
+                ->where('clinic_id', $clinicId ?? 0)
+                ->where(function ($visible) use ($patientId) {
+                    $visible->where(fn ($published) => $published->where('is_published', true)->where('status', 'answered'));
+                    if ($patientId) {
+                        $visible->orWhere('patient_id', $patientId);
+                    }
+                })
+                ->with('category')
+                ->first();
+            if ($specificQ) {
+                $questions = $questions->reject(fn ($q) => $q->id === $specificQ->id)->prepend($specificQ)->values();
+            }
+        }
 
         $likedQuestionIds = $this->getLikedQuestionIds($questions->pluck('id')->toArray(), $patientId, $deviceUuid);
 
-        return $questions->map(function (QaQuestion $q) use ($likedQuestionIds) {
-            return $this->formatFaqItem($q, in_array($q->id, $likedQuestionIds, true));
+        return $questions->map(function (QaQuestion $q) use ($likedQuestionIds, $patientId) {
+            return $this->formatFaqItem($q, in_array($q->id, $likedQuestionIds, true), $patientId);
         })->toArray();
     }
 
@@ -361,7 +374,7 @@ class PatientQaService
     /**
      * Format FAQ Item
      */
-    public function formatFaqItem(QaQuestion $q, bool $isLiked = false): array
+    public function formatFaqItem(QaQuestion $q, bool $isLiked = false, ?int $patientId = null): array
     {
         $viewsFormatted = $q->views_count >= 1000
             ? round($q->views_count / 1000, 1).'K'
@@ -383,6 +396,11 @@ class PatientQaService
             'is_liked' => $isLiked,
             'date' => $q->published_at ? $q->published_at->diffForHumans() : $q->created_at->diffForHumans(),
             'tags' => $q->localized('tags') ?: [],
+            // pending: the doctor has not replied yet; rejected: the doctor declined to answer.
+            'status' => $q->status,
+            'is_published' => (bool) $q->is_published,
+            'is_mine' => $patientId !== null && (int) $q->patient_id === $patientId,
+            'rejection_reason' => $q->status === 'rejected' ? $q->moderation_reason : null,
         ];
     }
 }

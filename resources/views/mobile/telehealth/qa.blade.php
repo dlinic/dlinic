@@ -19,10 +19,12 @@
             
             <!-- 1. شريط إحصائي علوي مع أزرار الإجراء السريع -->
             <x-mobile.telehealth.qa.header-stats 
-                :totalFaqs="count($data['faqs'] ?? [])" 
-                :answeredCount="count($data['faqs'] ?? [])" 
+                :totalFaqs="(int) ($data['stats']['total_answers'] ?? 0)"
+                :answeredCount="(int) ($data['stats']['total_answers'] ?? 0)"
+                :chatAvailable="$data['chat_available'] ?? true"
             />
 
+            @if ($data['chat_available'] ?? true)
             <!-- كارت الانتقال المباشر للمحادثة الفورية -->
             <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between gap-3 text-start">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -39,6 +41,7 @@
                     <span class="material-symbols-outlined text-[13px] rtl:rotate-0 ltr:rotate-180">arrow_back</span>
                 </a>
             </div>
+            @endif
 
             <!-- 2. شريط البحث السريع التفاعلي -->
             <x-mobile.telehealth.qa.qa-search-bar 
@@ -346,6 +349,8 @@
                         closeAskModal();
                         showToast(data.message || QA_I18N.sendSuccess);
                         askForm.reset();
+                        // Reload so the new question appears in the list marked as awaiting the doctor.
+                        setTimeout(() => window.location.reload(), 1200);
                     }).catch(error => {
                         showToast(error.message || QA_I18N.sendError);
                     });
