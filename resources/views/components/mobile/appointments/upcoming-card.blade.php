@@ -50,7 +50,7 @@
         $date = $rawDate;
     }
 
-    $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '10:00 AM';
+    $rawTime = $apt['time_display'] ?? $apt['time'] ?? $apt['start_time'] ?? '';
     $time = $isAr ? str_replace(['AM', 'PM', 'am', 'pm'], ['ص', 'م', 'ص', 'م'], $rawTime) : $rawTime;
 
     $branch = $apt['branch_name'] ?? $apt['branch'] ?? __('mobile.appointments.default_branch');
@@ -136,10 +136,12 @@
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0">event_available</span>
                 <span class="truncate">{{ $date }}</span>
             </div>
+            @if (filled($time))
             <span
                 class="font-mono font-black text-clinic-primary bg-clinic-card px-2.5 py-0.5 rounded-lg border border-clinic-border/60 shadow-2xs shrink-0 dir-ltr">
                 {{ $time }}
             </span>
+            @endif
         </div>
 
         <!-- تفاصيل الفرع والخدمة والسعر -->

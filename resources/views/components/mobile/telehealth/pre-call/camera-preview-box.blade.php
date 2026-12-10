@@ -7,7 +7,7 @@
 @php
     $doctorName = $doctorName ?? __('mobile.booking.doctor_mini_hero.default_name');
     $specialty = $specialty ?? __('mobile.profile.components.bp_advice_default_specialty');
-    $appointmentTime = $appointmentTime ?? __('mobile.telehealth.pre_call.default_time');
+    $appointmentTime = filled($appointmentTime) ? $appointmentTime : null;
 @endphp
 
 <!-- 🌟 نافذة معاينة الكاميرا المتقدمة بنمط كروت العيادة الموحدة -->
@@ -103,6 +103,7 @@
         </div>
 
         <!-- السطر الثاني: شريط الموعد المنظم بكامل العرض -->
+        @if ($appointmentTime)
         <div class="flex items-center justify-between bg-clinic-primary-soft/40 border border-clinic-primary/20 rounded-xl px-3 py-1.5 text-xs">
             <span class="text-[10.5px] text-clinic-muted font-bold flex items-center gap-1">
                 <span class="material-symbols-outlined text-[13px] text-clinic-primary">event_available</span>
@@ -113,6 +114,7 @@
                 <span class="font-sans font-black">{{ $appointmentTime }}</span>
             </span>
         </div>
+        @endif
     </div>
 
 </div>

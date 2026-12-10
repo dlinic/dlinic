@@ -47,18 +47,21 @@
     </div>
 
     <!-- إحصائيات سريعة للأسئلة والإجابات -->
-    <div class="grid grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-clinic-border/60 text-center">
+    @php $avgResponse = $stats['avg_response'] ?? null; @endphp
+    <div class="grid {{ $avgResponse ? 'grid-cols-3' : 'grid-cols-2' }} gap-2 mt-3.5 pt-3 border-t border-clinic-border/60 text-center">
         <div class="bg-clinic-bg-subtle/70 rounded-2xl p-2 border border-clinic-border/40">
-            <span class="block text-xs font-black text-clinic-primary font-mono">{{ $stats['total_answers'] ?? '1,400+' }}</span>
+            <span class="block text-xs font-black text-clinic-primary font-mono">{{ $stats['total_answers'] ?? '0' }}</span>
             <span class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.telehealth.qa.verified_answers') }}</span>
         </div>
         <div class="bg-clinic-bg-subtle/70 rounded-2xl p-2 border border-clinic-border/40">
-            <span class="block text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">{{ $stats['patients_helped'] ?? '18K+' }}</span>
+            <span class="block text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">{{ $stats['patients_helped'] ?? '0' }}</span>
             <span class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.telehealth.qa.helped_patients') }}</span>
         </div>
+        @if ($avgResponse)
         <div class="bg-clinic-bg-subtle/70 rounded-2xl p-2 border border-clinic-border/40">
-            <span class="block text-xs font-black text-amber-600 dark:text-amber-400 font-bold">{{ $stats['avg_response'] ?? __('mobile.telehealth.qa.avg_response_fallback') }}</span>
+            <span class="block text-xs font-black text-amber-600 dark:text-amber-400 font-bold">{{ $avgResponse }}</span>
             <span class="text-[9px] text-clinic-muted font-bold">{{ __('mobile.telehealth.qa.avg_response_label') }}</span>
         </div>
+        @endif
     </div>
 </div>

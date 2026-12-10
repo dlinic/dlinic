@@ -105,7 +105,7 @@
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">videocam</span>
                             </div>
                             <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">{{ __('كشف فيديو') }}</span>
-                            <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['telehealth_summary']['today_video_calls'] ?? 2 }} {{ __('مواعيد') }}</span>
+                            <span class="text-sm font-black text-white tracking-tight font-mono whitespace-nowrap">{{ $data['telehealth_summary']['today_video_calls'] ?? 0 }} {{ __('مواعيد') }}</span>
                             <span class="text-[9px] text-rose-200 font-bold px-2 py-0.5 rounded-full bg-rose-500/25 whitespace-nowrap">{{ __('جاهز للربط') }}</span>
                         </a>
                         @endif

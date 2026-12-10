@@ -59,6 +59,26 @@ class TelehealthService
     }
 
     /**
+     * The video consultation length the clinic set ("30 دقيقة"), or null when it has none.
+     */
+    private function videoDurationLabel(int $clinicId): ?string
+    {
+        if ($clinicId <= 0) {
+            return null;
+        }
+
+        try {
+            $minutes = (int) \App\Models\ClinicVideoSetting::query()
+                ->where('clinic_id', $clinicId)
+                ->value('duration_minutes');
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $minutes > 0 ? __(':duration_minutes دقيقة', ['duration_minutes' => $minutes]) : null;
+    }
+
+    /**
      * Resolve doctor name for the clinic.
      */
     public function resolveDoctorName(?Clinic $clinic): string
@@ -194,15 +214,28 @@ class TelehealthService
             'context_notice' => $contextNotice,
             'details_url' => $detailsUrl,
             'has_upcoming' => $upcomingAppointment !== null,
-            'clinic_info' => [
-                'id' => $clinic->id,
-                'name' => $clinic->localized('name'),
-                'doctor_name' => $doctorName,
-                'phone' => $clinic->phone ?? '01000000000',
-                'address' => $clinic->address ?? __('mobile.backend.telehealth.main_hq_address'),
-                'specialty' => $specialty,
-                'working_hours' => __('mobile.backend.telehealth.default_working_hours'),
-            ],
+            'clinic_info' => (function () use ($clinic, $specialty, $doctorName) {
+                // The clinic's first active branch supplies the address, phone and hours it lacks.
+                $mainBranch = [];
+                try {
+                    $mainBranch = app(\App\Services\Mobile\BookingService::class)->getAvailableBranches((int) $clinic->id)[0] ?? [];
+                } catch (\Throwable) {
+                }
+                $mainBranchHours = trim(implode(' • ', array_filter([
+                    $mainBranch['working_days'] ?? null,
+                    $mainBranch['working_hours'] ?? null,
+                ]))) ?: null;
+
+                return [
+                    'id' => $clinic->id,
+                    'name' => $clinic->localized('name'),
+                    'doctor_name' => $doctorName,
+                    'phone' => ($mainBranch['phone'] ?? null) ?: ($clinic->doctor_phone ?: null),
+                    'address' => $mainBranch['address'] ?? null,
+                    'specialty' => $specialty,
+                    'working_hours' => $mainBranchHours,
+                ];
+            })(),
             'messages' => $messages,
         ];
     }
@@ -334,7 +367,7 @@ class TelehealthService
                 'patient_name' => $patientName,
                 'session_id' => 'VCON-'.$videoCall->id,
                 'specialty' => $specialty,
-                'duration' => __('mobile.backend.telehealth.video_duration_default'),
+                'duration' => $this->videoDurationLabel((int) ($videoCall->clinic_id ?? $clinic?->id ?? 0)),
                 'status' => __('mobile.backend.telehealth.video_room_ready'),
                 'doctor_avatar' => $videoCall->doctor?->avatar_url ?? asset('images/default-doctor.svg'),
                 'patient_avatar' => asset('images/default-avatar.svg'),

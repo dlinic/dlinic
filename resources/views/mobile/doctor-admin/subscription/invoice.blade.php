@@ -48,9 +48,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
                     <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-1">
                         <span class="text-[9.5px] font-black text-clinic-muted block">{{ __('المنصة الموردة') }}</span>
-                        <strong class="text-xs font-black text-clinic-text block">Dlinic Platform</strong>
+                        @php
+                            $platformName = \App\Models\PlatformSetting::get('platform_name') ?: config('app.name', 'Dlinic');
+                            $platformEmail = \App\Models\PlatformSetting::get('support_email');
+                            $platformPhone = \App\Models\PlatformSetting::get('support_phone');
+                        @endphp
+                        <strong class="text-xs font-black text-clinic-text block">{{ $platformName }}</strong>
                         <span class="text-clinic-muted block">{{ __('القاهرة، جمهورية مصر العربية') }}</span>
-                        <span class="text-clinic-muted block font-mono">info.dinic@gmail.com</span>
+                        @if ($platformEmail)
+                            <span class="text-clinic-muted block font-mono">{{ $platformEmail }}</span>
+                        @endif
+                        @if ($platformPhone)
+                            <span class="text-clinic-muted block font-mono" dir="ltr">{{ $platformPhone }}</span>
+                        @endif
                     </div>
 
                     <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-1">

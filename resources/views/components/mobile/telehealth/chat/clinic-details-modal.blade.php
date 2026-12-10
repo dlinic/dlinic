@@ -6,10 +6,10 @@
 @php
     $name = $clinicInfo['name'] ?? __('mobile.telehealth.chat.clinic_default_name');
     $doctor = $clinicInfo['doctor_name'] ?? __('mobile.telehealth.doctor_fallback');
-    $phone = $clinicInfo['phone'] ?? '01000000000';
-    $address = $clinicInfo['address'] ?? __('mobile.telehealth.chat.clinic_main_hq');
+    $phone = filled($clinicInfo['phone'] ?? null) ? $clinicInfo['phone'] : null;
+    $address = filled($clinicInfo['address'] ?? null) ? $clinicInfo['address'] : null;
     $specialty = $clinicInfo['specialty'] ?? __('mobile.telehealth.chat.general_medicine');
-    $workingHours = $clinicInfo['working_hours'] ?? __('mobile.telehealth.chat.default_working_hours');
+    $workingHours = filled($clinicInfo['working_hours'] ?? null) && $clinicInfo['working_hours'] !== '—' ? $clinicInfo['working_hours'] : null;
     $cId = $clinicId ?? ($clinicInfo['id'] ?? 1);
 @endphp
 
@@ -58,6 +58,7 @@
         <!-- كروت معلومات العيادة -->
         <div class="space-y-2.5">
             <!-- مواعيد العمل -->
+            @if ($workingHours)
             <div class="p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border flex items-start gap-3">
                 <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
                     <span class="material-symbols-outlined text-[18px]">schedule</span>
@@ -67,8 +68,10 @@
                     <p class="text-[10.5px] text-clinic-muted font-medium mt-0.5 leading-relaxed">{{ $workingHours }}</p>
                 </div>
             </div>
+            @endif
 
             <!-- العنوان والفرع -->
+            @if ($address)
             <div class="p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border flex items-start gap-3">
                 <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20">
                     <span class="material-symbols-outlined text-[18px]">location_on</span>
@@ -78,8 +81,10 @@
                     <p class="text-[10.5px] text-clinic-muted font-medium mt-0.5 leading-relaxed">{{ $address }}</p>
                 </div>
             </div>
+            @endif
 
             <!-- الهاتف والاتصال السريع -->
+            @if ($phone)
             <div class="p-3 rounded-2xl bg-clinic-bg-subtle border border-clinic-border flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
@@ -95,6 +100,7 @@
                     <span>{{ __('mobile.telehealth.chat.call_btn') }}</span>
                 </a>
             </div>
+            @endif
         </div>
 
         <!-- أزرار الإجراءات السريعة -->

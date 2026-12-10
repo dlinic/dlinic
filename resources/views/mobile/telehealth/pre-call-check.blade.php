@@ -20,7 +20,7 @@
             <!-- نافذة معاينة الكاميرا التفاعلية -->
             <x-mobile.telehealth.pre-call.camera-preview-box 
                 :doctorName="$data['doctor_name'] ?? __('mobile.telehealth.doctor_fallback')"
-                :appointmentTime="$data['appointment_time'] ?? __('mobile.telehealth.pre_call.default_time')"
+                :appointmentTime="$data['appointment_time'] ?? null"
             />
 
             <!-- قائمة الفحص الذاتي للتجهيزات الفنية -->

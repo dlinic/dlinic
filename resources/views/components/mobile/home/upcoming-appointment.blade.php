@@ -1,7 +1,7 @@
 @props([
     'doctorName' => null,
     'upcomingMonth' => null,
-    'upcomingDate' => '19',
+    'upcomingDate' => null,
     'upcomingType' => null,
     'upcomingDoctor' => null,
     'upcomingTime' => null,
@@ -16,12 +16,12 @@
 
 @php
     $doctorName = $doctorName ?: __('mobile.common.treating_doctor');
-    $upcomingMonth = $upcomingMonth ?: __('mobile.home.sample_month');
-    $upcomingType = $upcomingType ?: __('mobile.home.sample_visit_type');
-    $upcomingDoctor = $upcomingDoctor ?: __('mobile.home.sample_visit_mode');
-    $upcomingTime = $upcomingTime ?: __('mobile.home.sample_visit_time');
+    $upcomingMonth = $upcomingMonth ?: '';
+    $upcomingType = $upcomingType ?: __('mobile.home.appointment_type_default');
+    $upcomingDoctor = $upcomingDoctor ?: '';
+    $upcomingTime = $upcomingTime ?: '—';
     $upcomingBranch = $upcomingBranch ?: __('mobile.home.branch_default');
-    $upcomingPrep = $upcomingPrep ?: __('mobile.home.sample_prep_note');
+    $upcomingPrep = $upcomingPrep ?: __('mobile.home.appointment_prep_default');
     $status = $status ?: __('mobile.home.appointment_confirmed');
 @endphp
 

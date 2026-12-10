@@ -3814,5 +3814,6 @@
     "تم تغيير الحالة بنجاح": "Status changed successfully",
     "حدث خطأ أثناء تغيير الحالة: :error": "Something went wrong while changing the status: :error",
     "حجم الفيديو يتجاوز الحد الأقصى المسموح به (:max ميجابايت).": "The video is larger than the maximum allowed size (:max MB).",
-    "حجم ملف الـ PDF يتجاوز الحد الأقصى المسموح به (:max ميجابايت).": "The PDF is larger than the maximum allowed size (:max MB)."
+    "حجم ملف الـ PDF يتجاوز الحد الأقصى المسموح به (:max ميجابايت).": "The PDF is larger than the maximum allowed size (:max MB).",
+    "العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.": "The clinic is temporarily on vacation. For emergencies, please go to the nearest accredited medical center."
 }

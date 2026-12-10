@@ -522,7 +522,7 @@ class DoctorAdminHubService
             'instant_booking' => true,
             'emergency_sos' => true,
             'vacation_mode' => false,
-            'vacation_message' => 'العيادة في إجازة مؤقتة حتى يوم السبت القادم. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.',
+            'vacation_message' => __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.'),
             'vacation_message_en' => null,
             'bilingual_content_enabled' => false,
             'slot_duration' => 20,
@@ -575,7 +575,7 @@ class DoctorAdminHubService
                         'cancellation_refund_days' => (int) ($aptSetting->cancellation_refund_days ?? 0),
                         'cancellation_refund_hours' => (int) ($aptSetting->cancellation_refund_hours ?? 0),
                         'vacation_mode' => (bool) ($aptSetting->vacation_mode ?? false),
-                        'vacation_message' => (string) ($aptSetting->vacation_message ?? 'العيادة في إجازة مؤقتة حتى يوم السبت القادم. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.'),
+                        'vacation_message' => (string) ($aptSetting->vacation_message ?? __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.')),
                         'vacation_message_en' => $aptSetting->vacation_message_en ?? null,
                     ];
                     $defaultSettings['auto_confirm_booking'] = ! (bool) $aptSetting->requires_approval;
