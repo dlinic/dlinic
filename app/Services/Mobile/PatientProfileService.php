@@ -93,9 +93,6 @@ class PatientProfileService
                     ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $patient?->clinic_id)->where('patient_id', $patientId)->count()
                     : 0)
             : 0;
-        $bloodReadings = is_array($patientNotes['blood_pressure_readings'] ?? null) ? $patientNotes['blood_pressure_readings'] : [];
-        $latestReading = collect($bloodReadings)->filter(fn ($reading) => is_array($reading) && isset($reading['systolic'], $reading['diastolic']))
-            ->sortByDesc(fn ($reading) => $reading['created_at'] ?? '')->first();
         $patientName = $patient?->name;
         $patientPhone = $patient?->phone;
         $patientEmail = $patient?->email ?? $patient?->globalProfile?->email;
@@ -159,7 +156,6 @@ class PatientProfileService
                 'loyalty_points' => (int) ($patientNotes['loyalty_points'] ?? 0),
                 'insurance_provider' => $patientNotes['insurance']['provider'] ?? null,
                 'referral_points' => (int) ($patientNotes['referral']['total_points'] ?? 0),
-                'latest_blood_pressure' => $latestReading ? $latestReading['systolic'].'/'.$latestReading['diastolic'] : __('mobile.backend.profile.no_reading'),
             ],
         ];
     }

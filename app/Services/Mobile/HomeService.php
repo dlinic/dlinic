@@ -158,16 +158,6 @@ class HomeService
             ->map(fn ($instruction) => $this->localizeCareInstruction($instruction))
             ->filter(fn ($instruction) => is_array($instruction) && ! empty($instruction['description']))
             ->last();
-        $readings = collect($notes['blood_pressure_readings'] ?? [])
-            ->filter(fn ($reading) => is_array($reading) && (isset($reading['systolic']) || isset($reading['diastolic']) || isset($reading['heart_rate'])));
-        $latestReading = $readings->last() ?? [];
-        $bloodPressure = isset($latestReading['systolic'], $latestReading['diastolic'])
-            ? $latestReading['systolic'].'/'.$latestReading['diastolic']
-            : __('mobile.backend.common.not_recorded');
-        $heartRate = isset($latestReading['heart_rate']) ? $latestReading['heart_rate'].' bpm' : __('mobile.backend.common.not_recorded');
-        $readingStatus = ! empty($notes['demo_data_notice'])
-            ? __('mobile.backend.home.bp_demo')
-            : ($readings->isNotEmpty() ? __('mobile.backend.common.recorded') : __('mobile.backend.common.not_recorded'));
 
         $prescriptionCount = 0;
         $prescriptionCountUnavailable = false;
@@ -233,9 +223,6 @@ class HomeService
             'healthSummary' => ! empty($notes['demo_data_notice'])
                 ? $notes['demo_data_notice']
                 : __('mobile.backend.home.summary_default'),
-            'bloodPressure' => $bloodPressure,
-            'heartRate' => $heartRate,
-            'readingStatus' => $readingStatus,
             'prescriptionCount' => $prescriptionCount,
             'prescriptionCountUnavailable' => $prescriptionCountUnavailable,
             'labReportCount' => $labReportCount,

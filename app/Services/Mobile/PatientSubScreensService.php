@@ -313,52 +313,6 @@ class PatientSubScreensService
         ];
     }
 
-    public function getBloodPressureData(?Request $request = null): array
-    {
-        [$patient, $clinic, $doctorName, $specialty, $clinicName] = $this->resolveContext($request);
-        $notes = is_array($patient?->notes) ? $patient->notes : [];
-        $readings = collect(is_array($notes['blood_pressure_readings'] ?? null) ? $notes['blood_pressure_readings'] : [])
-            ->filter(fn ($reading) => is_array($reading) && isset($reading['systolic'], $reading['diastolic']))
-            ->sortByDesc(fn ($reading) => $reading['created_at'] ?? '')
-            ->values();
-        $history = $readings->map(function ($reading) {
-            $sys = (int) $reading['systolic'];
-            $dia = (int) $reading['diastolic'];
-            $category = $sys >= 130 || $dia >= 80 ? 'elevated' : 'normal';
-
-            return [
-                'date' => isset($reading['created_at']) ? \Illuminate\Support\Carbon::parse($reading['created_at'])->translatedFormat('d F Y h:i A') : __('mobile.backend.common.not_specified'),
-                'bp' => $sys.'/'.$dia,
-                'sys' => $sys,
-                'dia' => $dia,
-                'hr' => isset($reading['heart_rate']) ? $reading['heart_rate'].' bpm' : __('mobile.backend.common.not_recorded'),
-                'heart_rate' => $reading['heart_rate'] ?? null,
-                'status' => $category === 'elevated' ? __('mobile.backend.profile.bp_elevated') : __('mobile.backend.profile.bp_normal'),
-                'category' => $category,
-                'color' => 'neutral',
-                'note' => $reading['context'] ?? $reading['note'] ?? '',
-            ];
-        })->all();
-        $latest = $history[0] ?? null;
-
-        return [
-            'clinic_name' => $clinicName,
-            'doctor_name' => $doctorName,
-            'doctor_phone' => $clinic?->doctor_phone ?? $clinic?->phone ?? null,
-            'summary_stats' => ['average_bp' => null, 'average_pulse' => null, 'status_overall' => null, 'compliance_rate' => null, 'compliance_text' => null, 'total_readings' => count($history)],
-            'latest' => $latest ? [
-                'systolic' => $latest['sys'], 'diastolic' => $latest['dia'], 'heart_rate' => $latest['heart_rate'],
-                'status' => $latest['status'], 'status_key' => $latest['category'], 'time' => $latest['date'],
-                'context' => $latest['note'], 'device' => null,
-            ] : [],
-            'chart_points' => array_slice(array_map(fn ($item) => ['day' => $item['date'], 'sys' => $item['sys'], 'dia' => $item['dia'], 'hr' => $item['heart_rate']], $history), 0, 7),
-            'timeframe_tabs' => [],
-            'history' => $history,
-            'categories_guide' => [],
-            'doctor_advice' => [],
-        ];
-    }
-
     /**
      * Resolve English care-instruction fields, falling back to the Arabic base values.
      *

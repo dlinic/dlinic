@@ -14,7 +14,7 @@
 
         <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar">
 
-            {{-- 1. بطاقة المريض الأساسية مع العلامات الحيوية وتنبيه الحساسية --}}
+            {{-- 1. بطاقة المريض الأساسية وتنبيه الحساسية --}}
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5 relative overflow-hidden">
                 <div class="flex items-start justify-between border-b border-clinic-border/60 pb-3">
                     <div class="flex items-center gap-3">
@@ -144,12 +144,6 @@
                         class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer">
                     {{ __('التحاليل (') }}{{ $data['stats']['lab_reports_count'] }})
                 </button>
-                <button type="button" 
-                        @click="activeTab = 'vitals'"
-                        :class="activeTab === 'vitals' ? 'bg-clinic-primary text-white border-clinic-primary shadow-xs' : 'bg-clinic-card text-clinic-muted border-clinic-border hover:bg-clinic-bg-subtle'"
-                        class="px-3.5 py-1.5 rounded-xl border transition-all whitespace-nowrap cursor-pointer">
-                    {{ __('العلامات الحيوية') }}
-                </button>
             </div>
 
             {{-- تبويب الزيارات --}}
@@ -271,27 +265,6 @@
                 @endforelse
             </div>
 
-            {{-- تبويب العلامات الحيوية وضغط الدم --}}
-            <div x-show="activeTab === 'vitals'" x-transition class="space-y-2.5">
-                @forelse ($data['blood_pressure_readings'] as $reading)
-                    <div class="bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between text-start">
-                        <div class="flex items-center gap-2">
-                            <span class="material-symbols-outlined text-[18px] text-rose-500">favorite</span>
-                            <div>
-                                <span class="font-mono font-black text-xs text-clinic-text">{{ $reading['reading'] }} mmHg</span>
-                                @if (!empty($reading['pulse']))
-                                    <span class="text-[10px] text-clinic-muted font-mono block">{{ __('نبض:') }} {{ $reading['pulse'] }} bpm</span>
-                                @endif
-                            </div>
-                        </div>
-                        <span class="text-[10px] font-mono text-clinic-muted">{{ $reading['date'] }}</span>
-                    </div>
-                @empty
-                    <div class="bg-clinic-card rounded-2xl p-6 border border-dashed border-clinic-border text-center text-xs text-clinic-muted">
-                        {{ __('لا توجد قراءات علامات حيوية مسجلة مؤخراً.') }}
-                    </div>
-                @endforelse
-            </div>
         </div>
     </div>
 </x-mobile.layout>

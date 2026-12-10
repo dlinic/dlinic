@@ -96,22 +96,13 @@ class PatientSubScreensController extends Controller
         return view('mobile.profile.payment-methods', compact('data'));
     }
 
-    /**
-     * 11. Blood Pressure & Vitals Tracker Screen
-     */
-    public function bloodPressure(\Illuminate\Http\Request $request): View
-    {
-        $data = $this->subScreensService->getBloodPressureData($request);
-
-        return view('mobile.profile.blood-pressure', compact('data'));
-    }
 
     /**
      * Handle updating patient profile.
      */
     public function updateProfile(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
     {
-        $patient = auth('patient')->user() ?? auth()->user();
+        $patient = $this->currentPatient($request);
         abort_unless($patient instanceof \App\Models\Patient, 401);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -151,7 +142,7 @@ class PatientSubScreensController extends Controller
     {
         abort_if($request->attributes->get('clinicflows_preview_patient'), 401, __('mobile.backend.common.login_patient_required'));
 
-        $patient = auth('patient')->user() ?? auth()->user();
+        $patient = $this->currentPatient($request);
         if (! $patient instanceof \App\Models\Patient && $request->user() instanceof \App\Models\Patient) {
             $patient = $request->user();
         }
@@ -223,7 +214,7 @@ class PatientSubScreensController extends Controller
     {
         abort_if($request->attributes->get('clinicflows_preview_patient'), 401, __('mobile.backend.common.login_patient_required'));
 
-        $patient = auth('patient')->user() ?? auth()->user();
+        $patient = $this->currentPatient($request);
         if (! $patient instanceof \App\Models\Patient && $request->user() instanceof \App\Models\Patient) {
             $patient = $request->user();
         }
@@ -316,6 +307,27 @@ class PatientSubScreensController extends Controller
     }
 
     /** Resolve the authenticated patient or a permissioned clinic staff member for private-file delivery. */
+    /**
+     * The signed-in patient, whether they came in through the website login or the
+     * app's own login (token/session). Saving used to read only the website login,
+     * so from the app it failed with 401.
+     */
+    private function currentPatient(\Illuminate\Http\Request $request): ?\App\Models\Patient
+    {
+        foreach ([auth('patient')->user(), auth()->user(), $request->user()] as $candidate) {
+            if ($candidate instanceof \App\Models\Patient) {
+                return $candidate;
+            }
+        }
+
+        $resolved = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        if ($resolved instanceof \App\Models\Patient) {
+            return $resolved;
+        }
+
+        return $resolved ? \App\Models\Patient::withoutGlobalScopes()->find($resolved->getKey()) : null;
+    }
+
     private function resolveMedicalFilePrincipal(\Illuminate\Http\Request $request): array
     {
         $patient = auth('patient')->user();
@@ -413,7 +425,7 @@ class PatientSubScreensController extends Controller
 
     public function addMedicalRecord(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $patient = auth('patient')->user() ?? auth()->user();
+        $patient = $this->currentPatient($request);
         abort_unless($patient instanceof \App\Models\Patient, 401);
         $validated = $request->validate([
             'type' => ['required', 'in:allergy,chronic_disease,surgery,family_history'],
@@ -440,37 +452,13 @@ class PatientSubScreensController extends Controller
         return back()->with('success', __('mobile.backend.profile.medical_record_saved'));
     }
 
-    public function storeBloodPressure(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
-    {
-        $patient = auth('patient')->user() ?? auth()->user();
-        abort_unless($patient instanceof \App\Models\Patient, 401);
-        $validated = $request->validate([
-            'systolic' => ['required', 'integer', 'between:70,220'],
-            'diastolic' => ['required', 'integer', 'between:40,140'],
-            'heart_rate' => ['nullable', 'integer', 'between:40,180'],
-            'context' => ['nullable', 'string', 'max:120'],
-            'note' => ['nullable', 'string', 'max:500'],
-        ]);
-        $notes = is_array($patient->notes) ? $patient->notes : [];
-        $readings = is_array($notes['blood_pressure_readings'] ?? null) ? $notes['blood_pressure_readings'] : [];
-        $readings[] = $validated + ['created_at' => now()->toIso8601String()];
-        $notes['blood_pressure_readings'] = $readings;
-        $patient->notes = $notes;
-        $patient->save();
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse(['success' => true, 'message' => __('mobile.backend.profile.bp_saved')]);
-        }
-
-        return back()->with('success', __('mobile.backend.profile.bp_saved'));
-    }
 
     /**
      * 15. Patient Referral & Loyalty Rewards Screen
      */
     public function referral(\Illuminate\Http\Request $request): View
     {
-        $patient = auth('patient')->user() ?? auth()->user();
+        $patient = $this->currentPatient($request);
         if (! $patient instanceof \App\Models\Patient) {
             $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
         }

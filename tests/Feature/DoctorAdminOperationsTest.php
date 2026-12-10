@@ -1287,7 +1287,7 @@ class DoctorAdminOperationsTest extends TestCase
             'qa-management', 'queue-manager', 'referrals', 'refills', 'revenue-report', 'roles', 'schedules',
             'service-categories', 'services-pricing', 'settings', 'branding', 'staff', 'store-orders',
             'store-products', 'stories', 'subscription', 'subscription/plans', 'subscription/renew',
-            'video-calls', 'video-categories', 'videos-upload', 'vitals-monitor',
+            'video-calls', 'video-categories', 'videos-upload',
         ];
 
         foreach ($pages as $page) {

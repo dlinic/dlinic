@@ -209,44 +209,6 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_blood_pressure_rejects_fatal_or_impossible_vital_signs(): void
-    {
-        $response = $this->actingAs($this->patient1, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->postJson('/mobile/profile/blood-pressure', [
-                'systolic' => 300,
-                'diastolic' => 190,
-                'heart_rate' => 250,
-            ]);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['systolic', 'diastolic', 'heart_rate']);
-    }
-
-    public function test_blood_pressure_saves_valid_reading_and_reflects_in_doctor_emr(): void
-    {
-        $response = $this->actingAs($this->patient1, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->postJson('/mobile/profile/blood-pressure', [
-                'systolic' => 125,
-                'diastolic' => 82,
-                'heart_rate' => 74,
-                'context' => 'صباحاً بعد الاستيقاظ',
-            ]);
-
-        $response->assertStatus(200)
-            ->assertJson(['success' => true]);
-
-        // Doctor views EMR
-        $emrResponse = $this->actingAs($this->doctor1, 'staff')
-            ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->get("/mobile/doctor-admin/patients/{$this->patient1->id}/emr");
-
-        $emrResponse->assertStatus(200);
-        $emrResponse->assertSee('125/82');
-        $emrResponse->assertSee('74');
-    }
-
     public function test_doctor_can_assign_diet_instruction_and_patient_sees_it(): void
     {
         $payload = [

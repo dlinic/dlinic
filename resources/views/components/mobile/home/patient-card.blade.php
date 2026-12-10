@@ -3,10 +3,8 @@
     'patientName' => null,
     'patientAvatar' => null,
     'statusSummary' => null,
-    'bp' => null,
-    'bpStatus' => null,
-    'hr' => null,
-    'hrStatus' => null,
+    'labs' => null,
+    'labsStatus' => null,
     'rx' => null,
     'rxStatus' => null,
     'followUpStatus' => null,
@@ -16,10 +14,8 @@
     $patientName = $patientName ?: __('mobile.common.valued_patient');
     $statusSummary = $statusSummary ?: __('mobile.home.default_summary');
     $notRecorded = __('mobile.common.not_recorded');
-    $bp = $bp ?? $notRecorded;
-    $bpStatus = $bpStatus ?? $notRecorded;
-    $hr = $hr ?? $notRecorded;
-    $hrStatus = $hrStatus ?? $notRecorded;
+    $labs = $labs ?? __('mobile.home.lab_reports_count', ['count' => 0]);
+    $labsStatus = $labsStatus ?? __('mobile.common.none');
     $rx = $rx ?? __('mobile.home.prescriptions_count', ['count' => 0]);
     $rxStatus = $rxStatus ?? __('mobile.common.none');
     $followUpStatus = $followUpStatus ?: __('mobile.home.no_upcoming_short');
@@ -63,37 +59,14 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5 pt-0.5">
-            @php
-                $isBpUnrecorded = empty($bp) || $bp === 'غير مسجل' || $bp === $notRecorded || $bp === '—';
-                $bpVal = $isBpUnrecorded ? '—' : $bp;
-                $isHrUnrecorded = empty($hr) || $hr === 'غير مسجل' || $hr === $notRecorded || $hr === '—';
-                $hrVal = $isHrUnrecorded ? '—' : $hr;
-            @endphp
-            <a href="/mobile/tracker" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
+        <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+            <a href="/mobile/profile/lab-reports" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
                 <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-sky-200">
-                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">speed</span>
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">science</span>
                 </div>
-                <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">{{ __('mobile.home.blood_pressure') }}</span>
-                <span id="vital-bp" class="text-sm font-black text-white tracking-tight" dir="ltr">{{ $bpVal }}</span>
-                @if($isBpUnrecorded)
-                    <span class="text-[9px] text-white/75 font-semibold px-2 py-0.5 rounded-full bg-white/10 whitespace-nowrap">{{ $notRecorded }}</span>
-                @else
-                    <span class="text-[9px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 whitespace-nowrap">{{ $bpStatus }}</span>
-                @endif
-            </a>
-
-            <a href="/mobile/tracker" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">
-                <div class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-rose-200">
-                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">favorite</span>
-                </div>
-                <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">{{ __('mobile.home.heart_rate') }}</span>
-                <span id="vital-hr" class="text-sm font-black text-white tracking-tight" dir="ltr">{{ $hrVal }}</span>
-                @if($isHrUnrecorded)
-                    <span class="text-[9px] text-white/75 font-semibold px-2 py-0.5 rounded-full bg-white/10 whitespace-nowrap">{{ $notRecorded }}</span>
-                @else
-                    <span class="text-[9px] text-sky-200 font-bold px-2 py-0.5 rounded-full bg-sky-500/25 whitespace-nowrap">{{ $hrStatus }}</span>
-                @endif
+                <span class="text-[10px] text-white/80 font-bold whitespace-nowrap">{{ __('mobile.home.lab_reports') }}</span>
+                <span id="vital-labs" class="text-sm font-black text-white tracking-tight">{{ $labs }}</span>
+                <span class="text-[9px] text-sky-200 font-bold px-2 py-0.5 rounded-full bg-sky-500/25 whitespace-nowrap">{{ $labsStatus }}</span>
             </a>
 
             <a href="/mobile/profile" class="bg-white/10 hover:bg-white/20 transition-all rounded-2xl p-2.5 border border-white/15 text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95">

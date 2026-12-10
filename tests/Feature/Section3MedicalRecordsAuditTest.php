@@ -551,36 +551,11 @@ class Section3MedicalRecordsAuditTest extends TestCase
     }
 
     /**
-     * 9. Vitals & Dynamic Diet: Blood pressure recording, emergency contact banner, and care notes from DB.
+     * 9. Dynamic Diet: care notes from DB.
      */
-    public function test_s3_9_vitals_blood_pressure_emergency_and_diet_instructions_from_db(): void
+    public function test_s3_9_diet_instructions_from_db(): void
     {
-        // 1. Record blood pressure reading
-        $recordResponse = $this->actingAs($this->patientA1, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->postJson(route('mobile.profile.blood-pressure.store'), [
-                'systolic' => 125,
-                'diastolic' => 82,
-                'heart_rate' => 74,
-                'context' => 'قياس منتظم بعد الإفطار',
-            ]);
-        $recordResponse->assertStatus(200)
-            ->assertJson(['success' => true]);
-
-        // 2. View blood pressure screen: verify readings and emergency direct contact banner
-        $bpResponse = $this->actingAs($this->patientA1, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic1->id])
-            ->get(route('mobile.profile.blood-pressure'));
-
-        $bpResponse->assertStatus(200);
-        $bpResponse->assertSee('125/82');
-        $bpResponse->assertSee('74 bpm');
-        $bpResponse->assertSee('طوارئ القلب والدعم العاجل');
-        $bpResponse->assertSee('طوارئ 123');
-        $bpResponse->assertSee('tel:123');
-        $bpResponse->assertSee($this->clinic1->doctor_phone);
-
-        // 3. View diet instructions dynamically saved in patient notes
+        // View diet instructions dynamically saved in patient notes
         $notes = is_array($this->patientA1->notes) ? $this->patientA1->notes : [];
         $notes['care_instructions'] = [
             [

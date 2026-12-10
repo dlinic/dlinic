@@ -43,8 +43,6 @@ class EnsureClinicFeatureEnabled
                 'telehealth' => 'مكالمات الفيديو والاستشارات الطبية (Telehealth)',
                 'clinic-store' => 'متجر العيادة والمستلزمات الطبية',
                 'store' => 'متجر العيادة والمستلزمات الطبية',
-                'health-tracker' => 'تتبع المؤشرات الحيوية والضغط (Tracker)',
-                'tracker' => 'تتبع المؤشرات الحيوية والضغط (Tracker)',
                 'medical-chat' => 'المحادثة الطبية السريعة',
                 'smart-queue' => 'شاشة الطابور اللحظي الذكي',
                 'online-booking' => 'نظام الحجز المباشر',

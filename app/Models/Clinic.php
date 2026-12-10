@@ -342,7 +342,6 @@ class Clinic extends Model
         $aliases = [
             'telehealth' => 'video-consultations',
             'store' => 'clinic-store',
-            'tracker' => 'health-tracker',
             'chat' => 'medical-chat',
             'queue' => 'smart-queue',
         ];

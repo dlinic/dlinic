@@ -611,7 +611,6 @@
                 { id: 2, key: 'register_patients', name: {{ \Illuminate\Support\Js::from(__('تسجيل واستقبال المرضى')) }}, description: {{ \Illuminate\Support\Js::from(__('إضافة ملفات المرضى وتحديث بيانات التواصل والتأمين')) }} },
                 { id: 3, key: 'collect_payments', name: {{ \Illuminate\Support\Js::from(__('تحصيل الرسوم والفواتير')) }}, description: {{ \Illuminate\Support\Js::from(__('إصدار الفواتير وتحصيل مبالغ الكشوفات والخدمات')) }} },
                 { id: 4, key: 'manage_queue', name: {{ \Illuminate\Support\Js::from(__('إدارة الطابور والانتظار')) }}, description: {{ \Illuminate\Support\Js::from(__('تنظيم دور دخول المرضى لغرفة الكشف')) }} },
-                { id: 5, key: 'vital_signs', name: {{ \Illuminate\Support\Js::from(__('قياس العلامات الحيوية')) }}, description: {{ \Illuminate\Support\Js::from(__('تسجيل الضغط والنبض والحرارة والوزن للمريض')) }} },
                 { id: 6, key: 'give_injections', name: {{ \Illuminate\Support\Js::from(__('إعطاء التطعيمات والحقن')) }}, description: {{ \Illuminate\Support\Js::from(__('إعطاء وتوثيق التطعيمات والجرعات المقررة')) }} },
                 { id: 7, key: 'nebulizer_sessions', name: {{ \Illuminate\Support\Js::from(__('جلسات النيبولايزر')) }}, description: {{ \Illuminate\Support\Js::from(__('تنفيذ جلسات الاستنشاق والرعاية السريرية')) }} },
                 { id: 8, key: 'manage_chat', name: {{ \Illuminate\Support\Js::from(__('المحادثات والتواصل')) }}, description: {{ \Illuminate\Support\Js::from(__('الرد على رسائل واستفسارات المرضى عبر التطبيق')) }} },

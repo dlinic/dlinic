@@ -178,19 +178,6 @@ class ClinicFeatureMobileGateTest extends TestCase
     /**
      * @test
      */
-    public function patient_is_blocked_from_blood_pressure_tracker_when_feature_disabled(): void
-    {
-        $response = $this->actingAs($this->patient, 'patient')
-            ->withSession(['active_clinic_id' => $this->clinic->id])
-            ->get('/mobile/profile/blood-pressure');
-
-        $response->assertStatus(403);
-        $response->assertSee('هذه الميزة غير مفعلة للعيادة');
-    }
-
-    /**
-     * @test
-     */
     public function json_request_to_disabled_feature_returns_clean_403_json(): void
     {
         $response = $this->actingAs($this->patient, 'patient')

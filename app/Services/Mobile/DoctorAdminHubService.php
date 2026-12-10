@@ -6663,18 +6663,6 @@ HTML;
                 ]);
         }
 
-        // Blood Pressure & Vitals readings
-        $bpReadings = collect(is_array($notes['blood_pressure_readings'] ?? null) ? $notes['blood_pressure_readings'] : [])
-            ->filter(fn ($r) => is_array($r) && isset($r['systolic'], $r['diastolic']))
-            ->sortByDesc(fn ($r) => $r['created_at'] ?? '')
-            ->take(5)
-            ->values()
-            ->map(fn ($r) => [
-                'reading' => "{$r['systolic']}/{$r['diastolic']}",
-                'pulse' => $r['pulse'] ?? ($r['heart_rate'] ?? null),
-                'date' => isset($r['created_at']) ? \Carbon\Carbon::parse($r['created_at'])->translatedFormat('d F H:i') : '',
-            ]);
-
         $familyMembers = $this->tableExists('patient_dependents')
             ? \Modules\Patient\Models\PatientDependent::where('clinic_id', $clinicId)
                 ->where('patient_id', $patient->id)
@@ -6717,7 +6705,6 @@ HTML;
             'appointments' => $appointments,
             'prescriptions' => $prescriptions,
             'lab_reports' => $labReports,
-            'blood_pressure_readings' => $bpReadings,
             'care_instructions' => $careInstructions,
             'family_members' => $familyMembers,
             'stats' => [

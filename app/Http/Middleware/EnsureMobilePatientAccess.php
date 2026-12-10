@@ -105,8 +105,6 @@ class EnsureMobilePatientAccess
                 'mobile.profile.lab-reports.upload',
                 'mobile.profile.medical-history',
                 'mobile.profile.medical-history.store',
-                'mobile.profile.blood-pressure',
-                'mobile.profile.blood-pressure.store',
                 'mobile.profile.refill-request',
                 'mobile.profile.refill-request.store',
             ], true);

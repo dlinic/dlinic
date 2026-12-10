@@ -407,7 +407,6 @@ class FullDemoSystemSeeder extends Seeder
                     'video-consultations' => 'الاستشارات المرئية',
                     'smart-queue' => 'الطابور الذكي',
                     'discount-coupons' => 'كوبونات الخصم',
-                    'health-tracker' => 'تتبع المؤشرات الحيوية والضغط (Tracker)',
                 ];
                 foreach ($features as $fKey => $fName) {
                     $feat = \App\Models\Feature::firstOrCreate(['key' => $fKey], [

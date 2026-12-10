@@ -34,7 +34,6 @@
     $isChatEnabled = $clinic ? $clinic->hasFeature('medical-chat') : true;
     $isTelehealthEnabled = $clinic ? ($clinic->hasFeature('video-consultations') || $clinic->hasVideoConsultationsEnabled()) : true;
     $isStoreEnabled = config('dlinic.store_enabled') && ($clinic ? $clinic->hasFeature('clinic-store') : true);
-    $isTrackerEnabled = $clinic ? $clinic->hasFeature('health-tracker') : true;
 
     // Staff (doctor, secretary, nurse) get the clinic-panel menu, not the patient one:
     // the patient pages would only send them back to sign in.
@@ -261,18 +260,6 @@
                 </div>
                 <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
             </a>
-
-            @if($isTrackerEnabled)
-            <a href="/mobile/tracker" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-clinic-primary-light text-clinic-primary border border-clinic-primary/15 group-hover:bg-clinic-primary group-hover:text-white flex items-center justify-center transition-all shrink-0">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">child_care</span>
-                    </div>
-                    <span class="text-xs truncate">{{ __('mobile.drawer.vitals_tracker') }}</span>
-                </div>
-                <span class="material-symbols-outlined text-[16px] text-clinic-muted/40 group-hover:text-clinic-primary group-hover:-translate-x-0.5 transition-all shrink-0 rtl:rotate-0 ltr:rotate-180" aria-hidden="true">chevron_left</span>
-            </a>
-            @endif
 
             <a href="/mobile/nutrition" class="group flex items-center justify-between p-2.5 rounded-2xl bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border/60 hover:border-clinic-primary/30 shadow-2xs transition-all duration-200">
                 <div class="flex items-center gap-3 min-w-0">

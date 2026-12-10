@@ -182,24 +182,6 @@ class AdversarialSection3And4AuditTest extends TestCase
     }
 
     /**
-     * ADVERSARIAL TEST 4: Section 4 - Blood Pressure Validation Boundaries
-     * Extreme / invalid vitals must be rejected by backend.
-     */
-    public function test_blood_pressure_rejects_impossible_vital_signs(): void
-    {
-        // Systolic > 220 or Diastolic > 140 (Medically fatal/corrupted data)
-        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
-            ->actingAs($this->patient1, 'patient')
-            ->postJson('/mobile/profile/blood-pressure', [
-                'systolic' => 999, // Impossible
-                'diastolic' => 500, // Impossible
-                'heart_rate' => 300,
-            ]);
-
-        $response->assertStatus(422);
-    }
-
-    /**
      * ADVERSARIAL TEST 5: Section 4 - Public Q&A Identity Protection (Zero ID Leakage)
      */
     public function test_doctor_qa_public_feed_does_not_leak_patient_ids(): void

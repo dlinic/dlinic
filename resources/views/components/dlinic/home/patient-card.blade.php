@@ -2,10 +2,6 @@
     'patientId' => '#8472',
     'patientName' => 'محمد عبد الله',
     'statusSummary' => 'خطة علاجك مستقرة وممتازة. موعد استشارتك القادم بعد 3 أيام في فرع المعادي.',
-    'bp' => '120/80',
-    'bpStatus' => 'طبيعي',
-    'hr' => '74 bpm',
-    'hrStatus' => 'منتظم',
     'rx' => '2 علاج نشط',
     'rxStatus' => 'نشطة',
     'followUpStatus' => 'متابعة مجانية سارية',
@@ -31,28 +27,7 @@
         {{ $statusSummary }}
     </p>
 
-    <!-- 3 Vitals Metric Chips -->
-    <div class="grid grid-cols-3 gap-2 pt-0.5">
-        <!-- 1. ضغط الدم -->
-        <a href="/mobile/tracker" class="bg-dlinic-bg-subtle hover:bg-[#DCEFFF]/40 transition-all rounded-2xl p-2.5 border border-dlinic-border text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95 group">
-            <div class="w-7 h-7 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284C7] flex items-center justify-center">
-                <span class="material-symbols-outlined text-[15px]">speed</span>
-            </div>
-            <span class="text-[9px] text-dlinic-muted font-bold whitespace-nowrap">ضغط الدم</span>
-            <span class="text-xs font-black text-dlinic-text font-mono tracking-tight my-0.5" dir="ltr">{{ $bp }}</span>
-            <span class="text-[8px] text-[#16A34A] font-bold px-1.5 py-0.5 rounded-md bg-[#DCFCE7] dark:bg-emerald-950/60 whitespace-nowrap">{{ $bpStatus }}</span>
-        </a>
-
-        <!-- 2. معدل النبض -->
-        <a href="/mobile/tracker" class="bg-dlinic-bg-subtle hover:bg-[#DCEFFF]/40 transition-all rounded-2xl p-2.5 border border-dlinic-border text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95 group">
-            <div class="w-7 h-7 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-[#DC2626] flex items-center justify-center">
-                <span class="material-symbols-outlined text-[15px]">favorite</span>
-            </div>
-            <span class="text-[9px] text-dlinic-muted font-bold whitespace-nowrap">معدل النبض</span>
-            <span class="text-xs font-black text-dlinic-text font-mono tracking-tight my-0.5" dir="ltr">{{ $hr }}</span>
-            <span class="text-[8px] text-[#0284C7] font-bold px-1.5 py-0.5 rounded-md bg-[#E0F2FE] dark:bg-sky-950/60 whitespace-nowrap">{{ $hrStatus }}</span>
-        </a>
-
+    <div class="grid grid-cols-1 gap-2 pt-0.5">
         <!-- 3. الأدوية -->
         <a href="/mobile/profile/prescriptions" class="bg-dlinic-bg-subtle hover:bg-[#DCEFFF]/40 transition-all rounded-2xl p-2.5 border border-dlinic-border text-center flex flex-col items-center justify-between gap-1 shadow-2xs cursor-pointer active:scale-95 group">
             <div class="w-7 h-7 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-[#D97706] flex items-center justify-center">

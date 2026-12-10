@@ -1969,37 +1969,6 @@ class DoctorAdminHubController extends Controller
         return redirect()->route('mobile.doctor-admin.lab-reports')->with('success', $msg);
     }
 
-    public function vitalsMonitor(): View
-    {
-        $clinicId = $this->adminHubService->getActiveClinic()?->id;
-        $staff = auth('staff')->user() ?? $this->adminHubService->getActiveDoctor();
-        $doctor = $staff?->staff_type === 'doctor' ? $staff : null;
-        $readings = collect();
-        if ($clinicId) {
-            $patientsQuery = \Modules\Patient\Models\Patient::query()->where('clinic_id', $clinicId);
-            if ($doctor) {
-                app(\Modules\Patient\Services\DoctorPatientAccessService::class)
-                    ->scopePatientsForDoctor($patientsQuery, $doctor, (int) $clinicId);
-            } elseif (! $staff || ! $staff->hasPermission('view_patients') && ! $staff->hasPermission('manage_patients')) {
-                $patientsQuery->whereRaw('1 = 0');
-            }
-            $readings = $patientsQuery->get(['id', 'name', 'phone', 'notes'])
-                ->flatMap(function ($patient) {
-                    return collect($patient->notes['blood_pressure_readings'] ?? [])
-                        ->filter(fn ($reading) => is_array($reading) && isset($reading['systolic'], $reading['diastolic']))
-                        ->map(function ($reading) use ($patient) {
-                            $reading['patient_id'] = $patient->id;
-                            $reading['patient_name'] = $patient->name;
-                            $reading['patient_phone'] = $patient->phone;
-                            $reading['is_critical'] = (int) $reading['systolic'] >= 180 || (int) $reading['diastolic'] >= 120;
-
-                            return $reading;
-                        });
-                })->sortByDesc('created_at')->values();
-        }
-
-        return view('mobile.doctor-admin.vitals-monitor', compact('readings'));
-    }
 
     /**
      * Return patient details and complete history via AJAX.

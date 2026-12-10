@@ -38,12 +38,6 @@
                             <span>{{ __('التحاليل الواردة') }}</span>
                         </a>
                         @endif
-                        @if ($canOpen('vitals-monitor'))
-                        <a href="{{ route('mobile.doctor-admin.vitals-monitor') }}" class="rounded-xl bg-white/15 border border-white/20 px-3 py-2 text-xs font-bold flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-[16px]">vital_signs</span>
-                            <span>{{ __('مراقبة القياسات') }}</span>
-                        </a>
-                        @endif
                     </div>
                     <!-- رأس الكارت: الترحيب والحالة السريرية -->
                     <div class="flex justify-between items-center">

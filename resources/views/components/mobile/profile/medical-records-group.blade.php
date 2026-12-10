@@ -86,24 +86,5 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
-        <a href="/mobile/profile/blood-pressure"
-           class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer">
-            <div class="flex items-center gap-3 min-w-0">
-                <div
-                    class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20 group-hover:scale-110 transition-transform">
-                    <span class="material-symbols-outlined text-[18px]">vital_signs</span>
-                </div>
-                <div class="text-start min-w-0">
-                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.profile.components.bp_item') }}</span>
-                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.profile.components.bp_desc') }}</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-mono">
-                    {{ $stats['latest_blood_pressure'] ?? __('mobile.profile.components.no_reading') }}
-                </span>
-                <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
-            </div>
-        </a>
     </div>
 </div>

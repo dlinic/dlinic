@@ -148,10 +148,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
         Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
         Route::get('/profile/terms', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'terms'])->name('profile.terms');
-        Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->group(function () {
-            Route::get('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'bloodPressure'])->name('profile.blood-pressure');
-            Route::post('/profile/blood-pressure', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'storeBloodPressure'])->name('profile.blood-pressure.store');
-        });
         Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
     });
 
@@ -203,7 +199,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     // Navigation Shortcuts & Aliases (Prevents any 404 from deep links or drawer actions)
     Route::get('/waitlist', \App\Http\Controllers\Mobile\MobileWaitlistRedirectController::class)->name('waitlist');
     Route::get('/reports', \App\Http\Controllers\Mobile\MobileReportsRedirectController::class)->name('reports');
-    Route::middleware([\App\Http\Middleware\EnsureClinicFeatureEnabled::class.':health-tracker'])->get('/tracker', \App\Http\Controllers\Mobile\MobileTrackerRedirectController::class)->name('tracker');
     Route::get('/nutrition', \App\Http\Controllers\Mobile\MobileNutritionRedirectController::class)->name('nutrition');
     Route::get('/branches', \App\Http\Controllers\Mobile\MobileBranchesRedirectController::class)->name('branches');
 
@@ -324,7 +319,6 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/doctor-admin/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patients'])->name('doctor-admin.patients');
         Route::get('/doctor-admin/lab-reports', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'incomingLabReports'])->name('doctor-admin.lab-reports');
         Route::post('/doctor-admin/lab-reports/{id}/review', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'reviewLabReport'])->whereNumber('id')->name('doctor-admin.lab-reports.review');
-        Route::get('/doctor-admin/vitals-monitor', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'vitalsMonitor'])->name('doctor-admin.vitals-monitor');
         Route::get('/doctor-admin/patients/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientDetails'])->whereNumber('id')->name('doctor-admin.patients.show');
         Route::get('/doctor-admin/patients/{id}/emr', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmr'])->whereNumber('id')->name('doctor-admin.patients.emr');
         Route::get('/doctor-admin/patients/{id}/emr/quick', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'patientEmrQuick'])->whereNumber('id')->name('doctor-admin.patients.emr.quick');
