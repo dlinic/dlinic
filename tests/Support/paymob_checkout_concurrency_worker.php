@@ -57,6 +57,10 @@ if (! is_file($barrier.'/go')) {
 }
 
 try {
+    // A real checkout request gets its clinic from IdentifyTenant; without one, tenant queries find nothing.
+    app(App\Services\Tenancy\TenantManager::class)->setTenantById(
+        (int) Illuminate\Support\Facades\DB::table('appointments')->where('id', (int) $appointmentId)->value('clinic_id')
+    );
     $patient = Modules\Patient\Models\Patient::withoutGlobalScopes()->findOrFail((int) $patientId);
     $result = app(Modules\Appointment\Services\AppointmentService::class)
         ->initiatePatientPayment((int) $appointmentId, $patient, 'card');

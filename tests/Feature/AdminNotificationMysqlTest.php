@@ -22,7 +22,8 @@ class AdminNotificationMysqlTest extends TestCase
         if (getenv('DB_CONNECTION') !== 'mysql') {
             $this->markTestSkipped('Requires the isolated tests/Support/phpunit.mysql-concurrency.xml schema.');
         }
-        if (! str_starts_with((string) getenv('DB_DATABASE'), 'dlinic_booking_race_test_')) {
+        $testDatabase = (string) getenv('DB_DATABASE');
+        if (! str_starts_with($testDatabase, 'dlinic_booking_race_test_') && ! str_starts_with($testDatabase, 'dlinic_test_')) {
             throw new \RuntimeException('Refusing notification fixtures outside an isolated test schema.');
         }
         parent::setUp();

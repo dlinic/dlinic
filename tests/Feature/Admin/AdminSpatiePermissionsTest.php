@@ -15,11 +15,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class AdminSpatiePermissionsTest extends TestCase
 {
     use RefreshDatabase;
+    use TemporaryMysqlDatabases;
 
     protected function setUp(): void
     {
@@ -243,8 +245,13 @@ class AdminSpatiePermissionsTest extends TestCase
             $table->string('admin_role')->nullable()->index();
             $table->json('admin_permissions')->nullable();
         });
+        $this->reopenTransactionAfterSchemaChange();
         $other = $this->operator(['admin.packages.view']);
         $migration = require database_path('migrations/2026_11_29_000003_replace_legacy_admin_access.php');
+        // The snapshot creates its backup table on first use (a schema change); create it here first
+        // so the migration's own run stays inside the test transaction. The snapshot is idempotent.
+        app(AdminPermissionSetupService::class)->snapshotLegacyAssignments();
+        $this->reopenTransactionAfterSchemaChange();
         try {
             $migration->up();
             $this->fail('Missing root accounts must stop the transition.');
@@ -257,6 +264,7 @@ class AdminSpatiePermissionsTest extends TestCase
             User::factory()->create(['email' => $email, 'is_super_admin' => true]);
         }
         $migration->up();
+        $this->reopenTransactionAfterSchemaChange();
         $this->assertFalse(Schema::hasColumn('users', 'admin_role'));
         $this->assertFalse(Schema::hasColumn('users', 'admin_permissions'));
         $this->assertCount(0, $other->fresh()->roles);
@@ -266,16 +274,16 @@ class AdminSpatiePermissionsTest extends TestCase
     {
         $user = $this->operator(['admin.packages.view']);
         config(['tenancy.simulate_multi_database_in_tests' => true,
-            'database.connections.admin_isolation_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']]);
+            'database.connections.admin_isolation_test' => $this->temporaryMysqlConnection($this->createTemporaryMysqlDatabase('admin_isolation'))]);
         DB::setDefaultConnection('admin_isolation_test');
         try {
             $this->assertTrue(AdminAccess::allows($user->fresh(), 'admin.packages.view'));
-            $this->assertSame('sqlite', (new AdminRole)->getConnectionName());
-            $this->assertSame('sqlite', (new AdminPermission)->getConnectionName());
+            $this->assertSame('mysql', (new AdminRole)->getConnectionName());
+            $this->assertSame('mysql', (new AdminPermission)->getConnectionName());
             $this->assertFalse(Schema::connection('admin_isolation_test')->hasTable('admin_roles'));
             $this->assertFalse(Schema::connection('admin_isolation_test')->hasTable('admin_model_has_roles'));
         } finally {
-            DB::setDefaultConnection('sqlite');
+            DB::setDefaultConnection('mysql');
             DB::purge('admin_isolation_test');
             config(['tenancy.simulate_multi_database_in_tests' => false]);
         }

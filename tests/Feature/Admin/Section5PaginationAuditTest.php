@@ -52,14 +52,13 @@ use Modules\Payment\Models\ClinicBilling;
 use Modules\Payment\Models\ClinicPaymentGateway;
 use Modules\VideoCall\Models\VideoCall;
 use Spatie\Permission\Models\Permission as SpatiePermission;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class Section5PaginationAuditTest extends TestCase
 {
     use RefreshDatabase;
-
-    /** @var array<int, string> */
-    private array $tempSqliteFiles = [];
+    use TemporaryMysqlDatabases;
 
     protected function setUp(): void
     {
@@ -78,12 +77,12 @@ class Section5PaginationAuditTest extends TestCase
         config([
             'tenancy.simulate_multi_database_in_tests' => false,
             'tenancy.test_database_paths' => [],
-            'tenancy.central_connection' => 'sqlite',
-            'tenancy.tenant_connection' => 'sqlite',
-            'database.connections.tenant.database' => ':memory:',
+            'tenancy.central_connection' => 'mysql',
+            'tenancy.tenant_connection' => 'mysql',
+            'database.connections.tenant.database' => config('database.connections.mysql.database'),
         ]);
 
-        DB::setDefaultConnection('sqlite');
+        DB::setDefaultConnection('mysql');
 
         foreach (['tenant', 'tenant_src', 'tenant_dst'] as $conn) {
             DB::disconnect($conn);
@@ -91,21 +90,11 @@ class Section5PaginationAuditTest extends TestCase
         }
 
         parent::tearDown();
-
-        foreach ($this->tempSqliteFiles as $path) {
-            if (is_file($path)) {
-                @unlink($path);
-            }
-        }
     }
 
-    private function createTempSqliteFile(string $label): string
+    private function createTempDatabase(string $label): string
     {
-        $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "dlinic_sec5_{$label}_" . uniqid('', true) . '.sqlite';
-        touch($path);
-        $this->tempSqliteFiles[] = $path;
-
-        return $path;
+        return $this->createTemporaryTenantDatabase($label);
     }
 
     /**
@@ -113,19 +102,15 @@ class Section5PaginationAuditTest extends TestCase
      */
     private function setUpTwoTenantDatabases(): array
     {
-        $dbA = $this->createTempSqliteFile('a');
-        $dbB = $this->createTempSqliteFile('b');
+        $dbA = $this->createTempDatabase('a');
+        $dbB = $this->createTempDatabase('b');
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
 
         config([
-            'tenancy.central_connection' => 'sqlite',
+            'tenancy.central_connection' => 'mysql',
             'tenancy.tenant_connection' => 'tenant',
-            'database.connections.tenant' => array_merge($sqliteTemplate, ['database' => $dbA]),
+            'database.connections.tenant' => array_merge($mysqlTemplate, ['database' => $dbA]),
             'tenancy.multi_database' => true,
             'tenancy.default_tenant_database' => 'dlinic_sec5_a',
             'tenancy.simulate_multi_database_in_tests' => true,

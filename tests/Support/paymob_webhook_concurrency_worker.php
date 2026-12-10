@@ -46,6 +46,8 @@ try {
     file_put_contents($barrier.'/result-'.$workerId.'.json', json_encode([
         'statusCode' => $response->getStatusCode(),
         'status' => $responseBody['status'] ?? null,
+        // Shown in the test's failure message when the webhook breaks.
+        'error' => $response->getStatusCode() >= 500 ? substr((string) $response->getContent(), 0, 3000) : null,
     ], JSON_THROW_ON_ERROR), LOCK_EX);
 } catch (Throwable $exception) {
     file_put_contents($barrier.'/result-'.$workerId.'.json', json_encode([

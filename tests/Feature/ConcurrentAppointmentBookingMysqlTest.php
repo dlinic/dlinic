@@ -26,7 +26,8 @@ class ConcurrentAppointmentBookingMysqlTest extends TestCase
 
     protected function setUp(): void
     {
-        if ((string) (getenv('DB_CONNECTION') ?: '') !== 'mysql') {
+        // Needs its own config (shared database cache for cross-process locks), not the normal MySQL run.
+        if ((string) (getenv('DB_CONNECTION') ?: '') !== 'mysql' || (string) (getenv('CACHE_STORE') ?: '') !== 'database') {
             $this->markTestSkipped('Run with tests/Support/phpunit.mysql-concurrency.xml and its isolated MySQL schema.');
         }
 

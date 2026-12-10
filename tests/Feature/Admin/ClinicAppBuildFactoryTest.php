@@ -243,6 +243,7 @@ class ClinicAppBuildFactoryTest extends TestCase
         $service = $this->fakeRealBuildEnvironment();
         [, $app] = $this->createClinicWithApp('Schema', 'schema', 'com.myclinic.schema', 'com.myclinic.schema');
         \Illuminate\Support\Facades\Schema::table('clinic_apps', fn ($table) => $table->dropColumn('build_started_at'));
+        $this->reopenTransactionAfterSchemaChange();
         try {
             $service->triggerBuild($app, 'android');
             $this->fail('A tenant without the build-state migration must be rejected.');
@@ -1432,7 +1433,7 @@ class ClinicAppBuildFactoryTest extends TestCase
             'clinicapps.build_queue_connection' => 'database_builds',
             'clinicapps.build_queue' => 'builds',
             'clinicapps.build_project_path' => storage_path('app/test-project'),
-            'queue.connections.database_builds.connection' => 'sqlite',
+            'queue.connections.database_builds.connection' => 'mysql',
         ]);
         $service = new class(app(\App\Services\FileUploadService::class), app(\Modules\Clinic\Services\ClinicFeatureService::class)) extends ClinicAppService {
             protected function assertRealBuildReady(string $platform): void {}

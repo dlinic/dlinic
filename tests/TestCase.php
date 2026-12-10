@@ -25,6 +25,21 @@ abstract class TestCase extends BaseTestCase
         app(\App\Services\Tenancy\TenantManager::class)->enableCentralBypass();
     }
 
+    /**
+     * MySQL commits the test's open transaction on any schema change (ALTER/CREATE/DROP TABLE),
+     * so the RefreshDatabase rollback no longer covers the rest of the test. Call this right
+     * after such a change in a test: it reopens the transaction, and the next test rebuilds the
+     * schema from the migrations so the change does not leak into it.
+     */
+    protected function reopenTransactionAfterSchemaChange(?string $connection = null): void
+    {
+        \Illuminate\Foundation\Testing\RefreshDatabaseState::$migrated = false;
+        $pdo = \Illuminate\Support\Facades\DB::connection($connection)->getPdo();
+        if (! $pdo->inTransaction()) {
+            $pdo->beginTransaction();
+        }
+    }
+
     public function createApplication()
     {
         $this->prepareIsolatedTestStorage();
@@ -53,7 +68,7 @@ abstract class TestCase extends BaseTestCase
             );
 
             if (($driver === 'sqlite' && ! $sqliteIsIsolated)
-                || ($driver === 'mysql' && ! str_starts_with($database, 'dlinic_booking_race_test_'))
+                || ($driver === 'mysql' && ! str_starts_with($database, 'dlinic_booking_race_test_') && ! str_starts_with($database, 'dlinic_test_'))
                 || ! in_array($driver, ['sqlite', 'mysql'], true)) {
                 throw new \RuntimeException('Refusing to run database-refreshing tests outside an isolated test database.');
             }

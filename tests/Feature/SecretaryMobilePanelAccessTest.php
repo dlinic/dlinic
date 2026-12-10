@@ -63,12 +63,10 @@ class SecretaryMobilePanelAccessTest extends TestCase
             'slug' => 'secretary',
             'is_system' => false,
         ]);
-        $permission = Permission::firstOrCreate([
-            'key' => 'manage_appointments',
-            'name' => 'إدارة المواعيد',
-            'group' => 'appointments',
-            'is_active' => true,
-        ]);
+        $permission = Permission::firstOrCreate(
+            ['key' => 'manage_appointments'],
+            ['name' => 'إدارة المواعيد', 'is_active' => true],
+        );
         $role->permissions()->attach($permission->id);
 
         $this->secretary = ClinicStaff::create([

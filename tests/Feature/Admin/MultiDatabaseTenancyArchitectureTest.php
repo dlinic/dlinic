@@ -36,26 +36,25 @@ use Modules\Payment\Models\ClinicBilling;
 use Modules\Payment\Models\Payment;
 use Modules\VideoCall\Models\VideoCall;
 use Modules\Auth\Services\Admin\MobileSessionService;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class MultiDatabaseTenancyArchitectureTest extends TestCase
 {
     use RefreshDatabase;
-
-    /** @var array<int, string> */
-    private array $tempSqliteFiles = [];
+    use TemporaryMysqlDatabases;
 
     protected function tearDown(): void
     {
         config([
             'tenancy.simulate_multi_database_in_tests' => false,
             'tenancy.test_database_paths' => [],
-            'tenancy.central_connection' => 'sqlite',
-            'tenancy.tenant_connection' => 'sqlite',
-            'database.connections.tenant.database' => ':memory:',
+            'tenancy.central_connection' => 'mysql',
+            'tenancy.tenant_connection' => 'mysql',
+            'database.connections.tenant.database' => config('database.connections.mysql.database'),
         ]);
 
-        DB::setDefaultConnection('sqlite');
+        DB::setDefaultConnection('mysql');
 
         foreach (['tenant', 'tenant_src', 'tenant_dst', 'isolated_mig_test'] as $conn) {
             DB::disconnect($conn);
@@ -63,34 +62,19 @@ class MultiDatabaseTenancyArchitectureTest extends TestCase
         }
 
         parent::tearDown();
-
-        foreach ($this->tempSqliteFiles as $path) {
-            if (is_file($path)) {
-                @unlink($path);
-            }
-        }
     }
 
-    private function createTempSqliteFile(string $label): string
+    private function createTempDatabase(string $label): string
     {
-        $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "myclinic_{$label}_" . uniqid('', true) . '.sqlite';
-        touch($path);
-        $this->tempSqliteFiles[] = $path;
-
-        return $path;
+        return $this->createTemporaryTenantDatabase($label);
     }
 
     public function test_account_deletion_requests_migration_succeeds_without_central_users_table(): void
     {
-        $dbPath = $this->createTempSqliteFile('isolated_tenant_mig');
+        $dbPath = $this->createTemporaryMysqlDatabase('isolated_tenant_mig'); // empty: the test builds its own tables
 
         config([
-            'database.connections.isolated_mig_test' => [
-                'driver' => 'sqlite',
-                'database' => $dbPath,
-                'prefix' => '',
-                'foreign_key_constraints' => true,
-            ],
+            'database.connections.isolated_mig_test' => $this->temporaryMysqlConnection($dbPath),
         ]);
         DB::purge('isolated_mig_test');
 
@@ -138,18 +122,14 @@ class MultiDatabaseTenancyArchitectureTest extends TestCase
 
     public function test_workspace_clinic_promotion_copies_all_data_preserving_ids_and_isolates_siblings(): void
     {
-        $srcPath = $this->createTempSqliteFile('mig_src');
-        $dstPath = $this->createTempSqliteFile('mig_dst');
+        $srcPath = $this->createTempDatabase('mig_src');
+        $dstPath = $this->createTempDatabase('mig_dst');
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
 
         config([
-            'database.connections.tenant_src' => array_merge($sqliteTemplate, ['database' => $srcPath]),
-            'database.connections.tenant_dst' => array_merge($sqliteTemplate, ['database' => $dstPath]),
+            'database.connections.tenant_src' => array_merge($mysqlTemplate, ['database' => $srcPath]),
+            'database.connections.tenant_dst' => array_merge($mysqlTemplate, ['database' => $dstPath]),
         ]);
         DB::purge('tenant_src');
         DB::purge('tenant_dst');
@@ -257,19 +237,15 @@ class MultiDatabaseTenancyArchitectureTest extends TestCase
 
     public function test_super_admin_services_see_and_operate_across_isolated_white_label_databases(): void
     {
-        $sharedDbPath = $this->createTempSqliteFile('shared_multi');
-        $whiteLabelDbPath = $this->createTempSqliteFile('wl_multi');
+        $sharedDbPath = $this->createTempDatabase('shared_multi');
+        $whiteLabelDbPath = $this->createTempDatabase('wl_multi');
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
 
         config([
-            'tenancy.central_connection' => 'sqlite',
+            'tenancy.central_connection' => 'mysql',
             'tenancy.tenant_connection' => 'tenant',
-            'database.connections.tenant' => array_merge($sqliteTemplate, ['database' => $sharedDbPath]),
+            'database.connections.tenant' => array_merge($mysqlTemplate, ['database' => $sharedDbPath]),
             'tenancy.multi_database' => true,
             'tenancy.default_tenant_database' => 'dlinic_app',
             'tenancy.simulate_multi_database_in_tests' => true,

@@ -27,13 +27,16 @@ class PlatformBillingActivationOutboxTest extends TestCase
 
     private int $billingId;
 
+    private string $mainConnection;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->mainConnection = (string) config('database.default');
         $this->clinic = Clinic::factory()->create(['database_name' => 'activation_test', 'status' => 'suspended', 'ends_at' => now()->subDay()]);
         $this->tenantPath = tempnam(sys_get_temp_dir(), 'billing_activation_');
         config([
-            'tenancy.central_connection' => 'sqlite', 'tenancy.tenant_connection' => 'tenant',
+            'tenancy.central_connection' => $this->mainConnection, 'tenancy.tenant_connection' => 'tenant',
             'tenancy.multi_database' => true, 'tenancy.simulate_multi_database_in_tests' => true,
             'tenancy.test_database_paths.activation_test' => $this->tenantPath,
             'database.connections.tenant' => [
@@ -54,8 +57,8 @@ class PlatformBillingActivationOutboxTest extends TestCase
 
     protected function tearDown(): void
     {
-        config(['tenancy.simulate_multi_database_in_tests' => false, 'tenancy.central_connection' => 'sqlite', 'tenancy.tenant_connection' => 'sqlite']);
-        DB::setDefaultConnection('sqlite');
+        config(['tenancy.simulate_multi_database_in_tests' => false, 'tenancy.central_connection' => $this->mainConnection, 'tenancy.tenant_connection' => $this->mainConnection]);
+        DB::setDefaultConnection($this->mainConnection);
         DB::purge('tenant');
         parent::tearDown();
         if (isset($this->tenantPath) && is_file($this->tenantPath)) {

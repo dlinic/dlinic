@@ -24,14 +24,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class DashboardMultiDatabaseTest extends TestCase
 {
     use RefreshDatabase;
-
-    /** @var array<int, string> */
-    private array $tempSqliteFiles = [];
+    use TemporaryMysqlDatabases;
 
     protected function tearDown(): void
     {
@@ -39,41 +38,31 @@ class DashboardMultiDatabaseTest extends TestCase
             'tenancy.multi_database' => false,
             'tenancy.simulate_multi_database_in_tests' => false,
             'tenancy.test_database_paths' => [],
-            'tenancy.central_connection' => 'sqlite',
-            'tenancy.tenant_connection' => 'sqlite',
-            'database.connections.tenant.database' => ':memory:',
+            'tenancy.central_connection' => 'mysql',
+            'tenancy.tenant_connection' => 'mysql',
+            'database.connections.tenant.database' => config('database.connections.mysql.database'),
         ]);
 
-        DB::setDefaultConnection('sqlite');
+        DB::setDefaultConnection('mysql');
         DB::disconnect('tenant');
         DB::purge('tenant');
 
         parent::tearDown();
-
-        foreach ($this->tempSqliteFiles as $path) {
-            if (is_file($path)) {
-                @unlink($path);
-            }
-        }
     }
 
-    private function createTempSqliteFile(string $prefix): string
+    private function createTempDatabase(string $prefix): string
     {
-        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.$prefix.'_'.uniqid('', true).'.sqlite';
-        touch($path);
-        $this->tempSqliteFiles[] = $path;
-
-        return $path;
+        return $this->createTemporaryTenantDatabase($prefix);
     }
 
     public function test_build_failure_is_scoped_to_the_correct_tenant_when_ids_overlap(): void
     {
-        $dbA = $this->createTempSqliteFile('build_tenant_a');
-        $dbB = $this->createTempSqliteFile('build_tenant_b');
+        $dbA = $this->createTempDatabase('build_tenant_a');
+        $dbB = $this->createTempDatabase('build_tenant_b');
         config([
-            'tenancy.central_connection' => 'sqlite',
+            'tenancy.central_connection' => 'mysql',
             'tenancy.tenant_connection' => 'tenant',
-            'database.connections.tenant' => ['driver' => 'sqlite', 'database' => $dbA, 'prefix' => '', 'foreign_key_constraints' => true],
+            'database.connections.tenant' => $this->temporaryMysqlConnection($dbA),
             'tenancy.multi_database' => true,
             'tenancy.simulate_multi_database_in_tests' => true,
             'tenancy.test_database_paths' => ['dlinic_app' => $dbA, 'build_tenant_b' => $dbB],
@@ -116,19 +105,15 @@ class DashboardMultiDatabaseTest extends TestCase
 
     public function test_dashboard_service_aggregates_all_tenant_metrics_and_overdue_subscriptions_across_databases(): void
     {
-        $sharedDbPath = $this->createTempSqliteFile('dash_shared');
-        $whiteLabelDbPath = $this->createTempSqliteFile('dash_wl');
+        $sharedDbPath = $this->createTempDatabase('dash_shared');
+        $whiteLabelDbPath = $this->createTempDatabase('dash_wl');
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
 
         config([
-            'tenancy.central_connection' => 'sqlite',
+            'tenancy.central_connection' => 'mysql',
             'tenancy.tenant_connection' => 'tenant',
-            'database.connections.tenant' => array_merge($sqliteTemplate, ['database' => $sharedDbPath]),
+            'database.connections.tenant' => array_merge($mysqlTemplate, ['database' => $sharedDbPath]),
             'tenancy.multi_database' => true,
             'tenancy.default_tenant_database' => 'dlinic_app',
             'tenancy.simulate_multi_database_in_tests' => true,

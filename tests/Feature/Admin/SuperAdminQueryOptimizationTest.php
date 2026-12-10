@@ -427,6 +427,7 @@ class SuperAdminQueryOptimizationTest extends TestCase
             static fn (array $q): bool => str_starts_with(strtolower(trim($q['query'])), 'select')
                 && str_contains($q['query'], 'clinic_features')
                 && ! str_contains($q['query'], 'pragma_')
+                && ! str_contains($q['query'], 'information_schema')
         ));
         $this->assertLessThanOrEqual(2, $featureQueriesCount);
 
@@ -447,6 +448,7 @@ class SuperAdminQueryOptimizationTest extends TestCase
                 && str_contains($q['query'], 'blocked_phones')
                 && ! str_contains($q['query'], 'sqlite_master')
                 && ! str_contains($q['query'], 'pragma_')
+                && ! str_contains($q['query'], 'information_schema')
         ));
         // 1 query for suspicious-phone batch check + up to 2 paginated blockedPhones queries (count + rows)
         $this->assertLessThanOrEqual(3, $blockedPhoneQueries);

@@ -22,12 +22,14 @@ class ClinicRequestWriteIsolationTest extends TestCase
         $clinic = Clinic::factory()->create();
         app(TenantManager::class)->setTenant($clinic);
         $locks = app(ClinicOperationLock::class);
-        $competitor = new ClinicOperationLock;
+        // Another worker (another PHP process with its own MySQL session) trying to take the clinic lock.
+        // MySQL named locks are re-entrant within one session, so it must use its own connection.
+        $competitor = fn (): bool => $this->otherSessionCanTakeClinicLock($locks, (int) $clinic->id);
 
         try {
             $locks->runForRequest(function () use ($locks, $competitor, $clinic): void {
                 // A read-only request does not serialize other operations.
-                $competitor->run($clinic->id, fn () => $this->assertTrue(true));
+                $this->assertTrue($competitor());
 
                 DB::transaction(function () use ($locks, $competitor, $clinic): void {
                     $locks->run($clinic->id, fn () => DB::table('patients')->insert([
@@ -35,12 +37,7 @@ class ClinicRequestWriteIsolationTest extends TestCase
                     ]));
                     // Losing the cache/counter cannot allow cutover before commit.
                     Cache::flush();
-                    try {
-                        $competitor->run($clinic->id, fn () => $this->fail('Cutover entered an active write request.'));
-                        $this->fail('Expected an occupied clinic lock.');
-                    } catch (HttpException $exception) {
-                        $this->assertSame(409, $exception->getStatusCode());
-                    }
+                    $this->assertFalse($competitor(), 'Cutover entered an active write request.');
                     throw new \RuntimeException('Request failed before commit');
                 });
             });
@@ -50,6 +47,19 @@ class ClinicRequestWriteIsolationTest extends TestCase
         }
 
         $this->assertDatabaseMissing('patients', ['phone' => '01099001122']);
-        $competitor->run($clinic->id, fn () => $this->assertTrue(true));
+        $this->assertTrue($competitor());
+    }
+
+    private function otherSessionCanTakeClinicLock(ClinicOperationLock $locks, int $clinicId): bool
+    {
+        $key = (new \ReflectionMethod($locks, 'clinicKey'))->invoke($locks, $clinicId);
+        config(['database.connections.lock_competitor' => config('database.connections.'.DB::getDefaultConnection())]);
+        $other = DB::connection('lock_competitor');
+        $acquired = (int) $other->selectOne('SELECT GET_LOCK(?, 0) AS acquired', [$key])->acquired === 1;
+        if ($acquired) {
+            $other->selectOne('SELECT RELEASE_LOCK(?) AS released', [$key]);
+        }
+
+        return $acquired;
     }
 }

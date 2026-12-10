@@ -213,7 +213,7 @@ class NPlusOneOptimizationTest extends TestCase
         // Bulk insert should produce at most 1 INSERT into clinic_features for all 4 features.
         $featureInserts = count(array_filter(
             $storeQueries,
-            static fn (array $q): bool => str_contains(strtolower($q['query']), 'insert into "clinic_features"')
+            static fn (array $q): bool => str_contains(str_replace('`', '"', strtolower($q['query'])), 'insert into "clinic_features"')
         ));
         $this->assertSame(1, $featureInserts);
         $this->assertSame(4, ClinicFeature::where('clinic_id', $createdClinic->id)->where('is_enabled', true)->count());
@@ -280,6 +280,7 @@ class NPlusOneOptimizationTest extends TestCase
                 && str_contains($q['query'], 'mobile_patient_notifications')
                 && ! str_contains($q['query'], 'sqlite_master')
                 && ! str_contains($q['query'], 'pragma_')
+                && ! str_contains($q['query'], 'information_schema')
         ));
         $notifInserts = count(array_filter(
             $queries,

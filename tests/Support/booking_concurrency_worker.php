@@ -21,6 +21,8 @@ if (! is_file($barrier.'/go')) {
 }
 
 try {
+    // A real booking request gets its clinic from IdentifyTenant; without one, tenant queries find nothing.
+    app(App\Services\Tenancy\TenantManager::class)->setTenantById((int) $clinicId);
     $patient = App\Models\Patient::findOrFail((int) $patientId);
     $result = app(App\Services\Booking\AppointmentService::class)->bookAppointment([
         'clinic_id' => (int) $clinicId,

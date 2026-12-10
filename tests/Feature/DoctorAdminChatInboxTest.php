@@ -83,12 +83,10 @@ class DoctorAdminChatInboxTest extends TestCase
             'is_system' => false,
         ]);
 
-        $permChat = Permission::firstOrCreate([
-            'key' => 'manage_chat',
-            'name' => 'إدارة الشات الطبي',
-            'group' => 'chat',
-            'is_active' => true,
-        ]);
+        $permChat = Permission::firstOrCreate(
+            ['key' => 'manage_chat'],
+            ['name' => 'إدارة الشات الطبي', 'is_active' => true],
+        );
         $roleStaff->permissions()->attach($permChat->id);
 
         $this->staffWithChat = ClinicStaff::create([

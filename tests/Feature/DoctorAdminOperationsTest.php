@@ -356,7 +356,8 @@ class DoctorAdminOperationsTest extends TestCase
             'active_doctor_id' => $this->doctorA->id,
         ])->actingAs($this->doctorA, 'staff')
             ->postJson(route('mobile.doctor-admin.store-products.toggle'), [
-                'id' => 1,
+                // The created product's real id: MySQL ids keep counting across tests.
+                'id' => $createResponse->json('product.id'),
             ]);
 
         $toggleResponse->assertOk()

@@ -23,13 +23,14 @@ use Modules\Patient\Models\Patient;
 use Modules\Payment\Contracts\PaymentGatewayInterface;
 use Modules\Payment\Services\PaymentManager;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class TenantSensitiveOperationsTest extends TestCase
 {
     use RefreshDatabase;
+    use TemporaryMysqlDatabases;
 
-    private array $temporaryDatabases = [];
     private Clinic $shared;
     private Clinic $sibling;
     private Clinic $isolated;
@@ -54,18 +55,16 @@ class TenantSensitiveOperationsTest extends TestCase
         if ($multi) {
             $paths = [];
             foreach (['shared_security', 'isolated_security'] as $name) {
-                $path = tempnam(sys_get_temp_dir(), 'clinic_security_');
-                $this->temporaryDatabases[] = $path;
-                $paths[$name] = $path;
+                $paths[$name] = $this->createTemporaryTenantDatabase($name);
             }
             config([
                 'tenancy.multi_database' => true,
                 'tenancy.simulate_multi_database_in_tests' => true,
-                'tenancy.central_connection' => 'sqlite',
+                'tenancy.central_connection' => 'mysql',
                 'tenancy.tenant_connection' => 'tenant',
                 'tenancy.default_tenant_database' => 'shared_security',
                 'tenancy.test_database_paths' => $paths,
-                'database.connections.tenant' => ['driver' => 'sqlite', 'database' => $paths['shared_security'], 'prefix' => '', 'foreign_key_constraints' => true],
+                'database.connections.tenant' => $this->temporaryMysqlConnection($paths['shared_security']),
             ]);
             DB::purge('tenant');
             $manager = app(TenantManager::class);
@@ -160,7 +159,7 @@ class TenantSensitiveOperationsTest extends TestCase
             $this->assertSame('paid', \Modules\Payment\Models\Payment::withoutGlobalScopes()->findOrFail(7)->status);
         });
         Http::assertNothingSent();
-        $this->assertDatabaseMissing('activity_logs', ['action' => 'mobile_sessions.revoked_all'], 'sqlite');
+        $this->assertDatabaseMissing('activity_logs', ['action' => 'mobile_sessions.revoked_all'], 'mysql');
     }
 
     #[DataProvider('databaseModes')]
@@ -226,7 +225,7 @@ class TenantSensitiveOperationsTest extends TestCase
         if ($multi) {
             $this->inClinic($target, fn () => $this->assertDatabaseHas('activity_logs', ['action' => 'mobile_sessions.revoked_all', 'clinic_id' => $target->id], 'tenant'));
         } else {
-            $this->assertDatabaseHas('activity_logs', ['action' => 'mobile_sessions.revoked_all', 'clinic_id' => $target->id], 'sqlite');
+            $this->assertDatabaseHas('activity_logs', ['action' => 'mobile_sessions.revoked_all', 'clinic_id' => $target->id], 'mysql');
         }
     }
 
@@ -345,7 +344,7 @@ class TenantSensitiveOperationsTest extends TestCase
         $this->assertTrue($package->inUse());
         $this->assertTrue($feature->inUse());
         $this->assertSame('deactivated', app(\Modules\Clinic\Services\PackageService::class)->delete($package));
-        $this->assertDatabaseHas('packages', ['id' => $package->id, 'is_active' => false], 'sqlite');
+        $this->assertDatabaseHas('packages', ['id' => $package->id, 'is_active' => false], 'mysql');
     }
 
     public function test_blocked_clinic_deletion_is_audited_in_the_correct_tenant_database(): void
@@ -381,7 +380,7 @@ class TenantSensitiveOperationsTest extends TestCase
             $db->table('clinic_features')->insert(['clinic_id' => $clinic->id, 'feature_id' => 123, 'price' => 0]);
             $db->table('clinic_apps')->insert(['clinic_id' => $clinic->id, 'app_name' => 'Draft', 'primary_color' => '#123456', 'status' => 'draft']);
             $db->table('activity_logs')->insert(['clinic_id' => $clinic->id, 'action' => 'clinic.created']);
-            $db->unprepared("CREATE TRIGGER fail_clinic_cleanup BEFORE DELETE ON clinic_staff WHEN OLD.id = 90 BEGIN SELECT RAISE(ABORT, 'test failure'); END");
+            $db->unprepared("CREATE TRIGGER fail_clinic_cleanup BEFORE DELETE ON clinic_staff FOR EACH ROW BEGIN IF OLD.id = 90 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'test failure'; END IF; END");
         });
 
         try {
@@ -396,7 +395,7 @@ class TenantSensitiveOperationsTest extends TestCase
 
         $manager->inMigrationContext(fn () => $manager->runInDatabase('shared_security', fn () => DB::connection('tenant')->unprepared('DROP TRIGGER fail_clinic_cleanup')));
         $this->assertTrue(app(\Modules\Clinic\Services\ClinicService::class)->deleteWithBlockers($clinic->fresh())['deleted']);
-        $this->assertDatabaseMissing('clinics', ['id' => $clinic->id], 'sqlite');
+        $this->assertDatabaseMissing('clinics', ['id' => $clinic->id], 'mysql');
         Storage::disk('local')->assertMissing('kyc/deletion-retry.pdf');
         $manager->runInDatabase('shared_security', function () use ($clinic): void {
             $db = DB::connection('tenant');
@@ -421,7 +420,7 @@ class TenantSensitiveOperationsTest extends TestCase
         $result = app(\Modules\Clinic\Services\ClinicService::class)->deleteWithBlockers($clinic);
         $this->assertFalse($result['deleted']);
         $this->assertArrayHasKey('table:qa_questions', $result['blockers']);
-        $this->assertDatabaseHas('clinics', ['id' => $clinic->id], 'sqlite');
+        $this->assertDatabaseHas('clinics', ['id' => $clinic->id], 'mysql');
         $this->assertFalse($clinic->fresh()->isWriteFrozen());
         $this->assertSame(1, $manager->runInDatabase('shared_security', fn () => DB::connection('tenant')->table('qa_questions')->where('clinic_id', $clinic->id)->count()));
     }
@@ -460,13 +459,13 @@ class TenantSensitiveOperationsTest extends TestCase
     {
         $this->prepareClinics(true);
         $profile = PatientGlobalProfile::create(['name' => 'Central patient', 'phone' => '01234567890', 'password' => 'unused']);
-        DB::connection('sqlite')->table('personal_access_tokens')->insert([
+        DB::connection('mysql')->table('personal_access_tokens')->insert([
             'tokenable_type' => PatientGlobalProfile::class, 'tokenable_id' => $profile->id, 'name' => 'workspace', 'token' => hash('sha256', 'global-test'),
         ]);
         $payload = ['tokenable_type' => PatientGlobalProfile::class, 'tokenable_id' => $profile->id];
         $this->postJson(route('admin.mobile-sessions.revoke-all'), $payload + ['clinic_id' => $this->shared->id])->assertUnprocessable();
         $this->postJson(route('admin.mobile-sessions.revoke-all'), $payload)->assertRedirect();
-        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_type' => PatientGlobalProfile::class], 'sqlite');
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_type' => PatientGlobalProfile::class], 'mysql');
         $this->assertSame(6, $this->tokenCount($this->shared));
         $this->assertSame(3, $this->tokenCount($this->isolated));
     }
@@ -497,16 +496,11 @@ class TenantSensitiveOperationsTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->temporaryDatabases !== []) {
+        if (config('tenancy.simulate_multi_database_in_tests')) {
             DB::purge('tenant');
-            config(['tenancy.simulate_multi_database_in_tests' => false, 'tenancy.tenant_connection' => 'sqlite', 'tenancy.test_database_paths' => []]);
-            DB::setDefaultConnection('sqlite');
+            config(['tenancy.simulate_multi_database_in_tests' => false, 'tenancy.tenant_connection' => 'mysql', 'tenancy.test_database_paths' => []]);
+            DB::setDefaultConnection('mysql');
         }
         parent::tearDown();
-        foreach ($this->temporaryDatabases as $path) {
-            if (is_file($path)) {
-                unlink($path);
-            }
-        }
     }
 }

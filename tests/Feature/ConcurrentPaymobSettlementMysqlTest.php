@@ -32,7 +32,8 @@ class ConcurrentPaymobSettlementMysqlTest extends TestCase
 
     protected function setUp(): void
     {
-        if ((string) (getenv('DB_CONNECTION') ?: '') !== 'mysql') {
+        // Needs its own config (shared database cache for cross-process locks), not the normal MySQL run.
+        if ((string) (getenv('DB_CONNECTION') ?: '') !== 'mysql' || (string) (getenv('CACHE_STORE') ?: '') !== 'database') {
             $this->markTestSkipped('Run with tests/Support/phpunit.mysql-concurrency.xml and its isolated MySQL schema.');
         }
 
@@ -530,7 +531,7 @@ class ConcurrentPaymobSettlementMysqlTest extends TestCase
 
             $webhookResult = json_decode((string) file_get_contents($barrier.'/result-webhook.json'), true, 512, JSON_THROW_ON_ERROR);
             $reconciliationResult = json_decode((string) file_get_contents($barrier.'/result-reconciliation.json'), true, 512, JSON_THROW_ON_ERROR);
-            $this->assertSame(200, $webhookResult['statusCode'] ?? null);
+            $this->assertSame(200, $webhookResult['statusCode'] ?? null, json_encode($webhookResult, JSON_UNESCAPED_UNICODE));
             $this->assertSame(0, $reconciliationResult['exitCode'] ?? null);
             $this->assertSame('paid', $payment->fresh()->status);
             $this->assertSame('99187002', (string) $payment->fresh()->transaction_id);

@@ -338,7 +338,10 @@ class Section2BookingAndPaymentAuditTest extends TestCase
         $queueRes = $this->get('/mobile/booking/queue-tracker?appointment_id='.$appointment->id);
         $queueRes->assertOk();
         $queueRes->assertSee('حالة الطابور');
-        $queueRes->assertSee('#4');
+        // Queue numbers follow the visiting order of the day (QueueNumbering), not the
+        // number given at creation: this is the day's only booking, so it is #1.
+        $this->assertSame(1, $appointment->fresh()->queue_number);
+        $queueRes->assertSee('#1');
     }
 
     /**

@@ -125,6 +125,20 @@ class BilingualDoctorMediaQaStoreTest extends TestCase
             'price' => 0,
         ]);
 
+        // The store pages are gated on the clinic-store feature too.
+        $storeFeature = Feature::firstOrCreate(['key' => 'clinic-store'], [
+            'name' => 'متجر العيادة',
+            'price' => 0,
+            'price_type' => 'monthly',
+            'is_active' => true,
+        ]);
+        ClinicFeature::create([
+            'clinic_id' => $this->clinic->id,
+            'feature_id' => $storeFeature->id,
+            'is_enabled' => true,
+            'price' => 0,
+        ]);
+
         $this->token = $this->doctor->createToken('bilingual-media-qa', [
             'guard:clinic_staff',
             'clinic:'.$this->clinic->id,

@@ -22,11 +22,12 @@ use Modules\Payment\Models\ClinicBilling;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\AuthenticatesWebSessions;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class ClinicUpdateAuthorizationTest extends TestCase
 {
-    use AuthenticatesWebSessions, RefreshDatabase;
+    use AuthenticatesWebSessions, RefreshDatabase, TemporaryMysqlDatabases;
 
     private Clinic $clinic;
     private ClinicStaff $doctor;
@@ -236,8 +237,9 @@ class ClinicUpdateAuthorizationTest extends TestCase
         $this->billing->update(['ends_at' => '2026-03-01']);
         $latest = $this->createBilling(['starts_at' => '2026-03-01', 'ends_at' => '2026-11-30']);
         $addon = $this->createBilling(['invoice_type' => ClinicBilling::TYPE_ADDON, 'billing_cycle' => 'one_time']);
-        $oldBilling = $this->billing->getAttributes();
-        $oldAddon = $addon->getAttributes();
+        // As stored in the database (MySQL returns DATE columns without a time).
+        $oldBilling = $this->billing->fresh()->getAttributes();
+        $oldAddon = $addon->fresh()->getAttributes();
         $this->actingAs($this->operator(['admin.clinics.update', 'admin.subscriptions.update']), 'web')
             ->putJson(route('admin.clinics.update', $this->clinic), $this->payload(['ends_at' => '2027-01-31']))->assertRedirect();
         $this->assertSame('2027-01-31', $latest->fresh()->ends_at->toDateString());
@@ -369,10 +371,8 @@ class ClinicUpdateAuthorizationTest extends TestCase
 
     public function test_authorization_and_updates_use_the_correct_isolated_tenant_database(): void
     {
-        $sharedPath = tempnam(sys_get_temp_dir(), 'clinic_auth_shared_');
-        $isolatedPath = tempnam(sys_get_temp_dir(), 'clinic_auth_isolated_');
-        $this->assertNotFalse($sharedPath);
-        $this->assertNotFalse($isolatedPath);
+        $sharedPath = $this->createTemporaryTenantDatabase('auth_shared');
+        $isolatedPath = $this->createTemporaryTenantDatabase('auth_isolated');
         $isolatedClinic = $this->clinic->replicate(['slug', 'workspace_short_code', 'workspace_qr_token']);
         $isolatedClinic->fill([
             'name' => 'Isolated clinic', 'doctor_phone' => '01022223333',
@@ -382,11 +382,11 @@ class ClinicUpdateAuthorizationTest extends TestCase
         $originalDoctor = $this->doctor->fresh()->getAttributes();
         $originalBilling = $this->billing->fresh()->getAttributes();
         config([
-            'tenancy.central_connection' => 'sqlite', 'tenancy.tenant_connection' => 'tenant',
+            'tenancy.central_connection' => 'mysql', 'tenancy.tenant_connection' => 'tenant',
             'tenancy.multi_database' => true, 'tenancy.simulate_multi_database_in_tests' => true,
             'tenancy.default_tenant_database' => 'shared_auth_clinic',
             'tenancy.test_database_paths' => ['shared_auth_clinic' => $sharedPath, 'isolated_auth_clinic' => $isolatedPath],
-            'database.connections.tenant' => ['driver' => 'sqlite', 'database' => $sharedPath, 'prefix' => '', 'foreign_key_constraints' => true],
+            'database.connections.tenant' => $this->temporaryMysqlConnection($sharedPath),
         ]);
         DB::purge('tenant');
         $manager = app(TenantManager::class);
@@ -435,14 +435,12 @@ class ClinicUpdateAuthorizationTest extends TestCase
             $this->assertSame('tenant', DB::getDefaultConnection());
             $this->assertSame($sharedPath, config('database.connections.tenant.database'));
             $this->assertSame($originalClinic, $this->clinic->fresh()->getAttributes());
-            $this->assertSame($originalDoctor, ClinicStaff::on('sqlite')->findOrFail($this->doctor->id)->getAttributes());
-            $this->assertSame($originalBilling, ClinicBilling::on('sqlite')->findOrFail($this->billing->id)->getAttributes());
+            $this->assertSame($originalDoctor, ClinicStaff::on('mysql')->findOrFail($this->doctor->id)->getAttributes());
+            $this->assertSame($originalBilling, ClinicBilling::on('mysql')->findOrFail($this->billing->id)->getAttributes());
         } finally {
-            DB::setDefaultConnection('sqlite');
+            DB::setDefaultConnection('mysql');
             DB::purge('tenant');
             config(['tenancy.simulate_multi_database_in_tests' => false, 'tenancy.multi_database' => false]);
-            unlink($sharedPath);
-            unlink($isolatedPath);
         }
     }
 }

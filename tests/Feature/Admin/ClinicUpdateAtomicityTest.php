@@ -22,11 +22,12 @@ use Modules\Clinic\Models\Specialty;
 use Modules\Payment\Models\ClinicBilling;
 use RuntimeException;
 use Tests\Support\AuthenticatesWebSessions;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class ClinicUpdateAtomicityTest extends TestCase
 {
-    use AuthenticatesWebSessions, RefreshDatabase;
+    use AuthenticatesWebSessions, RefreshDatabase, TemporaryMysqlDatabases;
 
     private Clinic $clinic;
     private ClinicStaff $doctor;
@@ -278,8 +279,7 @@ class ClinicUpdateAtomicityTest extends TestCase
     {
         $this->actingAs($this->operator, 'web');
 
-        $isolatedPath = tempnam(sys_get_temp_dir(), 'clinic_saga_isolated_');
-        $this->assertNotFalse($isolatedPath);
+        $isolatedPath = $this->createTemporaryTenantDatabase('saga_isolated');
 
         $isolatedClinic = $this->clinic->replicate(['slug', 'workspace_short_code', 'workspace_qr_token']);
         $isolatedClinic->fill([
@@ -296,19 +296,14 @@ class ClinicUpdateAtomicityTest extends TestCase
         Storage::disk('public')->put('clinics/logos/isolated-original.png', 'isolated-original-logo');
 
         config([
-            'tenancy.central_connection' => 'sqlite',
+            'tenancy.central_connection' => 'mysql',
             'tenancy.tenant_connection' => 'tenant',
             'tenancy.multi_database' => true,
             'tenancy.simulate_multi_database_in_tests' => true,
             'tenancy.test_database_paths' => [
                 'isolated_saga_clinic' => $isolatedPath,
             ],
-            'database.connections.tenant' => [
-                'driver' => 'sqlite',
-                'database' => $isolatedPath,
-                'prefix' => '',
-                'foreign_key_constraints' => true,
-            ],
+            'database.connections.tenant' => $this->temporaryMysqlConnection($isolatedPath),
         ]);
         DB::purge('tenant');
 
@@ -400,13 +395,12 @@ class ClinicUpdateAtomicityTest extends TestCase
             $this->assertCount(2, Storage::disk('public')->allFiles());
             $this->assertCount(3, Storage::disk('local')->allFiles());
         } finally {
-            DB::setDefaultConnection('sqlite');
+            DB::setDefaultConnection('mysql');
             DB::purge('tenant');
             config([
                 'tenancy.simulate_multi_database_in_tests' => false,
                 'tenancy.multi_database' => false,
             ]);
-            @unlink($isolatedPath);
         }
     }
 

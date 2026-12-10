@@ -24,14 +24,13 @@ use Modules\Notification\Models\DeviceToken;
 use Modules\Notification\Services\PlatformBroadcastService;
 use Modules\Patient\Models\Patient;
 use Modules\Payment\Models\Payment;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class CrossTenantScalingOptimizationTest extends TestCase
 {
     use RefreshDatabase;
-
-    /** @var array<int, string> */
-    private array $tempSqliteFiles = [];
+    use TemporaryMysqlDatabases;
 
     protected function tearDown(): void
     {
@@ -40,12 +39,12 @@ class CrossTenantScalingOptimizationTest extends TestCase
         config([
             'tenancy.simulate_multi_database_in_tests' => false,
             'tenancy.test_database_paths' => [],
-            'tenancy.central_connection' => 'sqlite',
-            'tenancy.tenant_connection' => 'sqlite',
-            'database.connections.tenant.database' => ':memory:',
+            'tenancy.central_connection' => 'mysql',
+            'tenancy.tenant_connection' => 'mysql',
+            'database.connections.tenant.database' => config('database.connections.mysql.database'),
         ]);
 
-        DB::setDefaultConnection('sqlite');
+        DB::setDefaultConnection('mysql');
 
         foreach (['tenant', 'tenant_src', 'tenant_dst'] as $conn) {
             DB::disconnect($conn);
@@ -53,21 +52,11 @@ class CrossTenantScalingOptimizationTest extends TestCase
         }
 
         parent::tearDown();
-
-        foreach ($this->tempSqliteFiles as $path) {
-            if (is_file($path)) {
-                @unlink($path);
-            }
-        }
     }
 
-    private function createTempSqliteFile(string $label): string
+    private function createTempDatabase(string $label): string
     {
-        $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "myclinic_{$label}_" . uniqid('', true) . '.sqlite';
-        touch($path);
-        $this->tempSqliteFiles[] = $path;
-
-        return $path;
+        return $this->createTemporaryTenantDatabase($label);
     }
 
     /**
@@ -75,19 +64,15 @@ class CrossTenantScalingOptimizationTest extends TestCase
      */
     private function setUpTwoTenantDatabases(): array
     {
-        $dbA = $this->createTempSqliteFile('scale_a');
-        $dbB = $this->createTempSqliteFile('scale_b');
+        $dbA = $this->createTempDatabase('scale_a');
+        $dbB = $this->createTempDatabase('scale_b');
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
 
         config([
-            'tenancy.central_connection' => 'sqlite',
+            'tenancy.central_connection' => 'mysql',
             'tenancy.tenant_connection' => 'tenant',
-            'database.connections.tenant' => array_merge($sqliteTemplate, ['database' => $dbA]),
+            'database.connections.tenant' => array_merge($mysqlTemplate, ['database' => $dbA]),
             'tenancy.multi_database' => true,
             'tenancy.default_tenant_database' => 'dlinic_scale_a',
             'tenancy.simulate_multi_database_in_tests' => true,

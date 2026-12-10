@@ -250,7 +250,9 @@ class AuditReportFixesVerificationTest extends TestCase
      */
     public function test_finding_5_patient_hard_delete_is_restricted_when_financial_or_medical_records_exist(): void
     {
-        DB::statement('PRAGMA foreign_keys = ON');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('PRAGMA foreign_keys = ON');
+        }
 
         [$clinic, $branch, , $doctor, $patient] = $this->createClinicFixtures();
 
@@ -310,8 +312,7 @@ class AuditReportFixesVerificationTest extends TestCase
      */
     public function test_finding_6_appointments_doctor_slot_index_exists(): void
     {
-        $indexes = DB::select("PRAGMA index_list('appointments')");
-        $names = array_map(fn ($row) => $row->name ?? null, $indexes);
+        $names = array_column(\Illuminate\Support\Facades\Schema::getIndexes('appointments'), 'name');
 
         $this->assertContains('appointments_doctor_slot_idx', $names);
     }

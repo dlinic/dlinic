@@ -20,14 +20,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Modules\Patient\Models\Patient;
+use Tests\Support\TemporaryMysqlDatabases;
 use Tests\TestCase;
 
 class ClinicDatabaseMigrationSafetyTest extends TestCase
 {
     use RefreshDatabase;
-
-    /** @var array<int, string> */
-    private array $tempSqliteFiles = [];
+    use TemporaryMysqlDatabases;
 
     /** @var array<int, string> */
     private array $createdBackupDirs = [];
@@ -37,12 +36,12 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
         config([
             'tenancy.simulate_multi_database_in_tests' => false,
             'tenancy.test_database_paths' => [],
-            'tenancy.central_connection' => 'sqlite',
-            'tenancy.tenant_connection' => 'sqlite',
-            'database.connections.tenant.database' => ':memory:',
+            'tenancy.central_connection' => 'mysql',
+            'tenancy.tenant_connection' => 'mysql',
+            'database.connections.tenant.database' => config('database.connections.mysql.database'),
         ]);
 
-        DB::setDefaultConnection('sqlite');
+        DB::setDefaultConnection('mysql');
 
         foreach (['tenant', 'tenant_src', 'tenant_dst', 'tenant_migration_source', 'tenant_migration_target', 'tenant_backup_verify', 'tenant_restore_target'] as $conn) {
             DB::disconnect($conn);
@@ -56,21 +55,11 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
         }
 
         parent::tearDown();
-
-        foreach ($this->tempSqliteFiles as $path) {
-            if (is_file($path)) {
-                @unlink($path);
-            }
-        }
     }
 
-    private function createTempSqliteFile(string $label): string
+    private function createTempDatabase(string $label): string
     {
-        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR."myclinic_{$label}_".uniqid('', true).'.sqlite';
-        touch($path);
-        $this->tempSqliteFiles[] = $path;
-
-        return $path;
+        return $this->createTemporaryTenantDatabase($label);
     }
 
     /**
@@ -78,14 +67,10 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
      */
     private function setupMultiDbPromotionFixture(): array
     {
-        $srcPath = $this->createTempSqliteFile('promo_src');
-        $dstPath = $this->createTempSqliteFile('promo_dst');
+        $srcPath = $this->createTempDatabase('promo_src');
+        $dstPath = $this->createTempDatabase('promo_dst');
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
 
         $admin = User::factory()->rootAdmin()->create(['is_super_admin' => true]);
         $specialty = Specialty::create(['name' => 'باطنة', 'is_active' => true]);
@@ -121,9 +106,9 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
         $defaultDbName = $tenantManager->getDefaultTenantDatabaseName();
 
         config([
-            'tenancy.central_connection' => 'sqlite',
+            'tenancy.central_connection' => 'mysql',
             'tenancy.tenant_connection' => 'tenant',
-            'database.connections.tenant' => array_merge($sqliteTemplate, ['database' => $srcPath]),
+            'database.connections.tenant' => array_merge($mysqlTemplate, ['database' => $srcPath]),
             'tenancy.multi_database' => true,
             'tenancy.default_tenant_database' => $defaultDbName,
             'tenancy.simulate_multi_database_in_tests' => true,
@@ -378,21 +363,19 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
         $fixture = $this->setupMultiDbPromotionFixture();
         $clinic1 = $fixture['clinic1'];
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => false,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
 
         config([
-            'database.connections.tenant_src' => array_merge($sqliteTemplate, ['database' => $fixture['srcPath']]),
-            'database.connections.tenant_dst' => array_merge($sqliteTemplate, ['database' => $fixture['dstPath']]),
+            'database.connections.tenant_src' => array_merge($mysqlTemplate, ['database' => $fixture['srcPath']]),
+            'database.connections.tenant_dst' => array_merge($mysqlTemplate, ['database' => $fixture['dstPath']]),
         ]);
         DB::purge('tenant_src');
         DB::purge('tenant_dst');
 
         // Inject an orphaned appointment in source (pointing to non-existent patient_id = 99999)
-        DB::connection('tenant_src')->statement('PRAGMA foreign_keys = OFF');
+        // Both sides without FK enforcement (as before), so the service's own integrity check is what rejects it.
+        DB::connection('tenant_src')->statement('SET FOREIGN_KEY_CHECKS=0');
+        DB::connection('tenant_dst')->statement('SET FOREIGN_KEY_CHECKS=0');
         DB::connection('tenant_src')->table('appointments')->insert([
             'id' => 555,
             'clinic_id' => $clinic1->id,
@@ -421,13 +404,9 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
         $fixture = $this->setupMultiDbPromotionFixture();
         $clinic1 = $fixture['clinic1'];
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
         config([
-            'database.connections.tenant_src' => array_merge($sqliteTemplate, ['database' => $fixture['srcPath']]),
+            'database.connections.tenant_src' => array_merge($mysqlTemplate, ['database' => $fixture['srcPath']]),
         ]);
         DB::purge('tenant_src');
 
@@ -439,8 +418,8 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
         $this->assertNotNull($backupInfo['verified_at']);
 
         // Restore into a completely fresh empty DB
-        $restorePath = $this->createTempSqliteFile('restore_target');
-        $restoreConfig = array_merge($sqliteTemplate, ['database' => $restorePath]);
+        $restorePath = $this->createTempDatabase('restore_target');
+        $restoreConfig = array_merge($mysqlTemplate, ['database' => $restorePath]);
         config([
             'database.connections.tenant_restore_target' => $restoreConfig,
             'database.connections.tenant' => $restoreConfig,
@@ -474,6 +453,12 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
 
     public function test_backup_and_copy_keep_memory_bounded_for_a_clinic_with_large_patient_notes(): void
     {
+        $packet = (int) DB::selectOne('SELECT @@max_allowed_packet AS p')->p;
+        if ($packet < 16 * 1024 * 1024) {
+            // The copy writes 200 rows of 8KB notes (~1.6MB) per insert. Production allows 64MB;
+            // XAMPP's default is 1MB (raise max_allowed_packet in my.ini to run this test).
+            $this->markTestSkipped('MySQL max_allowed_packet is '.$packet.' bytes; production uses 64MB.');
+        }
         $fixture = $this->setupMultiDbPromotionFixture();
         $manager = app(TenantManager::class);
         $manager->runForRequiredClinic($fixture['clinic1']->id, function () use ($fixture): void {
@@ -698,14 +683,10 @@ class ClinicDatabaseMigrationSafetyTest extends TestCase
         $fixture = $this->setupMultiDbPromotionFixture();
         $clinic1 = $fixture['clinic1'];
 
-        $sqliteTemplate = [
-            'driver' => 'sqlite',
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ];
+        $mysqlTemplate = $this->temporaryMysqlConnection('');
         config([
-            'database.connections.tenant_src' => array_merge($sqliteTemplate, ['database' => $fixture['srcPath']]),
-            'database.connections.tenant_dst' => array_merge($sqliteTemplate, ['database' => $fixture['dstPath']]),
+            'database.connections.tenant_src' => array_merge($mysqlTemplate, ['database' => $fixture['srcPath']]),
+            'database.connections.tenant_dst' => array_merge($mysqlTemplate, ['database' => $fixture['dstPath']]),
         ]);
         DB::purge('tenant_src');
         DB::purge('tenant_dst');
