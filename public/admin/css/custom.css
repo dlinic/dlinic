@@ -3808,3 +3808,117 @@ input[type="time"].form-control,
         scroll-behavior: auto !important;
     }
 }
+
+/* ============================================================
+ * Admin polish (2026-12): calmer forms on every screen
+ * ============================================================ */
+
+/* Inputs: a little shorter and lighter */
+.app-content .form-control:not(textarea):not(.form-control-sm) {
+    height: 40px !important;
+    padding: 0.45rem 0.85rem !important;
+}
+.app-content .form-group {
+    margin-bottom: 1.1rem !important;
+}
+.app-content .form-group > label,
+.app-content .form-group .control-label {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+    margin-bottom: 6px !important;
+}
+.app-content .form-group > label strong {
+    font-weight: 700 !important;
+}
+.app-content .form-group > label small,
+.app-content .form-group > label .text-muted {
+    font-weight: 500 !important;
+    font-size: 11.5px !important;
+}
+
+/* Text areas: start small and grow with what is typed */
+.app-content textarea.form-control {
+    height: auto !important;
+    min-height: 76px !important;
+    max-height: 320px !important;
+    padding: 0.6rem 0.85rem !important;
+    line-height: 1.65 !important;
+    resize: vertical !important;
+    field-sizing: content;
+}
+
+/* File pickers: styled like the rest of the form */
+.app-content input[type="file"].form-control-file,
+.app-content input[type="file"].form-control {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 6px !important;
+    font-size: 12.5px !important;
+    color: #64748b !important;
+    background: #f8fafc !important;
+    border: 1px dashed #cbd5e1 !important;
+    border-radius: 10px !important;
+    cursor: pointer;
+}
+.app-content input[type="file"]::file-selector-button {
+    margin-inline-end: 10px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--clinic-primary, #0875d1);
+    color: #fff;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+}
+.app-content input[type="file"]:hover {
+    border-color: var(--clinic-primary, #0875d1) !important;
+}
+
+/* Form pages (add / edit): a comfortable reading width instead of the full screen */
+.admin-form-page > .row,
+.admin-form-page > form > .row {
+    max-width: 1080px;
+}
+.admin-form-page .tile {
+    padding: 22px 26px !important;
+}
+.admin-form-page .tile:hover {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 4px 12px rgba(15, 23, 42, 0.03) !important;
+}
+.admin-form-page .tile-title {
+    font-size: 1.05rem !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 18px !important;
+    border-bottom: 1px solid var(--clinic-border, #e2e8f0) !important;
+}
+.admin-form-page .tile-body h4,
+.admin-form-page .tile-body h5 {
+    font-size: 0.95rem !important;
+    font-weight: 800 !important;
+    margin: 8px 0 14px !important;
+}
+.admin-form-page .tile-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-start;
+    padding-top: 16px !important;
+    margin-top: 6px !important;
+    border-top: 1px solid var(--clinic-border, #e2e8f0) !important;
+}
+.app-content .btn {
+    border-radius: 10px !important;
+}
+
+/* Tables and filters on list screens: tighter rows */
+.app-content .table td,
+.app-content .table th {
+    vertical-align: middle !important;
+}
+.app-content select.form-control:not(.form-control-sm) {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: 38px !important;
+}

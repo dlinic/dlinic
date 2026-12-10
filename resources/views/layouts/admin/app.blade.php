@@ -68,7 +68,8 @@
 
     @include('layouts.admin._aside')
 
-    <main class="app-content">
+    {{-- Add/edit screens get a narrower, form-friendly layout (admin/css/custom.css → "Form pages"). --}}
+    <main class="app-content {{ request()->routeIs('admin.*.create', 'admin.*.edit') ? 'admin-form-page' : '' }}">
 
         @if($errors->any())
             <div class="alert alert-danger" role="alert">
