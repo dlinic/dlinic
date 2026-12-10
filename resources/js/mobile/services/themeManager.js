@@ -290,7 +290,7 @@ export function initTheme() {
     // 2. Restore Cached Clinic Branding, Fonts & Scales
     const appMode = (typeof window !== 'undefined' && window.__appMode) ? window.__appMode : 'aggregator';
     const cachedBranding = localStorage.getItem('myclinic_custom_branding');
-    if (cachedBranding && appMode === 'white_label') {
+    if (cachedBranding && appMode === 'white_label' && !hasServerClinicBranding()) {
         try {
             const parsed = JSON.parse(cachedBranding);
             if (!parsed.primary_color) {
@@ -385,8 +385,10 @@ export function toggleThemeMode() {
         });
     }
 
+    // The server already painted this clinic's colors (they hold in light and dark),
+    // so don't repaint them from a saved copy that may belong to another clinic.
     const cachedBranding = localStorage.getItem('myclinic_custom_branding');
-    if (cachedBranding) {
+    if (cachedBranding && !hasServerClinicBranding()) {
         try {
             applyClinicThemeConfig(JSON.parse(cachedBranding), false);
         } catch (e) {
