@@ -53,24 +53,25 @@
                             </div>
                         </div>
 
-                        <div class="form-group">
-                            <label for="description" class="control-label"><strong>{{ __('permissions.description') }}</strong></label>
-                            <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4">{{ old('description', $permission->description) }}</textarea>
-                            @error('description')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="description_en" class="control-label"><strong>{{ __('permissions.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
-                            <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="4" dir="ltr" placeholder="English description">{{ old('description_en', $permission->description_en) }}</textarea>
-                            @error('description_en')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                            @enderror
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label for="description" class="control-label"><strong>{{ __('permissions.description') }}</strong></label>
+                                <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4">{{ old('description', $permission->description) }}</textarea>
+                                @error('description')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="description_en" class="control-label"><strong>{{ __('permissions.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                                <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="4" dir="ltr" placeholder="English description">{{ old('description_en', $permission->description_en) }}</textarea>
+                                @error('description_en')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                                @enderror
+                            </div>
                         </div>
 
                         <div class="form-group">

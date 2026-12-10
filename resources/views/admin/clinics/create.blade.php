@@ -27,31 +27,28 @@
                         <!-- Section 1: Doctor Owner Information -->
                         <h4 class="text-primary mb-3"><i class="fa fa-user-md"></i> {{ __('clinics.doctor_owner_info') }}</h4>
                         <div class="row">
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="doctor_name" class="control-label"><strong>{{ __('clinics.doctor_name') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('doctor_name') is-invalid @enderror" id="doctor_name" name="doctor_name" type="text" placeholder="{{ __('clinics.doctor_name_placeholder') }}" value="{{ old('doctor_name') }}" required>
                                 @error('doctor_name')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="doctor_name_en" class="control-label"><strong>{{ __('clinics.doctor_name') }} <small class="text-muted">(اختياري — English)</small></strong></label>
                                 <input class="form-control @error('doctor_name_en') is-invalid @enderror" id="doctor_name_en" name="doctor_name_en" type="text" dir="ltr" value="{{ old('doctor_name_en') }}" placeholder="Dr. English Name">
                                 @error('doctor_name_en')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="doctor_phone" class="control-label"><strong>{{ __('clinics.doctor_phone') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('doctor_phone') is-invalid @enderror" id="doctor_phone" name="doctor_phone" type="text" placeholder="01012345678" value="{{ old('doctor_phone') }}" required>
                                 @error('doctor_phone')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="doctor_email" class="control-label"><strong>{{ __('clinics.doctor_email') }}</strong></label>
                                 <input class="form-control @error('doctor_email') is-invalid @enderror" id="doctor_email" name="doctor_email" type="email" placeholder="doctor@example.com" value="{{ old('doctor_email') }}">
                                 @error('doctor_email')
@@ -130,7 +127,6 @@
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
                             <div class="col-md-6 form-group">
                                 <label for="name_en" class="control-label"><strong>{{ __('clinics.name') }} <small class="text-muted">(اختياري — English)</small></strong></label>
                                 <input class="form-control @error('name_en') is-invalid @enderror" id="name_en" name="name_en" type="text" dir="ltr" value="{{ old('name_en') }}" placeholder="English clinic name">
@@ -138,7 +134,20 @@
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
+                            <div class="col-md-6 form-group">
+                                <label for="description" class="control-label"><strong>{{ __('clinics.description') }}</strong></label>
+                                <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" placeholder="{{ __('clinics.description_placeholder') }}">{{ old('description') }}</textarea>
+                                @error('description')
+                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="description_en" class="control-label"><strong>{{ __('clinics.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                                <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="3" dir="ltr" placeholder="English description">{{ old('description_en') }}</textarea>
+                                @error('description_en')
+                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
                             <div class="col-md-6 form-group">
                                 <label for="specialty_id" class="control-label"><strong>{{ __('clinics.specialty') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('specialty_id') is-invalid @enderror" id="specialty_id" name="specialty_id" required>
@@ -151,24 +160,7 @@
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <div class="col-md-12 form-group">
-                                <label for="description" class="control-label"><strong>{{ __('clinics.description') }}</strong></label>
-                                <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="3" placeholder="{{ __('clinics.description_placeholder') }}">{{ old('description') }}</textarea>
-                                @error('description')
-                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
-                                @enderror
-                            </div>
-
-                            <div class="col-md-12 form-group">
-                                <label for="description_en" class="control-label"><strong>{{ __('clinics.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
-                                <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="3" dir="ltr" placeholder="English description">{{ old('description_en') }}</textarea>
-                                @error('description_en')
-                                <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
-                                @enderror
-                            </div>
-
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="logo" class="control-label"><strong>{{ __('clinics.logo') }}</strong></label>
                                 <input class="form-control-file @error('logo') is-invalid @enderror" id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/jpg,image/webp">
                                 <small class="text-muted">{{ __('clinics.logo_dimensions') }}</small>
@@ -176,16 +168,14 @@
                                 <span class="text-danger d-block"><small><strong>{{ $message }}</strong></small></span>
                                 @enderror
                             </div>
-
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="primary_color" class="control-label"><strong>{{ __('clinics.primary_color') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('primary_color') is-invalid @enderror" id="primary_color" name="primary_color" type="color" value="{{ old('primary_color', '#1E6BFF') }}" required>
                                 @error('primary_color')
                                 <span class="invalid-feedback"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <div class="col-md-4 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="secondary_color" class="control-label"><strong>{{ __('clinics.secondary_color') }}</strong></label>
                                 <input class="form-control @error('secondary_color') is-invalid @enderror" id="secondary_color" name="secondary_color" type="color" value="{{ old('secondary_color', '#DBEAFE') }}">
                                 @error('secondary_color')

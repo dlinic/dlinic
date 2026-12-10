@@ -34,8 +34,18 @@
                                 </span>
                                 @enderror
                             </div>
-
                             <div class="col-md-6 form-group">
+                                <label for="name_en" class="control-label"><strong>{{ __('features.name') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                                <input class="form-control @error('name_en') is-invalid @enderror" id="name_en" name="name_en" type="text" dir="ltr" value="{{ old('name_en') }}" placeholder="English name">
+                                @error('name_en')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                                @enderror
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 form-group">
                                 <label for="key" class="control-label"><strong>{{ __('features.key') }} <span class="text-danger">*</span></strong> <small class="text-muted">{{ __('features.technical_key_hint') }}</small></label>
                                 <input class="form-control @error('key') is-invalid @enderror" id="key" name="key" type="text" placeholder="booking" value="{{ old('key') }}" required>
                                 @error('key')
@@ -44,20 +54,7 @@
                                 </span>
                                 @enderror
                             </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="name_en" class="control-label"><strong>{{ __('features.name') }} <small class="text-muted">(اختياري — English)</small></strong></label>
-                            <input class="form-control @error('name_en') is-invalid @enderror" id="name_en" name="name_en" type="text" dir="ltr" value="{{ old('name_en') }}" placeholder="English name">
-                            @error('name_en')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                            @enderror
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="price" class="control-label"><strong>{{ __('features.price') }} <span class="text-danger">*</span></strong></label>
                                 <input class="form-control @error('price') is-invalid @enderror" id="price" name="price" type="number" step="0.01" min="0" placeholder="0.00" value="{{ old('price', '0.00') }}" required>
                                 @error('price')
@@ -66,8 +63,7 @@
                                 </span>
                                 @enderror
                             </div>
-
-                            <div class="col-md-6 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="price_type" class="control-label"><strong>{{ __('features.price_type') }} <span class="text-danger">*</span></strong></label>
                                 <select class="form-control @error('price_type') is-invalid @enderror" id="price_type" name="price_type" required>
                                     <option value="monthly" {{ old('price_type') == 'monthly' ? 'selected' : '' }}>{{ __('features.monthly') }}</option>
@@ -81,24 +77,25 @@
                             </div>
                         </div>
 
-                        <div class="form-group">
-                            <label for="description" class="control-label"><strong>{{ __('features.description') }}</strong></label>
-                            <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4" placeholder="{{ __('features.description') }}">{{ old('description') }}</textarea>
-                            @error('description')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="description_en" class="control-label"><strong>{{ __('features.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
-                            <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="4" dir="ltr" placeholder="English description">{{ old('description_en') }}</textarea>
-                            @error('description_en')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                            @enderror
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label for="description" class="control-label"><strong>{{ __('features.description') }}</strong></label>
+                                <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="4" placeholder="{{ __('features.description') }}">{{ old('description') }}</textarea>
+                                @error('description')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="description_en" class="control-label"><strong>{{ __('features.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                                <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="4" dir="ltr" placeholder="English description">{{ old('description_en') }}</textarea>
+                                @error('description_en')
+                                <span class="invalid-feedback" role="alert">
+                                    <strong>{{ $message }}</strong>
+                                </span>
+                                @enderror
+                            </div>
                         </div>
 
                         <div class="form-group">

@@ -97,39 +97,41 @@
                         </div>
 
                         <!-- Update Dialog Title & Message -->
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_title_label') }}</label>
-                            <input type="text" name="update_title" class="form-control @error('update_title') is-invalid @enderror"
-                                   value="{{ old('update_title', $appVersion->update_title) }}">
-                            @error('update_title')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_title_label') }}</label>
+                                <input type="text" name="update_title" class="form-control @error('update_title') is-invalid @enderror"
+                                       value="{{ old('update_title', $appVersion->update_title) }}">
+                                @error('update_title')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_title_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <input type="text" name="update_title_en" class="form-control @error('update_title_en') is-invalid @enderror"
+                                       value="{{ old('update_title_en', $appVersion->update_title_en) }}" placeholder="English update title" dir="ltr" maxlength="191">
+                                @error('update_title_en')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
 
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_title_label') }} <small class="text-muted">(اختياري — English)</small></label>
-                            <input type="text" name="update_title_en" class="form-control @error('update_title_en') is-invalid @enderror"
-                                   value="{{ old('update_title_en', $appVersion->update_title_en) }}" placeholder="English update title" dir="ltr" maxlength="191">
-                            @error('update_title_en')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_message_label') }}</label>
-                            <textarea name="update_message" rows="3" class="form-control @error('update_message') is-invalid @enderror">{{ old('update_message', $appVersion->update_message) }}</textarea>
-                            @error('update_message')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_message_label') }} <small class="text-muted">(اختياري — English)</small></label>
-                            <textarea name="update_message_en" rows="3" class="form-control @error('update_message_en') is-invalid @enderror"
-                                      placeholder="English update message" dir="ltr" maxlength="1000">{{ old('update_message_en', $appVersion->update_message_en) }}</textarea>
-                            @error('update_message_en')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_message_label') }}</label>
+                                <textarea name="update_message" rows="3" class="form-control @error('update_message') is-invalid @enderror">{{ old('update_message', $appVersion->update_message) }}</textarea>
+                                @error('update_message')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.app_versions.update_message_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <textarea name="update_message_en" rows="3" class="form-control @error('update_message_en') is-invalid @enderror"
+                                          placeholder="English update message" dir="ltr" maxlength="1000">{{ old('update_message_en', $appVersion->update_message_en) }}</textarea>
+                                @error('update_message_en')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
 
                         <!-- Options Checkboxes -->

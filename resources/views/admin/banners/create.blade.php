@@ -25,6 +25,22 @@
 
                         <div class="row">
                             <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.banners.badge_label') }}</label>
+                                <input type="text" name="badge_text" class="form-control @error('badge_text') is-invalid @enderror" placeholder="{{ __('admin.banners.badge_placeholder') }}" value="{{ old('badge_text') }}">
+                                @error('badge_text')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.banners.badge_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <input type="text" name="badge_text_en" class="form-control @error('badge_text_en') is-invalid @enderror" dir="ltr" placeholder="English badge" value="{{ old('badge_text_en') }}">
+                                @error('badge_text_en')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 form-group">
                                 <label class="control-label font-weight-bold">{{ __('admin.banners.scope_label') }}</label>
                                 <select name="clinic_id" class="form-control @error('clinic_id') is-invalid @enderror">
                                     <option value="">{{ __('admin.banners.scope_all_option') }}</option>
@@ -37,54 +53,37 @@
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
-
-                            <div class="col-md-6 form-group">
-                                <label class="control-label font-weight-bold">{{ __('admin.banners.badge_label') }}</label>
-                                <input type="text" name="badge_text" class="form-control @error('badge_text') is-invalid @enderror" placeholder="{{ __('admin.banners.badge_placeholder') }}" value="{{ old('badge_text') }}">
-                                @error('badge_text')
+                            <div class="col-md-4 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.banners.title_label') }} <span class="text-danger">*</span></label>
+                                <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" placeholder="{{ __('admin.banners.title_placeholder') }}" value="{{ old('title') }}" required>
+                                @error('title')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.banners.title_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <input type="text" name="title_en" class="form-control @error('title_en') is-invalid @enderror" dir="ltr" placeholder="English title" value="{{ old('title_en') }}">
+                                @error('title_en')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>
 
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.banners.badge_label') }} <small class="text-muted">(اختياري — English)</small></label>
-                            <input type="text" name="badge_text_en" class="form-control @error('badge_text_en') is-invalid @enderror" dir="ltr" placeholder="English badge" value="{{ old('badge_text_en') }}">
-                            @error('badge_text_en')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.banners.title_label') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="title" class="form-control @error('title') is-invalid @enderror" placeholder="{{ __('admin.banners.title_placeholder') }}" value="{{ old('title') }}" required>
-                            @error('title')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.banners.title_label') }} <small class="text-muted">(اختياري — English)</small></label>
-                            <input type="text" name="title_en" class="form-control @error('title_en') is-invalid @enderror" dir="ltr" placeholder="English title" value="{{ old('title_en') }}">
-                            @error('title_en')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.banners.subtitle_label') }}</label>
-                            <textarea name="subtitle" rows="2" class="form-control @error('subtitle') is-invalid @enderror" placeholder="{{ __('admin.banners.subtitle_placeholder') }}">{{ old('subtitle') }}</textarea>
-                            @error('subtitle')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.banners.subtitle_label') }} <small class="text-muted">(اختياري — English)</small></label>
-                            <textarea name="subtitle_en" rows="2" class="form-control @error('subtitle_en') is-invalid @enderror" dir="ltr" placeholder="English subtitle">{{ old('subtitle_en') }}</textarea>
-                            @error('subtitle_en')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.banners.subtitle_label') }}</label>
+                                <textarea name="subtitle" rows="2" class="form-control @error('subtitle') is-invalid @enderror" placeholder="{{ __('admin.banners.subtitle_placeholder') }}">{{ old('subtitle') }}</textarea>
+                                @error('subtitle')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="control-label font-weight-bold">{{ __('admin.banners.subtitle_label') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <textarea name="subtitle_en" rows="2" class="form-control @error('subtitle_en') is-invalid @enderror" dir="ltr" placeholder="English subtitle">{{ old('subtitle_en') }}</textarea>
+                                @error('subtitle_en')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
 
                         <div class="row">

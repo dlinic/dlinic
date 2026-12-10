@@ -31,7 +31,32 @@
 
                         <div class="row">
                             <!-- Clinic Select Box (Mandatory) -->
+
+                            <!-- Branch Name (Text Input, Mandatory) -->
+
+
+                            <!-- Branch Phone (Phone Input, Optional) -->
+
+                            <!-- Status Select Box (Select Box, Mandatory) -->
+
+                            <!-- Detailed Address (Textarea, Mandatory) -->
+
+                            <!-- العنوان التفصيلي بالإنجليزية -->
                             <div class="col-md-6 form-group">
+                                <label for="name">{{ __('branches.name') }} <span class="text-danger">*</span></label>
+                                <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="{{ __('branches.name_placeholder') }}" required>
+                                @error('name')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="name_en">{{ __('branches.name') }} <small class="text-muted">(اختياري — English)</small></label>
+                                <input type="text" name="name_en" id="name_en" class="form-control @error('name_en') is-invalid @enderror" value="{{ old('name_en') }}" dir="ltr" placeholder="English branch name">
+                                @error('name_en')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                            <div class="col-md-4 form-group">
                                 <label for="clinic_id">{{ __('branches.clinic') }} <span class="text-danger">*</span></label>
                                 <select name="clinic_id" id="clinic_id" class="form-control @error('clinic_id') is-invalid @enderror" required>
                                     <option value="">-- {{ __('branches.select_clinic') }} --</option>
@@ -45,35 +70,14 @@
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <!-- Branch Name (Text Input, Mandatory) -->
-                            <div class="col-md-6 form-group">
-                                <label for="name">{{ __('branches.name') }} <span class="text-danger">*</span></label>
-                                <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="{{ __('branches.name_placeholder') }}" required>
-                                @error('name')
-                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
-                                @enderror
-                            </div>
-
-                            <div class="col-md-6 form-group">
-                                <label for="name_en">{{ __('branches.name') }} <small class="text-muted">(اختياري — English)</small></label>
-                                <input type="text" name="name_en" id="name_en" class="form-control @error('name_en') is-invalid @enderror" value="{{ old('name_en') }}" dir="ltr" placeholder="English branch name">
-                                @error('name_en')
-                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
-                                @enderror
-                            </div>
-
-                            <!-- Branch Phone (Phone Input, Optional) -->
-                            <div class="col-md-6 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="phone">{{ __('branches.phone') }} <small class="text-muted">({{ __('branches.optional') }})</small></label>
                                 <input type="text" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" placeholder="{{ __('branches.phone_placeholder') }}">
                                 @error('phone')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <!-- Status Select Box (Select Box, Mandatory) -->
-                            <div class="col-md-6 form-group">
+                            <div class="col-md-4 form-group">
                                 <label for="status">{{ __('branches.status') }} <span class="text-danger">*</span></label>
                                 <select name="status" id="status" class="form-control @error('status') is-invalid @enderror" required>
                                     <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>{{ __('branches.active') }}</option>
@@ -83,18 +87,14 @@
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <!-- Detailed Address (Textarea, Mandatory) -->
-                            <div class="col-md-12 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="address">{{ __('branches.address') }} <span class="text-danger">*</span></label>
                                 <textarea name="address" id="address" rows="3" class="form-control @error('address') is-invalid @enderror" placeholder="{{ __('branches.address_placeholder') }}" required>{{ old('address') }}</textarea>
                                 @error('address')
                                     <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                 @enderror
                             </div>
-
-                            <!-- العنوان التفصيلي بالإنجليزية -->
-                            <div class="col-md-12 form-group">
+                            <div class="col-md-6 form-group">
                                 <label for="address_en">{{ __('branches.address') }} <small class="text-muted">(اختياري — English)</small></label>
                                 <textarea name="address_en" id="address_en" rows="3" class="form-control @error('address_en') is-invalid @enderror" dir="ltr" placeholder="English address">{{ old('address_en') }}</textarea>
                                 @error('address_en')
