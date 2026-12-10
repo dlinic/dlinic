@@ -142,8 +142,8 @@ class LandingPageService
 
             'landing_cta_title_ar' => 'جاهز لتجربة طبية أذكى وأقرب؟',
             'landing_cta_title_en' => 'Ready for a Smarter Healthcare Experience?',
-            'landing_cta_subtitle_ar' => 'حمّل تطبيق دلينيك مجاناً على أندرويد وآيفون الآن.',
-            'landing_cta_subtitle_en' => 'Download Dlinic for free on Android and iOS today.',
+            'landing_cta_subtitle_ar' => 'انضم لمنظومة دلينيك وابدأ تجربة طبية أسهل لعيادتك ومرضاك.',
+            'landing_cta_subtitle_en' => 'Join Dlinic and start an easier care experience for your clinic and your patients.',
 
             // Footer & Legal
             'landing_footer_about_ar' => 'دلينيك منصة طبية متكاملة تربط المرضى بالعيادات والأطباء عبر تجربة هاتف ذكية وسريعة.',

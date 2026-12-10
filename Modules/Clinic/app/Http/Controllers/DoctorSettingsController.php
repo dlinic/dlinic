@@ -63,7 +63,6 @@ class DoctorSettingsController extends Controller
                 'settings'         => [
                     'live_status'               => $data['live_status'] ?? 'available',
                     'instant_booking'           => (bool) ($data['instant_booking'] ?? true),
-                    'emergency_sos'             => (bool) ($data['emergency_sos'] ?? true),
                     'vacation_mode'             => (bool) ($data['vacation_mode'] ?? false),
                     'vacation_message'          => $vacationMessage,
                     'vacation_message_en'       => $data['vacation_message_en'] ?? null,
@@ -78,12 +77,8 @@ class DoctorSettingsController extends Controller
                     'auto_reply_enabled'        => (bool) ($data['auto_reply_enabled'] ?? true),
                     'auto_reply_text'           => $autoReplyText,
                     'auto_reply_text_en'        => $data['auto_reply_text_en'] ?? null,
-                    'sound_alerts'              => (bool) ($data['sound_alerts'] ?? true),
                     'new_booking_notification'  => (bool) ($data['new_booking_notification'] ?? true),
                     'payment_notification'      => (bool) ($data['payment_notification'] ?? true),
-                    'daily_summary_whatsapp'    => (bool) ($data['daily_summary_whatsapp'] ?? true),
-                    'biometrics_enabled'        => (bool) ($data['biometrics_enabled'] ?? true),
-                    'app_lock_timeout'          => (string) ($data['app_lock_timeout'] ?? '5'),
                 ],
             ],
         ]);

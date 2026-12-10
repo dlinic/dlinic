@@ -6,6 +6,7 @@
     ])->filter(fn ($item) => \App\Support\AdminAccess::routeAllowed($currentAdmin, $item[0]));
     $landingMenu = collect([
         ['admin.landing-page.index', __('admin.menu.landing_page'), 'web'],
+        ['admin.app-content.index', __('admin.menu.app_content'), 'edit_note'],
         ['admin.landing-messages.index', __('admin.menu.landing_messages'), 'mail'],
     ])->filter(fn ($item) => \App\Support\AdminAccess::routeAllowed($currentAdmin, $item[0]));
     $unreadLandingMessages = 0;

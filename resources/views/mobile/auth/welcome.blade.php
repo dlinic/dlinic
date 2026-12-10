@@ -19,8 +19,8 @@
     } else {
         $clinicTitle = __('mobile.onboarding.default_title');
         $doctorSubtitle = __('mobile.onboarding.default_subtitle');
-        $clinicHeroTitle = __('mobile.auth_welcome.default_hero_title');
-        $clinicHeroSubtitle = __('mobile.auth_welcome.default_hero_subtitle');
+        $clinicHeroTitle = \App\Services\AppContentService::text('auth_welcome_title') ?? __('mobile.auth_welcome.default_hero_title');
+        $clinicHeroSubtitle = \App\Services\AppContentService::text('auth_welcome_subtitle') ?? __('mobile.auth_welcome.default_hero_subtitle');
     }
     $clinicLogo = ($clinic && $clinic->logo)
         ? asset('storage/' . $clinic->logo)

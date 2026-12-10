@@ -17,10 +17,23 @@
             <div class="relative z-10 grid lg:grid-cols-12 gap-10 items-center">
                 {{-- Text & Store Buttons --}}
                 <div class="lg:col-span-7 space-y-5 text-center lg:text-{{ $isAr ? 'right' : 'left' }}">
+                    @php
+                        // Name only the stores the admin turned on (admin → landing page → download links).
+                        $ctaHasAndroid = ($settings['landing_google_play_enabled'] ?? '0') == '1' && !empty($settings['landing_google_play_url']);
+                        $ctaHasIos = ($settings['landing_app_store_enabled'] ?? '0') == '1' && !empty($settings['landing_app_store_url']);
+                        $ctaBadge = match (true) {
+                            $ctaHasAndroid && $ctaHasIos => $isAr ? 'متاح مجاناً الآن على أندرويد وآيفون' : 'Available Free on Android & iOS',
+                            $ctaHasAndroid => $isAr ? 'متاح مجاناً الآن على أندرويد' : 'Available Free on Android',
+                            $ctaHasIos => $isAr ? 'متاح مجاناً الآن على آيفون' : 'Available Free on iOS',
+                            default => null,
+                        };
+                    @endphp
+                    @if ($ctaBadge)
                     <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold bg-white/15 border border-white/25 text-sky-100 backdrop-blur-md">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                        <span>{{ $isAr ? 'متاح مجاناً الآن على أندرويد وآيفون' : 'Available Free on Android & iOS' }}</span>
+                        <span>{{ $ctaBadge }}</span>
                     </div>
+                    @endif
 
                     <h2 class="text-3xl sm:text-4xl lg:text-[2.65rem] font-black leading-tight text-white">
                         {{ $txt('landing_cta_title') }}

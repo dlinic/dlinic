@@ -451,7 +451,7 @@ class BookingService
                     'is_time_slot_enabled' => true,
                     'booking_mode' => 'vacation',
                     'vacation_mode' => true,
-                    'vacation_message' => $vacationStatus['message'] ?: __('mobile.backend.booking.doctor_on_vacation'),
+                    'vacation_message' => $vacationStatus['message'] ?: (\App\Services\AppContentService::text('clinic_default_vacation') ?? __('mobile.backend.booking.doctor_on_vacation')),
                     'working_hours' => null,
                     'morning' => [],
                     'evening' => [],

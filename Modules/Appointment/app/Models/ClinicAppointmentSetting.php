@@ -94,8 +94,13 @@ class ClinicAppointmentSetting extends Model
     /**
      * الإرشادات الافتراضية للتحضير للكشف
      */
-    public static function defaultPreparationInstructions(): array
+    public static function defaultPreparationInstructions(bool $useAdminText = true): array
     {
+        // The admin can replace the built-in list (admin → app content).
+        if ($useAdminText && ($custom = \App\Services\AppContentService::preparationInstructions()) !== null) {
+            return $custom;
+        }
+
         return [
             'title' => 'إرشادات التحضير للكشف الطبي',
             'items' => [

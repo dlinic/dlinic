@@ -520,9 +520,8 @@ class DoctorAdminHubService
         $defaultSettings = [
             'live_status' => 'available',
             'instant_booking' => true,
-            'emergency_sos' => true,
             'vacation_mode' => false,
-            'vacation_message' => __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.'),
+            'vacation_message' => \App\Services\AppContentService::text('clinic_default_vacation', 'ar') ?? __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.'),
             'vacation_message_en' => null,
             'bilingual_content_enabled' => false,
             'slot_duration' => 20,
@@ -534,12 +533,8 @@ class DoctorAdminHubService
             'auto_reply_enabled' => true,
             'auto_reply_text' => 'تم استلام استشارتكم الطبية، وسيقوم الطبيب المعالج بمراجعتها والرد فور انتهاء الكشف الحالي.',
             'auto_reply_text_en' => null,
-            'sound_alerts' => true,
             'new_booking_notification' => true,
             'payment_notification' => true,
-            'daily_summary_whatsapp' => true,
-            'biometrics_enabled' => true,
-            'app_lock_timeout' => '5',
         ];
 
         $clinic = $this->getActiveClinic();
@@ -575,7 +570,7 @@ class DoctorAdminHubService
                         'cancellation_refund_days' => (int) ($aptSetting->cancellation_refund_days ?? 0),
                         'cancellation_refund_hours' => (int) ($aptSetting->cancellation_refund_hours ?? 0),
                         'vacation_mode' => (bool) ($aptSetting->vacation_mode ?? false),
-                        'vacation_message' => (string) ($aptSetting->vacation_message ?? __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.')),
+                        'vacation_message' => (string) ($aptSetting->vacation_message ?? \App\Services\AppContentService::text('clinic_default_vacation', 'ar') ?? __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.')),
                         'vacation_message_en' => $aptSetting->vacation_message_en ?? null,
                     ];
                     $defaultSettings['auto_confirm_booking'] = ! (bool) $aptSetting->requires_approval;
@@ -722,7 +717,6 @@ class DoctorAdminHubService
         $allowlist = [
             'live_status' => ['type' => 'string', 'allowed' => ['available', 'busy', 'break', 'offline']],
             'instant_booking' => ['type' => 'bool'],
-            'emergency_sos' => ['type' => 'bool'],
             'vacation_mode' => ['type' => 'bool'],
             'vacation_message' => ['type' => 'string', 'max' => 500],
             'vacation_message_en' => ['type' => 'nullable_string', 'max' => 500],
@@ -736,12 +730,8 @@ class DoctorAdminHubService
             'auto_reply_enabled' => ['type' => 'bool'],
             'auto_reply_text' => ['type' => 'string', 'max' => 500],
             'auto_reply_text_en' => ['type' => 'nullable_string', 'max' => 500],
-            'sound_alerts' => ['type' => 'bool'],
             'new_booking_notification' => ['type' => 'bool'],
             'payment_notification' => ['type' => 'bool'],
-            'daily_summary_whatsapp' => ['type' => 'bool'],
-            'biometrics_enabled' => ['type' => 'bool'],
-            'app_lock_timeout' => ['type' => 'string', 'allowed' => ['1', '5', '15', 'never']],
         ];
 
         foreach ($allowlist as $key => $rules) {

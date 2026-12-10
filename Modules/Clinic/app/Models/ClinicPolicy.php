@@ -184,9 +184,33 @@ class ClinicPolicy extends Model
     }
 
     /**
-     * Default content template in professional Arabic.
+     * Default content for a new clinic: the admin's text (admin → app content) when set,
+     * otherwise the built-in text.
      */
     public static function getDefaultContent(string $type, ?Clinic $clinic = null, string $locale = 'ar'): string
+    {
+        // A clinic that wrote its own description keeps it as its About text.
+        $hasOwnBio = $type === self::TYPE_ABOUT && trim((string) ($clinic?->description ?? '')) !== '';
+        if (! $hasOwnBio) {
+            $isEnglish = $locale === 'en' && $clinic && method_exists($clinic, 'localized');
+            $custom = \App\Services\AppContentService::clinicText(
+                "clinic_default_{$type}",
+                $locale,
+                ($isEnglish ? $clinic->localized('name') : null) ?: ($clinic?->name ?? ''),
+                ($isEnglish ? $clinic->localized('doctor_name') : null) ?: ($clinic?->doctor_name ?? '')
+            );
+            if ($custom !== null) {
+                return $custom;
+            }
+        }
+
+        return static::builtInContent($type, $clinic, $locale);
+    }
+
+    /**
+     * Built-in content template in professional Arabic (English via defaultContentEnglish).
+     */
+    public static function builtInContent(string $type, ?Clinic $clinic = null, string $locale = 'ar'): string
     {
         if ($locale === 'en') {
             return static::defaultContentEnglish($type, $clinic);

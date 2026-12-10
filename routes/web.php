@@ -323,6 +323,8 @@ Route::group([
 
             // Public Landing Page CMS & Contact Messages
             Route::group([], function () {
+                Route::get('app-content', [\App\Http\Controllers\Admin\AppContentController::class, 'index'])->name('app-content.index');
+                Route::post('app-content', [\App\Http\Controllers\Admin\AppContentController::class, 'update'])->middleware('throttle:sensitive-action')->name('app-content.update');
                 Route::get('landing-page', [\App\Http\Controllers\Admin\LandingPageController::class, 'index'])->name('landing-page.index');
                 Route::post('landing-page/settings', [\App\Http\Controllers\Admin\LandingPageController::class, 'updateSettings'])->name('landing-page.update-settings');
                 Route::post('landing-page/items', [\App\Http\Controllers\Admin\LandingPageController::class, 'storeItem'])->name('landing-page.items.store');
