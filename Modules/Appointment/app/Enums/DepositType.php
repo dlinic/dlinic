@@ -11,14 +11,14 @@ enum DepositType: string
     case PERCENTAGE = 'percentage';
 
     /**
-     * Get user-friendly Arabic label for each deposit type.
+     * Get the user-facing label for each deposit type in the current language.
      */
     public function label(): string
     {
         return match ($this) {
-            self::NONE => 'بدون عربون',
-            self::FIXED => 'مبلغ ثابت (ج.م)',
-            self::PERCENTAGE => 'نسبة مئوية (%)',
+            self::NONE => __('بدون عربون'),
+            self::FIXED => __('مبلغ ثابت (ج.م)'),
+            self::PERCENTAGE => __('نسبة مئوية (%)'),
         };
     }
 
