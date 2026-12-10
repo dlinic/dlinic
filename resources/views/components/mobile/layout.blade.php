@@ -231,6 +231,8 @@
 
                 function updateKeyboardState() {
                     if (!document.body) return;
+                    // Newer APKs keep the page full size and report the keyboard themselves.
+                    if (document.documentElement.classList.contains('native-kb')) return;
                     var currentH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
                     if (currentH > baseHeight) {
                         baseHeight = currentH;
@@ -252,6 +254,66 @@
 
                 document.addEventListener('focusout', function() {
                     requestAnimationFrame(updateKeyboardState);
+                }, true);
+            })();
+
+            // Keyboard from the Android app (APKs built after 2026-12-10). The app keeps the page full size and
+            // calls this once with the keyboard's final height (CSS px) when it starts to open
+            // or close. The page then shrinks its own shell with a short transition (CSS below)
+            // so bottom sheets and the focused field move with the keyboard instead of jumping.
+            // Older APKs never call it, so nothing here changes for them.
+            (function setupNativeKeyboard() {
+                var root = document.documentElement;
+                var revealTimer = null;
+
+                function isTypingField(el) {
+                    if (!el || el === document.body) return false;
+                    if (el.isContentEditable) return true;
+                    var tag = el.tagName;
+                    if (tag === 'TEXTAREA') return true;
+                    if (tag !== 'INPUT') return false;
+                    return !/^(button|submit|reset|checkbox|radio|file|range|color|hidden|image)$/i.test(el.type || '');
+                }
+
+                function revealFocusedField() {
+                    var h = parseFloat(root.style.getPropertyValue('--kb')) || 0;
+                    var el = document.activeElement;
+                    if (h <= 0 || !isTypingField(el)) return;
+                    var rect = el.getBoundingClientRect();
+                    var visibleBottom = window.innerHeight - h - 16;
+                    // Inside the page's scroll area the bottom nav also covers part of the screen.
+                    var main = document.getElementById('mobile-main-viewport');
+                    if (main && main.contains(el)) {
+                        visibleBottom = Math.min(visibleBottom, main.getBoundingClientRect().bottom - 8);
+                    }
+                    if (rect.bottom > visibleBottom || rect.top < 0) {
+                        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    }
+                }
+
+                window.__dlinicKeyboard = function (height) {
+                    var h = Math.max(0, Math.round(Number(height) || 0));
+                    root.classList.add('native-kb');
+                    root.style.setProperty('--kb', h + 'px');
+                    if (document.body) {
+                        if (h > 0) {
+                            document.body.setAttribute('data-keyboard-open', 'true');
+                        } else {
+                            document.body.removeAttribute('data-keyboard-open');
+                        }
+                    }
+                    clearTimeout(revealTimer);
+                    if (h > 0) {
+                        // After the shell transition (220ms) has finished.
+                        revealTimer = setTimeout(revealFocusedField, 260);
+                    }
+                };
+
+                // A field focused while the keyboard is already up (e.g. Next) may sit under it.
+                document.addEventListener('focusin', function () {
+                    if (!root.classList.contains('native-kb')) return;
+                    clearTimeout(revealTimer);
+                    revealTimer = setTimeout(revealFocusedField, 60);
                 }, true);
             })();
 
@@ -358,6 +420,26 @@
         body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
         body[data-keyboard-open="true"] .sticky.bottom-0 {
             display: none !important;
+        }
+
+        /* Keyboard from the Android app (APKs built after 2026-12-10, see window.__dlinicKeyboard): the page
+           stays full size, so shrink the app shell above the keyboard ourselves. Overlays
+           inside the shell (bottom sheets) follow it; full-screen fixed overlays stop at the
+           keyboard's top edge. Older APKs never set .native-kb. */
+        html.native-kb body {
+            min-height: 0 !important;
+            height: 100vh !important;
+            overflow: hidden !important;
+        }
+        html.native-kb #phone-simulator-shell {
+            flex: none !important;
+            min-height: 0 !important;
+            height: calc(100vh - var(--kb, 0px)) !important;
+            transition: height 220ms ease-out;
+        }
+        html.native-kb .fixed.inset-0 {
+            bottom: var(--kb, 0px);
+            transition: bottom 220ms ease-out;
         }
     </style>
 

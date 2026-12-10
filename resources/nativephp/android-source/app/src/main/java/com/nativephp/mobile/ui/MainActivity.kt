@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -200,10 +201,14 @@ class MainActivity : FragmentActivity(), WebViewProvider {
         // Apply window insets - inject as CSS variables for web content
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val barsChanged = systemBars != pendingInsets
             pendingInsets = systemBars
 
-            // Inject CSS custom properties into WebView if ready
-            if (::webViewManager.isInitialized) {
+            // Inject CSS custom properties into WebView if ready. This listener fires on
+            // every frame while the keyboard slides, so only re-inject when the system
+            // bars really changed: re-injecting rebuilt the page styles ~30 times per
+            // keyboard animation and piled up page observers.
+            if (barsChanged && ::webViewManager.isInitialized) {
                 injectSafeAreaInsets(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             }
 
@@ -1051,22 +1056,24 @@ class MainActivity : FragmentActivity(), WebViewProvider {
     private fun MainScreen() {
         Box(Modifier.fillMaxSize()) {
             if (trustedBackendOrigin != null || releaseOriginConfigurationMissing) {
-                // Resize the WebView once per keyboard show/hide instead of on every
-                // animation frame: per-frame resizing re-lays out the whole page ~30 times
-                // and makes the keyboard feel janky. While the keyboard slides up it simply
-                // covers the bottom of the page, and the page shrinks once it has settled;
-                // on hide the page grows back immediately so no empty strip shows.
+                // The WebView keeps its full size while the keyboard opens and closes.
+                // Resizing it (every frame, or once when the keyboard settled) made the
+                // page and its bottom sheets jump. Instead the page gets the keyboard's
+                // final height once, as soon as the keyboard starts to move, and lifts
+                // its own content with a short CSS transition (see the mobile layout's
+                // window.__dlinicKeyboard).
                 val density = LocalDensity.current
-                val imeNow = WindowInsets.ime.getBottom(density)
-                val imeTarget = WindowInsets.imeAnimationTarget.getBottom(density)
-                val keyboardPadding = with(density) {
-                    (if (imeNow == imeTarget) imeTarget else 0).toDp()
+                val imeTargetPx = WindowInsets.imeAnimationTarget.getBottom(density)
+                val imeTargetCss = with(density) { imeTargetPx.toDp().value.roundToInt() }
+                LaunchedEffect(imeTargetCss) {
+                    webView.evaluateJavascript(
+                        "window.__dlinicKeyboard && window.__dlinicKeyboard($imeTargetCss);",
+                        null
+                    )
                 }
                 AndroidView(
                     factory = { webView },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = keyboardPadding)
+                    modifier = Modifier.fillMaxSize()
                 )
             } else {
             // Side drawer wraps the main content (correct ModalNavigationDrawer usage)
