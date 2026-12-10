@@ -18,8 +18,9 @@ class LiveChatScreenTest extends TestCase
         parent::setUp();
 
         if (class_exists(\App\Models\Feature::class) && \Illuminate\Support\Facades\Schema::hasTable('features')) {
-            $feature = \App\Models\Feature::firstOrCreate(['key' => 'video-consultations'], [
-                'name' => 'Video Consultations',
+            // Patient chat is gated by the medical-chat feature.
+            $feature = \App\Models\Feature::firstOrCreate(['key' => 'medical-chat'], [
+                'name' => 'Medical Chat',
                 'is_active' => true,
             ]);
 

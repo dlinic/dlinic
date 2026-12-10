@@ -205,4 +205,24 @@ class QaQuestionsFlowTest extends TestCase
 
         $this->asDoctor()->get('/mobile/doctor-admin/qa-management')->assertOk()->assertSee(__('التصنيفات'));
     }
+    public function test_patient_chat_follows_the_medical_chat_feature_not_video(): void
+    {
+        $enable = function (string $key): void {
+            $feature = \App\Models\Feature::firstOrCreate(['key' => $key], ['name' => $key, 'is_active' => true]);
+            \App\Models\ClinicFeature::updateOrCreate(
+                ['clinic_id' => $this->clinic->id, 'feature_id' => $feature->id],
+                ['is_enabled' => true, 'is_active' => true, 'price' => 0]
+            );
+        };
+
+        $enable('video-consultations');
+        $this->asPatient($this->patient())->get('/mobile/telehealth/chat')->assertForbidden();
+
+        $enable('medical-chat');
+        \App\Models\ClinicFeature::where('clinic_id', $this->clinic->id)
+            ->whereHas('feature', fn ($feature) => $feature->where('key', 'video-consultations'))
+            ->update(['is_enabled' => false]);
+        $this->asPatient($this->patient())->get('/mobile/telehealth/chat')->assertOk();
+        $this->asPatient($this->patient())->get('/mobile/telehealth/qa')->assertSee(__('mobile.telehealth.qa.live_chat_short'));
+    }
 }

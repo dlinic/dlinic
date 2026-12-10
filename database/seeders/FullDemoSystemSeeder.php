@@ -405,6 +405,7 @@ class FullDemoSystemSeeder extends Seeder
                     'online-booking' => 'الحجز الإلكتروني المباشر',
                     'online-payments' => 'الدفع الإلكتروني عبر بطاقات ومحافظ',
                     'video-consultations' => 'الاستشارات المرئية',
+                    'medical-chat' => 'المحادثة الطبية',
                     'smart-queue' => 'الطابور الذكي',
                     'discount-coupons' => 'كوبونات الخصم',
                 ];

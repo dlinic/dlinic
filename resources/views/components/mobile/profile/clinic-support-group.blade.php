@@ -1,3 +1,7 @@
+@php
+    $supportClinic = auth('patient')->user()?->clinic_id ? \App\Models\Clinic::find(auth('patient')->user()->clinic_id) : null;
+    $supportChatEnabled = $supportClinic ? $supportClinic->hasFeature('medical-chat') : true;
+@endphp
 <div class="space-y-2 text-start">
     <div class="flex items-center justify-between px-1">
         <div class="flex items-center gap-2">
@@ -23,6 +27,7 @@
             <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
 
+        @if ($supportChatEnabled)
         <a href="/mobile/telehealth/chat" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
@@ -35,6 +40,7 @@
             </div>
             <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
         </a>
+        @endif
 
         <a href="/mobile/telehealth/qa" class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 transition-colors group cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">

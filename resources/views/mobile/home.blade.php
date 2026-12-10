@@ -114,7 +114,7 @@
                 :manageHref="route('mobile.booking.appointment-details', ['appointment_id' => $upcomingAppointment['id'], 'booking_code' => $upcomingAppointment['bookingCode'], 'clinic_id' => $clinic?->id])"
                 :appointmentsHref="route('mobile.appointments', ['clinic_id' => $clinic?->id])"
                 :mapHref="$upcomingAppointment['mapHref']"
-                :chatHref="$clinic && ($clinic->hasVideoConsultationsEnabled() || $clinic->hasFeature('video-consultations')) ? route('mobile.chat', ['clinic_id' => $clinic->id]) : null"
+                :chatHref="$clinic && $clinic->hasFeature('medical-chat') ? route('mobile.chat', ['clinic_id' => $clinic->id]) : null"
             />
         @elseif($upcomingAppointmentUnavailable)
             <section class="bg-clinic-card rounded-3xl p-4 border border-clinic-border space-y-3" role="alert" aria-live="polite">

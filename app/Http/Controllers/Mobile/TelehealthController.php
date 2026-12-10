@@ -64,9 +64,9 @@ class TelehealthController extends Controller
         if (empty($data['clinic_name'])) {
             return redirect()->route('mobile.workspaces');
         }
-        // Questions are open to every clinic, but the chat screen still needs the video-consultations feature.
+        // Questions are open to every clinic; the chat shortcuts follow the medical-chat feature.
         $clinic = $this->telehealthService->resolveClinic();
-        $data['chat_available'] = ! $clinic || $clinic->hasFeature('video-consultations');
+        $data['chat_available'] = ! $clinic || $clinic->hasFeature('medical-chat');
 
         return view('mobile.telehealth.qa', compact('data'));
     }

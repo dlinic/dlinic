@@ -112,6 +112,12 @@ class MobileVideoCallTest extends TestCase
             ['clinic_id' => $this->clinic->id, 'feature_id' => $videoFeature->id],
             ['is_enabled' => true, 'price' => 100, 'enabled_at' => now()]
         );
+        // Patient chat is gated by the medical-chat feature.
+        $chatFeature = Feature::firstOrCreate(['key' => 'medical-chat'], ['name' => 'المحادثة الطبية', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]);
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $this->clinic->id, 'feature_id' => $chatFeature->id],
+            ['is_enabled' => true, 'price' => 0, 'enabled_at' => now()]
+        );
         $bookingFeature = Feature::firstOrCreate(
             ['key' => 'online-booking'],
             ['name' => 'الحجز الإلكتروني', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]

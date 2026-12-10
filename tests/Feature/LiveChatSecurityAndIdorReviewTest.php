@@ -95,6 +95,11 @@ class LiveChatSecurityAndIdorReviewTest extends TestCase
             ['clinic_id' => $this->clinicB->id, 'feature_id' => $feature->id],
             ['is_enabled' => true, 'price' => 0.00]
         );
+        // Patient chat is gated by the medical-chat feature.
+        $chatFeature = Feature::firstOrCreate(['key' => 'medical-chat'], ['name' => 'المحادثة الطبية', 'is_active' => true]);
+        foreach ([$this->clinicA, $this->clinicB] as $chatClinic) {
+            ClinicFeature::updateOrCreate(['clinic_id' => $chatClinic->id, 'feature_id' => $chatFeature->id], ['is_enabled' => true, 'price' => 0.00]);
+        }
 
         // Role Doctor A
         $roleDoctorA = Role::create([

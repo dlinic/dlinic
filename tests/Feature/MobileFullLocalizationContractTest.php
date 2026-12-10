@@ -248,7 +248,7 @@ class MobileFullLocalizationContractTest extends TestCase
             'is_active' => true,
         ]);
 
-        foreach (['online-booking', 'video-consultations', 'health-tracker', 'clinic-store'] as $featureKey) {
+        foreach (['online-booking', 'video-consultations', 'medical-chat', 'health-tracker', 'clinic-store'] as $featureKey) {
             $feature = Feature::firstOrCreate(
                 ['key' => $featureKey],
                 [
