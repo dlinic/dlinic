@@ -3802,5 +3802,17 @@
     "روشتة جديدة من طبيبك 💊": "New prescription from your doctor 💊",
     "أصدر :doctor روشتة جديدة لك: :title. افتحها من ملفك الطبي.": ":doctor issued a new prescription for you: :title. Open it from your medical file.",
     "أصدر طبيبك روشتة جديدة لك: :title. افتحها من ملفك الطبي.": "Your doctor issued a new prescription for you: :title. Open it from your medical file.",
-    "عرض الروشتة": "View prescription"
+    "عرض الروشتة": "View prescription",
+    "تنظيف مرفقات الشات المنتهية": "Clean up expired chat attachments",
+    "تنظيف الستوريز المنتهية": "Clean up expired stories",
+    "تنظيف الفيديوهات المنتهية": "Clean up expired videos",
+    "تم جدولة التنظيف في الخلفية بنجاح: :tasks.": "Cleanup scheduled in the background: :tasks.",
+    "قيمة حقل :attribute مستخدمة بالفعل في هذا المركز الطبي.": "The :attribute is already used in this medical center.",
+    "تم الاتصال والرفع والحذف بنجاح (:ms ms).": "Connected, uploaded and deleted successfully (:ms ms).",
+    "تم الرفع لكن تعذر التحقق من قراءة الملف.": "The file was uploaded but could not be read back.",
+    "فشل الاتصال: :error": "Connection failed: :error",
+    "تم تغيير الحالة بنجاح": "Status changed successfully",
+    "حدث خطأ أثناء تغيير الحالة: :error": "Something went wrong while changing the status: :error",
+    "حجم الفيديو يتجاوز الحد الأقصى المسموح به (:max ميجابايت).": "The video is larger than the maximum allowed size (:max MB).",
+    "حجم ملف الـ PDF يتجاوز الحد الأقصى المسموح به (:max ميجابايت).": "The PDF is larger than the maximum allowed size (:max MB)."
 }

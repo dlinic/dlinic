@@ -25,13 +25,13 @@ trait ToggleStatusTrait
 
             return response()->json([
                 'success'   => true,
-                'message'   => 'تم تغيير الحالة بنجاح',
+                'message'   => __('تم تغيير الحالة بنجاح'),
                 'is_active' => $model->is_active,
             ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'حدث خطأ أثناء تغيير الحالة: ' . $e->getMessage(),
+                'message' => __('حدث خطأ أثناء تغيير الحالة: :error', ['error' => $e->getMessage()]),
             ], 500);
         }
     }

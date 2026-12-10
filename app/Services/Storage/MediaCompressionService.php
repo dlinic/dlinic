@@ -159,7 +159,7 @@ class MediaCompressionService
 
                 return [
                     'valid' => false,
-                    'message' => "حجم الفيديو يتجاوز الحد الأقصى المسموح به ({$maxMb} ميجابايت).",
+                    'message' => __('حجم الفيديو يتجاوز الحد الأقصى المسموح به (:max ميجابايت).', ['max' => $maxMb]),
                 ];
             }
         }
@@ -171,7 +171,7 @@ class MediaCompressionService
 
                 return [
                     'valid' => false,
-                    'message' => "حجم ملف الـ PDF يتجاوز الحد الأقصى المسموح به ({$maxMb} ميجابايت).",
+                    'message' => __('حجم ملف الـ PDF يتجاوز الحد الأقصى المسموح به (:max ميجابايت).', ['max' => $maxMb]),
                 ];
             }
         }

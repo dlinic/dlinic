@@ -72,7 +72,7 @@ class UniqueAcrossStaffAndPatients implements ValidationRule
             ->exists();
 
         if ($existsInStaff || $existsInPatients) {
-            $fail('قيمة حقل ' . $attribute . ' مستخدمة بالفعل في هذا المركز الطبي.');
+            $fail(__('قيمة حقل :attribute مستخدمة بالفعل في هذا المركز الطبي.', ['attribute' => $attribute]));
         }
     }
 }

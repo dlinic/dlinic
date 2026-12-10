@@ -143,15 +143,15 @@ class MediaStorageController extends Controller
         $messages = [];
 
         if (in_array($scope, ['chat', 'all'], true)) {
-            $messages[] = 'تنظيف مرفقات الشات المنتهية';
+            $messages[] = __('تنظيف مرفقات الشات المنتهية');
         }
 
         if (in_array($scope, ['stories', 'all'], true)) {
-            $messages[] = 'تنظيف الستوريز المنتهية';
+            $messages[] = __('تنظيف الستوريز المنتهية');
         }
 
         if (in_array($scope, ['videos', 'all'], true)) {
-            $messages[] = 'تنظيف الفيديوهات المنتهية';
+            $messages[] = __('تنظيف الفيديوهات المنتهية');
         }
 
         RunMediaStorageCleanupJob::dispatch($scope);
@@ -165,6 +165,6 @@ class MediaStorageController extends Controller
         );
 
         return redirect()->route('admin.storage.index')
-            ->with('success', 'تم جدولة التنظيف في الخلفية بنجاح: '.implode('، ', $messages).'.');
+            ->with('success', __('تم جدولة التنظيف في الخلفية بنجاح: :tasks.', ['tasks' => implode(__('، '), $messages)]));
     }
 }

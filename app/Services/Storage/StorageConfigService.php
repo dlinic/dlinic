@@ -668,8 +668,8 @@ class StorageConfigService
                     'bucket' => $bucketName,
                     'latency_ms' => $latencyMs,
                     'message' => $ok
-                        ? "تم الاتصال والرفع والحذف بنجاح ({$latencyMs} ms)."
-                        : 'تم الرفع لكن تعذر التحقق من قراءة الملف.',
+                        ? __('تم الاتصال والرفع والحذف بنجاح (:ms ms).', ['ms' => $latencyMs])
+                        : __('تم الرفع لكن تعذر التحقق من قراءة الملف.'),
                 ];
             } catch (\Throwable $e) {
                 $allSuccess = false;
@@ -679,7 +679,7 @@ class StorageConfigService
                     'configured' => true,
                     'ok' => false,
                     'bucket' => $bucketName,
-                    'message' => 'فشل الاتصال: '.$safeError,
+                    'message' => __('فشل الاتصال: :error', ['error' => $safeError]),
                 ];
             } finally {
                 config(["filesystems.disks.{$disk}.throw" => false]);
