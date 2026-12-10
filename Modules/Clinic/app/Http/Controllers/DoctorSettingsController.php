@@ -46,7 +46,6 @@ class DoctorSettingsController extends Controller
         $data = $this->adminHubService->getSettingsData();
 
         $vacationMessage = $this->resolveLocalizedText($data['vacation_message_en'] ?? null, $data['vacation_message'] ?? '');
-        $autoReplyText = $this->resolveLocalizedText($data['auto_reply_text_en'] ?? null, $data['auto_reply_text'] ?? '');
 
         return $this->respond($request, [
             'success' => true,
@@ -74,9 +73,6 @@ class DoctorSettingsController extends Controller
                     'parent_reminder_hours'     => (int) ($data['parent_reminder_hours'] ?? 2),
                     'video_calls_enabled'       => (bool) ($data['video_calls_enabled'] ?? true),
                     'chat_consultation_enabled' => (bool) ($data['chat_consultation_enabled'] ?? true),
-                    'auto_reply_enabled'        => (bool) ($data['auto_reply_enabled'] ?? true),
-                    'auto_reply_text'           => $autoReplyText,
-                    'auto_reply_text_en'        => $data['auto_reply_text_en'] ?? null,
                     'new_booking_notification'  => (bool) ($data['new_booking_notification'] ?? true),
                     'payment_notification'      => (bool) ($data['payment_notification'] ?? true),
                 ],

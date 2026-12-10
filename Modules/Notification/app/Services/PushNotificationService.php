@@ -806,7 +806,9 @@ class PushNotificationService
                     return;
                 }
                 $patientName = $conversation->patient?->name ?? __('مريض');
-                $sent = $this->send($tokens, __('رسالة جديدة من :patient_name', ['patient_name' => $patientName]), $bodyFor(), $data) || $sent;
+                // Tapping the notification opens this conversation in the doctor's inbox.
+                $staffData = $data + ['url' => '/mobile/doctor-admin/chat-inbox?conversation='.$conversation->id];
+                $sent = $this->send($tokens, __('رسالة جديدة من :patient_name', ['patient_name' => $patientName]), $bodyFor(), $staffData) || $sent;
             });
 
             return $sent;
@@ -828,6 +830,7 @@ class PushNotificationService
             'message_type' => (string) ($message->type ?? 'text'),
             'conversation_id' => (string) $conversation->id,
             'clinic_id' => (string) $conversation->clinic_id,
+            'url' => '/mobile/telehealth/chat',
         ]);
     }
 

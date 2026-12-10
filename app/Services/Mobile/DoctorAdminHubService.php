@@ -530,9 +530,6 @@ class DoctorAdminHubService
             'parent_reminder_hours' => 2,
             'video_calls_enabled' => true,
             'chat_consultation_enabled' => true,
-            'auto_reply_enabled' => true,
-            'auto_reply_text' => 'تم استلام استشارتكم الطبية، وسيقوم الطبيب المعالج بمراجعتها والرد فور انتهاء الكشف الحالي.',
-            'auto_reply_text_en' => null,
             'new_booking_notification' => true,
             'payment_notification' => true,
         ];
@@ -727,9 +724,6 @@ class DoctorAdminHubService
             'parent_reminder_hours' => ['type' => 'int', 'min' => 1, 'max' => 72],
             'video_calls_enabled' => ['type' => 'bool'],
             'chat_consultation_enabled' => ['type' => 'bool'],
-            'auto_reply_enabled' => ['type' => 'bool'],
-            'auto_reply_text' => ['type' => 'string', 'max' => 500],
-            'auto_reply_text_en' => ['type' => 'nullable_string', 'max' => 500],
             'new_booking_notification' => ['type' => 'bool'],
             'payment_notification' => ['type' => 'bool'],
         ];

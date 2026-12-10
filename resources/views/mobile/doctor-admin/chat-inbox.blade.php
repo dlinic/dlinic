@@ -1238,6 +1238,13 @@
 
                 // تشغيل استماع قنوات البث المباشر
                 initClinicInboxEcho();
+
+                // Opened from a chat notification: go straight to that conversation.
+                const wanted = new URLSearchParams(window.location.search).get('conversation');
+                if (wanted && /^[0-9]+$/.test(wanted)) {
+                    const target = root.querySelector(`.chat-item-card[data-chat-id="${wanted}"]`);
+                    if (target) target.click();
+                }
             }
 
             if (document.readyState === 'loading') {

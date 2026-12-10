@@ -289,7 +289,6 @@ class BilingualContentToggleTest extends TestCase
                     'settings' => [
                         'bilingual_content_enabled',
                         'vacation_message_en',
-                        'auto_reply_text_en',
                     ],
                 ],
             ]);
