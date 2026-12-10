@@ -22,7 +22,6 @@ use App\Models\ClinicVideoSetting;
 use App\Models\DeviceToken;
 use App\Models\DoctorAward;
 use App\Models\DoctorCertificate;
-use App\Models\DoctorPayoutRequest;
 use App\Models\Feature;
 use App\Models\LabReport;
 use App\Models\MedicationRefillRequest;
@@ -1500,21 +1499,6 @@ class ClinicSeeder extends Seeder
                 'icon' => 'alarm',
                 'color' => 'amber',
                 'read_at' => null,
-            ]);
-
-            // ── Doctor Payout Requests ───────────────────────────────
-            DoctorPayoutRequest::create([
-                'clinic_id' => $clinic->id,
-                'clinic_staff_id' => $doctorStaff->id,
-                'requested_amount' => 1400.00,
-                'payout_method' => 'instapay',
-                'account_details' => ['ipa' => $doctorStaff->phone.'@instapay', 'bank' => 'البنك التجاري الدولي (CIB)'],
-                'status' => 'approved',
-                'doctor_note' => 'تحويل أرباح استشارات الفيديو المكتملة للأسبوع المنصرم.',
-                'admin_note' => 'تمت المراجعة والتسوية المالية بنجاح.',
-                'transaction_reference' => 'INSTA-PAY-8841920',
-                'processed_at' => Carbon::now()->subDay(),
-                'processed_by' => $admin->id,
             ]);
 
             // ── Patient Disputes ─────────────────────────────────────

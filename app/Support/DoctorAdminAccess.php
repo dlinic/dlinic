@@ -76,7 +76,6 @@ class DoctorAdminAccess
         'videos-upload*' => ['manage_media', self::CLINIC_SETTINGS],
         'video-categories*' => ['manage_media', self::CLINIC_SETTINGS],
         'lab-reports*' => ['view_patients', 'manage_patients', self::CLINIC_SETTINGS],
-        'payout-requests*' => ['manage_billing', self::CLINIC_SETTINGS],
     ];
 
     /**

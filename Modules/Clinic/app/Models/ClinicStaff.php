@@ -344,14 +344,6 @@ class ClinicStaff extends Authenticatable implements \Illuminate\Contracts\Trans
     }
 
     /**
-     * Relationship: Doctor has many payout withdrawal requests.
-     */
-    public function payoutRequests()
-    {
-        return $this->hasMany(\Modules\Clinic\Models\DoctorPayoutRequest::class, 'clinic_staff_id');
-    }
-
-    /**
      * Accessor: Get avatar full URL or default placeholder.
      */
     public function getAvatarUrlAttribute(): string

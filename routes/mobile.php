@@ -344,12 +344,9 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/refills/{id}/approve', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'approveRefill'])->whereNumber('id')->name('doctor-admin.refills.approve');
         Route::post('/doctor-admin/refills/{id}/reject', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'rejectRefill'])->whereNumber('id')->name('doctor-admin.refills.reject');
 
-        // Clinic Payment Methods & Payouts (Section 6)
+        // Clinic Payment Methods (Section 6)
         Route::get('/doctor-admin/payment-methods', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'paymentMethods'])->name('doctor-admin.payment-methods');
         Route::post('/doctor-admin/payment-methods', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'savePaymentMethods'])->name('doctor-admin.payment-methods.save');
-        Route::post('/doctor-admin/payout-requests', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storePayoutRequest'])->name('doctor-admin.payout-requests.store');
-        Route::post('/doctor-admin/payout-requests/{id}/cancel', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'cancelPayoutRequest'])->whereNumber('id')->name('doctor-admin.payout-requests.cancel');
-        Route::post('/doctor-admin/payout-requests/{id}/process', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'processPayoutRequest'])->whereNumber('id')->name('doctor-admin.payout-requests.process');
 
         // Doctor Certificates & Credentials (Section 6)
         Route::get('/doctor-admin/doctor-certificates', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'doctorCertificates'])->name('doctor-admin.doctor-certificates');

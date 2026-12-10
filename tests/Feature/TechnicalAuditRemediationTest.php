@@ -507,28 +507,6 @@ class TechnicalAuditRemediationTest extends TestCase
     }
 
     /**
-     * Scenario 13: Simultaneous withdrawal requests atomically prevent exceeding balance.
-     */
-    public function test_13_simultaneous_withdrawal_requests_prevent_exceeding_balance(): void
-    {
-        $hubService = app(DoctorAdminHubService::class);
-        $hubService->setActiveDoctorContext($this->clinic, $this->doctor);
-
-        // Attempting to withdraw an amount exceeding available revenue is rejected
-        $res = $hubService->storePayoutRequest([
-            'amount' => 999999,
-            'payout_method' => 'bank_transfer',
-            'bank_name' => 'البنك الأهلي',
-            'account_holder' => 'د. أحمد',
-            'iban' => 'EG123456789012345678901234',
-        ]);
-
-        $this->assertFalse($res['success']);
-        $this->assertEquals(422, $res['status_code']);
-        $this->assertStringContainsString('يتجاوز الرصيد', $res['message']);
-    }
-
-    /**
      * Scenario 14: Background job executes within correct tenant clinic context.
      */
     public function test_14_background_job_executes_within_correct_tenant_clinic_context(): void

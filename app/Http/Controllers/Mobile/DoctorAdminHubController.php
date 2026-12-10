@@ -2242,7 +2242,7 @@ class DoctorAdminHubController extends Controller
     }
 
     /**
-     * Display clinic payment methods and payout settings.
+     * Display clinic payment methods.
      */
     public function paymentMethods(Request $request): View
     {
@@ -2252,7 +2252,7 @@ class DoctorAdminHubController extends Controller
     }
 
     /**
-     * Save clinic payment methods and payout settings.
+     * Save clinic payment methods.
      */
     public function savePaymentMethods(Request $request): JsonResponse|RedirectResponse
     {
@@ -2261,11 +2261,6 @@ class DoctorAdminHubController extends Controller
             'vodafone_cash_enabled' => 'nullable|boolean',
             'instapay_enabled' => 'nullable|boolean',
             'cash_on_arrival_enabled' => 'nullable|boolean',
-            'payout_bank_name' => 'nullable|string|max:255',
-            'payout_account_holder' => 'nullable|string|max:255',
-            'payout_iban' => 'nullable|string|max:100',
-            'payout_wallet_phone' => 'nullable|string|max:50',
-            'payout_instapay_ipa' => 'nullable|string|max:100',
             'gateway_active' => 'prohibited',
             'gateway_api_key' => 'prohibited',
             'gateway_integration_card' => 'prohibited',
@@ -2277,86 +2272,6 @@ class DoctorAdminHubController extends Controller
 
         if ($request->wantsJson() || $request->ajax()) {
             return $this->mobileApiResponse($result);
-        }
-
-        return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
-    }
-
-    // =========================================================================
-    // 6. Doctor Payout & Electronic Balance Settlement Actions
-    // =========================================================================
-
-    /**
-     * Store new doctor payout withdrawal request.
-     */
-    public function storePayoutRequest(Request $request): JsonResponse|RedirectResponse
-    {
-        $validated = $request->validate([
-            'amount' => 'required|numeric|min:50',
-            'payout_method' => 'required|string|in:bank_transfer,mobile_wallet,instapay',
-            'bank_name' => 'nullable|string|max:255',
-            'account_holder' => 'nullable|string|max:255',
-            'iban' => 'nullable|string|max:100',
-            'wallet_phone' => 'nullable|string|max:50',
-            'instapay_ipa' => 'nullable|string|max:100',
-            'doctor_note' => 'nullable|string|max:500',
-        ]);
-
-        $result = $this->adminHubService->storePayoutRequest($validated);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
-        }
-
-        if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? __('فشل تقديم طلب السحب.'));
-        }
-
-        return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
-    }
-
-    /**
-     * Cancel a pending doctor payout request.
-     */
-    public function cancelPayoutRequest(Request $request, int $id): JsonResponse|RedirectResponse
-    {
-        $result = $this->adminHubService->cancelPayoutRequest($id);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
-        }
-
-        if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? __('تعذر إلغاء طلب السحب.'));
-        }
-
-        return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);
-    }
-
-    /**
-     * Process (approve / reject) a doctor payout request by finance management.
-     */
-    public function processPayoutRequest(Request $request, int $id): JsonResponse|RedirectResponse
-    {
-        $validated = $request->validate([
-            'action' => 'required|string|in:approve,reject',
-            'transaction_reference' => 'nullable|string|max:100',
-            'admin_note' => 'nullable|string|max:500',
-        ]);
-
-        $result = $this->adminHubService->processPayoutRequest(
-            $id,
-            $validated['action'],
-            $validated,
-            $request->user()
-        );
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return $this->mobileApiResponse($result, $result['status_code'] ?? 200);
-        }
-
-        if (! ($result['success'] ?? false)) {
-            return back()->with('error', $result['message'] ?? __('فشلت معالجة طلب السحب.'));
         }
 
         return redirect()->route('mobile.doctor-admin.payment-methods')->with(! empty($result['success']) ? 'success' : 'error', $result['message']);

@@ -7272,11 +7272,11 @@ HTML;
     }
 
     // =========================================================================
-    // 5. Clinic Payment Methods & Payouts (Section 6)
+    // 5. Clinic Payment Methods (Section 6)
     // =========================================================================
 
     /**
-     * Get clinic payment methods and payout configuration.
+     * Get clinic payment methods and the doctor's Paymob status.
      *
      * @return array<string, mixed>
      */
@@ -7290,11 +7290,6 @@ HTML;
             'card_enabled' => true,
             'vodafone_cash_enabled' => true,
             'cash_on_arrival_enabled' => true,
-            'payout_bank_name' => '',
-            'payout_account_holder' => $clinic?->name ?? '',
-            'payout_iban' => '',
-            'payout_wallet_phone' => $clinic?->doctor_phone ?? $clinic?->phone ?? '',
-            'payout_instapay_ipa' => $clinic?->slug ? ($clinic->slug.'@instapay') : '',
         ];
 
         $paymentMethods = $this->getClinicState('clinic_payment_methods', $defaultMethods);
@@ -7316,7 +7311,6 @@ HTML;
             'doctor_name' => $doctor?->name ?? $this->getActiveDoctorName(),
             'methods' => $paymentMethods,
             'balance' => $balanceData,
-            'payout_requests' => $balanceData['requests'] ?? [],
             'gateway' => [
                 'name' => 'Paymob',
                 'is_active' => (bool) ($gateway?->is_active ?? false),
@@ -7327,7 +7321,7 @@ HTML;
     }
 
     /**
-     * Save clinic payment methods and payout configuration.
+     * Save which payment methods patients may use.
      *
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
@@ -7342,11 +7336,6 @@ HTML;
             'card_enabled' => (bool) ($input['card_enabled'] ?? false),
             'vodafone_cash_enabled' => (bool) ($input['vodafone_cash_enabled'] ?? false),
             'cash_on_arrival_enabled' => (bool) ($input['cash_on_arrival_enabled'] ?? false),
-            'payout_bank_name' => trim($input['payout_bank_name'] ?? ''),
-            'payout_account_holder' => trim($input['payout_account_holder'] ?? ''),
-            'payout_iban' => trim($input['payout_iban'] ?? ''),
-            'payout_wallet_phone' => trim($input['payout_wallet_phone'] ?? ''),
-            'payout_instapay_ipa' => trim($input['payout_instapay_ipa'] ?? ''),
         ];
 
         if (! $methods['card_enabled'] && ! $methods['vodafone_cash_enabled'] && ! $methods['cash_on_arrival_enabled']) {
@@ -7369,11 +7358,11 @@ HTML;
     }
 
     // =========================================================================
-    // 6. Doctor Payout & Electronic Balance Settlement
+    // 6. Online Payments Summary
     // =========================================================================
 
     /**
-     * Calculate electronic balance and history of payout withdrawal requests.
+     * Totals of online and cash payments. Online money goes from Paymob straight to the doctor, so nothing is held or withdrawn here.
      *
      * @return array<string, mixed>
      */
@@ -7441,59 +7430,6 @@ HTML;
         $totalDirectRevenue = $totalElectronicRevenue + $totalCashRevenue;
         $netDirectRevenue = max(0.0, $totalDirectRevenue - $totalRefunded);
 
-        $totalWithdrawn = 0.0;
-        $totalPending = 0.0;
-        $requests = collect();
-
-        if ($this->tableExists('doctor_payout_requests')) {
-            try {
-                $totalWithdrawn = (float) \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
-                    ->where('clinic_id', $targetClinicId)
-                    ->whereIn('status', ['approved', 'completed'])
-                    ->sum('requested_amount');
-
-                $totalPending = (float) \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
-                    ->where('clinic_id', $targetClinicId)
-                    ->where('status', 'pending')
-                    ->sum('requested_amount');
-
-                $requests = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
-                    ->with('doctor')
-                    ->where('clinic_id', $targetClinicId)
-                    ->orderByDesc('id')
-                    ->take(20)
-                    ->get()
-                    ->map(function ($req) use ($currencyUnit, $formatNumber) {
-                        return [
-                            'id' => $req->id,
-                            'amount' => (float) $req->requested_amount,
-                            'amount_formatted' => $formatNumber((float) $req->requested_amount).' '.$currencyUnit,
-                            'method' => $req->payout_method,
-                            'method_label' => match ($req->payout_method) {
-                                'bank_transfer' => __('تحويل بنكي'),
-                                'mobile_wallet' => __('محفظة كاش'),
-                                'instapay' => __('إنستاباي (InstaPay)'),
-                                default => $req->payout_method,
-                            },
-                            'status' => $req->status,
-                            'status_label' => match ($req->status) {
-                                'pending' => __('قيد المعالجة'),
-                                'approved', 'completed' => __('تم التحويل والتسوية'),
-                                'rejected' => __('مرفوض'),
-                                'cancelled' => __('ملغي'),
-                                default => $req->status,
-                            },
-                            'account_details' => $req->account_details,
-                            'doctor_note' => $req->doctor_note,
-                            'admin_note' => $req->admin_note,
-                            'created_at' => $req->created_at ? $req->created_at->translatedFormat('d F Y - h:i A') : '',
-                        ];
-                    });
-            } catch (\Throwable $e) {
-            }
-        }
-
-        $availableBalance = max(0.0, $netElectronicRevenue - ($totalWithdrawn + $totalPending));
 
         return [
             'settlement_mode' => 'direct_merchant',
@@ -7506,260 +7442,10 @@ HTML;
             'total_direct_revenue_formatted' => $formatNumber($totalDirectRevenue).' '.$currencyUnit,
             'net_direct_revenue' => $netDirectRevenue,
             'net_direct_revenue_formatted' => $formatNumber($netDirectRevenue).' '.$currencyUnit,
-            'available_balance' => $availableBalance,
-            'available_balance_formatted' => $formatNumber($availableBalance).' '.$currencyUnit,
             'net_electronic_revenue' => $netElectronicRevenue,
             'net_electronic_revenue_formatted' => $formatNumber($netElectronicRevenue).' '.$currencyUnit,
-            'total_withdrawn' => $totalWithdrawn,
-            'total_withdrawn_formatted' => $formatNumber($totalWithdrawn).' '.$currencyUnit,
-            'total_pending' => $totalPending,
-            'total_pending_formatted' => $formatNumber($totalPending).' '.$currencyUnit,
             'currency_unit' => $currencyUnit,
-            'requests' => $requests,
         ];
-    }
-
-    /**
-     * Store a new doctor payout withdrawal request.
-     *
-     * @param  array<string, mixed>  $input
-     * @return array<string, mixed>
-     */
-    public function storePayoutRequest(array $input): array
-    {
-        $clinic = $this->getActiveClinic();
-        $doctor = $this->getActiveDoctor();
-        $clinicId = (int) ($clinic?->id ?? 0);
-
-        $amount = (float) ($input['amount'] ?? 0);
-
-        if ($amount < 50) {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => __('الحد الأدنى لطلب سحب الأرباح هو 50 ج.م.'),
-            ];
-        }
-
-        $payoutMethod = (string) ($input['payout_method'] ?? 'bank_transfer');
-        if (! in_array($payoutMethod, ['bank_transfer', 'mobile_wallet', 'instapay'], true)) {
-            $payoutMethod = 'bank_transfer';
-        }
-
-        $paymentMethodsConfig = $this->getClinicState('clinic_payment_methods', []);
-
-        // Validate that destination account details exist for chosen method
-        if ($payoutMethod === 'bank_transfer') {
-            $iban = trim((string) ($input['iban'] ?? ($paymentMethodsConfig['payout_iban'] ?? '')));
-            $bankName = trim((string) ($input['bank_name'] ?? ($paymentMethodsConfig['payout_bank_name'] ?? '')));
-            $holder = trim((string) ($input['account_holder'] ?? ($paymentMethodsConfig['payout_account_holder'] ?? '')));
-            if (empty($iban) && empty($bankName)) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('يرجى تسجيل بيانات الحساب البنكي أو رقم الآيبان (IBAN) أولاً قبل تقديم طلب السحب.'),
-                ];
-            }
-            $accountDetails = [
-                'method' => 'bank_transfer',
-                'bank_name' => $bankName,
-                'account_holder' => $holder,
-                'iban' => $iban,
-            ];
-        } elseif ($payoutMethod === 'mobile_wallet') {
-            $phone = trim((string) ($input['wallet_phone'] ?? ($paymentMethodsConfig['payout_wallet_phone'] ?? '')));
-            if (empty($phone)) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('يرجى تسجيل رقم محفظة الكاش المعتمدة أولاً قبل تقديم طلب السحب.'),
-                ];
-            }
-            $accountDetails = [
-                'method' => 'mobile_wallet',
-                'wallet_phone' => $phone,
-            ];
-        } else {
-            $ipa = trim((string) ($input['instapay_ipa'] ?? ($paymentMethodsConfig['payout_instapay_ipa'] ?? '')));
-            if (empty($ipa)) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('يرجى تسجيل عنوان الدفع اللحظي إنستاباي (IPA) أولاً قبل تقديم طلب السحب.'),
-                ];
-            }
-            $accountDetails = [
-                'method' => 'instapay',
-                'instapay_ipa' => $ipa,
-            ];
-        }
-
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $doctor, $amount, $payoutMethod, $accountDetails, $input) {
-            // Pessimistic lock on the clinic record to serialize concurrent withdrawal attempts
-            \App\Models\Clinic::whereKey($clinicId)->lockForUpdate()->first();
-
-            // Lock existing pending payout requests for this clinic to prevent race conditions
-            if ($this->tableExists('doctor_payout_requests')) {
-                \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
-                    ->where('clinic_id', $clinicId)
-                    ->where('status', 'pending')
-                    ->lockForUpdate()
-                    ->get();
-            }
-
-            $balance = $this->getElectronicBalanceData($clinicId);
-
-            if ($amount > $balance['available_balance']) {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('المبلغ المطلوب (').number_format($amount, 2).__(' ج.م) يتجاوز الرصيد الإلكتروني المتاح للسحب (').$balance['available_balance_formatted'].').',
-                ];
-            }
-
-            $payout = \App\Models\DoctorPayoutRequest::create([
-                'clinic_id' => $clinicId,
-                'clinic_staff_id' => $doctor?->id,
-                'requested_amount' => $amount,
-                'payout_method' => $payoutMethod,
-                'account_details' => $accountDetails,
-                'status' => 'pending',
-                'doctor_note' => ! empty($input['doctor_note']) ? trim((string) $input['doctor_note']) : null,
-            ]);
-
-            $this->logAction('payout.requested', "Doctor requested payout withdrawal of {$amount} EGP via {$payoutMethod}", $payout);
-
-            return [
-                'success' => true,
-                'status_code' => 201,
-                'message' => __('تم تسجيل طلب تسوية وسحب الأرباح بنجاح وجارٍ مراجعته وتحويله عبر الإدارة المالية.'),
-                'data' => $payout,
-            ];
-        });
-    }
-
-    /**
-     * Cancel a pending payout withdrawal request.
-     *
-     * @return array<string, mixed>
-     */
-    public function cancelPayoutRequest(int $requestId): array
-    {
-        $clinic = $this->getActiveClinic();
-        $clinicId = (int) ($clinic?->id ?? 0);
-
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $requestId) {
-            $request = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->where('status', 'pending')
-                ->whereKey($requestId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $request) {
-                return [
-                    'success' => false,
-                    'status_code' => 404,
-                    'message' => __('طلب السحب غير موجود أو لا يمكن إلغاؤه (تمت معالجته مسبقاً).'),
-                ];
-            }
-
-            $request->update(['status' => 'cancelled']);
-            $this->logAction('payout.cancelled', "Cancelled pending payout request #{$requestId}", $request);
-
-            return [
-                'success' => true,
-                'status_code' => 200,
-                'message' => __('تم إلغاء طلب السحب بنجاح واستعادة الرصيد للمحفظة.'),
-            ];
-        });
-    }
-
-    /**
-     * Process (approve or reject) a doctor payout request by finance management.
-     *
-     * @param  string  $action  'approve' | 'reject'
-     * @param  array<string, mixed>  $data
-     * @param  mixed  $processedBy
-     * @return array<string, mixed>
-     */
-    public function processPayoutRequest(int $requestId, string $action, array $data = [], $processedBy = null): array
-    {
-        $clinic = $this->getActiveClinic();
-        $clinicId = (int) ($clinic?->id ?? 0);
-
-        if (! in_array($action, ['approve', 'reject'], true)) {
-            return [
-                'success' => false,
-                'status_code' => 422,
-                'message' => __('إجراء المعالجة المحدد غير صالح.'),
-            ];
-        }
-
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinicId, $requestId, $action, $data, $processedBy) {
-            $request = \App\Models\DoctorPayoutRequest::withoutGlobalScopes()
-                ->where('clinic_id', $clinicId)
-                ->whereKey($requestId)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $request) {
-                return [
-                    'success' => false,
-                    'status_code' => 404,
-                    'message' => __('طلب السحب المحدد غير موجود.'),
-                ];
-            }
-
-            if ($request->status !== 'pending') {
-                return [
-                    'success' => false,
-                    'status_code' => 422,
-                    'message' => __('لا يمكن معالجة طلب السحب لأنه ليس قيد الانتظار (تم البت فيه مسبقاً).'),
-                ];
-            }
-
-            // processed_by is a user id column (MySQL strict mode rejects a name).
-            $processedByName = is_object($processedBy)
-                ? (isset($processedBy->id) ? (int) $processedBy->id : null)
-                : (is_numeric($processedBy) ? (int) $processedBy : null);
-
-            if ($action === 'approve') {
-                $request->update([
-                    'status' => 'completed',
-                    'processed_at' => now(),
-                    'processed_by' => $processedByName,
-                    'transaction_reference' => ! empty($data['transaction_reference']) ? trim((string) $data['transaction_reference']) : 'TXN-'.strtoupper(uniqid()),
-                    'admin_note' => ! empty($data['admin_note']) ? trim((string) $data['admin_note']) : null,
-                ]);
-
-                $this->logAction('payout.approved', "Approved payout request #{$requestId} for {$request->requested_amount} EGP", $request);
-
-                return [
-                    'success' => true,
-                    'status_code' => 200,
-                    'message' => __('تمت الموافقة على طلب السحب واعتماد التحويل المالي بنجاح.'),
-                    'data' => $request->fresh(),
-                ];
-            }
-
-            // Reject
-            $request->update([
-                'status' => 'rejected',
-                'processed_at' => now(),
-                'processed_by' => $processedByName,
-                'admin_note' => ! empty($data['admin_note']) ? trim((string) $data['admin_note']) : __('تم رفض الطلب من قبل الإدارة المالية لعدم مطابقة البيانات.'),
-            ]);
-
-            $this->logAction('payout.rejected', "Rejected payout request #{$requestId}", $request);
-
-            return [
-                'success' => true,
-                'status_code' => 200,
-                'message' => __('تم رفض طلب السحب وإعادة الرصيد لمحفظة الطبيب.'),
-                'data' => $request->fresh(),
-            ];
-        });
     }
 
     // =========================================================================

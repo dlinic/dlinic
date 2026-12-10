@@ -192,7 +192,6 @@ class SecretaryMobilePanelAccessTest extends TestCase
         $this->assertTrue(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.pending-approvals'));
         $this->assertFalse(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.finance'));
         $this->assertFalse(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.settings'));
-        $this->assertFalse(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.payout-requests.store'));
         $this->assertFalse(DoctorAdminAccess::allows($this->secretary, 'mobile.doctor-admin.unknown-screen'));
         $this->assertFalse(DoctorAdminAccess::allows(null, 'mobile.doctor-admin.dashboard'));
     }

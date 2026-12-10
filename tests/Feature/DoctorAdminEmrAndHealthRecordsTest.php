@@ -241,7 +241,7 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
     }
 
     /**
-     * Test doctor can view and configure clinic payment methods and payout bank accounts.
+     * Test doctor can view and configure clinic payment methods.
      */
     public function test_doctor_can_manage_clinic_payment_methods(): void
     {
@@ -265,18 +265,11 @@ class DoctorAdminEmrAndHealthRecordsTest extends TestCase
                 'vodafone_cash_enabled' => 1,
                 'instapay_enabled' => 1,
                 'cash_on_arrival_enabled' => 1,
-                'payout_bank_name' => 'البنك الأهلي المصري',
-                'payout_account_holder' => 'د. حسام الدين',
-                'payout_iban' => 'EG123456789012345678901234567',
-                'payout_wallet_phone' => '01011223344',
-                'payout_instapay_ipa' => 'dr.hossam@instapay',
             ]);
 
         $saveResponse->assertRedirect(route('mobile.doctor-admin.payment-methods'));
 
         $methodsData = app(DoctorAdminHubService::class)->getClinicPaymentMethodsData();
-        $this->assertEquals('البنك الأهلي المصري', $methodsData['methods']['payout_bank_name'] ?? null);
-        $this->assertEquals('01011223344', $methodsData['methods']['payout_wallet_phone'] ?? null);
     }
 
     /**
