@@ -49,12 +49,19 @@
                     <div class="bg-clinic-bg-subtle rounded-2xl p-3 border border-clinic-border/60 space-y-1">
                         <span class="text-[9.5px] font-black text-clinic-muted block">{{ __('المنصة الموردة') }}</span>
                         @php
-                            $platformName = \App\Models\PlatformSetting::get('platform_name') ?: config('app.name', 'Dlinic');
-                            $platformEmail = \App\Models\PlatformSetting::get('support_email');
-                            $platformPhone = \App\Models\PlatformSetting::get('support_phone');
+                            // Same contact details the admin sets for the landing page.
+                            $landing = app(\App\Services\LandingPageService::class)->getSettings();
+                            $isAr = app()->getLocale() === 'ar';
+                            $platformName = ($isAr ? $landing['landing_brand_name_ar'] : $landing['landing_brand_name_en']) ?: config('app.name', 'Dlinic');
+                            $platformAddress = $isAr ? $landing['landing_contact_address_ar'] : $landing['landing_contact_address_en'];
+                            $platformEmail = $landing['landing_contact_email'] ?? null;
+                            // The built-in phone is a placeholder: show a phone only once the admin saved one.
+                            $platformPhone = \App\Models\PlatformSetting::get('landing_contact_phone');
                         @endphp
                         <strong class="text-xs font-black text-clinic-text block">{{ $platformName }}</strong>
-                        <span class="text-clinic-muted block">{{ __('القاهرة، جمهورية مصر العربية') }}</span>
+                        @if ($platformAddress)
+                            <span class="text-clinic-muted block">{{ $platformAddress }}</span>
+                        @endif
                         @if ($platformEmail)
                             <span class="text-clinic-muted block font-mono">{{ $platformEmail }}</span>
                         @endif
