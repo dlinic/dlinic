@@ -3,10 +3,13 @@
 
     <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}"
          x-data="{ 
-            activeTab: 'credentials',
+            activeTab: ['credentials', 'certificates', 'awards'].includes(sessionStorage.getItem('doctorCertificatesTab')) ? sessionStorage.getItem('doctorCertificatesTab') : 'credentials',
             showCertModal: false,
             showAwardModal: false 
-         }">
+         }"
+         x-init="sessionStorage.removeItem('doctorCertificatesTab')"
+         {{-- After adding or deleting, the page reloads: come back to the same tab --}}
+         @submit="if (! $event.defaultPrevented) sessionStorage.setItem('doctorCertificatesTab', activeTab)">
         <!-- 🔹 Header -->
         <x-mobile.header 
             :showBack="true" 
