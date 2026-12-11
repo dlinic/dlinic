@@ -17,6 +17,7 @@ import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
 import { initSelectSheet } from './services/selectSheet.js';
+import { initApiLocale } from './services/apiLocale.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
 import { initInFrameNavigator, prefetchUrl, prefetchUrlsSequentially, prioritizeNavigationRequest } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
@@ -165,6 +166,9 @@ function setupGlobalMobileBehaviors() {
 
     // Select boxes open the app's own picker instead of the phone's grey one
     initSelectSheet();
+
+    // API messages come back in the page's language, not the phone's
+    initApiLocale();
 
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();
