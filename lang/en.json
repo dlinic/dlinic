@@ -4124,5 +4124,10 @@
     "أيام وساعات منفصلة عن مواعيد الفروع. مدة الاستشارة من الإعدادات: :minutes دقيقة": "Days and hours apart from the branch hours. Consultation length from settings: :minutes min",
     "حفظ مواعيد الأونلاين": "Save online hours",
     "تم حفظ مواعيد الاستشارات الأونلاين.": "Online consultation hours saved.",
-    "لا يمكن قفل يوم عليه استشارات أونلاين قادمة. ألغِ أو انقل الحجوزات أولاً.": "A day with upcoming online consultations cannot be closed. Cancel or move them first."
+    "لا يمكن قفل يوم عليه استشارات أونلاين قادمة. ألغِ أو انقل الحجوزات أولاً.": "A day with upcoming online consultations cannot be closed. Cancel or move them first.",
+    "قواعد الحجز الحضوري في العيادة": "In-clinic booking rules",
+    "للكشف في العيادة فقط: فترات المواعيد أو السعة، الموافقة، المهل، إعادة الكشف والعربون. الأونلاين له إعداداته في القسم الخاص به.": "For in-clinic visits only: time slots or capacity, approval, deadlines, follow-up and deposit. Online consultations have their own section.",
+    "إعدادات الاستشارات الأونلاين (فيديو)": "Online consultation settings (video)",
+    "منفصلة عن الحجز الحضوري: الحجز بالمواعيد فقط، بسعر كامل بدون عربون أو إعادة كشف": "Separate from in-clinic booking: exact times only, full price, no deposit or follow-up price",
+    "مدة كل موعد أونلاين، وتتطبق على كل مواعيد الأونلاين": "Length of each online appointment; applies to all online hours"
 }

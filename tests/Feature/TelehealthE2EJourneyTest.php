@@ -824,4 +824,23 @@ class TelehealthE2EJourneyTest extends TestCase
         $this->assertSame(350, $payment['pricing']['consultation_fee'] ?? null);
         $this->assertNull($payment['pricing']['online_deposit'] ?? null);
     }
+
+    public function test_online_length_comes_from_the_online_settings(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow(); // a 15-minute row, saved directly
+        $setting = ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->first();
+
+        $setting->update(['duration_minutes' => 20]);
+        $this->assertSame([20], \Illuminate\Support\Facades\DB::table('video_calls_schedules')->pluck('slot_duration')->map(fn ($v) => (int) $v)->unique()->values()->all());
+
+        $result = $this->bookOnline($day, '21:20');
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $this->assertSame('21:40:00', (string) Appointment::find($result['data']['id'] ?? $result['data']->id)->end_time);
+
+        // Saving the online week takes the settings length, whatever the page sent.
+        $this->saveOnlineWeek([
+            ['day_of_week' => strtolower($day->format('l')), 'start_time' => '21:00', 'end_time' => '22:00', 'slot_duration' => 45],
+        ])->assertOk();
+        $this->assertSame(20, (int) \Illuminate\Support\Facades\DB::table('video_calls_schedules')->value('slot_duration'));
+    }
 }

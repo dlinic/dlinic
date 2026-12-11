@@ -177,8 +177,8 @@
                             <span class="material-symbols-outlined text-[18px]">timer</span>
                         </span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">{{ __('قواعد وإعدادات المواعيد والكشف') }}</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إدارة فترات الحجز، شروط الموافقة، المهل، ورسوم الاستشارة والعربون') }}</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('قواعد الحجز الحضوري في العيادة') }}</h4>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('للكشف في العيادة فقط: فترات المواعيد أو السعة، الموافقة، المهل، إعادة الكشف والعربون. الأونلاين له إعداداته في القسم الخاص به.') }}</span>
                         </div>
                     </div>
 
@@ -387,8 +387,8 @@
                             <span class="material-symbols-outlined text-[18px]">video_camera_front</span>
                         </span>
                         <div>
-                            <h4 class="text-xs font-black text-clinic-text">{{ __('إعدادات مكالمات الفيديو (Telehealth)') }}</h4>
-                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('إدارة جلسات الفيديو، التسعير، المدة، ونمط التأكيد والمهلة') }}</span>
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('إعدادات الاستشارات الأونلاين (فيديو)') }}</h4>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('منفصلة عن الحجز الحضوري: الحجز بالمواعيد فقط، بسعر كامل بدون عربون أو إعادة كشف') }}</span>
                         </div>
                     </div>
 
@@ -488,7 +488,7 @@
                         <div class="flex items-center justify-between text-xs py-1.5">
                             <div class="space-y-0.5">
                                 <span class="font-bold text-clinic-text block">{{ __('مدة جلسة الفيديو (دقيقة)') }}</span>
-                                <span class="text-[9px] text-clinic-muted block">{{ __('المدة المخصصة للمكالمة والاستشارة الطبية') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('مدة كل موعد أونلاين، وتتطبق على كل مواعيد الأونلاين') }}</span>
                             </div>
                             <input type="number" 
                                    id="vid-duration-minutes"

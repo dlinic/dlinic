@@ -98,7 +98,10 @@ class VideoCallScheduleService
             }
         }
 
-        $saved = DB::transaction(function () use ($clinicId, $clinicStaffId, $schedulesData) {
+        // Every online appointment lasts the length set in the online settings.
+        $settingMinutes = (int) (DB::table('clinic_video_settings')->where('clinic_id', $clinicId)->value('duration_minutes') ?? 0);
+
+        $saved = DB::transaction(function () use ($clinicId, $clinicStaffId, $schedulesData, $settingMinutes) {
             VideoCallSchedule::where('clinic_id', $clinicId)
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->delete();
@@ -109,7 +112,7 @@ class VideoCallScheduleService
                 'day_of_week' => strtolower($item['day_of_week']),
                 'start_time' => $item['start_time'],
                 'end_time' => $item['end_time'],
-                'slot_duration' => $item['slot_duration'] ?? 30,
+                'slot_duration' => $settingMinutes > 0 ? $settingMinutes : ($item['slot_duration'] ?? 30),
                 'is_active' => true,
             ]));
         });

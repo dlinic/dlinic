@@ -31,6 +31,20 @@ class ClinicVideoSetting extends Model
         'is_enabled'           => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        // The online consultation length set here is the length of every online
+        // appointment: changing it updates the clinic's online hours too.
+        static::saved(function (self $setting): void {
+            $minutes = (int) $setting->duration_minutes;
+            if ($minutes > 0 && ($setting->wasRecentlyCreated || $setting->wasChanged('duration_minutes'))) {
+                VideoCallSchedule::where('clinic_id', $setting->clinic_id)
+                    ->where('slot_duration', '!=', $minutes)
+                    ->update(['slot_duration' => $minutes]);
+            }
+        });
+    }
+
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);
