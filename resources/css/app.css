@@ -611,3 +611,9 @@ textarea,
 .bidi-auto {
     unicode-bidi: plaintext;
 }
+
+/* With plaintext, a field holding only numbers ("200") took left-to-right and sat on the
+   left of an Arabic form. Keep the page's side; the text inside still reads in its own order. */
+[dir="rtl"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea):not([dir="ltr"]):not(.text-left):not(.text-center):not(.text-right) {
+    text-align: right;
+}
