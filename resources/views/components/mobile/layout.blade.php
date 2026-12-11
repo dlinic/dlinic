@@ -259,8 +259,8 @@
 
             // Keyboard from the Android app (APKs built after 2026-12-10). The app keeps the page full size and
             // calls this once with the keyboard's final height (CSS px) when it starts to open
-            // or close. The page then shrinks its own shell with a short transition (CSS below)
-            // so bottom sheets and the focused field move with the keyboard instead of jumping.
+            // or close. The page then shrinks its own shell above the keyboard at once (CSS below),
+            // so bottom sheets and the focused field sit on top of the keyboard.
             // Older APKs never call it, so nothing here changes for them.
             (function setupNativeKeyboard() {
                 var root = document.documentElement;
@@ -320,8 +320,7 @@
                     if (root.classList.contains('native-kb')) pinPage();
                 }, { passive: true });
 
-                window.__dlinicKeyboard = function (height) {
-                    var h = Math.max(0, Math.round(Number(height) || 0));
+                function applyKeyboard(h) {
                     root.classList.add('native-kb');
                     root.style.setProperty('--kb', h + 'px');
                     if (document.body) {
@@ -332,11 +331,32 @@
                         }
                     }
                     clearTimeout(revealTimer);
-                    if (h > 0) {
-                        // After the shell transition (220ms) has finished.
-                        revealTimer = setTimeout(revealFocusedField, 260);
-                    }
+                    // Right away: if the field is still below the keyboard when the browser checks,
+                    // the browser shifts its whole view down and leaves an empty gap above the keyboard.
+                    if (h > 0) revealFocusedField();
+                }
+
+                window.__dlinicKeyboard = function (height) {
+                    var h = Math.max(0, Math.round(Number(height) || 0));
+                    var current = parseFloat(root.style.getPropertyValue('--kb')) || 0;
+                    // The viewport listener below usually got there first with the same height.
+                    if (root.classList.contains('native-kb') && Math.abs(current - h) < 2) return;
+                    applyKeyboard(h);
                 };
+
+                // New APKs keep the page full size: the keyboard only shrinks the visible area
+                // (visualViewport), once, as it starts to open. Shrink the shell in that same moment.
+                // Old APKs resize the whole page instead, so the gap stays 0 and nothing happens here.
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', function () {
+                        var gap = Math.max(0, Math.round(window.innerHeight - window.visualViewport.height));
+                        if (gap > 140) {
+                            applyKeyboard(gap);
+                        } else if (root.classList.contains('native-kb') && (parseFloat(root.style.getPropertyValue('--kb')) || 0) > 0) {
+                            applyKeyboard(0);
+                        }
+                    });
+                }
 
                 // A field focused while the keyboard is already up (e.g. Next) may sit under it.
                 document.addEventListener('focusin', function () {
@@ -468,11 +488,9 @@
             flex: none !important;
             min-height: 0 !important;
             height: calc(100vh - var(--kb, 0px)) !important;
-            transition: height 220ms ease-out;
         }
         html.native-kb .fixed.inset-0 {
             bottom: var(--kb, 0px);
-            transition: bottom 220ms ease-out;
         }
     </style>
 
