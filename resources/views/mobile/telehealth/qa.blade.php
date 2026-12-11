@@ -110,8 +110,6 @@
     <script data-page-script>
         (function() {
             const QA_I18N = {
-                answerCopied: @json(__('mobile.telehealth.qa.answer_copied')),
-                answerShared: @json(__('mobile.telehealth.qa.answer_shared')),
                 sendError: @json(__('mobile.telehealth.qa.send_error')),
                 sendSuccess: @json(__('mobile.telehealth.qa.send_success')),
             };
@@ -194,7 +192,7 @@
                 });
             }
 
-            // 🌟 3. تفاعل زر الإعجاب والمشاهدات والمشاركة (مربوط بالباك اند)
+            // 🌟 3. تفاعل زر الإعجاب والمشاهدات (مربوط بالباك اند)
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const viewedFaqs = new Set();
 
@@ -265,22 +263,6 @@
                         }
                     } catch (err) {
                         console.error('Like sync failed:', err);
-                    }
-                });
-            });
-
-            // نسخ الإجابة
-            document.querySelectorAll('.btn-copy-answer').forEach(btn => {
-                btn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    const card = this.closest('.qa-faq-card');
-                    const text = card.querySelector('p')?.innerText || '';
-                    if (navigator.clipboard) {
-                        navigator.clipboard.writeText(text).then(() => {
-                            showToast(QA_I18N.answerCopied);
-                        });
-                    } else {
-                        showToast(QA_I18N.answerShared);
                     }
                 });
             });

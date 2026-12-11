@@ -293,7 +293,10 @@ class BilingualPatientViewsTest extends TestCase
             ->assertOk()
             ->assertSee('What is the question?')
             ->assertSee('Doctor answer')
-            ->assertSee('General Questions');
+            ->assertSee('General Questions')
+            // A published answer can be liked, never shared (user decision).
+            ->assertSee('btn-faq-like', false)
+            ->assertDontSee('btn-copy-answer', false);
 
         $this->get($this->uri('/mobile/profile/diet-instructions'))
             ->assertOk()

@@ -103,7 +103,7 @@
     @endif
 
     @if ($isPublic)
-    <!-- 🔹 خط فاصل وتحته أزرار التفاعل: اللايك والعدد فقط + زر مشاركة فقط -->
+    <!-- 🔹 خط فاصل وتحته زر الإعجاب والعدد فقط (من غير مشاركة) -->
     <div class="pt-2 border-t border-clinic-border/60 flex items-center justify-between">
         <!-- زر الإعجاب والعدد فقط (يتحول للأزرق عند النقر) -->
         <button type="button" 
@@ -113,13 +113,6 @@
             <span class="like-counter font-mono text-[11px]">{{ $likes }}</span>
         </button>
 
-        <!-- زر مشاركة فقط -->
-        <button type="button" 
-                class="btn-copy-answer px-3 py-1.5 rounded-xl bg-clinic-bg-subtle border border-clinic-border text-clinic-muted hover:text-clinic-primary hover:border-clinic-primary/30 flex items-center gap-1.5 font-bold cursor-pointer transition-all active:scale-95"
-                title="{{ __('mobile.telehealth.qa.share_btn') }}">
-            <span class="material-symbols-outlined text-[15px]">share</span>
-            <span class="text-[11px] font-bold">{{ __('mobile.telehealth.qa.share_btn') }}</span>
-        </button>
     </div>
     @endif
 
