@@ -490,6 +490,8 @@ async function applyPageHtml(html, url, pushState = true, options = {}) {
     if (currentFooter && newFooter) {
         currentFooter.innerHTML = newFooter.innerHTML;
         currentFooter.className = newFooter.className;
+        // Page footers (buttons) stay while typing; the tab bar hides (see layout.blade.php).
+        currentFooter.toggleAttribute('data-custom-footer', newFooter.hasAttribute('data-custom-footer'));
     } else if (newFooter && mainViewport) {
         mainViewport.insertAdjacentElement('afterend', newFooter.cloneNode(true));
     } else if (currentFooter && !newFooter) {

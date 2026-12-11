@@ -293,7 +293,7 @@
                     }
                 }
 
-                function revealFocusedField() {
+                function revealFocusedField(instant) {
                     var h = parseFloat(root.style.getPropertyValue('--kb')) || 0;
                     var el = document.activeElement;
                     pinPage();
@@ -313,14 +313,36 @@
                     var delta = 0;
                     if (rect.bottom > bottom) delta = rect.bottom - bottom;
                     else if (rect.top < top) delta = rect.top - top;
-                    if (delta) area.scrollBy({ top: delta, behavior: 'smooth' });
+                    // Instant when the keyboard opens: the slide animation above already covers it.
+                    if (delta) area.scrollBy({ top: delta, behavior: instant === true ? 'auto' : 'smooth' });
                 }
 
                 window.addEventListener('scroll', function () {
                     if (root.classList.contains('native-kb')) pinPage();
                 }, { passive: true });
 
+                // Blocks that move when the shell shrinks or grows: the page content, button bars,
+                // the tab bar and open bottom sheets.
+                function movingBlocks() {
+                    var list = [];
+                    var main = document.getElementById('mobile-main-viewport');
+                    if (main) list = list.concat(Array.prototype.slice.call(main.children));
+                    var more = document.querySelectorAll('[data-sticky-bottom-action="true"], .sticky.bottom-0, #mobile-footer-container, #phone-simulator-shell .absolute.inset-0 > *, .fixed.inset-0 > *');
+                    for (var i = 0; i < more.length; i++) if (list.indexOf(more[i]) === -1) list.push(more[i]);
+                    return list.filter(function (el) { return el.getClientRects().length > 0; });
+                }
+
+                var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
                 function applyKeyboard(h) {
+                    // The shell has to reach its new size at once: if the field is still under the
+                    // keyboard when the browser checks, the browser shifts its whole view and leaves an
+                    // empty gap. To keep it smooth anyway, each block is drawn back where it was and then
+                    // glides to its new place while the keyboard slides (FLIP).
+                    var blocks = reduceMotion ? [] : movingBlocks();
+                    var before = blocks.map(function (el) { return el.getBoundingClientRect().top; });
+                    blocks.forEach(function (el) { el.style.transition = 'none'; el.style.transform = ''; });
+
                     root.classList.add('native-kb');
                     root.style.setProperty('--kb', h + 'px');
                     if (document.body) {
@@ -331,9 +353,35 @@
                         }
                     }
                     clearTimeout(revealTimer);
-                    // Right away: if the field is still below the keyboard when the browser checks,
-                    // the browser shifts its whole view down and leaves an empty gap above the keyboard.
-                    if (h > 0) revealFocusedField();
+                    if (h > 0) revealFocusedField(true);
+
+                    var shifts = [];
+                    blocks.forEach(function (el, i) {
+                        var r = el.getBoundingClientRect();
+                        var d = 0;
+                        if (r.height > 0 && el.getClientRects().length > 0) {
+                            d = before[i] - r.top;
+                            // A block inside another moving block already rides along with it.
+                            for (var j = 0; j < i; j++) {
+                                if (shifts[j] && blocks[j].contains(el)) d -= shifts[j];
+                            }
+                        }
+                        shifts.push(Math.abs(d) >= 2 ? d : 0);
+                    });
+                    blocks.forEach(function (el, i) {
+                        if (shifts[i]) el.style.transform = 'translateY(' + shifts[i] + 'px)';
+                    });
+                    if (!shifts.some(Boolean)) return;
+                    requestAnimationFrame(function () {
+                        blocks.forEach(function (el, i) {
+                            if (!shifts[i]) return;
+                            el.style.transition = 'transform 260ms cubic-bezier(.2,.8,.2,1)';
+                            el.style.transform = '';
+                        });
+                        setTimeout(function () {
+                            blocks.forEach(function (el) { if (!el.style.transform) el.style.transition = ''; });
+                        }, 320);
+                    });
                 }
 
                 window.__dlinicKeyboard = function (height) {
@@ -492,6 +540,18 @@
         html.native-kb .fixed.inset-0 {
             bottom: var(--kb, 0px);
         }
+        /* While typing, the tab bar steps aside (like WhatsApp) and bars sitting on the keyboard
+           drop the gap kept for the phone's gesture line. A page's own footer (buttons) stays. */
+        html.native-kb body[data-keyboard-open="true"] #mobile-footer-container:not([data-custom-footer]) {
+            display: none !important;
+        }
+        html.native-kb body[data-keyboard-open="true"] #mobile-footer-container,
+        html.native-kb body[data-keyboard-open="true"] .pb-safe-nav {
+            padding-bottom: 0 !important;
+        }
+        html.native-kb body[data-keyboard-open="true"] .pb-safe-action {
+            padding-bottom: 0.75rem !important;
+        }
     </style>
 
     <!-- Preconnect & Fast Google Fonts for Arabic Typography -->
@@ -587,7 +647,7 @@
         </main>
 
         <!-- Bottom Navigation Bar or Custom Page Footer -->
-        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav {{ (!isset($footer) && ($hideBottomNav ?? false)) ? 'hidden' : '' }}">
+        <div id="mobile-footer-container" @if (isset($footer)) data-custom-footer="true" @endif class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav {{ (!isset($footer) && ($hideBottomNav ?? false)) ? 'hidden' : '' }}">
             @if (isset($footer))
                 {{ $footer }}
                 <!-- Mobile Home Indicator -->
@@ -642,7 +702,7 @@
         </main>
 
         <!-- Bottom Navigation Bar or Custom Page Footer -->
-        <div id="mobile-footer-container" class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav {{ (!isset($footer) && ($hideBottomNav ?? false)) ? 'hidden' : '' }}">
+        <div id="mobile-footer-container" @if (isset($footer)) data-custom-footer="true" @endif class="w-full z-40 flex-shrink-0 bg-clinic-card/95 backdrop-blur-md border-t border-clinic-border/60 shadow-[0_-3px_12px_rgba(0,0,0,0.03)] pb-safe-nav {{ (!isset($footer) && ($hideBottomNav ?? false)) ? 'hidden' : '' }}">
             @if (isset($footer))
                 {{ $footer }}
             @elseif (!isset($hideBottomNav) || !$hideBottomNav)
