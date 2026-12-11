@@ -689,7 +689,18 @@ export function initBookingManager() {
 
     function renderCalendarDays(days) {
         const container = document.getElementById('date-strip-container');
-        if (!container || !Array.isArray(days) || days.length === 0) return;
+        if (!container || !Array.isArray(days)) return;
+
+        // No bookable days for this type (e.g. online with no online hours): never keep the
+        // previous type's days and times on screen, or the patient could pick a time that isn't there.
+        if (days.length === 0) {
+            container.innerHTML = `<p class="w-full py-3 text-center text-xs font-bold text-clinic-muted">${escapeHtml(t('js.booking.no_days_title', 'No appointments are available for this consultation type right now'))}</p>`;
+            state.date = '';
+            state.time = '';
+            if (reviewDateEl) reviewDateEl.textContent = '';
+            renderTimeSlots({ morning: [], evening: [], is_time_slot_enabled: true });
+            return;
+        }
 
         let firstAvailableDay = null;
         let html = '';

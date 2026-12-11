@@ -2285,6 +2285,7 @@ return [
             'evening_short' => 'PM',
             'no_slots_title' => 'No consultation slots available on this day',
             'no_slots_desc' => 'Please select another day from the date strip above',
+            'no_days_title' => 'No appointments are available for this consultation type right now',
             'select_branch_err' => 'Please select your preferred clinic branch first',
             'select_service_err' => 'Please select a consultation or medical service first',
             'select_date_err' => 'Please select an appointment date to continue',
