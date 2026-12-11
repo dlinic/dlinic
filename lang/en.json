@@ -4110,5 +4110,13 @@
     "مرفوعة من المريض": "Uploaded by the patient",
     "تحميل الملف المرفوع": "Download the uploaded file",
     "صفحة :current من :last": "Page :current of :last",
-    "تحميل الروشتة": "Download the prescription"
+    "تحميل الروشتة": "Download the prescription",
+    "فتح أو قفل الأيام وتعديل الفترات": "Open or close days and edit shifts",
+    "إضافة فترة": "Add a shift",
+    "حذف الفترة": "Remove shift",
+    "بداية الفترة": "Shift start",
+    "نهاية الفترة": "Shift end",
+    "نهاية الفترة لازم تكون بعد بدايتها.": "A shift must end after it starts.",
+    "فيه فترتين متداخلين في نفس اليوم.": "Two shifts overlap on the same day.",
+    "لازم يكون فيه يوم واحد مفتوح على الأقل.": "At least one day must be open."
 }

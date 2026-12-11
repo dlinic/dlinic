@@ -207,6 +207,25 @@ class ClinicBranchService
             $workingDays = [];
             foreach (self::WEEK_DAYS as $dayKey => $dayArabic) {
                 $daySchedule = $schedules->first(fn($s) => strtolower((string)$s->day_of_week) === $dayKey);
+                // Every active shift of the day (a day can have a morning and an evening shift).
+                $dayShifts = $schedules
+                    ->filter(fn($s) => strtolower((string) $s->day_of_week) === $dayKey && $s->is_active)
+                    ->sortBy('start_time')
+                    ->map(fn($s) => [
+                        'id'            => $s->id,
+                        'start_time'    => substr((string) $s->start_time, 0, 5),
+                        'end_time'      => substr((string) $s->end_time, 0, 5),
+                        'from'          => $this->formatTimeArabic((string) $s->start_time),
+                        'to'            => $this->formatTimeArabic((string) $s->end_time),
+                        'slot_duration' => (int) $s->slot_duration,
+                        'capacity'      => $s->capacity !== null ? (int) $s->capacity : null,
+                    ])
+                    ->values()
+                    ->all();
+                if ($dayShifts !== [] && (! $daySchedule || ! $daySchedule->is_active)) {
+                    // The first row of the day may be switched off while another shift is on.
+                    $daySchedule = $schedules->firstWhere('id', $dayShifts[0]['id']);
+                }
 
                 if ($daySchedule && $daySchedule->is_active) {
                     $workingDays[] = [
@@ -220,6 +239,7 @@ class ClinicBranchService
                         'slot_duration' => (int) $daySchedule->slot_duration,
                         'capacity'      => (int) ($daySchedule->capacity ?? $maxDailyCapacity),
                         'slots'         => (int) ($daySchedule->capacity ?? $maxDailyCapacity),
+                        'shifts'        => $dayShifts,
                     ];
                 } else {
                     $workingDays[] = [
@@ -233,6 +253,7 @@ class ClinicBranchService
                         'slot_duration' => $defaultSlotDuration,
                         'capacity'      => 0,
                         'slots'         => 0,
+                        'shifts'        => [],
                     ];
                 }
             }
@@ -303,7 +324,7 @@ class ClinicBranchService
             'الجمعة'    => 'friday',
         ];
 
-        DB::transaction(function () use ($clinicId, $branchId, $doctorId, $workingDays, $defaultSlotDuration, $arabicToEnglishDays) {
+        DB::transaction(function () use ($clinicId, $branchId, $doctorId, $workingDays, $defaultSlotDuration, $arabicToEnglishDays, $data) {
             foreach ($workingDays as $dayItem) {
                 $rawDay = trim(strtolower((string) $dayItem['day']));
                 $dayKey = $arabicToEnglishDays[$rawDay] ?? $rawDay;
@@ -315,24 +336,42 @@ class ClinicBranchService
                 $isOpen = (bool) ($dayItem['is_open'] ?? false);
                 $startTime = !empty($dayItem['start_time']) ? date('H:i:s', strtotime($dayItem['start_time'])) : '17:00:00';
                 $endTime   = !empty($dayItem['end_time']) ? date('H:i:s', strtotime($dayItem['end_time'])) : '22:00:00';
-                $slotDuration = (int) ($dayItem['slot_duration'] ?? $defaultSlotDuration);
-                $capacity     = isset($dayItem['capacity']) ? (int) $dayItem['capacity'] : 16;
+                $existing = Schedule::where('clinic_id', $clinicId)
+                    ->where('branch_id', $branchId)
+                    ->where('clinic_staff_id', $doctorId)
+                    ->where('day_of_week', $dayKey)
+                    ->orderBy('start_time')
+                    ->first();
 
-                Schedule::updateOrCreate(
-                    [
+                // Slot length and capacity change only when sent; otherwise the shift keeps its own.
+                $slotDuration = isset($dayItem['slot_duration']) || isset($data['slot_duration']) || ! $existing
+                    ? (int) ($dayItem['slot_duration'] ?? $defaultSlotDuration)
+                    : (int) $existing->slot_duration;
+                $capacity = isset($dayItem['capacity'])
+                    ? (int) $dayItem['capacity']
+                    : ($existing ? $existing->capacity : 16);
+
+                $values = [
+                    'slot_duration' => $slotDuration,
+                    'capacity'      => $capacity,
+                    'is_active'     => $isOpen,
+                ];
+                // A closed day keeps its hours, so opening it again brings them back.
+                if ($isOpen || ! $existing) {
+                    $values['start_time'] = $startTime;
+                    $values['end_time'] = $endTime;
+                }
+
+                if ($existing) {
+                    $existing->update($values);
+                } else {
+                    Schedule::create($values + [
                         'clinic_id'       => $clinicId,
                         'branch_id'       => $branchId,
                         'clinic_staff_id' => $doctorId,
                         'day_of_week'     => $dayKey,
-                    ],
-                    [
-                        'start_time'    => $startTime,
-                        'end_time'      => $endTime,
-                        'slot_duration' => $slotDuration,
-                        'capacity'      => $capacity,
-                        'is_active'     => $isOpen,
-                    ]
-                );
+                    ]);
+                }
             }
         });
 

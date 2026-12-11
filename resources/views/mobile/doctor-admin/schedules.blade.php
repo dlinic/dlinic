@@ -78,42 +78,24 @@
                             @endif
                         </div>
 
-                        <!-- جدول أيام الأسبوع التفصيلي -->
+                        <!-- جدول أيام الأسبوع: كل يوم بفتراته، تتعدل من هنا وتتحفظ بزر الحفظ -->
                         <div class="space-y-2">
                             <div class="flex items-center justify-between px-1">
                                 <h5 class="text-xs font-black text-clinic-text">{{ __('جدول مواعيد الأسبوع') }}</h5>
-                                <span class="text-[9px] text-clinic-muted font-bold">{{ __('تفعيل أو إغلاق الأيام') }}</span>
+                                <span class="text-[9px] text-clinic-muted font-bold">{{ __('فتح أو قفل الأيام وتعديل الفترات') }}</span>
                             </div>
-
-                            <div class="space-y-2">
-                                @foreach ($currentBranch['working_days'] as $day)
-                                    <div class="day-schedule-row bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between gap-3"
-                                         data-day-key="{{ $day['day_key'] ?? '' }}"
-                                         data-start-time="{{ $day['start_time'] ?? '17:00' }}"
-                                         data-end-time="{{ $day['end_time'] ?? '22:00' }}"
-                                         data-time-formatted="{{ (!empty($day['from']) && !empty($day['to']) && $day['from'] !== '-') ? $day['from'] . ' - ' . $day['to'] : __('05:00 م - 10:00 م') }}">
-                                        <div class="flex items-center gap-2.5">
-                                            <span class="day-dot w-2.5 h-2.5 rounded-full {{ $day['is_open'] ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
-                                            <div>
-                                                <h6 class="day-title text-xs font-black {{ $day['is_open'] ? 'text-clinic-text' : 'text-clinic-muted' }}">{{ $day['day'] }}</h6>
-                                                <span class="day-time-text text-[10px] {{ $day['is_open'] ? 'text-clinic-primary font-mono font-bold' : 'text-clinic-muted font-medium' }} block">
-                                                    {{ $day['is_open'] ? ($day['from'] . ' - ' . $day['to']) : __('عطلة العيادة') }}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div class="flex items-center gap-2">
-                                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                                <input type="checkbox" {{ $day['is_open'] ? 'checked' : '' }} onchange="handleDayToggle(this)" class="day-active-toggle sr-only peer" />
-                                                <div class="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-clinic-primary"></div>
-                                            </label>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
+                            <div class="week-editor space-y-2" data-days='@json($currentBranch['working_days'] ?? [])'></div>
                         </div>
                     </div>
                 @endforeach
+            </div>
+
+            <!-- زر الحفظ والتطبيق -->
+            <div class="-mt-1">
+                <button type="button" id="save-schedules-btn" onclick="saveCurrentBranchSchedule()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    <span id="save-schedules-btn-text">{{ __('حفظ وتطبيق مواعيد العمل') }}</span>
+                </button>
             </div>
 
             <!-- 🔹 قسم الاستثناءات والإجازات الطارئة (متوافق مع /api/v1/schedules/exceptions) -->
@@ -196,13 +178,6 @@
                 </div>
             </div>
 
-            <!-- زر الحفظ والتطبيق -->
-            <div class="pt-2">
-                <button type="button" id="save-schedules-btn" onclick="saveCurrentBranchSchedule()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">save</span>
-                    <span id="save-schedules-btn-text">{{ __('حفظ وتطبيق مواعيد العمل') }}</span>
-                </button>
-            </div>
 
         </div>
 
@@ -664,49 +639,205 @@
                 });
             }
 
-            // 5. تبديل حالة يوم العمل في الواجهة عند النقر على الـ Toggle
+            // 5. Weekly hours: each day with its shifts. The editor is built from the data the
+            // server sent (data-days on .week-editor) and saved through POST /api/v1/schedules,
+            // which replaces the branch's shifts and keeps each shift's slot length and capacity.
+            const WEEK_DAYS = {{ \Illuminate\Support\Js::from([
+                ['key' => 'saturday', 'label' => __('السبت')],
+                ['key' => 'sunday', 'label' => __('الأحد')],
+                ['key' => 'monday', 'label' => __('الإثنين')],
+                ['key' => 'tuesday', 'label' => __('الثلاثاء')],
+                ['key' => 'wednesday', 'label' => __('الأربعاء')],
+                ['key' => 'thursday', 'label' => __('الخميس')],
+                ['key' => 'friday', 'label' => __('الجمعة')],
+            ]) }};
+            const WEEK_TEXT = {{ \Illuminate\Support\Js::from([
+                'am' => __('ص'),
+                'pm' => __('م'),
+                'closed' => __('عطلة العيادة'),
+                'from' => __('من الساعة'),
+                'to' => __('إلى الساعة'),
+                'add_shift' => __('إضافة فترة'),
+                'remove_shift' => __('حذف الفترة'),
+                'shift_start' => __('بداية الفترة'),
+                'shift_end' => __('نهاية الفترة'),
+                'end_after_start' => __('نهاية الفترة لازم تكون بعد بدايتها.'),
+                'overlap' => __('فيه فترتين متداخلين في نفس اليوم.'),
+                'one_day_open' => __('لازم يكون فيه يوم واحد مفتوح على الأقل.'),
+            ]) }};
+
+            function escapeHtml(value) {
+                return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+
+            function timeLabel(hhmm) {
+                const [h, m] = String(hhmm).split(':').map(Number);
+                const h12 = ((h + 11) % 12) + 1;
+                return String(h12).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? WEEK_TEXT.am : WEEK_TEXT.pm);
+            }
+
+            // Every 15 minutes, plus the value itself if it is off that grid.
+            function timeOptions(selected) {
+                const values = [];
+                for (let mins = 0; mins < 24 * 60; mins += 15) {
+                    values.push(String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'));
+                }
+                if (selected && !values.includes(selected)) {
+                    values.push(selected);
+                    values.sort();
+                }
+                return values.map(v => `<option value="${v}" ${v === selected ? 'selected' : ''}>${timeLabel(v)}</option>`).join('');
+            }
+
+            function addMinutes(hhmm, minutes) {
+                const [h, m] = hhmm.split(':').map(Number);
+                const total = Math.min(h * 60 + m + minutes, 23 * 60 + 45);
+                return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+            }
+
+            function shiftHtml(shift, dayLabel) {
+                const selectClass = 'w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2.5 py-2 text-xs font-bold text-clinic-text focus:outline-none focus:border-clinic-primary';
+                return `
+                    <div class="shift-row flex items-center gap-2"
+                         data-slot-duration="${shift.slot_duration ?? ''}"
+                         data-capacity="${shift.capacity ?? ''}">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-[9px] text-clinic-muted font-bold block mb-0.5">${escapeHtml(WEEK_TEXT.from)}</span>
+                            <select class="shift-start ${selectClass}" data-sheet-title="${escapeHtml(WEEK_TEXT.shift_start + ' - ' + dayLabel)}" onchange="refreshDaySummary(this)">${timeOptions(shift.start_time)}</select>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <span class="text-[9px] text-clinic-muted font-bold block mb-0.5">${escapeHtml(WEEK_TEXT.to)}</span>
+                            <select class="shift-end ${selectClass}" data-sheet-title="${escapeHtml(WEEK_TEXT.shift_end + ' - ' + dayLabel)}" onchange="refreshDaySummary(this)">${timeOptions(shift.end_time)}</select>
+                        </div>
+                        <button type="button" onclick="removeShift(this)" aria-label="${escapeHtml(WEEK_TEXT.remove_shift)}"
+                                class="mt-3.5 w-9 h-9 shrink-0 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center cursor-pointer active:scale-95">
+                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                    </div>`;
+            }
+
+            function dayHtml(dayKey, dayLabel, shifts) {
+                const isOpen = shifts.length > 0;
+                return `
+                    <div class="day-schedule-row bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs space-y-2.5" data-day-key="${dayKey}" data-day-label="${escapeHtml(dayLabel)}">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="day-dot w-2.5 h-2.5 rounded-full shrink-0 ${isOpen ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                                <div class="min-w-0">
+                                    <h6 class="day-title text-xs font-black ${isOpen ? 'text-clinic-text' : 'text-clinic-muted'}">${escapeHtml(dayLabel)}</h6>
+                                    <span class="day-time-text text-[10px] block ${isOpen ? 'text-clinic-primary font-bold' : 'text-clinic-muted font-medium'}"></span>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" ${isOpen ? 'checked' : ''} onchange="handleDayToggle(this)" class="day-active-toggle sr-only peer" />
+                                <div class="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-clinic-primary"></div>
+                            </label>
+                        </div>
+                        <div class="day-shifts-body space-y-2 pt-2 border-t border-clinic-border/50 ${isOpen ? '' : 'hidden'}">
+                            <div class="day-shifts space-y-2">${shifts.map(s => shiftHtml(s, dayLabel)).join('')}</div>
+                            <button type="button" onclick="addShift(this)" class="w-full flex items-center justify-center gap-1 text-[11px] font-black text-clinic-primary bg-clinic-primary-soft hover:bg-clinic-primary/20 py-2 rounded-xl border border-clinic-primary/20 cursor-pointer active:scale-[0.98]">
+                                <span class="material-symbols-outlined text-[15px]">add</span>
+                                <span>${escapeHtml(WEEK_TEXT.add_shift)}</span>
+                            </button>
+                        </div>
+                    </div>`;
+            }
+
+            window.renderWeekEditor = function (editor, days) {
+                const byKey = {};
+                (Array.isArray(days) ? days : []).forEach(d => { if (d && d.day_key) byKey[d.day_key] = d; });
+                editor.innerHTML = WEEK_DAYS.map(({ key, label }) => {
+                    const d = byKey[key];
+                    const shifts = d && d.is_open ? (Array.isArray(d.shifts) && d.shifts.length ? d.shifts : (d.start_time ? [{
+                        start_time: String(d.start_time).slice(0, 5),
+                        end_time: String(d.end_time).slice(0, 5),
+                        slot_duration: d.slot_duration,
+                        capacity: d.capacity,
+                    }] : [])) : [];
+                    return dayHtml(key, label, shifts);
+                }).join('');
+                editor.querySelectorAll('.day-schedule-row').forEach(updateDaySummary);
+            };
+
+            function updateDaySummary(row) {
+                const open = row.querySelector('.day-active-toggle').checked;
+                const text = row.querySelector('.day-time-text');
+                const shifts = [...row.querySelectorAll('.shift-row')];
+                if (!open || shifts.length === 0) {
+                    text.textContent = WEEK_TEXT.closed;
+                    return;
+                }
+                text.textContent = shifts.map(s => timeLabel(s.querySelector('.shift-start').value) + ' - ' + timeLabel(s.querySelector('.shift-end').value)).join('، ');
+            }
+
+            window.refreshDaySummary = function (el) {
+                const row = el.closest('.day-schedule-row');
+                if (row) updateDaySummary(row);
+            };
+
+            function setDayOpen(row, open) {
+                row.querySelector('.day-active-toggle').checked = open;
+                row.querySelector('.day-dot').classList.toggle('bg-emerald-500', open);
+                row.querySelector('.day-dot').classList.toggle('bg-slate-400', !open);
+                const title = row.querySelector('.day-title');
+                title.classList.toggle('text-clinic-text', open);
+                title.classList.toggle('text-clinic-muted', !open);
+                const text = row.querySelector('.day-time-text');
+                text.classList.toggle('text-clinic-primary', open);
+                text.classList.toggle('font-bold', open);
+                text.classList.toggle('text-clinic-muted', !open);
+                text.classList.toggle('font-medium', !open);
+                row.querySelector('.day-shifts-body').classList.toggle('hidden', !open);
+                updateDaySummary(row);
+            }
+
+            // A new shift copies the slot length and capacity of a shift already in this branch.
+            function newShiftFor(row) {
+                const list = row.querySelector('.day-shifts');
+                const last = [...list.querySelectorAll('.shift-row')].pop();
+                const panel = row.closest('.branch-panel');
+                const template = last || (panel ? panel.querySelector('.shift-row') : null);
+                const start = last ? addMinutes(last.querySelector('.shift-end').value, 60) : (template ? template.querySelector('.shift-start').value : '17:00');
+                const end = last ? addMinutes(start, 180) : (template ? template.querySelector('.shift-end').value : '21:00');
+                return {
+                    start_time: start,
+                    end_time: end,
+                    slot_duration: template ? template.dataset.slotDuration : '',
+                    capacity: template ? template.dataset.capacity : '',
+                };
+            }
+
             window.handleDayToggle = function (checkbox) {
                 const row = checkbox.closest('.day-schedule-row');
                 if (!row) return;
+                if (checkbox.checked && !row.querySelector('.shift-row')) {
+                    row.querySelector('.day-shifts').insertAdjacentHTML('beforeend', shiftHtml(newShiftFor(row), row.dataset.dayLabel));
+                }
+                setDayOpen(row, checkbox.checked);
+            };
 
-                const dot = row.querySelector('.day-dot');
-                const title = row.querySelector('.day-title');
-                const timeText = row.querySelector('.day-time-text');
-                const formatted = row.getAttribute('data-time-formatted') || {{ \Illuminate\Support\Js::from(__('05:00 م - 10:00 م')) }};
+            window.addShift = function (btn) {
+                const row = btn.closest('.day-schedule-row');
+                row.querySelector('.day-shifts').insertAdjacentHTML('beforeend', shiftHtml(newShiftFor(row), row.dataset.dayLabel));
+                updateDaySummary(row);
+            };
 
-                if (checkbox.checked) {
-                    if (dot) {
-                        dot.classList.remove('bg-slate-400');
-                        dot.classList.add('bg-emerald-500');
-                    }
-                    if (title) {
-                        title.classList.remove('text-clinic-muted');
-                        title.classList.add('text-clinic-text');
-                    }
-                    if (timeText) {
-                        timeText.textContent = formatted;
-                        timeText.classList.remove('text-clinic-muted', 'font-medium');
-                        timeText.classList.add('text-clinic-primary', 'font-mono', 'font-bold');
-                    }
+            window.removeShift = function (btn) {
+                const row = btn.closest('.day-schedule-row');
+                btn.closest('.shift-row').remove();
+                if (!row.querySelector('.shift-row')) {
+                    setDayOpen(row, false);
                 } else {
-                    if (dot) {
-                        dot.classList.remove('bg-emerald-500');
-                        dot.classList.add('bg-slate-400');
-                    }
-                    if (title) {
-                        title.classList.remove('text-clinic-text');
-                        title.classList.add('text-clinic-muted');
-                    }
-                    if (timeText) {
-                        timeText.textContent = {{ \Illuminate\Support\Js::from(__('عطلة العيادة')) }};
-                        timeText.classList.remove('text-clinic-primary', 'font-mono', 'font-bold');
-                        timeText.classList.add('text-clinic-muted', 'font-medium');
-                    }
+                    updateDaySummary(row);
                 }
             };
 
-            // 🌟 5. ربط API حفظ وتطبيق جدول مواعيد العمل للفرع النشط
-            // PUT /api/v1/doctor/branches/{branch}/schedules
+            document.querySelectorAll('.week-editor').forEach(editor => {
+                let days = [];
+                try { days = JSON.parse(editor.getAttribute('data-days') || '[]'); } catch (e) {}
+                renderWeekEditor(editor, days);
+            });
+
             window.saveCurrentBranchSchedule = async function () {
                 const activePanel = document.querySelector('.branch-panel:not(.hidden)');
                 if (!activePanel) {
@@ -720,23 +851,38 @@
                     return;
                 }
 
-                const rows = activePanel.querySelectorAll('.day-schedule-row');
                 const schedules = [];
-
-                rows.forEach(row => {
-                    const dayKey = row.getAttribute('data-day-key');
-                    const checkbox = row.querySelector('.day-active-toggle');
-                    const isActive = checkbox ? checkbox.checked : false;
-                    const startTime = row.getAttribute('data-start-time') || '17:00';
-                    const endTime = row.getAttribute('data-end-time') || '22:00';
-
-                    schedules.push({
-                        day_of_week: dayKey,
-                        is_active: isActive,
-                        start_time: startTime,
-                        end_time: endTime
+                for (const row of activePanel.querySelectorAll('.day-schedule-row')) {
+                    if (!row.querySelector('.day-active-toggle').checked) continue;
+                    const shifts = [...row.querySelectorAll('.shift-row')].map(s => {
+                        const shift = {
+                            start_time: s.querySelector('.shift-start').value,
+                            end_time: s.querySelector('.shift-end').value,
+                        };
+                        if (s.dataset.slotDuration) shift.slot_duration = parseInt(s.dataset.slotDuration, 10);
+                        if (s.dataset.capacity) shift.capacity = parseInt(s.dataset.capacity, 10);
+                        return shift;
                     });
-                });
+                    if (shifts.length === 0) continue;
+
+                    shifts.sort((a, b) => a.start_time.localeCompare(b.start_time));
+                    for (let i = 0; i < shifts.length; i++) {
+                        if (shifts[i].end_time <= shifts[i].start_time) {
+                            toast(row.dataset.dayLabel + ': ' + WEEK_TEXT.end_after_start, 'error');
+                            return;
+                        }
+                        if (i > 0 && shifts[i].start_time < shifts[i - 1].end_time) {
+                            toast(row.dataset.dayLabel + ': ' + WEEK_TEXT.overlap, 'error');
+                            return;
+                        }
+                    }
+                    schedules.push({ day_of_week: row.dataset.dayKey, shifts });
+                }
+
+                if (schedules.length === 0) {
+                    toast(WEEK_TEXT.one_day_open, 'error');
+                    return;
+                }
 
                 const btn = document.getElementById('save-schedules-btn');
                 const btnText = document.getElementById('save-schedules-btn-text');
@@ -746,18 +892,19 @@
                 if (btnText) btnText.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحفظ والتطبيق...')) }};
 
                 try {
-                    const response = await fetch(`/api/v1/doctor/branches/${branchId}/schedules`, {
-                        method: 'PUT',
+                    const response = await fetch('/api/v1/schedules', {
+                        method: 'POST',
                         headers: getApiHeaders(),
                         credentials: 'same-origin',
-                        body: JSON.stringify({ schedules })
+                        body: JSON.stringify({ branch_id: parseInt(branchId, 10), schedules })
                     });
 
-                    const result = await response.json();
+                    const result = await response.json().catch(() => ({}));
                     if (response.ok && result.success) {
                         toast({{ \Illuminate\Support\Js::from(__('تم حفظ وتحديث جدول مواعيد العمل بنجاح')) }}, 'success');
                     } else {
-                        toast(result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ مواعيد العمل')) }}, 'error');
+                        const firstError = result.errors ? Object.values(result.errors).flat()[0] : null;
+                        toast(firstError || result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ مواعيد العمل')) }}, 'error');
                     }
                 } catch (err) {
                     console.error('Error saving schedule:', err);
@@ -840,15 +987,8 @@
                             tabsContainer.appendChild(newTabBtn);
 
                             // 2. إنشاء لوحة الفرع الجديد مع جدول افتراضي
-                            const workingDays = newBranch.working_days || [
-                                { day: {{ \Illuminate\Support\Js::from(__('السبت')) }}, day_key: 'saturday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('05:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('10:00 م')) }}, start_time: '17:00', end_time: '22:00' },
-                                { day: {{ \Illuminate\Support\Js::from(__('الأحد')) }}, day_key: 'sunday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
-                                { day: {{ \Illuminate\Support\Js::from(__('الإثنين')) }}, day_key: 'monday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('05:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('10:00 م')) }}, start_time: '17:00', end_time: '22:00' },
-                                { day: {{ \Illuminate\Support\Js::from(__('الثلاثاء')) }}, day_key: 'tuesday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
-                                { day: {{ \Illuminate\Support\Js::from(__('الأربعاء')) }}, day_key: 'wednesday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('05:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('10:00 م')) }}, start_time: '17:00', end_time: '22:00' },
-                                { day: {{ \Illuminate\Support\Js::from(__('الخميس')) }}, day_key: 'thursday', is_open: true, from: {{ \Illuminate\Support\Js::from(__('04:00 م')) }}, to: {{ \Illuminate\Support\Js::from(__('08:00 م')) }}, start_time: '16:00', end_time: '20:00' },
-                                { day: {{ \Illuminate\Support\Js::from(__('الجمعة')) }}, day_key: 'friday', is_open: false, from: '-', to: '-', start_time: null, end_time: null },
-                            ];
+                            // A new branch has no hours yet: every day starts closed until the doctor adds shifts.
+                            const workingDays = newBranch.working_days || [];
 
                             let mapsHtml = '';
                             if (newBranch.google_maps_url || (newBranch.latitude && newBranch.longitude)) {
@@ -894,36 +1034,13 @@
                                 <div class="space-y-2">
                                     <div class="flex items-center justify-between px-1">
                                         <h5 class="text-xs font-black text-clinic-text">${ {{ \Illuminate\Support\Js::from(__('جدول مواعيد الأسبوع')) }} }</h5>
-                                        <span class="text-[9px] text-clinic-muted font-bold">${ {{ \Illuminate\Support\Js::from(__('تفعيل أو إغلاق الأيام')) }} }</span>
+                                        <span class="text-[9px] text-clinic-muted font-bold">${ {{ \Illuminate\Support\Js::from(__('فتح أو قفل الأيام وتعديل الفترات')) }} }</span>
                                     </div>
-                                    <div class="space-y-2">
-                                        ${workingDays.map(d => `
-                                            <div class="day-schedule-row bg-clinic-card rounded-2xl p-3 border border-clinic-border shadow-2xs flex items-center justify-between gap-3"
-                                                 data-day-key="${d.day_key || ''}"
-                                                 data-start-time="${d.start_time || '17:00'}"
-                                                 data-end-time="${d.end_time || '22:00'}"
-                                                 data-time-formatted="${d.from && d.to && d.from !== '-' ? d.from + ' - ' + d.to : {{ \Illuminate\Support\Js::from(__('05:00 م - 10:00 م')) }}}">
-                                                <div class="flex items-center gap-2.5">
-                                                    <span class="day-dot w-2.5 h-2.5 rounded-full ${d.is_open ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
-                                                    <div>
-                                                        <h6 class="day-title text-xs font-black ${d.is_open ? 'text-clinic-text' : 'text-clinic-muted'}">${d.day}</h6>
-                                                        <span class="day-time-text text-[10px] ${d.is_open ? 'text-clinic-primary font-mono font-bold' : 'text-clinic-muted font-medium'} block">
-                                                            ${d.is_open ? (d.from + ' - ' + d.to) : {{ \Illuminate\Support\Js::from(__('عطلة العيادة')) }}}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div class="flex items-center gap-2">
-                                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                                                        <input type="checkbox" ${d.is_open ? 'checked' : ''} onchange="handleDayToggle(this)" class="day-active-toggle sr-only peer" />
-                                                        <div class="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-clinic-primary"></div>
-                                                    </label>
-                                                </div>
-                                            </div>
-                                        `).join('')}
-                                    </div>
+                                    <div class="week-editor space-y-2"></div>
                                 </div>
                             `;
                             panelsWrapper.appendChild(newPanel);
+                            renderWeekEditor(newPanel.querySelector('.week-editor'), workingDays);
 
                             // إضافة خيار الفرع إلى قائمة الفروع في مودال الاستثناءات
                             const excBranchSelect = document.getElementById('exception-branch-id');

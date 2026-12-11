@@ -253,6 +253,97 @@ class StoreBranchApiTest extends TestCase
         $this->assertEquals(15, $saturday['capacity']);
     }
 
+    private function branchWithTwoSaturdayShifts(): Branch
+    {
+        $branch = Branch::create([
+            'clinic_id' => $this->clinic->id,
+            'name'      => 'فرع الشيخ زايد',
+            'address'   => 'مول أركان',
+            'status'    => 'active',
+        ]);
+        foreach ([['12:00:00', '16:00:00', 10], ['18:00:00', '21:00:00', 6]] as [$start, $end, $capacity]) {
+            \Modules\Appointment\Models\Schedule::create([
+                'clinic_id'       => $this->clinic->id,
+                'branch_id'       => $branch->id,
+                'clinic_staff_id' => $this->doctor->id,
+                'day_of_week'     => 'saturday',
+                'start_time'      => $start,
+                'end_time'        => $end,
+                'slot_duration'   => 30,
+                'capacity'        => $capacity,
+                'is_active'       => true,
+            ]);
+        }
+
+        return $branch;
+    }
+
+    public function test_branch_hours_list_every_shift_of_the_day(): void
+    {
+        $branch = $this->branchWithTwoSaturdayShifts();
+
+        $branches = app(\Modules\Clinic\Services\ClinicBranchService::class)
+            ->getBranchesWithSchedules($this->clinic->id, $this->doctor->id);
+        $saturday = collect(collect($branches)->firstWhere('id', $branch->id)['working_days'])->firstWhere('day_key', 'saturday');
+
+        $this->assertTrue($saturday['is_open']);
+        $this->assertSame(['12:00', '18:00'], array_column($saturday['shifts'], 'start_time'));
+        $this->assertSame([10, 6], array_column($saturday['shifts'], 'capacity'));
+        $this->assertSame('12:00:00', $saturday['start_time'], 'the first shift still fills the old fields');
+    }
+
+    public function test_hours_page_shows_both_shifts_and_saves_them_keeping_their_settings(): void
+    {
+        $branch = $this->branchWithTwoSaturdayShifts();
+
+        $this->actingAs(\Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->findOrFail($this->doctor->id), 'staff');
+        $page = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)->get('/mobile/doctor-admin/schedules');
+        $page->assertOk();
+        $html = html_entity_decode($page->getContent());
+        $this->assertStringContainsString('"start_time":"12:00"', $html);
+        $this->assertStringContainsString('"start_time":"18:00"', $html);
+
+        // What the page sends: the evening shift moved to 19:00-22:00, both keep slot and capacity.
+        Sanctum::actingAs($this->doctor, ['clinic:' . $this->clinic->id]);
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson('/api/v1/schedules', [
+                'branch_id' => $branch->id,
+                'schedules' => [[
+                    'day_of_week' => 'saturday',
+                    'shifts'      => [
+                        ['start_time' => '12:00', 'end_time' => '16:00', 'slot_duration' => 30, 'capacity' => 10],
+                        ['start_time' => '19:00', 'end_time' => '22:00', 'slot_duration' => 30, 'capacity' => 6],
+                    ],
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $rows = \Modules\Appointment\Models\Schedule::where('branch_id', $branch->id)->orderBy('start_time')->get();
+        $this->assertCount(2, $rows);
+        $this->assertSame(['12:00:00', '19:00:00'], $rows->pluck('start_time')->map(fn ($t) => (string) $t)->all());
+        $this->assertSame([30, 30], $rows->pluck('slot_duration')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame([10, 6], $rows->pluck('capacity')->map(fn ($v) => (int) $v)->all());
+    }
+
+    public function test_old_schedule_save_keeps_slot_length_and_capacity_when_not_sent(): void
+    {
+        $branch = $this->branchWithTwoSaturdayShifts();
+        Sanctum::actingAs($this->doctor, ['clinic:' . $this->clinic->id]);
+
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->putJson("/api/v1/branches/{$branch->id}/schedules", [
+                'working_days' => [['day' => 'saturday', 'is_open' => true, 'start_time' => '13:00', 'end_time' => '16:00']],
+            ])
+            ->assertOk();
+
+        $rows = \Modules\Appointment\Models\Schedule::where('branch_id', $branch->id)->orderBy('start_time')->get();
+        $this->assertCount(2, $rows, 'the evening shift is still there');
+        $this->assertSame('13:00:00', (string) $rows[0]->start_time);
+        $this->assertSame(30, (int) $rows[0]->slot_duration);
+        $this->assertSame(10, (int) $rows[0]->capacity);
+    }
+
     public function test_doctor_can_update_weekly_schedule_for_branch(): void
     {
         Sanctum::actingAs($this->doctor, ['clinic:' . $this->clinic->id]);
