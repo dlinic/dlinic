@@ -4,6 +4,7 @@ namespace App\Services\Mobile;
 
 use App\Models\Clinic;
 use App\Models\Patient;
+use App\Services\Tenancy\TenantManager;
 use App\Support\TableCheck;
 use Modules\ClinicVideo\Models\ClinicVideo;
 use Modules\ClinicVideo\Models\Story;
@@ -24,6 +25,16 @@ class ClinicMediaFeed
     /** @return array{stories: array<int, array>, videos: array<int, array>} */
     public function forHome(?Clinic $clinic, mixed $patient): array
     {
+        if ($clinic === null) {
+            return ['stories' => [], 'videos' => []];
+        }
+
+        // The feature flag and the media live in the clinic's own data: read them in its context.
+        return $this->inClinic($clinic, fn () => $this->homeFeed($clinic, $patient));
+    }
+
+    private function homeFeed(Clinic $clinic, mixed $patient): array
+    {
         $patientId = $this->enabled($clinic) ? $this->patientIdAt($clinic, $patient) : null;
         if ($patientId === null) {
             return ['stories' => [], 'videos' => []];
@@ -37,6 +48,15 @@ class ClinicMediaFeed
 
     /** @return array{enabled: bool, videos: array<int, array>, categories: array<int, array>} */
     public function forVideosPage(?Clinic $clinic, mixed $patient): array
+    {
+        if ($clinic === null) {
+            return ['enabled' => false, 'videos' => [], 'categories' => []];
+        }
+
+        return $this->inClinic($clinic, fn () => $this->videosPageFeed($clinic, $patient));
+    }
+
+    private function videosPageFeed(Clinic $clinic, mixed $patient): array
     {
         // Only a clinic the patient has added (a file there); never one reached by editing the link.
         $patientId = $this->enabled($clinic) ? $this->patientIdAt($clinic, $patient) : null;
@@ -52,6 +72,11 @@ class ClinicMediaFeed
                 ->values()->all();
 
         return ['enabled' => true, 'videos' => $videos, 'categories' => $categories];
+    }
+
+    private function inClinic(Clinic $clinic, callable $read): array
+    {
+        return app(TenantManager::class)->runForRequiredClinicReadOnly((int) $clinic->id, $read);
     }
 
     public function enabled(?Clinic $clinic): bool
