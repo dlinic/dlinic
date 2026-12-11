@@ -603,3 +603,11 @@ body[data-keyboard-open="true"] .sticky.bottom-0 {
 
 /* Alpine: keep x-cloak elements hidden until Alpine starts */
 [x-cloak] { display: none !important; }
+
+/* English typed into a field on an Arabic page showed reversed ("days 30"): each field,
+   and each line of text shown with .bidi-auto, takes its direction from its own text. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+textarea,
+.bidi-auto {
+    unicode-bidi: plaintext;
+}

@@ -42,7 +42,7 @@
                            name="search" 
                            value="{{ $data['search'] ?? '' }}"
                            placeholder="{{ __('ابحث باسم المريض أو التشخيص أو رقم الهاتف...') }}" 
-                           class="w-full bg-clinic-card border border-clinic-border rounded-2xl pe-10 ps-4 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted focus:outline-hidden focus:border-clinic-primary transition-colors shadow-2xs" />
+                           class="w-full bg-clinic-card border border-clinic-border rounded-2xl ps-10 pe-4 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted focus:outline-hidden focus:border-clinic-primary transition-colors shadow-2xs" />
                     <button type="submit" class="absolute start-3 top-1/2 -translate-y-1/2 text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">search</span>
                     </button>
@@ -85,19 +85,35 @@
                         {{-- شارات وتفاصيل الروشتة --}}
                         <div class="flex items-center justify-between text-[10px] flex-wrap gap-1.5">
                             <div class="flex items-center gap-1.5">
-
-                                <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted border border-clinic-border font-bold">
-                                    {{ $rx['medications_count'] }} {{ __('أصناف علاجية') }}
-                                </span>
+                                @if (! empty($rx['is_patient_upload']))
+                                    <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 font-bold inline-flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[13px]">upload_file</span>
+                                        {{ __('مرفوعة من المريض') }}
+                                    </span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-md bg-clinic-bg-subtle text-clinic-muted border border-clinic-border font-bold">
+                                        {{ $rx['medications_count'] }} {{ __('أصناف علاجية') }}
+                                    </span>
+                                @endif
                             </div>
 
-                            <span class="text-[9px] text-clinic-muted font-medium">{{ __('الطبيب:') }} {{ $rx['doctor_name'] }}</span>
+                            @if (empty($rx['is_patient_upload']))
+                                <span class="text-[9px] text-clinic-muted font-medium">{{ __('الطبيب:') }} {{ $rx['doctor_name'] }}</span>
+                            @endif
                         </div>
 
                         {{-- معاينة الأدوية والتعليمات --}}
-                        <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 text-xs text-clinic-text font-medium leading-relaxed whitespace-pre-line">
-                            {{ $rx['notes'] }}
-                        </div>
+                        @if (trim((string) ($rx['notes'] ?? '')) !== '')
+                            <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 text-xs text-clinic-text font-medium leading-relaxed whitespace-pre-line bidi-auto">{{ $rx['notes'] }}</div>
+                        @endif
+
+                        @if (! empty($rx['file_url']))
+                            <a href="{{ $rx['file_url'] }}" download
+                               class="w-full py-2.5 rounded-2xl bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/25 text-xs font-black flex items-center justify-center gap-1.5">
+                                <span class="material-symbols-outlined text-[16px]">download</span>
+                                <span>{{ __('تحميل الملف المرفوع') }}</span>
+                            </a>
+                        @endif
 
                         {{-- أزرار الإجراء السريع --}}
                         <div class="pt-1 flex items-center justify-end gap-2 border-t border-clinic-border/40">

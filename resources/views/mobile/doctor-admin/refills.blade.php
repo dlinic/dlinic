@@ -61,7 +61,7 @@
                            name="search" 
                            value="{{ $data['search'] ?? '' }}"
                            placeholder="{{ __('ابحث باسم المريض أو الروشتة...') }}" 
-                           class="w-full bg-clinic-card border border-clinic-border rounded-2xl pe-10 ps-4 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted focus:outline-hidden focus:border-clinic-primary transition-colors shadow-2xs" />
+                           class="w-full bg-clinic-card border border-clinic-border rounded-2xl ps-10 pe-4 py-2.5 text-xs font-bold text-clinic-text placeholder:text-clinic-muted focus:outline-hidden focus:border-clinic-primary transition-colors shadow-2xs" />
                     <button type="submit" class="absolute start-3 top-1/2 -translate-y-1/2 text-clinic-muted hover:text-clinic-primary transition-colors cursor-pointer">
                         <span class="material-symbols-outlined text-[18px]">search</span>
                     </button>

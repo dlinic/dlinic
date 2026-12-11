@@ -13,6 +13,6 @@
         @empty
             <div class="rounded-2xl border border-clinic-border bg-clinic-card p-6 text-center text-sm text-clinic-muted">{{ __('لا توجد تقارير واردة حتى الآن.') }}</div>
         @endforelse
-        @if(method_exists($reports, 'links'))<div>{{ $reports->links() }}</div>@endif
+        @if(method_exists($reports, 'links'))<div>{{ $reports->links('vendor.pagination.mobile') }}</div>@endif
     </main>
 </x-mobile.layout>

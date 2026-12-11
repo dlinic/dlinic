@@ -172,7 +172,7 @@
                 <div>
                     <label for="contact-address-input" class="text-[10.5px] font-black text-clinic-muted block mb-1">{{ __('العنوان (Address)') }} <span class="text-rose-500">*</span></label>
                     <div class="relative">
-                        <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute start-3 top-3 pointer-events-none">location_on</span>
+                        <span class="material-symbols-outlined text-[18px] text-clinic-muted absolute start-3 rtl:left-auto rtl:right-3 top-3 pointer-events-none">location_on</span>
                         <textarea
                             id="contact-address-input"
                             name="address"

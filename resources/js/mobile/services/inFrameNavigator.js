@@ -341,6 +341,14 @@ function handleLinkClick(event) {
     if (!anchor) return;
     const href = anchor.getAttribute('href');
     if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href)) return;
+    // Inside the app there are no new windows: a target="_blank" link did nothing at all.
+    // Open it in place instead. The app hands outside sites (WhatsApp, Maps) to the phone,
+    // and file downloads go to the phone's downloads, so the current page stays.
+    if (anchor.getAttribute('target') === '_blank' && /NativePHP/i.test(navigator.userAgent || '')) {
+        event.preventDefault();
+        window.location.href = new URL(href, window.location.href).href;
+        return;
+    }
     if (anchor.hasAttribute('download') || anchor.getAttribute('target') === '_blank'
         || anchor.hasAttribute('data-no-spa') || anchor.hasAttribute('data-mobile-logout') || href.includes('/logout')) return;
 

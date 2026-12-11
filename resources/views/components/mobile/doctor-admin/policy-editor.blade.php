@@ -69,12 +69,6 @@
                         </div>
                     </div>
 
-                    @if ($publicPreviewUrl)
-                        <a href="{{ $publicPreviewUrl }}" target="_blank" class="min-h-[34px] px-3 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary-soft text-clinic-text hover:text-clinic-primary border border-clinic-border text-[11px] font-bold flex items-center gap-1.5 shrink-0 transition-colors">
-                            <span class="material-symbols-outlined text-[15px] text-clinic-primary">visibility</span>
-                            <span>{{ __('معاينة المريض') }}</span>
-                        </a>
-                    @endif
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 pt-2 border-t border-clinic-border/60 text-[10px]">

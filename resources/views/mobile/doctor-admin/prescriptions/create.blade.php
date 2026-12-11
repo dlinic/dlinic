@@ -14,14 +14,14 @@
         <div class="p-4 space-y-4 pb-28 text-start flex-1 overflow-y-auto hide-scrollbar"
              x-data="{
                 medications: [
-                    { name: '', dose: '', frequency: 'كل 12 ساعة بعد الأكل', duration: '5 أيام', instructions: '' }
+                    { name: '', dose: '', frequency: '', duration: '', instructions: '' }
                 ],
                 isRefillable: false,
                 refillsAllowed: 1,
                 selectedPatientId: '{{ $data['selected_patient']['id'] ?? '' }}',
                 patientAllergies: '{{ is_array($data['selected_patient']['allergies'] ?? null) ? implode(__('، '), $data['selected_patient']['allergies']) : ($data['selected_patient']['allergies'] ?? '') }}',
                 addMedication() {
-                    this.medications.push({ name: '', dose: '', frequency: 'مرتين يومياً', duration: 'أسبوع', instructions: '' });
+                    this.medications.push({ name: '', dose: '', frequency: '', duration: '', instructions: '' });
                 },
                 removeMedication(index) {
                     if (this.medications.length > 1) {

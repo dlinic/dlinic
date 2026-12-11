@@ -16,6 +16,7 @@ import Alpine from 'alpinejs';
 import { showToast } from './services/toastManager.js';
 import { initTheme, toggleThemeMode, isDarkMode } from './services/themeManager.js';
 import { initDrawer } from './services/drawerManager.js';
+import { initSelectSheet } from './services/selectSheet.js';
 import { initSimulatorClock } from './services/simulatorClock.js';
 import { initInFrameNavigator, prefetchUrl, prefetchUrlsSequentially, prioritizeNavigationRequest } from './services/inFrameNavigator.js';
 import { initDesktopSidebar } from './services/sidebarManager.js';
@@ -161,6 +162,9 @@ function setupGlobalMobileBehaviors() {
 
     // 3. Initialize Side Navigation Drawer
     initDrawer();
+
+    // Select boxes open the app's own picker instead of the phone's grey one
+    initSelectSheet();
 
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();
