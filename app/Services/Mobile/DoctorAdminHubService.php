@@ -1284,7 +1284,10 @@ class DoctorAdminHubService
                     ? ['label' => __('إيراد اليوم'), 'value' => number_format($paidToday, $paidToday == (int) $paidToday ? 0 : 2), 'unit' => $clinic?->currency === 'SAR' ? __('ر.س') : __('ج.م'), 'icon' => 'payments', 'trend' => '—']
                     : null,
                 ['label' => __('الطابور الحالي'), 'value' => number_format((int) ($queueData['waiting_count'] ?? 0)), 'unit' => __('بالانتظار'), 'icon' => 'hourglass_top', 'trend' => '—'],
-                ['label' => __('طلبات المتجر'), 'value' => number_format($newStoreOrders), 'unit' => __('طلب جديد'), 'icon' => 'shopping_bag', 'trend' => '—'],
+                // Only when the clinic store is on.
+                $clinic?->hasFeature('store')
+                    ? ['label' => __('طلبات المتجر'), 'value' => number_format($newStoreOrders), 'unit' => __('طلب جديد'), 'icon' => 'shopping_bag', 'trend' => '—']
+                    : null,
             ])),
             'live_queue' => $queueData,
             'telehealth_summary' => [
@@ -6348,6 +6351,8 @@ HTML;
                 'notes' => $rx->readableNotes(),
                 'medications_count' => $rx->medicationsCount(),
                 'file_url' => $rx->file_url,
+                // A photo or file the patient uploaded, not a prescription the clinic wrote.
+                'is_patient_upload' => $rx->source === 'patient_upload',
             ];
         });
 
@@ -8109,7 +8114,7 @@ HTML;
 
     private function canStaffManagePolicies($staff): bool
     {
-        if (! $staff instanceof \App\Models\ClinicStaff || ! $staff->is_active) {
+        if (! $staff instanceof \Modules\Clinic\Models\ClinicStaff || ! $staff->is_active) {
             return false;
         }
 

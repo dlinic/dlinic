@@ -351,6 +351,22 @@ class ClinicPoliciesAndInfoScreensTest extends TestCase
         $this->assertSame('', ClinicPolicy::getDefaultMeta('contact', $this->clinic2)['working_hours']);
     }
 
+    /**
+     * In the app the signed-in staff member comes back as the Modules ClinicStaff class
+     * (morph map), and the save button used to be hidden for the clinic's own doctor.
+     */
+    public function test_doctor_signed_in_through_the_app_can_edit_policy_pages(): void
+    {
+        $appDoctor = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->findOrFail($this->doctor1->id);
+        $this->assertNotInstanceOf(ClinicStaff::class, $appDoctor);
+
+        $this->actingAs($appDoctor, 'staff');
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic1->id)
+            ->get('/mobile/doctor-admin/about-us')
+            ->assertStatus(200)
+            ->assertSee('id="policy-save-btn"', false);
+    }
+
     public function test_public_policy_page_respects_english_content_for_english_locale(): void
     {
         $this->seed(ClinicPoliciesSeeder::class);

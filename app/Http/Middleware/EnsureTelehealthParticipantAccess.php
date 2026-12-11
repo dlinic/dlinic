@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\ClinicStaff; // App\Models\ClinicStaff extends it; app sign-ins come back as this class
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

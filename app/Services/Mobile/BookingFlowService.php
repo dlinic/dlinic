@@ -3,7 +3,7 @@
 namespace App\Services\Mobile;
 
 use App\Models\Appointment;
-use App\Models\ClinicStaff;
+use Modules\Clinic\Models\ClinicStaff; // App\Models\ClinicStaff extends it; app sign-ins come back as this class
 use App\Models\Patient;
 use App\Support\QrCodeSvgGenerator;
 use Carbon\Carbon;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Clinic;
-use App\Models\ClinicStaff;
-use App\Models\Patient;
+use Modules\Clinic\Models\ClinicStaff; // App\Models\ClinicStaff extends it; app sign-ins come back as this class
+use Modules\Patient\Models\Patient; // App\Models\Patient extends it; app sign-ins come back as this class
 use App\Models\PersonalAccessToken;
 use App\Services\Mobile\MobileBrowserSession;
 use App\Services\Tenancy\TenantManager;
