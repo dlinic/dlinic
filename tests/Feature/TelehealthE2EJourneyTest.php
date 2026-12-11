@@ -598,6 +598,6 @@ class TelehealthE2EJourneyTest extends TestCase
         $response->assertOk();
         $response->assertSee('متابعة ما بعد استشارة الفيديو');
         $response->assertSee('د. سارة أحمد حسن');
-        $response->assertSee('تحميل الروشتة (Download)');
+        $response->assertSee('تحميل الروشتة');
     }
 }

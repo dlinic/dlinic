@@ -6336,7 +6336,7 @@ HTML;
         $prescriptions = $query->latest('prescription_date')->latest('id')->limit(100)->get()->map(function ($rx) {
             return [
                 'id' => $rx->id,
-                'code' => 'RX-'.str_pad((string) $rx->id, 5, '0', STR_PAD_LEFT),
+                'code' => 'RX-'.$rx->id, // same number the patient sees
                 'title' => $rx->title,
                 'patient_id' => $rx->patient_id,
                 'patient_name' => $rx->patient?->name ?? __('مريض غير محدد'),
@@ -6512,11 +6512,17 @@ HTML;
         $doctorSpecialty = $doctor?->specialty ?? $clinic?->specialty?->name ?? 'استشارات طبية متخصصة';
         $clinicName = e($clinic?->name ?? 'العيادة التخصصية');
         $doctorName = e($doctor?->name ?? 'طبيب العيادة');
+        // Names are often saved with "د." already: add it only when missing.
+        $doctorTitle = preg_match('/^\s*(د\.|دكتور|Dr\.?\s)/iu', $doctor?->name ?? '') ? $doctorName : 'د. '.$doctorName;
         $patientName = e($patient->name ?? 'المريض');
         $patientAge = e($patient->age ? $patient->age.' سنة' : 'غير مسجل');
         $patientPhone = e($patient->phone ?? '-');
         $safeTitle = e($title);
-        $safeNotes = nl2br(e($notesContent));
+        // The medicines are in the table above, so the notes box holds only the doctor's notes.
+        $safeNotes = nl2br(e(trim((string) ($input['general_notes'] ?? ''))));
+        $notesBox = $safeNotes !== ''
+            ? "<div style=\"margin-top: 16px; background: #f8fafc; border-radius: 10px; padding: 12px 16px; font-size: 13px;\"><strong>ملاحظات وتوصيات:</strong><br>{$safeNotes}</div>"
+            : '';
 
         $medsRows = '';
         if (! empty($medications)) {
@@ -6526,11 +6532,14 @@ HTML;
                 $mDose = e($med['dose'] ?? '-');
                 $mFreq = e($med['frequency'] ?? ($med['instructions'] ?? '-'));
                 $mDur = e($med['duration'] ?? '-');
+                $mInstr = ! empty($med['instructions']) && ! empty($med['frequency'])
+                    ? "<div style='color: #64748b; font-size: 12px; margin-top: 2px;'>".e($med['instructions']).'</div>'
+                    : '';
                 $medsRows .= "
                 <tr style='border-bottom: 1px solid #e2e8f0;'>
                     <td style='padding: 10px 14px; font-weight: 700; color: #1e293b; text-align: right;'>{$num}</td>
                     <td style='padding: 10px 14px; font-weight: 800; color: #0f172a; text-align: right;'>{$mName}</td>
-                    <td style='padding: 10px 14px; color: #334155; text-align: right;'>{$mDose} - {$mFreq} ({$mDur})</td>
+                    <td style='padding: 10px 14px; color: #334155; text-align: right;'>{$mDose} - {$mFreq} ({$mDur}){$mInstr}</td>
                 </tr>";
             }
         } else {
@@ -6557,7 +6566,7 @@ HTML;
         <div class="header">
             <div>
                 <h2 style="margin: 0; color: #1e293b;">{$clinicName}</h2>
-                <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">الطبيب المعالج: د. {$doctorName} ({$doctorSpecialty})</p>
+                <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">الطبيب المعالج: {$doctorTitle} ({$doctorSpecialty})</p>
             </div>
             <div style="text-align: left; font-size: 12px; color: #64748b;">
                 <div>التاريخ: {$date}</div>
@@ -6580,10 +6589,7 @@ HTML;
                 {$medsRows}
             </tbody>
         </table>
-        <div style="margin-top: 16px; background: #f8fafc; border-radius: 10px; padding: 12px 16px; font-size: 13px;">
-            <strong>ملاحظات وتوصيات:</strong><br>
-            {$safeNotes}
-        </div>
+        {$notesBox}
         <div style="margin-top: 24px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 12px;">
             وثيقة طبية رسمية صادرة إلكترونياً من العيادة وتغني عن الوصفة الورقية.
         </div>

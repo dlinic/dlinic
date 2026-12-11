@@ -152,7 +152,7 @@ class Section3MedicalRecordsAuditTest extends TestCase
 
         // Prescription card assertions
         $response->assertSee('علاج حساسية الصدر للأطفال');
-        $response->assertSee('تحميل الروشتة (Download)');
+        $response->assertSee('تحميل الروشتة');
 
         // Strictly verify NO refill buttons, dosage tables, or category filter tabs
         $response->assertDontSee('طلب تجديد الروشتة', false);

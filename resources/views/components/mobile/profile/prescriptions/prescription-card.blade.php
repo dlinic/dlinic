@@ -27,6 +27,35 @@
         </div>
     </div>
 
+    {{-- Medicines of a clinic-written prescription, so the patient need not open the file. --}}
+    @if (! empty($rx['medications']))
+        <div class="space-y-2">
+            <span class="text-[10px] font-black text-clinic-muted block">{{ __('mobile.profile.components.rx_medications') }}</span>
+            @foreach ($rx['medications'] as $med)
+                <div class="flex items-start gap-2 bg-clinic-bg-subtle rounded-xl p-2.5 border border-clinic-border/60">
+                    <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 mt-0.5">medication</span>
+                    <div class="min-w-0 space-y-0.5">
+                        <span class="text-xs font-black text-clinic-text block bidi-auto">{{ $med['name'] }}@if ($med['dose'] !== '') <bdi class="font-medium text-clinic-muted">({{ $med['dose'] }})</bdi>@endif</span>
+                        @php
+                            $medDetails = array_filter([
+                                $med['frequency'],
+                                $med['duration'] !== '' ? __('mobile.profile.components.rx_for_duration', ['duration' => $med['duration']]) : '',
+                            ]);
+                        @endphp
+                        @if (! empty($medDetails))
+                            <span class="text-[11px] text-clinic-text/80 font-medium block">
+                                @foreach ($medDetails as $detail)<bdi>{{ $detail }}</bdi>@if (! $loop->last) · @endif @endforeach
+                            </span>
+                        @endif
+                        @if ($med['instructions'] !== '')
+                            <span class="text-[11px] text-clinic-muted font-medium block bidi-auto">{{ $med['instructions'] }}</span>
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     <!-- زر تحميل الروشتة -->
     <div>
         <a href="{{ $downloadUrl }}" 

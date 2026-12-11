@@ -297,6 +297,61 @@ class Section8DirectRevenueAndEPrescriptionsE2ETest extends TestCase
     }
 
     /**
+     * A clinic prescription as the patient gets it: medicines on the card, a clear file
+     * name, the doctor's title once, instructions in the table, notes not repeating them.
+     */
+    public function test_patient_sees_medicines_and_a_clean_prescription_file(): void
+    {
+        $this->doctorStaffA->update(['name' => 'د. سارة حسن']);
+        $this->actingAs($this->doctorStaffA, 'staff');
+        session(['active_clinic_id' => $this->clinicA->id]);
+        Appointment::create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'service_id' => $this->serviceA->id,
+            'patient_id' => $this->patientA->id,
+            'clinic_staff_id' => $this->doctorStaffA->id,
+            'appointment_date' => now()->toDateString(),
+            'start_time' => '09:00:00',
+            'end_time' => '09:30:00',
+            'status' => 'confirmed',
+        ]);
+
+        $result = app(\App\Services\Mobile\DoctorAdminHubService::class)->storePrescription([
+            'patient_id' => $this->patientA->id,
+            'title' => 'Acne follow-up',
+            'date' => now()->format('Y-m-d'),
+            'medications' => [
+                ['name' => 'Doxycycline 100mg', 'dose' => '1 capsule', 'frequency' => 'Once daily', 'duration' => '30 days', 'instructions' => 'After breakfast'],
+            ],
+            'general_notes' => 'Drink plenty of water.',
+        ]);
+        $this->assertTrue($result['success'], $result['message'] ?? '');
+        $rx = $result['prescription'];
+
+        $response = app(\App\Services\FileService::class)->download($rx->file_path);
+        ob_start();
+        $response->sendContent();
+        $html = (string) ob_get_clean();
+        $this->assertStringNotContainsString('د. د.', $html);
+        $this->assertStringContainsString('الطبيب المعالج: د. سارة حسن', $html);
+        $this->assertStringContainsString('After breakfast', $html);
+        $this->assertStringContainsString('Drink plenty of water.', $html);
+        $this->assertSame(1, substr_count($html, 'Doxycycline 100mg'), 'medicines are listed once, in the table');
+
+        $this->app['auth']->forgetGuards(); // the doctor is no longer signed in
+        $this->actingAs($this->patientA, 'patient');
+        $this->get(route('mobile.profile.prescriptions'))
+            ->assertOk()
+            ->assertSee('Doxycycline 100mg')
+            ->assertSee('After breakfast');
+
+        $download = $this->get(route('mobile.profile.prescriptions.download', ['id' => $rx->id]));
+        $download->assertOk();
+        $this->assertStringContainsString('Prescription-RX-'.$rx->id.'.html', (string) $download->headers->get('Content-Disposition'));
+    }
+
+    /**
      * Test 5: Patient can view their prescriptions with refill badges and details.
      */
     public function test_patient_can_view_prescriptions_with_dosage_and_refill_badge(): void

@@ -121,7 +121,11 @@ class PrescriptionService
 
         return $this->fileService->download(
             filePath: $prescription->file_path,
-            downloadName: $prescription->file_name ?: ($prescription->title.'.'.($prescription->file_type ?: 'pdf')),
+            // A clinic-written prescription is stored under a technical name; the patient gets
+            // "Prescription-RX-<id>". A patient's own upload keeps its original name.
+            downloadName: $prescription->source === 'doctor_issued'
+                ? 'Prescription-RX-'.$prescription->id.'.'.(pathinfo((string) $prescription->file_path, PATHINFO_EXTENSION) ?: 'html')
+                : ($prescription->file_name ?: ($prescription->title.'.'.($prescription->file_type ?: 'pdf'))),
             disk: 'local'
         );
     }

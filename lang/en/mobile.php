@@ -1834,6 +1834,8 @@ return [
             'mh_surgeries_title' => 'Previous Surgeries & Procedures',
             'mh_surgeries_subtitle' => 'Documented surgical history',
             'rx_download_btn' => 'Download Prescription',
+            'rx_medications' => 'Medicines',
+            'rx_for_duration' => 'for :duration',
             'rx_stats_title' => 'Recorded Prescriptions',
             'rx_stats_total_prefix' => 'Total',
             'rx_stats_total_suffix' => 'prescriptions in your file',

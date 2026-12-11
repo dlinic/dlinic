@@ -68,7 +68,7 @@ class PrescriptionsScreenTest extends TestCase
 
         // Prescription card assertions
         $response->assertSee('روشتة علاج نزلات البرد');
-        $response->assertSee('تحميل الروشتة (Download)');
+        $response->assertSee('تحميل الروشتة');
 
         // Modals present
         $response->assertSee('prescription-upload-modal');

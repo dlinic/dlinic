@@ -135,6 +135,7 @@ class PatientSubScreensService
                 'file_size' => $record->formatted_file_size,
                 'file_type' => strtoupper((string) ($record->file_type ?: 'PDF')),
                 'source' => $record->source,
+                'medications' => $record->medicationsList(),
             ];
         })->values()->all();
 

@@ -68,6 +68,34 @@ class Prescription extends Model
         return $summary !== '' ? $summary : trim((string) ($data['general_notes'] ?? ''));
     }
 
+    /**
+     * The medicines of a clinic-written prescription (name, dose, frequency, duration,
+     * instructions), empty for an uploaded file.
+     */
+    public function medicationsList(): array
+    {
+        $data = json_decode((string) $this->notes, true);
+        if (! is_array($data) || ! is_array($data['medications'] ?? null)) {
+            return [];
+        }
+
+        $list = [];
+        foreach ($data['medications'] as $med) {
+            if (! is_array($med) || trim((string) ($med['name'] ?? '')) === '') {
+                continue;
+            }
+            $list[] = [
+                'name' => trim((string) $med['name']),
+                'dose' => trim((string) ($med['dose'] ?? '')),
+                'frequency' => trim((string) ($med['frequency'] ?? '')),
+                'duration' => trim((string) ($med['duration'] ?? '')),
+                'instructions' => trim((string) ($med['instructions'] ?? '')),
+            ];
+        }
+
+        return $list;
+    }
+
     /** How many medicines are listed (at least 1 for an uploaded file). */
     public function medicationsCount(): int
     {
