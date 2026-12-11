@@ -84,9 +84,10 @@
                 <span>{{ __('mobile.home.rx_and_labs') }}</span>
                 <span class="material-symbols-outlined text-[15px] rtl:rotate-0 ltr:rotate-180" aria-hidden="true">arrow_back</span>
             </a>
-            <div class="flex items-center gap-1.5 text-[10px] text-white/95 font-bold whitespace-nowrap">
+            {{-- Wraps instead of running off the card (English is longer than Arabic). --}}
+            <div class="flex items-center gap-1.5 text-[10px] text-white/95 font-bold min-w-0">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></span>
-                <span>{{ $followUpStatus }}</span>
+                <span class="leading-snug">{{ $followUpStatus }}</span>
             </div>
         </div>
     </div>

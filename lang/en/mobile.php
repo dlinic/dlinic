@@ -1490,7 +1490,7 @@ return [
         'doctor_clinic_default' => 'Doctor Clinic',
         'index_title' => 'My Account & Medical File - :doctor Clinic',
         'index_header_title' => 'My Account & Medical File',
-        'index_subtitle' => 'Unified File • #:file',
+        'index_subtitle' => 'Unified File • :file',
         'not_available' => 'Unavailable',
         'not_recorded' => 'Not recorded',
         'edit_title' => 'Edit Profile - :clinic',
