@@ -341,6 +341,7 @@ class PatientSubScreensController extends Controller
         if ($patient instanceof Patient) {
             abort_unless($patient->clinic_id, 403, __('mobile.backend.profile.account_no_clinic'));
             abort_if(\App\Models\BlockedPhone::isBlocked((string) $patient->phone), 403, __('mobile.backend.profile.phone_blocked'));
+            $this->scopeDownloadToClinic((int) $patient->clinic_id);
 
             return [$patient, null];
         }
@@ -360,8 +361,22 @@ class PatientSubScreensController extends Controller
             || $staff->hasPermission('manage_patients')
             || $staff->hasPermission('manage_prescriptions');
         abort_unless($canReadClinicFiles, 403, __('mobile.backend.profile.no_medical_download_permission'));
+        $this->scopeDownloadToClinic((int) $staff->clinic_id);
 
         return [null, $staff];
+    }
+
+    /**
+     * The download links sit outside the patient/staff route groups, so nothing has picked
+     * the clinic yet and the tenant scope hides every record (a 404). Use the signed-in
+     * person's own clinic; the ownership checks in the services still apply.
+     */
+    private function scopeDownloadToClinic(int $clinicId): void
+    {
+        $tenants = app(\App\Services\Tenancy\TenantManager::class);
+        if ($tenants->getTenantId() !== $clinicId) {
+            $tenants->setTenantById($clinicId);
+        }
     }
 
     /**

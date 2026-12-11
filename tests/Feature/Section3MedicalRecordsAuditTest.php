@@ -202,6 +202,47 @@ class Section3MedicalRecordsAuditTest extends TestCase
     }
 
     /**
+     * On the phone the download is its own request: no clinic has been picked yet
+     * (the link sits outside the patient route group). It used to 404 there, while the
+     * tests passed only because the clinic stayed set from the upload.
+     */
+    public function test_s3_3b_download_works_when_the_request_starts_without_a_clinic(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->patientA1, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic1->id])
+            ->postJson(route('mobile.profile.prescriptions.upload'), [
+                'file' => UploadedFile::fake()->image('rx.png', 400, 400),
+                'title' => 'Fresh request prescription',
+            ])->assertStatus(201);
+        $this->actingAs($this->patientA1, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinic1->id])
+            ->postJson(route('mobile.profile.lab-reports.upload'), [
+                'file' => UploadedFile::fake()->image('lab.png', 400, 400),
+                'title' => 'Fresh request lab',
+                'lab_name' => 'Lab',
+                'report_date' => now()->toDateString(),
+            ])->assertStatus(201);
+
+        $prescription = Prescription::where('title', 'Fresh request prescription')->firstOrFail();
+        $labReport = LabReport::where('title', 'Fresh request lab')->firstOrFail();
+
+        // Like the phone: no website login; the app session names the patient.
+        $this->app['auth']->forgetGuards();
+        $this->partialMock(\App\Services\Mobile\MobileBrowserSession::class, fn ($mock) => $mock->shouldReceive('resolvePatient')->andReturn($this->patientA1));
+
+        app(\App\Services\Tenancy\TenantManager::class)->forget();
+        $this->get(route('mobile.profile.prescriptions.download', ['id' => $prescription->id]))
+            ->assertStatus(200)->assertHeader('content-disposition');
+
+        app(\App\Services\Tenancy\TenantManager::class)->forget();
+        $this->app['auth']->forgetGuards();
+        $this->get(route('mobile.profile.lab-reports.download', ['id' => $labReport->id]))
+            ->assertStatus(200)->assertHeader('content-disposition');
+    }
+
+    /**
      * 4. Lab Reports: Requires lab_name and report_date; download works securely.
      */
     public function test_s3_4_patient_can_upload_and_download_lab_report_with_required_fields(): void
