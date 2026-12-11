@@ -696,8 +696,8 @@
                 selectedPermissionKeys.clear();
                 renderPermissionsChecklist();
 
+                // The keyboard opens only when the doctor taps the field.
                 openModalUI('role-modal', 'role-card');
-                setTimeout(() => document.getElementById('role-name-input')?.focus(), 200);
             };
 
             window.openEditRoleModal = function (roleId) {

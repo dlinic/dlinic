@@ -57,4 +57,16 @@ class NoBrowserDialogsTest extends TestCase
             $this->assertStringContainsString('data-app-confirm=', $source, $view);
         }
     }
+
+    public function test_add_and_edit_forms_do_not_open_the_keyboard_by_themselves(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $checks = [
+            'resources/views/mobile/doctor-admin/roles.blade.php' => "getElementById('role-name-input')?.focus()",
+            'resources/views/mobile/doctor-admin/services-pricing.blade.php' => "getElementById('add_title').focus()",
+        ];
+        foreach ($checks as $view => $call) {
+            $this->assertStringNotContainsString($call, file_get_contents($root.'/'.$view), $view);
+        }
+    }
 }
