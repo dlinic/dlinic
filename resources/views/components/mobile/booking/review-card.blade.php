@@ -39,8 +39,8 @@
         <!-- Full-Width Detail Rows (No Text Truncation) -->
         <div class="space-y-3">
             
-            <!-- 1. Branch Detail Row -->
-            <div class="bg-clinic-bg-subtle/70 rounded-2xl p-3 border border-clinic-border/70 flex items-start gap-3">
+            <!-- 1. Branch Detail Row (hidden for an online consultation) -->
+            <div id="review-branch-row" class="bg-clinic-bg-subtle/70 rounded-2xl p-3 border border-clinic-border/70 flex items-start gap-3">
                 <div class="w-9 h-9 rounded-xl bg-clinic-card text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-border shadow-2xs mt-0.5">
                     <span class="material-symbols-outlined text-[18px]">apartment</span>
                 </div>

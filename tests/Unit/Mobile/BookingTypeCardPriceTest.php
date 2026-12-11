@@ -33,7 +33,8 @@ class BookingTypeCardPriceTest extends TestCase
     {
         $js = file_get_contents(base_path('resources/js/mobile/services/bookingManager.js'));
 
-        $this->assertMatchesRegularExpression("/function toggleServicesForType\(typeId\) \{.*?step-service-container.*?toggle\('hidden', typeId === 'video_call'\)/s", $js);
+        $this->assertMatchesRegularExpression("/function toggleServicesForType\(typeId\) \{.*?isOnline = typeId === 'video_call'.*?'step-service-container', 'step-branch-container', 'review-branch-row'.*?toggle\('hidden', isOnline\)/s", $js);
+        $this->assertStringContainsString('id="review-branch-row"', file_get_contents(base_path('resources/views/components/mobile/booking/review-card.blade.php')));
         $this->assertStringContainsString('toggleServicesForType(typeId);', $js);
         $this->assertStringContainsString("if (!state.serviceId && state.consultationType !== 'video_call') {", $js);
         $this->assertStringContainsString("serviceIdToSend <= 0 || state.consultationType === 'video_call'", $js);

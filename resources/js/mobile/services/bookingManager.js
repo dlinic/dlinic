@@ -472,10 +472,13 @@ export function initBookingManager() {
         if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
     }
 
-    // An online consultation has no service: hide the services list while it is chosen.
+    // An online consultation has no service and no branch to pick: hide both while it is chosen.
+    // The default branch is still sent with the booking, as the clinic's own record.
     function toggleServicesForType(typeId) {
-        const servicesSection = document.getElementById('step-service-container');
-        if (servicesSection) servicesSection.classList.toggle('hidden', typeId === 'video_call');
+        const isOnline = typeId === 'video_call';
+        ['step-service-container', 'step-branch-container', 'review-branch-row'].forEach((id) => {
+            document.getElementById(id)?.classList.toggle('hidden', isOnline);
+        });
     }
     toggleServicesForType(state.consultationType);
 
