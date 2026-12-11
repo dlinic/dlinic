@@ -1240,7 +1240,6 @@
             modal.classList.add('opacity-100');
             modal.querySelector('div').classList.remove('translate-y-full');
             modal.querySelector('div').classList.add('translate-y-0');
-            setTimeout(() => document.getElementById('add_title')?.focus(), 150);
         }
 
         function closeAddModal() {
