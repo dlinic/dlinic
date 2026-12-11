@@ -4145,5 +4145,12 @@
     "لا يوجد استشارة أونلاين اليوم": "No online consultations today",
     "متوسط وقت الرد: :time": "Average reply time: :time",
     "لا توجد أدوار بعد. أنشئ دوراً للطاقم أولاً من شاشة الأدوار والصلاحيات.": "No roles yet. Create a staff role first from the Roles & Permissions screen.",
-    "إنشاء دور جديد": "Create a new role"
+    "إنشاء دور جديد": "Create a new role",
+    "حجم صورة الستوري يجب ألا يتجاوز 10 ميجابايت.": "A story photo must not be larger than 10 MB.",
+    "اختر فيديو أو صورة لنشر الستوري.": "Choose a video or a photo to post the story.",
+    "صيغة الملف غير مدعومة. المسموح: فيديو MP4, MOV, WebM أو صورة JPG, PNG, WebP.": "Unsupported file type. Allowed: MP4, MOV, WebM video or JPG, PNG, WebP photo.",
+    "فيديو أو صورة الستوري (إجباري - الفيديو أقصى مدة 60 ثانية)": "Story video or photo (required - video up to 60 seconds)",
+    "اضغط لاختيار فيديو أو صورة الحالة": "Tap to choose the story video or photo",
+    "فيديو MP4, MOV, WebM (حتى 50MB و 60 ثانية) أو صورة JPG, PNG (حتى 10MB)": "MP4, MOV, WebM video (up to 50MB and 60 seconds) or JPG, PNG photo (up to 10MB)",
+    "يرجى اختيار فيديو أو صورة أولاً.": "Please choose a video or a photo first."
 }

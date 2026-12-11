@@ -58,6 +58,7 @@ class Story extends Model
 
     protected $appends = [
         'video_url',
+        'media_type',
         'is_expired',
         'remaining_seconds',
         'remaining_hours',
@@ -93,6 +94,16 @@ class Story extends Model
         }
 
         return Storage::disk('public')->url($this->video_path);
+    }
+
+    /**
+     * 'image' for a photo story, 'video' otherwise (read from the stored file's extension).
+     */
+    public function getMediaTypeAttribute(): string
+    {
+        $ext = strtolower(pathinfo(parse_url((string) $this->video_path, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION));
+
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], true) ? 'image' : 'video';
     }
 
     /**

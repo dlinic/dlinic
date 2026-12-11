@@ -256,6 +256,49 @@ class DoctorStoryTest extends TestCase
         Storage::disk('public')->assertExists($story->video_path);
     }
 
+    public function test_doctor_can_post_a_photo_story(): void
+    {
+        Sanctum::actingAs($this->doctor, ['clinic:' . $this->clinic1->id]);
+
+        $response = $this->withHeaders([
+            'X-Clinic-ID' => (string) $this->clinic1->id,
+            'Accept'      => 'application/json',
+        ])->post('/api/v1/doctor/stories', [
+            'video' => UploadedFile::fake()->image('story.jpg', 720, 1280),
+            'title' => 'صورة اليوم',
+        ]);
+
+        $response->assertStatus(201);
+        $story = Story::find($response->json('data.id'));
+        $this->assertNotNull($story);
+        $this->assertSame('image', $story->media_type);
+        $this->assertSame('image', $response->json('data.media_type'));
+        $this->assertSame(\Modules\ClinicVideo\Services\StoryService::IMAGE_DURATION_SECONDS, (int) $story->duration_seconds);
+        Storage::disk('public')->assertExists($story->video_path);
+    }
+
+    public function test_a_photo_story_over_10_mb_is_refused(): void
+    {
+        Sanctum::actingAs($this->doctor, ['clinic:' . $this->clinic1->id]);
+
+        $response = $this->withHeaders([
+            'X-Clinic-ID' => (string) $this->clinic1->id,
+            'Accept'      => 'application/json',
+        ])->post('/api/v1/doctor/stories', [
+            'video' => UploadedFile::fake()->create('big.jpg', 11 * 1024, 'image/jpeg'),
+        ]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('video');
+        $this->assertSame(0, Story::count());
+    }
+
+    public function test_a_video_story_is_marked_as_video(): void
+    {
+        $story = new Story(['video_path' => 'stories/1/abc.mp4']);
+        $this->assertSame('video', $story->media_type);
+        $this->assertSame('image', (new Story(['video_path' => 'stories/1/abc.webp']))->media_type);
+    }
+
     public function test_authorized_staff_with_manage_media_can_upload_story(): void
     {
         Sanctum::actingAs($this->authorizedStaff, ['clinic:' . $this->clinic1->id]);

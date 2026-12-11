@@ -21,6 +21,9 @@ use Modules\ClinicVideo\Http\Resources\StoryResource;
 class StoryService
 {
     public const MAX_DURATION_SECONDS = 60;
+
+    /** How long a photo story shows, in seconds. */
+    public const IMAGE_DURATION_SECONDS = 7;
     public const EXPIRATION_HOURS = 24;
 
     public function __construct(
@@ -260,7 +263,9 @@ class StoryService
 
         // 2. Validate duration (max 60 seconds)
         $durationSeconds = isset($data['duration_seconds']) ? (int) $data['duration_seconds'] : null;
-        $detectedDuration = $this->detectDurationInSeconds($file);
+        // A photo story shows for a fixed time; only a video has a length to read.
+        $isImage = str_starts_with(strtolower((string) $file->getMimeType()), 'image/');
+        $detectedDuration = $isImage ? null : $this->detectDurationInSeconds($file);
 
         if ($detectedDuration !== null && $detectedDuration > self::MAX_DURATION_SECONDS) {
             return [
@@ -278,7 +283,7 @@ class StoryService
             ];
         }
 
-        $finalDuration = $durationSeconds ?? $detectedDuration ?? 15;
+        $finalDuration = $durationSeconds ?? $detectedDuration ?? ($isImage ? self::IMAGE_DURATION_SECONDS : 15);
 
         // 3. Validate size limits, compress images if applicable, and store onto public/R2 disk
         $this->storageConfig->applyRuntimeConfig();

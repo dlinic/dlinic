@@ -28,7 +28,9 @@
             @else
                 @foreach ($data['stories'] as $story)
                     <article class="overflow-hidden rounded-3xl border border-clinic-border bg-clinic-card">
-                        @if ($story['video_url'])
+                        @if ($story['video_url'] && ($story['media_type'] ?? 'video') === 'image')
+                            <img src="{{ $story['video_url'] }}" alt="{{ $story['title'] }}" class="w-full max-h-[420px] object-contain bg-black">
+                        @elseif ($story['video_url'])
                             <video controls preload="metadata" class="w-full max-h-[420px] bg-black" aria-label="{{ $story['title'] }}">
                                 <source src="{{ $story['video_url'] }}">
                             </video>

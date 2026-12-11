@@ -29,6 +29,7 @@ class StoryResource extends JsonResource
             'is_liked'          => (bool) ($this->is_liked ?? false),
             'is_viewed'         => (bool) ($this->is_viewed ?? false),
             'video_url'         => $this->video_url,
+            'media_type'        => $this->media_type,
             'is_expired'        => (bool) $this->is_expired,
             'remaining_seconds' => (int) $this->remaining_seconds,
             'remaining_hours'   => (float) $this->remaining_hours,

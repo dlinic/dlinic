@@ -95,17 +95,17 @@
                 <!-- اختيار ملف الفيديو -->
                 <div class="space-y-2">
                     <label class="text-xs font-bold text-clinic-text flex items-center justify-between">
-                        <span>{{ __('فيديو الستوري (إجباري - أقصى مدة 60 ثانية)') }} <span class="text-rose-500">*</span></span>
+                        <span>{{ __('فيديو أو صورة الستوري (إجباري - الفيديو أقصى مدة 60 ثانية)') }} <span class="text-rose-500">*</span></span>
                         <span id="story-duration-badge" class="hidden text-[11px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-lg font-mono font-bold">00:00</span>
                     </label>
 
                     <div id="story-dropzone-box" class="border-2 border-dashed border-clinic-border rounded-2xl p-5 flex flex-col items-center justify-center space-y-2 cursor-pointer hover:border-emerald-500/50 transition-colors relative">
-                        <input type="file" id="story-file-input" accept="video/mp4,video/quicktime,video/webm" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10">
+                        <input type="file" id="story-file-input" accept="video/mp4,video/quicktime,video/webm,image/jpeg,image/png,image/webp" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10">
                         <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                             <span class="material-symbols-outlined text-[26px]">video_call</span>
                         </div>
-                        <span id="story-filename" class="text-xs font-bold text-clinic-text">{{ __('اضغط لاختيار فيديو الحالة') }}</span>
-                        <span class="text-[11px] text-clinic-muted font-mono">{{ __('MP4, MOV, WebM (أقصى حجم 50MB و 60 ثانية)') }}</span>
+                        <span id="story-filename" class="text-xs font-bold text-clinic-text">{{ __('اضغط لاختيار فيديو أو صورة الحالة') }}</span>
+                        <span class="text-[11px] text-clinic-muted font-mono">{{ __('فيديو MP4, MOV, WebM (حتى 50MB و 60 ثانية) أو صورة JPG, PNG (حتى 10MB)') }}</span>
                     </div>
 
                     <!-- Video Preview Player (Hidden until selected) -->
@@ -120,6 +120,7 @@
                             </button>
                         </div>
                         <video id="story-preview-player" class="w-full max-h-56 rounded-2xl bg-black border border-slate-700 shadow-md" controls preload="metadata"></video>
+                        <img id="story-preview-image" alt="" class="hidden w-full max-h-56 object-contain rounded-2xl bg-black border border-slate-700 shadow-md">
                     </div>
 
                     <div id="story-file-error-msg" class="hidden text-xs font-bold text-rose-500 flex items-center gap-1 pt-1">
@@ -188,7 +189,9 @@
                                 <div class="flex items-center gap-3">
                                     <!-- Play Thumbnail -->
                                     <div class="w-14 h-14 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer group" onclick="openStoryPlayer({{ $index }})">
-                                        @if($story->video_url)
+                                        @if($story->video_url && $story->media_type === 'image')
+                                            <img src="{{ $story->video_url }}" alt="" class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform">
+                                        @elseif($story->video_url)
                                             <video src="{{ $story->video_url }}" class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform" preload="metadata"></video>
                                         @endif
                                         <div class="absolute inset-0 bg-black/40 flex items-center justify-center">
@@ -306,6 +309,7 @@
             <!-- Video Player Area with Touch Tap Nav (Next/Prev) -->
             <div class="relative flex-1 flex items-center justify-center my-2 overflow-hidden rounded-2xl bg-black">
                 <video id="player-active-video" class="w-full max-h-full object-contain rounded-2xl" playsinline preload="auto"></video>
+                <img id="player-active-image" alt="" class="hidden w-full max-h-full object-contain rounded-2xl">
 
                 <!-- Left Tap Zone (Previous Story) -->
                 <div class="absolute left-0 top-0 w-1/3 h-full z-10 cursor-pointer" onclick="prevStoryInPlayer()"></div>
@@ -349,6 +353,7 @@
                 branch: '{{ addslashes($s->branch?->name ?? __('جميع الفروع')) }}',
                 duration: {{ (int) $s->duration_seconds }},
                 video_url: '{{ $s->video_url }}',
+                media_type: '{{ $s->media_type }}',
                 views: {{ (int) $s->views_count }},
                 likes: {{ (int) $s->likes_count }},
                 remaining_hours: {{ \Illuminate\Support\Js::from(__(':hours س', ['hours' => $s->remaining_hours])) }}
@@ -365,6 +370,8 @@
         var durationBadge = document.getElementById('story-duration-badge');
         var previewWrapper = document.getElementById('story-preview-wrapper');
         var previewPlayer = document.getElementById('story-preview-player');
+        var previewImage = document.getElementById('story-preview-image');
+        var IMAGE_STORY_SECONDS = {{ \Modules\ClinicVideo\Services\StoryService::IMAGE_DURATION_SECONDS }};
         var errorBox = document.getElementById('story-file-error-msg');
         var errorText = document.getElementById('story-file-error-text');
 
@@ -386,6 +393,29 @@
             filenameDisplay.textContent = file.name + ' (' + (file.size / (1024 * 1024)).toFixed(1) + 'MB)';
 
             const objectUrl = URL.createObjectURL(file);
+
+            // A photo story: show the photo; it plays for a fixed time.
+            if ((file.type || '').startsWith('image/')) {
+                if (file.size > 10 * 1024 * 1024) {
+                    showStoryError({{ \Illuminate\Support\Js::from(__('حجم صورة الستوري يجب ألا يتجاوز 10 ميجابايت.')) }});
+                    clearSelectedStoryFile();
+                    return;
+                }
+                previewPlayer.pause();
+                previewPlayer.removeAttribute('src');
+                previewPlayer.classList.add('hidden');
+                previewImage.src = objectUrl;
+                previewImage.classList.remove('hidden');
+                previewWrapper.classList.remove('hidden');
+                detectedDuration = IMAGE_STORY_SECONDS;
+                durationBadge.textContent = {{ \Illuminate\Support\Js::from(__('المدة: ')) }} + IMAGE_STORY_SECONDS + {{ \Illuminate\Support\Js::from(__(' ثانية')) }};
+                durationBadge.classList.remove('hidden');
+                return;
+            }
+
+            previewImage.classList.add('hidden');
+            previewImage.removeAttribute('src');
+            previewPlayer.classList.remove('hidden');
             previewPlayer.src = objectUrl;
             previewWrapper.classList.remove('hidden');
 
@@ -404,7 +434,10 @@
 
         function clearSelectedStoryFile() {
             fileInput.value = '';
-            filenameDisplay.textContent = {{ \Illuminate\Support\Js::from(__('اضغط لاختيار فيديو الحالة')) }};
+            filenameDisplay.textContent = {{ \Illuminate\Support\Js::from(__('اضغط لاختيار فيديو أو صورة الحالة')) }};
+            previewImage.classList.add('hidden');
+            previewImage.removeAttribute('src');
+            previewPlayer.classList.remove('hidden');
             durationBadge.classList.add('hidden');
             previewWrapper.classList.add('hidden');
             previewPlayer.pause();
@@ -426,7 +459,7 @@
         async function submitStoryUpload() {
             const file = fileInput.files[0];
             if (!file) {
-                showStoryError({{ \Illuminate\Support\Js::from(__('يرجى اختيار ملف الفيديو أولاً.')) }});
+                showStoryError({{ \Illuminate\Support\Js::from(__('يرجى اختيار فيديو أو صورة أولاً.')) }});
                 return;
             }
 
@@ -574,6 +607,7 @@
         // 🔹 WhatsApp Stories Player Implementation
         var playerModal = document.getElementById('story-player-modal');
         var playerVideo = document.getElementById('player-active-video');
+        var playerImage = document.getElementById('player-active-image');
         var playerTitle = document.getElementById('player-story-title');
         var playerBranch = document.getElementById('player-story-branch');
         var playerViews = document.getElementById('player-story-views');
@@ -593,6 +627,7 @@
             playerModal.classList.add('hidden');
             playerVideo.pause();
             playerVideo.removeAttribute('src');
+            playerImage.removeAttribute('src');
             if (progressInterval) clearInterval(progressInterval);
         }
 
@@ -631,11 +666,37 @@
                 }
             });
 
+            if (progressInterval) clearInterval(progressInterval);
+
+            // A photo story shows for its set time, then moves on.
+            if (story.media_type === 'image') {
+                playerVideo.pause();
+                playerVideo.removeAttribute('src');
+                playerVideo.ontimeupdate = null;
+                playerVideo.onended = null;
+                playerVideo.classList.add('hidden');
+                playerImage.src = story.video_url;
+                playerImage.classList.remove('hidden');
+                const totalMs = Math.max(1, story.duration || IMAGE_STORY_SECONDS) * 1000;
+                const startedAt = Date.now();
+                progressInterval = setInterval(() => {
+                    const pct = Math.min(100, ((Date.now() - startedAt) / totalMs) * 100);
+                    const activeFill = document.getElementById('prog-fill-' + currentPlayIndex);
+                    if (activeFill) activeFill.style.width = pct + '%';
+                    if (pct >= 100) {
+                        clearInterval(progressInterval);
+                        nextStoryInPlayer();
+                    }
+                }, 100);
+                return;
+            }
+
+            playerImage.classList.add('hidden');
+            playerImage.removeAttribute('src');
+            playerVideo.classList.remove('hidden');
             playerVideo.src = story.video_url;
             playerVideo.currentTime = 0;
             playerVideo.play().catch(() => {});
-
-            if (progressInterval) clearInterval(progressInterval);
 
             playerVideo.ontimeupdate = function() {
                 if (playerVideo.duration > 0) {

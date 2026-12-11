@@ -114,6 +114,7 @@ class BookingFlowService
                     'id' => $story->id,
                     'title' => $story->localized('title') ?: __('mobile.backend.booking.clinic_video_default'),
                     'video_url' => $story->video_url,
+                    'media_type' => $story->media_type,
                     'duration' => gmdate('i:s', (int) $story->duration_seconds),
                     'views' => (int) $story->views_count,
                     'likes' => (int) $story->likes_count,
