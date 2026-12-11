@@ -275,21 +275,50 @@
                     return !/^(button|submit|reset|checkbox|radio|file|range|color|hidden|image)$/i.test(el.type || '');
                 }
 
+                function scrollAreaOf(el) {
+                    for (var n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+                        var oy = getComputedStyle(n).overflowY;
+                        if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+                    }
+                    return null;
+                }
+
+                // The whole page must never scroll: only the content area inside it does. Otherwise the
+                // header slides off the top and an empty gap is left above the keyboard.
+                function pinPage() {
+                    if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) {
+                        window.scrollTo(0, 0);
+                        document.documentElement.scrollTop = 0;
+                        document.body.scrollTop = 0;
+                    }
+                }
+
                 function revealFocusedField() {
                     var h = parseFloat(root.style.getPropertyValue('--kb')) || 0;
                     var el = document.activeElement;
+                    pinPage();
                     if (h <= 0 || !isTypingField(el)) return;
+                    var area = scrollAreaOf(el);
+                    if (!area) return;
+                    var areaRect = area.getBoundingClientRect();
+                    var top = Math.max(0, areaRect.top) + 8;
+                    var bottom = Math.min(window.innerHeight - h, areaRect.bottom) - 12;
+                    // A sticky button bar at the bottom of the area covers part of it.
+                    var bars = area.querySelectorAll('[data-sticky-bottom-action="true"], .sticky.bottom-0');
+                    for (var i = 0; i < bars.length; i++) {
+                        var b = bars[i].getBoundingClientRect();
+                        if (b.height > 0 && b.top < bottom && b.top > top) bottom = b.top - 8;
+                    }
                     var rect = el.getBoundingClientRect();
-                    var visibleBottom = window.innerHeight - h - 16;
-                    // Inside the page's scroll area the bottom nav also covers part of the screen.
-                    var main = document.getElementById('mobile-main-viewport');
-                    if (main && main.contains(el)) {
-                        visibleBottom = Math.min(visibleBottom, main.getBoundingClientRect().bottom - 8);
-                    }
-                    if (rect.bottom > visibleBottom || rect.top < 0) {
-                        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                    }
+                    var delta = 0;
+                    if (rect.bottom > bottom) delta = rect.bottom - bottom;
+                    else if (rect.top < top) delta = rect.top - top;
+                    if (delta) area.scrollBy({ top: delta, behavior: 'smooth' });
                 }
+
+                window.addEventListener('scroll', function () {
+                    if (root.classList.contains('native-kb')) pinPage();
+                }, { passive: true });
 
                 window.__dlinicKeyboard = function (height) {
                     var h = Math.max(0, Math.round(Number(height) || 0));
@@ -417,8 +446,8 @@
         @endif
 
         /* Seamless Virtual Keyboard Handling: Prevent squishing scrollable forms */
-        body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
-        body[data-keyboard-open="true"] .sticky.bottom-0 {
+        html:not(.native-kb) body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
+        html:not(.native-kb) body[data-keyboard-open="true"] .sticky.bottom-0 {
             display: none !important;
         }
 
@@ -426,6 +455,10 @@
            stays full size, so shrink the app shell above the keyboard ourselves. Overlays
            inside the shell (bottom sheets) follow it; full-screen fixed overlays stop at the
            keyboard's top edge. Older APKs never set .native-kb. */
+        html.native-kb {
+            overflow: hidden !important;
+            height: 100vh !important;
+        }
         html.native-kb body {
             min-height: 0 !important;
             height: 100vh !important;

@@ -559,8 +559,9 @@ html.dark .input-field-error:focus-within,
 }
 
 /* 📱 Seamless Virtual Keyboard Handling: Prevent squishing scrollable forms */
-body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
-body[data-keyboard-open="true"] .sticky.bottom-0 {
+/* New APKs (html.native-kb) keep the bar above the keyboard: hiding it made the page jump. */
+html:not(.native-kb) body[data-keyboard-open="true"] [data-sticky-bottom-action="true"],
+html:not(.native-kb) body[data-keyboard-open="true"] .sticky.bottom-0 {
     display: none !important;
 }
 
