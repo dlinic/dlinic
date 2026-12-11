@@ -79,6 +79,16 @@ class ClinicMediaPatientSideTest extends TestCase
         $this->assertStringNotContainsString('>share<', $html);
     }
 
+    public function test_the_feed_accepts_the_base_patient_model_that_token_logins_hand_over(): void
+    {
+        $basePatient = \Modules\Patient\Models\Patient::withoutGlobalScopes()->findOrFail($this->patient->id);
+
+        $feed = app(\App\Services\Mobile\ClinicMediaFeed::class)->forHome($this->clinic, $basePatient);
+
+        $this->assertCount(1, $feed['stories']);
+        $this->assertCount(1, $feed['videos']);
+    }
+
     public function test_home_hides_them_when_the_clinic_has_no_media_feature(): void
     {
         ClinicFeature::query()->withoutGlobalScopes()->where('clinic_id', $this->clinic->id)->update(['is_enabled' => false]);

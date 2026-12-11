@@ -146,7 +146,7 @@ class ClinicMediaFeed
     /** The patient's own file at this clinic (a workspace patient has one per clinic). */
     private function patientIdAt(Clinic $clinic, mixed $patient): ?int
     {
-        if (! $patient instanceof Patient) {
+        if (! $patient instanceof \Modules\Patient\Models\Patient) { // the base class: logins may hand either model
             return null;
         }
         if ((int) $patient->clinic_id === (int) $clinic->id || ! $patient->global_profile_id) {
