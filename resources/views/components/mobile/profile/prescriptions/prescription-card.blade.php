@@ -35,7 +35,7 @@
                 <div class="flex items-start gap-2 bg-clinic-bg-subtle rounded-xl p-2.5 border border-clinic-border/60">
                     <span class="material-symbols-outlined text-[16px] text-clinic-primary shrink-0 mt-0.5">medication</span>
                     <div class="min-w-0 space-y-0.5">
-                        <span class="text-xs font-black text-clinic-text block"><bdi>{{ $med['name'] }}</bdi>@if ($med['dose'] !== '') <bdi class="font-medium text-clinic-muted">({{ $med['dose'] }})</bdi>@endif</span>
+                        <span class="text-xs font-black text-clinic-text block"><bdi>{{ $med['name'] }}@if ($med['dose'] !== '') <span class="font-medium text-clinic-muted">({{ $med['dose'] }})</span>@endif</bdi></span>
                         @php
                             // Each part is escaped HTML; the duration value is isolated so "لمدة 30 days" keeps its order.
                             $medDetails = array_filter([
