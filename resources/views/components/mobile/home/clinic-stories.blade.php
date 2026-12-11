@@ -26,7 +26,7 @@
 
     <div id="story-viewer" class="hidden fixed inset-0 z-[90] bg-black text-white flex flex-col" aria-hidden="true" role="dialog" aria-modal="true">
         <div class="absolute top-0 inset-x-0 z-20 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] space-y-3 bg-gradient-to-b from-black/70 to-transparent">
-            <div data-story-bars class="flex gap-1" dir="ltr"></div>
+            <div data-story-bars class="flex gap-1"></div>
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-full overflow-hidden bg-white/20 shrink-0 flex items-center justify-center">
                     @if ($avatar)
