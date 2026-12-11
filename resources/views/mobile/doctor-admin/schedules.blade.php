@@ -676,6 +676,7 @@
                 'am' => __('ص'),
                 'pm' => __('م'),
                 'closed' => __('عطلة العيادة'),
+                'online_closed' => __('لا يوجد استشارة أونلاين اليوم'),
                 'from' => __('من الساعة'),
                 'to' => __('إلى الساعة'),
                 'add_shift' => __('إضافة فترة'),
@@ -785,7 +786,7 @@
                 const text = row.querySelector('.day-time-text');
                 const shifts = [...row.querySelectorAll('.shift-row')];
                 if (!open || shifts.length === 0) {
-                    text.textContent = WEEK_TEXT.closed;
+                    text.textContent = row.closest('.online-panel') ? WEEK_TEXT.online_closed : WEEK_TEXT.closed;
                     return;
                 }
                 text.textContent = shifts.map(s => timeLabel(s.querySelector('.shift-start').value) + ' - ' + timeLabel(s.querySelector('.shift-end').value)).join('، ');
