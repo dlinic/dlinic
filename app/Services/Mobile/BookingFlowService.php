@@ -197,7 +197,9 @@ class BookingFlowService
                 'booking_code' => $appointment->booking_code,
                 'appointment' => [
                     'doctor_name' => $appointment->doctor?->localized('name') ?? $doctor?->localized('name') ?? $clinic?->localized('doctor_name') ?? __('mobile.backend.common.clinic_doctor_fallback'),
-                    'service' => $appointment->service?->localized('title') ?? $service?->localized('title') ?? __('mobile.backend.booking.consult_visit_default'),
+                    'service' => $appointment->service?->localized('title')
+                        ?? ((string) $appointment->consultation_type === 'video_call' ? __('mobile.booking.consultation_type.online_video_title') : null)
+                        ?? $service?->localized('title') ?? __('mobile.backend.booking.consult_visit_default'),
                     'date' => $date,
                     'time' => $timeLocalized,
                     'branch' => ($appointment->branch?->localized('name') ?? $branch?->localized('name') ?? __('mobile.backend.common.clinic_branch_fallback')).($branch?->localized('address') ? ' - '.$branch->localized('address') : ''),

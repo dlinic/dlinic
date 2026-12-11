@@ -178,6 +178,27 @@
                 </div>
             </div>
 
+            @if (!empty($data['online']))
+                <!-- مواعيد الاستشارات الأونلاين: جدول منفصل عن مواعيد الفروع، بأيامه وفتراته -->
+                <div class="online-panel bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-xs space-y-3"
+                     data-clinic-staff-id="{{ $data['online']['clinic_staff_id'] ?? '' }}"
+                     data-slot-duration="{{ $data['online']['slot_duration'] ?? 30 }}">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-2xl bg-clinic-primary-soft text-clinic-primary flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[20px]">video_camera_front</span>
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-black text-clinic-text">{{ __('مواعيد الاستشارات الأونلاين') }}</h4>
+                            <span class="text-[9px] text-clinic-muted font-bold block">{{ __('أيام وساعات منفصلة عن مواعيد الفروع. مدة الاستشارة من الإعدادات: :minutes دقيقة', ['minutes' => $data['online']['slot_duration'] ?? 30]) }}</span>
+                        </div>
+                    </div>
+                    <div class="week-editor space-y-2" data-days='@json($data['online']['working_days'] ?? [])'></div>
+                    <button type="button" id="save-online-hours-btn" onclick="saveOnlineHours()" class="w-full bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-3 rounded-2xl shadow-xs transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span class="material-symbols-outlined text-[18px]">save</span>
+                        <span id="save-online-hours-btn-text">{{ __('حفظ مواعيد الأونلاين') }}</span>
+                    </button>
+                </div>
+            @endif
 
         </div>
 
@@ -795,14 +816,16 @@
             function newShiftFor(row) {
                 const list = row.querySelector('.day-shifts');
                 const last = [...list.querySelectorAll('.shift-row')].pop();
-                const panel = row.closest('.branch-panel');
+                const panel = row.closest('.branch-panel, .online-panel');
                 const template = last || (panel ? panel.querySelector('.shift-row') : null);
+                // Online calls last the length set in the online settings.
+                const onlineSlot = panel && panel.classList.contains('online-panel') ? panel.dataset.slotDuration : '';
                 const start = last ? addMinutes(last.querySelector('.shift-end').value, 60) : (template ? template.querySelector('.shift-start').value : '17:00');
                 const end = last ? addMinutes(start, 180) : (template ? template.querySelector('.shift-end').value : '21:00');
                 return {
                     start_time: start,
                     end_time: end,
-                    slot_duration: template ? template.dataset.slotDuration : '',
+                    slot_duration: onlineSlot || (template ? template.dataset.slotDuration : ''),
                     capacity: template ? template.dataset.capacity : '',
                 };
             }
@@ -908,6 +931,64 @@
                     }
                 } catch (err) {
                     console.error('Error saving schedule:', err);
+                    toast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم لحفظ المواعيد')) }}, 'error');
+                } finally {
+                    if (btn) btn.disabled = false;
+                    if (btnText) btnText.textContent = originalText;
+                }
+            };
+
+            // Online consultation hours: saved as the doctor's whole online week
+            // (POST /api/v1/video-calls/schedules with replace_week), apart from the branches.
+            window.saveOnlineHours = async function () {
+                const panel = document.querySelector('.online-panel');
+                if (!panel) return;
+
+                const schedules = [];
+                for (const row of panel.querySelectorAll('.day-schedule-row')) {
+                    if (!row.querySelector('.day-active-toggle').checked) continue;
+                    const shifts = [...row.querySelectorAll('.shift-row')].map(s => ({
+                        start_time: s.querySelector('.shift-start').value,
+                        end_time: s.querySelector('.shift-end').value,
+                        slot_duration: parseInt(s.dataset.slotDuration || panel.dataset.slotDuration || '30', 10),
+                    })).sort((a, b) => a.start_time.localeCompare(b.start_time));
+                    for (let i = 0; i < shifts.length; i++) {
+                        if (shifts[i].end_time <= shifts[i].start_time) {
+                            toast(row.dataset.dayLabel + ': ' + WEEK_TEXT.end_after_start, 'error');
+                            return;
+                        }
+                        if (i > 0 && shifts[i].start_time < shifts[i - 1].end_time) {
+                            toast(row.dataset.dayLabel + ': ' + WEEK_TEXT.overlap, 'error');
+                            return;
+                        }
+                        schedules.push({ day_of_week: row.dataset.dayKey, ...shifts[i] });
+                    }
+                }
+
+                const btn = document.getElementById('save-online-hours-btn');
+                const btnText = document.getElementById('save-online-hours-btn-text');
+                const originalText = btnText ? btnText.textContent : '';
+                if (btn) btn.disabled = true;
+                if (btnText) btnText.textContent = {{ \Illuminate\Support\Js::from(__('جاري الحفظ والتطبيق...')) }};
+
+                try {
+                    const body = { replace_week: true, schedules };
+                    if (panel.dataset.clinicStaffId) body.clinic_staff_id = parseInt(panel.dataset.clinicStaffId, 10);
+                    const response = await fetch('/api/v1/video-calls/schedules', {
+                        method: 'POST',
+                        headers: getApiHeaders(),
+                        credentials: 'same-origin',
+                        body: JSON.stringify(body)
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (response.ok && result.success) {
+                        toast(result.message || {{ \Illuminate\Support\Js::from(__('تم حفظ مواعيد الاستشارات الأونلاين.')) }}, 'success');
+                    } else {
+                        const firstError = result.errors ? Object.values(result.errors).flat()[0] : null;
+                        toast(firstError || result.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ مواعيد العمل')) }}, 'error');
+                    }
+                } catch (err) {
+                    console.error('Error saving online hours:', err);
                     toast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم لحفظ المواعيد')) }}, 'error');
                 } finally {
                     if (btn) btn.disabled = false;

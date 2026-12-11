@@ -4118,5 +4118,11 @@
     "نهاية الفترة": "Shift end",
     "نهاية الفترة لازم تكون بعد بدايتها.": "A shift must end after it starts.",
     "فيه فترتين متداخلين في نفس اليوم.": "Two shifts overlap on the same day.",
-    "لازم يكون فيه يوم واحد مفتوح على الأقل.": "At least one day must be open."
+    "لازم يكون فيه يوم واحد مفتوح على الأقل.": "At least one day must be open.",
+    "الوقت المختار ليس من مواعيد الاستشارات الأونلاين المتاحة.": "The chosen time is not one of the available online consultation times.",
+    "مواعيد الاستشارات الأونلاين": "Online consultation hours",
+    "أيام وساعات منفصلة عن مواعيد الفروع. مدة الاستشارة من الإعدادات: :minutes دقيقة": "Days and hours apart from the branch hours. Consultation length from settings: :minutes min",
+    "حفظ مواعيد الأونلاين": "Save online hours",
+    "تم حفظ مواعيد الاستشارات الأونلاين.": "Online consultation hours saved.",
+    "لا يمكن قفل يوم عليه استشارات أونلاين قادمة. ألغِ أو انقل الحجوزات أولاً.": "A day with upcoming online consultations cannot be closed. Cancel or move them first."
 }

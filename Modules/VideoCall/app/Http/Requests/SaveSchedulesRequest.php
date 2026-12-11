@@ -17,7 +17,9 @@ class SaveSchedulesRequest extends FormRequest
     {
         return [
             'clinic_staff_id'           => ['nullable', 'integer'],
-            'schedules'                 => ['required', 'array', 'min:1'],
+            'replace_week'              => ['nullable', 'boolean'],
+            // Replacing the whole week may close every day (an empty list).
+            'schedules'                 => $this->boolean('replace_week') ? ['present', 'array'] : ['required', 'array', 'min:1'],
             'schedules.*.day_of_week'   => ['required', 'string', 'in:sunday,monday,tuesday,wednesday,thursday,friday,saturday'],
             'schedules.*.start_time'    => ['required', 'date_format:H:i'],
             'schedules.*.end_time'      => ['required', 'date_format:H:i', 'after:schedules.*.start_time'],

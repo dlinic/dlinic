@@ -152,7 +152,8 @@ class AppointmentService
         $notes = $data['notes'] ?? null;
         $setting = $this->getClinicAppointmentSetting($clinicId);
         $bookingWindowDays = $setting ? $setting->booking_window_days : 7;
-        $requiresApproval = $setting ? (bool) $setting->requires_approval : false;
+        $isOnlineBooking = in_array(($data['consultation_type'] ?? (! empty($data['is_video_call']) ? 'video_call' : '')), ['online', 'video', 'video_call'], true);
+        $requiresApproval = $this->bookingNeedsApproval((int) $clinicId, $isOnlineBooking, $setting);
         $isStaffUser = $actingUser instanceof ClinicStaff;
         $needsClinicApproval = $requiresApproval && ! $isStaffUser;
 
@@ -179,8 +180,18 @@ class AppointmentService
             }
         }
 
-        // 6. Validate slot is within working schedule / exceptions
-        $slotCheck = $this->validateSlotAvailability($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
+        // 6. Validate slot is within working schedule / exceptions. An online consultation
+        // follows the doctor's online hours (the times the booking screen offers), not the
+        // branch's in-person hours, and lasts one online slot.
+        $isOnlineConsultation = $isOnlineBooking;
+        if ($isOnlineConsultation) {
+            $slotCheck = $this->validateOnlineSlotAvailability((int) $clinicId, $clinicStaffId, (string) $date, $formattedStart);
+            if ($slotCheck['available']) {
+                $formattedEnd = $slotCheck['end_time'];
+            }
+        } else {
+            $slotCheck = $this->validateSlotAvailability($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
+        }
         if (! $slotCheck['available']) {
             return $this->error(422, $slotCheck['message']);
         }
@@ -376,7 +387,9 @@ class AppointmentService
                 }
 
                 $setting = $this->getClinicAppointmentSetting($clinicId);
-                $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
+                // Online consultations always book exact times, even in a clinic that books by
+                // number for in-person visits.
+                $isTimeSlotEnabled = ($setting ? (bool) $setting->is_time_slot_enabled : true) || $consultationType === 'video_call';
 
                 if ($isTimeSlotEnabled) {
                     $clashQuery = $this->applyDateFilter(Appointment::query(), 'appointment_date', (string) $date)
@@ -771,8 +784,7 @@ class AppointmentService
         // Approved, but the patient still has to choose how to pay (and pay) before
         // the booking counts. Keep it pending with the clinic's payment deadline.
         if ($appointment->payment_method === self::PAYMENT_METHOD_NOT_CHOSEN && ! $isPaid) {
-            $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
-            $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
+            $timeoutHours = $this->paymentTimeoutHours((int) $appointment->clinic_id, (string) $appointment->consultation_type === 'video_call');
 
             $appointment->update([
                 'payment_status' => 'pending',
@@ -801,8 +813,7 @@ class AppointmentService
         }
 
         if ($isOnlinePayment && ! $isPaid) {
-            $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
-            $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
+            $timeoutHours = $this->paymentTimeoutHours((int) $appointment->clinic_id, (string) $appointment->consultation_type === 'video_call');
             $deadline = Carbon::now()->addHours($timeoutHours);
 
             $appointment->update([
@@ -1476,14 +1487,23 @@ class AppointmentService
             }
         }
 
-        // 5. Validate Slot Availability for Target Branch & Staff
-        $slotCheck = $this->validateSlotAvailability(
-            $targetBranchId,
-            $clinicStaffId,
-            $newDate,
-            $formattedStart,
-            $formattedEnd
-        );
+        // 5. Validate Slot Availability for Target Branch & Staff (an online consultation
+        // moves within the doctor's online hours).
+        $isOnlineConsultation = (string) $appointment->consultation_type === 'video_call';
+        if ($isOnlineConsultation) {
+            $slotCheck = $this->validateOnlineSlotAvailability((int) $appointment->clinic_id, $clinicStaffId, (string) $newDate, $formattedStart);
+            if ($slotCheck['available']) {
+                $formattedEnd = $slotCheck['end_time'];
+            }
+        } else {
+            $slotCheck = $this->validateSlotAvailability(
+                $targetBranchId,
+                $clinicStaffId,
+                $newDate,
+                $formattedStart,
+                $formattedEnd
+            );
+        }
 
         if (! $slotCheck['available']) {
             return $this->error(422, $slotCheck['message']);
@@ -1622,7 +1642,8 @@ class AppointmentService
 
             $clinicId = $appointment->clinic_id;
             $setting = ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
-            $isTimeSlotEnabled = $setting ? (bool) $setting->is_time_slot_enabled : true;
+            $isTimeSlotEnabled = ($setting ? (bool) $setting->is_time_slot_enabled : true)
+                || (string) $appointment->consultation_type === 'video_call';
 
             if ($isTimeSlotEnabled) {
                 $clashQuery = $this->applyDateFilter(
@@ -1649,7 +1670,9 @@ class AppointmentService
                 if ($clinicStaffId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->hasTableCached('video_calls')) {
                     $videoClash = $this->applyDateFilter(
                         \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
-                            ->where('clinic_staff_id', $clinicStaffId),
+                            ->where('clinic_staff_id', $clinicStaffId)
+                            // the call of the booking being moved does not block its own new time
+                            ->where(fn ($q) => $q->whereNull('appointment_id')->orWhere('appointment_id', '!=', $appointment->id)),
                         'call_date',
                         (string) $newDate
                     )
@@ -1716,6 +1739,16 @@ class AppointmentService
                 'payment_status' => $paymentStatus,
                 'notes' => $notes,
             ]);
+
+            // The online call moves with its booking.
+            if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->hasTableCached('video_calls')) {
+                \Modules\VideoCall\Models\VideoCall::where('appointment_id', $appointment->id)->update([
+                    'clinic_staff_id' => $clinicStaffId,
+                    'call_date' => $newDate,
+                    'start_time' => $formattedStart,
+                    'end_time' => $formattedEnd,
+                ]);
+            }
 
             if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations') && $clinicStaffId !== null) {
                 DB::table('slot_reservations')->where('appointment_id', $appointment->id)->delete();
@@ -2730,6 +2763,74 @@ class AppointmentService
     /**
      * Validate that the requested slot is within working hours and not on a holiday.
      */
+    /**
+     * Online consultations have their own settings (clinic_video_settings); in-person visits
+     * use the clinic's appointment settings. Whether the clinic approves a booking first:
+     */
+    protected function bookingNeedsApproval(int $clinicId, bool $isOnline, ?ClinicAppointmentSetting $setting = null): bool
+    {
+        if ($isOnline) {
+            return DB::table('clinic_video_settings')->where('clinic_id', $clinicId)->value('booking_mode') === 'require_approval';
+        }
+        $setting ??= ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+
+        return $setting ? (bool) $setting->requires_approval : false;
+    }
+
+    /** Hours the patient has to pay once the clinic approved (online: the online payment window). */
+    protected function paymentTimeoutHours(int $clinicId, bool $isOnline, ?ClinicAppointmentSetting $setting = null): int
+    {
+        if ($isOnline) {
+            $hours = (int) (DB::table('clinic_video_settings')->where('clinic_id', $clinicId)->value('payment_window_hours') ?? 0);
+            if ($hours > 0) {
+                return $hours;
+            }
+        }
+        $setting ??= ClinicAppointmentSetting::where('clinic_id', $clinicId)->first();
+
+        return (int) ($setting?->payment_timeout_hours ?? 10);
+    }
+
+    /**
+     * An online consultation time must be one the booking screen offers: a slot of the
+     * doctor's online hours (video_calls_schedules) that has not passed. Returns the slot's
+     * end time, since online slots may be 15, 30 or 60 minutes.
+     *
+     * @return array{available: bool, message: string, end_time?: string}
+     */
+    protected function validateOnlineSlotAvailability(int $clinicId, ?int $clinicStaffId, string $date, string $startTime): array
+    {
+        if ($date === Carbon::today()->format('Y-m-d') && $startTime < Carbon::now()->format('H:i:s')) {
+            return ['available' => false, 'message' => __('لا يمكن حجز موعد في توقيت انقضى بالفعل اليوم.')];
+        }
+
+        $dayName = strtolower(date('l', strtotime($date)));
+        $query = DB::table('video_calls_schedules')
+            ->where('clinic_id', $clinicId)
+            ->where('is_active', true);
+        if ($clinicStaffId && (clone $query)->where('clinic_staff_id', $clinicStaffId)->exists()) {
+            $query->where('clinic_staff_id', $clinicStaffId);
+        }
+        $shifts = $query->where('day_of_week', $dayName)->get();
+
+        $start = Carbon::parse($date.' '.$startTime);
+        foreach ($shifts as $shift) {
+            $duration = (int) ($shift->slot_duration ?? 0);
+            if ($duration <= 0) {
+                $duration = (int) (DB::table('clinic_video_settings')->where('clinic_id', $clinicId)->value('duration_minutes') ?: 30);
+            }
+            $shiftStart = Carbon::parse($date.' '.$shift->start_time);
+            $shiftEnd = Carbon::parse($date.' '.$shift->end_time);
+            $end = $start->copy()->addMinutes($duration);
+            $onGrid = $start->gte($shiftStart) && ((int) $shiftStart->diffInMinutes($start)) % $duration === 0;
+            if ($onGrid && $end->lte($shiftEnd)) {
+                return ['available' => true, 'message' => '', 'end_time' => $end->format('H:i:s')];
+            }
+        }
+
+        return ['available' => false, 'message' => __('الوقت المختار ليس من مواعيد الاستشارات الأونلاين المتاحة.')];
+    }
+
     protected function validateSlotAvailability(
         int $branchId,
         ?int $clinicStaffId,
@@ -2909,7 +3010,7 @@ class AppointmentService
 
         // Check approval requirement
         $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
-        if (! $isBalancePayment && $setting && $setting->requires_approval) {
+        if (! $isBalancePayment && $this->bookingNeedsApproval((int) $appointment->clinic_id, (string) $appointment->consultation_type === 'video_call', $setting)) {
             // Must have been approved by staff (payment_status pending or payment_deadline_at set)
             if ($appointment->status === 'pending' && $appointment->payment_deadline_at === null && $appointment->payment_status === 'unpaid') {
                 return $this->error(400, __('طلب الحجز لا يزال قيد المراجعة والموافقة من قِبل إدارة العيادة. سيتم تفعيل السداد فور الموافقة.'));
@@ -3089,7 +3190,7 @@ class AppointmentService
                 return $this->error(422, __('معرّف تكامل Paymob غير صالح لهذا الطبيب.'));
             }
 
-            $timeoutHours = (int) ($setting?->payment_timeout_hours ?? 10);
+            $timeoutHours = $this->paymentTimeoutHours((int) $appointment->clinic_id, (string) $appointment->consultation_type === 'video_call', $setting);
             $deadline = $isBalancePayment
                 ? Carbon::now()->addHours($timeoutHours)
                 : ($appointment->payment_deadline_at ?? Carbon::now()->addHours($timeoutHours));
@@ -3546,13 +3647,24 @@ class AppointmentService
         return $eligible ? ($setting ? (float) ($setting->followup_fee ?? 0.0) : 0.0) : null;
     }
 
-    /** What this booking costs before coupons: the follow-up fee for a follow-up, otherwise the service price. */
+    /**
+     * What this booking costs before coupons: the follow-up fee for a follow-up, the clinic's
+     * online consultation fee for an online consultation (as priced when it was booked),
+     * otherwise the service price.
+     */
     public function bookingPrice(Appointment $appointment): float
     {
         if ($appointment->is_followup) {
             $setting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $appointment->clinic_id)->first();
 
             return $setting ? (float) ($setting->followup_fee ?? 0.0) : 0.0;
+        }
+
+        if ((string) $appointment->consultation_type === 'video_call') {
+            $videoFee = (float) (DB::table('clinic_video_settings')->where('clinic_id', $appointment->clinic_id)->value('consultation_fee') ?? 0);
+            if ($videoFee > 0) {
+                return $videoFee;
+            }
         }
 
         return (float) ($appointment->service?->price ?? 0.0);

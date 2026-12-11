@@ -58,6 +58,66 @@ class VideoCallScheduleService
     }
 
     /**
+     * Replace the doctor's whole online week with the shifts given (days not listed are
+     * closed). Refuses overlapping shifts in a day, and closing a day that still has
+     * upcoming online bookings.
+     *
+     * @return array{success: bool, message: string, status_code?: int, data?: Collection}
+     */
+    public function replaceWeek(int $clinicId, ?int $clinicStaffId, array $schedulesData): array
+    {
+        $byDay = collect($schedulesData)->groupBy(fn ($item) => strtolower((string) $item['day_of_week']));
+        foreach ($byDay as $shifts) {
+            $sorted = $shifts->sortBy('start_time')->values();
+            for ($i = 1; $i < $sorted->count(); $i++) {
+                if ($sorted[$i]['start_time'] < $sorted[$i - 1]['end_time']) {
+                    return ['success' => false, 'status_code' => 422, 'message' => __('فيه فترتين متداخلين في نفس اليوم.')];
+                }
+            }
+        }
+
+        $closedDays = VideoCallSchedule::where('clinic_id', $clinicId)
+            ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+            ->where('is_active', true)
+            ->pluck('day_of_week')
+            ->map(fn ($day) => strtolower((string) $day))
+            ->unique()
+            ->diff($byDay->keys())
+            ->values();
+
+        if ($closedDays->isNotEmpty()) {
+            $upcoming = Appointment::where('clinic_id', $clinicId)
+                ->where('consultation_type', 'video_call')
+                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->whereIn('status', ['pending', 'confirmed', 'rescheduled'])
+                ->whereDate('appointment_date', '>=', Carbon::today()->toDateString())
+                ->get(['appointment_date'])
+                ->first(fn ($appointment) => $closedDays->contains(strtolower(Carbon::parse($appointment->appointment_date)->englishDayOfWeek)));
+            if ($upcoming) {
+                return ['success' => false, 'status_code' => 422, 'message' => __('لا يمكن قفل يوم عليه استشارات أونلاين قادمة. ألغِ أو انقل الحجوزات أولاً.')];
+            }
+        }
+
+        $saved = DB::transaction(function () use ($clinicId, $clinicStaffId, $schedulesData) {
+            VideoCallSchedule::where('clinic_id', $clinicId)
+                ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                ->delete();
+
+            return collect($schedulesData)->map(fn ($item) => VideoCallSchedule::create([
+                'clinic_id' => $clinicId,
+                'clinic_staff_id' => $clinicStaffId,
+                'day_of_week' => strtolower($item['day_of_week']),
+                'start_time' => $item['start_time'],
+                'end_time' => $item['end_time'],
+                'slot_duration' => $item['slot_duration'] ?? 30,
+                'is_active' => true,
+            ]));
+        });
+
+        return ['success' => true, 'message' => __('تم حفظ مواعيد الاستشارات الأونلاين.'), 'data' => $saved];
+    }
+
+    /**
      * Generate available slots for a given date.
      */
     public function getAvailableSlots(int $clinicId, ?int $clinicStaffId, string $date): array

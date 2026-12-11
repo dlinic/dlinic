@@ -190,6 +190,16 @@ class VideoCallController extends Controller
             $staffId = (int) $user->id;
         }
 
+        if ($request->boolean('replace_week')) {
+            $result = $this->scheduleService->replaceWeek($clinicId, $staffId, $request->validated('schedules') ?? []);
+
+            return $this->moduleApiResponse([
+                'success' => $result['success'],
+                'message' => $result['message'],
+                'data' => isset($result['data']) ? VideoCallScheduleResource::collection($result['data']) : null,
+            ], $result['status_code'] ?? 200);
+        }
+
         $saved = $this->scheduleService->saveWeeklySchedule($clinicId, $staffId, $request->validated('schedules'));
 
         return $this->moduleApiResponse([

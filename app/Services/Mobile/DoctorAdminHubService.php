@@ -2793,7 +2793,48 @@ HTML;
         return [
             'branches' => $branches,
             'exceptions' => $exceptions,
+            'online' => $this->onlineHoursData($clinic, $actor, $doctor),
         ];
+    }
+
+    /**
+     * The doctor's online consultation hours, kept apart from the branches' in-person hours.
+     * Null when the clinic has no online consultations or the person may not manage them.
+     */
+    private function onlineHoursData(?Clinic $clinic, $actor, $doctor): ?array
+    {
+        try {
+            if (! $clinic || ! $clinic->hasVideoConsultationsEnabled() || ! $this->tableExists('video_calls_schedules')) {
+                return null;
+            }
+            if (! $doctor && ! $actor->hasPermission('join_video_calls')) {
+                return null;
+            }
+            $doctorId = $doctor?->id
+                ?? \Modules\Clinic\Models\ClinicStaff::where('clinic_id', $clinic->id)->where('staff_type', 'doctor')->where('is_active', true)->value('id');
+
+            $rows = \Modules\VideoCall\Models\VideoCallSchedule::where('clinic_id', $clinic->id)
+                ->where('is_active', true)
+                ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))
+                ->orderBy('start_time')
+                ->get();
+            $defaultSlot = (int) (\Illuminate\Support\Facades\DB::table('clinic_video_settings')->where('clinic_id', $clinic->id)->value('duration_minutes') ?: 30);
+
+            $days = [];
+            foreach (['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as $day) {
+                $shifts = $rows->where('day_of_week', $day)->values()->map(fn ($row) => [
+                    'start_time' => substr((string) $row->start_time, 0, 5),
+                    'end_time' => substr((string) $row->end_time, 0, 5),
+                    'slot_duration' => (int) ($row->slot_duration ?: $defaultSlot),
+                    'capacity' => null,
+                ])->all();
+                $days[] = ['day_key' => $day, 'is_open' => $shifts !== [], 'shifts' => $shifts];
+            }
+
+            return ['clinic_staff_id' => $doctorId, 'slot_duration' => $defaultSlot, 'working_days' => $days];
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function getServicesPricingData(?Clinic $clinic = null): array

@@ -102,6 +102,18 @@ class MobileVideoCallTest extends TestCase
                 'slot_duration' => 30,
                 'is_active' => true,
             ]);
+            // The doctor's online hours (kept apart from the branch hours): the same times.
+            \Illuminate\Support\Facades\DB::table('video_calls_schedules')->insert([
+                'clinic_id' => $this->clinic->id,
+                'clinic_staff_id' => $this->doctorStaff->id,
+                'day_of_week' => $day,
+                'start_time' => '08:00:00',
+                'end_time' => '23:00:00',
+                'slot_duration' => 30,
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
         }
 
         $videoFeature = Feature::firstOrCreate(
@@ -128,7 +140,7 @@ class MobileVideoCallTest extends TestCase
         );
         \Modules\VideoCall\Models\ClinicVideoSetting::updateOrCreate(
             ['clinic_id' => $this->clinic->id],
-            ['is_enabled' => true, 'consultation_fee' => 300, 'duration_minutes' => 30]
+            ['is_enabled' => true, 'consultation_fee' => 300, 'duration_minutes' => 30, 'booking_mode' => 'auto_confirm']
         );
     }
 

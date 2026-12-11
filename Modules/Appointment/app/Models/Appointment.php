@@ -27,6 +27,20 @@ class Appointment extends Model
     {
         // Keep the day's queue numbers in visiting order whenever a booking is added, moved or cancelled.
         static::saved(fn (self $appointment) => \Modules\Appointment\Services\QueueNumbering::syncFor($appointment));
+
+        // A cancelled or rejected online booking ends its call too, so the doctor's call list
+        // no longer shows it and its time can be booked again.
+        static::updated(function (self $appointment): void {
+            if (! $appointment->wasChanged('status') || ! in_array($appointment->status, ['cancelled', 'rejected'], true)) {
+                return;
+            }
+            if ((string) $appointment->consultation_type !== 'video_call' || ! \App\Support\TableCheck::exists('video_calls')) {
+                return;
+            }
+            VideoCall::where('appointment_id', $appointment->id)
+                ->activeSlotLocks()
+                ->update(['call_status' => $appointment->status]);
+        });
     }
 
     protected $table = 'appointments';

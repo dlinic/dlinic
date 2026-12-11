@@ -122,6 +122,21 @@ class TelehealthE2EJourneyTest extends TestCase
             ]);
         }
 
+        // The doctor's online hours: the same 09:00-23:00 every day, 30-minute calls.
+        foreach ($days as $day) {
+            \Illuminate\Support\Facades\DB::table('video_calls_schedules')->insert([
+                'clinic_id' => $this->clinicWithVideo->id,
+                'clinic_staff_id' => $this->doctorStaff->id,
+                'day_of_week' => $day,
+                'start_time' => '09:00:00',
+                'end_time' => '23:00:00',
+                'slot_duration' => 30,
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
         // تفعيل الميزة للعيادة الأولى فقط
         $this->videoFeature = Feature::firstOrCreate(
             ['key' => 'video-consultations'],
@@ -599,5 +614,188 @@ class TelehealthE2EJourneyTest extends TestCase
         $response->assertSee('متابعة ما بعد استشارة الفيديو');
         $response->assertSee('د. سارة أحمد حسن');
         $response->assertSee('تحميل الروشتة');
+    }
+
+    /** Online hours that differ from the in-person hours: tomorrow 21:00-22:00, 15-minute calls; the clinic itself opens 09:00-12:00. */
+    private function onlyEveningOnlineHoursTomorrow(): Carbon
+    {
+        $day = Carbon::tomorrow();
+        $dayName = strtolower($day->format('l'));
+        Schedule::query()->delete();
+        Schedule::create([
+            'branch_id' => $this->branch->id, 'clinic_staff_id' => $this->doctorStaff->id, 'day_of_week' => $dayName,
+            'start_time' => '09:00:00', 'end_time' => '12:00:00', 'slot_duration' => 30, 'is_active' => true,
+        ]);
+        \Illuminate\Support\Facades\DB::table('video_calls_schedules')->delete();
+        \Illuminate\Support\Facades\DB::table('video_calls_schedules')->insert([
+            'clinic_id' => $this->clinicWithVideo->id, 'clinic_staff_id' => $this->doctorStaff->id, 'day_of_week' => $dayName,
+            'start_time' => '21:00:00', 'end_time' => '22:00:00', 'slot_duration' => 15, 'is_active' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $day;
+    }
+
+    private function bookOnline(Carbon $day, string $time, array $extra = []): array
+    {
+        return app(\Modules\Appointment\Services\AppointmentService::class)->bookAppointment(array_merge([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'branch_id' => $this->branch->id,
+            'clinic_staff_id' => $this->doctorStaff->id,
+            'appointment_date' => $day->format('Y-m-d'),
+            'start_time' => $time,
+            'consultation_type' => 'video_call',
+        ], $extra), $this->patient);
+    }
+
+    public function test_online_booking_follows_the_online_hours_not_the_clinic_hours(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        Sanctum::actingAs($this->patient, [], 'patient');
+
+        $offered = app(BookingService::class)->getTimeSlots($day->format('Y-m-d'), $this->branch->id, $this->doctorStaff->id, 'video_call');
+        $this->assertContains('21:15', array_column($offered['evening'], 'value'));
+
+        $result = $this->bookOnline($day, '21:15');
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $appointment = Appointment::find($result['data']['id'] ?? $result['data']->id);
+        $this->assertSame('21:30:00', (string) $appointment->end_time, 'one online slot is 15 minutes');
+
+        $outside = $this->bookOnline($day, '10:00');
+        $this->assertFalse($outside['success'], 'clinic hours are not online hours');
+        $offGrid = $this->bookOnline($day, '21:20');
+        $this->assertFalse($offGrid['success'], 'only the offered times');
+    }
+
+    public function test_online_booking_waiting_for_payment_is_priced_at_the_online_fee(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $result = $this->bookOnline($day, '21:30', ['payment_method' => 'not_chosen']);
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $appointment = Appointment::find($result['data']['id'] ?? $result['data']->id);
+
+        $this->assertSame(350.0, app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment));
+    }
+
+    public function test_cancelled_online_booking_ends_its_call_and_frees_the_time(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $first = $this->bookOnline($day, '21:15');
+        $id = $first['data']['id'] ?? $first['data']->id;
+        $this->assertSame('confirmed', VideoCall::where('appointment_id', $id)->value('call_status'));
+
+        $cancel = app(\Modules\Appointment\Services\AppointmentService::class)->cancelAppointment($id, $this->patient, 'test');
+        $this->assertTrue($cancel['success'], (string) ($cancel['message'] ?? ''));
+        $this->assertSame('cancelled', VideoCall::where('appointment_id', $id)->value('call_status'));
+
+        $this->assertTrue($this->bookOnline($day, '21:15')['success'], 'the time is free again');
+    }
+
+    public function test_rescheduled_online_booking_moves_its_call(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $first = $this->bookOnline($day, '21:00');
+        $id = $first['data']['id'] ?? $first['data']->id;
+
+        $moved = app(\Modules\Appointment\Services\AppointmentService::class)->rescheduleAppointment($id, [
+            'appointment_date' => $day->format('Y-m-d'),
+            'start_time' => '21:45',
+        ], $this->patient);
+        $this->assertTrue($moved['success'], (string) ($moved['message'] ?? ''));
+
+        $call = VideoCall::where('appointment_id', $id)->first();
+        $this->assertSame('21:45:00', (string) $call->start_time);
+        $this->assertSame('22:00:00', (string) $call->end_time);
+    }
+
+    public function test_phone_online_booking_request_creates_the_call_at_the_online_price(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $token = $this->patient->createToken('token', ['guard:patient', 'clinic:'.$this->clinicWithVideo->id])->plainTextToken;
+
+        // What the booking screen sends: no doctor id, payment chosen on the next screen.
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)->withHeader('X-Clinic-ID', (string) $this->clinicWithVideo->id)->postJson('/api/v1/appointments', [
+            'branch_id' => $this->branch->id,
+            'appointment_date' => $day->format('Y-m-d'),
+            'start_time' => '21:45',
+            'service_id' => null,
+            'consultation_type' => 'video_call',
+            'payment_method' => 'not_chosen',
+        ]);
+        $response->assertSuccessful();
+
+        $appointment = Appointment::where('patient_id', $this->patient->id)->latest('id')->firstOrFail();
+        $this->assertSame('22:00:00', (string) $appointment->end_time);
+        $this->assertSame((int) $this->doctorStaff->id, (int) $appointment->clinic_staff_id);
+        $this->assertNotNull(VideoCall::where('appointment_id', $appointment->id)->value('room_id'));
+        $this->assertSame(350.0, app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment));
+    }
+
+    private function saveOnlineWeek(array $schedules): \Illuminate\Testing\TestResponse
+    {
+        $token = $this->doctorStaff->createToken('t', ['guard:clinic_staff', 'clinic:'.$this->clinicWithVideo->id])->plainTextToken;
+
+        return $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('X-Clinic-ID', (string) $this->clinicWithVideo->id)
+            ->postJson('/api/v1/video-calls/schedules', ['replace_week' => true, 'schedules' => $schedules]);
+    }
+
+    public function test_doctor_replaces_the_online_week_without_touching_branch_hours(): void
+    {
+        $branchRows = Schedule::count();
+
+        $this->saveOnlineWeek([
+            ['day_of_week' => 'saturday', 'start_time' => '10:00', 'end_time' => '12:00', 'slot_duration' => 20],
+            ['day_of_week' => 'saturday', 'start_time' => '20:00', 'end_time' => '22:00', 'slot_duration' => 20],
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $rows = \Illuminate\Support\Facades\DB::table('video_calls_schedules')->where('clinic_id', $this->clinicWithVideo->id)->orderBy('start_time')->get();
+        $this->assertCount(2, $rows, 'every other day is closed');
+        $this->assertSame(['10:00:00', '20:00:00'], $rows->pluck('start_time')->map(fn ($t) => (string) $t)->all());
+        $this->assertSame($branchRows, Schedule::count(), 'branch hours are separate');
+
+        $this->saveOnlineWeek([
+            ['day_of_week' => 'sunday', 'start_time' => '10:00', 'end_time' => '12:00'],
+            ['day_of_week' => 'sunday', 'start_time' => '11:00', 'end_time' => '13:00'],
+        ])->assertStatus(422);
+    }
+
+    public function test_online_day_with_an_upcoming_online_booking_cannot_be_closed(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $this->assertTrue($this->bookOnline($day, '21:00')['success']);
+
+        $this->saveOnlineWeek([])->assertStatus(422);
+        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('video_calls_schedules')->count());
+    }
+
+    public function test_online_booking_follows_the_online_confirmation_mode(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        \App\Models\ClinicAppointmentSetting::updateOrCreate(['clinic_id' => $this->clinicWithVideo->id], ['requires_approval' => false]);
+        ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->update(['booking_mode' => 'require_approval', 'payment_window_hours' => 5]);
+
+        $result = $this->bookOnline($day, '21:00', ['payment_method' => 'not_chosen']);
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $appointment = Appointment::find($result['data']['id'] ?? $result['data']->id);
+        $this->assertSame('pending', $appointment->status);
+        $this->assertNull($appointment->payment_deadline_at, 'waits for the clinic first');
+
+        $approved = app(\Modules\Appointment\Services\AppointmentService::class)->confirmAppointment($appointment->id, $this->doctorStaff);
+        $this->assertTrue($approved['success'], (string) ($approved['message'] ?? ''));
+        $deadline = $appointment->fresh()->payment_deadline_at;
+        $this->assertTrue($deadline->between(now()->addHours(5)->subMinute(), now()->addHours(5)->addMinute()), 'online payment window');
+    }
+
+    public function test_schedules_page_shows_the_online_hours_apart_from_the_branches(): void
+    {
+        $this->onlyEveningOnlineHoursTomorrow();
+        $this->actingAs(\Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->findOrFail($this->doctorStaff->id), 'staff');
+
+        $page = $this->withHeader('X-Clinic-ID', (string) $this->clinicWithVideo->id)->get('/mobile/doctor-admin/schedules');
+        $page->assertOk();
+        $page->assertSee('مواعيد الاستشارات الأونلاين');
+        $html = html_entity_decode($page->getContent());
+        $this->assertStringContainsString('"start_time":"21:00","end_time":"22:00","slot_duration":15', $html);
     }
 }
