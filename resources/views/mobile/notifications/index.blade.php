@@ -42,9 +42,11 @@
             <button type="button" class="notif-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-clinic-card text-clinic-muted border border-clinic-border hover:border-clinic-primary/40 shrink-0 cursor-pointer" data-filter="prescription">
                 {{ __('mobile.notifications.filter_prescriptions') }}
             </button>
+            @if (config('dlinic.store_enabled'))
             <button type="button" class="notif-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-clinic-card text-clinic-muted border border-clinic-border hover:border-clinic-primary/40 shrink-0 cursor-pointer" data-filter="store">
                 {{ __('mobile.notifications.filter_store') }}
             </button>
+            @endif
         </div>
 
         <main class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-3 pb-24 text-start">

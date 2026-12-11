@@ -22,7 +22,7 @@ class PackageSeeder extends Seeder
             [
                 'name' => 'الباقة الاحترافية (نمو العيادة)',
                 'slug' => 'pro-monthly',
-                'description' => 'تتضمن تطبيقات الآيفون والأندرويد وبوابة الدفع الإلكتروني وتذكير الواتساب التلقائي.',
+                'description' => 'تتضمن تطبيق الأندرويد وبوابة الدفع الإلكتروني وتذكير الواتساب التلقائي.',
                 'price' => 999.00,
                 'billing_cycle' => 'monthly',
                 'is_active' => true,

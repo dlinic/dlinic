@@ -48,6 +48,8 @@ class PaymentWebhookLog extends Model
             'public_customer_fingerprint', 'customer', 'customer_email', 'customer_phone',
             // Whole blocks of the patient's contact and address details.
             'billing_data', 'shipping_data',
+            // The merchant profile's phone list, the payer's IP, and the checkout link (it carries the payment token).
+            'phones', 'emails', 'ip', 'redirect_url',
         ];
 
         $redact = function (array $data) use (&$redact, $sensitiveKeys): array {

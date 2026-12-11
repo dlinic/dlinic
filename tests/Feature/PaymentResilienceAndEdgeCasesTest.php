@@ -890,6 +890,9 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
                     'customer' => ['building' => '7', 'floor' => '3', 'city' => 'Giza'],
                 ],
                 'public_customer_fingerprint' => 'fp-123',
+                'merchant' => ['id' => 9, 'phones' => ['+201000000001'], 'emails' => ['clinic@example.test']],
+                'data' => ['ip' => '41.1.2.3'],
+                'redirect_url' => 'https://accept.paymob.com/unifiedcheckout/payment-status?payment_token=secret',
                 'success' => true,
             ],
         ]);
@@ -901,6 +904,11 @@ class PaymentResilienceAndEdgeCasesTest extends TestCase
         $this->assertSame('[REDACTED]', $sanitized['obj']['order']['shipping_data']);
         $this->assertSame('[REDACTED]', $sanitized['obj']['order']['customer']);
         $this->assertSame('[REDACTED]', $sanitized['obj']['public_customer_fingerprint']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['merchant']['phones']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['merchant']['emails']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['data']['ip']);
+        $this->assertSame('[REDACTED]', $sanitized['obj']['redirect_url']);
+        $this->assertSame(9, $sanitized['obj']['merchant']['id']);
         // Fields the payment flow needs stay readable.
         $this->assertSame(123, $sanitized['obj']['order']['id']);
         $this->assertTrue($sanitized['obj']['success']);

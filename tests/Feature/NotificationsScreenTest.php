@@ -115,4 +115,19 @@ class NotificationsScreenTest extends TestCase
             'read_at' => null,
         ]);
     }
+
+    public function test_store_filter_shows_only_when_the_store_is_on(): void
+    {
+        $clinic = Clinic::factory()->create();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+        $open = fn () => $this->actingAs($patient, 'patient')
+            ->withSession(['active_clinic_id' => $clinic->id])
+            ->get(route('mobile.notifications'));
+
+        config(['dlinic.store_enabled' => false]);
+        $open()->assertOk()->assertDontSee('data-filter="store"', false);
+
+        config(['dlinic.store_enabled' => true]);
+        $open()->assertOk()->assertSee('data-filter="store"', false);
+    }
 }
