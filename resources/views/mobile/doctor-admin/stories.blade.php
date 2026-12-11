@@ -113,7 +113,7 @@
                         <div class="flex items-center justify-between text-xs text-clinic-muted font-bold px-1">
                             <span class="flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[16px]">play_circle</span>
-                                <span>{{ __('معاينة الفيديو قبل النشر:') }}</span>
+                                <span>{{ __('معاينة قبل النشر:') }}</span>
                             </span>
                             <button type="button" onclick="clearSelectedStoryFile()" class="text-rose-500 hover:text-rose-700 text-xs cursor-pointer">
                                 {{ __('إلغاء الملف') }}
