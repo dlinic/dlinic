@@ -6,6 +6,11 @@
 
     <!-- 2. Home Screen Content Scrollable Container -->
     <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-20 text-right">
+        <!-- 🔹 The doctor's stories (WhatsApp-style circles) -->
+        <x-mobile.home.clinic-stories :stories="$clinicStories ?? []"
+            :doctorName="$doctor_name ?? $clinic?->localized('doctor_name') ?: ($clinic_name ?? '')"
+            :avatar="$clinic?->logo_url ?? null" />
+
         <!-- 🔹 In-App Hero Banners Carousel -->
         @if(isset($banners) && $banners->isNotEmpty())
             <div class="relative w-full overflow-hidden rounded-3xl shadow-sm">
@@ -154,6 +159,9 @@
                 </div>
             </section>
         @endif
+
+        <!-- 🔹 The clinic's latest videos -->
+        <x-mobile.home.clinic-videos :videos="$clinicVideos ?? []" :clinicId="$clinic?->id" />
 
         <!-- 🔹 6. Daily Medical Tip Card -->
         @if ($healthTip)

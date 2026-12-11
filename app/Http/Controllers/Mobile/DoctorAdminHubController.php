@@ -1625,6 +1625,32 @@ class DoctorAdminHubController extends Controller
         return redirect()->back()->with('status', $res['message']);
     }
 
+    /**
+     * Who liked one of the doctor's stories or videos, newest first (names only).
+     *
+     * GET /mobile/doctor-admin/media-likers/{type}/{id}, type = story|video.
+     */
+    public function mediaLikers(string $type, int $id): \Illuminate\Http\JsonResponse
+    {
+        $clinicId = (int) ($this->adminHubService->getActiveClinic()?->id ?? abort(403));
+        $model = $type === 'story' ? \Modules\ClinicVideo\Models\Story::class : \Modules\ClinicVideo\Models\ClinicVideo::class;
+        $item = $model::query()->where('clinic_id', $clinicId)->whereKey($id)->first();
+        abort_if(! $item, 404);
+
+        $likes = $item->likes()->latest()->limit(500)->get(['patient_id', 'created_at']);
+        $names = \App\Models\Patient::withoutGlobalScopes()
+            ->where('clinic_id', $clinicId)
+            ->whereIn('id', $likes->pluck('patient_id')->filter()->unique())
+            ->pluck('name', 'id');
+
+        return $this->mobileApiResponse([
+            'success' => true,
+            'data' => $likes->map(fn ($like) => [
+                'name' => (string) ($names[$like->patient_id] ?? __('مريض')),
+                'when' => $like->created_at?->diffForHumans(),
+            ])->values(),
+        ]);
+    }
     public function storeVideo(\App\Http\Requests\Api\ClinicVideo\StoreClinicVideoRequest $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $clinic = $this->adminHubService->getActiveClinic();
@@ -1633,7 +1659,7 @@ class DoctorAdminHubController extends Controller
         $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
         $res = $videoService->storeVideo($clinicId, $request->validated(), $request->file('video'));
         if (! empty($res['success'])) {
-            $this->notifyClinicPatientsOfContent($clinicId, ['فيديو جديد من العيادة', 'New video from the clinic'], ['تم نشر فيديو جديد، شاهده الآن.', 'A new video was posted. Watch it now.'], 'clinic_video', 'play_circle');
+            app(\App\Services\Mobile\ClinicContentNotifier::class)->videoPosted($clinicId, $res);
         }
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -1647,27 +1673,6 @@ class DoctorAdminHubController extends Controller
         }
 
         return redirect()->back()->with('status', $res['message']);
-    }
-
-    /**
-     * @param  array{0: string, 1: string}  $title  Arabic and English
-     * @param  array{0: string, 1: string}  $message  Arabic and English
-     */
-    private function notifyClinicPatientsOfContent(int $clinicId, array $title, array $message, string $referenceType, string $icon): void
-    {
-        if (! \App\Support\TableCheck::exists('mobile_patient_notifications')) {
-            return;
-        }
-        \App\Models\Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon) {
-            \Modules\Notification\Models\MobilePatientNotification::create([
-                'clinic_id' => $clinicId, 'patient_id' => $patientId, 'type' => 'clinic_content',
-                'reference_type' => $referenceType,
-                'title' => $title[0], 'title_en' => $title[1],
-                'message' => $message[0], 'message_en' => $message[1],
-                'action_url' => route('mobile.booking.doctor-stories', ['clinic_id' => $clinicId]),
-                'action_label' => 'مشاهدة', 'action_label_en' => 'Watch', 'icon' => $icon, 'color' => 'primary',
-            ]);
-        });
     }
 
     public function deleteVideo(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
@@ -1703,7 +1708,7 @@ class DoctorAdminHubController extends Controller
         }
         $res = $storyService->storeStory($clinicId, $payload, $request->file('video'));
         if (! empty($res['success'])) {
-            $this->notifyClinicPatientsOfContent($clinicId, ['حالة جديدة من العيادة', 'New story from the clinic'], ['نشر الطبيب حالة جديدة، شاهدها الآن.', 'The doctor posted a new story. Watch it now.'], 'story', 'amp_stories');
+            app(\App\Services\Mobile\ClinicContentNotifier::class)->storyPosted($clinicId);
         }
 
         if ($request->expectsJson() || $request->ajax()) {

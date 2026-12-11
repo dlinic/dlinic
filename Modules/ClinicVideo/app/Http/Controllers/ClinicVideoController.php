@@ -101,6 +101,9 @@ class ClinicVideoController extends Controller
             $request->validated(),
             $request->file('video')
         );
+        if (! empty($result['success'])) {
+            app(\App\Services\Mobile\ClinicContentNotifier::class)->videoPosted($clinicId, $result);
+        }
 
         return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }

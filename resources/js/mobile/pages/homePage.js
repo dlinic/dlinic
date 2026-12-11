@@ -14,6 +14,7 @@ import { initTheme, toggleThemeMode } from '../services/themeManager.js';
 import { fetchClinicBranding } from '../services/apiService.js';
 import { initDrawer } from '../services/drawerManager.js';
 import { initSimulatorClock } from '../services/simulatorClock.js';
+import { initStoriesViewer, initVideoLikesAndViews } from '../services/clinicMedia.js';
 
 /**
  * Local reactive state storing active screen data
@@ -44,6 +45,10 @@ export async function initHomePage() {
 
     // 1.4 Start real-time digital clock ticker for the mobile simulator status bar
     initSimulatorClock();
+
+    // 1.5 The doctor's stories viewer and the videos' likes and views
+    initStoriesViewer();
+    initVideoLikesAndViews();
 
     // --------------------------------------------------------------------------
     // Step 2: Load Dynamic Branding (Theme Injection)

@@ -87,6 +87,9 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     // Clinic services are scoped to the current workspace and sourced from its catalog.
     Route::get('/services', \App\Http\Controllers\Mobile\MobileServicesController::class)->name('services');
 
+    // The clinic's videos for the patient: watch, like and save.
+    Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/videos', \App\Http\Controllers\Mobile\MobileClinicVideosController::class)->name('videos');
+
     // 11_MyAppointmentsScreen (Patient Appointments & Consultations History)
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->get('/appointments', [\App\Http\Controllers\Mobile\AppointmentsController::class, 'index'])->name('appointments');
 
@@ -281,6 +284,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::patch('/doctor-admin/services/{id}/toggle-status', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'toggleServiceStatus'])->name('doctor-admin.services.toggle-status');
         Route::get('/doctor-admin/video-categories', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCategories'])->name('doctor-admin.video-categories');
         Route::get('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videosUpload'])->name('doctor-admin.videos-upload');
+        Route::get('/doctor-admin/media-likers/{type}/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'mediaLikers'])->whereIn('type', ['story', 'video'])->whereNumber('id')->name('doctor-admin.media-likers');
         Route::post('/doctor-admin/videos-upload', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeVideo'])->name('doctor-admin.videos-upload.store');
         Route::delete('/doctor-admin/videos-upload/{id}', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete');
         Route::post('/doctor-admin/videos-upload/{id}/delete', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'deleteVideo'])->name('doctor-admin.videos-upload.delete-post');

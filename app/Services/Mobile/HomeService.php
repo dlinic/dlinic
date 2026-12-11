@@ -212,8 +212,12 @@ class HomeService
         } catch (\Throwable $e) {
         }
 
+        // 5b. The doctor's stories and latest videos, when the clinic has the feature.
+        $clinicMedia = app(ClinicMediaFeed::class)->forHome($clinic, $patient);
         // 6. Build Formatted Data Structure
         return [
+            'clinicStories' => $clinicMedia['stories'],
+            'clinicVideos' => $clinicMedia['videos'],
             'clinic' => $clinic,
             'clinic_name' => $clinic?->localized('name'),
             'doctor_name' => $clinic?->localized('doctor_name'),

@@ -214,14 +214,10 @@
                                             <span class="material-symbols-outlined text-[13px]">visibility</span>
                                             <span>{{ $video->views_count ?? 0 }} {{ __('مشاهدة') }}</span>
                                         </span>
-                                        <span class="flex items-center gap-0.5 text-rose-500 font-bold">
+                                        <button type="button" data-likers-type="video" data-likers-id="{{ $video->id }}" class="flex items-center gap-0.5 text-rose-500 font-bold underline decoration-dotted underline-offset-2">
                                             <span class="material-symbols-outlined text-[13px]">favorite</span>
                                             <span>{{ $video->likes_count ?? 0 }} {{ __('إعجاب') }}</span>
-                                        </span>
-                                        <span class="flex items-center gap-0.5 text-indigo-500 font-bold">
-                                            <span class="material-symbols-outlined text-[13px]">bookmark</span>
-                                            <span>{{ $video->saves_count ?? 0 }} {{ __('حفظ') }}</span>
-                                        </span>
+                                        </button>
                                     </div>
                                     <span class="text-[9px]">{{ __('ينتهي:') }} {{ optional($video->expires_at)->format('Y-m-d') }}</span>
                                 </div>
@@ -575,4 +571,5 @@
             });
         })();
     </script>
+    <x-mobile.doctor-admin.likers-sheet />
 </x-mobile.layout>

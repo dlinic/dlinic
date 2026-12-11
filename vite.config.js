@@ -43,6 +43,7 @@ export default defineConfig({
       'resources/js/echo.js',
       'resources/js/mobile/app.js',
       'resources/js/mobile/pages/homePage.js',
+      'resources/js/mobile/pages/videosPage.js',
       'resources/js/mobile/pages/doctorProfilePage.js',
       'resources/js/mobile/pages/bookingPage.js',
       'resources/js/mobile/pages/onboardingPage.js',

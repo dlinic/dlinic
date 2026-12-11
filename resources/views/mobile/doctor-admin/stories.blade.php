@@ -234,11 +234,11 @@
                                         <span class="font-mono">{{ $story->views_count ?? 0 }}</span>
                                         <span>{{ __('مشاهدة') }}</span>
                                     </span>
-                                    <span class="flex items-center gap-1 text-rose-500">
+                                    <button type="button" data-likers-type="story" data-likers-id="{{ $story->id }}" class="flex items-center gap-1 text-rose-500 underline decoration-dotted underline-offset-2">
                                         <span class="material-symbols-outlined text-[15px]">favorite</span>
                                         <span class="font-mono">{{ $story->likes_count ?? 0 }}</span>
                                         <span>{{ __('إعجاب') }}</span>
-                                    </span>
+                                    </button>
                                 </div>
                                 <span class="text-[10px] text-clinic-muted font-mono">
                                     {{ __('نُشرت:') }} {{ $story->uploaded_at ? $story->uploaded_at->format('h:i A') : '' }}
@@ -727,4 +727,5 @@
             }
         }
     </script>
+    <x-mobile.doctor-admin.likers-sheet />
 </x-mobile.layout>

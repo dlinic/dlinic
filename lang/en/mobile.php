@@ -2800,4 +2800,16 @@ return [
         'open_app' => 'Back to the Dlinic app',
         'hint' => 'You can close this page now.',
     ],
+    'media' => [
+        'stories_title' => 'Doctor\'s stories',
+        'story' => 'Story',
+        'videos_title' => 'Clinic videos',
+        'see_all' => 'See all',
+        'like' => 'Like',
+        'previous' => 'Previous',
+        'next' => 'Next',
+        'all' => 'All',
+        'no_videos_title' => 'No videos yet',
+        'no_videos_text' => 'Videos the doctor posts will show here.',
+    ],
 ];
