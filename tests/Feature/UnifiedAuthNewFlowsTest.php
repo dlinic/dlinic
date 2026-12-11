@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Clinic;
+use App\Models\ClinicStaff;
 use App\Models\Patient;
 use App\Models\PatientGlobalProfile;
 use App\Models\PatientOtp;
@@ -335,5 +336,56 @@ class UnifiedAuthNewFlowsTest extends TestCase
         // Assert new ability added to token
         $tokenModel = $patient->tokens()->first();
         $this->assertContains("clinic:{$workspaceClinicB->id}", $tokenModel->abilities);
+    }
+
+    /**
+     * The clinic code / QR is for patients only: a doctor, secretary or nurse
+     * can never add a clinic to their list with it.
+     *
+     * @test
+     */
+    public function doctors_and_staff_cannot_join_a_clinic_by_code()
+    {
+        $otherClinic = Clinic::create([
+            'specialty_id' => $this->specialty->id,
+            'name' => 'عيادة أخرى',
+            'doctor_name' => 'د. أخرى',
+            'doctor_phone' => '01090000003',
+            'primary_color' => '#10b981',
+            'slug' => 'other-clinic',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+
+        $roleId = \Illuminate\Support\Facades\DB::table('roles')->insertGetId([
+            'clinic_id' => $this->clinic->id,
+            'name' => 'Staff',
+            'is_default' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach (['doctor', 'secretary', 'nurse'] as $i => $type) {
+            $staff = ClinicStaff::create([
+                'clinic_id' => $this->clinic->id,
+                'role_id' => $roleId,
+                'staff_type' => $type,
+                'name' => 'طاقم '.$type,
+                'phone' => '0109876543'.$i,
+                'password' => Hash::make('password123'),
+                'is_active' => true,
+            ]);
+            $token = $staff->createToken('staff_token', ['guard:staff', "clinic:{$this->clinic->id}"])->plainTextToken;
+
+            $this->withHeader('Authorization', 'Bearer '.$token)
+                ->postJson('/api/v1/auth/workspace/join', [
+                    'short_code' => $otherClinic->workspace_short_code,
+                ])
+                ->assertStatus(403);
+
+            $this->app['auth']->forgetGuards();
+        }
+
+        $this->assertDatabaseMissing('patients', ['clinic_id' => $otherClinic->id]);
     }
 }
