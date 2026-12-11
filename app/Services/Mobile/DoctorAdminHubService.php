@@ -908,7 +908,8 @@ class DoctorAdminHubService
                 $doctor = $actor?->staff_type === 'doctor' ? $actor : null;
                 $access = app(\Modules\Patient\Services\DoctorPatientAccessService::class);
 
-                $query = \App\Models\Appointment::where('clinic_id', $clinic->id);
+                // The clinic queue: in-clinic visits only (online consultations have their own call list).
+                $query = \App\Models\Appointment::where('clinic_id', $clinic->id)->inClinic();
                 if ($doctor) {
                     $access->scopeAppointmentsForDoctor($query, $doctor, (int) $clinic->id);
                 } elseif (! $actor || ! $this->canReadPatientData($actor, (int) $clinic->id)) {

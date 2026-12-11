@@ -112,6 +112,7 @@ class SlotGenerationService
                     ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId))
                     ->where('start_time', '<', $endTime)
                     ->where('end_time', '>', $startTime)
+                    ->inClinic() // online consultations take no place in a shift
                     ->count();
 
                 $remainingCapacity = $capacity !== null ? max(0, $capacity - $bookedCount) : null;

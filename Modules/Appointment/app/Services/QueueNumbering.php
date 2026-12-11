@@ -30,7 +30,8 @@ class QueueNumbering
             ->where('clinic_id', $clinicId)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->whereNull('branch_id'))
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId), fn ($q) => $q->whereNull('clinic_staff_id'))
-            ->whereDate('appointment_date', $date);
+            ->whereDate('appointment_date', $date)
+            ->inClinic(); // online consultations are not in the clinic queue
 
         $started = $day()->where(fn ($q) => $q->whereNotNull('called_in_at')
             ->orWhereIn('queue_status', ['in_consultation', 'completed']))->exists();
@@ -62,6 +63,15 @@ class QueueNumbering
     /** Renumber the day this appointment is on now, and the day it was on before a move. */
     public static function syncFor(Appointment $appointment): void
     {
+        if ((string) $appointment->consultation_type === 'video_call') {
+            if ($appointment->queue_number !== null) {
+                DB::table('appointments')->where('id', $appointment->id)->update(['queue_number' => null]);
+            }
+            if (! $appointment->wasChanged('consultation_type')) {
+                return;
+            }
+        }
+
         $watched = ['status', 'appointment_date', 'start_time', 'branch_id', 'clinic_staff_id'];
         if (! $appointment->wasRecentlyCreated && ! $appointment->wasChanged($watched)) {
             return;

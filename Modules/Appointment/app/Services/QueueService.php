@@ -49,7 +49,7 @@ class QueueService
             }
         }
 
-        $query = Appointment::with(['branch', 'doctor', 'clinic', 'service'])
+        $query = Appointment::with(['branch', 'doctor', 'clinic', 'service'])->inClinic()
             ->where(function ($q) use ($patientIds) {
                 $q->whereIn('patient_id', $patientIds);
             })
@@ -90,7 +90,7 @@ class QueueService
         // Ensure queue_number is populated
         $myTurn = $appointment->queue_number ? (int) $appointment->queue_number : null;
         if (! $myTurn) {
-            $myTurn = Appointment::withoutGlobalScopes()
+            $myTurn = Appointment::withoutGlobalScopes()->inClinic()
                 ->where('clinic_id', $clinicId)
                 ->where('branch_id', $branchId)
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
@@ -105,7 +105,7 @@ class QueueService
         }
 
         // Current serving patient
-        $currentServing = Appointment::withoutGlobalScopes()
+        $currentServing = Appointment::withoutGlobalScopes()->inClinic()
             ->with('patient')
             ->where('clinic_id', $clinicId)
             ->where('branch_id', $branchId)
@@ -128,7 +128,7 @@ class QueueService
             $remainingPatients = 0;
             $queueMessage = __('تم وضع موعدك في الانتظار المؤقت لحين تأكيد حضورك لدى الاستقبال.');
         } else {
-            $remainingPatients = Appointment::withoutGlobalScopes()
+            $remainingPatients = Appointment::withoutGlobalScopes()->inClinic()
                 ->where('clinic_id', $clinicId)
                 ->where('branch_id', $branchId)
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
@@ -156,7 +156,7 @@ class QueueService
             : __('العيادة جاهزة وفي انتظار بدء الكشوفات');
 
         // Recent history (last 3 completed or active)
-        $recentHistory = Appointment::withoutGlobalScopes()
+        $recentHistory = Appointment::withoutGlobalScopes()->inClinic()
             ->where('clinic_id', $clinicId)
             ->where('branch_id', $branchId)
             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
@@ -233,7 +233,7 @@ class QueueService
         $search = $filters['search'] ?? null;
         $statusFilter = $filters['status'] ?? null;
 
-        $baseQuery = Appointment::withoutGlobalScopes()
+        $baseQuery = Appointment::withoutGlobalScopes()->inClinic()
             ->with(['patient', 'doctor', 'service', 'branch'])
             ->where('clinic_id', $clinicId)
             ->where('appointment_date', $date)
@@ -357,7 +357,7 @@ class QueueService
         }
 
         return DB::transaction(function () use ($staff, $appointmentId) {
-            $appointment = Appointment::withoutGlobalScopes()
+            $appointment = Appointment::withoutGlobalScopes()->inClinic()
                 ->with(['patient', 'doctor', 'clinic', 'branch'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->lockForUpdate()
@@ -473,7 +473,7 @@ class QueueService
 
         return DB::transaction(function () use ($staff, $clinicId, $today, $branchId, $clinicStaffId) {
             // 1. Complete currently serving patient (if any)
-            $currentServing = Appointment::withoutGlobalScopes()
+            $currentServing = Appointment::withoutGlobalScopes()->inClinic()
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->where('appointment_date', $today)
                 ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
@@ -493,7 +493,7 @@ class QueueService
             // 2. Select next patient to enter:
             // Priority: Checked-in patients first (physically in the clinic), ordered by queue_number
             // Secondary: Waiting patients ordered by queue_number
-            $nextPatient = Appointment::withoutGlobalScopes()
+            $nextPatient = Appointment::withoutGlobalScopes()->inClinic()
                 ->with(['patient', 'doctor', 'branch'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->where('appointment_date', $today)
@@ -575,7 +575,7 @@ class QueueService
         }
 
         return DB::transaction(function () use ($staff, $appointmentId) {
-            $appointment = Appointment::withoutGlobalScopes()
+            $appointment = Appointment::withoutGlobalScopes()->inClinic()
                 ->with(['patient', 'doctor'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->lockForUpdate()
@@ -659,7 +659,7 @@ class QueueService
         }
 
         return DB::transaction(function () use ($staff, $appointmentId) {
-            $appointment = Appointment::withoutGlobalScopes()
+            $appointment = Appointment::withoutGlobalScopes()->inClinic()
                 ->with(['patient', 'doctor'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->lockForUpdate()
@@ -722,7 +722,7 @@ class QueueService
         $clinicId = (int) $staff->clinic_id;
 
         return DB::transaction(function () use ($staff, $appointmentId) {
-            $target = Appointment::withoutGlobalScopes()
+            $target = Appointment::withoutGlobalScopes()->inClinic()
                 ->with(['patient', 'doctor'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->lockForUpdate()
@@ -745,7 +745,7 @@ class QueueService
             }
 
             // Complete current serving if any
-            $currentServing = Appointment::withoutGlobalScopes()
+            $currentServing = Appointment::withoutGlobalScopes()->inClinic()
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->where('branch_id', $target->branch_id)
                 ->where('clinic_staff_id', $target->clinic_staff_id)
@@ -807,7 +807,7 @@ class QueueService
     ): void {
         $alertTurn = $currentTurn + 3;
 
-        $approaching = Appointment::withoutGlobalScopes()
+        $approaching = Appointment::withoutGlobalScopes()->inClinic()
             ->with('patient')
             ->where('clinic_id', $clinicId)
             ->where('appointment_date', $date)
@@ -849,7 +849,7 @@ class QueueService
         $clinicId = (int) $staff->clinic_id;
 
         return DB::transaction(function () use ($staff, $appointmentId) {
-            $target = Appointment::withoutGlobalScopes()
+            $target = Appointment::withoutGlobalScopes()->inClinic()
                 ->with(['patient', 'doctor'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
                 ->lockForUpdate()
@@ -970,7 +970,7 @@ class QueueService
             }
 
             // Atomic sequential queue number calculation for today with row-level lock
-            $maxQueue = Appointment::withoutGlobalScopes()
+            $maxQueue = Appointment::withoutGlobalScopes()->inClinic()
                 ->where('clinic_id', $clinicId)
                 ->where('branch_id', $branchId)
                 ->when($doctorId, fn ($q) => $q->where('clinic_staff_id', $doctorId))

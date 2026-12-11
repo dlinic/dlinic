@@ -191,6 +191,16 @@ class Appointment extends Model
     /**
      * Relationship: Appointment has one VideoCall.
      */
+    /**
+     * Visits at the clinic only. Online consultations share this table but never take a
+     * clinic queue number, a reception check-in or a place in a shift's capacity.
+     */
+    public function scopeInClinic($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull($q->qualifyColumn('consultation_type'))
+            ->orWhere($q->qualifyColumn('consultation_type'), '!=', 'video_call'));
+    }
+
     public function videoCall()
     {
         return $this->hasOne(VideoCall::class);

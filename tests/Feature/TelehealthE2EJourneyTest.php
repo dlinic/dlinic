@@ -843,4 +843,46 @@ class TelehealthE2EJourneyTest extends TestCase
         ])->assertOk();
         $this->assertSame(20, (int) \Illuminate\Support\Facades\DB::table('video_calls_schedules')->value('slot_duration'));
     }
+
+    public function test_online_bookings_stay_out_of_the_clinic_queue_reception_and_capacity(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $dayName = strtolower($day->format('l'));
+        // In-person: a capacity shift 21:00-22:00 for 1 patient, so it overlaps the online hours.
+        Schedule::query()->delete();
+        Schedule::create([
+            'branch_id' => $this->branch->id, 'clinic_staff_id' => $this->doctorStaff->id, 'day_of_week' => $dayName,
+            'start_time' => '21:00:00', 'end_time' => '22:00:00', 'slot_duration' => 30, 'capacity' => 1, 'is_active' => true,
+        ]);
+        \App\Models\ClinicAppointmentSetting::updateOrCreate(['clinic_id' => $this->clinicWithVideo->id], ['is_time_slot_enabled' => false]);
+
+        $online = $this->bookOnline($day, '21:00');
+        $this->assertTrue($online['success'], (string) ($online['message'] ?? ''));
+        $onlineAppointment = Appointment::find($online['data']['id'] ?? $online['data']->id);
+        $this->assertNull($onlineAppointment->fresh()->queue_number, 'no clinic queue number');
+
+        // The in-person shift still has its one place.
+        $slots = app(\Modules\Appointment\Services\SlotGenerationService::class)
+            ->generateSlots($this->branch->id, $this->doctorStaff->id, $day->format('Y-m-d'));
+        $shifts = $slots['data']['shifts'] ?? $slots['shifts'] ?? [];
+        $this->assertSame(1, $shifts[0]['remaining_capacity'] ?? null, 'capacity counts in-person visits only');
+
+        $inPerson = app(\Modules\Appointment\Services\AppointmentService::class)->bookAppointment([
+            'clinic_id' => $this->clinicWithVideo->id, 'branch_id' => $this->branch->id, 'clinic_staff_id' => $this->doctorStaff->id,
+            'patient_id' => $this->patient->id, 'appointment_date' => $day->format('Y-m-d'), 'start_time' => '21:00', 'consultation_type' => 'in_clinic',
+        ], \Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id));
+        $this->assertTrue($inPerson['success'], (string) ($inPerson['message'] ?? ''));
+        $inPersonId = $inPerson['data']['id'] ?? $inPerson['data']->id;
+        $this->assertSame(1, (int) Appointment::find($inPersonId)->queue_number);
+
+        // Reception queue for that day: only the in-person visit.
+        $queue = app(\Modules\Appointment\Services\QueueService::class)
+            ->getStaffQueue(\Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id), ['date' => $day->format('Y-m-d')]);
+        $this->assertSame([(int) $inPersonId], array_map('intval', array_column($queue['data'], 'id')));
+
+        // Reception cannot check the online patient in.
+        $checkIn = app(\Modules\Appointment\Services\QueueService::class)
+            ->checkInPatient(\Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id), $onlineAppointment->id);
+        $this->assertFalse($checkIn['success']);
+    }
 }

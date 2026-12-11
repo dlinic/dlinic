@@ -459,6 +459,7 @@ class AppointmentService
                             ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                             ->where('start_time', '<', $shift['end_time'])
                             ->where('end_time', '>', $shift['start_time'])
+                            ->inClinic()
                             ->lockForUpdate()
                             ->count();
 
@@ -498,6 +499,7 @@ class AppointmentService
                         'appointment_date',
                         (string) $date
                     )
+                        ->inClinic()
                         ->lockForUpdate()
                         ->max('queue_number');
 
@@ -513,9 +515,14 @@ class AppointmentService
                     )
                         ->where('start_time', '<=', $formattedStart)
                         ->whereNotIn('status', ['cancelled', 'rejected'])
+                        ->inClinic()
                         ->count();
 
                     $assignedQueueNumber = max(1, $existingCount + 1);
+                }
+                // An online consultation has no place in the clinic queue.
+                if ($consultationType === 'video_call') {
+                    $assignedQueueNumber = null;
                 }
 
                 $appointmentData = [
@@ -1711,6 +1718,7 @@ class AppointmentService
                         ->when($clinicStaffId, fn ($q, $id) => $q->where('clinic_staff_id', $id))
                         ->where('start_time', '<', $shift['end_time'])
                         ->where('end_time', '>', $shift['start_time'])
+                        ->inClinic()
                         ->lockForUpdate()
                         ->count();
 

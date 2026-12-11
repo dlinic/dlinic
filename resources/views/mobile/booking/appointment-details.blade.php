@@ -99,6 +99,7 @@
                 :bookingId="$data['booking_id']"
                 :statusKey="$data['status_key'] ?? 'confirmed'"
                 :refundedLine="$data['refunded_line'] ?? null"
+                :isOnline="!empty($data['video_call']['is_video_call'])"
             />
             @endif
         </div>
