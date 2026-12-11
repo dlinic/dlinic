@@ -210,7 +210,11 @@ class AppointmentService
             }
         }
 
-        $hasRecentCompleted = $patientId
+        // An online consultation has no follow-up price: it is always the online fee.
+        if ($isOnlineBooking) {
+            $requestedFollowup = false;
+        }
+        $hasRecentCompleted = ! $isOnlineBooking && $patientId
             && $this->followupFeeFor($clinicId, (int) $patientId, $clinicStaffId, (string) $date) !== null;
 
         if ($requestedFollowup && ! $hasRecentCompleted) {
@@ -300,7 +304,8 @@ class AppointmentService
         $remainingAmount = null;
         $amountToChargeOnline = $amount;
 
-        if ($isOnlinePayment && ! $isFreeFollowup && $amount > 0) {
+        // An online consultation takes no deposit: it is paid in full.
+        if ($isOnlinePayment && ! $isFreeFollowup && $amount > 0 && $consultationType !== 'video_call') {
             $depType = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
             $depVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
@@ -1601,7 +1606,7 @@ class AppointmentService
         } else {
             // Unpaid or pending appointment
             $paidAmount = 0.0;
-            if ($this->isOnlinePaymentMethod($newPaymentMethod)) {
+            if ($this->isOnlinePaymentMethod($newPaymentMethod) && (string) $appointment->consultation_type !== 'video_call') {
                 $depType = $setting ? ($setting->deposit_type instanceof \Modules\Appointment\Enums\DepositType ? $setting->deposit_type->value : (string) ($setting->deposit_type ?? 'none')) : 'none';
                 $depVal = $setting ? (float) ($setting->deposit_amount ?? 0.0) : 0.0;
 
@@ -3654,7 +3659,7 @@ class AppointmentService
      */
     public function bookingPrice(Appointment $appointment): float
     {
-        if ($appointment->is_followup) {
+        if ($appointment->is_followup && (string) $appointment->consultation_type !== 'video_call') {
             $setting = ClinicAppointmentSetting::withoutGlobalScopes()->where('clinic_id', $appointment->clinic_id)->first();
 
             return $setting ? (float) ($setting->followup_fee ?? 0.0) : 0.0;

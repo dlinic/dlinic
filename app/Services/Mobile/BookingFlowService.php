@@ -209,7 +209,8 @@ class BookingFlowService
                     'discount' => (int) $discount,
                     'vat' => 0,
                     'total' => (int) $total,
-                    'online_deposit' => app(\Modules\Appointment\Services\AppointmentService::class)
+                    // An online consultation takes no deposit.
+                    'online_deposit' => (string) $appointment->consultation_type === 'video_call' ? null : app(\Modules\Appointment\Services\AppointmentService::class)
                         ->onlineDepositAmount((int) $appointment->clinic_id, (float) $fee),
                 ],
                 'payment_methods' => $paymentMethods,

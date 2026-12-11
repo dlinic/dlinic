@@ -279,7 +279,8 @@ class BookingController extends Controller
 
         // A patient who saw this doctor recently books at the clinic's follow-up fee; tell the page
         // so it shows that price up front instead of the full service price.
-        if (is_array($timeSlots) && $rawRescheduleId === null) {
+        // An online consultation has no follow-up price.
+        if (is_array($timeSlots) && $rawRescheduleId === null && $visitType !== 'video_call') {
             $patient = auth('patient')->user() ?? $request->user() ?? auth('sanctum')->user()
                 ?? app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
             $clinicId = (int) \App\Models\Branch::whereKey($branchId)->value('clinic_id');

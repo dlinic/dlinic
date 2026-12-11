@@ -798,4 +798,30 @@ class TelehealthE2EJourneyTest extends TestCase
         $html = html_entity_decode($page->getContent());
         $this->assertStringContainsString('"start_time":"21:00","end_time":"22:00","slot_duration":15', $html);
     }
+
+    public function test_online_consultation_has_no_deposit_and_no_follow_up_price(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        // In-person rules: a 100 deposit, and a 50 follow-up price after a recent visit.
+        \App\Models\ClinicAppointmentSetting::updateOrCreate(['clinic_id' => $this->clinicWithVideo->id], [
+            'deposit_type' => 'fixed', 'deposit_amount' => 100, 'followup_fee' => 50, 'followup_window_days' => 14,
+        ]);
+        Appointment::create([
+            'clinic_id' => $this->clinicWithVideo->id, 'branch_id' => $this->branch->id, 'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctorStaff->id, 'appointment_date' => Carbon::yesterday()->format('Y-m-d'),
+            'start_time' => '10:00:00', 'end_time' => '10:30:00', 'status' => 'completed', 'consultation_type' => 'in_clinic',
+        ]);
+        $result = $this->bookOnline($day, '21:00', ['payment_method' => 'not_chosen', 'is_followup' => true]);
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $appointment = Appointment::find($result['data']['id'] ?? $result['data']->id);
+
+        $this->assertFalse((bool) $appointment->is_followup);
+        $this->assertNull($appointment->deposit_amount);
+        $this->assertSame(350.0, app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment));
+
+        Sanctum::actingAs($this->patient, [], 'patient');
+        $payment = app(\App\Services\Mobile\BookingFlowService::class)->getBookingPaymentData($this->clinicWithVideo->id, null, $appointment->id);
+        $this->assertSame(350, $payment['pricing']['consultation_fee'] ?? null);
+        $this->assertNull($payment['pricing']['online_deposit'] ?? null);
+    }
 }
