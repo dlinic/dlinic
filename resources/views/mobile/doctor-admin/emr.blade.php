@@ -181,8 +181,8 @@
                             <h5 class="text-xs font-black text-clinic-text">{{ $rx['title'] }}</h5>
                             <span class="text-[9px] font-mono text-clinic-muted">{{ $rx['date'] }}</span>
                         </div>
-                        <div class="bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/50 text-xs font-medium text-clinic-text leading-relaxed whitespace-pre-line">
-                            {{ $rx['notes'] }}
+                        <div class="bg-clinic-bg-subtle p-2.5 rounded-xl border border-clinic-border/50 text-xs font-medium text-clinic-text leading-relaxed whitespace-pre-line bidi-auto">
+                            {!! \App\Support\PrescriptionNotesHtml::render($rx['notes']) !!}
                         </div>
                         <div class="flex items-center justify-between text-[10px] text-clinic-muted pt-1">
                             <span>{{ __('الطبيب:') }} {{ $rx['doctor_name'] }}</span>

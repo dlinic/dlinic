@@ -206,6 +206,7 @@
                         if (feedbackEl) {
                             feedbackEl.className = 'bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
                             feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">check_circle</span><span>${payload.message || {{ \Illuminate\Support\Js::from(__('تم حفظ التعديلات بنجاح.')) }}}</span>`;
+                            if (window.showToast) window.showToast(feedbackEl.textContent.trim(), 'success');
                         }
                         if (payload.data?.updated_at) {
                             const updatedAtEl = document.getElementById('policy-updated-at');
@@ -220,12 +221,14 @@
                         if (feedbackEl) {
                             feedbackEl.className = 'bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
                             feedbackEl.innerHTML = `<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>${firstErr || payload.message || {{ \Illuminate\Support\Js::from(__('تعذر حفظ التعديلات.')) }}}</span>`;
+                            if (window.showToast) window.showToast(feedbackEl.textContent.trim(), 'error');
                         }
                     }
                 } catch {
                     if (feedbackEl) {
                         feedbackEl.className = 'bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 shadow-2xs';
                         feedbackEl.innerHTML = {{ \Illuminate\Support\Js::from(__('<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.</span>')) }};
+                        if (window.showToast) window.showToast(feedbackEl.textContent.trim(), 'error');
                     }
                 } finally {
                     saveBtn.disabled = false;

@@ -104,7 +104,7 @@
 
                         {{-- معاينة الأدوية والتعليمات --}}
                         @if (trim((string) ($rx['notes'] ?? '')) !== '')
-                            <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 text-xs text-clinic-text font-medium leading-relaxed whitespace-pre-line bidi-auto">{{ $rx['notes'] }}</div>
+                            <div class="bg-clinic-bg-subtle p-3 rounded-2xl border border-clinic-border/60 text-xs text-clinic-text font-medium leading-relaxed whitespace-pre-line bidi-auto">{!! \App\Support\PrescriptionNotesHtml::render($rx['notes']) !!}</div>
                         @endif
 
                         @if (! empty($rx['file_url']))
