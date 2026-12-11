@@ -86,7 +86,7 @@
                     if (typeof window.showToast === 'function') {
                         window.showToast(msg, type);
                     } else {
-                        alert(msg);
+                        window.appAlert(msg);
                     }
                 }
 
@@ -140,7 +140,7 @@
                         }).catch(() => {
                         });
                     } else {
-                        alert(dietLabels.diet_link_copied);
+                        window.appAlert(dietLabels.diet_link_copied);
                     }
                 };
 

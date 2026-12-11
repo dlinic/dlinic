@@ -384,7 +384,7 @@
                 if (window.showToast) {
                     window.showToast({{ \Illuminate\Support\Js::from(__('يرجى إدخال عنوان الإشعار وتفاصيله أولاً')) }}, 'warning');
                 } else {
-                    alert({{ \Illuminate\Support\Js::from(__('يرجى إدخال عنوان الإشعار وتفاصيله أولاً')) }});
+                    window.appAlert({{ \Illuminate\Support\Js::from(__('يرجى إدخال عنوان الإشعار وتفاصيله أولاً')) }});
                 }
                 return;
             }

@@ -109,7 +109,7 @@
             </div>
 
             @if (($data['status_key'] ?? '') === 'pending')
-            <form action="{{ route('mobile.store.order.cancel', ['orderId' => $data['order_id'], 'clinic_id' => $clinic?->id]) }}" method="POST" onsubmit="return confirm(@js(__('mobile.store.tracking.cancel_confirm')));" class="w-full">
+            <form action="{{ route('mobile.store.order.cancel', ['orderId' => $data['order_id'], 'clinic_id' => $clinic?->id]) }}" method="POST" data-app-confirm="{{ __('mobile.store.tracking.cancel_confirm') }}" data-app-confirm-danger class="w-full">
                 @csrf
                 <button type="submit" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 dark:bg-rose-950/20 dark:border-rose-900/40 dark:text-rose-400 text-xs font-bold py-3 rounded-2xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">cancel</span>

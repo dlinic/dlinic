@@ -268,7 +268,7 @@
                                     </div>
                                 </div>
 
-                                <form action="{{ route('mobile.doctor-admin.doctor-certificates.destroy', $cert->id) }}" method="POST" onsubmit="return confirm({{ json_encode(__('هل أنت متأكد من رغبتك في حذف هذه الشهادة؟'), JSON_UNESCAPED_UNICODE) }})">
+                                <form action="{{ route('mobile.doctor-admin.doctor-certificates.destroy', $cert->id) }}" method="POST" data-app-confirm="{{ __('هل أنت متأكد من رغبتك في حذف هذه الشهادة؟') }}" data-app-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer" title="{{ __('حذف الشهادة') }}">
@@ -318,7 +318,7 @@
                                     </div>
                                 </div>
 
-                                <form action="{{ route('mobile.doctor-admin.doctor-awards.destroy', $award->id) }}" method="POST" onsubmit="return confirm({{ json_encode(__('هل أنت متأكد من رغبتك في حذف هذا التكريم؟'), JSON_UNESCAPED_UNICODE) }})">
+                                <form action="{{ route('mobile.doctor-admin.doctor-awards.destroy', $award->id) }}" method="POST" data-app-confirm="{{ __('هل أنت متأكد من رغبتك في حذف هذا التكريم؟') }}" data-app-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer" title="{{ __('حذف الجائزة') }}">

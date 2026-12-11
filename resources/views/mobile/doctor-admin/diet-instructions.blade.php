@@ -238,7 +238,7 @@
 
                                 <form action="{{ route('mobile.doctor-admin.patients.diet-instructions.destroy', ['id' => $data['patient']['id'], 'instructionId' => $plan['id']]) }}" 
                                       method="POST" 
-                                      onsubmit="return confirm({{ json_encode(__('هل أنت متأكد من حذف هذا التوجيه الطبي من ملف المريض؟'), JSON_UNESCAPED_UNICODE) }})">
+                                      data-app-confirm="{{ __('هل أنت متأكد من حذف هذا التوجيه الطبي من ملف المريض؟') }}" data-app-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer" title="{{ __('حذف التوجيه') }}">

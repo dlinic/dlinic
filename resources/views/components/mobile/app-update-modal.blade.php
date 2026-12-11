@@ -154,7 +154,7 @@
                 if (!storeUrl || storeUrl === '#') {
                     storeBtn.onclick = function(e) {
                         e.preventDefault();
-                        alert(@js(__('mobile.updates.store_url_unavailable')));
+                        window.appAlert(@js(__('mobile.updates.store_url_unavailable')));
                     };
                 }
             }

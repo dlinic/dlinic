@@ -122,7 +122,7 @@ function showUpdateModal({ isForce, clientVersion, latestVersion, storeUrl, titl
         if (!storeUrl || storeUrl === '#') {
             storeBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                alert(t('updates.store_url_unavailable', 'App store link is currently unavailable. Please contact platform support.'));
+                (window.appAlert || window.alert)(t('updates.store_url_unavailable', 'App store link is currently unavailable. Please contact platform support.'));
             }, { once: true });
         }
     }

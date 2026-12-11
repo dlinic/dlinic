@@ -520,7 +520,7 @@
         }
 
         async function markQueueNoShow(appointmentId, patientName) {
-            if (!confirm(`${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من تسجيل المريض')) }} } "${patientName}" ${ {{ \Illuminate\Support\Js::from(__('كغائب لم يحضر (No-Show)؟')) }} }`)) return;
+            if (!await window.appConfirm(`${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من تسجيل المريض')) }} } "${patientName}" ${ {{ \Illuminate\Support\Js::from(__('كغائب لم يحضر (No-Show)؟')) }} }`)) return;
 
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 

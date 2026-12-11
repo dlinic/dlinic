@@ -4754,7 +4754,15 @@ HTML;
                 ->values()
                 ->all();
 
+            // Real average answer time: from the question coming in to the answer being published.
+            $answerMinutes = $publishedRows
+                ->filter(fn ($question) => $question->created_at && $question->published_at && $question->published_at->gte($question->created_at))
+                ->map(fn ($question) => $question->created_at->diffInMinutes($question->published_at));
+            $avgResponse = $answerMinutes->isEmpty() ? null : \Carbon\CarbonInterval::minutes(max(1, (int) round($answerMinutes->avg())))
+                ->cascade()->forHumans(['parts' => 1]);
+
             return [
+                'avg_response' => $avgResponse,
                 'unanswered_count' => $pendingRows->count(),
                 'published_count' => $publishedRows->count(),
                 'is_pediatric' => $isPediatric,

@@ -268,7 +268,7 @@
                 ? {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من إلغاء هذا الطلب وإعادة أصنافه إلى مخزون المتجر؟')) }}
                 : {{ \Illuminate\Support\Js::from(__('هل تريد تحديث حالة الطلب الآن؟')) }};
 
-            if (!confirm(confirmMsg)) return;
+            if (!await window.appConfirm(confirmMsg, { danger: newStatus === 'cancelled' })) return;
 
             try {
                 const response = await fetch(`/mobile/doctor-admin/store-orders/${encodeURIComponent(orderId)}/status`, {
@@ -283,13 +283,13 @@
 
                 const result = await response.json();
                 if (response.ok && result.success) {
-                    alert(result.message || {{ \Illuminate\Support\Js::from(__('تم تحديث حالة الطلب بنجاح.')) }});
+                    await window.appAlert(result.message || {{ \Illuminate\Support\Js::from(__('تم تحديث حالة الطلب بنجاح.')) }});
                     window.location.reload();
                 } else {
-                    alert(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تحديث حالة الطلب. تحقق من صحة الانتقال وحاول مرة أخرى.')) }});
+                    window.appAlert(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تحديث حالة الطلب. تحقق من صحة الانتقال وحاول مرة أخرى.')) }});
                 }
             } catch (err) {
-                alert({{ \Illuminate\Support\Js::from(__('حدث خطأ في الاتصال. يرجى إعادة المحاولة.')) }});
+                window.appAlert({{ \Illuminate\Support\Js::from(__('حدث خطأ في الاتصال. يرجى إعادة المحاولة.')) }});
             }
         };
     });

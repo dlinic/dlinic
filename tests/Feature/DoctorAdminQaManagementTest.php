@@ -360,4 +360,29 @@ class DoctorAdminQaManagementTest extends TestCase
         $doctorScreen->assertSee('11 مشاهدة');
         $doctorScreen->assertSee('6 إعجاب');
     }
+
+    public function test_reply_time_is_real_and_hidden_without_answers(): void
+    {
+        $open = fn () => $this->actingAs($this->doctor, 'staff')
+            ->withSession(['active_clinic_id' => $this->clinic->id, 'active_doctor_id' => $this->doctor->id])
+            ->get('/mobile/doctor-admin/qa-management');
+
+        // Nothing answered yet: no made-up figure.
+        $open()->assertOk()->assertDontSee('متوسط وقت الرد');
+
+        // One question answered three hours after it came in.
+        $question = QaQuestion::create([
+            'clinic_id' => $this->clinic->id,
+            'doctor_id' => $this->doctor->id,
+            'question' => 'سؤال تمت الإجابة عليه؟',
+            'answer' => 'إجابة الطبيب',
+            'status' => 'published',
+            'is_published' => true,
+        ]);
+        $question->forceFill(['created_at' => now()->subHours(5), 'published_at' => now()->subHours(2)])->saveQuietly();
+
+        $open()->assertOk()
+            ->assertSee('متوسط وقت الرد: '.\Carbon\CarbonInterval::minutes(180)->cascade()->forHumans(['parts' => 1]), false)
+            ->assertDontSee('متوسط وقت الرد: ساعتان', false);
+    }
 }

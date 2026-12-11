@@ -211,7 +211,7 @@
                         render();
                         showMessage({{ \Illuminate\Support\Js::from(__('تم تحديث حالة الكوبون.')) }}, 'success');
                     } catch (error) { showMessage(error.message); }
-                } else if (button.dataset.action === 'delete' && confirm({{ \Illuminate\Support\Js::from(__('هل تريد حذف هذا الكوبون؟')) }})) {
+                } else if (button.dataset.action === 'delete' && await window.appConfirm({{ \Illuminate\Support\Js::from(__('هل تريد حذف هذا الكوبون؟')) }})) {
                     try {
                         await request(`/${id}`, { method: 'DELETE' });
                         coupons = coupons.filter((item) => item.id !== id);

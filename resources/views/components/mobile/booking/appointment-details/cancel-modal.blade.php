@@ -166,7 +166,7 @@
 
                 const api = window.api || window.clinicApi;
                 const showToast = window.showToast || function (msg) {
-                    alert(msg);
+                    window.appAlert(msg);
                 };
 
                 const payload = {

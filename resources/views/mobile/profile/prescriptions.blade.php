@@ -86,7 +86,7 @@
             // Messages show as the app's toast, not a browser alert box. A success message
             // is kept across the reload that refreshes the list, then shown.
             const notify = (message, type) => {
-                if (window.showToast) { window.showToast(message, type); } else { alert(message); }
+                if (window.showToast) { window.showToast(message, type); } else { window.appAlert(message); }
             };
             const pendingToastKey = 'dlinic_pending_toast';
             try {

@@ -314,12 +314,12 @@
             const amount = parseFloat(document.getElementById('refund-amount-input').value);
 
             if (!reason) {
-                alert({{ \Illuminate\Support\Js::from(__('يرجى كتابة سبب الاسترداد.')) }});
+                window.appAlert({{ \Illuminate\Support\Js::from(__('يرجى كتابة سبب الاسترداد.')) }});
                 return;
             }
 
             if (isNaN(amount) || amount <= 0) {
-                alert({{ \Illuminate\Support\Js::from(__('يرجى إدخال مبلغ استرداد صالح.')) }});
+                window.appAlert({{ \Illuminate\Support\Js::from(__('يرجى إدخال مبلغ استرداد صالح.')) }});
                 return;
             }
 
@@ -347,17 +347,17 @@
                 const data = await response.json();
 
                 if (response.ok && data.success) {
-                    alert(data.message || {{ \Illuminate\Support\Js::from(__('تم استرداد المبلغ بنجاح عبر Paymob.')) }});
                     closeRefundModal();
+                    await window.appAlert(data.message || {{ \Illuminate\Support\Js::from(__('تم استرداد المبلغ بنجاح عبر Paymob.')) }});
                     window.location.reload();
                 } else {
-                    alert(data.message || {{ \Illuminate\Support\Js::from(__('تعذر استرداد المبلغ عبر بوابة الدفع.')) }});
+                    window.appAlert(data.message || {{ \Illuminate\Support\Js::from(__('تعذر استرداد المبلغ عبر بوابة الدفع.')) }});
                     submitBtn.disabled = false;
                     submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
                     submitLabel.textContent = {{ \Illuminate\Support\Js::from(__('تأكيد الاسترداد عبر Paymob')) }};
                 }
             } catch (err) {
-                alert({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء معالجة الاسترداد، يرجى المحاولة مرة أخرى.')) }});
+                window.appAlert({{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء معالجة الاسترداد، يرجى المحاولة مرة أخرى.')) }});
                 submitBtn.disabled = false;
                 submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
                 submitLabel.textContent = {{ \Illuminate\Support\Js::from(__('تأكيد الاسترداد عبر Paymob')) }};

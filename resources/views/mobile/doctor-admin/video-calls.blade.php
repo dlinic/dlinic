@@ -280,12 +280,12 @@
                         `;
                     }
                     window.closePrescriptionModal();
-                    alert(res.message || {{ \Illuminate\Support\Js::from(__('تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.')) }});
+                    window.appAlert(res.message || {{ \Illuminate\Support\Js::from(__('تم إصدار الروشتة والتوصية الطبية بنجاح وإرسالها لملف المريض.')) }});
                 } else {
-                    alert(res.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ الروشتة. يرجى التحقق من المدخلات.')) }});
+                    window.appAlert(res.message || {{ \Illuminate\Support\Js::from(__('حدث خطأ أثناء حفظ الروشتة. يرجى التحقق من المدخلات.')) }});
                 }
             } catch (err) {
-                alert({{ \Illuminate\Support\Js::from(__('تعذر إرسال الروشتة. تحقق من اتصالك وحاول مرة أخرى.')) }});
+                window.appAlert({{ \Illuminate\Support\Js::from(__('تعذر إرسال الروشتة. تحقق من اتصالك وحاول مرة أخرى.')) }});
             } finally {
                 btnSubmit.disabled = false;
                 btnSubmitText.textContent = {{ \Illuminate\Support\Js::from(__('اعتماد وإصدار الروشتة للمريض')) }};

@@ -30,7 +30,9 @@
             <div id="section-pending" class="space-y-4">
                 <div class="flex items-center justify-between px-1">
                     <span class="text-[11px] font-bold text-clinic-muted">{{ __('استفسارات واردة من تطبيق المرضى والمراجعين') }}</span>
-                    <span class="text-[10px] font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-lg">{{ __('متوسط وقت الرد: ساعتان') }}</span>
+                    @if (! empty($data['avg_response']))
+                        <span class="text-[10px] font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-lg">{{ __('متوسط وقت الرد: :time', ['time' => $data['avg_response']]) }}</span>
+                    @endif
                 </div>
 
                 @forelse ($data['pending_questions'] as $q)
@@ -447,7 +449,7 @@
         };
 
         window.deleteQuestion = async function (id) {
-            if (!window.confirm({{ \Illuminate\Support\Js::from(__('حذف السؤال نهائياً؟ لن يظهر للمريض بعد ذلك.')) }})) return;
+            if (!await window.appConfirm({{ \Illuminate\Support\Js::from(__('حذف السؤال نهائياً؟ لن يظهر للمريض بعد ذلك.')) }}, { danger: true })) return;
             const rawId = String(id).replace(/^(QA|FAQ)-/, '');
             try {
                 const result = await window.qaRequest('/mobile/doctor-admin/qa/' + rawId, 'DELETE', null, {{ \Illuminate\Support\Js::from(__('تعذر حذف السؤال.')) }});
@@ -500,7 +502,7 @@
         };
 
         window.deleteQaCategory = async function (id) {
-            if (!window.confirm({{ \Illuminate\Support\Js::from(__('حذف التصنيف؟ ستبقى أسئلته بدون تصنيف.')) }})) return;
+            if (!await window.appConfirm({{ \Illuminate\Support\Js::from(__('حذف التصنيف؟ ستبقى أسئلته بدون تصنيف.')) }}, { danger: true })) return;
             try {
                 const result = await window.qaRequest('/mobile/doctor-admin/qa-categories/' + id, 'DELETE', null, {{ \Illuminate\Support\Js::from(__('تعذر حذف التصنيف.')) }});
                 if (window.showToast) window.showToast(result.message, 'success');

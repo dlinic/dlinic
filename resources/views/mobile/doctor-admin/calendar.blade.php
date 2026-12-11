@@ -550,7 +550,7 @@
                 window.showToast(msg, type);
                 return;
             }
-            alert(msg);
+            window.appAlert(msg);
         }
 
         // 🌟 1. Walk-in Modal Functions
@@ -621,7 +621,7 @@
 
         // 🌟 2. Mark No-Show Function
         async function markAppointmentNoShow(id, patientName) {
-            if (!confirm(`${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من تسجيل المريض')) }} } "${patientName}" ${ {{ \Illuminate\Support\Js::from(__('كغائب لم يحضر (No-Show)؟')) }} }`)) {
+            if (!await window.appConfirm(`${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من تسجيل المريض')) }} } "${patientName}" ${ {{ \Illuminate\Support\Js::from(__('كغائب لم يحضر (No-Show)؟')) }} }`)) {
                 return;
             }
 

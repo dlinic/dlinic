@@ -561,10 +561,10 @@
                         window.location.reload();
                     }
                 } else {
-                    alert({{ \Illuminate\Support\Js::from(__('تعذر حذف الستوري، يرجى المحاولة مرة أخرى.')) }});
+                    window.appAlert({{ \Illuminate\Support\Js::from(__('تعذر حذف الستوري، يرجى المحاولة مرة أخرى.')) }});
                 }
             } catch (e) {
-                alert({{ \Illuminate\Support\Js::from(__('حدث خطأ في الاتصال بالخادم.')) }});
+                window.appAlert({{ \Illuminate\Support\Js::from(__('حدث خطأ في الاتصال بالخادم.')) }});
             } finally {
                 btn.disabled = false;
                 btnText.textContent = {{ \Illuminate\Support\Js::from(__('تأكيد الحذف')) }};
