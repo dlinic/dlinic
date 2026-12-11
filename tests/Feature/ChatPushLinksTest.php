@@ -85,5 +85,23 @@ class ChatPushLinksTest extends TestCase
 
         $this->assertCount(1, $this->sent);
         $this->assertSame('/mobile/telehealth/chat', $this->sent[0]['data']['url']);
+        $this->assertNoReservedFcmKeys($this->sent[0]['data']);
+    }
+
+    public function test_patient_message_push_uses_no_key_fcm_reserves(): void
+    {
+        $this->test_patient_message_notifies_the_doctor_and_opens_the_conversation();
+
+        $this->assertNoReservedFcmKeys($this->sent[0]['data']);
+        $this->assertSame('text', $this->sent[0]['data']['chat_message_type']);
+    }
+
+    /** FCM rejects the whole push (INVALID_ARGUMENT) when data uses one of these keys. */
+    private function assertNoReservedFcmKeys(array $data): void
+    {
+        foreach (array_keys($data) as $key) {
+            $this->assertNotContains($key, ['from', 'message_type', 'notification'], "Reserved FCM data key: {$key}");
+            $this->assertDoesNotMatchRegularExpression('/^(google|gcm)/', (string) $key, "Reserved FCM data key: {$key}");
+        }
     }
 }

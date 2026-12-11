@@ -32,17 +32,28 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 //                  AND has the manage_chat permission
 //
 Broadcast::channel('chat.{conversationId}', function ($user, int $conversationId) {
-    $conversation = ChatConversation::find($conversationId);
+    // This request carries no clinic context, so the clinic filter would hide every
+    // conversation and refuse everyone. The checks below tie the user to it explicitly.
+    $conversation = ChatConversation::withoutGlobalScope(\App\Scopes\TenantScope::class)->find($conversationId);
 
     if (! $conversation) {
         return false;
     }
 
-    if ($user instanceof Patient) {
-        return (int) $conversation->patient_id === (int) $user->id;
+    if ($user instanceof \Modules\Patient\Models\Patient) {
+        if ((int) $conversation->patient_id === (int) $user->id) {
+            return true;
+        }
+
+        // The same person signed in through another clinic's file (one account, many clinics).
+        $owner = \Modules\Patient\Models\Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)
+            ->find($conversation->patient_id);
+
+        return $owner && $user->global_profile_id
+            && (int) $owner->global_profile_id === (int) $user->global_profile_id;
     }
 
-    if ($user instanceof ClinicStaff) {
+    if ($user instanceof \Modules\Clinic\Models\ClinicStaff) {
         return (int) $conversation->clinic_id === (int) $user->clinic_id
             && $user->hasPermission('manage_chat');
     }
@@ -61,7 +72,7 @@ Broadcast::channel('chat.{conversationId}', function ($user, int $conversationId
 // Only ClinicStaff belonging to that clinic with manage_chat can subscribe.
 //
 Broadcast::channel('clinic.{clinicId}.inbox', function ($user, int $clinicId) {
-    if (! $user instanceof ClinicStaff) {
+    if (! $user instanceof \Modules\Clinic\Models\ClinicStaff) {
         return false;
     }
 

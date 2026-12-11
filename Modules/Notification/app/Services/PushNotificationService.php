@@ -791,9 +791,11 @@ class PushNotificationService
             'attachment' => __('أرسل ملفاً مرفقاً: ').($message->file_name ?? __('مستند طبي 📎')),
             default => ! empty($message->message) ? $this->truncate($message->message) : __('أرسل رسالة جديدة'),
         };
+        // Not "message_type": FCM reserves that data key (like "from" and google./gcm. keys) and
+        // rejects the whole push with INVALID_ARGUMENT.
         $data = [
             'type' => 'new_chat_message',
-            'message_type' => (string) ($message->type ?? 'text'),
+            'chat_message_type' => (string) ($message->type ?? 'text'),
             'conversation_id' => (string) $conversation->id,
             'clinic_id' => (string) $conversation->clinic_id,
         ];
@@ -827,7 +829,7 @@ class PushNotificationService
 
         return $this->send($tokens, $title, $body, [
             'type' => 'new_chat_message',
-            'message_type' => (string) ($message->type ?? 'text'),
+            'chat_message_type' => (string) ($message->type ?? 'text'),
             'conversation_id' => (string) $conversation->id,
             'clinic_id' => (string) $conversation->clinic_id,
             'url' => '/mobile/telehealth/chat',

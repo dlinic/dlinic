@@ -223,7 +223,8 @@
                 </div>
 
                 <!-- Chat Input Controls Bar -->
-                <div class="p-3 bg-clinic-card border-t border-clinic-border/80 flex items-center gap-2 flex-shrink-0">
+                {{-- pb-safe-action: keeps the box above the phone's back/home buttons (and drops that gap while typing). --}}
+                <div class="p-3 pb-safe-action bg-clinic-card border-t border-clinic-border/80 flex items-center gap-2 flex-shrink-0">
                     <button type="button" onclick="document.getElementById('doctor-chat-file-input').click()" class="w-9 h-9 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60 flex items-center justify-center shrink-0 hover:bg-clinic-primary-soft transition-all" title="{{ __('إرفاق ملفات متعددة') }}">
                         <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span>
                     </button>

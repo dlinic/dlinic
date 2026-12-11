@@ -441,27 +441,56 @@
                     });
                 }
 
-                window.__dlinicKeyboard = function (height) {
-                    var h = Math.max(0, Math.round(Number(height) || 0));
+                // How much of the page the keyboard really covers. Phones differ:
+                //  - most keep the page full size and only shrink the visible area (visualViewport);
+                //  - some (seen on an OPPO, Android 13) also shrink the whole page themselves.
+                // On the second kind, shrinking by the app's keyboard height again would push the
+                // page far above the keyboard, so take off what the phone already shrank.
+                var nativeKb = 0;
+                var fullHeight = window.innerHeight;
+
+                function keyboardCover() {
+                    var vv = window.visualViewport;
+                    var gap = vv ? Math.max(0, Math.round(window.innerHeight - vv.height)) : 0;
+                    if (gap > 140) return gap;
+                    if (nativeKb <= 0) return 0;
+                    var alreadyShrunk = Math.max(0, fullHeight - window.innerHeight);
+                    var rest = nativeKb - alreadyShrunk;
+                    return rest > 40 ? Math.round(rest) : 0;
+                }
+
+                function syncKeyboard() {
+                    var cover = keyboardCover();
                     var current = parseFloat(root.style.getPropertyValue('--kb')) || 0;
-                    // The viewport listener below usually got there first with the same height.
-                    if (root.classList.contains('native-kb') && Math.abs(current - h) < 2) return;
-                    applyKeyboard(h);
+                    if (root.classList.contains('native-kb') && Math.abs(current - cover) < 2) return;
+                    if (cover === 0 && !root.classList.contains('native-kb')) return;
+                    applyKeyboard(cover);
+                }
+
+                window.__dlinicKeyboard = function (height) {
+                    nativeKb = Math.max(0, Math.round(Number(height) || 0));
+                    root.classList.add('native-kb');
+                    syncKeyboard();
                 };
 
-                // New APKs keep the page full size: the keyboard only shrinks the visible area
-                // (visualViewport), once, as it starts to open. Shrink the shell in that same moment.
-                // Old APKs resize the whole page instead, so the gap stays 0 and nothing happens here.
                 if (window.visualViewport) {
+                    var lastVisible = window.visualViewport.height;
                     window.visualViewport.addEventListener('resize', function () {
-                        var gap = Math.max(0, Math.round(window.innerHeight - window.visualViewport.height));
-                        if (gap > 140) {
-                            applyKeyboard(gap);
-                        } else if (root.classList.contains('native-kb') && (parseFloat(root.style.getPropertyValue('--kb')) || 0) > 0) {
-                            applyKeyboard(0);
-                        }
+                        var h = window.visualViewport.height;
+                        // The visible area grew a lot: the keyboard is going away. Don't wait for
+                        // the app's own "0" a few frames later.
+                        if (h - lastVisible > 140) nativeKb = 0;
+                        lastVisible = h;
+                        syncKeyboard();
                     });
                 }
+                window.addEventListener('resize', function () {
+                    var vv = window.visualViewport;
+                    var open = nativeKb > 0 || (vv && window.innerHeight - vv.height > 140);
+                    // Remember the full page height only while no keyboard is up (rotation, bars).
+                    if (!open) fullHeight = window.innerHeight;
+                    if (root.classList.contains('native-kb')) syncKeyboard();
+                });
 
                 // A field focused while the keyboard is already up (e.g. Next) may sit under it.
                 document.addEventListener('focusin', function () {

@@ -23,8 +23,10 @@
     ==============================================================================
     💬 Messenger-Style Chat Message Bubble Component
     ==============================================================================
+    The row sits on its side (ms-auto / me-auto); its content must hug that same outer edge,
+    or the bubble drifts back toward the middle of the screen.
 --}}
-<div class="flex items-end {{ $isPatient ? 'justify-start ms-auto' : 'justify-end me-auto' }} gap-2 max-w-[88%] select-none animate-fadeIn"
+<div class="flex items-end {{ $isPatient ? 'justify-end ms-auto' : 'justify-start me-auto' }} gap-2 max-w-[88%] select-none animate-fadeIn"
      id="patient-msg-{{ $msg['id'] ?? uniqid() }}"
      data-chat-message-id="{{ $msg['id'] ?? '' }}"
      data-chat-sender="{{ $msg['sender'] ?? 'clinic' }}"

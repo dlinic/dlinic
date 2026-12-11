@@ -47,7 +47,7 @@
             @forelse ($data['messages'] as $msg)
                 <x-mobile.telehealth.chat.message-bubble :msg="$msg" />
             @empty
-                <p class="text-center text-xs text-clinic-muted py-8">{{ __('mobile.telehealth.chat.no_messages') }}</p>
+                <p id="chat-empty-note" class="text-center text-xs text-clinic-muted py-8">{{ __('mobile.telehealth.chat.no_messages') }}</p>
             @endforelse
 
             <!-- حاوية الرسائل الجديدة المتفاعلة -->
@@ -1384,6 +1384,8 @@
                             return;
                         }
                     }
+                    // The first message of a new chat replaces the "no previous messages" note.
+                    document.getElementById('chat-empty-note')?.remove();
                     const isPatient = !fromClinic && message.sender !== 'clinic' && message.sender !== 'staff' && message.sender !== 'doctor';
                     const row = document.createElement('div');
                     if (message.id) row.id = `patient-msg-${message.id}`;
@@ -1393,7 +1395,7 @@
                     if (message.is_optimistic && message.filename) {
                         row.dataset.optimisticFilename = message.filename;
                     }
-                    row.className = `flex items-end ${isPatient ? 'justify-start mr-auto' : 'justify-end ml-auto'} gap-2 max-w-[88%] select-none animate-fadeIn`;
+                    row.className = `flex items-end ${isPatient ? 'justify-end ms-auto' : 'justify-start me-auto'} gap-2 max-w-[88%] select-none animate-fadeIn`;
 
                     if (!isPatient) {
                         const clinicAvatar = document.createElement('div');
