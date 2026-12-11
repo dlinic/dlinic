@@ -458,6 +458,27 @@ export function initBookingManager() {
         state.servicePrice = parseInt(card.dataset.servicePrice, 10) || 0;
         state.servicePriceFormatted = card.dataset.servicePriceFormatted || `0 ${currencyLabel}`;
 
+        // The "in clinic" card shows the price of the chosen service, not the first one.
+        const inClinicCard = document.querySelector('.booking-type-card[data-type-id="in_clinic"]');
+        if (inClinicCard) {
+            inClinicCard.dataset.price = String(state.servicePrice);
+            const inClinicPrice = inClinicCard.querySelector('.type-price-label');
+            if (inClinicPrice) inClinicPrice.textContent = `${state.servicePrice.toLocaleString('en-US')} ${currencyLabel}`;
+        }
+
+        // An online consultation is always charged at the online fee (the server does the same),
+        // so picking a service must not change the total shown.
+        if (state.consultationType === 'video_call') {
+            const onlineCard = document.querySelector('.booking-type-card[data-type-id="video_call"]');
+            const onlinePrice = parseInt(onlineCard?.dataset.price, 10);
+            if (!isNaN(onlinePrice) && onlinePrice > 0) {
+                state.servicePrice = onlinePrice;
+                state.servicePriceFormatted = `${onlinePrice} ${currencyLabel}`;
+                state.serviceTitle = t('js.booking.online_video_title', 'Online Video Consultation');
+                state.serviceDescription = '';
+            }
+        }
+
         if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice()); // the card prints the currency itself
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
