@@ -68,7 +68,7 @@
 
                         <!-- Scheduled Auto-Expiry Timestamp -->
                         <div class="form-group">
-                            <label class="control-label font-weight-bold">{{ __('admin.maintenance.ends_at_label', [], 'ar') !== 'admin.maintenance.ends_at_label' ? __('admin.maintenance.ends_at_label') : 'وقت الانتهاء التلقائي (اختياري)' }}</label>
+                            <label class="control-label font-weight-bold">{{ __('وقت الانتهاء التلقائي (اختياري)') }}</label>
                             <input type="datetime-local" name="mobile_maintenance_ends_at" class="form-control" value="{{ old('mobile_maintenance_ends_at', !empty($endsAt) ? \Carbon\Carbon::parse($endsAt)->format('Y-m-d\TH:i') : '') }}" dir="ltr">
                         </div>
 

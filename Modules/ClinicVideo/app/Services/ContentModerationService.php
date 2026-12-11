@@ -189,10 +189,10 @@ class ContentModerationService
                 app(ClinicVideoService::class)->deleteVideoFile((string) $video->video_path);
             }
             $video->delete();
-            return 'تم حذف الفيديو الطبي نهائياً.';
+            return __('تم حذف الفيديو الطبي نهائياً.');
         }
         $video->update(['moderation_status' => $action === 'ban' ? 'banned' : 'approved', 'moderation_reason' => $action === 'ban' ? ($reason ?: 'مخالف للمعايير الطبية للمنصة.') : null]);
-        return $action === 'ban' ? 'تم حظر الفيديو وإخفاؤه عن المرضى بنجاح.' : 'تم اعتماد الفيديو الطبي بنجاح.';
+        return $action === 'ban' ? __('تم حظر الفيديو وإخفاؤه عن المرضى بنجاح.') : __('تم اعتماد الفيديو الطبي بنجاح.');
     }
 
     private function moderateStory(int $id, string $action, ?string $reason, int $clinicId): string
@@ -203,10 +203,10 @@ class ContentModerationService
                 app(StoryService::class)->deleteStoryFile((string) $story->video_path);
             }
             $story->delete();
-            return 'تم حذف الستوري بنجاح.';
+            return __('تم حذف الستوري بنجاح.');
         }
         $story->update(['moderation_status' => $action === 'ban' ? 'banned' : 'approved', 'moderation_reason' => $action === 'ban' ? ($reason ?: 'مخالف لمعايير المحتوى الطبي.') : null]);
-        return $action === 'ban' ? 'تم حظر الستوري وإخفاؤه عن التطبيق.' : 'تم اعتماد الستوري بنجاح.';
+        return $action === 'ban' ? __('تم حظر الستوري وإخفاؤه عن التطبيق.') : __('تم اعتماد الستوري بنجاح.');
     }
 
     private function moderateQuestion(int $id, string $action, ?string $reason, ?int $clinicId): string
@@ -214,14 +214,14 @@ class ContentModerationService
         $question = QaQuestion::withoutGlobalScopes()->where('clinic_id', $clinicId)->findOrFail($id);
         if ($action === 'delete') {
             $question->delete();
-            return 'تم حذف الاستشارة بنجاح.';
+            return __('تم حذف الاستشارة بنجاح.');
         }
         if ($action === 'ban') {
             $question->update(['is_published' => false, 'status' => 'rejected', 'moderation_reason' => $reason ?: 'إجابة أو محتوى غير لائق طبياً.']);
-            return 'تم حظر الاستشارة وإلغاء نشرها.';
+            return __('تم حظر الاستشارة وإلغاء نشرها.');
         }
         $question->update(['is_published' => true, 'status' => ! empty($question->answer) ? 'answered' : 'pending', 'moderation_reason' => null]);
-        return 'تم اعتماد ونشر الاستشارة الطبية بنجاح.';
+        return __('تم اعتماد ونشر الاستشارة الطبية بنجاح.');
     }
 
     private function videosQuery(string $status, ?string $clinicId, ?string $search, bool $withClinic = true): Builder

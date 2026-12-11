@@ -19,7 +19,7 @@ class EnglishTranslationCoverageTest extends TestCase
         $this->assertIsArray($english, 'lang/en.json is not valid JSON.');
 
         $files = [];
-        foreach (['app', 'Modules', 'resources/views/mobile', 'resources/views/components/mobile'] as $dir) {
+        foreach (['app', 'Modules', 'resources/views/mobile', 'resources/views/components/mobile', 'resources/views/admin', 'resources/views/layouts'] as $dir) {
             $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$dir, \FilesystemIterator::SKIP_DOTS));
             foreach ($iterator as $file) {
                 $path = str_replace('\\', '/', $file->getPathname());

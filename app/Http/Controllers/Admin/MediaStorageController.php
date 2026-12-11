@@ -90,7 +90,7 @@ class MediaStorageController extends Controller
         $privateBucket = strtolower(trim((string) ($payload['media_r2_private_bucket'] ?? '')));
         if ($publicBucket !== '' && $privateBucket !== '' && $publicBucket === $privateBucket) {
             return redirect()->back()
-                ->withErrors(['media_r2_private_bucket' => 'لا يمكن استخدام نفس اسم الـ Bucket للتخزين العام (Public) والخاص (Private) حفاظاً على سرية السجلات الطبية.'])
+                ->withErrors(['media_r2_private_bucket' => __('لا يمكن استخدام نفس اسم الـ Bucket للتخزين العام (Public) والخاص (Private) حفاظاً على سرية السجلات الطبية.')])
                 ->withInput($request->except(['media_r2_secret_access_key']));
         }
 
@@ -103,7 +103,7 @@ class MediaStorageController extends Controller
                 || (trim((string) ($payload['media_r2_public_bucket'] ?? '')) === ''
                     && trim((string) ($payload['media_r2_private_bucket'] ?? '')) === '')) {
                 return redirect()->back()
-                    ->withErrors(['media_r2_enabled' => 'لتفعيل Cloudflare R2 يجب إدخال Account ID و Access Key و Secret Key واسم Bucket واحد على الأقل.'])
+                    ->withErrors(['media_r2_enabled' => __('لتفعيل Cloudflare R2 يجب إدخال Account ID و Access Key و Secret Key واسم Bucket واحد على الأقل.')])
                     ->withInput($request->except(['media_r2_secret_access_key']));
             }
         }
@@ -124,7 +124,7 @@ class MediaStorageController extends Controller
         );
 
         return redirect()->route('admin.storage.index')
-            ->with('success', 'تم حفظ إعدادات التخزين السحابي (Cloudflare R2) وضغط الوسائط بنجاح.');
+            ->with('success', __('تم حفظ إعدادات التخزين السحابي (Cloudflare R2) وضغط الوسائط بنجاح.'));
     }
 
     public function testConnection(): JsonResponse

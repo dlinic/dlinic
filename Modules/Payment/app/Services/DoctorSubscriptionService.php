@@ -502,8 +502,8 @@ class DoctorSubscriptionService
         if (! empty($config->integration_id_card)) {
             $methods[] = [
                 'id' => 'card',
-                'title' => 'البطاقة البنكية (Visa / Mastercard / Meeza)',
-                'subtitle' => 'دفع إلكتروني مؤمن عبر بوابة Paymob للمنصة',
+                'title' => __('البطاقة البنكية (Visa / Mastercard / Meeza)'),
+                'subtitle' => __('دفع إلكتروني مؤمن عبر بوابة Paymob للمنصة'),
                 'icon' => 'credit_card',
             ];
         }
@@ -511,8 +511,8 @@ class DoctorSubscriptionService
         if (! empty($config->integration_id_wallet)) {
             $methods[] = [
                 'id' => 'wallet',
-                'title' => 'المحفظة الإلكترونية (Vodafone / Orange / Etisalat / WE)',
-                'subtitle' => 'خصم لحظي مباشر عبر رقم المحفظة',
+                'title' => __('المحفظة الإلكترونية (Vodafone / Orange / Etisalat / WE)'),
+                'subtitle' => __('خصم لحظي مباشر عبر رقم المحفظة'),
                 'icon' => 'account_balance_wallet',
             ];
         }

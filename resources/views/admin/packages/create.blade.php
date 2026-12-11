@@ -35,7 +35,7 @@
                                 @enderror
                             </div>
                             <div class="col-md-6 form-group">
-                                <label for="name_en" class="control-label"><strong>{{ __('packages.name') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                                <label for="name_en" class="control-label"><strong>{{ __('packages.name') }} <small class="text-muted">{{ __('(اختياري — English)') }}</small></strong></label>
                                 <input class="form-control @error('name_en') is-invalid @enderror" id="name_en" name="name_en" type="text" dir="ltr" value="{{ old('name_en') }}" placeholder="English name">
                                 @error('name_en')
                                 <span class="invalid-feedback" role="alert">
@@ -80,7 +80,7 @@
                                 @enderror
                             </div>
                             <div class="col-md-6 form-group">
-                                <label for="description_en" class="control-label"><strong>{{ __('packages.description') }} <small class="text-muted">(اختياري — English)</small></strong></label>
+                                <label for="description_en" class="control-label"><strong>{{ __('packages.description') }} <small class="text-muted">{{ __('(اختياري — English)') }}</small></strong></label>
                                 <textarea class="form-control @error('description_en') is-invalid @enderror" id="description_en" name="description_en" rows="3" dir="ltr" placeholder="English description">{{ old('description_en') }}</textarea>
                                 @error('description_en')
                                 <span class="invalid-feedback" role="alert">

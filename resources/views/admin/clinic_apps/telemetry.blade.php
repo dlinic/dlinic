@@ -377,7 +377,7 @@
                     $container.data('loaded', 1);
                 })
                 .fail(function () {
-                    $container.html('<div class="text-danger small">تعذر تحميل تفاصيل العطل.</div>');
+                    $container.html('<div class="text-danger small">' + @json(__('تعذر تحميل تفاصيل العطل.')) + '</div>');
                 })
                 .always(function () {
                     $container.data('loading', 0);

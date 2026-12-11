@@ -154,13 +154,13 @@ class MobileSessionService
         foreach ($tokens as $token) {
             if (in_array($token->tokenable_type, [Patient::class, \App\Models\Patient::class], true)) {
                 $token->user = $patients->get($token->tokenable_id);
-                $token->role_label = 'مريض (Patient)';
+                $token->role_label = __('مريض (Patient)');
             } elseif (in_array($token->tokenable_type, [ClinicStaff::class, \App\Models\ClinicStaff::class], true)) {
                 $token->user = $staffs->get($token->tokenable_id);
-                $token->role_label = 'طاقم / طبيب (Staff)';
+                $token->role_label = __('طاقم / طبيب (Staff)');
             } else {
                 $token->user = null;
-                $token->role_label = 'مستخدم نظام';
+                $token->role_label = __('مستخدم نظام');
             }
             $token->clinic_id = $token->user?->clinic_id;
         }

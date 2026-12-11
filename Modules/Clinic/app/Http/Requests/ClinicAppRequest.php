@@ -28,7 +28,7 @@ class ClinicAppRequest extends FormRequest
             'secondary_color'      => ['nullable', 'string', 'regex:/^#[a-fA-F0-9]{6}$/'],
             'android_package_name' => ['required', 'string', 'max:255', 'regex:/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/', function ($attribute, $value, $fail) {
                 $reserved = ['abstract','assert','boolean','break','byte','case','catch','char','class','const','continue','default','do','double','else','enum','extends','final','finally','float','for','goto','if','implements','import','instanceof','int','interface','long','native','new','package','private','protected','public','return','short','static','strictfp','super','switch','synchronized','this','throw','throws','transient','try','void','volatile','while','true','false','null'];
-                if (preg_match('/^com\.(android|example)(\.|$)/', $value) || array_intersect(explode('.', $value), $reserved)) $fail('اسم حزمة Android يحتوي على جزء محجوز.');
+                if (preg_match('/^com\.(android|example)(\.|$)/', $value) || array_intersect(explode('.', $value), $reserved)) $fail(__('اسم حزمة Android يحتوي على جزء محجوز.'));
             }],
             'ios_bundle_id'        => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
             'version'              => ['required', 'string', 'max:50', 'regex:/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/'],

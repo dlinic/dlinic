@@ -78,7 +78,7 @@ class AdminRequest extends FormRequest
                 $isEditingSelf = $admin instanceof User && $this->user()?->id === $admin->id;
 
                 if ($isEditingSelf && ! Hash::check((string) $this->input('old_password'), $admin->password)) {
-                    $validator->errors()->add('old_password', 'كلمة المرور القديمة غير صحيحة.');
+                    $validator->errors()->add('old_password', __('كلمة المرور القديمة غير صحيحة.'));
                 }
             }
         });
@@ -87,22 +87,22 @@ class AdminRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'     => 'الاسم مطلوب.',
-            'name.max'          => 'الاسم يجب ألا يتجاوز 91 حرفاً.',
+            'name.required'     => __('الاسم مطلوب.'),
+            'name.max'          => __('الاسم يجب ألا يتجاوز 91 حرفاً.'),
 
-            'email.required'    => 'البريد الإلكتروني مطلوب.',
-            'email.email'       => 'صيغة البريد الإلكتروني غير صحيحة.',
-            'email.unique'      => 'هذا البريد الإلكتروني مستخدم بالفعل.',
-            'email.max'         => 'البريد الإلكتروني يجب ألا يتجاوز 100 حرفاً.',
+            'email.required'    => __('البريد الإلكتروني مطلوب.'),
+            'email.email'       => __('صيغة البريد الإلكتروني غير صحيحة.'),
+            'email.unique'      => __('هذا البريد الإلكتروني مستخدم بالفعل.'),
+            'email.max'         => __('البريد الإلكتروني يجب ألا يتجاوز 100 حرفاً.'),
 
-            'password.required' => 'كلمة المرور مطلوبة.',
-            'password.min'      => 'كلمة المرور يجب أن تكون على الأقل 8 أحرف.',
+            'password.required' => __('كلمة المرور مطلوبة.'),
+            'password.min'      => __('كلمة المرور يجب أن تكون على الأقل 8 أحرف.'),
 
-            'phone.required'    => 'رقم الهاتف مطلوب.',
-            'phone.regex'       => 'رقم الهاتف يجب أن يتكون من 11 رقمًا ويبدأ بـ 01.',
-            'phone.unique'      => 'رقم الهاتف مستخدم بالفعل.',
+            'phone.required'    => __('رقم الهاتف مطلوب.'),
+            'phone.regex'       => __('رقم الهاتف يجب أن يتكون من 11 رقمًا ويبدأ بـ 01.'),
+            'phone.unique'      => __('رقم الهاتف مستخدم بالفعل.'),
 
-            'suspended.boolean' => 'حالة الحظر يجب ان تكون صحيحة.',
+            'suspended.boolean' => __('حالة الحظر يجب ان تكون صحيحة.'),
 
         ];
     }

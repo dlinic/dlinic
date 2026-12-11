@@ -162,7 +162,7 @@ class BillingController extends Controller
         ]);
 
         if ($request->payment_status === 'refunded' && ! empty($subscription->paymob_transaction_id)) {
-            $message = 'يجب تنفيذ استرداد فواتير Paymob من زر الاسترداد المخصص وليس بتغيير الحالة يدوياً.';
+            $message = __('يجب تنفيذ استرداد فواتير Paymob من زر الاسترداد المخصص وليس بتغيير الحالة يدوياً.');
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $message], 422);
             }
@@ -171,7 +171,7 @@ class BillingController extends Controller
         }
 
         if ($subscription->payment_status === 'refund_verifying') {
-            $message = 'هذه الفاتورة في حالة جارٍ التحقق من الاسترداد ولا يمكن تعديل حالتها يدوياً.';
+            $message = __('هذه الفاتورة في حالة جارٍ التحقق من الاسترداد ولا يمكن تعديل حالتها يدوياً.');
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $message], 409);
             }

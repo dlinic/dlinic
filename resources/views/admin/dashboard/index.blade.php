@@ -33,13 +33,13 @@
     <div class="col-md-8 mb-2 mb-md-0">
         <div class="d-flex flex-wrap align-items-center gap-2 small">
             @if($snapshotStatus === 'complete')
-                <span class="badge badge-success px-2 py-1">مكتمل ({{ $dbSucceeded }}/{{ $dbTotal }})</span>
+                <span class="badge badge-success px-2 py-1">{{ __('مكتمل (:done/:total)', ['done' => $dbSucceeded, 'total' => $dbTotal]) }}</span>
             @elseif($snapshotStatus === 'partial')
-                <span class="badge badge-warning px-2 py-1">تغطية جزئية (ناجحة: {{ $dbSucceeded }} / متعذّرة: {{ $dbFailed }})</span>
+                <span class="badge badge-warning px-2 py-1">{{ __('تغطية جزئية (ناجحة: :done / متعذّرة: :failed)', ['done' => $dbSucceeded, 'failed' => $dbFailed]) }}</span>
             @elseif($snapshotStatus === 'pending')
-                <span class="badge badge-info px-2 py-1">جارٍ تحديث الإحصاءات في الخلفية...</span>
+                <span class="badge badge-info px-2 py-1">{{ __('جارٍ تحديث الإحصاءات في الخلفية...') }}</span>
             @else
-                <span class="badge badge-danger px-2 py-1">غير متاح (متعذّرة: {{ $dbFailed }}/{{ $dbTotal }})</span>
+                <span class="badge badge-danger px-2 py-1">{{ __('غير متاح (متعذّرة: :failed/:total)', ['failed' => $dbFailed, 'total' => $dbTotal]) }}</span>
             @endif
             <span class="text-muted">
                 آخر تحديث: {{ $snapshotUpdatedAt ? \Carbon\Carbon::parse($snapshotUpdatedAt)->format('Y-m-d H:i:s') : $unavailableLabel }}

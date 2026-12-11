@@ -336,7 +336,7 @@ class PlatformBillingRefundService
                         'outcome' => 'failed',
                         'outcome_unknown' => false,
                         'error_code' => 'paymob_refund_rejected',
-                        'message' => $gatewayResult['message'] ?? 'رفضت بوابة Paymob طلب استرداد الفاتورة.',
+                        'message' => $gatewayResult['message'] ?? __('رفضت بوابة Paymob طلب استرداد الفاتورة.'),
                         'attempt' => $lockedAttempt,
                         'billing' => $lockedBilling,
                     ];
@@ -354,7 +354,7 @@ class PlatformBillingRefundService
                     'outcome' => 'unknown',
                     'outcome_unknown' => true,
                     'error_code' => 'paymob_refund_unconfirmed',
-                    'message' => $gatewayResult['message'] ?? 'تعذر تأكيد نتيجة استرداد الفاتورة لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.',
+                    'message' => $gatewayResult['message'] ?? __('تعذر تأكيد نتيجة استرداد الفاتورة لدى Paymob؛ العملية قيد التحقق ولا يُعاد إرسالها.'),
                     'attempt' => $lockedAttempt,
                     'billing' => $lockedBilling,
                 ];

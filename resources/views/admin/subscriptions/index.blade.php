@@ -260,7 +260,7 @@
                                                     @csrf
                                                     <input type="hidden" name="clinic_id" value="{{ $sub->clinic_id }}">
                                                     <input type="hidden" name="refund_reason" value="استرداد فاتورة اشتراك من لوحة تحكم المنصة">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="استرداد عبر Paymob"><i class="fa fa-undo"></i></button>
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ __('استرداد عبر Paymob') }}"><i class="fa fa-undo"></i></button>
                                                 </form>@endadminRoute
                                             @endif
 

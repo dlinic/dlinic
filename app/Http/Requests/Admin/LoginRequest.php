@@ -30,8 +30,8 @@ class LoginRequest extends FormRequest
     public function messages()
     {
         return [
-            'login.required'    => 'يجب ادخال البيانات بشكل صحيح',
-            'password.required' => 'برجاء ادخال الرقم السري',
+            'login.required'    => __('يجب ادخال البيانات بشكل صحيح'),
+            'password.required' => __('برجاء ادخال الرقم السري'),
         ];
     }
 }

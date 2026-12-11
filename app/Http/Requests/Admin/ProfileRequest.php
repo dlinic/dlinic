@@ -48,19 +48,19 @@ class ProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'الاسم مطلوب.',
-            'name.max' => 'الاسم يجب ألا يتجاوز 91 حرفاً.',
+            'name.required' => __('الاسم مطلوب.'),
+            'name.max' => __('الاسم يجب ألا يتجاوز 91 حرفاً.'),
 
-            'email.required' => 'البريد الإلكتروني مطلوب.',
-            'email.email' => 'صيغة البريد الإلكتروني غير صحيحة.',
-            'email.unique' => 'هذا البريد الإلكتروني مستخدم بالفعل.',
-            'email.max' => 'البريد الإلكتروني يجب ألا يتجاوز 100 حرفاً.',
+            'email.required' => __('البريد الإلكتروني مطلوب.'),
+            'email.email' => __('صيغة البريد الإلكتروني غير صحيحة.'),
+            'email.unique' => __('هذا البريد الإلكتروني مستخدم بالفعل.'),
+            'email.max' => __('البريد الإلكتروني يجب ألا يتجاوز 100 حرفاً.'),
 
-            'phone.required' => 'رقم الهاتف مطلوب.',
-            'phone.regex' => 'رقم الهاتف يجب أن يتكون من 11 رقمًا ويبدأ بـ 01.',
-            'phone.unique' => 'رقم الهاتف مستخدم بالفعل.',
+            'phone.required' => __('رقم الهاتف مطلوب.'),
+            'phone.regex' => __('رقم الهاتف يجب أن يتكون من 11 رقمًا ويبدأ بـ 01.'),
+            'phone.unique' => __('رقم الهاتف مستخدم بالفعل.'),
 
-            'password.min' => 'كلمة المرور الجديدة يجب أن تكون على الأقل 8 أحرف.',
+            'password.min' => __('كلمة المرور الجديدة يجب أن تكون على الأقل 8 أحرف.'),
             'old_password.required' => __('auth.profile_credentials_password_required'),
             'old_password.current_password' => __('admin.messages.profile_current_pw_invalid'),
         ];

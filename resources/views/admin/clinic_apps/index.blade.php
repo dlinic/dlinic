@@ -247,7 +247,7 @@
             <div class="modal-body text-center py-4">
                 <i class="fa fa-cogs fa-3x text-success mb-3"></i>
                 <h5 class="mb-2">{{ __('apps.confirm_build_prompt') }}</h5>
-                <label for="indexBuildPlatform">المنصة</label>
+                <label for="indexBuildPlatform">{{ __('المنصة') }}</label>
                 <select id="indexBuildPlatform" class="form-control mb-2">
                     <option value="android">Android</option>
                     @if($iosBuildSupported ?? false)
@@ -256,7 +256,7 @@
                     @endif
                 </select>
                 @if(! ($iosBuildSupported ?? false))
-                    <small class="text-muted d-block mb-3">بناء iOS غير مفعّل حالياً على هذا الخادم؛ متاح Android فقط.</small>
+                    <small class="text-muted d-block mb-3">{{ __('بناء iOS غير مفعّل حالياً على هذا الخادم؛ متاح Android فقط.') }}</small>
                 @endif
                 <p class="text-primary font-weight-bold mb-1" id="buildAppNameDisplay"></p>
                 <small class="text-muted">{{ __('apps.build_confirm_note') }}</small>

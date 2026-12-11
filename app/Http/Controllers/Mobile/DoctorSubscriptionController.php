@@ -180,7 +180,7 @@ class DoctorSubscriptionController extends Controller
     {
         [$clinic] = $this->resolveClinicAndActor($request);
         $subscription = $this->subscriptionService->findClinicBilling($clinic, $billing);
-        abort_unless($subscription !== null, 404, 'الفاتورة المطلوبة غير موجودة.');
+        abort_unless($subscription !== null, 404, __('الفاتورة المطلوبة غير موجودة.'));
 
         $clinic->loadMissing('specialty:id,name');
 

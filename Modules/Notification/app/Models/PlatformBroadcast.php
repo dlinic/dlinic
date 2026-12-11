@@ -64,10 +64,10 @@ class PlatformBroadcast extends Model
     public function getTargetAudienceLabelAttribute(): string
     {
         return match ($this->target_audience) {
-            'patients' => 'جميع المرضى',
-            'doctors'  => 'جميع الأطباء والطاقم',
-            'clinic'   => $this->clinic ? "عيادة: {$this->clinic->name}" : 'عيادة مخصصة',
-            default    => 'جميع مستخدمي المنصة',
+            'patients' => __('جميع المرضى'),
+            'doctors'  => __('جميع الأطباء والطاقم'),
+            'clinic'   => $this->clinic ? __('عيادة: :name', ['name' => $this->clinic->name]) : __('عيادة مخصصة'),
+            default    => __('جميع مستخدمي المنصة'),
         };
     }
 }

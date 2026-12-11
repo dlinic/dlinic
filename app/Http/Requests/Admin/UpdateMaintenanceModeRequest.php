@@ -32,8 +32,8 @@ class UpdateMaintenanceModeRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'mobile_maintenance_bypass_key.min' => 'يجب أن يتكون مفتاح التجاوز السري من 16 حرفاً على الأقل عند إدخاله.',
-            'mobile_maintenance_bypass_key.not_in' => 'لا يمكن استخدام المفتاح الافتراضي غير الآمن كمفتاح تجاوز.',
+            'mobile_maintenance_bypass_key.min' => __('يجب أن يتكون مفتاح التجاوز السري من 16 حرفاً على الأقل عند إدخاله.'),
+            'mobile_maintenance_bypass_key.not_in' => __('لا يمكن استخدام المفتاح الافتراضي غير الآمن كمفتاح تجاوز.'),
         ];
     }
 }

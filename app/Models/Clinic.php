@@ -259,7 +259,7 @@ class Clinic extends Model
             $count = (int) $query->count();
             if ($count > 0) {
                 $blockers[$key] = [
-                    'label' => $meta['label'],
+                    'label' => __($meta['label']),
                     'count' => $count,
                 ];
             }

@@ -191,7 +191,7 @@ class AppServiceProvider extends ServiceProvider
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
-                    'message' => 'تجاوزت الحد الأقصى لمحاولات فحص رقم الهاتف. يرجى الانتظار دقيقة ثم المحاولة مجدداً.',
+                    'message' => __('تجاوزت الحد الأقصى لمحاولات فحص رقم الهاتف. يرجى الانتظار دقيقة ثم المحاولة مجدداً.'),
                 ], 429, $headers);
             };
 
@@ -214,7 +214,7 @@ class AppServiceProvider extends ServiceProvider
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
-                    'message' => 'تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.',
+                    'message' => __('تجاوزت الحد المسموح لمحاولات تسجيل الدخول. يرجى الانتظار دقيقة والمحاولة لاحقاً.'),
                 ], 429, $headers);
             };
 
@@ -237,7 +237,7 @@ class AppServiceProvider extends ServiceProvider
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
-                    'message' => 'تجاوزت الحد المسموح لطلبات إنشاء الحساب. يرجى الانتظار دقيقة.',
+                    'message' => __('تجاوزت الحد المسموح لطلبات إنشاء الحساب. يرجى الانتظار دقيقة.'),
                 ], 429, $headers);
             };
 
@@ -260,7 +260,7 @@ class AppServiceProvider extends ServiceProvider
                 return response()->json([
                     'success' => false,
                     'status_code' => 429,
-                    'message' => 'تجاوزت الحد الأقصى لعمليات التحقق من الكود (OTP). يرجى الانتظار دقيقة والمحاولة لاحقاً.',
+                    'message' => __('تجاوزت الحد الأقصى لعمليات التحقق من الكود (OTP). يرجى الانتظار دقيقة والمحاولة لاحقاً.'),
                 ], 429, $headers);
             };
 

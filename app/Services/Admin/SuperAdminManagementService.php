@@ -153,7 +153,7 @@ class SuperAdminManagementService
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $roles = AdminRole::where('guard_name', 'web')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
         if ($roles->count() !== count($ids)) {
-            throw ValidationException::withMessages(['roles' => 'الدور الإداري المحدد غير صالح.']);
+            throw ValidationException::withMessages(['roles' => __('الدور الإداري المحدد غير صالح.')]);
         }
 
         return $roles;
@@ -167,7 +167,7 @@ class SuperAdminManagementService
         $activeRoots = User::where('is_super_admin', true)->where('is_suspended', false)
             ->role(AdminAccess::ROOT_ROLE, 'web')->lockForUpdate()->get(['users.id']);
         if ($activeRoots->count() <= 1) {
-            throw ValidationException::withMessages(['admin' => 'لا يمكن حذف أو إيقاف أو سحب دور آخر سوبر أدمن نشط.']);
+            throw ValidationException::withMessages(['admin' => __('لا يمكن حذف أو إيقاف أو سحب دور آخر سوبر أدمن نشط.')]);
         }
     }
 

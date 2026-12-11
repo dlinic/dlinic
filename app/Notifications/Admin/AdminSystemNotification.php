@@ -70,7 +70,7 @@ class AdminSystemNotification extends Notification implements ShouldBroadcastNow
             'icon'       => $this->icon,
             'color'      => $this->color,
             'type'       => $this->type,
-            'time_ago'   => 'الآن',
+            'time_ago'   => __('الآن'),
             'created_at' => now()->toIso8601String(),
         ]))->onConnection('sync');
     }

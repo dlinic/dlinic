@@ -699,7 +699,7 @@ class StorageConfigService
             'success' => $allSuccess,
             'message' => $allSuccess
                 ? __('تم اختبار الاتصال بـ Cloudflare R2 بنجاح تام.')
-                : 'تعذر الاتصال بأحد الـ Buckets. راجع التفاصيل أدناه.',
+                : __('تعذر الاتصال بأحد الـ Buckets. راجع التفاصيل أدناه.'),
             'buckets' => $results,
         ];
     }

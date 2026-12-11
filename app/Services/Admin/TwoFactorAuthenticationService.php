@@ -138,7 +138,7 @@ class TwoFactorAuthenticationService
     {
         if (! $this->verifyCode($secret, $code, 1, $user->id)) {
             throw ValidationException::withMessages([
-                'two_factor_code' => 'رمز التحقق الثنائي غير صحيح أو منتهي الصلاحية.',
+                'two_factor_code' => __('رمز التحقق الثنائي غير صحيح أو منتهي الصلاحية.'),
             ]);
         }
 
@@ -181,7 +181,7 @@ class TwoFactorAuthenticationService
 
         if (! $user->hasTwoFactorEnabled()) {
             throw ValidationException::withMessages([
-                'two_factor' => 'المصادقة الثنائية غير مفعلة لهذا الحساب.',
+                'two_factor' => __('المصادقة الثنائية غير مفعلة لهذا الحساب.'),
             ]);
         }
 

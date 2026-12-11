@@ -42,7 +42,7 @@ class PurgeTelemetryRequest extends FormRequest
             $password = (string) $this->input('password', '');
 
             if (! $admin || ! Hash::check($password, (string) $admin->password)) {
-                $validator->errors()->add('password', 'كلمة المرور غير صحيحة.');
+                $validator->errors()->add('password', __('كلمة المرور غير صحيحة.'));
             }
         });
     }
