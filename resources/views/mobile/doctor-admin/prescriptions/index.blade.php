@@ -111,7 +111,7 @@
                             <a href="{{ $rx['file_url'] }}" download
                                class="w-full py-2.5 rounded-2xl bg-clinic-primary-soft text-clinic-primary border border-clinic-primary/25 text-xs font-black flex items-center justify-center gap-1.5">
                                 <span class="material-symbols-outlined text-[16px]">download</span>
-                                <span>{{ __('تحميل الملف المرفوع') }}</span>
+                                <span>{{ ! empty($rx['is_patient_upload']) ? __('تحميل الملف المرفوع') : __('تحميل الروشتة') }}</span>
                             </a>
                         @endif
 
