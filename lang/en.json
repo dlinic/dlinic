@@ -4129,5 +4129,17 @@
     "للكشف في العيادة فقط: فترات المواعيد أو السعة، الموافقة، المهل، إعادة الكشف والعربون. الأونلاين له إعداداته في القسم الخاص به.": "For in-clinic visits only: time slots or capacity, approval, deadlines, follow-up and deposit. Online consultations have their own section.",
     "إعدادات الاستشارات الأونلاين (فيديو)": "Online consultation settings (video)",
     "منفصلة عن الحجز الحضوري: الحجز بالمواعيد فقط، بسعر كامل بدون عربون أو إعادة كشف": "Separate from in-clinic booking: exact times only, full price, no deposit or follow-up price",
-    "مدة كل موعد أونلاين، وتتطبق على كل مواعيد الأونلاين": "Length of each online appointment; applies to all online hours"
+    "مدة كل موعد أونلاين، وتتطبق على كل مواعيد الأونلاين": "Length of each online appointment; applies to all online hours",
+    "عرض وتعديل وثيقة الشروط والأحكام للعيادة": "View and edit the clinic's terms and conditions",
+    "سجل واحد معتمد للعيادة": "One approved record for the clinic",
+    "سياسة الاسترداد": "Refund Policy",
+    "سياسة الاسترداد والإلغاء": "Refund and Cancellation Policy",
+    "عرض وتعديل سياسة الاسترداد الخاصة بالعيادة": "View and edit the clinic's refund policy",
+    "تُحتسب مهلة استحقاق الاسترداد التلقائي بالأيام والساعات من إعدادات المواعيد بالعيادة.": "The automatic refund window, in days and hours, comes from the clinic's appointment settings.",
+    "ضبط المهلة": "Set the window",
+    "سياسة الخصوصية": "Privacy Policy",
+    "عرض وتعديل سياسة خصوصية وأمان بيانات المرضى": "View and edit the patient data privacy and security policy",
+    "من نحن": "About Us",
+    "من نحن وعن العيادة": "About Us and the Clinic",
+    "عرض وتعديل النبذة التعريفية والرؤية الطبية للعيادة": "View and edit the clinic's introduction and medical vision"
 }
