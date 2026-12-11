@@ -341,6 +341,14 @@
                     // glides to its new place while the keyboard slides (FLIP).
                     var blocks = reduceMotion ? [] : movingBlocks();
                     var before = blocks.map(function (el) { return el.getBoundingClientRect().top; });
+                    // The focused field's own containers too: a chat box sits at the bottom of a
+                    // container whose top never moves, so none of the blocks above would show it moving.
+                    var chain = [];
+                    var shell = document.getElementById('phone-simulator-shell');
+                    if (!reduceMotion && isTypingField(document.activeElement)) {
+                        for (var a = document.activeElement; a && a !== shell && a !== document.body; a = a.parentElement) chain.push(a);
+                    }
+                    var chainBefore = chain.map(function (el) { return el.getBoundingClientRect().top; });
                     blocks.forEach(function (el) { el.style.transition = 'none'; el.style.transform = ''; });
 
                     root.classList.add('native-kb');
@@ -368,6 +376,28 @@
                         }
                         shifts.push(Math.abs(d) >= 2 ? d : 0);
                     });
+                    if (chain.length) {
+                        // The outermost container that moved together with the field.
+                        var fieldMove = chainBefore[0] - chain[0].getBoundingClientRect().top;
+                        var mover = null, moverBefore = 0;
+                        for (var c = 0; c < chain.length; c++) {
+                            var mv = chainBefore[c] - chain[c].getBoundingClientRect().top;
+                            if (Math.abs(mv - fieldMove) > 2) break;
+                            mover = chain[c]; moverBefore = chainBefore[c];
+                        }
+                        if (mover && Math.abs(fieldMove) >= 2 && blocks.indexOf(mover) === -1) {
+                            var md = moverBefore - mover.getBoundingClientRect().top;
+                            for (var k = 0; k < blocks.length; k++) {
+                                if (shifts[k] && blocks[k].contains(mover)) md -= shifts[k];
+                            }
+                            var coveredByChild = blocks.some(function (b, k) { return shifts[k] && mover.contains(b); });
+                            if (Math.abs(md) >= 2 && !coveredByChild) {
+                                mover.style.transition = 'none';
+                                blocks.push(mover);
+                                shifts.push(md);
+                            }
+                        }
+                    }
                     blocks.forEach(function (el, i) {
                         if (shifts[i]) el.style.transform = 'translateY(' + shifts[i] + 'px)';
                     });
