@@ -93,6 +93,10 @@ class EnsureNativeAppRequest
     {
         return $request->is('*callback*')
             || $request->is('*webhook*')
-            || $request->is('mobile/doctor-admin/subscription/payment-return*');
+            || $request->is('mobile/doctor-admin/subscription/payment-return*')
+            // A tapped download link reaches the server without the app's headers; these
+            // routes check the signed-in patient or staff member and file ownership themselves.
+            || $request->is('mobile/profile/prescriptions/*/download')
+            || $request->is('mobile/profile/lab-reports/*/download');
     }
 }
