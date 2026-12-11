@@ -466,24 +466,18 @@ export function initBookingManager() {
             if (inClinicPrice) inClinicPrice.textContent = `${state.servicePrice.toLocaleString('en-US')} ${currencyLabel}`;
         }
 
-        // An online consultation is always charged at the online fee (the server does the same),
-        // so picking a service must not change the total shown.
-        if (state.consultationType === 'video_call') {
-            const onlineCard = document.querySelector('.booking-type-card[data-type-id="video_call"]');
-            const onlinePrice = parseInt(onlineCard?.dataset.price, 10);
-            if (!isNaN(onlinePrice) && onlinePrice > 0) {
-                state.servicePrice = onlinePrice;
-                state.servicePriceFormatted = `${onlinePrice} ${currencyLabel}`;
-                state.serviceTitle = t('js.booking.online_video_title', 'Online Video Consultation');
-                state.serviceDescription = '';
-            }
-        }
-
         if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice()); // the card prints the currency itself
         if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
         if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
     }
+
+    // An online consultation has no service: hide the services list while it is chosen.
+    function toggleServicesForType(typeId) {
+        const servicesSection = document.getElementById('step-service-container');
+        if (servicesSection) servicesSection.classList.toggle('hidden', typeId === 'video_call');
+    }
+    toggleServicesForType(state.consultationType);
 
     // 0. Consultation Type Selector Handler (In-Clinic vs Online Video Consultation)
     function handleConsultationTypeSelect(card) {
@@ -548,6 +542,8 @@ export function initBookingManager() {
                 if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
             }
         }
+
+        toggleServicesForType(typeId);
 
         // Dynamically reload calendar days & slots for the chosen consultation type
         fetchCalendarDays(state.branchId || (autoBranch ? autoBranch.dataset.branchId : ''));
@@ -998,7 +994,7 @@ export function initBookingManager() {
                 highlightError(branchSection);
                 return false;
             }
-            if (!state.serviceId) {
+            if (!state.serviceId && state.consultationType !== 'video_call') {
                 showToast(t('js.booking.select_service_err', 'Please select a consultation or medical service first'), 'warning');
                 const serviceSection = document.getElementById('step-service-container');
                 highlightError(serviceSection);
@@ -1138,7 +1134,7 @@ export function initBookingManager() {
 
         // Resolve numeric service ID to send
         let serviceIdToSend = parseInt(state.serviceId, 10);
-        if (isNaN(serviceIdToSend) || serviceIdToSend <= 0) {
+        if (isNaN(serviceIdToSend) || serviceIdToSend <= 0 || state.consultationType === 'video_call') {
             serviceIdToSend = null;
         }
 

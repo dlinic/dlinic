@@ -677,6 +677,26 @@ class TelehealthE2EJourneyTest extends TestCase
         $this->assertSame(350.0, app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment));
     }
 
+    public function test_online_booking_has_no_service_and_is_charged_the_online_fee(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $service = \Modules\Appointment\Models\Service::create([
+            'clinic_id' => $this->clinicWithVideo->id,
+            'branch_id' => $this->branch->id,
+            'title' => 'كشف قلب',
+            'price' => 500,
+            'is_active' => true,
+        ]);
+
+        // Even if a service is sent, an online consultation is one consultation at the online fee.
+        $result = $this->bookOnline($day, '21:30', ['payment_method' => 'not_chosen', 'service_id' => $service->id]);
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $appointment = Appointment::find($result['data']['id'] ?? $result['data']->id);
+
+        $this->assertNull($appointment->service_id);
+        $this->assertSame(350.0, app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment));
+    }
+
     public function test_cancelled_online_booking_ends_its_call_and_frees_the_time(): void
     {
         $day = $this->onlyEveningOnlineHoursTomorrow();

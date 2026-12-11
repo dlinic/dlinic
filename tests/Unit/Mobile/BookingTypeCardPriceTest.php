@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 /**
  * Booking step 1: the "in clinic" card shows the chosen service's price, and an
- * online consultation keeps the online fee whatever service is tapped.
+ * online consultation has no services list (it is one consultation at the online fee).
  */
 class BookingTypeCardPriceTest extends TestCase
 {
@@ -29,18 +29,13 @@ class BookingTypeCardPriceTest extends TestCase
         $this->assertMatchesRegularExpression('/inClinicPrice\) inClinicPrice\.textContent = .*state\.servicePrice/', $body);
     }
 
-    public function test_online_keeps_the_online_fee_when_a_service_is_tapped(): void
+    public function test_online_hides_the_services_and_sends_no_service(): void
     {
-        $body = $this->serviceSelectBody();
+        $js = file_get_contents(base_path('resources/js/mobile/services/bookingManager.js'));
 
-        $this->assertMatchesRegularExpression(
-            '/if \(state\.consultationType === \'video_call\'\) \{.*?data-type-id="video_call".*?state\.servicePrice = onlinePrice;/s',
-            $body
-        );
-        // The total is written only after the online fee is applied.
-        $this->assertGreaterThan(
-            strpos($body, 'state.servicePrice = onlinePrice;'),
-            strpos($body, 'summaryPriceEl.textContent')
-        );
+        $this->assertMatchesRegularExpression("/function toggleServicesForType\(typeId\) \{.*?step-service-container.*?toggle\('hidden', typeId === 'video_call'\)/s", $js);
+        $this->assertStringContainsString('toggleServicesForType(typeId);', $js);
+        $this->assertStringContainsString("if (!state.serviceId && state.consultationType !== 'video_call') {", $js);
+        $this->assertStringContainsString("serviceIdToSend <= 0 || state.consultationType === 'video_call'", $js);
     }
 }

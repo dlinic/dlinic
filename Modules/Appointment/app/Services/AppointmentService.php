@@ -235,6 +235,11 @@ class AppointmentService
 
         // 8. Build notes & check payment method
         $serviceId = isset($data['service_id']) && is_numeric($data['service_id']) && (int) $data['service_id'] > 0 ? (int) $data['service_id'] : null;
+        // An online consultation has no service: it is one consultation at the online fee
+        // the doctor sets in the online settings.
+        if ($consultationType === 'video_call') {
+            $serviceId = null;
+        }
 
         $requestedMethod = $data['payment_method'] ?? 'cash';
         $isOnlinePayment = $this->isOnlinePaymentMethod($requestedMethod);
@@ -263,11 +268,7 @@ class AppointmentService
             $videoSettings = \Illuminate\Support\Facades\DB::table('clinic_video_settings')
                 ->where('clinic_id', $clinicId)
                 ->first();
-            if ($videoSettings && (float) $videoSettings->consultation_fee > 0) {
-                $amount = (float) $videoSettings->consultation_fee;
-            } elseif ($service) {
-                $amount = (float) $service->price;
-            }
+            $amount = $videoSettings ? (float) $videoSettings->consultation_fee : 0.0;
         } elseif ($service) {
             $amount = (float) $service->price;
         }
