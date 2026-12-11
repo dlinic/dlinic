@@ -83,6 +83,23 @@
     @push('scripts')
     <script data-page-script>
         (function() {
+            // Messages show as the app's toast, not a browser alert box. A success message
+            // is kept across the reload that refreshes the list, then shown.
+            const notify = (message, type) => {
+                if (window.showToast) { window.showToast(message, type); } else { alert(message); }
+            };
+            const pendingToastKey = 'dlinic_pending_toast';
+            try {
+                const pending = JSON.parse(sessionStorage.getItem(pendingToastKey) || 'null');
+                if (pending && pending.message) {
+                    sessionStorage.removeItem(pendingToastKey);
+                    setTimeout(() => notify(pending.message, pending.type || 'success'), 300);
+                }
+            } catch (e) {}
+            const notifyAfterReload = (message) => {
+                try { sessionStorage.setItem(pendingToastKey, JSON.stringify({ message, type: 'success' })); } catch (e) {}
+                window.location.reload();
+            };
             const uploadModal = document.getElementById('prescription-upload-modal');
             const fileInput = document.getElementById('prescription-file-input');
             const titleInput = document.getElementById('rx-title-input');
@@ -131,13 +148,13 @@
                 const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
 
                 if (!file) {
-                    alert(rxLabels.rx_select_file_alert);
+                    notify(rxLabels.rx_select_file_alert, 'warning');
                     return;
                 }
 
                 const title = titleInput ? titleInput.value.trim() : '';
                 if (!title) {
-                    alert(rxLabels.rx_enter_title_alert);
+                    notify(rxLabels.rx_enter_title_alert, 'warning');
                     if (titleInput) titleInput.focus();
                     return;
                 }
@@ -169,15 +186,14 @@
                     const result = await response.json();
 
                     if (response.ok && result.success) {
-                        alert(result.message || rxLabels.rx_save_success);
-                        window.location.reload();
+                        notifyAfterReload(result.message || rxLabels.rx_save_success);
                     } else {
                         const errMsg = (result && result.message) ? result.message : rxLabels.rx_upload_failed;
-                        alert(errMsg);
+                        notify(errMsg, 'error');
                     }
                 } catch (error) {
                     console.error('Prescription upload error:', error);
-                    alert(rxLabels.rx_network_error);
+                    notify(rxLabels.rx_network_error, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;

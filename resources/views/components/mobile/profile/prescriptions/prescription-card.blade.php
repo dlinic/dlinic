@@ -22,7 +22,7 @@
         <div class="text-end shrink-0">
             <span class="text-[10px] font-mono font-bold text-clinic-primary block">{{ $rx['id'] }}</span>
             @if(!empty($rx['file_size']))
-                <span class="text-[9px] font-mono text-clinic-muted block">{{ $rx['file_size'] }}</span>
+                <span class="text-[9px] font-mono text-clinic-muted block" dir="ltr">{{ $rx['file_size'] }}</span>
             @endif
         </div>
     </div>

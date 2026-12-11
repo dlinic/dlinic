@@ -426,7 +426,7 @@ class ClinicPolicyController extends Controller
                 'phone' => (string) ($meta['phone'] ?? ''),
                 'address' => (string) ($meta['address'] ?? ''),
                 'whatsapp' => (string) ($meta['whatsapp'] ?? ''),
-                'working_hours' => (string) ($meta['working_hours'] ?? ''),
+                'working_hours' => ClinicPolicy::ownWorkingHours($meta),
                 'google_maps_url' => (string) ($meta['google_maps_url'] ?? ''),
             ];
         }
@@ -462,7 +462,7 @@ class ClinicPolicyController extends Controller
                 'phone' => (string) ($meta['phone'] ?? ''),
                 'address' => (string) ($meta['address'] ?? ''),
                 'whatsapp' => (string) ($meta['whatsapp'] ?? ''),
-                'working_hours' => (string) ($meta['working_hours'] ?? ''),
+                'working_hours' => ClinicPolicy::ownWorkingHours($meta),
                 'google_maps_url' => (string) ($meta['google_maps_url'] ?? ''),
             ];
         }

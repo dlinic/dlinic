@@ -118,6 +118,8 @@ class BookingService
                         'is_available' => true,
                         'working_days' => $summary['working_days'],
                         'working_hours' => $summary['working_hours'],
+                        'schedule_groups' => $summary['groups'],
+                        'schedule_text' => $summary['text'],
                     ];
                 })->toArray();
             }

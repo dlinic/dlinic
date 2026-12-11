@@ -87,9 +87,10 @@ class ClinicInfoController extends Controller
             if (blank($policy->content_en) && trim((string) $policy->content) === trim(ClinicPolicy::getDefaultContent($type, $clinic, 'ar'))) {
                 $localizedContent = ClinicPolicy::getDefaultContent($type, $clinic, 'en');
             }
-            if (($meta['working_hours'] ?? null) === ClinicPolicy::DEFAULT_WORKING_HOURS_AR) {
-                $meta['working_hours'] = ClinicPolicy::DEFAULT_WORKING_HOURS_EN;
-            }
+        }
+
+        if ($type === ClinicPolicy::TYPE_CONTACT) {
+            $meta['working_hours_lines'] = $this->contactWorkingHours($clinic, $meta);
         }
 
         return view($view, [
@@ -161,5 +162,32 @@ class ClinicInfoController extends Controller
             }
         } catch (\Throwable) {
         }
+    }
+
+    /**
+     * The hours shown on "contact us": what the clinic wrote, or else its real branch
+     * schedules. The old built-in "Saturday to Thursday 10 AM - 10 PM" counts as unset.
+     *
+     * @return list<string>
+     */
+    private function contactWorkingHours(Clinic $clinic, array $meta): array
+    {
+        $written = ClinicPolicy::ownWorkingHours($meta);
+        if ($written !== '') {
+            return [$written];
+        }
+
+        try {
+            $branches = app(\App\Services\Mobile\BookingService::class)->getAvailableBranches((int) $clinic->id);
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $withHours = array_values(array_filter($branches, fn ($branch) => ! empty($branch['schedule_text'])));
+        if (count($withHours) === 1) {
+            return [$withHours[0]['schedule_text']];
+        }
+
+        return array_map(fn ($branch) => $branch['name'].': '.$branch['schedule_text'], $withHours);
     }
 }

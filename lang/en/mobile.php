@@ -2673,7 +2673,7 @@ return [
             'refill_mvp_disabled' => 'Prescription refill request feature is disabled in MVP.',
             'profile_updated' => 'Changes saved and medical profile updated successfully.',
             'lab_pending_review' => 'Awaiting Doctor Review',
-            'lab_uploaded' => 'Medical report uploaded and saved to your medical file for physician review.',
+            'lab_uploaded' => 'Lab result uploaded and saved to your medical file, where your doctor can see it.',
             'rx_uploaded' => 'Prescription uploaded and saved to your medical file.',
             'account_no_clinic' => 'Patient account is not linked to a clinic.',
             'phone_blocked' => 'Unable to use the application with this phone number.',

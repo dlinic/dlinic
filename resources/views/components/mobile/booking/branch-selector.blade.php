@@ -62,8 +62,23 @@
                     </div>
                 </div>
 
-                <!-- Working Days & Hours (from the branch's active schedules) -->
-                @if (! empty($branch['working_days']) || ! empty($branch['working_hours']))
+                <!-- Working Days & Hours (from the branch's active schedules; days with the same periods share a row) -->
+                @if (! empty($branch['schedule_groups']))
+                    <div class="mt-3 pt-2.5 border-t border-clinic-border/60 space-y-1.5 text-[10px] text-clinic-muted">
+                        @foreach ($branch['schedule_groups'] as $group)
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="material-symbols-outlined text-[14px] text-clinic-primary shrink-0">event_available</span>
+                                    <span class="font-semibold leading-relaxed">{{ $group['days'] }}</span>
+                                </div>
+                                <div class="flex items-center gap-1 font-bold text-clinic-text bg-clinic-bg-subtle px-2 py-0.5 rounded-lg border border-clinic-border/60">
+                                    <span class="material-symbols-outlined text-[13px] text-clinic-primary shrink-0">schedule</span>
+                                    <span class="leading-relaxed">{{ $group['hours'] }}</span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @elseif (! empty($branch['working_days']) || ! empty($branch['working_hours']))
                     <div class="mt-3 pt-2.5 border-t border-clinic-border/60 flex flex-wrap items-center justify-between gap-2 text-[10px] text-clinic-muted">
                         @if (! empty($branch['working_days']))
                             <div class="flex items-center gap-1.5 min-w-0">

@@ -31,7 +31,7 @@
     <div class="pt-2.5 border-t border-clinic-border/60 flex items-center justify-between text-[10px] text-clinic-muted font-mono font-medium">
         <div class="flex items-center gap-2">
             <span class="px-1.5 py-0.2 rounded bg-clinic-bg-subtle border border-clinic-border text-clinic-text font-bold">{{ $report['file_type'] }}</span>
-            <span>{{ $report['file_size'] }}</span>
+            <span dir="ltr">{{ $report['file_size'] }}</span>
             <span>•</span>
             <span>{{ $report['id'] }}</span>
         </div>

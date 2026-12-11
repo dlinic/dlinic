@@ -31,7 +31,7 @@
         <div class="text-end shrink-0 space-y-0.5">
             <span class="text-[10px] font-mono font-bold text-clinic-primary block">{{ $rep['id'] }}</span>
             @if(!empty($rep['file_size']))
-                <span class="text-[9px] font-mono text-clinic-muted block">{{ $rep['file_size'] }}</span>
+                <span class="text-[9px] font-mono text-clinic-muted block" dir="ltr">{{ $rep['file_size'] }}</span>
             @endif
         </div>
     </div>

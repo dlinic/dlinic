@@ -44,7 +44,13 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-clinic-success animate-pulse shrink-0" title="{{ __('mobile.home.open_now') }}"></span>
                             @endif
                         </div>
-                        <span class="text-[10px] text-clinic-muted block mt-0.5 truncate">{{ $branch['working_days'] }} • {{ $branch['working_hours'] }}</span>
+                        @if (! empty($branch['schedule_groups']))
+                            @foreach ($branch['schedule_groups'] as $group)
+                                <span class="text-[10px] text-clinic-muted block mt-0.5 leading-relaxed">{{ $group['days'] }}: {{ $group['hours'] }}</span>
+                            @endforeach
+                        @else
+                            <span class="text-[10px] text-clinic-muted block mt-0.5 truncate">{{ $branch['working_days'] }} • {{ $branch['working_hours'] }}</span>
+                        @endif
                     </div>
                 </div>
                 <a href="/mobile/booking?branch_id={{ $branch['id'] }}" class="text-xs font-bold text-clinic-primary bg-clinic-primary-light hover:bg-clinic-primary hover:text-white px-3 py-1.5 rounded-xl transition-all shadow-2xs active:scale-95 shrink-0">

@@ -285,6 +285,7 @@ class HomeService
                     'name' => $b->localized('name'),
                     'address' => $b->localized('address'),
                     'working_days' => $days ?: __('mobile.backend.home.working_days_unrecorded'),
+                    'schedule_groups' => \App\Support\BranchScheduleSummary::for($schedules)['groups'],
                     'working_hours' => $formattedRanges->isNotEmpty()
                         ? $formattedRanges->implode($delimiter)
                         : __('mobile.backend.common.not_recorded_fem'),

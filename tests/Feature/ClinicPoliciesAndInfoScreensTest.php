@@ -308,6 +308,49 @@ class ClinicPoliciesAndInfoScreensTest extends TestCase
         }
     }
 
+    /**
+     * The contact page used to show a made-up "Saturday to Thursday 10 AM - 10 PM" that was
+     * filled in when the clinic was created. Until the clinic writes its own hours, it now
+     * shows the real branch schedule.
+     */
+    public function test_contact_page_shows_real_branch_hours_instead_of_the_old_built_in_text(): void
+    {
+        $this->seed(ClinicPoliciesSeeder::class);
+        app()->setLocale('ar');
+
+        $branch = Branch::where('clinic_id', $this->clinic1->id)->firstOrFail();
+        foreach ([['saturday', '12:00:00', '16:00:00'], ['monday', '12:00:00', '16:00:00'], ['saturday', '18:00:00', '21:00:00']] as [$day, $start, $end]) {
+            \App\Models\Schedule::create([
+                'clinic_id' => $this->clinic1->id,
+                'branch_id' => $branch->id,
+                'clinic_staff_id' => $this->doctor1->id,
+                'day_of_week' => $day,
+                'start_time' => $start,
+                'end_time' => $end,
+                'slot_duration' => 30,
+                'capacity' => 10,
+                'is_active' => true,
+            ]);
+        }
+
+        $policy = ClinicPolicy::withoutGlobalScopes()->where('clinic_id', $this->clinic1->id)->where('type', 'contact')->firstOrFail();
+        $policy->update(['meta' => array_merge((array) $policy->meta, ['working_hours' => ClinicPolicy::DEFAULT_WORKING_HOURS_AR])]);
+
+        $this->actingAs($this->patient1, 'patient');
+        $this->get('/mobile/contact-us')
+            ->assertStatus(200)
+            ->assertDontSee(ClinicPolicy::DEFAULT_WORKING_HOURS_AR)
+            ->assertSee(__('mobile.backend.booking.days.saturday'))
+            ->assertSee(__('mobile.backend.booking.days.monday'));
+
+        // Hours the clinic wrote itself are shown as written.
+        $policy->update(['meta' => array_merge((array) $policy->meta, ['working_hours' => 'السبت للخميس 12م - 9م'])]);
+        $this->get('/mobile/contact-us')->assertStatus(200)->assertSee('السبت للخميس 12م - 9م');
+
+        // A new clinic no longer gets made-up hours.
+        $this->assertSame('', ClinicPolicy::getDefaultMeta('contact', $this->clinic2)['working_hours']);
+    }
+
     public function test_public_policy_page_respects_english_content_for_english_locale(): void
     {
         $this->seed(ClinicPoliciesSeeder::class);

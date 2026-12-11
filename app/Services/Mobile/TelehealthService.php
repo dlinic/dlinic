@@ -221,10 +221,10 @@ class TelehealthService
                     $mainBranch = app(\App\Services\Mobile\BookingService::class)->getAvailableBranches((int) $clinic->id)[0] ?? [];
                 } catch (\Throwable) {
                 }
-                $mainBranchHours = trim(implode(' • ', array_filter([
+                $mainBranchHours = ($mainBranch['schedule_text'] ?? null) ?: (trim(implode(' • ', array_filter([
                     $mainBranch['working_days'] ?? null,
                     $mainBranch['working_hours'] ?? null,
-                ]))) ?: null;
+                ]))) ?: null);
 
                 return [
                     'id' => $clinic->id,

@@ -4,7 +4,7 @@
     $phone = trim((string) ($meta['phone'] ?? ''));
     $address = trim((string) ($meta['address'] ?? ''));
     $whatsapp = trim((string) ($meta['whatsapp'] ?? ''));
-    $workingHours = trim((string) ($meta['working_hours'] ?? ''));
+    $workingHoursLines = array_values(array_filter(array_map('trim', (array) ($meta['working_hours_lines'] ?? []))));
     $googleMapsUrl = trim((string) ($meta['google_maps_url'] ?? ''));
 
     $waDigits = preg_replace('/[^0-9]/', '', $whatsapp ?: $phone);
@@ -124,14 +124,16 @@
                         @endif
                     </div>
 
-                    @if ($workingHours !== '')
+                    @if ($workingHoursLines !== [])
                         <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs flex items-center gap-3">
                             <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
                                 <span class="material-symbols-outlined text-[20px]">schedule</span>
                             </div>
                             <div class="min-w-0 flex-1">
                                 <span class="text-[10px] text-clinic-muted font-bold block">{{ __('mobile.info.working_hours_label') }}</span>
-                                <strong class="text-xs font-bold text-clinic-text block mt-0.5">{{ $workingHours }}</strong>
+                                @foreach ($workingHoursLines as $line)
+                                    <strong class="text-xs font-bold text-clinic-text block mt-0.5 leading-relaxed">{{ $line }}</strong>
+                                @endforeach
                             </div>
                         </div>
                     @endif

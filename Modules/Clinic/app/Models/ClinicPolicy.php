@@ -121,13 +121,22 @@ class ClinicPolicy extends Model
         return $query->where('type', self::TYPE_ABOUT);
     }
 
-    /**
-     * Default title helper based on type.
-     */
+    /** The old built-in text, kept only to recognise clinics that never changed it. */
     public const DEFAULT_WORKING_HOURS_AR = 'السبت إلى الخميس • 10:00 صباحاً - 10:00 مساءً';
 
     public const DEFAULT_WORKING_HOURS_EN = 'Saturday to Thursday • 10:00 AM - 10:00 PM';
 
+    /** The hours the clinic itself wrote; the old built-in text counts as none. */
+    public static function ownWorkingHours(?array $meta): string
+    {
+        $hours = trim((string) ($meta['working_hours'] ?? ''));
+
+        return in_array($hours, [self::DEFAULT_WORKING_HOURS_AR, self::DEFAULT_WORKING_HOURS_EN], true) ? '' : $hours;
+    }
+
+    /**
+     * Default title helper based on type.
+     */
     public static function getDefaultTitle(string $type, string $locale = 'ar'): string
     {
         if ($locale === 'en') {
@@ -178,7 +187,8 @@ class ClinicPolicy extends Model
             'phone' => $phone,
             'address' => $address,
             'whatsapp' => $phone,
-            'working_hours' => self::DEFAULT_WORKING_HOURS_AR,
+            // No made-up hours: until the clinic writes its own, the page shows the branch schedules.
+            'working_hours' => '',
             'google_maps_url' => $branch?->google_maps_url ?? '',
         ];
     }

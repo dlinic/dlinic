@@ -56,7 +56,7 @@
                     <span class="material-symbols-outlined text-clinic-primary text-[20px]">description</span>
                     <div class="min-w-0">
                         <span id="rx-upload-filename" class="text-xs font-bold text-clinic-text truncate font-mono block"></span>
-                        <span id="rx-upload-filesize" class="text-[9px] text-clinic-muted block"></span>
+                        <span id="rx-upload-filesize" class="text-[9px] text-clinic-muted block" dir="ltr"></span>
                     </div>
                 </div>
                 <button type="button" onclick="window.resetPrescriptionFile && window.resetPrescriptionFile()" class="text-red-500 hover:text-red-600 p-1">

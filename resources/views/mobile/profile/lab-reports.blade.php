@@ -58,6 +58,23 @@
     @push('scripts')
     <script data-page-script>
         (function() {
+            // Messages show as the app's toast, not a browser alert box. A success message
+            // is kept across the reload that refreshes the list, then shown.
+            const notify = (message, type) => {
+                if (window.showToast) { window.showToast(message, type); } else { alert(message); }
+            };
+            const pendingToastKey = 'dlinic_pending_toast';
+            try {
+                const pending = JSON.parse(sessionStorage.getItem(pendingToastKey) || 'null');
+                if (pending && pending.message) {
+                    sessionStorage.removeItem(pendingToastKey);
+                    setTimeout(() => notify(pending.message, pending.type || 'success'), 300);
+                }
+            } catch (e) {}
+            const notifyAfterReload = (message) => {
+                try { sessionStorage.setItem(pendingToastKey, JSON.stringify({ message, type: 'success' })); } catch (e) {}
+                window.location.reload();
+            };
             const labLabels = @js(\Illuminate\Support\Facades\Lang::get('mobile.profile'));
             const uploadModal = document.getElementById('lab-upload-modal');
             const fileInput = document.getElementById('lab-file-input');
@@ -113,27 +130,27 @@
                     : (fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null);
 
                 if (!file) {
-                    alert(labLabels.lab_select_file_alert);
+                    notify(labLabels.lab_select_file_alert, 'warning');
                     return;
                 }
 
                 const title = titleInput ? titleInput.value.trim() : '';
                 if (!title) {
-                    alert(labLabels.lab_enter_title_alert);
+                    notify(labLabels.lab_enter_title_alert, 'warning');
                     if (titleInput) titleInput.focus();
                     return;
                 }
 
                 const labName = labNameInput ? labNameInput.value.trim() : '';
                 if (!labName) {
-                    alert(labLabels.lab_enter_lab_alert);
+                    notify(labLabels.lab_enter_lab_alert, 'warning');
                     if (labNameInput) labNameInput.focus();
                     return;
                 }
 
                 const reportDate = dateInput ? dateInput.value : '';
                 if (!reportDate) {
-                    alert(labLabels.lab_enter_date_alert);
+                    notify(labLabels.lab_enter_date_alert, 'warning');
                     if (dateInput) dateInput.focus();
                     return;
                 }
@@ -168,15 +185,14 @@
                     const result = await response.json();
 
                     if (response.ok && result.success) {
-                        alert(result.message || labLabels.lab_upload_success);
-                        window.location.reload();
+                        notifyAfterReload(result.message || labLabels.lab_upload_success);
                     } else {
                         const errMsg = (result && result.message) ? result.message : labLabels.lab_upload_failed;
-                        alert(errMsg);
+                        notify(errMsg, 'error');
                     }
                 } catch (error) {
                     console.error('Lab upload error:', error);
-                    alert(labLabels.lab_network_error);
+                    notify(labLabels.lab_network_error, 'error');
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;

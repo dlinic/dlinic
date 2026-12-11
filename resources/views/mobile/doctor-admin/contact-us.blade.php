@@ -6,7 +6,8 @@
     $phone = old('phone', $meta['phone'] ?? '');
     $address = old('address', $meta['address'] ?? '');
     $whatsapp = old('whatsapp', $meta['whatsapp'] ?? '');
-    $workingHours = old('working_hours', $meta['working_hours'] ?? '');
+    // The old built-in hours were never the clinic's own: show an empty field instead.
+    $workingHours = old('working_hours', \Modules\Clinic\Models\ClinicPolicy::ownWorkingHours($meta));
     $googleMapsUrl = old('google_maps_url', $meta['google_maps_url'] ?? '');
     $updatedBy = $data['updated_by']['name'] ?? null;
     $updatedAt = $data['updated_at'] ?? null;
