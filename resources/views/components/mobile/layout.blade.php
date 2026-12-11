@@ -176,6 +176,33 @@
             applyThemeMode();
             window.addEventListener('pageshow', applyThemeMode);
 
+            // Status bar icons (clock, battery) follow the app theme the moment it changes, from any
+            // theme button: dark icons on a light page, light icons on a dark page. Several buttons
+            // only toggle the "dark" class, so watch the class instead of each button.
+            (function watchThemeForStatusBar() {
+                var root = document.documentElement;
+                var lastDark = null;
+                function sync() {
+                    var dark = root.classList.contains('dark');
+                    if (dark === lastDark) return;
+                    lastDark = dark;
+                    try {
+                        if (window.DlinicStatusBar && typeof window.DlinicStatusBar.postMessage === 'function') {
+                            window.DlinicStatusBar.postMessage(JSON.stringify({ type: 'statusBar', style: dark ? 'light' : 'dark' }));
+                            root.classList.add('native-status-bar');
+                        } else if (window.AndroidBridge && typeof window.AndroidBridge.setStatusBarStyle === 'function') {
+                            window.AndroidBridge.setStatusBarStyle(dark ? 'light' : 'dark');
+                        }
+                    } catch (e) {}
+                    var meta = document.querySelector('meta[name="theme-color"]');
+                    if (meta) meta.setAttribute('content', dark ? '#020617' : '#FFFFFF');
+                }
+                if (window.MutationObserver) {
+                    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+                }
+                sync();
+            })();
+
             window.toggleThemeMode = window.toggleThemeMode || function () {
                 document.documentElement.classList.add('theme-transitioning');
                 var isDark = document.documentElement.classList.toggle('dark');
