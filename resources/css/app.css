@@ -617,3 +617,12 @@ textarea,
 [dir="rtl"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea):not([dir="ltr"]):not(.text-left):not(.text-center):not(.text-right) {
     text-align: right;
 }
+
+/* Select boxes draw their arrow on the right; in Arabic the text starts there too and the
+   arrow sat on the first letter. Leave room for it, and put it on the left in Arabic. */
+select:not([multiple]):not([size]) {
+    padding-inline-end: 2.25rem;
+}
+[dir="rtl"] select:not([multiple]):not([size]) {
+    background-position: left 0.5rem center;
+}
