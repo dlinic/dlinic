@@ -1197,6 +1197,20 @@
             // 🔹 5. الفروع والأدوار لمودال إضافة وتعديل الموظف
             let availableClinicBranches = {{ \Illuminate\Support\Js::from($data['clinic_branches'] ?? []) }};
             let availableClinicRoles = {{ \Illuminate\Support\Js::from($data['clinic_roles'] ?? []) }};
+            const ROLE_TEXT = {
+                choose: {{ \Illuminate\Support\Js::from(__('اختر الدور...')) }},
+                none: {{ \Illuminate\Support\Js::from(__('لا توجد أدوار بعد. أنشئ دوراً للطاقم أولاً من شاشة الأدوار والصلاحيات.')) }},
+                create: {{ \Illuminate\Support\Js::from(__('إنشاء دور جديد')) }},
+                rolesUrl: {{ \Illuminate\Support\Js::from(route('mobile.doctor-admin.roles')) }},
+            };
+            function noRolesHtml() {
+                return `<div class="p-2.5 space-y-2 text-start">
+                        <p class="text-[11px] font-bold text-clinic-muted leading-relaxed">${escapeHtml(ROLE_TEXT.none)}</p>
+                        <a href="${ROLE_TEXT.rolesUrl}" class="w-full flex items-center justify-center gap-1 text-[11px] font-black text-white bg-clinic-primary rounded-lg py-2">
+                            <span class="material-symbols-outlined text-[15px]">add</span><span>${escapeHtml(ROLE_TEXT.create)}</span>
+                        </a>
+                    </div>`;
+            }
             let selectedBranchIds = availableClinicBranches.length ? [availableClinicBranches[0].id] : [];
             let selectedEditBranchIds = availableClinicBranches.length ? [availableClinicBranches[0].id] : [];
 
@@ -1377,12 +1391,12 @@
                     });
                     if (!response.ok) return;
                     const result = await response.json();
-                    if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+                    if (result.success && Array.isArray(result.data)) {
+                        // The doctor's own (default) role is never offered for staff.
                         const assignable = result.data.filter(r => !r.is_default);
-                        const rolesToUse = assignable.length > 0 ? assignable : result.data;
-                        availableClinicRoles = rolesToUse;
-                        renderRolesMenu(rolesToUse);
-                        renderEditRolesMenu(rolesToUse);
+                        availableClinicRoles = assignable;
+                        renderRolesMenu(assignable);
+                        renderEditRolesMenu(assignable);
                     }
                 } catch (err) {
                     console.warn('Roles API fetch skipped.', err);
@@ -1393,10 +1407,19 @@
                 const roleMenu = document.getElementById('role-menu');
                 const roleLabel = document.getElementById('role-label');
                 const roleInput = document.getElementById('role-input');
-                if (!roleMenu || !roles || roles.length === 0) return;
+                if (!roleMenu) return;
+
+                // Nothing is picked for the doctor: the role starts empty and must be chosen.
+                if (roleInput) roleInput.value = '';
+                if (roleLabel) roleLabel.textContent = ROLE_TEXT.choose;
+
+                if (!roles || roles.length === 0) {
+                    roleMenu.innerHTML = noRolesHtml();
+                    return;
+                }
 
                 roleMenu.innerHTML = roles.map((r, idx) => {
-                    const isFirst = idx === 0;
+                    const isFirst = false;
                     return `
                         <div class="role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${isFirst ? 'bg-clinic-primary/10 text-clinic-primary' : 'text-clinic-text hover:bg-clinic-bg-subtle'}" data-val="${r.id}" data-label="${escapeHtml(r.name)}">
                             <span class="truncate">${escapeHtml(r.name)}</span>
@@ -1404,11 +1427,6 @@
                         </div>
                     `;
                 }).join('');
-
-                if (roles.length > 0) {
-                    if (roleInput) roleInput.value = roles[0].id;
-                    if (roleLabel) roleLabel.textContent = roles[0].name;
-                }
 
                 roleMenu.querySelectorAll('.role-opt').forEach(opt => {
                     opt.onclick = function (e) {
@@ -1441,12 +1459,17 @@
                 const roleMenu = document.getElementById('edit-role-menu');
                 const roleLabel = document.getElementById('edit-role-label');
                 const roleInput = document.getElementById('edit-role-input');
-                if (!roleMenu || !roles || roles.length === 0) return;
+                if (!roleMenu) return;
+
+                if (!roles || roles.length === 0) {
+                    roleMenu.innerHTML = noRolesHtml();
+                    return;
+                }
 
                 const currentRoleId = roleInput ? roleInput.value : '';
 
                 roleMenu.innerHTML = roles.map((r, idx) => {
-                    const isSelected = String(r.id) === String(currentRoleId) || (!currentRoleId && idx === 0);
+                    const isSelected = String(r.id) === String(currentRoleId);
                     return `
                         <div class="edit-role-opt flex items-center justify-between p-2 rounded-lg text-xs font-bold cursor-pointer transition-colors ${isSelected ? 'bg-clinic-primary/10 text-clinic-primary' : 'text-clinic-text hover:bg-clinic-bg-subtle'}" data-val="${r.id}" data-label="${escapeHtml(r.name)}">
                             <span class="truncate">${escapeHtml(r.name)}</span>
@@ -1741,7 +1764,7 @@
                 }
 
                 if (!roleId) {
-                    showToastNotification({{ \Illuminate\Support\Js::from(__('يرجى اختيار دور الموظف من القائمة')) }}, 'warning');
+                    showToastNotification(availableClinicRoles.length ? {{ \Illuminate\Support\Js::from(__('يرجى اختيار دور الموظف من القائمة')) }} : ROLE_TEXT.none, 'warning');
                     return;
                 }
 
@@ -1798,6 +1821,7 @@
                         const sEnd = document.getElementById('staff-shift-end');
                         if (sStart) sStart.value = '';
                         if (sEnd) sEnd.value = '';
+                        renderRolesMenu(availableClinicRoles);
 
                         closeAddStaffModal();
 
@@ -1884,10 +1908,10 @@
                 }
 
                 // الدور
-                const currentRoleId = member?.role_id || (availableClinicRoles[0]?.id || '');
-                const roleObj = availableClinicRoles.find(r => String(r.id) === String(currentRoleId)) || availableClinicRoles[0];
-                if (roleInput) roleInput.value = roleObj ? roleObj.id : currentRoleId;
-                if (roleLabel) roleLabel.textContent = roleObj ? roleObj.name : (member?.role_name || {{ \Illuminate\Support\Js::from(__('اختر الدور...')) }});
+                // Keep the member's own role; never fall back to another role by itself.
+                const roleObj = availableClinicRoles.find(r => String(r.id) === String(member?.role_id || ''));
+                if (roleInput) roleInput.value = roleObj ? roleObj.id : '';
+                if (roleLabel) roleLabel.textContent = roleObj ? roleObj.name : ROLE_TEXT.choose;
                 renderEditRolesMenu(availableClinicRoles);
 
                 // الفروع

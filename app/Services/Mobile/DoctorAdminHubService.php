@@ -1794,7 +1794,8 @@ HTML;
                     ->orderBy('id')
                     ->get();
                 $assignable = $roles->where('is_default', false);
-                $clinicRoles = ($assignable->isNotEmpty() ? $assignable : $roles)
+                // Only roles the doctor created: the doctor's own (default) role is never offered for staff.
+                $clinicRoles = $assignable
                     ->map(fn ($r) => ['id' => $r->id, 'name' => (string) $r->localized('name')])
                     ->values()->all();
             } catch (\Throwable $e) {

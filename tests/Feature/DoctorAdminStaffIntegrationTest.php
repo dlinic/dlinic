@@ -320,4 +320,56 @@ class DoctorAdminStaffIntegrationTest extends TestCase
 
         $this->assertDatabaseMissing('clinic_staff', ['id' => $this->secretary->id]);
     }
+
+    /** @test */
+    public function staff_screen_never_offers_or_preselects_the_doctors_own_role()
+    {
+        $this->actingAs($this->doctor, 'staff');
+        $response = $this->withSession([
+            'active_clinic_id' => $this->clinic->id,
+            'active_doctor_id' => $this->doctor->id,
+        ])->get('/mobile/doctor-admin/staff');
+
+        $response->assertOk();
+        $roles = collect($response->viewData('data')['clinic_roles'])->pluck('id')->all();
+        $this->assertEqualsCanonicalizing([$this->secretaryRole->id, $this->nurseRole->id], $roles);
+        $this->assertStringNotContainsString('roleInput.value = roles[0].id', $response->getContent());
+    }
+
+    /** @test */
+    public function new_clinic_with_only_the_doctor_role_offers_no_role_for_staff()
+    {
+        Role::whereIn('id', [$this->secretaryRole->id, $this->nurseRole->id])->update(['is_default' => true]);
+
+        $this->actingAs($this->doctor, 'staff');
+        $response = $this->withSession([
+            'active_clinic_id' => $this->clinic->id,
+            'active_doctor_id' => $this->doctor->id,
+        ])->get('/mobile/doctor-admin/staff');
+
+        $response->assertOk();
+        $this->assertSame([], $response->viewData('data')['clinic_roles']);
+        $response->assertSee('function noRolesHtml()', false);
+    }
+
+    /** @test */
+    public function the_doctors_own_role_cannot_be_given_to_a_staff_member()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:clinic_staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $ownerRole = Role::where('clinic_id', $this->clinic->id)->where('is_default', true)->firstOrFail();
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/doctor/staff', [
+                'name' => 'أ/ تجربة',
+                'phone' => '01099887700',
+                'password' => 'secret123',
+                'staff_type' => 'secretary',
+                'role_id' => $ownerRole->id,
+                'branch_ids' => [$this->branch->id],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('role_id');
+
+        $this->assertDatabaseMissing('clinic_staff', ['phone' => '01099887700']);
+    }
 }

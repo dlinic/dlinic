@@ -4143,5 +4143,7 @@
     "من نحن وعن العيادة": "About Us and the Clinic",
     "عرض وتعديل النبذة التعريفية والرؤية الطبية للعيادة": "View and edit the clinic's introduction and medical vision",
     "لا يوجد استشارة أونلاين اليوم": "No online consultations today",
-    "متوسط وقت الرد: :time": "Average reply time: :time"
+    "متوسط وقت الرد: :time": "Average reply time: :time",
+    "لا توجد أدوار بعد. أنشئ دوراً للطاقم أولاً من شاشة الأدوار والصلاحيات.": "No roles yet. Create a staff role first from the Roles & Permissions screen.",
+    "إنشاء دور جديد": "Create a new role"
 }
