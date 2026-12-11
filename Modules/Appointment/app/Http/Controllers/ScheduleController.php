@@ -325,13 +325,13 @@ class ScheduleController extends Controller
 
         $today = Carbon::today();
         $arabicDays = [
-            'Saturday' => 'السبت', 'Sunday' => 'الأحد', 'Monday' => 'الإثنين',
-            'Tuesday' => 'الثلاثاء', 'Wednesday' => 'الأربعاء', 'Thursday' => 'الخميس', 'Friday' => 'الجمعة'
+            'Saturday' => __('السبت'), 'Sunday' => __('الأحد'), 'Monday' => __('الإثنين'),
+            'Tuesday' => __('الثلاثاء'), 'Wednesday' => __('الأربعاء'), 'Thursday' => __('الخميس'), 'Friday' => __('الجمعة')
         ];
         $arabicMonths = [
-            1 => 'يناير', 2 => 'فبراير', 3 => 'مارس', 4 => 'أبريل',
-            5 => 'مايو', 6 => 'يونيو', 7 => 'يوليو', 8 => 'أغسطس',
-            9 => 'سبتمبر', 10 => 'أكتوبر', 11 => 'نوفمبر', 12 => 'ديسمبر'
+            1 => __('يناير'), 2 => __('فبراير'), 3 => __('مارس'), 4 => __('أبريل'),
+            5 => __('مايو'), 6 => __('يونيو'), 7 => __('يوليو'), 8 => __('أغسطس'),
+            9 => __('سبتمبر'), 10 => __('أكتوبر'), 11 => __('نوفمبر'), 12 => __('ديسمبر')
         ];
 
         // Exceptions in range
@@ -362,13 +362,13 @@ class ScheduleController extends Controller
 
             $statusText = '';
             if (!$isWithinWindow) {
-                $statusText = 'خارج نافذة الحجز المسبق';
+                $statusText = __('خارج نافذة الحجز المسبق');
             } elseif ($isClosed) {
                 $statusText = $exception->reason ?? __('إجازة استثنائية');
             } elseif (!$isRegularWorkDay) {
-                $statusText = 'عطلة أسبوعية';
+                $statusText = __('عطلة أسبوعية');
             } else {
-                $statusText = 'متاح للحجز';
+                $statusText = __('متاح للحجز');
             }
 
             $dayShifts = $schedules->filter(fn($s) => strtolower($s->day_of_week) === strtolower($dayEnglish));
@@ -378,7 +378,7 @@ class ScheduleController extends Controller
                 'day_name'         => $dayArabic,
                 'day_number'       => $curr->format('d'),
                 'month_name'       => $monthArabic,
-                'label'            => ($i === 0) ? 'اليوم' : (($i === 1) ? 'غداً' : $dayArabic),
+                'label'            => ($i === 0) ? __('اليوم') : (($i === 1) ? __('غداً') : $dayArabic),
                 'is_today'         => ($i === 0),
                 'is_tomorrow'      => ($i === 1),
                 'is_working_day'   => $isWorkingDay,

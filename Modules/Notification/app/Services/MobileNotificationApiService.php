@@ -76,6 +76,7 @@ class MobileNotificationApiService
                 'message' => $message,
                 'action_url' => '/mobile/notifications',
                 'action_label' => 'عرض الإشعار',
+                'action_label_en' => 'View notification',
                 'icon' => 'campaign',
                 'color' => 'primary',
             ]);

@@ -130,7 +130,7 @@ class ChatService
             $mime = strtolower((string) ($attachmentFile->getMimeType() ?? 'application/octet-stream'));
             $ext = $this->compression->sanitizeExtension((string) ($attachmentFile->getClientOriginalExtension() ?: $attachmentFile->guessExtension() ?: ''), '');
             if ($this->compression->isDangerousMime($mime)) {
-                throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+                throw new \InvalidArgumentException(__('نوع الملف المرفق غير مسموح به لأسباب أمنية.'));
             }
             $sizeCheck = $this->compression->validateSizeLimits((int) $attachmentFile->getSize(), $mime, $ext);
             if (! $sizeCheck['valid']) {
@@ -202,7 +202,7 @@ class ChatService
             $rawMime = strtolower((string) ($data['attachment_mime'] ?? 'application/octet-stream'));
             $detectedMime = $this->compression->detectActualMime($attachmentBytes, $rawMime);
             if ($this->compression->isDangerousMime($rawMime) || $this->compression->isDangerousMime($detectedMime)) {
-                throw new \InvalidArgumentException('نوع الملف المرفق غير مسموح به لأسباب أمنية.');
+                throw new \InvalidArgumentException(__('نوع الملف المرفق غير مسموح به لأسباب أمنية.'));
             }
             $rawName = basename(trim((string) ($fileName ?: 'attachment')));
             $rawExt = $this->compression->sanitizeExtension(pathinfo($rawName, PATHINFO_EXTENSION), '');
@@ -674,7 +674,7 @@ class ChatService
                 'already_purged' => false,
                 'message' => $purged
                     ? __('تم تأكيد التحميل وحذف المرفق مؤقتاً من الخادم.')
-                    : 'تم تسجيل استلام المرفق بنجاح.',
+                    : __('تم تسجيل استلام المرفق بنجاح.'),
             ];
         });
     }
@@ -908,7 +908,7 @@ class ChatService
                 'record_id' => $record->id,
                 'message' => $recordType === 'prescription'
                     ? __('تم حفظ المرفق في سجل الروشتات الطبية للمريض بنجاح.')
-                    : 'تم حفظ المرفق في سجل تحاليل المريض بنجاح.',
+                    : __('تم حفظ المرفق في سجل تحاليل المريض بنجاح.'),
             ];
         });
     }

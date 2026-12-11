@@ -39,14 +39,14 @@ class EnsureClinicFeatureEnabled
             }
 
             $featureTitles = [
-                'video-consultations' => 'مكالمات الفيديو والاستشارات الطبية (Telehealth)',
-                'telehealth' => 'مكالمات الفيديو والاستشارات الطبية (Telehealth)',
-                'clinic-store' => 'متجر العيادة والمستلزمات الطبية',
-                'store' => 'متجر العيادة والمستلزمات الطبية',
-                'medical-chat' => 'المحادثة الطبية السريعة',
-                'smart-queue' => 'شاشة الطابور اللحظي الذكي',
-                'online-booking' => 'نظام الحجز المباشر',
-                'discount-coupons' => 'كوبونات الخصم والعروض الترويجية',
+                'video-consultations' => __('مكالمات الفيديو والاستشارات الطبية (Telehealth)'),
+                'telehealth' => __('مكالمات الفيديو والاستشارات الطبية (Telehealth)'),
+                'clinic-store' => __('متجر العيادة والمستلزمات الطبية'),
+                'store' => __('متجر العيادة والمستلزمات الطبية'),
+                'medical-chat' => __('المحادثة الطبية السريعة'),
+                'smart-queue' => __('شاشة الطابور اللحظي الذكي'),
+                'online-booking' => __('نظام الحجز المباشر'),
+                'discount-coupons' => __('كوبونات الخصم والعروض الترويجية'),
             ];
 
             return response()->view('mobile.feature-disabled', [

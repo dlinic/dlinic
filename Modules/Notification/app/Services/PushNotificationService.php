@@ -1164,27 +1164,21 @@ class PushNotificationService
             $body = __('نذكرك بموعدك غداً (:date) الساعة :time_arabic مع :doctor_name بفرع :branch_name. يرجى تأكيد حضورك أو إعادة الجدولة إن طرأ ظرف.', ['date' => $date, 'time_arabic' => $timeArabic, 'doctor_name' => $doctorName, 'branch_name' => $branchName]);
         }
 
-        // Dynamic template integration
-        try {
-            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::connection((new \Modules\Notification\Models\PushNotificationTemplate)->getConnectionName())->hasTable('push_notification_templates')) {
-                $triggerKey = $hoursAhead <= 3 ? 'appointment_reminder_2h' : 'appointment_reminder_24h';
-                $template = \Modules\Notification\Models\PushNotificationTemplate::where('trigger_key', $triggerKey)->where('is_active', true)->first();
-                if ($template) {
-                    $rendered = $template->render([
-                        'clinic_name'  => $clinicName,
-                        'doctor_name'  => $doctorName,
-                        'branch_name'  => $branchName,
-                        'patient_name' => $appointment->patient?->name ?? __('عزيزي المريض'),
-                        'date'         => $date,
-                        'time'         => $timeArabic,
-                    ]);
-                    $title = $rendered['title'];
-                    $body = $rendered['body'];
-                }
-            }
-        } catch (\Throwable) {
-            // Graceful fallback to default strings
-        }
+        // The admin's template when there is one, in the patient's language
+        // (an English patient gets the English template, or the text above).
+        ['title' => $title, 'body' => $body] = $this->renderPushTemplate(
+            $hoursAhead <= 3 ? 'appointment_reminder_2h' : 'appointment_reminder_24h',
+            [
+                'clinic_name'  => $clinicName,
+                'doctor_name'  => $doctorName,
+                'branch_name'  => $branchName,
+                'patient_name' => $appointment->patient?->name ?? __('عزيزي المريض'),
+                'date'         => $date,
+                'time'         => $timeArabic,
+            ],
+            $title,
+            $body
+        );
 
         // In-app card
         try {
@@ -1348,22 +1342,12 @@ class PushNotificationService
             ? __('عزيزي المريض، دورك الآن هو التالي (رقم #:queue_turn). يرجى الاستعداد للدخول لغرفة الكشف.', ['queue_turn' => $queueTurn])
             : __('عزيزي المريض، متبقي :remaining_ahead مرضى قبل دورك (رقم #:queue_turn). يرجى التواجد في صالة الانتظار.', ['remaining_ahead' => $remainingAhead, 'queue_turn' => $queueTurn]);
 
-        // Dynamic template check
-        try {
-            if (class_exists(\Modules\Notification\Models\PushNotificationTemplate::class) && \Illuminate\Support\Facades\Schema::connection((new \Modules\Notification\Models\PushNotificationTemplate)->getConnectionName())->hasTable('push_notification_templates')) {
-                $template = \Modules\Notification\Models\PushNotificationTemplate::where('trigger_key', 'queue_turn_progress')->where('is_active', true)->first();
-                if ($template) {
-                    $rendered = $template->render([
-                        'clinic_name'  => $clinicName,
-                        'patient_name' => $appointment->patient?->name ?? __('عزيزي المريض'),
-                        'queue_turn'   => $queueTurn,
-                    ]);
-                    $title = $rendered['title'];
-                    $body = $rendered['body'];
-                }
-            }
-        } catch (\Throwable) {
-        }
+        // The admin's template when there is one, in the patient's language.
+        ['title' => $title, 'body' => $body] = $this->renderPushTemplate('queue_turn_progress', [
+            'clinic_name'  => $clinicName,
+            'patient_name' => $appointment->patient?->name ?? __('عزيزي المريض'),
+            'queue_turn'   => $queueTurn,
+        ], $title, $body);
 
         // In-app card
         try {

@@ -36,25 +36,25 @@ class SignalRequest extends FormRequest
         $validator->after(function ($validator): void {
             $sdp = $this->input('payload.sdp');
             if (is_string($sdp) && strlen($sdp) > 100000) {
-                $validator->errors()->add('payload.sdp', 'حجم بيانات SDP يتجاوز الحد المسموح.');
+                $validator->errors()->add('payload.sdp', __('حجم بيانات SDP يتجاوز الحد المسموح.'));
             } elseif ($sdp !== null && ! is_string($sdp) && ! is_array($sdp)) {
-                $validator->errors()->add('payload.sdp', 'بيانات SDP غير صالحة.');
+                $validator->errors()->add('payload.sdp', __('بيانات SDP غير صالحة.'));
             }
 
             $candidate = $this->input('payload.candidate');
             if (is_string($candidate) && strlen($candidate) > 5000) {
-                $validator->errors()->add('payload.candidate', 'حجم بيانات ICE يتجاوز الحد المسموح.');
+                $validator->errors()->add('payload.candidate', __('حجم بيانات ICE يتجاوز الحد المسموح.'));
             } elseif ($candidate !== null && ! is_string($candidate) && ! is_array($candidate)) {
-                $validator->errors()->add('payload.candidate', 'بيانات ICE غير صالحة.');
+                $validator->errors()->add('payload.candidate', __('بيانات ICE غير صالحة.'));
             } elseif (is_array($candidate)) {
                 if (isset($candidate['candidate']) && (! is_string($candidate['candidate']) || strlen($candidate['candidate']) > 5000)) {
-                    $validator->errors()->add('payload.candidate.candidate', 'بيانات ICE غير صالحة.');
+                    $validator->errors()->add('payload.candidate.candidate', __('بيانات ICE غير صالحة.'));
                 }
                 if (isset($candidate['sdpMid']) && (! is_string($candidate['sdpMid']) || strlen($candidate['sdpMid']) > 255)) {
-                    $validator->errors()->add('payload.candidate.sdpMid', 'بيانات ICE غير صالحة.');
+                    $validator->errors()->add('payload.candidate.sdpMid', __('بيانات ICE غير صالحة.'));
                 }
                 if (isset($candidate['sdpMLineIndex']) && (! is_int($candidate['sdpMLineIndex']) || $candidate['sdpMLineIndex'] < 0 || $candidate['sdpMLineIndex'] > 100)) {
-                    $validator->errors()->add('payload.candidate.sdpMLineIndex', 'بيانات ICE غير صالحة.');
+                    $validator->errors()->add('payload.candidate.sdpMLineIndex', __('بيانات ICE غير صالحة.'));
                 }
             }
         });

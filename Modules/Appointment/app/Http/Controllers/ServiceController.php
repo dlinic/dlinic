@@ -217,7 +217,7 @@ class ServiceController extends Controller
 
         return $this->moduleApiResponse([
             'success'   => true,
-            'message'   => "تم {$statusText} الخدمة بنجاح.",
+            'message'   => $service->is_active ? __('تم تفعيل الخدمة بنجاح.') : __('تم تعطيل الخدمة بنجاح.'),
             'is_active' => $service->is_active,
             'data'      => new ServiceResource($service),
         ]);

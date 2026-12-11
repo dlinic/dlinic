@@ -110,7 +110,7 @@ class StoreAppointmentRequest extends FormRequest
             'appointment_date' => __('تاريخ الموعد'),
             'start_time' => __('وقت البدء'),
             'end_time' => __('وقت الانتهاء'),
-            'notes' => 'الملاحظات',
+            'notes' => __('الملاحظات'),
             'patient_name' => __('اسم المريض'),
             'patient_phone' => __('رقم هاتف المريض'),
             'idempotency_key' => __('مفتاح منع تكرار الحجز'),

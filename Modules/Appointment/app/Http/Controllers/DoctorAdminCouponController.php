@@ -25,7 +25,7 @@ class DoctorAdminCouponController extends Controller
 
         return ApiResponse::success(
             $this->coupons->listForClinic($clinicId),
-            'تم جلب الكوبونات بنجاح.'
+            __('تم جلب الكوبونات بنجاح.')
         );
     }
 
@@ -38,7 +38,7 @@ class DoctorAdminCouponController extends Controller
 
         $coupon = $this->coupons->create($clinicId, $request->normalizedData());
 
-        return ApiResponse::success($coupon, 'تم إنشاء الكوبون بنجاح.', 201);
+        return ApiResponse::success($coupon, __('تم إنشاء الكوبون بنجاح.'), 201);
     }
 
     public function update(UpsertClinicCouponRequest $request, int $id): JsonResponse
@@ -55,7 +55,7 @@ class DoctorAdminCouponController extends Controller
 
         $coupon = $this->coupons->update($coupon, $request->normalizedData());
 
-        return ApiResponse::success($coupon->fresh(), 'تم تحديث الكوبون بنجاح.');
+        return ApiResponse::success($coupon->fresh(), __('تم تحديث الكوبون بنجاح.'));
     }
 
     public function destroy(Request $request, int $id): JsonResponse
@@ -72,7 +72,7 @@ class DoctorAdminCouponController extends Controller
 
         $this->coupons->delete($coupon);
 
-        return ApiResponse::success(null, 'تم حذف الكوبون بنجاح.');
+        return ApiResponse::success(null, __('تم حذف الكوبون بنجاح.'));
     }
 
     public function toggleStatus(Request $request, int $id): JsonResponse
@@ -89,24 +89,24 @@ class DoctorAdminCouponController extends Controller
 
         $coupon = $this->coupons->toggle($coupon);
 
-        return ApiResponse::success($coupon->fresh(), 'تم تحديث حالة الكوبون بنجاح.');
+        return ApiResponse::success($coupon->fresh(), __('تم تحديث حالة الكوبون بنجاح.'));
     }
 
     private function clinicId(Request $request): int|JsonResponse
     {
         $header = $request->header('X-Clinic-ID');
         if (! is_numeric($header) || (int) $header < 1) {
-            return ApiResponse::error(400, 'يجب إرسال X-Clinic-ID في ترويسة الطلب.', 'CLINIC_ID_REQUIRED');
+            return ApiResponse::error(400, __('يجب إرسال X-Clinic-ID في ترويسة الطلب.'), 'CLINIC_ID_REQUIRED');
         }
 
         $clinicId = (int) $header;
         if (! Clinic::query()->whereKey($clinicId)->exists()) {
-            return ApiResponse::error(404, 'العيادة المحددة غير موجودة.', 'CLINIC_NOT_FOUND');
+            return ApiResponse::error(404, __('العيادة المحددة غير موجودة.'), 'CLINIC_NOT_FOUND');
         }
 
         $model = new ClinicCoupon();
         if (! Schema::connection($model->getConnectionName())->hasTable('clinic_coupons')) {
-            return ApiResponse::error(503, 'جدول الكوبونات غير متاح حالياً.', 'COUPON_TABLE_UNAVAILABLE');
+            return ApiResponse::error(503, __('جدول الكوبونات غير متاح حالياً.'), 'COUPON_TABLE_UNAVAILABLE');
         }
 
         return $clinicId;
@@ -116,7 +116,7 @@ class DoctorAdminCouponController extends Controller
     {
         $coupon = $this->coupons->findForClinic($id, $clinicId);
 
-        return $coupon ?? ApiResponse::error(404, 'الكوبون غير موجود.', 'COUPON_NOT_FOUND');
+        return $coupon ?? ApiResponse::error(404, __('الكوبون غير موجود.'), 'COUPON_NOT_FOUND');
     }
 
 }

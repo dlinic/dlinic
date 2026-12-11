@@ -250,8 +250,12 @@ class ScheduleManagementService
             if ($patient) {
                 $clinicId = $appointment->clinic_id ?? $appointment->branch?->clinic_id ?? 1;
                 $formattedDate = Carbon::parse($date)->format('Y/m/d');
-                $title = 'تنبيه: إلغاء موعدك بسبب عطلة طارئة';
-                $message = "نعتذر منك، تقرر إغلاق العيادة ليوم ({$formattedDate}) نظراً لـ ({$reason}). تم إلغاء موعدك تلقائياً ونرجو منك الضغط لإعادة الجدولة.";
+                // Written in the patient's own language (saved and pushed the same way).
+                $localeGuard = $pushService ? $pushService->speakToUser($patient) : null;
+                $title = __('تنبيه: إلغاء موعدك بسبب عطلة طارئة');
+                $message = __('نعتذر منك، تقرر إغلاق العيادة ليوم (:date) نظراً لـ (:reason). تم إلغاء موعدك تلقائياً ونرجو منك الضغط لإعادة الجدولة.', ['date' => $formattedDate, 'reason' => $reason]);
+                $actionLabel = __('إعادة الجدولة');
+                unset($localeGuard);
                 $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
 
                 if (\App\Support\TableCheck::exists('mobile_patient_notifications')) {
@@ -265,7 +269,7 @@ class ScheduleManagementService
                             'icon' => 'event_busy',
                             'color' => 'rose',
                             'action_url' => $actionUrl,
-                            'action_label' => 'إعادة الجدولة',
+                            'action_label' => $actionLabel,
                         ]);
                     } catch (\Throwable $e) {
                         Log::warning('Failed saving patient cancellation notification: ' . $e->getMessage());

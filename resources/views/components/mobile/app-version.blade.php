@@ -12,9 +12,9 @@
             <span>• Version {{ $version }}</span>
         @endif
     @else
-        <span>العيادة الرقمية</span>
+        <span>{{ __('العيادة الرقمية') }}</span>
         @if($showVersion)
-            <span>• الإصدار {{ $version }}</span>
+            <span>• {{ __('الإصدار') }} {{ $version }}</span>
         @endif
     @endif
 </p>

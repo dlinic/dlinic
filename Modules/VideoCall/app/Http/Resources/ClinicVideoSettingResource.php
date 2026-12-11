@@ -17,7 +17,7 @@ class ClinicVideoSettingResource extends JsonResource
             'id'                   => $this->id,
             'clinic_id'            => $this->clinic_id,
             'booking_mode'         => $this->booking_mode,
-            'booking_mode_label'   => $this->booking_mode === 'auto_confirm' ? 'تأكيد تلقائي بعد الدفع' : 'تتطلب موافقة العيادة أولاً',
+            'booking_mode_label'   => $this->booking_mode === 'auto_confirm' ? __('تأكيد تلقائي بعد الدفع') : __('تتطلب موافقة العيادة أولاً'),
             'consultation_fee'     => (float) $this->consultation_fee,
             'duration_minutes'     => (int) $this->duration_minutes,
             'payment_window_hours' => (int) $this->payment_window_hours,

@@ -15,7 +15,7 @@ class FeatureDisabledPreviewController extends Controller
         return response()->view('mobile.feature-disabled', [
             'clinic' => Clinic::first(),
             'featureKey' => 'video-consultations',
-            'featureName' => 'مكالمات الفيديو والاستشارات الطبية (Telehealth)',
+            'featureName' => __('مكالمات الفيديو والاستشارات الطبية (Telehealth)'),
         ]);
     }
 }

@@ -34,12 +34,12 @@ class CheckStaffPermission
         $user = $request->user();
 
         if (! $user) {
-            return ApiResponse::error(401, 'يجب تسجيل الدخول أولاً.', 'AUTHENTICATION_REQUIRED');
+            return ApiResponse::error(401, __('يجب تسجيل الدخول أولاً.'), 'AUTHENTICATION_REQUIRED');
         }
 
         // هذا الإجراء مخصص لطاقم العيادة فقط
         if (! ($user instanceof \App\Models\ClinicStaff || $user instanceof \Modules\Clinic\Models\ClinicStaff)) {
-            return ApiResponse::error(403, 'هذا الإجراء متاح لطاقم العيادة فقط.', 'STAFF_ONLY');
+            return ApiResponse::error(403, __('هذا الإجراء متاح لطاقم العيادة فقط.'), 'STAFF_ONLY');
         }
 
         if (! $user->is_active || ($request->user()->clinic_id && (int) $request->user()->clinic_id !== (int) ($request->header('X-Clinic-ID') ?: $request->input('clinic_id') ?: $request->user()->clinic_id))) {
@@ -52,7 +52,7 @@ class CheckStaffPermission
         if ((bool) $user->must_change_password || in_array('auth:force-password-change', $tokenAbilities, true)) {
             return ApiResponse::error(
                 403,
-                'يجب تغيير كلمة المرور المؤقتة قبل استخدام التطبيق.',
+                __('يجب تغيير كلمة المرور المؤقتة قبل استخدام التطبيق.'),
                 'PASSWORD_CHANGE_REQUIRED'
             );
         }
@@ -98,25 +98,25 @@ class CheckStaffPermission
     private function forbidden(?string $permission = null): Response
     {
         $messages = [
-            'manage_branch_schedule' => 'ليس لديك صلاحية لإدارة جداول الفروع والاستثناءات.',
-            'manage_appointments' => 'ليس لديك صلاحية لحجز وإدارة المواعيد.',
-            'manage_clinic_settings' => 'ليس لديك صلاحية لإدارة إعدادات العيادة.',
-            'manage_staff' => 'ليس لديك صلاحية لإدارة طاقم العمل والموظفين.',
-            'view_patients' => 'ليس لديك صلاحية لعرض بيانات ومتابعة المرضى.',
-            'manage_patients' => 'ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.',
-            'manage_chat' => 'ليس لديك صلاحية للتواصل مع المرضى عبر الشات.',
-            'manage_media' => 'ليس لديك صلاحية لإدارة ورفع وسائط وفيديوهات العيادة.',
-            'manage_services' => 'ليس لديك صلاحية لإدارة خدمات وأسعار العيادة.',
-            'manage_terms_and_policies' => 'ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام أو سياسة الخصوصية للعيادة.',
-            'manage_notifications' => 'ليس لديك صلاحية لإرسال الإشعارات الجماعية للمرضى.',
-            'view_payments' => 'ليس لديك صلاحية للاطلاع على المدفوعات والتقارير المالية للعيادة.',
+            'manage_branch_schedule' => __('ليس لديك صلاحية لإدارة جداول الفروع والاستثناءات.'),
+            'manage_appointments' => __('ليس لديك صلاحية لحجز وإدارة المواعيد.'),
+            'manage_clinic_settings' => __('ليس لديك صلاحية لإدارة إعدادات العيادة.'),
+            'manage_staff' => __('ليس لديك صلاحية لإدارة طاقم العمل والموظفين.'),
+            'view_patients' => __('ليس لديك صلاحية لعرض بيانات ومتابعة المرضى.'),
+            'manage_patients' => __('ليس لديك صلاحية لتعديل وإدارة بيانات المرضى.'),
+            'manage_chat' => __('ليس لديك صلاحية للتواصل مع المرضى عبر الشات.'),
+            'manage_media' => __('ليس لديك صلاحية لإدارة ورفع وسائط وفيديوهات العيادة.'),
+            'manage_services' => __('ليس لديك صلاحية لإدارة خدمات وأسعار العيادة.'),
+            'manage_terms_and_policies' => __('ليس لديك صلاحية لإدارة وتعديل الشروط والأحكام أو سياسة الخصوصية للعيادة.'),
+            'manage_notifications' => __('ليس لديك صلاحية لإرسال الإشعارات الجماعية للمرضى.'),
+            'view_payments' => __('ليس لديك صلاحية للاطلاع على المدفوعات والتقارير المالية للعيادة.'),
         ];
 
         return ApiResponse::error(
             403,
             ($permission && isset($messages[$permission]))
                 ? $messages[$permission]
-                : 'ليس لديك صلاحية للقيام بهذا الإجراء.',
+                : __('ليس لديك صلاحية للقيام بهذا الإجراء.'),
             'PERMISSION_DENIED',
             $permission ? ['permission' => [$permission]] : []
         );

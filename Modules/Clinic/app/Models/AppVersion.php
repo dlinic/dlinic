@@ -72,8 +72,8 @@ class AppVersion extends Model
             'min_supported_version' => $this->min_supported_version,
             'latest_version'        => $this->latest_version,
             'store_url'             => $storeUrl,
-            'title'                 => $this->localized('update_title') ?: 'تحديث جديد متوفر',
-            'message'               => $this->localized('update_message') ?: 'يرجى ترقية التطبيق للاستفادة من أحدث التحسينات الطبية والأمنية.',
+            'title'                 => $this->localized('update_title') ?: __('تحديث جديد متوفر'),
+            'message'               => $this->localized('update_message') ?: __('يرجى ترقية التطبيق للاستفادة من أحدث التحسينات الطبية والأمنية.'),
         ];
     }
 }

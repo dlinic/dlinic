@@ -63,7 +63,7 @@ class UpsertClinicCouponRequest extends FormRequest
             $start = $this->input('start_date');
             $expires = $this->input('expires_at', $this->input('expires'));
             if ($start && $expires && $expires < $start) {
-                $validator->errors()->add('expires_at', 'تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية أو في نفس اليوم.');
+                $validator->errors()->add('expires_at', __('تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية أو في نفس اليوم.'));
             }
         });
     }

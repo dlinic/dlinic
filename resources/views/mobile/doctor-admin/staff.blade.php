@@ -109,7 +109,7 @@
                     <span class="material-symbols-outlined text-[24px]">group_off</span>
                 </div>
                 <h4 class="font-extrabold text-xs text-clinic-text">{{ __('لا يوجد موظفون في هذا القسم') }}</h4>
-                <p class="text-[10px] text-clinic-muted">اضغط على زر إضافة فرد جديد أو اختر "الكل" لعرض كامل الطاقم.</p>
+                <p class="text-[10px] text-clinic-muted">{{ __('اضغط على زر إضافة فرد جديد أو اختر "الكل" لعرض كامل الطاقم.') }}</p>
                 <button type="button" onclick="resetStaffFilter()" class="text-[10px] font-bold text-clinic-primary bg-clinic-primary-soft px-3 py-1 rounded-xl">
                     {{ __('عرض جميع الطاقم') }}
                 </button>

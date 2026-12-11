@@ -99,7 +99,7 @@ class ClinicVideoSettingsService
             'clinic_id' => (int) $setting->clinic_id,
             'is_enabled' => (bool) $setting->is_enabled,
             'booking_mode' => (string) $setting->booking_mode,
-            'booking_mode_label' => $setting->booking_mode === 'auto_confirm' ? 'تأكيد فوري بعد الدفع' : 'تتطلب موافقة العيادة أولاً',
+            'booking_mode_label' => $setting->booking_mode === 'auto_confirm' ? __('تأكيد فوري بعد الدفع') : __('تتطلب موافقة العيادة أولاً'),
             'consultation_fee' => (float) $setting->consultation_fee,
             'duration_minutes' => (int) $setting->duration_minutes,
             'payment_window_hours' => (int) $setting->payment_window_hours,

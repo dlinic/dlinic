@@ -102,11 +102,11 @@ class PatientDoctorService
         }
 
         if (!$doctor) {
-            return [$clinic, null, 'لا يوجد أطباء معتمدون في هذه العيادة حالياً.'];
+            return [$clinic, null, __('لا يوجد أطباء معتمدون في هذه العيادة حالياً.')];
         }
 
         if ($doctor->kyc_status !== 'approved') {
-            return [$clinic, null, 'الطبيب قيد مراجعة وتدقيق التراخيص المهنية ولم يتم اعتماده بعد.'];
+            return [$clinic, null, __('الطبيب قيد مراجعة وتدقيق التراخيص المهنية ولم يتم اعتماده بعد.')];
         }
 
         return [$clinic, $doctor, null];
@@ -139,9 +139,9 @@ class PatientDoctorService
                 return [
                     'is_available_now'    => false,
                     'availability_status' => 'closed',
-                    'status_label'        => 'غير متواجد (عطلة استثنائية)',
+                    'status_label'        => __('غير متواجد (عطلة استثنائية)'),
                     'working_today'       => false,
-                    'reason'              => $exception->localized('reason') ?: 'العيادة مغلقة اليوم (إجازة استثنائية)',
+                    'reason'              => $exception->localized('reason') ?: __('العيادة مغلقة اليوم (إجازة استثنائية)'),
                     'shifts'              => [],
                 ];
             }
@@ -153,7 +153,7 @@ class PatientDoctorService
             return [
                 'is_available_now'    => $isAvailable,
                 'availability_status' => $isAvailable ? 'available' : 'off_duty',
-                'status_label'        => $isAvailable ? 'متواجد الآن بالعيادة' : 'غير متواجد حالياً',
+                'status_label'        => $isAvailable ? __('متواجد الآن بالعيادة') : __('غير متواجد حالياً'),
                 'working_today'       => true,
                 'shifts'              => [
                     [
@@ -188,7 +188,7 @@ class PatientDoctorService
             return [
                 'is_available_now'    => false,
                 'availability_status' => 'day_off',
-                'status_label'        => 'غير متواجد اليوم (عطلة أسبوعية)',
+                'status_label'        => __('غير متواجد اليوم (عطلة أسبوعية)'),
                 'working_today'       => false,
                 'shifts'              => [],
             ];
@@ -216,7 +216,7 @@ class PatientDoctorService
         return [
             'is_available_now'    => $isAvailableNow,
             'availability_status' => $isAvailableNow ? 'available' : 'off_duty',
-            'status_label'        => $isAvailableNow ? 'متواجد الآن بالعيادة' : 'غير متواجد حالياً (خارج مواعيد العمل)',
+            'status_label'        => $isAvailableNow ? __('متواجد الآن بالعيادة') : __('غير متواجد حالياً (خارج مواعيد العمل)'),
             'working_today'       => true,
             'shifts'              => $shifts,
         ];
@@ -260,13 +260,13 @@ class PatientDoctorService
         $currentTime = $now->format('H:i:s');
 
         $dayNamesAr = [
-            0 => 'الأحد',
-            1 => 'الإثنين',
-            2 => 'الثلاثاء',
-            3 => 'الأربعاء',
-            4 => 'الخميس',
-            5 => 'الجمعة',
-            6 => 'السبت',
+            0 => __('الأحد'),
+            1 => __('الإثنين'),
+            2 => __('الثلاثاء'),
+            3 => __('الأربعاء'),
+            4 => __('الخميس'),
+            5 => __('الجمعة'),
+            6 => __('السبت'),
         ];
 
         $dayKeys = [
@@ -334,8 +334,8 @@ class PatientDoctorService
                     $fmtStart = $this->formatArabicTime($st);
                     $fmtEnd = $this->formatArabicTime($et);
                     $label = count($scList) > 1
-                        ? ($st->hour < 14 ? 'فترة صباحية' : 'فترة مسائية')
-                        : ($st->hour < 14 ? 'فترة صباحية' : 'فترة مسائية');
+                        ? ($st->hour < 14 ? __('فترة صباحية') : __('فترة مسائية'))
+                        : ($st->hour < 14 ? __('فترة صباحية') : __('فترة مسائية'));
 
                     $shiftItem = [
                         'id'             => $sc->id,
@@ -379,7 +379,7 @@ class PatientDoctorService
                     [
                         'id'             => $exception->id,
                         'shift_number'   => 1,
-                        'shift_label'    => 'موعد استثنائي',
+                        'shift_label'    => __('موعد استثنائي'),
                         'start_time'     => $st->format('H:i'),
                         'end_time'       => $et->format('H:i'),
                         'formatted_time' => "{$fmtStart} - {$fmtEnd}",
@@ -391,10 +391,10 @@ class PatientDoctorService
 
             $isWorkingToday = !empty($todayShifts) && !$isClosedException;
             $statusLabel = $isClosedException
-                ? 'مغلق اليوم (عطلة استثنائية)'
+                ? __('مغلق اليوم (عطلة استثنائية)')
                 : ($isWorkingToday
-                    ? ($isAvailableNow ? 'متاح الآن' : 'متاح اليوم')
-                    : 'غير متاح اليوم (عطلة)');
+                    ? ($isAvailableNow ? __('متاح الآن') : __('متاح اليوم'))
+                    : __('غير متاح اليوم (عطلة)'));
 
             $result[] = [
                 'id'                 => $branch->id,
@@ -452,7 +452,7 @@ class PatientDoctorService
     public function formatArabicTime(Carbon $time): string
     {
         $formatted = $time->format('h:i');
-        $period = $time->format('A') === 'AM' ? 'ص' : 'م';
+        $period = $time->format('A') === 'AM' ? __('ص') : __('م');
         return "{$formatted} {$period}";
     }
 }

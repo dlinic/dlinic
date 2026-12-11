@@ -28,7 +28,7 @@ class VideoCallScheduleResource extends JsonResource
             'clinic_id'       => $this->clinic_id,
             'clinic_staff_id' => $this->clinic_staff_id,
             'day_of_week'     => $this->day_of_week,
-            'day_name'        => $dayNames[strtolower($this->day_of_week)] ?? $this->day_of_week,
+            'day_name'        => __($dayNames[strtolower($this->day_of_week)] ?? $this->day_of_week),
             'start_time'      => $this->start_time,
             'end_time'        => $this->end_time,
             'slot_duration'   => (int) $this->slot_duration,

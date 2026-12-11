@@ -70,7 +70,7 @@ class ClinicProfileResource extends JsonResource
 
         $daysRemaining = null;
         $statusKey = 'active';
-        $statusLabel = 'نشط';
+        $statusLabel = __('نشط');
 
         if ($endsAt) {
             $endDate = Carbon::parse($endsAt)->endOfDay();
@@ -79,22 +79,22 @@ class ClinicProfileResource extends JsonResource
 
             if ($daysRemaining < 0) {
                 $statusKey = 'expired';
-                $statusLabel = 'منتهي';
+                $statusLabel = __('منتهي');
                 $daysRemaining = 0;
             } elseif ($daysRemaining <= 7) {
                 $statusKey = 'expiring_soon';
-                $statusLabel = 'ينتهي قريباً';
+                $statusLabel = __('ينتهي قريباً');
             } else {
                 $statusKey = 'active';
-                $statusLabel = 'نشط';
+                $statusLabel = __('نشط');
             }
         }
 
         return [
-            'package_name'        => $package ? $package->name : 'الباقة الأساسية',
+            'package_name'        => $package ? $package->name : __('الباقة الأساسية'),
             'package_id'          => $package?->id,
             'billing_cycle'       => $activeSub?->billing_cycle ?? 'monthly',
-            'billing_cycle_label' => ($activeSub?->billing_cycle === 'yearly') ? 'سنوي' : 'شهري',
+            'billing_cycle_label' => ($activeSub?->billing_cycle === 'yearly') ? __('سنوي') : __('شهري'),
             'amount'              => (float) ($activeSub?->net_amount ?: ($activeSub?->amount ?: ($package?->price ?? 0))),
             'starts_at'           => $startsAt ? Carbon::parse($startsAt)->format('Y-m-d') : null,
             'ends_at'             => $endsAt ? Carbon::parse($endsAt)->format('Y-m-d') : null,

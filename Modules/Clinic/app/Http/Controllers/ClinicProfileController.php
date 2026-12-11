@@ -290,7 +290,7 @@ class ClinicProfileController extends Controller
 
         $daysRemaining = null;
         $statusKey = 'active';
-        $statusLabel = 'نشط';
+        $statusLabel = __('نشط');
 
         if ($endsAt) {
             $endDate = Carbon::parse($endsAt)->endOfDay();
@@ -299,22 +299,22 @@ class ClinicProfileController extends Controller
 
             if ($daysRemaining < 0) {
                 $statusKey = 'expired';
-                $statusLabel = 'منتهي';
+                $statusLabel = __('منتهي');
                 $daysRemaining = 0;
             } elseif ($daysRemaining <= 7) {
                 $statusKey = 'expiring_soon';
-                $statusLabel = 'ينتهي قريباً';
+                $statusLabel = __('ينتهي قريباً');
             } else {
                 $statusKey = 'active';
-                $statusLabel = 'نشط';
+                $statusLabel = __('نشط');
             }
         }
 
         return [
-            'package_name'   => $package ? $package->name : 'الباقة الأساسية',
+            'package_name'   => $package ? $package->name : __('الباقة الأساسية'),
             'package_id'     => $package?->id,
             'billing_cycle'  => $activeSub?->billing_cycle ?? 'monthly',
-            'billing_cycle_label' => ($activeSub?->billing_cycle === 'yearly') ? 'سنوي' : 'شهري',
+            'billing_cycle_label' => ($activeSub?->billing_cycle === 'yearly') ? __('سنوي') : __('شهري'),
             'amount'         => (float) ($activeSub?->net_amount ?: ($activeSub?->amount ?: ($package?->price ?? 0))),
             'starts_at'      => $startsAt ? Carbon::parse($startsAt)->format('Y-m-d') : null,
             'ends_at'        => $endsAt ? Carbon::parse($endsAt)->format('Y-m-d') : null,
@@ -323,7 +323,7 @@ class ClinicProfileController extends Controller
             'status_label'   => $statusLabel,
             'auto_renew'     => (bool) ($activeSub?->auto_renew ?? false),
             'is_read_only'   => true,
-            'notice'         => 'حالة الاشتراك مُدارة بالكامل من خلال إدارة المنصة (Master Dashboard) وقابلة للقراءة فقط داخل التطبيق.',
+            'notice'         => __('حالة الاشتراك مُدارة بالكامل من خلال إدارة المنصة (Master Dashboard) وقابلة للقراءة فقط داخل التطبيق.'),
         ];
     }
 

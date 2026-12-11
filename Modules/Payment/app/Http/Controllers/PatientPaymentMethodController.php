@@ -80,10 +80,10 @@ class PatientPaymentMethodController extends Controller
         $enrichedMethods = array_map(function (array $method) {
             return array_merge($method, [
                 'description' => match ($method['id']) {
-                    'cash' => 'الدفع نقداً عند الحضور لشباك الاستقبال في مقر العيادة.',
-                    'card' => 'سداد فوري وآمن بالفيزا، الماستركارد، أو بطاقة ميزة.',
-                    'wallet' => 'سداد فوري عبر أي محفظة إلكترونية في مصر (فودافون كاش، أورنج، اتصالات، وي، إنستاباي).',
-                    'paymob_cash' => 'إنشاء مرجع دفع نقدي من Paymob والسداد لدى منفذ الخدمة المعتمد.',
+                    'cash' => __('الدفع نقداً عند الحضور لشباك الاستقبال في مقر العيادة.'),
+                    'card' => __('سداد فوري وآمن بالفيزا، الماستركارد، أو بطاقة ميزة.'),
+                    'wallet' => __('سداد فوري عبر أي محفظة إلكترونية في مصر (فودافون كاش، أورنج، اتصالات، وي، إنستاباي).'),
+                    'paymob_cash' => __('إنشاء مرجع دفع نقدي من Paymob والسداد لدى منفذ الخدمة المعتمد.'),
                     default => '',
                 },
             ]);
@@ -102,9 +102,9 @@ class PatientPaymentMethodController extends Controller
             'type' => $depositType,
             'amount' => $depositVal,
             'description' => match ($depositType) {
-                'fixed' => "يتطلب الحجز سداد عربون مسبق بقيمة {$depositVal} ج.م لتأكيد الموعد.",
-                'percentage' => "يتطلب الحجز سداد عربون مسبق بنسبة {$depositVal}% من قيمة الكشف لتأكيد الموعد.",
-                default => 'لا يتطلب الحجز سداد أي عربون مسبق.',
+                'fixed' => __('يتطلب الحجز سداد عربون مسبق بقيمة :amount ج.م لتأكيد الموعد.', ['amount' => $depositVal]),
+                'percentage' => __('يتطلب الحجز سداد عربون مسبق بنسبة :percent% من قيمة الكشف لتأكيد الموعد.', ['percent' => $depositVal]),
+                default => __('لا يتطلب الحجز سداد أي عربون مسبق.'),
             },
         ];
 
@@ -286,10 +286,10 @@ class PatientPaymentMethodController extends Controller
             'remaining_amount' => $remainingAmount,
             'requires_payment_now' => ! $isFreeFollowup && $depositAmount > 0,
             'summary' => $isFreeFollowup
-                ? 'أنت مؤهل لاستشارة مجانية بناءً على كشفك السابق، ولن يطلب منك أي دفع إلكتروني.'
+                ? __('أنت مؤهل لاستشارة مجانية بناءً على كشفك السابق، ولن يطلب منك أي دفع إلكتروني.')
                 : ($isFollowup
-                    ? "ينطبق عليك سعر الاستشارة بقيمة {$totalPrice} ج.م."
-                    : "سعر الخدمة هو {$totalPrice} ج.م."),
+                    ? __('ينطبق عليك سعر الاستشارة بقيمة :price ج.م.', ['price' => $totalPrice])
+                    : __('سعر الخدمة هو :price ج.م.', ['price' => $totalPrice])),
         ];
     }
 }

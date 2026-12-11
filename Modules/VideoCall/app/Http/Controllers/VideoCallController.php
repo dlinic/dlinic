@@ -399,7 +399,7 @@ class VideoCallController extends Controller
         if (! $access) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+                'message' => __(VideoCallAuthorizationService::GENERIC_DENIAL),
             ], 404);
         }
 
@@ -444,7 +444,7 @@ class VideoCallController extends Controller
         if (! $access) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+                'message' => __(VideoCallAuthorizationService::GENERIC_DENIAL),
             ], 404);
         }
 
@@ -468,7 +468,7 @@ class VideoCallController extends Controller
         if (! $access) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+                'message' => __(VideoCallAuthorizationService::GENERIC_DENIAL),
             ], 404);
         }
 
@@ -503,7 +503,7 @@ class VideoCallController extends Controller
         if (! $access) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+                'message' => __(VideoCallAuthorizationService::GENERIC_DENIAL),
             ], 404);
         }
 
@@ -525,7 +525,7 @@ class VideoCallController extends Controller
         if (! $access) {
             return $this->moduleApiResponse([
                 'success' => false,
-                'message' => VideoCallAuthorizationService::GENERIC_DENIAL,
+                'message' => __(VideoCallAuthorizationService::GENERIC_DENIAL),
             ], 404);
         }
 

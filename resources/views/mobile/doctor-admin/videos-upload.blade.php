@@ -28,7 +28,7 @@
                         @if(($data['recent_count'] ?? 0) >= ($data['max_allowed'] ?? 3))
                             <span class="text-rose-500 font-bold">{{ __('تم استهلاك الحد الأسبوعي بالكامل') }}</span>
                         @else
-                            متبقي لك {{ ($data['max_allowed'] ?? 3) - ($data['recent_count'] ?? 0) }} {{ __('فيديو هذا الأسبوع') }}
+                            {{ __('متبقي لك :count فيديو هذا الأسبوع', ['count' => ($data['max_allowed'] ?? 3) - ($data['recent_count'] ?? 0)]) }}
 @endif
 
                     </span>

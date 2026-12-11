@@ -27,7 +27,7 @@ class CancelAppointmentRequest extends FormRequest
     {
         return [
             'reason.max'                => __('سبب الإلغاء يجب ألا يتجاوز 500 حرفاً.'),
-            'cancellation_reason.max'   => 'سبب الإلغاء يجب ألا يتجاوز 500 حرفاً.',
+            'cancellation_reason.max'   => __('سبب الإلغاء يجب ألا يتجاوز 500 حرفاً.'),
             'cancellation_category.in'  => __('تصنيف سبب الإلغاء غير صالح.'),
             'custom_notes.max'          => __('ملاحظات الإلغاء يجب ألا تتجاوز 500 حرفاً.'),
         ];
@@ -36,8 +36,8 @@ class CancelAppointmentRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'reason'                => 'سبب الإلغاء',
-            'cancellation_reason'   => 'سبب الإلغاء',
+            'reason'                => __('سبب الإلغاء'),
+            'cancellation_reason'   => __('سبب الإلغاء'),
             'cancellation_category' => __('تصنيف الإلغاء'),
             'custom_notes'          => __('ملاحظات إضافية'),
         ];

@@ -60,7 +60,7 @@ class ClinicStaffResource extends JsonResource
             'theme_mode'       => $this->theme_mode ?? 'light',
             'avatar'           => $this->avatar_url,
             'shift'            => $this->formatWorkingShift(),
-            'status'           => $this->is_active ? 'نشط' : 'موقوف',
+            'status'           => $this->is_active ? __('نشط') : __('موقوف'),
         ];
     }
 
@@ -74,9 +74,9 @@ class ClinicStaffResource extends JsonResource
     private function staffTypeLabel(): string
     {
         return match ($this->staff_type) {
-            'doctor'    => 'طبيب',
-            'secretary' => 'سكرتيرة',
-            'nurse'     => 'تمريض',
+            'doctor'    => __('طبيب'),
+            'secretary' => __('سكرتيرة'),
+            'nurse'     => __('تمريض'),
             default     => $this->staff_type,
         };
     }

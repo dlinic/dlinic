@@ -43,13 +43,13 @@ class GetClinicAppConfigRequest extends FormRequest
             $hasSlug = $rawSlug !== null && $rawSlug !== '';
 
             if (! $hasClinicId && ! $hasSlug) {
-                $validator->errors()->add('clinic_id', 'يرجى تحديد معرف العيادة أو الرابط المخصص.');
+                $validator->errors()->add('clinic_id', __('يرجى تحديد معرف العيادة أو الرابط المخصص.'));
                 return;
             }
 
             if ($hasClinicId) {
                 if (! is_scalar($rawQueryClinicId) || ! preg_match('/^[1-9][0-9]*$/', (string) $rawQueryClinicId)) {
-                    $validator->errors()->add('clinic_id', 'معرف العيادة (clinic_id) يجب أن يكون رقماً صحيحاً موجباً.');
+                    $validator->errors()->add('clinic_id', __('معرف العيادة (clinic_id) يجب أن يكون رقماً صحيحاً موجباً.'));
                 }
             }
         });

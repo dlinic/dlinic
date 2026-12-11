@@ -171,7 +171,7 @@ class ClinicPolicyController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => self::POLICY_META[$type]['get_message'],
+            'message' => __(self::POLICY_META[$type]['get_message']),
             'data' => $this->formatManagementPolicyData($policy, $clinic, $canEdit),
         ]);
     }
@@ -190,7 +190,7 @@ class ClinicPolicyController extends Controller
         if (! $this->userCanEdit($user)) {
             return $this->respond($request, [
                 'success' => false,
-                'message' => self::POLICY_META[$type]['denied_message'],
+                'message' => __(self::POLICY_META[$type]['denied_message']),
             ], 403);
         }
 
@@ -262,7 +262,7 @@ class ClinicPolicyController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => $metaConfig['update_message'],
+            'message' => __($metaConfig['update_message']),
             'data' => $this->formatManagementPolicyData($policy, $clinic, true),
         ]);
     }
@@ -283,7 +283,7 @@ class ClinicPolicyController extends Controller
 
         return $this->respond($request, [
             'success' => true,
-            'message' => self::POLICY_META[$type]['get_message'],
+            'message' => __(self::POLICY_META[$type]['get_message']),
             'data' => $this->formatPublicPolicyData($policy, $clinic),
         ]);
     }

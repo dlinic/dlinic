@@ -1633,7 +1633,7 @@ class DoctorAdminHubController extends Controller
         $videoService = app(\App\Services\Clinic\ClinicVideoService::class);
         $res = $videoService->storeVideo($clinicId, $request->validated(), $request->file('video'));
         if (! empty($res['success'])) {
-            $this->notifyClinicPatientsOfContent($clinicId, 'فيديو جديد من العيادة', 'تم نشر فيديو جديد، شاهده الآن.', 'clinic_video', 'play_circle');
+            $this->notifyClinicPatientsOfContent($clinicId, ['فيديو جديد من العيادة', 'New video from the clinic'], ['تم نشر فيديو جديد، شاهده الآن.', 'A new video was posted. Watch it now.'], 'clinic_video', 'play_circle');
         }
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -1649,7 +1649,11 @@ class DoctorAdminHubController extends Controller
         return redirect()->back()->with('status', $res['message']);
     }
 
-    private function notifyClinicPatientsOfContent(int $clinicId, string $title, string $message, string $referenceType, string $icon): void
+    /**
+     * @param  array{0: string, 1: string}  $title  Arabic and English
+     * @param  array{0: string, 1: string}  $message  Arabic and English
+     */
+    private function notifyClinicPatientsOfContent(int $clinicId, array $title, array $message, string $referenceType, string $icon): void
     {
         if (! \App\Support\TableCheck::exists('mobile_patient_notifications')) {
             return;
@@ -1657,9 +1661,11 @@ class DoctorAdminHubController extends Controller
         \App\Models\Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon) {
             \Modules\Notification\Models\MobilePatientNotification::create([
                 'clinic_id' => $clinicId, 'patient_id' => $patientId, 'type' => 'clinic_content',
-                'reference_type' => $referenceType, 'title' => $title, 'message' => $message,
+                'reference_type' => $referenceType,
+                'title' => $title[0], 'title_en' => $title[1],
+                'message' => $message[0], 'message_en' => $message[1],
                 'action_url' => route('mobile.booking.doctor-stories', ['clinic_id' => $clinicId]),
-                'action_label' => 'مشاهدة', 'icon' => $icon, 'color' => 'primary',
+                'action_label' => 'مشاهدة', 'action_label_en' => 'Watch', 'icon' => $icon, 'color' => 'primary',
             ]);
         });
     }
@@ -1697,7 +1703,7 @@ class DoctorAdminHubController extends Controller
         }
         $res = $storyService->storeStory($clinicId, $payload, $request->file('video'));
         if (! empty($res['success'])) {
-            $this->notifyClinicPatientsOfContent($clinicId, 'حالة جديدة من العيادة', 'نشر الطبيب حالة جديدة، شاهدها الآن.', 'story', 'amp_stories');
+            $this->notifyClinicPatientsOfContent($clinicId, ['حالة جديدة من العيادة', 'New story from the clinic'], ['نشر الطبيب حالة جديدة، شاهدها الآن.', 'The doctor posted a new story. Watch it now.'], 'story', 'amp_stories');
         }
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -1992,9 +1998,12 @@ class DoctorAdminHubController extends Controller
                     'reference_type' => 'lab_report',
                     'reference_id' => $report->id,
                     'title' => 'تمت مراجعة نتائج التحاليل والأشعة 📋',
+                    'title_en' => 'Your lab and imaging results were reviewed 📋',
                     'message' => 'قام الطبيب بمراجعة تقرير ('.$report->title.') وأضاف التقييم الطبي: '.$doctorNotes,
+                    'message_en' => 'The doctor reviewed the report ('.$report->title.') and added: '.$doctorNotes,
                     'action_url' => route('mobile.profile.lab-reports'),
                     'action_label' => 'عرض التقرير',
+                    'action_label_en' => 'View report',
                     'icon' => 'assignment_turned_in',
                     'color' => 'emerald',
                 ]);

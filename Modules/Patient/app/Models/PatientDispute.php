@@ -67,10 +67,10 @@ class PatientDispute extends Model
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {
-            'resolved'     => 'تم الحل والمعالجة',
-            'rejected'     => 'مرفوض',
-            'under_review' => 'قيد المراجعة والتحقيق',
-            default        => 'مفتوح جديد',
+            'resolved'     => __('تم الحل والمعالجة'),
+            'rejected'     => __('مرفوض'),
+            'under_review' => __('قيد المراجعة والتحقيق'),
+            default        => __('مفتوح جديد'),
         };
     }
 

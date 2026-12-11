@@ -81,7 +81,7 @@ class PatientMedicalHistoryController extends Controller
         }
 
         $notes = $this->history->update($patient, $request->validated());
-        return $this->respond(['success' => true, 'message' => 'تم تحديث السجل الطبي بنجاح.', 'notes' => $notes], 200, $request);
+        return $this->respond(['success' => true, 'message' => __('تم تحديث السجل الطبي بنجاح.'), 'notes' => $notes], 200, $request);
     }
 
     private function respond(array $payload, int $status, Request $request): JsonResponse

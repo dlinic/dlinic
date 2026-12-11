@@ -219,7 +219,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 422,
-                'message'     => 'لا يمكن حذف هذا الدور لأنه مرتبط بـ ' . $staffCount . ' من الموظفين في العيادة. يرجى نقل الموظفين لدور آخر أولاً.',
+                'message'     => __('لا يمكن حذف هذا الدور لأنه مرتبط بـ :count من الموظفين في العيادة. يرجى نقل الموظفين لدور آخر أولاً.', ['count' => $staffCount]),
             ];
         }
 
@@ -294,7 +294,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكنك منح صلاحيات لا تمتلكها حالياً: '.implode(', ', $exceeding),
+                'message'     => __('لا يمكنك منح صلاحيات لا تمتلكها حالياً: :permissions', ['permissions' => implode(', ', $exceeding)]),
             ];
         }
 
@@ -339,7 +339,7 @@ class RoleManagementService
             return [
                 'success'     => false,
                 'status_code' => 403,
-                'message'     => 'لا يمكنك إسناد دور بصلاحيات لا تمتلكها حالياً: '.implode(', ', $exceeding),
+                'message'     => __('لا يمكنك إسناد دور بصلاحيات لا تمتلكها حالياً: :permissions', ['permissions' => implode(', ', $exceeding)]),
             ];
         }
 

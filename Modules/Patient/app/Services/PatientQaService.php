@@ -318,9 +318,9 @@ class PatientQaService
                     'doctor_note' => $q->localized('doctor_note'),
                     'status' => $q->status,
                     'status_label' => match ($q->status) {
-                        'answered' => 'تم الرد من الطبيب',
-                        'rejected' => 'معتذر عن الإجابة',
-                        default => 'قيد المراجعة لدى الطبيب',
+                        'answered' => __('تم الرد من الطبيب'),
+                        'rejected' => __('معتذر عن الإجابة'),
+                        default => __('قيد المراجعة لدى الطبيب'),
                     },
                     'created_at' => $q->created_at?->diffForHumans() ?? '',
                     'published_at' => $q->published_at?->diffForHumans() ?? null,

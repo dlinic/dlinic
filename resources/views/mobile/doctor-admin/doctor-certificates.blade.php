@@ -278,7 +278,7 @@
                             </div>
                         @empty
                             <div class="p-6 rounded-2xl bg-clinic-bg-subtle border border-dashed border-clinic-border text-center text-xs text-clinic-muted">
-                                لا توجد شهادات أكاديمية مسجلة حتى الآن. انقر على "إضافة شهادة" لإضافة أول مؤهل.
+                                {{ __('لا توجد شهادات أكاديمية مسجلة حتى الآن. انقر على "إضافة شهادة" لإضافة أول مؤهل.') }}
                             </div>
                         @endforelse
                     </div>

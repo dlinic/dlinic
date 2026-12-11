@@ -71,7 +71,7 @@ class RescheduleAppointmentRequest extends FormRequest
             'clinic_staff_id' => __('الطبيب المعالج'),
             'service_id' => __('الخدمة الطبية'),
             'payment_method' => __('طريقة الدفع'),
-            'notes' => 'الملاحظات',
+            'notes' => __('الملاحظات'),
         ];
     }
 }

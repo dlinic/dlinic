@@ -90,7 +90,7 @@ class UpdatePatientRequest extends FormRequest
             'name' => __('اسم المريض'),
             'phone' => __('رقم الجوال'),
             'email' => __('البريد الإلكتروني'),
-            'notes' => 'الملاحظات التشغيلية',
+            'notes' => __('الملاحظات التشغيلية'),
         ];
     }
 

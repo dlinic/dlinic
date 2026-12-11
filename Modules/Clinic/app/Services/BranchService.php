@@ -218,10 +218,11 @@ class BranchService
                     return;
                 }
 
+                // Keyed by id: has() checks the patient exists, get() gives the model for its language.
                 $validPatientIds = \Modules\Patient\Models\Patient::withoutGlobalScopes()
                     ->whereIn('id', $patientIds)
-                    ->pluck('id')
-                    ->flip();
+                    ->get()
+                    ->keyBy('id');
 
                 if ($validPatientIds->isEmpty()) {
                     return;
@@ -255,8 +256,12 @@ class BranchService
                         ? \Carbon\Carbon::parse($appointment->appointment_date)->format('Y/m/d')
                         : '';
 
-                    $title = 'تنبيه بخصوص موعدكم في فرع ' . $branch->name;
-                    $message = "نود إحاطتكم بأنه تم إيقاف العمل مؤقتاً بفرع ({$branch->name}). موعدكم رقم ({$bookingCode}) بتاريخ ({$appointmentDate}) بحاجة إلى إعادة جدولة لفرع آخر أو موعد لاحق.";
+                    // Written in the patient's own language (saved and pushed the same way).
+                    $localeGuard = app(\Modules\Notification\Services\PushNotificationService::class)->speakToUser($validPatientIds->get($patientId));
+                    $title = __('تنبيه بخصوص موعدكم في فرع :branch', ['branch' => $branch->name]);
+                    $message = __('نود إحاطتكم بأنه تم إيقاف العمل مؤقتاً بفرع (:branch). موعدكم رقم (:code) بتاريخ (:date) بحاجة إلى إعادة جدولة لفرع آخر أو موعد لاحق.', ['branch' => $branch->name, 'code' => $bookingCode, 'date' => $appointmentDate]);
+                    $actionLabel = __('إعادة الجدولة');
+                    unset($localeGuard);
                     $actionUrl = '/mobile/booking/reschedule-cancel?appointment_id=' . $appointment->id;
 
                     $dedupeKey = "{$patientId}:{$appointment->id}";
@@ -272,7 +277,7 @@ class BranchService
                             'title'          => $title,
                             'message'        => $message,
                             'action_url'     => $actionUrl,
-                            'action_label'   => 'إعادة الجدولة',
+                            'action_label'   => $actionLabel,
                             'icon'           => 'store',
                             'color'          => 'amber',
                             'created_at'     => $now,

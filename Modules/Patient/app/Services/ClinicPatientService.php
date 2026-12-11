@@ -89,7 +89,7 @@ class ClinicPatientService
                     'appointment_date' => $latest->appointment_date ? Carbon::parse($latest->appointment_date)->format('Y-m-d') : null,
                     'start_time' => $latest->start_time ? substr((string) $latest->start_time, 0, 5) : null,
                     'status' => $latest->status,
-                    'status_label' => $this->statusLabels[$latest->status] ?? $latest->status,
+                    'status_label' => __($this->statusLabels[$latest->status] ?? $latest->status),
                     'branch_name' => $latest->branch?->name,
                 ];
             }
@@ -189,7 +189,7 @@ class ClinicPatientService
                 'start_time' => $appt->start_time ? substr((string) $appt->start_time, 0, 5) : null,
                 'end_time' => $appt->end_time ? substr((string) $appt->end_time, 0, 5) : null,
                 'status' => $appt->status,
-                'status_label' => $this->statusLabels[$appt->status] ?? $appt->status,
+                'status_label' => __($this->statusLabels[$appt->status] ?? $appt->status),
                 'notes' => $appt->notes,
                 'rejection_reason' => $appt->rejection_reason,
                 'branch' => $appt->branch ? [

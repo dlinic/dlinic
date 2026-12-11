@@ -61,7 +61,9 @@ class PatientMedicalHistoryService
         $notes = $this->save($patient, $notes);
 
         return [
-            'message' => "تمت إضافة ({$name}) كـ ".($isChronic ? 'مرض مزمن' : 'حساسية')." بنجاح إلى ملفك الطبي.",
+            'message' => $isChronic
+                ? __('تمت إضافة (:name) كـ مرض مزمن بنجاح إلى ملفك الطبي.', ['name' => $name])
+                : __('تمت إضافة (:name) كـ حساسية بنجاح إلى ملفك الطبي.', ['name' => $name]),
             'record' => ['type' => $key, 'name' => $name],
             'notes' => $notes,
         ];

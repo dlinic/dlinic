@@ -97,7 +97,7 @@
                 </div>
                 <div class="space-y-1">
                     <h4 class="text-xs font-black text-clinic-text">{{ __('لا توجد تصنيفات فيديوهات حالياً') }}</h4>
-                    <p class="text-[10px] text-clinic-muted max-w-xs mx-auto">قم بإضافة تصنيفات مثل "نصائح عامة"، "صحة نفسية"، أو "جراحة الفم" لتسهيل تصفح المرضى للفيديوهات.</p>
+                    <p class="text-[10px] text-clinic-muted max-w-xs mx-auto">{{ __('قم بإضافة تصنيفات مثل "نصائح عامة"، "صحة نفسية"، أو "جراحة الفم" لتسهيل تصفح المرضى للفيديوهات.') }}</p>
                 </div>
                 <button type="button" onclick="openAddCategoryModal()" class="inline-flex items-center gap-1.5 bg-clinic-primary text-white text-[11px] font-bold px-4 py-2 rounded-xl shadow-xs active:scale-95 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">add_circle</span>

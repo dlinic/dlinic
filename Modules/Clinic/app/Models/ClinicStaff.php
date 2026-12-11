@@ -155,10 +155,10 @@ class ClinicStaff extends Authenticatable implements \Illuminate\Contracts\Trans
 
         if ($schedules->isEmpty()) {
             if ($this->relationLoaded('branches') && $this->branches->isNotEmpty()) {
-                $branchNames = $this->branches->pluck('name')->implode('، ');
-                return 'حسب جدول الفروع (' . $branchNames . ')';
+                $branchNames = $this->branches->pluck('name')->implode(__('، '));
+                return __('حسب جدول الفروع (:branches)', ['branches' => $branchNames]);
             }
-            return 'مواعيد العمل: غير محددة';
+            return __('مواعيد العمل: غير محددة');
         }
 
         $daysOrder = [
@@ -187,7 +187,7 @@ class ClinicStaff extends Authenticatable implements \Illuminate\Contracts\Trans
             }
             try {
                 $dt = \Carbon\Carbon::parse($time);
-                $period = $dt->format('A') === 'AM' ? 'ص' : 'م';
+                $period = $dt->format('A') === 'AM' ? __('ص') : __('م');
                 return $dt->format('h:i') . ' ' . $period;
             } catch (\Throwable $e) {
                 return $time;
@@ -210,13 +210,13 @@ class ClinicStaff extends Authenticatable implements \Illuminate\Contracts\Trans
             usort($uniqueDays, fn ($a, $b) => ($daysOrder[$a] ?? 99) <=> ($daysOrder[$b] ?? 99));
 
             if (count($uniqueDays) === 7) {
-                $daysSummary = 'يومياً';
+                $daysSummary = __('يومياً');
             } elseif (count($uniqueDays) === 6 && !in_array('friday', $uniqueDays, true)) {
-                $daysSummary = 'السبت - الخميس';
+                $daysSummary = __('السبت - الخميس');
             } elseif (count($uniqueDays) === 5 && !in_array('friday', $uniqueDays, true) && !in_array('saturday', $uniqueDays, true)) {
-                $daysSummary = 'الأحد - الخميس';
+                $daysSummary = __('الأحد - الخميس');
             } else {
-                $daysSummary = implode('، ', array_map(fn ($d) => $daysArabic[$d] ?? $d, $uniqueDays));
+                $daysSummary = implode(__('، '), array_map(fn ($d) => __($daysArabic[$d] ?? $d), $uniqueDays));
             }
 
             $formattedParts[] = $timeRange . ' (' . $daysSummary . ')';

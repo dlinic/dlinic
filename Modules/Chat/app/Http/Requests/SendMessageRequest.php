@@ -95,13 +95,13 @@ class SendMessageRequest extends FormRequest
 
                 $estimatedBytes = max(0, intdiv($payloadLen * 3, 4) - $padding);
                 if ($estimatedBytes > $maxFileBytes) {
-                    $validator->errors()->add("attachments.{$index}.data", 'حجم الملف يجب ألا يتجاوز 25 ميجابايت.');
+                    $validator->errors()->add("attachments.{$index}.data", __('حجم الملف يجب ألا يتجاوز 25 ميجابايت.'));
                     return;
                 }
 
                 $estimatedTotal += $estimatedBytes;
                 if ($estimatedTotal > $maxTotalBytes) {
-                    $validator->errors()->add('attachments', 'الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.');
+                    $validator->errors()->add('attachments', __('الحد الأقصى للملف الواحد 25 ميجابايت وإجمالي المرفقات 50 ميجابايت.'));
                     return;
                 }
             }
