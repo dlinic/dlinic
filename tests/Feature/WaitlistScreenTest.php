@@ -31,7 +31,10 @@ class WaitlistScreenTest extends TestCase
             ->assertSee('انضم لقائمة الانتظار الآن')
             ->assertSee($doctor->name)
             ->assertDontSee('أنت مسجل في قائمة الانتظار الذكية')
-            ->assertDontSee('#2');
+            // The old fake position (#2) must not be shown; look at the badge and the cancel text only,
+            // since random test data (colour codes, ids) can contain "#2" elsewhere on the page.
+            ->assertDontSee('waitlist-position-badge">#2<', false)
+            ->assertDontSee('(#2)', false);
 
         $this->actingAs($patient, 'patient')
             ->post('/mobile/booking/waitlist', [
@@ -66,8 +69,11 @@ class WaitlistScreenTest extends TestCase
         $registered->assertOk()
             ->assertSee('أنت مسجل في قائمة الانتظار الذكية')
             ->assertSee('ترتيبك في قائمة الانتظار')
-            ->assertSee('#1')
-            ->assertDontSee('#2');
+            ->assertSee('waitlist-position-badge">#1<', false)
+            // The old fake position (#2) must not be shown; look at the badge and the cancel text only,
+            // since random test data (colour codes, ids) can contain "#2" elsewhere on the page.
+            ->assertDontSee('waitlist-position-badge">#2<', false)
+            ->assertDontSee('(#2)', false);
 
         $this->actingAs($patient, 'patient')
             ->withSession(['active_clinic_id' => $clinic->id + 100])

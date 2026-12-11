@@ -150,8 +150,9 @@ class AppointmentWaitlistTest extends TestCase
 
         $response->assertOk()
             ->assertSee('أنت مسجل في قائمة الانتظار الذكية')
-            ->assertSee('#1')
-            ->assertDontSee('#2');
+            // Read the position badge, not any "#1"/"#2" in random test data (colour codes, ids).
+            ->assertSee('waitlist-position-badge">#1<', false)
+            ->assertDontSee('waitlist-position-badge">#2<', false);
     }
 
     public function test_patient_can_cancel_waitlist_registration(): void
