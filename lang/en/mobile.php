@@ -2821,4 +2821,49 @@ return [
         'no_videos_title' => 'No videos yet',
         'no_videos_text' => 'Videos the doctor posts will show here.',
     ],
+    'background_guide' => [
+      'title' => 'Get notifications even when the app is closed',
+      'intro' => ':brand phones close apps in the background to save battery, so messages from your doctor and appointment alerts may not reach you. Do these steps once:',
+      'intro_generic' => 'If notifications don\'t arrive while the app is closed, your phone is probably closing it to save battery. Do these steps once:',
+      'done' => 'Done',
+      'later' => 'Remind me later',
+      'settings_title' => 'Notifications not arriving?',
+      'settings_desc' => 'Steps to get notifications while the app is closed',
+      'note' => 'Option names can differ a little between phone versions.',
+      'steps' => 
+      [
+        'oppo' => 
+        [
+          0 => 'Long-press the Dlinic icon and choose “App info”.',
+          1 => 'Open “Battery usage” and turn on “Allow background activity” and “Allow auto launch”.',
+          2 => 'Open your recent apps and pull the Dlinic card down until a lock shows, so clearing apps does not close it.',
+        ],
+        'xiaomi' => 
+        [
+          0 => 'Long-press the Dlinic icon and choose “App info”.',
+          1 => 'Turn on “Autostart”.',
+          2 => 'Open “Battery saver” and choose “No restrictions”.',
+          3 => 'Open your recent apps, long-press Dlinic and tap the lock.',
+        ],
+        'vivo' => 
+        [
+          0 => 'Long-press the Dlinic icon and choose “App info”.',
+          1 => 'Open “Battery” and turn on “Allow high background power consumption”.',
+          2 => 'In Settings → Apps → “Autostart”, turn on Dlinic.',
+          3 => 'Open your recent apps and lock Dlinic.',
+        ],
+        'huawei' => 
+        [
+          0 => 'Open Settings → Battery → “App launch”.',
+          1 => 'Find Dlinic and turn off “Manage automatically”.',
+          2 => 'In the window that opens, turn on all three: Auto-launch, Secondary launch and Run in background.',
+        ],
+        'generic' => 
+        [
+          0 => 'Long-press the Dlinic icon and choose “App info”.',
+          1 => 'Open “Battery” and choose “Unrestricted”.',
+          2 => 'Make sure notifications are on for the app on the same page.',
+        ],
+      ],
+    ],
 ];

@@ -72,6 +72,21 @@
         @endif
 
         <button type="button"
+                onclick="window.openBackgroundGuide && window.openBackgroundGuide()"
+                class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer text-start bg-transparent border-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 group-hover:scale-110 transition-transform">
+                    <span class="material-symbols-outlined text-[18px]">notifications_active</span>
+                </div>
+                <div class="text-start min-w-0">
+                    <span class="text-xs font-black text-clinic-text block truncate">{{ __('mobile.background_guide.settings_title') }}</span>
+                    <span class="text-[10px] text-clinic-muted font-medium block mt-0.5">{{ __('mobile.background_guide.settings_desc') }}</span>
+                </div>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-clinic-muted ltr:rotate-180 group-hover:-translate-x-1 transition-transform">chevron_left</span>
+        </button>
+
+        <button type="button"
                 id="settings-language-toggle-btn"
                 onclick="window.toggleSettingsLanguage && window.toggleSettingsLanguage()"
                 class="w-full p-3.5 flex items-center justify-between hover:bg-clinic-bg-subtle/70 active:scale-[0.99] transition-all group cursor-pointer text-start bg-transparent border-0">

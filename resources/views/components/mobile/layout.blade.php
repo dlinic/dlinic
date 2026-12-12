@@ -837,6 +837,9 @@
 <!-- Global App Version Check & Force Update Modal -->
 <x-mobile.app-update-modal />
 
+<!-- Steps so pushes arrive while the app is closed (OPPO, Xiaomi, ...) -->
+@include('mobile.partials.background-guide')
+
 <!-- Additional Page Scripts -->
 <div id="mobile-page-scripts">
     @stack('scripts')
