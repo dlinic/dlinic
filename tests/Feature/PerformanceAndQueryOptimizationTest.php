@@ -181,6 +181,24 @@ class PerformanceAndQueryOptimizationTest extends TestCase
         $this->assertLessThanOrEqual(15, $queryCount, "Smart live queue executed {$queryCount} queries.");
     }
 
+    public function test_live_queue_shows_the_called_patient_inside_and_skips_cancelled_bookings(): void
+    {
+        // QueueService::callNextPatient stores in_consultation; the panel must show it as inside the room.
+        $appointments = Appointment::where('clinic_id', $this->clinic->id)->orderBy('queue_number')->get();
+        $appointments[0]->update(['queue_status' => 'in_consultation']);
+        $appointments[1]->update(['status' => 'cancelled']);
+
+        $hubService = app(DoctorAdminHubService::class);
+        $hubService->setActiveDoctorContext($this->clinic, $this->doctor);
+        $queue = $hubService->getSpecialtyQueueData();
+
+        $first = collect($queue['queue_patients'])->firstWhere('id', $appointments[0]->id);
+        $this->assertSame('inside', $first['status']);
+        $this->assertSame($appointments[0]->queue_number, (int) $queue['current_ticket']);
+        $this->assertNull(collect($queue['queue_patients'])->firstWhere('id', $appointments[1]->id));
+        $this->assertSame(23, (int) $queue['waiting_count']);
+    }
+
     /**
      * Performance Benchmark 3: Memory footprint stays well below 25MB during multi-record operations.
      */

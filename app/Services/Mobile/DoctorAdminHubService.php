@@ -917,6 +917,8 @@ class DoctorAdminHubService
                 }
 
                 $appointments = $query->with(['patient', 'service'])
+                    // Same bookings the queue itself counts (QueueService): a cancelled or rejected one is not in the queue.
+                    ->whereNotIn('status', ['cancelled', 'rejected'])
                     ->where(function ($q) use ($today) {
                         $q->where('appointment_date', $today)
                             ->orWhereNull('appointment_date');
@@ -943,18 +945,25 @@ class DoctorAdminHubService
                         $pAge = $appt->patient?->age ? $appt->patient->age.__(' سنة') : __('غير مسجل');
                         $sName = $appt->service?->title ?? $appt->service?->name ?? __('خدمة غير محددة');
                         $phone = $appt->patient?->phone ?? '';
-                        $status = $appt->queue_status ?: $appt->status ?: 'waiting';
+                        // QueueService stores in_consultation / checked_in / on_hold / no_show; this screen
+                        // groups them as inside / waiting, so a patient called in shows as inside the room.
+                        $status = match ($appt->queue_status ?: $appt->status ?: 'waiting') {
+                            'in_consultation', 'inside', 'in_progress', 'serving' => 'inside',
+                            'checked_in' => 'waiting',
+                            default => $appt->queue_status ?: $appt->status ?: 'waiting',
+                        };
 
                         $statusLabel = match ($status) {
                             'inside', 'in_progress', 'serving' => __('داخل الغرفة الآن'),
                             'waiting', 'confirmed' => __('بالانتظار الآن'),
                             'completed', 'served' => __('تم الكشف'),
+                            'no_show' => __('لم يحضر'),
                             default => __('حجز مجدول'),
                         };
 
                         if (in_array($status, ['completed', 'served'])) {
                             $completedCount++;
-                        } else {
+                        } elseif (! in_array($status, ['no_show', 'inside'], true)) {
                             $waitingCount++;
                         }
 
