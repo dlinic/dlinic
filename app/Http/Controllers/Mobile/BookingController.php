@@ -138,6 +138,13 @@ class BookingController extends Controller
             ->when($effectiveDoctorId, fn ($query) => $query->whereKey($effectiveDoctorId))
             ->first();
 
+        // The day shown on opening comes with the page (no slots request), so it also needs the
+        // follow-up fee up front; otherwise a returning patient sees the full price until another day is picked.
+        $initialFollowupFee = null;
+        if ($selectedDate && ! $rescheduleAppointment && $visitType !== 'video_call' && $patientUser instanceof Patient) {
+            $initialFollowupFee = app(\Modules\Appointment\Services\AppointmentService::class)
+                ->followupFeeFor((int) $clinic->id, (int) $patientUser->id, $doctor?->id ? (int) $doctor->id : null, (string) $selectedDate);
+        }
         $videoFee = null;
         if ($hasVideoEnabled) {
             // No made-up default: an unset fee shows "--" and booking falls back to the service price.
@@ -160,6 +167,7 @@ class BookingController extends Controller
             'hasStep1' => $hasStep1,
             'upcomingDates' => $upcomingDates,
             'timeSlots' => $timeSlots,
+            'initialFollowupFee' => $initialFollowupFee,
             'selectedBranchId' => $selectedBranchId,
             'selectedServiceId' => $selectedServiceId,
             'selectedDate' => $selectedDate,

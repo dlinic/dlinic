@@ -35,6 +35,8 @@
             </div>
         @endif
 
+        <div id="booking-initial-followup-fee" class="hidden" data-fee="{{ $initialFollowupFee ?? '' }}"></div>
+
         <!-- 🔹 Interactive Step Progress Indicator (Adapts dynamically to 2 or 3 steps) -->
         <x-mobile.booking.step-indicator :hasStep1="$hasStep1" />
 

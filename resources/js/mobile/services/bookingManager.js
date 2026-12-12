@@ -212,6 +212,13 @@ export function initBookingManager() {
         }
     }
 
+    // The day shown on opening came with the page: take its follow-up fee from the page too.
+    const initialFollowupFeeEl = document.getElementById('booking-initial-followup-fee');
+    if (initialFollowupFeeEl && initialFollowupFeeEl.dataset.fee !== '') {
+        const fee = Number(initialFollowupFeeEl.dataset.fee);
+        if (Number.isFinite(fee)) applyFollowupFee(fee);
+    }
+
     // --- 3. Initial Date Selection ---
     const initialDate = document.querySelector('.booking-date-chip[class*="from-clinic-primary"]') ||
                         document.querySelector('.booking-date-chip:not([disabled])');

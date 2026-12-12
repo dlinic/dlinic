@@ -321,4 +321,25 @@ private function note(Patient $file, string $type, ?int $appointmentId = null): 
         $this->note($fatherFile->fresh(), 'prescription_issued');
         $this->assertSame(2, $this->guardianNotes()->count());
     }
+    public function test_the_booking_page_opens_with_the_follow_up_fee_for_a_returning_patient(): void
+    {
+        \Modules\Appointment\Models\ClinicAppointmentSetting::withoutGlobalScopes()->updateOrCreate(
+            ['clinic_id' => $this->clinic->id], ['followup_fee' => 120, 'followup_window_days' => 14]
+        );
+        $open = fn () => $this->actingAs($this->file, 'patient')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/booking?clinic_id='.$this->clinic->id)->assertOk();
+
+        // No recent visit: the page carries no follow-up fee.
+        $open()->assertSee('id="booking-initial-followup-fee" class="hidden" data-fee=""', false);
+
+        Appointment::create([
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'patient_id' => $this->file->id,
+            'clinic_staff_id' => $this->doctor->id, 'service_id' => $this->service->id,
+            'appointment_date' => Carbon::yesterday()->toDateString(), 'start_time' => '10:00:00', 'end_time' => '10:30:00',
+            'status' => 'completed', 'payment_status' => 'paid', 'payment_method' => 'cash',
+        ]);
+
+        // Seen yesterday: the first day shown already comes at the follow-up fee.
+        $open()->assertSee('data-fee="120"', false);
+    }
 }
