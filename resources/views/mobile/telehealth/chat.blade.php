@@ -68,6 +68,7 @@
     </div>
 
     @include('mobile.partials.chat-media-cache')
+    @include('mobile.partials.voice-enhance')
 
     <script>
         (function () {
@@ -877,7 +878,8 @@
                         // Voice notes, not a live call: skip call processing (echo cancellation, noise suppression,
                         // auto volume). On Android it records through the call path, which sounds narrow and dull.
                         const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
-                            .catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
+                            .catch(() => navigator.mediaDevices.getUserMedia({ audio: true }))
+                            .then(raw => window.DlinicVoice ? window.DlinicVoice.enhance(raw) : raw);
                         recordingChunks = [];
                         isDiscardingRecording = false;
 
