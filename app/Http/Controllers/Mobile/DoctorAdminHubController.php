@@ -85,6 +85,24 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
+    /**
+     * Reception received the booking's cash (before or after the visit). Open to the doctor
+     * and to staff with the appointments permission, like the API's mark-paid-cash; the
+     * amount always comes from the booking, never from the request.
+     */
+    public function queueCashReceived(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $staff = $this->authenticatedQueueStaff($request);
+        if (! $staff || ($staff->staff_type !== 'doctor' && ! $staff->hasPermission('manage_appointments'))) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('غير مصرح بإدارة طابور العيادة.')], 403);
+        }
+
+        $res = app(\Modules\Appointment\Services\AppointmentService::class)->markPaidCash($id, $staff);
+        unset($res['data']);
+
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
+    }
+
     public function queueRegisterWalkIn(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
     {
         $staff = $this->authenticatedQueueStaff($request);

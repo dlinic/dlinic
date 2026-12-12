@@ -2853,7 +2853,8 @@ class AppointmentService
         string $endTime
     ): array {
         // Reject booking past time slots on today's date
-        if ($date === Carbon::today()->format('Y-m-d') && $startTime < Carbon::now()->format('H:i:s')) {
+        // Compared by the minute: a walk-in at the current minute (the form fills in "now") is not in the past.
+        if ($date === Carbon::today()->format('Y-m-d') && substr($startTime, 0, 5) < Carbon::now()->format('H:i')) {
             return ['available' => false, 'message' => __('لا يمكن حجز موعد في توقيت انقضى بالفعل اليوم.')];
         }
 
@@ -4159,7 +4160,9 @@ class AppointmentService
                     return $this->error(404, __('الموعد المحدد غير موجود.'));
                 }
 
-                if (in_array($appointment->status, ['cancelled', 'rejected', 'completed', 'no_show'], true)) {
+                // A finished visit can still be paid at reception (the patient pays on the way out);
+                // a cancelled, rejected or no-show booking cannot.
+                if (in_array($appointment->status, ['cancelled', 'rejected', 'no_show'], true)) {
                     return $this->error(409, __('لا يمكن تحصيل موعد مغلق أو ملغى.'));
                 }
 

@@ -782,6 +782,50 @@ class MultiTenantPaymentStrategyTest extends TestCase
     }
 
     /**
+     * Reception's "cash received" button in the mobile panel: works after the visit too,
+     * needs the appointments permission, and refuses a cancelled booking.
+     */
+    public function test_reception_cash_received_button_after_the_visit(): void
+    {
+        $managePerm = Permission::firstOrCreate(['key' => 'manage_appointments'], ['name' => 'إدارة المواعيد', 'is_active' => true]);
+        $role = Role::create(['clinic_id' => $this->clinic->id, 'name' => 'استقبال', 'is_default' => false]);
+        $role->permissions()->attach($managePerm->id);
+        $secretary = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id, 'role_id' => $role->id, 'name' => 'سارة',
+            'phone' => '01011223399', 'password' => bcrypt('password123'), 'staff_type' => 'secretary', 'is_active' => true,
+        ]);
+        $noPermRole = Role::create(['clinic_id' => $this->clinic->id, 'name' => 'ممرضة', 'is_default' => false]);
+        $nurse = ClinicStaff::create([
+            'clinic_id' => $this->clinic->id, 'role_id' => $noPermRole->id, 'name' => 'منى',
+            'phone' => '01011223398', 'password' => bcrypt('password123'), 'staff_type' => 'nurse', 'is_active' => true,
+        ]);
+        $make = fn (string $status) => Appointment::create([
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id, 'service_id' => $this->service->id,
+            'appointment_date' => now()->format('Y-m-d'), 'start_time' => '15:00:00', 'end_time' => '15:30:00',
+            'status' => $status, 'queue_status' => $status === 'completed' ? 'completed' : 'waiting',
+            'payment_method' => 'cash', 'payment_status' => 'unpaid',
+        ]);
+        $finished = $make('completed');
+        $cancelled = $make('cancelled');
+
+        $this->actingAs($nurse, 'staff')
+            ->postJson("/mobile/doctor-admin/queue/{$finished->id}/cash-received")
+            ->assertStatus(403);
+        $this->assertSame('unpaid', $finished->fresh()->payment_status);
+
+        $this->actingAs($secretary, 'staff')
+            ->postJson("/mobile/doctor-admin/queue/{$finished->id}/cash-received")
+            ->assertOk()->assertJsonPath('success', true);
+        $this->assertSame('paid', $finished->fresh()->payment_status);
+        $this->assertSame($secretary->id, (int) Payment::where('appointment_id', $finished->id)->where('gateway_name', 'cash')->value('collected_by'));
+
+        $this->actingAs($secretary, 'staff')
+            ->postJson("/mobile/doctor-admin/queue/{$cancelled->id}/cash-received")
+            ->assertStatus(409);
+    }
+
+    /**
      * 7. Test: Staff can mark appointment as paid cash at reception.
      */
     public function test_staff_can_mark_appointment_as_paid_cash(): void

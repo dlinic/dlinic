@@ -63,14 +63,20 @@
             @php
                 // A secretary or nurse without the prescription permission gets no "write prescription" button (the screen answers 403).
                 $canWritePrescriptions = \App\Support\DoctorAdminAccess::canOpen('prescriptions.create');
+                // "Cash received": the doctor or anyone with the appointments permission.
+                $queueStaff = auth('staff')->user();
+                $canCollectCash = $queueStaff && ($queueStaff->staff_type === 'doctor' || $queueStaff->hasPermission('manage_appointments'));
             @endphp
             <div id="live-queue-patient-list" class="space-y-3">
                 @forelse (($data['live_queue']['queue_patients'] ?? []) as $index => $qp)
                     @php
                         $isInside = ($qp['status'] === 'inside');
+                        // A finished or no-show visit gets no queue actions (admit, notify, no-show).
+                        $isDone = in_array($qp['status'], ['completed', 'served', 'no_show'], true);
+                        $owesAfterVisit = !empty($qp['unpaid_after_visit']);
                         $isNext = str_contains($qp['status_label'] ?? '', __('التالي'));
                     @endphp
-                    <div id="patient-row-{{ $qp['ticket'] }}" data-ticket="{{ $qp['ticket'] }}" data-status="{{ $qp['status'] }}" class="patient-queue-card bg-clinic-card rounded-2xl border p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-start {{ $isInside ? 'border-emerald-500/40 bg-emerald-500/5 ring-1 ring-emerald-500/20' : 'border-clinic-border/80' }}">
+                    <div id="patient-row-{{ $qp['ticket'] }}" data-ticket="{{ $qp['ticket'] }}" data-status="{{ $qp['status'] }}" class="patient-queue-card bg-clinic-card rounded-2xl border p-3.5 space-y-3 shadow-xs hover:border-clinic-primary/40 transition-all text-start {{ $isInside ? 'border-emerald-500/40 bg-emerald-500/5 ring-1 ring-emerald-500/20' : ($owesAfterVisit ? 'border-rose-500/60 bg-rose-500/5 ring-1 ring-rose-500/30' : 'border-clinic-border/80') }}">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="ticket-badge w-10 h-10 rounded-2xl {{ $isInside ? 'bg-emerald-500 text-white shadow-xs' : 'bg-clinic-primary/10 text-clinic-primary border border-clinic-primary/20 shadow-2xs' }} font-mono font-black flex items-center justify-center text-xs shrink-0">
@@ -85,9 +91,12 @@
                                     </div>
                                     <p class="text-[10px] text-clinic-muted font-bold truncate mt-0.5">{{ $qp['service'] }} • <span class="font-mono text-clinic-primary">{{ $qp['age'] }}</span></p>
                                     @if (!empty($qp['payment_line']))
-                                        <span class="staff-payment-line inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg text-[10px] font-black border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25">
+                                        <span class="staff-payment-line inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg text-[10px] font-black border {{ $owesAfterVisit ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25' }}">
                                             <span class="material-symbols-outlined text-[12px]">payments</span>{{ $qp['payment_line'] }}
                                         </span>
+                                        @if ($owesAfterVisit)
+                                            <span class="block mt-1 text-[10px] font-black text-rose-600 dark:text-rose-300">{{ __('انتهى الكشف ولم يتم تحصيل المبلغ') }}</span>
+                                        @endif
                                     @endif
                                 </div>
                             </div>
@@ -142,7 +151,7 @@
                                     <button type="button" onclick="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إنهاء الكشف والخروج') }}">
                                         <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                                     </button>
-                                @else
+                                @elseif (! $isDone)
                                     @if (!empty($qp['patient_id']))
                                         <button type="button" onclick="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('الملف السريري EMR') }}">
                                             <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
@@ -170,6 +179,13 @@
                                     <div class="drag-handle w-8 h-8 rounded-xl bg-clinic-bg-subtle/80 hover:bg-clinic-card text-clinic-muted hover:text-clinic-text border border-clinic-border/50 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all shadow-2xs select-none" title="{{ __('اسحب لإعادة ترتيب الدور') }}">
                                         <span class="material-symbols-outlined text-[18px]">drag_indicator</span>
                                     </div>
+                                @endif
+
+                                @if ($canCollectCash && (float) ($qp['cash_due'] ?? 0) > 0)
+                                    <button type="button" onclick="markCashReceived(@js($qp['id']), @js($qp['name']), this)" class="cash-received-btn h-8 px-2 rounded-xl {{ $owesAfterVisit ? 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500' : 'bg-amber-500/10 hover:bg-amber-500 text-amber-700 dark:text-amber-300 hover:text-white border-amber-500/30' }} border flex items-center gap-1 text-[11px] font-black shadow-2xs transition-all active:scale-95 cursor-pointer" title="{{ __('تم استلام المبلغ') }}">
+                                        <span class="material-symbols-outlined text-[15px]">price_check</span>
+                                        <span>{{ __('تم استلام المبلغ') }}</span>
+                                    </button>
                                 @endif
 
                                 <!-- زر الاتصال السريع (أيقونة) -->
@@ -623,6 +639,33 @@
         function sendPatientNotification(ticket, name) {
             if (window.showToast) {
                 window.showToast(`${ {{ \Illuminate\Support\Js::from(__('تم إرسال إشعار واهتزاز لهاتف (')) }} }${name}${ {{ \Illuminate\Support\Js::from(__(') تذكرة #')) }} }${ticket}: "${ {{ \Illuminate\Support\Js::from(__('يرجى الاستعداد، دورك القادم')) }} }"`, 'info');
+            }
+        }
+
+        // Reception received the booking's cash: the server works out the amount from the booking.
+        async function markCashReceived(id, name, btn) {
+            const ok = window.appConfirm
+                ? await window.appConfirm({{ \Illuminate\Support\Js::from(__('تأكيد استلام المبلغ نقداً من المريض؟')) }})
+                : true;
+            if (!ok) return;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (btn) btn.disabled = true;
+            try {
+                const response = await fetch(`/mobile/doctor-admin/queue/${id}/cash-received`, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf || '' }
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !data || data.success === false) {
+                    if (window.showToast) window.showToast(data?.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
+                    if (btn) btn.disabled = false;
+                    return;
+                }
+                if (window.showToast) window.showToast(data.message || {{ \Illuminate\Support\Js::from(__('تم تسجيل التحصيل نقداً بنجاح.')) }}, 'success');
+                setTimeout(() => window.location.reload(), 700);
+            } catch (e) {
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
+                if (btn) btn.disabled = false;
             }
         }
 

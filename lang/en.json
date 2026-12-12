@@ -4167,5 +4167,8 @@
     "اتنقلت للمؤرشفة": "Moved to Archived",
     "رجعت للمحادثات": "Back in chats",
     "تعذر تنفيذ العملية، حاول مرة أخرى.": "Couldn't complete the action, please try again.",
-    "تمت القراءة": "Read"
+    "تمت القراءة": "Read",
+    "تم استلام المبلغ": "Cash received",
+    "انتهى الكشف ولم يتم تحصيل المبلغ": "Visit finished, payment not collected",
+    "تأكيد استلام المبلغ نقداً من المريض؟": "Confirm you received the cash from the patient?"
 }
