@@ -857,7 +857,9 @@ class UnifiedAuthService
         ?int $clinicId = null,
         ?string $deviceToken = null,
         ?string $platform = null,
-        bool $rememberMe = false
+        bool $rememberMe = false,
+        ?string $locale = null,
+        ?string $themeMode = null
     ): array {
         $phone = self::normalizePhone($phone);
         if ($phoneError = $this->guardValidPhone($phone)) {
@@ -988,7 +990,7 @@ class UnifiedAuthService
 
         // Atomic transaction: prevents orphan records and ensures consistency
         $result = DB::transaction(function () use (
-            $tempData, $phone, $activeOtp, $resolvedClinicId, $isWorkspace, $hashedPassword, $rememberMe, $deviceToken, $platform
+            $tempData, $phone, $activeOtp, $resolvedClinicId, $isWorkspace, $hashedPassword, $rememberMe, $deviceToken, $platform, $locale, $themeMode
         ) {
             // Atomically mark OTP as used inside transaction (returning 409 on conflict rather than throwing RuntimeException)
             $updated = PatientOtp::where('id', $activeOtp->id)
@@ -1005,6 +1007,11 @@ class UnifiedAuthService
             }
 
             $abilities = ['guard:patient'];
+            // The new account keeps the language and theme the device already uses.
+            $preferences = array_filter([
+                'locale' => in_array($locale, ['ar', 'en'], true) ? $locale : null,
+                'theme_mode' => in_array($themeMode, ['light', 'dark'], true) ? $themeMode : null,
+            ]);
             $identity = ! empty($tempData['national_id_encrypted'])
                 ? Patient::identityAttributes($tempData['id_document_type'] ?? null, \Illuminate\Support\Facades\Crypt::decryptString($tempData['national_id_encrypted']))
                 : [];
@@ -1021,7 +1028,7 @@ class UnifiedAuthService
                     'gender' => $tempData['gender'] ?? null,
                     'terms_accepted_at' => now(),
                     'phone_verified_at' => now(),
-                ] + $identity);
+                ] + $identity + $preferences);
 
                 // Clinic files reception already made on this (now verified) phone become this account's.
                 $linkedFiles = app(\App\Services\Patient\PatientAccountLinker::class)->linkExistingClinicFiles($globalProfile);
@@ -1040,8 +1047,11 @@ class UnifiedAuthService
                         'gender' => $tempData['gender'] ?? null,
                         'global_profile_id' => $globalProfile->id,
                         'phone_verified_at' => now(),
-                    ] + $identity);
+                    ] + $identity + $preferences);
 
+                    if ($preferences && ! $patient->wasRecentlyCreated) {
+                        $patient->forceFill($preferences)->save(); // a linked reception file
+                    }
                     $abilities[] = "clinic:{$resolvedClinicId}";
                     $tokenSubject = $patient;
                     $tokenName = 'patient_token_'.$patient->id;
@@ -1062,7 +1072,7 @@ class UnifiedAuthService
                     'gender' => $tempData['gender'] ?? null,
                     'global_profile_id' => null,
                     'phone_verified_at' => now(),
-                ] + $identity);
+                ] + $identity + $preferences);
                 $tokenSubject = $patient;
                 $tokenName = 'patient_token_'.$patient->id;
             }

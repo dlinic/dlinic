@@ -441,6 +441,23 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
             ->assertOk();
     }
 
+    public function test_new_account_keeps_the_device_theme_and_language(): void
+    {
+        $this->withoutMiddleware([\Illuminate\Routing\Middleware\ThrottleRequests::class]);
+        \Illuminate\Support\Facades\Cache::put('register_temp_01055550030', [
+            'name' => 'رامي سمير عادل فؤاد', 'phone' => '01055550030', 'password_hash' => bcrypt('secret123'), 'clinic_id' => null,
+        ], 600);
+        \App\Models\PatientOtp::create(['clinic_id' => null, 'phone' => '01055550030', 'code' => '998877', 'purpose' => 'registration', 'is_used' => false, 'expires_at' => now()->addMinutes(5)]);
+
+        $this->postJson('/api/v1/auth/patient-register-step2', [
+            'phone' => '01055550030', 'otp_code' => '998877', 'locale' => 'en', 'theme_mode' => 'dark',
+        ])->assertOk();
+
+        $account = \Modules\Auth\Models\PatientGlobalProfile::where('phone', '01055550030')->sole();
+        $this->assertSame('dark', $account->theme_mode);
+        $this->assertSame('en', $account->locale);
+    }
+
     public function test_national_id_rules(): void
     {
         $id = \App\Support\NationalId::parse('29005150123451');

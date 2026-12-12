@@ -22,6 +22,8 @@ class PatientRegisterStep2Request extends FormRequest
             'device_token' => ['nullable', 'string'],
             'platform' => ['nullable', 'in:android,ios'],
             'remember_me' => ['nullable', 'boolean'],
+            'locale' => ['nullable', 'in:ar,en'],
+            'theme_mode' => ['nullable', 'in:light,dark'],
             'clinic_id' => $this->clinicIdRule(),
         ];
     }
