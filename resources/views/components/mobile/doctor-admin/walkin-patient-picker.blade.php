@@ -9,8 +9,8 @@
     <div id="{{ $prefix }}-search-box" class="space-y-1.5">
         <label for="{{ $prefix }}-search" class="text-[11px] font-bold text-clinic-text block">{{ __('ابحث عن مريض مسجل بالعيادة') }}</label>
         <div class="relative">
-            <span class="material-symbols-outlined text-[17px] text-clinic-muted absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none">search</span>
-            <input type="search" id="{{ $prefix }}-search" autocomplete="off" oninput="walkinPickerSearch('{{ $prefix }}', this.value)" placeholder="{{ __('اكتب اسم المريض أو رقم هاتفه') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl ps-9 pe-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                        <input type="text" inputmode="search" enterkeyhint="search" id="{{ $prefix }}-search" autocomplete="off" oninput="walkinPickerSearch('{{ $prefix }}', this.value)" placeholder="{{ __('اكتب اسم المريض أو رقم هاتفه') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl pe-9 ps-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+            <span class="material-symbols-outlined absolute end-3 top-2 text-clinic-muted text-[18px] pointer-events-none">search</span>
         </div>
         <div id="{{ $prefix }}-results" class="space-y-1.5 max-h-56 overflow-y-auto hide-scrollbar" role="listbox" aria-label="{{ __('نتائج البحث عن المرضى') }}"></div>
         <button type="button" onclick="walkinPickerNewPatient('{{ $prefix }}')" class="w-full flex items-center justify-center gap-1.5 text-[11px] font-black text-clinic-primary bg-clinic-primary/10 border border-dashed border-clinic-primary/30 rounded-xl py-2 active:scale-[0.98] transition-all cursor-pointer">
