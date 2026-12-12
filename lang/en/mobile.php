@@ -2556,6 +2556,7 @@ return [
             'deposit_paid' => 'Deposit paid - :amount still due',
             'awaiting_online_payment' => 'Awaiting online payment confirmation',
             'payment_refunded' => 'Amount refunded',
+            'nothing_paid' => 'Nothing was paid',
             'status_confirmed' => 'Confirmed',
             'status_pending' => 'Pending Confirmation',
             'status_rescheduled' => 'Rescheduled',

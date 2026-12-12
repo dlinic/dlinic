@@ -2556,6 +2556,7 @@ return [
             'deposit_paid' => 'دُفع عربون - متبقٍ :amount',
             'awaiting_online_payment' => 'في انتظار تأكيد الدفع الإلكتروني',
             'payment_refunded' => 'تم استرداد المبلغ',
+            'nothing_paid' => 'لم يتم دفع أي مبلغ',
             'status_confirmed' => 'مؤكد ومعتمد',
             'status_pending' => 'قيد الانتظار والتأكيد',
             'status_rescheduled' => 'تم تعديل الموعد',

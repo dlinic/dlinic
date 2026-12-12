@@ -138,10 +138,11 @@
                 </div>
                 <div class="ps-1 pe-2 space-y-0.5">
                     <span class="text-[10px] text-clinic-muted font-bold block flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[13px] text-emerald-500">check_circle</span>
+                        @php($bookingOff = in_array($statusKey, ['cancelled', 'rejected'], true))
+                        <span class="material-symbols-outlined text-[13px] {{ $bookingOff ? 'text-clinic-muted' : 'text-emerald-500' }}">{{ $bookingOff ? 'money_off' : 'check_circle' }}</span>
                         <span>{{ __('mobile.booking.appointment_details.payment_status') }}</span>
                     </span>
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400 text-[11px] block leading-tight">{{ $paidStatus }}</span>
+                    <span class="font-bold {{ $bookingOff ? 'text-clinic-muted' : 'text-emerald-600 dark:text-emerald-400' }} text-[11px] block leading-tight">{{ $paidStatus }}</span>
                 </div>
             </div>
         </div>

@@ -337,6 +337,11 @@ class BookingFlowService
             return __('mobile.backend.booking.payment_refunded');
         }
 
+        // Nothing was paid and the booking is off: no payment is awaited any more.
+        if (in_array($appointment->status, ['cancelled', 'rejected'], true)) {
+            return __('mobile.backend.booking.nothing_paid');
+        }
+
         return in_array($method, $online, true)
             ? __('mobile.backend.booking.awaiting_online_payment')
             : __('mobile.backend.booking.pay_cash');
