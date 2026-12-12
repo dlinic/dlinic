@@ -21,6 +21,15 @@ class SyncNativeAndroidConfigTest extends TestCase
         $this->assertStringContainsString('NativePHP Android configuration is in sync and secure.', $output);
     }
 
+    public function test_android_manifest_accepts_the_dlinic_back_to_app_link(): void
+    {
+        // Paymob's return page sends the patient back with dlinic://...; without this filter the button does nothing.
+        $manifest = (string) file_get_contents(base_path('resources/nativephp/android-source/app/src/main/AndroidManifest.xml'));
+
+        $this->assertMatchesRegularExpression('/<intent-filter>\s*<action android:name="android.intent.action.VIEW" \/>.*?<category android:name="android.intent.category.BROWSABLE" \/>\s*<data android:scheme="dlinic" \/>\s*<\/intent-filter>/s', $manifest);
+        $this->assertSame('dlinic', config('nativephp.deeplink_scheme') ?: 'dlinic');
+    }
+
     public function test_android_manifest_contains_camera_permissions_and_features(): void
     {
         $manifestPath = base_path('nativephp/android/app/src/main/AndroidManifest.xml');

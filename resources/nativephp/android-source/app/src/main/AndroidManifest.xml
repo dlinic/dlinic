@@ -61,6 +61,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Kept in the tracked manifest: the sync copies this file over the build's, which dropped
+                 the scheme NativePHP adds, so Paymob's "back to the app" button (dlinic://) did nothing.
+                 Same markers as NativePHP's, so its own build step replaces this block instead of doubling it. -->
+            <!-- NATIVEPHP-DEEPLINKS-START -->
+            <!-- Deep Links (Custom Scheme) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dlinic" />
+            </intent-filter>
+            <!-- NATIVEPHP-DEEPLINKS-END -->
         </activity>
     </application>
 </manifest>
