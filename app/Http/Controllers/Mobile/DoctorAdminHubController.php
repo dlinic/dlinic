@@ -1864,6 +1864,31 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse(['success' => true, 'data' => ['patients' => $patients]]);
     }
 
+    /**
+     * Reception confirms (or not) that a clinic file the family linked by national ID is the person
+     * the family added. Until then the family does not see that file's history.
+     */
+    public function confirmFamilyFile(Request $request, int $patient): JsonResponse
+    {
+        $validated = $request->validate(['same' => 'required|boolean']);
+        $clinicId = (int) ($this->adminHubService->getActiveClinic()?->id ?? 0);
+        $file = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId)->whereKey($patient)->firstOrFail();
+        abort_unless(\App\Support\Family\FamilyAccess::waitingForClinicConfirmation($file), 404);
+
+        $notes = is_array($file->notes) ? $file->notes : (json_decode((string) $file->notes, true) ?: []);
+        unset($notes['family_confirm_pending']);
+        if (filter_var($validated['same'], FILTER_VALIDATE_BOOLEAN)) {
+            $file->forceFill(['notes' => $notes])->save();
+
+            return response()->json(['success' => true, 'message' => __('تم التأكيد. العائلة تقدر تتابع الملف دلوقتي.')]);
+        }
+
+        // Not the same person: the file goes back to the clinic only.
+        $file->forceFill(['notes' => $notes, 'global_profile_id' => null])->save();
+
+        return response()->json(['success' => true, 'message' => __('تم فصل الملف عن حساب العائلة.')]);
+    }
+
     public function storeWalkInAppointment(Request $request): JsonResponse
     {
         $validated = $request->validate([

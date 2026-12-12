@@ -14,15 +14,29 @@ use Modules\Patient\Models\Prescription;
 class PatientSubScreensService
 {
     /** @return array{0: ?Patient, 1: ?Clinic, 2: string, 3: string, 4: string} */
+    /** Set when a guardian opens a family member's file (read-only screens). */
+    private ?\Modules\Patient\Models\Patient $forPatient = null;
+
+    /** The same screens' data for another file (a family member the caller already checked access to). */
+    public function forPatient(\Modules\Patient\Models\Patient $patient): static
+    {
+        $copy = clone $this;
+        $copy->forPatient = $patient;
+
+        return $copy;
+    }
+
     protected function resolveContext(?Request $request = null): array
     {
         $request ??= request();
-        $patient = auth('patient')->user();
-        if (! $patient instanceof Patient && $request->user() instanceof Patient) {
-            $patient = $request->user();
-        }
-        if (! $patient) {
-            $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+        $patient = $this->forPatient ?? auth('patient')->user();
+        if (! $this->forPatient) {
+            if (! $patient instanceof Patient && $request->user() instanceof Patient) {
+                $patient = $request->user();
+            }
+            if (! $patient) {
+                $patient = app(\App\Services\Mobile\MobileBrowserSession::class)->resolvePatient($request);
+            }
         }
         if ($patient instanceof Patient || $patient instanceof \Modules\Patient\Models\Patient) {
             $patient = $patient->fresh() ?? $patient;

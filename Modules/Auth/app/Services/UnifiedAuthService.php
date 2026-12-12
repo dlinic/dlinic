@@ -777,8 +777,13 @@ class UnifiedAuthService
         $isWorkspace = ($appMode === 'aggregator') || ($clinic && $clinic->app_type === 'workspace');
 
         // Check if phone already exists
+        $familyProfileOnPhone = null;
         if ($isWorkspace) {
-            $exists = PatientGlobalProfile::where('phone', $phone)->exists();
+            $onPhone = PatientGlobalProfile::where('phone', $phone)->first();
+            if ($onPhone && $onPhone->isManagedOnly()) {
+                $familyProfileOnPhone = $onPhone; // added by the family with this number: may be taken over below
+            }
+            $exists = $onPhone !== null && ! $familyProfileOnPhone;
             if ($exists) {
                 return $this->errorResponse(
                     'PHONE_ALREADY_REGISTERED',
@@ -805,7 +810,22 @@ class UnifiedAuthService
         $idType = ($data['id_document_type'] ?? null) === \App\Support\NationalId::TYPE_PASSPORT
             ? \App\Support\NationalId::TYPE_PASSPORT : \App\Support\NationalId::TYPE_NATIONAL_ID;
         $idNumber = \App\Support\NationalId::normalize($data['national_id'] ?? null);
-        if ($idNumber !== '' && $isWorkspace
+        // A family member signing up takes over the profile the family made for them (same file,
+        // history and bookings). The OTP goes to the number on that profile; a different number
+        // must first be added by the family (their consent), so knowing an ID is not enough.
+        $claimProfile = null;
+        if ($isWorkspace) {
+            $byId = $idNumber !== '' ? PatientGlobalProfile::where('national_id_hash', \App\Support\NationalId::hash($idType, $idNumber))->first() : null;
+            $familyProfile = ($byId && $byId->isManagedOnly()) ? $byId : $familyProfileOnPhone;
+            if ($familyProfile) {
+                $claimError = $this->familyClaimError($familyProfile, $phone, $idType, $idNumber);
+                if ($claimError) {
+                    return $claimError;
+                }
+                $claimProfile = $familyProfile;
+            }
+        }
+        if ($idNumber !== '' && $isWorkspace && ! $claimProfile
             && PatientGlobalProfile::where('national_id_hash', \App\Support\NationalId::hash($idType, $idNumber))->exists()) {
             return $this->errorResponse(
                 'NATIONAL_ID_ALREADY_REGISTERED',
@@ -839,6 +859,7 @@ class UnifiedAuthService
             'phone' => $phone,
             'id_document_type' => $idNumber !== '' ? $idType : null,
             'national_id_encrypted' => $idNumber !== '' ? \Illuminate\Support\Facades\Crypt::encryptString($idNumber) : null,
+            'claim_profile_id' => $claimProfile?->id,
         ];
         Cache::put($cacheKey, $cachePayload, 600); // 10 minutes
 
@@ -851,6 +872,39 @@ class UnifiedAuthService
      *
      * @return array<string, mixed>
      */
+    /**
+     * Why this sign-up cannot take over the family profile (null when it can).
+     */
+    private function familyClaimError(PatientGlobalProfile $profile, string $phone, string $idType, string $idNumber): ?array
+    {
+        $guardianName = optional(\App\Support\Family\FamilyAccess::guardianLinksOf((int) $profile->id)->first()?->guardian)->name;
+        $guardianFirst = \Illuminate\Support\Str::before(trim((string) $guardianName).' ', ' ') ?: (self::isEnglish() ? 'your family' : 'عيلتك');
+
+        if (! $profile->hasIdentityDocument()) {
+            return $this->errorResponse('FAMILY_PROFILE_NEEDS_ID',
+                "الرقم ده مسجل لفرد في حساب عائلة {$guardianFirst} من غير رقم قومي. اطلب من {$guardianFirst} يضيف رقمك القومي من «أفراد العائلة»، وبعدها سجّل برقمك القومي.",
+                'This number belongs to a family member added without a national ID. Ask the family account to add your national ID first, then sign up with it.', 400);
+        }
+        if ($idNumber === '' || ! hash_equals((string) $profile->national_id_hash, \App\Support\NationalId::hash($idType, $idNumber))) {
+            return $this->errorResponse('FAMILY_PROFILE_ID_MISMATCH',
+                'رقم الموبايل ده مسجل لفرد في عائلة على التطبيق برقم قومي مختلف. سجّل برقمك القومي الصحيح.',
+                'This phone belongs to a family member with a different national ID. Sign up with your own national ID.', 400);
+        }
+        if (\App\Support\PhoneNormalizer::normalize($profile->phone) !== $phone) {
+            return $this->errorResponse('FAMILY_PROFILE_NEEDS_PHONE',
+                "ملفك متسجل في حساب عائلة {$guardianFirst} برقم موبايل تاني أو من غير رقم. اطلب من {$guardianFirst} يكتب رقمك ده في بياناتك من «أفراد العائلة»، وبعدها كمّل التسجيل وهتستلم ملفك.",
+                'Your file is in a family account with another or no phone number. Ask them to add this number to your details under Family members, then sign up to take over your file.', 400);
+        }
+        $birth = \App\Support\NationalId::parse($idNumber)['birth_date'] ?? null;
+        if ($birth && $birth->age < \App\Services\Patient\FamilyMemberService::CHILD_AGE) {
+            return $this->errorResponse('FAMILY_PROFILE_TOO_YOUNG',
+                'سنك لسه أقل من 16 سنة، فملفك بيفضل مع أهلك على حساب العيلة.',
+                'You are under 16, so your file stays with your family account.', 400);
+        }
+
+        return null;
+    }
+
     public function patientRegisterStep2(
         string $phone,
         string $otpCode,
@@ -1017,8 +1071,7 @@ class UnifiedAuthService
                 : [];
 
             if ($isWorkspace) {
-                // Create global profile
-                $globalProfile = PatientGlobalProfile::create([
+                $accountAttributes = [
                     'phone' => $phone,
                     'name' => $tempData['name'],
                     'email' => $tempData['email'] ?? null,
@@ -1028,7 +1081,19 @@ class UnifiedAuthService
                     'gender' => $tempData['gender'] ?? null,
                     'terms_accepted_at' => now(),
                     'phone_verified_at' => now(),
-                ] + $identity + $preferences);
+                ] + $identity + $preferences;
+
+                $claimed = ! empty($tempData['claim_profile_id'])
+                    ? PatientGlobalProfile::whereKey($tempData['claim_profile_id'])->whereNull('password')->lockForUpdate()->first()
+                    : null;
+                if ($claimed) {
+                    // The family member takes over the profile the family made: same files and history.
+                    $claimed->forceFill(array_merge($accountAttributes, ['password' => $hashedPassword]))->save();
+                    $globalProfile = $claimed;
+                    app(\App\Services\Patient\FamilyMemberService::class)->markIndependent($globalProfile, $phone);
+                } else {
+                    $globalProfile = PatientGlobalProfile::create($accountAttributes);
+                }
 
                 // Clinic files reception already made on this (now verified) phone become this account's.
                 $linkedFiles = app(\App\Services\Patient\PatientAccountLinker::class)->linkExistingClinicFiles($globalProfile);
@@ -1036,6 +1101,7 @@ class UnifiedAuthService
                 if ($resolvedClinicId) {
                     // The clinic's existing file when reception made one, otherwise a new one.
                     $patient = $linkedFiles->first(fn ($file) => (int) $file->clinic_id === (int) $resolvedClinicId)
+                        ?? Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('clinic_id', $resolvedClinicId)->where('global_profile_id', $globalProfile->id)->first()
                         ?? Patient::create([
                         'clinic_id' => $resolvedClinicId,
                         'phone' => $phone,
@@ -1328,7 +1394,7 @@ class UnifiedAuthService
         } else {
             // 2. Search in Patients
             if ($isWorkspace) {
-                $patientGlobal = PatientGlobalProfile::where('phone', $phone)->first();
+                $patientGlobal = PatientGlobalProfile::where('phone', $phone)->whereNotNull('password')->first(); // a profile the family added has no password to reset: it is taken over at sign-up
                 if ($patientGlobal) {
                     $userType = 'patient';
                     $patient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $patientGlobal->id)
@@ -1449,7 +1515,7 @@ class UnifiedAuthService
             $targetType = 'staff';
         } else {
             if ($isWorkspace) {
-                $targetGlobalProfile = PatientGlobalProfile::where('phone', $phone)->first();
+                $targetGlobalProfile = PatientGlobalProfile::where('phone', $phone)->whereNotNull('password')->first(); // a profile the family added has no password to reset: it is taken over at sign-up
                 if ($targetGlobalProfile) {
                     $targetType = 'patient';
                     $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $targetGlobalProfile->id)
@@ -1677,7 +1743,7 @@ class UnifiedAuthService
             $targetType = 'staff';
         } else {
             if ($isWorkspace) {
-                $targetGlobalProfile = PatientGlobalProfile::where('phone', $phone)->first();
+                $targetGlobalProfile = PatientGlobalProfile::where('phone', $phone)->whereNotNull('password')->first(); // a profile the family added has no password to reset: it is taken over at sign-up
                 if ($targetGlobalProfile) {
                     $targetType = 'patient';
                     $targetPatient = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)

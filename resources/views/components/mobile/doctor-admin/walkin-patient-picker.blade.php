@@ -67,6 +67,7 @@
                 idTaken: {{ \Illuminate\Support\Js::from(__('الرقم القومي ده مسجل لمريض بالعيادة:')) }},
                 accountAsk: {{ \Illuminate\Support\Js::from(__('الرقم ده عليه حساب على التطبيق باسم:')) }},
                 accountQuestion: {{ \Illuminate\Support\Js::from(__('هل هو نفس المريض؟')) }},
+                familyAsk: {{ \Illuminate\Support\Js::from(__('مضاف كفرد عائلة على التطبيق باسم:')) }},
                 accountYes: {{ \Illuminate\Support\Js::from(__('أيوه، هو نفس الشخص')) }},
                 accountNo: {{ \Illuminate\Support\Js::from(__('لا، شخص آخر')) }},
                 idInvalid: {{ \Illuminate\Support\Js::from(__('الرقم القومي غير صحيح')) }},
@@ -237,7 +238,10 @@
                 const answer = (values) => { extra[prefix] = Object.assign({}, extra[prefix] || {}, values); hidePhoneMatches(prefix); resubmit(); };
 
                 if (code === 'PHONE_HAS_APP_ACCOUNT') {
-                    box.appendChild(boxTitle(`${texts.accountAsk} ${res.data?.account?.name || ''} — ${texts.accountQuestion}`));
+                    const acc = res.data?.account || {};
+                    box.appendChild(boxTitle(acc.family_label
+                        ? `${texts.familyAsk} ${acc.name || ''} (${acc.family_label}) — ${texts.accountQuestion}`
+                        : `${texts.accountAsk} ${acc.name || ''} — ${texts.accountQuestion}`));
                     box.appendChild(choiceButton(texts.accountYes, () => answer({ link_account: true })));
                     box.appendChild(choiceButton(texts.accountNo, () => answer({ link_account: false })));
                 } else {

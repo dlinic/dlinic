@@ -198,6 +198,7 @@
                                     </div>
                                     <div class="min-w-0">
                                         <h5 class="text-xs font-black text-clinic-text truncate">{{ $apt['patient_name'] }}</h5>
+@if (!empty($apt['patient_family_label']))<span class="inline-flex items-center gap-0.5 text-[9.5px] font-black text-clinic-primary bg-clinic-primary-light border border-clinic-primary/15 rounded-md px-1.5 py-0.5 mt-0.5"><span class="material-symbols-outlined text-[12px]">family_restroom</span>{{ $apt['patient_family_label'] }}</span>@endif
                                         <p class="text-[10px] text-clinic-muted font-bold truncate mt-0.5">
                                             {{ $apt['service_name'] }} • <span class="font-mono text-clinic-primary">{{ $apt['booking_code'] }}</span>
                                         </p>
@@ -1010,6 +1011,7 @@
                                                 </div>
                                                 <div class="min-w-0">
                                                     <h5 class="text-xs font-black text-clinic-text truncate">${apt.patient_name}</h5>
+${apt.patient_family_label ? `<span class="inline-flex items-center gap-0.5 text-[9.5px] font-black text-clinic-primary bg-clinic-primary-light border border-clinic-primary/15 rounded-md px-1.5 py-0.5 mt-0.5"><span class="material-symbols-outlined text-[12px]">family_restroom</span>${apt.patient_family_label}</span>` : ''}
                                                     <p class="text-[10px] text-clinic-muted font-bold truncate mt-0.5">${apt.service_name} • <span class="font-mono text-clinic-primary">${apt.booking_code}</span></p>
                                                     ${apt.payment_line ? `<span class="staff-payment-line inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg text-[10px] font-black border ${apt.payment_tone === 'emerald' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25'}"><span class="material-symbols-outlined text-[12px]">payments</span>${apt.payment_line}</span>` : ''}
                                                 </div>

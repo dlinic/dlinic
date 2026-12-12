@@ -85,11 +85,23 @@
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5">
                                         <h4 class="text-xs font-black text-clinic-text truncate">{{ $qp['name'] }}</h4>
+                                        @if (!empty($qp['family_label']))
+                                            <span class="inline-flex items-center gap-0.5 text-[9.5px] font-black text-clinic-primary bg-clinic-primary-light border border-clinic-primary/15 rounded-md px-1.5 py-0.5"><span class="material-symbols-outlined text-[12px]">family_restroom</span>{{ $qp['family_label'] }}</span>
+                                        @endif
                                         @if (!empty($qp['is_walkin']))
                                             <span class="bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[9px] font-bold px-1.5 py-0.2 rounded-md">{{ __('حجز عيادة') }}</span>
                                         @endif
                                     </div>
                                     <p class="text-[10px] text-clinic-muted font-bold truncate mt-0.5">{{ $qp['service'] }} • <span class="font-mono text-clinic-primary">{{ $qp['age'] }}</span></p>
+                                    @if (!empty($qp['family_confirm_pending']) && !empty($qp['patient_id']))
+                                        <div class="mt-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2 space-y-1.5" data-family-confirm="{{ $qp['patient_id'] }}">
+                                            <p class="text-[10px] font-black text-amber-800 dark:text-amber-300">{{ __('عيلة على التطبيق حجزتله بالرقم القومي، وله ملف قديم هنا. هو نفس الشخص؟') }}</p>
+                                            <div class="flex gap-1.5">
+                                                <button type="button" onclick="confirmFamilyFile({{ $qp['patient_id'] }}, true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-black cursor-pointer">{{ __('أيوه، نفس الشخص') }}</button>
+                                                <button type="button" onclick="confirmFamilyFile({{ $qp['patient_id'] }}, false)" class="px-2.5 py-1 rounded-lg bg-clinic-bg-subtle border border-clinic-border text-clinic-text text-[10px] font-black cursor-pointer">{{ __('لا، شخص تاني') }}</button>
+                                            </div>
+                                        </div>
+                                    @endif
                                     @if (!empty($qp['payment_line']))
                                         <span class="staff-payment-line inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg text-[10px] font-black border {{ $owesAfterVisit ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25' }}">
                                             <span class="material-symbols-outlined text-[12px]">payments</span>{{ $qp['payment_line'] }}
@@ -345,6 +357,18 @@
 
     <!-- 🔹 Scripts for Queue Operations, Modal & Drag & Drop -->
     <script>
+        async function confirmFamilyFile(patientId, same) {
+            try {
+                const res = await fetch(`/mobile/doctor-admin/patients/${patientId}/family-confirm`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                    body: JSON.stringify({ same }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (window.showToast) window.showToast({ type: res.ok ? 'success' : 'error', message: data.message || '' });
+                if (res.ok) document.querySelectorAll(`[data-family-confirm="${patientId}"]`).forEach((el) => el.remove());
+            } catch (_) {}
+        }
         function openWalkInModal() {
             const modal = document.getElementById('walkin-modal');
             const card = document.getElementById('walkin-modal-card');

@@ -4,12 +4,13 @@
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
         <x-mobile.header
             :showBack="true"
-            :backUrl="route('mobile.profile')"
-            :title="__('mobile.profile.mh_header_title')"
+            :backUrl="isset($member) ? route('mobile.profile.family-members') : route('mobile.profile')"
+            :title="isset($member) ? __('ملف :name', ['name' => \Illuminate\Support\Str::before($member['name'].' ', ' ')]) : __('mobile.profile.mh_header_title')"
             :subtitle="__('mobile.profile.mh_header_subtitle')"
             :showMenu="true"
             :showThemeToggle="false"
         />
+        <x-mobile.profile.member-file-banner :member="$member ?? null"/>
 
         <div class="flex-1 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-24 text-start">
             <x-mobile.profile.medical-history.patient-summary-card :patient="$data['patient']"/>

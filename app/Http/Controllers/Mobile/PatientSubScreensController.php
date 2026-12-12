@@ -74,10 +74,6 @@ class PatientSubScreensController extends Controller
     /**
      * 6. Family Members & Dependents Screen (Excluded from MVP)
      */
-    public function familyMembers(\Illuminate\Http\Request $request): \Illuminate\Http\RedirectResponse
-    {
-        return redirect()->route('mobile.profile')->with('info', __('mobile.backend.profile.family_mvp_disabled'));
-    }
     /**
      * 7. Medication Refill Request Screen (Excluded from MVP)
      */
@@ -307,11 +303,12 @@ class PatientSubScreensController extends Controller
     public function downloadPrescription(\Illuminate\Http\Request $request, int $id): \Symfony\Component\HttpFoundation\Response
     {
         [$patient, $staff] = $this->resolveMedicalFilePrincipal($request);
+        $owner = $patient ? $this->familyFileOwner($patient, \Modules\Patient\Models\Prescription::class, $id) : null;
 
         return $this->prescriptionService->downloadPrescription(
             $id,
-            $patient ? (int) $patient->id : null,
-            (int) ($patient?->clinic_id ?? $staff?->clinic_id),
+            $owner ? (int) $owner->id : ($patient ? (int) $patient->id : null),
+            (int) ($owner?->clinic_id ?? $patient?->clinic_id ?? $staff?->clinic_id),
             $staff?->staff_type === 'doctor' ? (int) $staff->id : null
         );
     }
@@ -322,13 +319,30 @@ class PatientSubScreensController extends Controller
     public function downloadLabReport(\Illuminate\Http\Request $request, int $id): \Symfony\Component\HttpFoundation\Response
     {
         [$patient, $staff] = $this->resolveMedicalFilePrincipal($request);
+        $owner = $patient ? $this->familyFileOwner($patient, \Modules\Patient\Models\LabReport::class, $id) : null;
 
         return $this->labReportService->downloadLabReport(
             $id,
-            $patient ? (int) $patient->id : null,
-            (int) ($patient?->clinic_id ?? $staff?->clinic_id),
+            $owner ? (int) $owner->id : ($patient ? (int) $patient->id : null),
+            (int) ($owner?->clinic_id ?? $patient?->clinic_id ?? $staff?->clinic_id),
             $staff?->staff_type === 'doctor' ? (int) $staff->id : null
         );
+    }
+
+    /**
+     * A file in a family member's record that this account may open (null otherwise, and for its own files).
+     */
+    private function familyFileOwner($patient, string $modelClass, int $id): ?\Modules\Patient\Models\Patient
+    {
+        $ownerId = (int) ($modelClass::withoutGlobalScopes()->whereKey($id)->value('patient_id') ?? 0);
+        if (! $ownerId || in_array($ownerId, \App\Support\Family\FamilyAccess::ownPatientIds($patient), true)) {
+            return null;
+        }
+        if (! in_array($ownerId, \App\Support\Family\FamilyAccess::medicalPatientIds($patient), true)) {
+            return null;
+        }
+
+        return \Modules\Patient\Models\Patient::withoutGlobalScopes()->find($ownerId);
     }
 
     /** Resolve the authenticated patient or a permissioned clinic staff member for private-file delivery. */

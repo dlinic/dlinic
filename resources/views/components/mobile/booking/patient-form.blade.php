@@ -1,6 +1,7 @@
 @props([
     'defaultName' => '',
     'defaultPhone' => '',
+    'familyMembers' => [],
 ])
 
 {{-- 
@@ -16,6 +17,40 @@
     />
 
     <div class="bg-clinic-card border border-clinic-border rounded-3xl p-4 shadow-2xs space-y-4 relative overflow-hidden">
+        @if (! empty($familyMembers))
+            {{-- Who is this visit for: the account itself or a family member (in-clinic visits only) --}}
+            <div class="space-y-1.5" id="booking-for-wrapper"
+                 data-self-name="{{ $defaultName }}" data-self-phone="{{ $defaultPhone }}">
+                <label class="text-xs font-black text-clinic-text flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px] text-clinic-primary">family_restroom</span>
+                    <span>{{ __('الحجز لـ') }}</span>
+                </label>
+                <input type="hidden" id="booking-family-link-id" value="">
+                <div class="flex flex-wrap gap-1.5" role="radiogroup">
+                    <button type="button" role="radio" aria-checked="true" data-booking-for=""
+                            class="booking-for-chip px-3 py-2 rounded-xl text-[11px] font-black border cursor-pointer transition-all bg-clinic-primary text-white border-clinic-primary">
+                        {{ __('أنا') }}
+                    </button>
+                    @foreach ($familyMembers as $member)
+                        <button type="button" role="radio" aria-checked="false"
+                                data-booking-for="{{ $member['link_id'] }}"
+                                data-name="{{ $member['name'] }}"
+                                data-phone="{{ $member['phone'] ?? '' }}"
+                                class="booking-for-chip px-3 py-2 rounded-xl text-[11px] font-bold border cursor-pointer transition-all bg-clinic-bg-subtle text-clinic-text border-clinic-border">
+                            {{ \Illuminate\Support\Str::before($member['name'].' ', ' ') }}
+                            <span class="text-clinic-muted font-bold">({{ $member['relationship_label'] }})</span>
+                        </button>
+                    @endforeach
+                </div>
+                <p class="hidden text-[10.5px] font-bold text-clinic-muted" id="booking-for-note">
+                    {{ __('الحجز هيتسجل في ملف الفرد نفسه، والإشعارات والدفع هيوصلوك إنت.') }}
+                </p>
+                <p class="hidden text-[10.5px] font-bold text-amber-700 dark:text-amber-300" id="booking-for-online-note">
+                    {{ __('الحجز لأفراد العائلة متاح للكشف في العيادة فقط حالياً.') }}
+                </p>
+            </div>
+        @endif
+
         <!-- Patient Full Name -->
         <div class="space-y-1.5">
             <label for="booking-patient-name" class="text-xs font-black text-clinic-text flex items-center gap-1.5">

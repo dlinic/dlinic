@@ -78,7 +78,13 @@ class PatientAccountLinker
         if ($idHash) {
             $byId = PatientGlobalProfile::where('national_id_hash', $idHash)->first();
             if ($byId) {
-                return $this->accountHasFileIn($byId, $clinicId) ? $none : ['profile' => $byId, 'needs_confirmation' => false];
+                if ($this->accountHasFileIn($byId, $clinicId)) {
+                    return $none;
+                }
+
+                // A profile a family added (no account of its own): the family typed this ID, so reception
+                // confirms it is the person in front of them before the family sees this file.
+                return ['profile' => $byId, 'needs_confirmation' => $byId->isManagedOnly()];
             }
         }
 

@@ -73,6 +73,7 @@
 <div
     class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 relative overflow-hidden transition-all hover:border-clinic-primary/40 select-none text-start">
     <!-- الرأس: بيانات الطبيب والحالة -->
+    <x-mobile.appointments.for-member :apt="$apt"/>
     <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-3">
         <div class="flex items-center gap-3 min-w-0">
             <div class="relative shrink-0">

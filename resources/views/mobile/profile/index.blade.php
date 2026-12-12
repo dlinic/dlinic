@@ -24,6 +24,9 @@
             <!-- 2. Quick Patient Stats Summary Cards -->
             <x-mobile.profile.quick-stats :stats="$profile['quick_stats'] ?? []"/>
 
+            <!-- Family members (only for a real app account, not a profile the family manages) -->
+            <x-mobile.profile.family-entry/>
+
             <!-- 3. Medical Records & Archives -->
             <x-mobile.profile.medical-records-group :stats="$profile['stats'] ?? []"/>
 

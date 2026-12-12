@@ -944,7 +944,7 @@ class DoctorAdminHubService
                         $pName = $appt->patient?->name ?? __('مريض بالعيادة');
                         $pAge = $appt->patient?->age ? $appt->patient->age.__(' سنة') : __('غير مسجل');
                         $sName = $appt->service?->title ?? $appt->service?->name ?? __('خدمة غير محددة');
-                        $phone = $appt->patient?->phone ?? '';
+                        $phone = \App\Support\Family\FamilyAccess::contactPhone($appt->patient) ?? '';
                         // QueueService stores in_consultation / checked_in / on_hold / no_show; this screen
                         // groups them as inside / waiting, so a patient called in shows as inside the room.
                         // A closed booking (no-show / completed) wins over a queue_status left at "waiting".
@@ -985,6 +985,8 @@ class DoctorAdminHubService
                             'patient_id' => $appt->patient_id,
                             'ticket' => $ticketNum,
                             'name' => $pName,
+                            'family_label' => \App\Support\Family\FamilyAccess::guardianLabel($appt->patient),
+                            'family_confirm_pending' => $appt->patient ? \App\Support\Family\FamilyAccess::waitingForClinicConfirmation($appt->patient) : false,
                             'age' => $pAge,
                             'service' => $sName,
                             'status' => $status,
@@ -5283,7 +5285,8 @@ HTML;
                         'booking_code' => $apt->booking_code,
                         'patient_id' => $apt->patient_id,
                         'patient_name' => $apt->patient?->name ?? __('مريض بالعيادة'),
-                        'patient_phone' => $apt->patient?->phone ?? '',
+                        'patient_family_label' => \App\Support\Family\FamilyAccess::guardianLabel($apt->patient),
+                        'patient_phone' => \App\Support\Family\FamilyAccess::contactPhone($apt->patient) ?? '',
                         'patient_age' => $apt->patient?->age ? __(':age سنة', ['age' => $apt->patient->age]) : null,
                         'patient_gender' => $apt->patient?->gender === 'female' ? __('أنثى') : ($apt->patient?->gender === 'male' ? __('ذكر') : null),
                         'service_id' => $apt->service_id,
@@ -5637,8 +5640,15 @@ HTML;
                 if (! array_key_exists('link_account', $input) || $input['link_account'] === null || $input['link_account'] === '') {
                     return [
                         'success' => false, 'status_code' => 409, 'code' => 'PHONE_HAS_APP_ACCOUNT',
-                        'message' => __('هذا الرقم عليه حساب على التطبيق. هل هو نفس المريض؟'),
-                        'data' => ['account' => ['name' => (string) $account['profile']->name]],
+                        'message' => $account['profile']->isManagedOnly()
+                            ? __('هذا المريض مضاف كفرد عائلة على التطبيق. هل هو نفس الشخص؟')
+                            : __('هذا الرقم عليه حساب على التطبيق. هل هو نفس المريض؟'),
+                        'data' => ['account' => [
+                            'name' => (string) $account['profile']->name,
+                            'family_label' => $account['profile']->isManagedOnly()
+                                ? optional(\App\Support\Family\FamilyAccess::guardianLinksOf((int) $account['profile']->id)->first()?->guardian, fn ($g) => __('تبع :name', ['name' => \Illuminate\Support\Str::before(trim($g->name).' ', ' ')]))
+                                : null,
+                        ]],
                     ];
                 }
                 $accountId = filter_var($input['link_account'], FILTER_VALIDATE_BOOLEAN) ? (int) $account['profile']->id : null;
@@ -6079,7 +6089,8 @@ HTML;
                     'booking_code' => $apt->booking_code,
                     'patient_id' => $apt->patient_id,
                     'patient_name' => $apt->patient?->name ?? __('مريض بالعيادة'),
-                    'patient_phone' => $apt->patient?->phone ?? '',
+                    'patient_family_label' => \App\Support\Family\FamilyAccess::guardianLabel($apt->patient),
+                    'patient_phone' => \App\Support\Family\FamilyAccess::contactPhone($apt->patient) ?? '',
                     'service_id' => $apt->service_id,
                     'service_name' => $apt->service?->title ?? $apt->service?->name ?? __('كشف واستشارة طبية'),
                     'branch_id' => $apt->branch_id,
@@ -6582,7 +6593,8 @@ HTML;
                 'title' => $rx->title,
                 'patient_id' => $rx->patient_id,
                 'patient_name' => $rx->patient?->name ?? __('مريض غير محدد'),
-                'patient_phone' => $rx->patient?->phone ?? '',
+                'patient_family_label' => \App\Support\Family\FamilyAccess::guardianLabel($rx->patient),
+                'patient_phone' => \App\Support\Family\FamilyAccess::contactPhone($rx->patient) ?? '',
                 'doctor_name' => $rx->doctor?->name ?? __('طبيب العيادة'),
                 'date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),
                 'raw_date' => $rx->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->format('Y-m-d') : null,
@@ -7152,7 +7164,8 @@ HTML;
                 'id' => $req->id,
                 'patient_id' => $req->patient_id,
                 'patient_name' => $req->patient?->name ?? __('مريض غير مسجل'),
-                'patient_phone' => $req->patient?->phone ?? '',
+                'patient_family_label' => \App\Support\Family\FamilyAccess::guardianLabel($req->patient),
+                'patient_phone' => \App\Support\Family\FamilyAccess::contactPhone($req->patient) ?? '',
                 'prescription_id' => $req->prescription_id,
                 'prescription_title' => $rx?->title ?? __('روشتة علاجية'),
                 'prescription_date' => $rx?->prescription_date ? \Carbon\Carbon::parse($rx->prescription_date)->translatedFormat('d F Y') : __('غير محدد'),

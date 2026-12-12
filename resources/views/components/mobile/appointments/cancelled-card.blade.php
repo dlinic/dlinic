@@ -56,6 +56,7 @@
 
 <div class="bg-clinic-card rounded-3xl border border-clinic-border/80 p-4 shadow-xs space-y-3 select-none text-start">
     <!-- الرأس: اسم الخدمة والحالة -->
+    <x-mobile.appointments.for-member :apt="$apt"/>
     <div class="flex items-center justify-between gap-2 border-b border-clinic-border/50 pb-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0 border border-rose-500/20">

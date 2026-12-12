@@ -5,12 +5,13 @@
         <div class="shrink-0 z-30">
             <x-mobile.header 
                 :showBack="true" 
-                :backUrl="route('mobile.profile')" 
-                :title="__('mobile.profile.lab_header_title')" 
+                :backUrl="isset($member) ? route('mobile.profile.family-members') : route('mobile.profile')" 
+                :title="isset($member) ? __('ملف :name', ['name' => \Illuminate\Support\Str::before($member['name'].' ', ' ')]) : __('mobile.profile.lab_header_title')" 
                 :subtitle="__('mobile.profile.lab_header_subtitle')" 
                 :showMenu="true" 
                 :showThemeToggle="false" 
             />
+        <x-mobile.profile.member-file-banner :member="$member ?? null"/>
         </div>
 
         <div class="flex-1 min-h-0 w-full overflow-y-auto hide-scrollbar p-4 space-y-4 pb-32 text-start" id="lab-reports-container">

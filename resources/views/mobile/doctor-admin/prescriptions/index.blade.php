@@ -71,6 +71,7 @@
                             <div class="space-y-0.5">
                                 <div class="flex items-center gap-2">
                                     <h4 class="text-xs font-black text-clinic-text">{{ $rx['patient_name'] }}</h4>
+@if (!empty($rx['patient_family_label']))<span class="inline-flex items-center gap-0.5 text-[9.5px] font-black text-clinic-primary bg-clinic-primary-light border border-clinic-primary/15 rounded-md px-1.5 py-0.5 mt-0.5"><span class="material-symbols-outlined text-[12px]">family_restroom</span>{{ $rx['patient_family_label'] }}</span>@endif
                                     <span class="text-[9px] font-mono text-clinic-muted">{{ $rx['patient_phone'] }}</span>
                                 </div>
                                 <p class="text-[11px] font-bold text-clinic-primary">{{ $rx['title'] }}</p>

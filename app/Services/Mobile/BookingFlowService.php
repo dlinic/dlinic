@@ -986,26 +986,10 @@ class BookingFlowService
             // clinic, so a phone match across rows can only ever be a different
             // clinic's patient (phone cloning), never a legitimate owner. The
             // same-person cross-clinic case is covered by global profile links.
-            return in_array((int) $appointment->patient_id, $this->patientIds($actor), true);
+            return \App\Support\Family\FamilyAccess::canActOnAppointment($actor, $appointment);
         }
 
         return false;
-    }
-
-    /** @return array<int, int> */
-    private function patientIds(mixed $patient): array
-    {
-        $ids = [(int) $patient->id];
-        if ($patient->global_profile_id) {
-            $linked = Patient::withoutGlobalScopes()
-                ->where('global_profile_id', $patient->global_profile_id)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-            $ids = array_unique(array_merge($ids, $linked));
-        }
-
-        return $ids;
     }
 
     private function localQrCode(?string $bookingCode): ?string

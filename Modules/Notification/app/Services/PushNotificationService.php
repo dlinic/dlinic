@@ -55,7 +55,84 @@ class PushNotificationService
      * @param  string[]  $tokens
      * @return array{succeeded_tokens: array<int, string>, failed_tokens: array<int, string>, all_succeeded: bool}
      */
+    /**
+     * Owners of the tokens from the last getPatientTokens() call, for family routing:
+     * token => ['kind' => 'self'|'guardian', 'file' => member clinic file id, 'guardian' => guardian profile id].
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    private array $familyTokenOwners = [];
+
     public function sendWithReport(
+        array $tokens,
+        string $title,
+        string $body,
+        array $data = []
+    ): array {
+        $owners = $this->familyTokenOwners;
+        $this->familyTokenOwners = [];
+        if ($owners) {
+            return $this->sendRoutedToFamily($tokens, $owners, $title, $body, $data);
+        }
+
+        return $this->sendPlainWithReport($tokens, $title, $body, $data);
+    }
+
+    /**
+     * A patient's notification with family members in it: the member keeps theirs (not the payment
+     * of a booking the family pays), guardians get a copy naming the member, by kind of news.
+     *
+     * @param  array<string, array<string, mixed>>  $owners
+     */
+    private function sendRoutedToFamily(array $tokens, array $owners, string $title, string $body, array $data): array
+    {
+        $category = \App\Support\Family\FamilyNotificationRouter::category($data['type'] ?? null);
+        $appointment = ! empty($data['appointment_id']) ? Appointment::withoutGlobalScopes()->find((int) $data['appointment_id']) : null;
+        $files = [];
+        $allowedGuardians = [];
+        $plain = [];
+        $forGuardians = []; // member first name => tokens
+
+        foreach (array_unique($tokens) as $token) {
+            $owner = $owners[$token] ?? null;
+            if (! $owner) {
+                $plain[] = $token;
+                continue;
+            }
+            $file = $files[$owner['file']] ??= Patient::withoutGlobalScopes()->find($owner['file']);
+            if (! $file) {
+                continue;
+            }
+            if ($owner['kind'] === 'self') {
+                if (\App\Support\Family\FamilyNotificationRouter::memberGets($file, $category, $appointment)) {
+                    $plain[] = $token;
+                }
+                continue;
+            }
+            $allowedGuardians[$file->id] ??= collect(\App\Support\Family\FamilyNotificationRouter::guardiansFor($file, $category, $appointment))
+                ->mapWithKeys(fn ($g) => [(int) $g['link']->guardian_profile_id => $g['member_first_name']])->all();
+            $firstName = $allowedGuardians[$file->id][(int) $owner['guardian']] ?? null;
+            if ($firstName !== null) {
+                $forGuardians[$firstName][] = $token;
+            }
+        }
+
+        $report = $this->sendPlainWithReport($plain, $title, $body, $data);
+        foreach ($forGuardians as $firstName => $guardianTokens) {
+            $guardianData = $data;
+            if ($category === \App\Support\Family\FamilyNotificationRouter::MEDICAL) {
+                $guardianData['url'] = '/mobile/profile/family-members';
+            }
+            $part = $this->sendPlainWithReport($guardianTokens, \App\Support\Family\FamilyNotificationRouter::prefixed($title, $firstName), $body, $guardianData);
+            $report['succeeded_tokens'] = array_merge($report['succeeded_tokens'] ?? [], $part['succeeded_tokens'] ?? []);
+            $report['failed_tokens'] = array_merge($report['failed_tokens'] ?? [], $part['failed_tokens'] ?? []);
+        }
+        $report['all_succeeded'] = empty($report['failed_tokens']) && ! empty($report['succeeded_tokens']);
+
+        return $report;
+    }
+
+    private function sendPlainWithReport(
         array $tokens,
         string $title,
         string $body,
@@ -647,6 +724,7 @@ class PushNotificationService
      */
     public function getUserTokens(Model $user): array
     {
+        $this->familyTokenOwners = [];
         return DeviceToken::where('tokenable_type', $user->getMorphClass())
             ->where('tokenable_id', $user->getKey())
             ->pluck('token')
@@ -662,6 +740,40 @@ class PushNotificationService
     public function getPatientTokens(int|array $patientIds): array
     {
         $ids = is_array($patientIds) ? $patientIds : [$patientIds];
+        $this->familyTokenOwners = [];
+
+        $own = $this->patientTokenRows($ids);
+        $tokens = $own->pluck('token')->all();
+
+        // Family members: their guardians' phones too (who gets what is decided when sending).
+        $owners = [];
+        $memberFiles = Patient::withoutGlobalScopes()->whereIn('id', $ids)->whereNotNull('global_profile_id')->get(['id', 'global_profile_id', 'name']);
+        foreach ($memberFiles as $file) {
+            $links = \App\Support\Family\FamilyAccess::guardianLinksOf((int) $file->global_profile_id);
+            if ($links->isEmpty()) {
+                continue;
+            }
+            foreach ($own->where('tokenable_id', $file->id) as $row) {
+                $owners[$row->token] = ['kind' => 'self', 'file' => (int) $file->id];
+            }
+            foreach ($links as $link) {
+                $guardianFiles = Patient::withoutGlobalScopes()->where('global_profile_id', $link->guardian_profile_id)->pluck('id')->all();
+                foreach ($this->patientTokenRows($guardianFiles) as $row) {
+                    $owners[$row->token] ??= ['kind' => 'guardian', 'file' => (int) $file->id, 'guardian' => (int) $link->guardian_profile_id];
+                    $tokens[] = $row->token;
+                }
+            }
+        }
+        $this->familyTokenOwners = $owners;
+
+        return array_values(array_unique($tokens));
+    }
+
+    private function patientTokenRows(array $ids)
+    {
+        if (! $ids) {
+            return collect();
+        }
 
         return DeviceToken::whereIn('tokenable_type', [
                 Patient::class,
@@ -669,8 +781,7 @@ class PushNotificationService
                 'Modules\\Patient\\Models\\Patient',
             ])
             ->whereIn('tokenable_id', $ids)
-            ->pluck('token')
-            ->toArray();
+            ->get(['token', 'tokenable_id']);
     }
 
     /**
@@ -681,6 +792,7 @@ class PushNotificationService
      */
     public function getStaffTokens(int|array $staffIds): array
     {
+        $this->familyTokenOwners = [];
         $ids = is_array($staffIds) ? $staffIds : [$staffIds];
 
         return DeviceToken::whereIn('tokenable_type', [

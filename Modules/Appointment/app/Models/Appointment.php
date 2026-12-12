@@ -49,6 +49,7 @@ class Appointment extends Model
         'clinic_id',
         'branch_id',
         'patient_id',
+        'booked_by_patient_id',
         'clinic_staff_id',
         'service_id',
         'consultation_type',

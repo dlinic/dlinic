@@ -262,6 +262,57 @@ export function initBookingManager() {
             if (reviewPatientPhoneEl) reviewPatientPhoneEl.textContent = state.patientPhone || '';
         });
     }
+    // "Book for": the account itself or a family member (their own file; in-clinic visits only).
+    state.familyLinkId = '';
+    const bookingForWrapper = document.getElementById('booking-for-wrapper');
+    const selectBookingFor = (chip) => {
+        if (!bookingForWrapper || !chip) return;
+        const linkId = chip.dataset.bookingFor || '';
+        state.familyLinkId = linkId;
+        bookingForWrapper.querySelectorAll('.booking-for-chip').forEach((c) => {
+            const on = c === chip;
+            c.setAttribute('aria-checked', on ? 'true' : 'false');
+            c.classList.toggle('bg-clinic-primary', on);
+            c.classList.toggle('text-white', on);
+            c.classList.toggle('border-clinic-primary', on);
+            c.classList.toggle('font-black', on);
+            c.classList.toggle('bg-clinic-bg-subtle', !on);
+            c.classList.toggle('text-clinic-text', !on);
+            c.classList.toggle('border-clinic-border', !on);
+        });
+        const name = linkId ? (chip.dataset.name || '') : (bookingForWrapper.dataset.selfName || '');
+        // A member without a phone of their own: the clinic calls the account holder.
+        const phone = linkId ? (chip.dataset.phone || bookingForWrapper.dataset.selfPhone || '') : (bookingForWrapper.dataset.selfPhone || '');
+        if (patientNameInput) {
+            patientNameInput.value = name;
+            patientNameInput.readOnly = !!linkId;
+            patientNameInput.dispatchEvent(new Event('input'));
+        }
+        if (patientPhoneInput) {
+            patientPhoneInput.value = phone;
+            patientPhoneInput.dispatchEvent(new Event('input'));
+        }
+        document.getElementById('booking-for-note')?.classList.toggle('hidden', !linkId);
+    };
+    const syncBookingForWithVisitType = () => {
+        if (!bookingForWrapper) return;
+        const inClinic = (state.consultationType || 'in_clinic') === 'in_clinic';
+        if (!inClinic && state.familyLinkId) {
+            selectBookingFor(bookingForWrapper.querySelector('.booking-for-chip[data-booking-for=""]'));
+        }
+        bookingForWrapper.querySelectorAll('.booking-for-chip[data-booking-for]:not([data-booking-for=""])').forEach((c) => {
+            c.disabled = !inClinic;
+            c.classList.toggle('opacity-50', !inClinic);
+        });
+        document.getElementById('booking-for-online-note')?.classList.toggle('hidden', inClinic);
+    };
+    if (bookingForWrapper) {
+        bookingForWrapper.querySelectorAll('.booking-for-chip').forEach((chip) => {
+            chip.addEventListener('click', () => { if (!chip.disabled) selectBookingFor(chip); });
+        });
+        syncBookingForWithVisitType();
+    }
+
     if (patientNotesInput) {
         state.notes = patientNotesInput.value.trim();
         patientNotesInput.addEventListener('input', (e) => {
@@ -521,6 +572,7 @@ export function initBookingManager() {
         const typeId = card.dataset.typeId || 'in_clinic';
         state.consultationType = typeId;
         wizardWrapper.dataset.visitType = typeId;
+        if (typeof syncBookingForWithVisitType === 'function') syncBookingForWithVisitType();
 
         const typePrice = parseInt(card.dataset.price, 10);
         if (typeId === 'video_call' && !isNaN(typePrice) && typePrice > 0) {
@@ -1155,6 +1207,7 @@ export function initBookingManager() {
             patient_name: state.patientName || (authUser?.name ?? t('js.booking.patient_clinic_fallback', 'Clinic Patient')),
             patient_phone: state.patientPhone || authUser?.phone || null,
             notes: state.notes || null,
+            family_link_id: (state.familyLinkId && (state.consultationType || 'in_clinic') === 'in_clinic') ? Number(state.familyLinkId) : undefined,
             // The booking only becomes real once the patient chooses how to pay (next screen).
             payment_method: rescheduleIdForPayload ? undefined : 'not_chosen',
         };

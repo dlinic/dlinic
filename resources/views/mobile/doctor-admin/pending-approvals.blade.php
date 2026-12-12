@@ -114,6 +114,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     <h4 class="text-xs font-black text-clinic-text truncate">{{ $apt['patient_name'] }}</h4>
+@if (!empty($apt['patient_family_label']))<span class="inline-flex items-center gap-0.5 text-[9.5px] font-black text-clinic-primary bg-clinic-primary-light border border-clinic-primary/15 rounded-md px-1.5 py-0.5 mt-0.5"><span class="material-symbols-outlined text-[12px]">family_restroom</span>{{ $apt['patient_family_label'] }}</span>@endif
                                     <p class="text-[10px] text-clinic-muted font-bold truncate mt-0.5">
                                         {{ $apt['service_name'] }} • <span class="text-clinic-primary font-mono">{{ $apt['service_duration'] }}</span>
                                         @if (!empty($apt['patient_age']))

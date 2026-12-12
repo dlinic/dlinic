@@ -145,7 +145,12 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/profile/lab-reports', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'labReports'])->name('profile.lab-reports');
         Route::post('/profile/lab-reports/upload', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'uploadLabReport'])->name('profile.lab-reports.upload');
         Route::get('/profile/diet-instructions', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'dietInstructions'])->name('profile.diet-instructions');
-        Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'familyMembers'])->name('profile.family-members');
+        Route::get('/profile/family-members', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'index'])->name('profile.family-members');
+        Route::post('/profile/family-members', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'store'])->middleware('throttle:20,1')->name('profile.family-members.store');
+        Route::post('/profile/family-members/{link}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'update'])->whereNumber('link')->middleware('throttle:20,1')->name('profile.family-members.update');
+        Route::get('/profile/family-members/{link}/{section}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'memberFile'])->whereNumber('link')->whereIn('section', ['medical-history', 'prescriptions', 'lab-reports'])->name('profile.family-members.file');
+        Route::post('/profile/family-members/guardians/{link}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'guardianAccess'])->whereNumber('link')->name('profile.family-members.guardian-access');
+        Route::delete('/profile/family-members/{link}', [\App\Http\Controllers\Mobile\PatientFamilyController::class, 'destroy'])->whereNumber('link')->name('profile.family-members.destroy');
         Route::get('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'refillRequest'])->name('profile.refill-request');
         Route::post('/profile/refill-request', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'submitRefillRequest'])->name('profile.refill-request.store');
         Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
@@ -270,6 +275,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/calendar/cancel-day', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'cancelDay'])->name('doctor-admin.calendar.cancel-day');
 
         // Appointment Lifecycle & Walk-in Actions (Walk-in, No-show, Emergency Cancel, Reschedule)
+        Route::post('/doctor-admin/patients/{patient}/family-confirm', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'confirmFamilyFile'])->whereNumber('patient')->name('doctor-admin.patients.family-confirm');
         Route::post('/doctor-admin/appointments/walk-in', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeWalkInAppointment'])->name('doctor-admin.appointments.walk-in');
         Route::post('/doctor-admin/appointments/{id}/no-show', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markAppointmentNoShow'])->whereNumber('id')->name('doctor-admin.appointments.no-show');
         Route::post('/doctor-admin/appointments/{id}/cancel', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'cancelAppointment'])->whereNumber('id')->name('doctor-admin.appointments.cancel');

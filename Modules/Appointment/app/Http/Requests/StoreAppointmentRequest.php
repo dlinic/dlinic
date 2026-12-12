@@ -74,6 +74,7 @@ class StoreAppointmentRequest extends FormRequest
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'family_link_id' => ['nullable', 'integer', 'min:1'], // booking for a family member
             'patient_name' => ['nullable', 'string', 'max:255'],
             'patient_phone' => ['nullable', 'string', 'max:30'],
             'payment_method' => ['nullable', 'string', 'in:cash,online_paymob,card,wallet,not_chosen'],

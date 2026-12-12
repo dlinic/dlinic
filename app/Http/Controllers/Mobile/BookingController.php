@@ -126,6 +126,10 @@ class BookingController extends Controller
         $patientUser = auth('patient')->user() ?? auth()->user();
         $defaultName = $patientUser?->name ?? '';
         $defaultPhone = $patientUser?->phone ?? '';
+        // People this account can book for (in-clinic visits only for now).
+        $familyMembers = ($patientUser instanceof \Modules\Patient\Models\Patient && $patientUser->globalProfile && ! $rescheduleAppointment)
+            ? app(\App\Services\Patient\FamilyMemberService::class)->members($patientUser->globalProfile)
+            : [];
 
         $doctor = ClinicStaff::query()
             ->where('clinic_id', $clinic->id)
@@ -161,6 +165,7 @@ class BookingController extends Controller
             'selectedDate' => $selectedDate,
             'defaultName' => $defaultName,
             'defaultPhone' => $defaultPhone,
+            'familyMembers' => $familyMembers,
             'visitType' => $visitType,
             'hasVideoEnabled' => $hasVideoEnabled,
             'videoFee' => $videoFee,

@@ -14,6 +14,12 @@ class MobilePatientNotification extends Model
 
     protected $table = 'mobile_patient_notifications';
 
+    protected static function booted(): void
+    {
+        // Family members' news also reaches the account managing them.
+        static::created(fn (self $note) => \App\Support\Family\FamilyNotificationRouter::copyInAppToGuardians($note));
+    }
+
     protected $fillable = [
         'clinic_id', 'patient_id', 'type', 'reference_type', 'reference_id',
         'title', 'title_en', 'message', 'message_en', 'action_url',

@@ -530,6 +530,7 @@ class AppointmentService
                     'clinic_id' => $clinicId,
                     'branch_id' => $branchId,
                     'patient_id' => $patientId,
+                    'booked_by_patient_id' => ($actingUser instanceof Patient && (int) $actingUser->id !== (int) $patientId) ? (int) $actingUser->id : null,
                     'clinic_staff_id' => $clinicStaffId,
                     'service_id' => $serviceId,
                     'appointment_date' => $date,
@@ -1979,13 +1980,12 @@ class AppointmentService
      */
     public function getPatientAppointments(Patient $patient, ?int $clinicId = null): array
     {
-        $patientIds = [$patient->id];
-        if ($patient->global_profile_id) {
-            $linked = Patient::where('global_profile_id', $patient->global_profile_id)->pluck('id')->toArray();
-            $patientIds = array_unique(array_merge($patientIds, $linked));
-        }
+        // Own bookings, family members' bookings, and bookings this account made for a member who is now independent.
+        $patientIds = \App\Support\Family\FamilyAccess::bookingPatientIds($patient);
+        $ownIds = \App\Support\Family\FamilyAccess::ownPatientIds($patient);
 
-        $query = Appointment::with(['patient', 'branch', 'doctor', 'service', 'clinic.appointmentSetting', 'videoCall'])->whereIn('patient_id', $patientIds);
+        $query = Appointment::with(['patient', 'branch', 'doctor', 'service', 'clinic.appointmentSetting', 'videoCall'])
+            ->where(fn ($q) => $q->whereIn('patient_id', $patientIds)->orWhereIn('booked_by_patient_id', $ownIds));
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
         }
@@ -2020,15 +2020,20 @@ class AppointmentService
         $cancelled = $all->filter(fn ($apt) => in_array($apt->status, ['cancelled', 'rejected'], true))
             ->sortByDesc('updated_at')->values();
 
+        // A family member's booking says whose it is.
+        $withMember = fn (Appointment $a) => $this->formatAppointmentItem($a) + [
+            'for_member' => in_array((int) $a->patient_id, $ownIds, true) ? null : $a->patient?->name,
+        ];
+
         return [
             'counts' => [
                 'upcoming' => $upcoming->count(),
                 'past' => $past->count(),
                 'cancelled' => $cancelled->count(),
             ],
-            'upcoming' => $upcoming->map(fn ($a) => $this->formatAppointmentItem($a))->all(),
-            'past' => $past->map(fn ($a) => $this->formatAppointmentItem($a))->all(),
-            'cancelled' => $cancelled->map(fn ($a) => $this->formatAppointmentItem($a))->all(),
+            'upcoming' => $upcoming->map(fn ($a) => $withMember($a))->all(),
+            'past' => $past->map(fn ($a) => $withMember($a))->all(),
+            'cancelled' => $cancelled->map(fn ($a) => $withMember($a))->all(),
         ];
     }
 
@@ -2082,17 +2087,7 @@ class AppointmentService
         }
 
         if ($actingUser instanceof Patient) {
-            $patientIds = [(int) $actingUser->id];
-            if ($actingUser->global_profile_id) {
-                $linked = Patient::withoutGlobalScopes()
-                    ->where('global_profile_id', $actingUser->global_profile_id)
-                    ->pluck('id')
-                    ->map(fn ($pid) => (int) $pid)
-                    ->toArray();
-                $patientIds = array_unique(array_merge($patientIds, $linked));
-            }
-
-            return in_array((int) $appointment->patient_id, $patientIds, true);
+            return \App\Support\Family\FamilyAccess::canActOnAppointment($actingUser, $appointment);
         }
 
         if ($actingUser instanceof PatientGlobalProfile) {
@@ -2671,6 +2666,20 @@ class AppointmentService
             $clinicId = (int) ($data['clinic_id'] ?? $actingUser->clinic_id);
             $patientId = (int) $actingUser->id;
 
+            // Booking for a family member: on the member's own clinic file.
+            if (! empty($data['family_link_id'])) {
+                $guardian = $actingUser->globalProfile;
+                $link = $guardian ? app(\App\Services\Patient\FamilyMemberService::class)->ownedLink($guardian, (int) $data['family_link_id']) : null;
+                if (! $link) {
+                    return [null, null, $this->error(403, __('لا يمكنك الحجز لهذا الشخص.'))];
+                }
+                if (($data['consultation_type'] ?? 'in_clinic') !== 'in_clinic') {
+                    return [null, null, $this->error(422, __('الحجز لأفراد العائلة متاح للكشف في العيادة فقط حالياً.'))];
+                }
+                $memberFile = app(\App\Services\Patient\FamilyMemberService::class)->clinicFileFor($link->member, $clinicId);
+                $patientId = (int) $memberFile->id;
+            }
+
             return [$clinicId, $patientId, null];
         }
 
@@ -2752,13 +2761,7 @@ class AppointmentService
         }
 
         if ($actingUser instanceof Patient) {
-            $ids = [$actingUser->id];
-            if ($actingUser->global_profile_id) {
-                $linked = Patient::where('global_profile_id', $actingUser->global_profile_id)->pluck('id')->toArray();
-                $ids = array_unique(array_merge($ids, $linked));
-            }
-
-            return in_array($appointment->patient_id, $ids, true);
+            return \App\Support\Family\FamilyAccess::canActOnAppointment($actingUser, $appointment);
         }
 
         if ($actingUser instanceof PatientGlobalProfile) {

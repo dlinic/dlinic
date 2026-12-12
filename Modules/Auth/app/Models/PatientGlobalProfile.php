@@ -34,6 +34,24 @@ class PatientGlobalProfile extends Authenticatable
         'theme_mode',
     ];
 
+    /** Family members this account manages. */
+    public function familyMemberLinks()
+    {
+        return $this->hasMany(\App\Models\Family\PatientFamilyLink::class, 'guardian_profile_id');
+    }
+
+    /** Accounts managing this profile. */
+    public function guardianLinks()
+    {
+        return $this->hasMany(\App\Models\Family\PatientFamilyLink::class, 'member_profile_id');
+    }
+
+    /** A profile added by the family that nobody has signed up to yet (no password to log in with). */
+    public function isManagedOnly(): bool
+    {
+        return trim((string) $this->getRawOriginal('password')) === '';
+    }
+
     protected $hidden = [
         'password',
         'remember_token',

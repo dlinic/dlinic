@@ -88,6 +88,7 @@
             <x-mobile.booking.patient-form 
                 :defaultName="$defaultName ?? ''"
                 :defaultPhone="$defaultPhone ?? ''"
+                :familyMembers="$familyMembers ?? []"
             />
 
             <!-- 🔹 Step 2 Prev Action Button (Only if returning to Step 1 is available) -->

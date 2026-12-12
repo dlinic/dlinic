@@ -791,6 +791,7 @@ class BookingService
             'patient_phone' => $data['patient_phone'] ?? null,
             'notes' => $data['notes'] ?? null,
             'idempotency_key' => $data['idempotency_key'] ?? request()->header('Idempotency-Key'),
+            'family_link_id' => $data['family_link_id'] ?? null,
         ], $user);
 
         if (isset($result['success']) && $result['success'] === false) {
