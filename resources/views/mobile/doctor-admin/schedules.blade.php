@@ -1,7 +1,22 @@
 <x-mobile.layout :activeTab="'schedules'">
     <x-slot:title>{{ __('مواعيد العمل والفروع | لوحة إدارة الطبيب') }}</x-slot:title>
 
-    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg">
+    @php
+        // A nurse (or anyone) with "view own schedule" only sees the hours; saving needs manage_branch_schedule (the API refuses otherwise).
+        $scheduleStaff = auth('staff')->user();
+        $canEditSchedule = $scheduleStaff && ($scheduleStaff->staff_type === 'doctor'
+            || $scheduleStaff->hasPermission('manage_branch_schedule')
+            || $scheduleStaff->hasPermission('manage_clinic_settings'));
+    @endphp
+    @unless ($canEditSchedule)
+        <style>
+            .schedules-readonly [onclick*="openAddBranchModal"], .schedules-readonly #save-schedules-btn,
+            .schedules-readonly [onclick*="openAddExceptionModal"], .schedules-readonly #save-online-hours-btn,
+            .schedules-readonly .exception-item button, .schedules-readonly .week-editor button { display: none !important; }
+            .schedules-readonly .week-editor input, .schedules-readonly .week-editor select { pointer-events: none; }
+        </style>
+    @endunless
+    <div class="min-h-full flex flex-col justify-start select-none relative bg-clinic-bg {{ $canEditSchedule ? '' : 'schedules-readonly' }}">
         <!-- 🔹 Top Header -->
         <x-mobile.header :showBack="true" backUrl="/mobile/doctor-admin/dashboard" :title="__('مواعيد العمل والفروع')" :subtitle="__('إدارة أيام وساعات الكشف وفترات الانتظار')" :showMenu="true" :showThemeToggle="false" />
 
@@ -30,6 +45,13 @@
                     <span>{{ __('إضافة فرع جديد') }}</span>
                 </button>
             </div>
+
+            @unless ($canEditSchedule)
+                <div class="flex items-center gap-2 bg-clinic-bg-subtle border border-clinic-border rounded-2xl px-3 py-2.5 text-[11px] font-bold text-clinic-muted">
+                    <span class="material-symbols-outlined text-[17px] text-clinic-primary">visibility</span>
+                    <span>{{ __('المواعيد للعرض بس. تعديلها من حساب الدكتور.') }}</span>
+                </div>
+            @endunless
 
             <div id="branch-panels-wrapper" class="space-y-4">
                 @foreach ($data['branches'] as $idx => $currentBranch)

@@ -4302,5 +4302,6 @@
     "تم الحذف.": "Removed.",
     "حدث خطأ، حاول مرة أخرى.": "Something went wrong, try again.",
     "هيتشال :name من قائمة عائلتك. ملفه الطبي في العيادة بيفضل محفوظ زي ما هو.": ":name will be removed from your family list. Their medical file at the clinic stays as it is.",
-    "الحجز ده ملغي، فمفيش رمز حضور.": "This booking is cancelled, so there is no check-in code."
+    "الحجز ده ملغي، فمفيش رمز حضور.": "This booking is cancelled, so there is no check-in code.",
+    "المواعيد للعرض بس. تعديلها من حساب الدكتور.": "Hours are view-only. The doctor's account can change them."
 }
