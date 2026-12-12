@@ -118,7 +118,7 @@
     <aside data-drawer-panel
            class="absolute top-0 rtl:right-0 ltr:left-0 bottom-0 w-[300px] max-w-[88%] bg-clinic-card text-clinic-text shadow-2xl rtl:border-l ltr:border-r border-clinic-border flex flex-col rtl:translate-x-full ltr:-translate-x-full transition-transform duration-300 ease-out z-10 overflow-hidden">
         
-        <div class="p-4 border-b border-clinic-border bg-gradient-to-l from-clinic-primary/[0.06] via-clinic-card to-clinic-card flex items-center justify-between flex-shrink-0">
+        <div class="p-4 border-b border-clinic-border bg-gradient-to-l from-clinic-primary/[0.06] via-clinic-card to-clinic-card flex items-center justify-between flex-shrink-0" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));">
             <a href="{{ $drawerStaff ? route('mobile.doctor-admin.dashboard') : '/mobile/profile' }}" class="flex items-center gap-3 min-w-0 group" title="{{ __('mobile.drawer.go_to_profile_title') }}">
                 <div class="relative shrink-0">
                     <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-clinic-primary shadow-xs">

@@ -842,6 +842,27 @@
             }
         }
 
+        /** Keeps the count on a day of the month grid in step with that day's list (after a walk-in, a cancel...). */
+        function updateCalendarDayBadge(dateStr, count, hasPending) {
+            const cell = document.querySelector(`.calendar-day-cell[data-date="${dateStr}"]`);
+            if (!cell) return;
+            const selected = cell.classList.contains('bg-clinic-primary');
+            const slot = cell.children[1];
+            if (!count) {
+                const empty = document.createElement('span');
+                empty.className = 'w-1 h-1 rounded-full opacity-0';
+                slot ? slot.replaceWith(empty) : cell.appendChild(empty);
+                return;
+            }
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-center gap-0.5';
+            const badge = document.createElement('span');
+            badge.className = `inline-block px-1 py-0.2 rounded-full text-[8px] font-bold font-mono leading-none ${selected ? 'bg-white text-clinic-primary' : (hasPending ? 'bg-amber-500 text-white' : 'bg-clinic-primary text-white')}`;
+            badge.textContent = String(count);
+            wrap.appendChild(badge);
+            slot ? slot.replaceWith(wrap) : cell.appendChild(wrap);
+        }
+
         async function refreshCurrentDateEvents() {
             await selectCalendarDate(currentSelectedDate, null);
         }
@@ -891,6 +912,7 @@
                 const res = await response.json();
 
                 if (res.success) {
+                    updateCalendarDayBadge(dateStr, res.count, (res.appointments || []).some(a => a.status === 'pending'));
                     if (headingEl) headingEl.textContent = `${ {{ \Illuminate\Support\Js::from(__('مواعيد:')) }} } ${res.date_formatted}`;
                     if (countEl) countEl.textContent = `${res.count} ${ {{ \Illuminate\Support\Js::from(__('موعد')) }} }`;
 

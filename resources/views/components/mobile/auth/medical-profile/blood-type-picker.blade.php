@@ -1,6 +1,6 @@
 @props([
     'name' => 'blood_type',
-    'default' => 'O+',
+    'default' => '', // nothing chosen: a wrong blood type in a medical file is worse than none
 ])
 
 {{--
@@ -27,7 +27,11 @@
         <div class="flex items-center gap-2 min-w-0">
             <span class="material-symbols-outlined text-[17px] text-rose-500 shrink-0" aria-hidden="true">water_drop</span>
             <span id="bloodtype-selected-label" class="text-xs font-bold text-clinic-text">
-                {{ $default }} ({{ __('mobile.complete_profile.blood_type_label') }})
+                @if ($default !== '')
+                    {{ $default }} ({{ __('mobile.complete_profile.blood_type_label') }})
+                @else
+                    <span class="text-clinic-muted">{{ __('اختر فصيلة الدم') }}</span>
+                @endif
             </span>
         </div>
         <span class="material-symbols-outlined text-[18px] text-clinic-muted transition-transform duration-200 shrink-0" id="bloodtype-chevron">expand_more</span>

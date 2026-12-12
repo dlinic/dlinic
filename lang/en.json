@@ -4220,5 +4220,6 @@
     "تاريخ الميلاد غير مطابق للرقم القومي.": "Birth date does not match the national ID.",
     "النوع غير مطابق للرقم القومي.": "Gender does not match the national ID.",
     "اختر الرقم القومي أو جواز السفر.": "Choose national ID or passport.",
-    "الرقم القومي مطلوب.": "National ID is required."
+    "الرقم القومي مطلوب.": "National ID is required.",
+    "اختر فصيلة الدم": "Choose blood type"
 }

@@ -364,7 +364,7 @@ class CompleteProfilePage {
                     };
 
                     const medicalProfile = {
-                        blood_type: bloodType,
+                        blood_type: bloodType || null,
                         conditions: selectedConditions,
                         allergies: allergies,
                         emergency_contact: emergencyContact,
