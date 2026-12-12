@@ -45,7 +45,7 @@
                         </p>
                         <label class="flex items-center justify-between gap-3 text-[11px] font-bold text-clinic-text">
                             <span>{{ __('أسمح له يشوف ملفي الطبي وروشتاتي') }}</span>
-                            <input type="checkbox" class="w-5 h-5 accent-[var(--clinic-primary,#0f766e)]" @checked($g['sees_medical'])
+                            <input type="checkbox" class="w-5 h-5 rounded-md text-clinic-primary focus:ring-clinic-primary border-clinic-border bg-clinic-bg cursor-pointer" @checked($g['sees_medical'])
                                    onchange="familyGuardianAccess({{ $g['link_id'] }}, { sees_medical: this.checked })">
                         </label>
                         <button type="button" onclick="familyGuardianAccess({{ $g['link_id'] }}, { remove: true }, true)"
