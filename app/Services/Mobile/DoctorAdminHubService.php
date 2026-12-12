@@ -5523,7 +5523,16 @@ HTML;
         ];
 
         if (isset($input['patient_id']) && ! empty($input['patient_id'])) {
-            $bookingPayload['patient_id'] = (int) $input['patient_id'];
+            // A registered patient picked from the search: must be this clinic's patient; book under their own record.
+            $picked = \App\Models\Patient::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->find((int) $input['patient_id']);
+            if (! $picked) {
+                return ['success' => false, 'status_code' => 422, 'message' => __('المريض المختار غير مسجل بهذه العيادة.')];
+            }
+            $bookingPayload['patient_id'] = (int) $picked->id;
+            $bookingPayload['patient_name'] = (string) $picked->name;
+            $bookingPayload['patient_phone'] = (string) $picked->phone;
         }
 
         $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -6038,6 +6047,41 @@ HTML;
     }
 
     /** Resolve the authenticated clinic actor without falling back to another doctor. */
+    /**
+     * Reception's walk-in search: this clinic's registered patients by name or phone (same
+     * access as the patients screen), so a patient who already has the app is picked, not retyped.
+     */
+    public function searchWalkInPatients(string $term): array
+    {
+        $clinic = $this->getActiveClinic();
+        $actor = $this->resolvePatientDataActor();
+        $clinicId = (int) ($clinic?->id ?? 0);
+        $term = trim($term);
+        if (! $clinicId || ! $actor || mb_strlen($term) < 2 || ! $this->canReadPatientData($actor, $clinicId)) {
+            return [];
+        }
+
+        $query = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinicId);
+        if ($actor->staff_type === 'doctor') {
+            app(\Modules\Patient\Services\DoctorPatientAccessService::class)->scopePatientsForDoctor($query, $actor, $clinicId);
+        }
+
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        return $query->where(fn ($q) => $q->where('name', 'LIKE', $like)->orWhere('phone', 'LIKE', $like))
+            ->orderBy('name')
+            ->limit(15)
+            ->get(['id', 'name', 'phone', 'age', 'global_profile_id'])
+            ->map(fn ($p) => [
+                'id' => (int) $p->id,
+                'name' => (string) $p->name,
+                'phone' => (string) $p->phone,
+                'age' => $p->age ? (int) $p->age : null,
+                'has_app' => $p->global_profile_id !== null,
+            ])
+            ->all();
+    }
+
     private function resolvePatientDataActor(): ?\Modules\Clinic\Models\ClinicStaff
     {
         $staff = auth()->guard('staff')->user();

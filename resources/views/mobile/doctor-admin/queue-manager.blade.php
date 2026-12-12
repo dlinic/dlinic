@@ -239,6 +239,7 @@
 
                 <!-- حقول الحجز المباشر -->
                 <div class="space-y-3 pt-1">
+                    <x-mobile.doctor-admin.walkin-patient-picker prefix="walkin">
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('اسم المريض بالكامل') }} <span class="text-rose-500">*</span></label>
                         <input type="text" id="walkin-name" placeholder="{{ __('مثال: ياسمين أحمد محمود') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
@@ -254,6 +255,7 @@
                             <input type="text" id="walkin-age" placeholder="{{ __('مثال: 29 سنة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                         </div>
                     </div>
+                    </x-mobile.doctor-admin.walkin-patient-picker>
 
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('الفرع') }} <span class="text-rose-500">*</span></label>
@@ -352,8 +354,7 @@
             setTimeout(() => {
                 card.classList.remove('translate-y-full');
                 card.classList.add('translate-y-0');
-                const nameInput = document.getElementById('walkin-name');
-                if (nameInput) nameInput.focus();
+                walkinPickerReset('walkin', true);
             }, 10);
         }
 
@@ -485,9 +486,17 @@
         }
 
         async function submitWalkInPatient() {
-            const name = document.getElementById('walkin-name')?.value?.trim();
-            const phone = document.getElementById('walkin-phone')?.value?.trim();
-            const age = document.getElementById('walkin-age')?.value?.trim() || '';
+            // A registered patient picked from the search, or a new patient typed in by hand.
+            const picked = walkinPickedPatient('walkin');
+            const isNew = walkinPickerIsNew('walkin');
+            const name = picked ? picked.name : document.getElementById('walkin-name')?.value?.trim();
+            const phone = picked ? picked.phone : document.getElementById('walkin-phone')?.value?.trim();
+            const age = picked ? (picked.age || '') : (document.getElementById('walkin-age')?.value?.trim() || '');
+
+            if (!picked && !isNew) {
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('ابحث عن المريض واختره، أو سجّله كمريض جديد.')) }}, 'warning');
+                return;
+            }
             const branchId = document.getElementById('walkin-branch')?.value;
             const doctorId = document.getElementById('walkin-doctor')?.value;
             const serviceId = document.getElementById('walkin-service')?.value;
@@ -515,6 +524,7 @@
                         'Accept': 'application/json'
                     },
                     body: JSON.stringify({
+                        patient_id: picked ? picked.id : null,
                         patient_name: name,
                         patient_phone: phone,
                         branch_id: Number(branchId),

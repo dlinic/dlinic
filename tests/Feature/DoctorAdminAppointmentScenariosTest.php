@@ -127,6 +127,48 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_reception_searches_and_books_a_registered_patient_without_retyping(): void
+    {
+        $viewPatients = Permission::firstOrCreate(['key' => 'view_patients'], ['name' => 'view_patients', 'is_active' => true]);
+        $this->secretary->role->permissions()->attach($viewPatients->id);
+        $ahmed = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'أحمد سامي', 'phone' => '01090000201', 'age' => 38]);
+        $otherClinic = Clinic::create(['specialty_id' => $this->clinic->specialty_id, 'name' => 'عيادة أخرى', 'doctor_name' => 'د. آخر', 'doctor_phone' => '01011113333', 'primary_color' => '#0284c7', 'slug' => 'other-clinic', 'status' => 'active']);
+        $stranger = Patient::create(['clinic_id' => $otherClinic->id, 'name' => 'أحمد آخر', 'phone' => '01090000999']);
+
+        $found = $this->actingAs($this->secretary, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->getJson('/mobile/doctor-admin/queue/walk-in/patients?q='.urlencode('أحمد'))
+            ->assertOk()->json('data.patients');
+        $this->assertSame([$ahmed->id], array_column($found, 'id'));
+        $this->assertSame('01090000201', $found[0]['phone']);
+
+        $byPhone = $this->actingAs($this->secretary, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->getJson('/mobile/doctor-admin/queue/walk-in/patients?q=0000201')->json('data.patients');
+        $this->assertSame([$ahmed->id], array_column($byPhone, 'id'));
+
+        // Booking by patient_id alone: no name or phone typed, booked under the existing record.
+        $this->actingAs($this->secretary, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->postJson('/mobile/doctor-admin/appointments/walk-in', [
+                'patient_id' => $ahmed->id,
+                'branch_id' => $this->branch->id,
+                'service_id' => $this->service->id,
+                'appointment_date' => Carbon::today()->toDateString(),
+                'start_time' => '17:00',
+            ])->assertStatus(201);
+        $this->assertSame(1, Appointment::where('patient_id', $ahmed->id)->count());
+        $this->assertSame(1, Patient::where('clinic_id', $this->clinic->id)->where('phone', '01090000201')->count());
+
+        // Another clinic's patient cannot be booked here.
+        $this->actingAs($this->secretary, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->postJson('/mobile/doctor-admin/appointments/walk-in', [
+                'patient_id' => $stranger->id,
+                'branch_id' => $this->branch->id,
+                'service_id' => $this->service->id,
+                'appointment_date' => Carbon::today()->toDateString(),
+                'start_time' => '18:00',
+            ])->assertStatus(422);
+        $this->assertSame(0, Appointment::where('patient_id', $stranger->id)->count());
+    }
+
     public function test_staff_can_create_walk_in_appointment_for_unregistered_patient(): void
     {
         $payload = [

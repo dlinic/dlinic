@@ -1856,11 +1856,19 @@ class DoctorAdminHubController extends Controller
     /**
      * Create an in-clinic walk-in appointment by doctor or receptionist.
      */
+    /** Walk-in sheet: search this clinic's registered patients by name or phone. */
+    public function walkInPatientSearch(Request $request): JsonResponse
+    {
+        $patients = $this->adminHubService->searchWalkInPatients((string) $request->query('q', ''));
+
+        return $this->mobileApiResponse(['success' => true, 'data' => ['patients' => $patients]]);
+    }
+
     public function storeWalkInAppointment(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'patient_name' => 'required|string|max:255',
-            'patient_phone' => 'required|string|max:30',
+            'patient_name' => 'required_without:patient_id|nullable|string|max:255',
+            'patient_phone' => 'required_without:patient_id|nullable|string|max:30',
             'branch_id' => 'nullable|integer',
             'service_id' => 'nullable|integer',
             'clinic_staff_id' => 'nullable|integer',

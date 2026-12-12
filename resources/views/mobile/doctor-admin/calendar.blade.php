@@ -323,21 +323,23 @@
             </div>
 
             <form id="walkin-form" onsubmit="event.preventDefault(); submitWalkInAppointment();" class="space-y-3">
+                <x-mobile.doctor-admin.walkin-patient-picker prefix="walkin-cal">
                 <div class="space-y-1">
                     <label class="text-[11px] font-bold text-clinic-text block">{{ __('اسم المريض') }} <span class="text-rose-500">*</span></label>
-                    <input type="text" id="walkin-patient-name" required placeholder="{{ __('اسم المريض ثلاثي...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                    <input type="text" id="walkin-patient-name" placeholder="{{ __('اسم المريض ثلاثي...') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('رقم الهاتف') }} <span class="text-rose-500">*</span></label>
-                        <input type="tel" id="walkin-patient-phone" required placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden text-start" />
+                        <input type="tel" id="walkin-patient-phone" placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden text-start" />
                     </div>
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('السن (اختياري)') }}</label>
                         <input type="text" id="walkin-patient-age" placeholder="{{ __('مثال: 32 سنة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                     </div>
                 </div>
+                </x-mobile.doctor-admin.walkin-patient-picker>
 
                 <div class="space-y-1">
                     <label class="text-[11px] font-bold text-clinic-text block">{{ __('الفرع') }} <span class="text-rose-500">*</span></label>
@@ -557,17 +559,27 @@
         function openWalkInModal() {
             document.getElementById('walkin-date').value = currentSelectedDate;
             document.getElementById('walkin-modal').classList.remove('hidden');
+            walkinPickerReset('walkin-cal');
         }
 
         function closeWalkInModal() {
             document.getElementById('walkin-modal').classList.add('hidden');
             document.getElementById('walkin-form')?.reset();
+            walkinPickerReset('walkin-cal');
         }
 
         async function submitWalkInAppointment() {
-            const name = document.getElementById('walkin-patient-name')?.value?.trim();
-            const phone = document.getElementById('walkin-patient-phone')?.value?.trim();
-            const age = document.getElementById('walkin-patient-age')?.value?.trim();
+            // A registered patient picked from the search, or a new patient typed in by hand.
+            const picked = walkinPickedPatient('walkin-cal');
+            const isNew = walkinPickerIsNew('walkin-cal');
+            const name = picked ? picked.name : document.getElementById('walkin-patient-name')?.value?.trim();
+            const phone = picked ? picked.phone : document.getElementById('walkin-patient-phone')?.value?.trim();
+            const age = picked ? (picked.age || '') : document.getElementById('walkin-patient-age')?.value?.trim();
+
+            if (!picked && !isNew) {
+                showAppToast({{ \Illuminate\Support\Js::from(__('ابحث عن المريض واختره، أو سجّله كمريض جديد.')) }}, 'warning');
+                return;
+            }
             const branchId = document.getElementById('walkin-branch-id')?.value;
             const serviceId = document.getElementById('walkin-service-id')?.value;
             const date = document.getElementById('walkin-date')?.value || currentSelectedDate;
@@ -592,6 +604,7 @@
                         'Accept': 'application/json'
                     },
                     body: JSON.stringify({
+                        patient_id: picked ? picked.id : null,
                         patient_name: name,
                         patient_phone: phone,
                         branch_id: branchId ? parseInt(branchId) : null,

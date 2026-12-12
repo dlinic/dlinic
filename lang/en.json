@@ -4170,5 +4170,18 @@
     "تمت القراءة": "Read",
     "تم استلام المبلغ": "Cash received",
     "انتهى الكشف ولم يتم تحصيل المبلغ": "Visit finished, payment not collected",
-    "تأكيد استلام المبلغ نقداً من المريض؟": "Confirm you received the cash from the patient?"
+    "تأكيد استلام المبلغ نقداً من المريض؟": "Confirm you received the cash from the patient?",
+    "ابحث عن مريض مسجل بالعيادة": "Search a registered patient",
+    "اكتب اسم المريض أو رقم هاتفه": "Type the patient's name or phone",
+    "نتائج البحث عن المرضى": "Patient search results",
+    "مريض جديد أو ليس لديه التطبيق": "New patient or no app",
+    "تغيير": "Change",
+    "بيانات مريض جديد": "New patient details",
+    "اختيار مريض مسجل": "Pick a registered patient",
+    "جارٍ البحث...": "Searching...",
+    "لا يوجد مريض مسجل بهذا الاسم أو الرقم. سجّله كمريض جديد.": "No registered patient with this name or number. Add them as a new patient.",
+    "تعذر البحث الآن، حاول مرة أخرى.": "Search failed, please try again.",
+    "لديه التطبيق": "Has the app",
+    "المريض المختار غير مسجل بهذه العيادة.": "The chosen patient is not registered at this clinic.",
+    "ابحث عن المريض واختره، أو سجّله كمريض جديد.": "Search and pick the patient, or add them as a new patient."
 }
