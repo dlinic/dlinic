@@ -38,7 +38,7 @@
                                 data-phone="{{ $member['phone'] ?? '' }}"
                                 class="booking-for-chip px-3 py-2 rounded-xl text-[11px] font-bold border cursor-pointer transition-all bg-clinic-bg-subtle text-clinic-text border-clinic-border">
                             {{ \Illuminate\Support\Str::before($member['name'].' ', ' ') }}
-                            <span class="text-clinic-muted font-bold">({{ $member['relationship_label'] }})</span>
+                            <span class="opacity-75 font-bold">({{ $member['relationship_label'] }})</span>
                         </button>
                     @endforeach
                 </div>

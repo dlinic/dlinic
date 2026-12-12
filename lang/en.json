@@ -4301,5 +4301,6 @@
     "تم حفظ الرقم القومي.": "National ID saved.",
     "تم الحذف.": "Removed.",
     "حدث خطأ، حاول مرة أخرى.": "Something went wrong, try again.",
-    "هيتشال :name من قائمة عائلتك. ملفه الطبي في العيادة بيفضل محفوظ زي ما هو.": ":name will be removed from your family list. Their medical file at the clinic stays as it is."
+    "هيتشال :name من قائمة عائلتك. ملفه الطبي في العيادة بيفضل محفوظ زي ما هو.": ":name will be removed from your family list. Their medical file at the clinic stays as it is.",
+    "الحجز ده ملغي، فمفيش رمز حضور.": "This booking is cancelled, so there is no check-in code."
 }
