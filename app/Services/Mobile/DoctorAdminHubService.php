@@ -5533,6 +5533,45 @@ HTML;
             $bookingPayload['patient_id'] = (int) $picked->id;
             $bookingPayload['patient_name'] = (string) $picked->name;
             $bookingPayload['patient_phone'] = (string) $picked->phone;
+        } else {
+            // A new patient typed in by hand. One phone can belong to several patients (a mother's
+            // number for her children): when the number already has files here, reception chooses.
+            $phone = $bookingPayload['patient_phone'];
+            if ($phone === '') {
+                return ['success' => false, 'status_code' => 422, 'message' => __('يرجى تحديد المريض أو إدخال رقم هاتفه لإتمام الحجز.')];
+            }
+            $onThisPhone = \App\Models\Patient::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('phone', $phone)
+                ->orderBy('id')
+                ->get(['id', 'name', 'phone', 'age', 'global_profile_id']);
+            if ($onThisPhone->isNotEmpty() && empty($input['new_patient'])) {
+                return [
+                    'success' => false,
+                    'status_code' => 409,
+                    'code' => 'PHONE_HAS_PATIENTS',
+                    'message' => __('هذا الرقم مسجل عليه مريض بالعيادة. اختر المريض أو أضف مريضاً جديداً بنفس الرقم.'),
+                    'data' => ['patients' => $onThisPhone->map(fn ($p) => [
+                        'id' => (int) $p->id,
+                        'name' => (string) $p->name,
+                        'phone' => (string) $p->phone,
+                        'age' => $p->age ? (int) $p->age : null,
+                        'has_app' => $p->global_profile_id !== null,
+                    ])->values()->all()],
+                ];
+            }
+
+            // The number has an app account with no file in this clinic yet: the file is theirs,
+            // so the clinic shows in their app and the booking reaches them.
+            $accountId = app(\App\Services\Patient\PatientAccountLinker::class)->accountForNewClinicFile((int) $clinic->id, $phone);
+            $newPatient = \App\Models\Patient::create([
+                'clinic_id' => $clinic->id,
+                'name' => $bookingPayload['patient_name'] !== '' ? $bookingPayload['patient_name'] : __('مريض بالعيادة'),
+                'phone' => $phone,
+                'global_profile_id' => $accountId,
+                'phone_verified_at' => now(),
+            ]);
+            $bookingPayload['patient_id'] = (int) $newPatient->id;
         }
 
         $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5541,6 +5580,9 @@ HTML;
         if (($res['success'] ?? false) === true) {
             $appointmentId = $res['data']['id'] ?? ($res['data']['appointment']['id'] ?? null);
             $this->logAction('appointment.walkin_created', "Created walk-in appointment #{$appointmentId} for {$bookingPayload['patient_name']}");
+            if ($appointmentId) {
+                \App\Jobs\SendBookingMessageToPatientJob::dispatchForNoAppPatient((int) $appointmentId);
+            }
         }
 
         return $res;

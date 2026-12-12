@@ -997,9 +997,13 @@ class UnifiedAuthService
                     'phone_verified_at' => now(),
                 ]);
 
+                // Clinic files reception already made on this (now verified) phone become this account's.
+                $linkedFiles = app(\App\Services\Patient\PatientAccountLinker::class)->linkExistingClinicFiles($globalProfile);
+
                 if ($resolvedClinicId) {
-                    // Create patient record for the specific joined clinic
-                    $patient = Patient::create([
+                    // The clinic's existing file when reception made one, otherwise a new one.
+                    $patient = $linkedFiles->first(fn ($file) => (int) $file->clinic_id === (int) $resolvedClinicId)
+                        ?? Patient::create([
                         'clinic_id' => $resolvedClinicId,
                         'phone' => $phone,
                         'name' => $tempData['name'],
@@ -1868,6 +1872,9 @@ class UnifiedAuthService
         $patientClinic = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $globalProfile->id)
             ->where('clinic_id', $clinic->id)
             ->first();
+
+        // A file reception already made on this phone (a visit before the app) becomes theirs.
+        $patientClinic ??= app(\App\Services\Patient\PatientAccountLinker::class)->claimClinicFile($globalProfile, (int) $clinic->id);
 
         $isNewlyJoined = false;
         if (! $patientClinic) {

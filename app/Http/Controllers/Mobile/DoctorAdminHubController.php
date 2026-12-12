@@ -1876,6 +1876,7 @@ class DoctorAdminHubController extends Controller
             'start_time' => 'nullable|date_format:H:i',
             'notes' => 'nullable|string|max:1000',
             'patient_id' => 'nullable|integer',
+            'new_patient' => 'nullable|boolean',
         ]);
 
         $res = $this->adminHubService->storeWalkInAppointment($validated);

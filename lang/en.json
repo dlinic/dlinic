@@ -4183,5 +4183,8 @@
     "تعذر البحث الآن، حاول مرة أخرى.": "Search failed, please try again.",
     "لديه التطبيق": "Has the app",
     "المريض المختار غير مسجل بهذه العيادة.": "The chosen patient is not registered at this clinic.",
-    "ابحث عن المريض واختره، أو سجّله كمريض جديد.": "Search and pick the patient, or add them as a new patient."
+    "ابحث عن المريض واختره، أو سجّله كمريض جديد.": "Search and pick the patient, or add them as a new patient.",
+    "هذا الرقم مسجل عليه بالفعل. هل هو نفس المريض؟": "This number is already registered. Is it the same patient?",
+    "لا، أضف مريضاً جديداً بنفس الرقم": "No, add a new patient with the same number",
+    "هذا الرقم مسجل عليه مريض بالعيادة. اختر المريض أو أضف مريضاً جديداً بنفس الرقم.": "This number already belongs to a patient here. Pick the patient or add a new one with the same number."
 }

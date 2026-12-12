@@ -38,6 +38,8 @@
             <button type="button" onclick="walkinPickerReset('{{ $prefix }}', true)" class="text-[10px] font-black text-clinic-primary cursor-pointer">{{ __('اختيار مريض مسجل') }}</button>
         </div>
         {{ $slot }}
+        {{-- Filled when the typed number already has patients in this clinic (one phone, several patients). --}}
+        <div id="{{ $prefix }}-phone-matches" class="hidden space-y-1.5 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5"></div>
     </div>
 </div>
 
@@ -45,12 +47,15 @@
     <script>
         (function () {
             const state = {};
+            const forceNew = {};
             const timers = {};
             const texts = {
                 searching: {{ \Illuminate\Support\Js::from(__('جارٍ البحث...')) }},
                 none: {{ \Illuminate\Support\Js::from(__('لا يوجد مريض مسجل بهذا الاسم أو الرقم. سجّله كمريض جديد.')) }},
                 failed: {{ \Illuminate\Support\Js::from(__('تعذر البحث الآن، حاول مرة أخرى.')) }},
                 hasApp: {{ \Illuminate\Support\Js::from(__('لديه التطبيق')) }},
+                phoneTaken: {{ \Illuminate\Support\Js::from(__('هذا الرقم مسجل عليه بالفعل. هل هو نفس المريض؟')) }},
+                addNew: {{ \Illuminate\Support\Js::from(__('لا، أضف مريضاً جديداً بنفس الرقم')) }},
                 years: {{ \Illuminate\Support\Js::from(__(' سنة')) }},
             };
             const el = (prefix, part) => document.getElementById(`${prefix}-${part}`);
@@ -74,8 +79,12 @@
 
             window.walkinPickerIsNew = (prefix) => !el(prefix, 'manual')?.classList.contains('hidden');
 
+            window.walkinPickerForceNew = (prefix) => !!forceNew[prefix];
+
             window.walkinPickerReset = (prefix, focusSearch = false) => {
                 state[prefix] = null;
+                forceNew[prefix] = false;
+                hidePhoneMatches(prefix);
                 show(el(prefix, 'picked'), false, 'flex');
                 show(el(prefix, 'manual'), false);
                 show(el(prefix, 'search-box'), true);
@@ -87,6 +96,8 @@
 
             window.walkinPickerNewPatient = (prefix) => {
                 state[prefix] = null;
+                forceNew[prefix] = false;
+                hidePhoneMatches(prefix);
                 show(el(prefix, 'search-box'), false);
                 show(el(prefix, 'picked'), false, 'flex');
                 show(el(prefix, 'manual'), true);
@@ -101,8 +112,66 @@
                 }
             };
 
+            const hidePhoneMatches = (prefix) => {
+                const box = el(prefix, 'phone-matches');
+                if (!box) return;
+                box.innerHTML = '';
+                box.classList.add('hidden');
+            };
+
+            const patientRow = (p) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full flex items-center justify-between gap-2 text-start bg-clinic-card hover:bg-clinic-primary/10 border border-clinic-border rounded-xl px-3 py-2 transition-all active:scale-[0.99] cursor-pointer';
+                const info = document.createElement('span');
+                info.className = 'min-w-0';
+                const name = document.createElement('span');
+                name.className = 'block text-xs font-black text-clinic-text truncate';
+                name.textContent = p.name;
+                const meta = document.createElement('span');
+                meta.className = 'block text-[10px] font-bold text-clinic-muted truncate dir-ltr text-start';
+                meta.textContent = [p.phone, p.age ? `${p.age}${texts.years}` : ''].filter(Boolean).join(' • ');
+                info.append(name, meta);
+                btn.appendChild(info);
+                if (p.has_app) {
+                    const badge = document.createElement('span');
+                    badge.className = 'shrink-0 text-[9px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-md px-1.5 py-0.5';
+                    badge.textContent = texts.hasApp;
+                    btn.appendChild(badge);
+                }
+                return btn;
+            };
+
+            /**
+             * The server answered that this number already has patients here: reception picks one of
+             * them or adds a new patient on the same number; either way the form is sent again.
+             */
+            window.walkinPickerShowPhoneMatches = (prefix, patients, resubmit) => {
+                const box = el(prefix, 'phone-matches');
+                if (!box) return;
+                box.innerHTML = '';
+                const title = document.createElement('p');
+                title.className = 'text-[10.5px] font-black text-amber-700 dark:text-amber-300';
+                title.textContent = texts.phoneTaken;
+                box.appendChild(title);
+                (patients || []).forEach((p) => {
+                    const btn = patientRow(p);
+                    btn.addEventListener('click', () => { pick(prefix, p); resubmit(); });
+                    box.appendChild(btn);
+                });
+                const addNew = document.createElement('button');
+                addNew.type = 'button';
+                addNew.className = 'w-full text-[11px] font-black text-clinic-primary bg-clinic-card border border-dashed border-clinic-primary/40 rounded-xl py-2 cursor-pointer';
+                addNew.textContent = texts.addNew;
+                addNew.addEventListener('click', () => { forceNew[prefix] = true; hidePhoneMatches(prefix); resubmit(); });
+                box.appendChild(addNew);
+                box.classList.remove('hidden');
+            };
+
             const pick = (prefix, patient) => {
                 state[prefix] = patient;
+                forceNew[prefix] = false;
+                hidePhoneMatches(prefix);
                 el(prefix, 'picked-name').textContent = patient.name;
                 el(prefix, 'picked-meta').textContent = [patient.phone, patient.age ? `${patient.age}${texts.years}` : ''].filter(Boolean).join(' • ');
                 show(el(prefix, 'search-box'), false);

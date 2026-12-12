@@ -525,6 +525,7 @@
                     },
                     body: JSON.stringify({
                         patient_id: picked ? picked.id : null,
+                        new_patient: walkinPickerForceNew('walkin'),
                         patient_name: name,
                         patient_phone: phone,
                         branch_id: Number(branchId),
@@ -535,6 +536,13 @@
                 });
 
                 const res = await response.json();
+
+                // The number already has patients here: choose one, or add a new patient on it.
+                if (res.code === 'PHONE_HAS_PATIENTS') {
+                    walkinPickerShowPhoneMatches('walkin', res.data?.patients || [], () => submitWalkInPatient());
+                    if (window.showToast) window.showToast(res.message, 'warning');
+                    return;
+                }
 
                 if (res.success) {
                     if (window.showToast) window.showToast(`${ {{ \Illuminate\Support\Js::from(__('تم تسجيل حجز Walk-in للمريض (')) }} }${name}${ {{ \Illuminate\Support\Js::from(__(') بنجاح ⚡')) }} }`, 'success');

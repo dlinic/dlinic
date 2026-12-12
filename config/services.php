@@ -85,6 +85,14 @@ return [
         'token' => env('ULTRAMSG_TOKEN'),
     ],
 
+    // Booking message to a patient booked at reception who has no app account (details + app link).
+    // Off until a messaging provider is connected; channel is sms or whatsapp.
+    'booking_message' => [
+        'enabled' => (bool) env('BOOKING_MESSAGE_ENABLED', false),
+        'channel' => env('BOOKING_MESSAGE_CHANNEL', 'sms'),
+        'app_link' => env('BOOKING_MESSAGE_APP_LINK', env('APP_URL')),
+    ],
+
     'r2' => [
         'account_id' => env('R2_ACCOUNT_ID'),
         'access_key_id' => env('R2_ACCESS_KEY_ID'),

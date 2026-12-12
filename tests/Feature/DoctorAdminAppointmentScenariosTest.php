@@ -169,6 +169,140 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         $this->assertSame(0, Appointment::where('patient_id', $stranger->id)->count());
     }
 
+    private function walkIn(array $extra): \Illuminate\Testing\TestResponse
+    {
+        return $this->actingAs($this->secretary, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->postJson('/mobile/doctor-admin/appointments/walk-in', array_merge([
+                'branch_id' => $this->branch->id,
+                'service_id' => $this->service->id,
+                'appointment_date' => Carbon::today()->toDateString(),
+            ], $extra));
+    }
+
+    public function test_walk_in_on_a_phone_that_has_patients_asks_then_adds_a_second_patient(): void
+    {
+        $mother = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'يوسف (طفل)', 'phone' => '01055550001']);
+
+        // Same number, new name: reception is asked who it is instead of booking on Youssef's file.
+        $ask = $this->walkIn(['patient_name' => 'عمر', 'patient_phone' => '01055550001', 'start_time' => '17:00'])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'PHONE_HAS_PATIENTS');
+        $this->assertSame([$mother->id], array_column($ask->json('data.patients'), 'id'));
+        $this->assertSame(0, Appointment::count());
+
+        // "Add a new patient on the same number": a second file on that phone.
+        $this->walkIn(['patient_name' => 'عمر', 'patient_phone' => '01055550001', 'start_time' => '17:00', 'new_patient' => true])
+            ->assertStatus(201);
+        $files = Patient::where('clinic_id', $this->clinic->id)->where('phone', '01055550001')->orderBy('id')->get();
+        $this->assertSame(['يوسف (طفل)', 'عمر'], $files->pluck('name')->all());
+        $this->assertSame($files[1]->id, (int) Appointment::value('patient_id'));
+
+        // Picking Youssef from the list books on his own file.
+        $this->walkIn(['patient_id' => $mother->id, 'start_time' => '18:00'])->assertStatus(201);
+        $this->assertSame(1, Appointment::where('patient_id', $mother->id)->count());
+    }
+
+    public function test_walk_in_for_an_app_user_of_another_clinic_joins_their_account(): void
+    {
+        $account = \Modules\Auth\Models\PatientGlobalProfile::create([
+            'phone' => '01055550002', 'name' => 'منى من عيادة أخرى', 'password' => bcrypt('secret123'), 'phone_verified_at' => now(),
+        ]);
+
+        $this->walkIn(['patient_name' => 'منى', 'patient_phone' => '01055550002', 'start_time' => '17:00'])->assertStatus(201);
+        $file = Patient::where('clinic_id', $this->clinic->id)->where('phone', '01055550002')->sole();
+        $this->assertSame($account->id, (int) $file->global_profile_id, 'the new clinic file belongs to her app account');
+
+        // A second person on her number (her child) is a separate file, not her account.
+        $this->walkIn(['patient_name' => 'ابنها', 'patient_phone' => '01055550002', 'start_time' => '18:00', 'new_patient' => true])->assertStatus(201);
+        $child = Patient::where('clinic_id', $this->clinic->id)->where('name', 'ابنها')->sole();
+        $this->assertNull($child->global_profile_id);
+    }
+
+    public function test_sign_up_links_the_reception_file_and_leaves_shared_phone_files(): void
+    {
+        $reception = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'الحاج محمود', 'phone' => '01055550003', 'phone_verified_at' => now()]);
+        $visit = Appointment::create([
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'patient_id' => $reception->id,
+            'clinic_staff_id' => $this->doctor->id, 'service_id' => $this->service->id,
+            'appointment_date' => Carbon::today()->toDateString(), 'start_time' => '11:00:00', 'end_time' => '11:30:00',
+            'status' => 'completed', 'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        $other = Clinic::create(['specialty_id' => $this->clinic->specialty_id, 'name' => 'عيادة أطفال', 'doctor_name' => 'د. آخر', 'doctor_phone' => '01011113334', 'primary_color' => '#0284c7', 'slug' => 'kids-clinic', 'status' => 'active']);
+        $kidA = Patient::create(['clinic_id' => $other->id, 'name' => 'طفل 1', 'phone' => '01055550003']);
+        $kidB = Patient::create(['clinic_id' => $other->id, 'name' => 'طفل 2', 'phone' => '01055550003']);
+
+        \Illuminate\Support\Facades\Cache::put("register_temp_{$this->clinic->id}_01055550003", [
+            'name' => 'محمود أحمد', 'phone' => '01055550003', 'password_hash' => bcrypt('secret123'),
+            'gender' => 'male', 'birth_date' => '1960-01-01', 'clinic_id' => $this->clinic->id,
+        ], 600);
+        \App\Models\PatientOtp::create([
+            'clinic_id' => $this->clinic->id, 'phone' => '01055550003', 'code' => '998877',
+            'purpose' => 'registration', 'is_used' => false, 'expires_at' => now()->addMinutes(5),
+        ]);
+
+        $result = app(\App\Services\Auth\UnifiedAuthService::class)->patientRegisterStep2('01055550003', '998877', $this->clinic->id);
+        $this->assertTrue($result['success']);
+        $account = \Modules\Auth\Models\PatientGlobalProfile::where('phone', '01055550003')->sole();
+
+        // The reception file (with its past visit) is now the account's file in this clinic; no duplicate.
+        $this->assertSame($reception->id, (int) $result['user']->id);
+        $this->assertSame($account->id, (int) $reception->fresh()->global_profile_id);
+        $this->assertSame(1, Patient::where('clinic_id', $this->clinic->id)->where('phone', '01055550003')->count());
+        $this->assertSame($reception->id, (int) $visit->fresh()->patient_id);
+
+        // Two files on the number in the other clinic: who is the account holder is left for the family work.
+        $this->assertNull($kidA->fresh()->global_profile_id);
+        $this->assertNull($kidB->fresh()->global_profile_id);
+    }
+
+    public function test_joining_a_clinic_by_code_reuses_the_reception_file(): void
+    {
+        $account = \Modules\Auth\Models\PatientGlobalProfile::create([
+            'phone' => '01055550004', 'name' => 'سلمى', 'password' => bcrypt('secret123'), 'phone_verified_at' => now(),
+        ]);
+        $reception = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'سلمى', 'phone' => '01055550004']);
+
+        $claimed = app(\App\Services\Patient\PatientAccountLinker::class)->claimClinicFile($account, (int) $this->clinic->id);
+        $this->assertSame($reception->id, $claimed?->id);
+        $this->assertSame($account->id, (int) $reception->fresh()->global_profile_id);
+
+        // Two unlinked files on the number: nothing is claimed.
+        $account2 = \Modules\Auth\Models\PatientGlobalProfile::create(['phone' => '01055550005', 'name' => 'أم', 'password' => bcrypt('x12345678')]);
+        Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'طفل أ', 'phone' => '01055550005']);
+        Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'طفل ب', 'phone' => '01055550005']);
+        $this->assertNull(app(\App\Services\Patient\PatientAccountLinker::class)->claimClinicFile($account2, (int) $this->clinic->id));
+    }
+
+    public function test_booking_message_goes_only_to_a_no_app_patient_when_switched_on(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        config(['services.booking_message.enabled' => false]);
+        $this->walkIn(['patient_name' => 'بدون تطبيق', 'patient_phone' => '01055550006', 'start_time' => '17:00'])->assertStatus(201);
+        \Illuminate\Support\Facades\Queue::assertNothingPushed();
+
+        config(['services.booking_message.enabled' => true, 'services.booking_message.app_link' => 'https://dlinic.tech/app']);
+        $this->walkIn(['patient_name' => 'بدون تطبيق 2', 'patient_phone' => '01055550007', 'start_time' => '18:00'])->assertStatus(201);
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\SendBookingMessageToPatientJob::class, 1);
+
+        $appointment = Appointment::where('patient_id', Patient::where('phone', '01055550007')->value('id'))->sole();
+        $message = \App\Jobs\SendBookingMessageToPatientJob::messageFor($appointment->load(['patient', 'clinic']));
+        $this->assertStringContainsString('بدون تطبيق 2', $message);
+        $this->assertStringContainsString($this->clinic->name, $message);
+        $this->assertStringContainsString('https://dlinic.tech/app', $message);
+
+        // The job sends nothing to a patient who has the app (they get the in-app notification).
+        $sent = [];
+        $this->app->instance(\App\Services\OtpSenderService::class, new class($sent) extends \App\Services\OtpSenderService {
+            public function __construct(public array &$log) {}
+            public function sendMessage(string $phone, string $message, string $channel = 'whatsapp'): bool { $this->log[] = $phone; return true; }
+        });
+        (new \App\Jobs\SendBookingMessageToPatientJob($appointment->id))->handle();
+        $this->assertSame(['01055550007'], $sent);
+        Patient::whereKey($appointment->patient_id)->update(['global_profile_id' => \Modules\Auth\Models\PatientGlobalProfile::create(['phone' => '01055550007', 'name' => 'x', 'password' => bcrypt('x12345678')])->id]);
+        (new \App\Jobs\SendBookingMessageToPatientJob($appointment->id))->handle();
+        $this->assertSame(['01055550007'], $sent);
+    }
+
     public function test_staff_can_create_walk_in_appointment_for_unregistered_patient(): void
     {
         $payload = [

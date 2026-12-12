@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jobs;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Modules\Appointment\Models\Appointment;
+
+/**
+ * A patient booked at reception who has no app account gets the booking details and the app
+ * link by SMS or WhatsApp (they receive no push). Off until a provider is connected:
+ * services.booking_message.enabled.
+ */
+class SendBookingMessageToPatientJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 2;
+
+    /** @var list<int> */
+    public array $backoff = [60];
+
+    public function __construct(public int $appointmentId) {}
+
+    /** Queue the message after the booking is saved, only when messages are switched on. */
+    public static function dispatchForNoAppPatient(int $appointmentId): void
+    {
+        if (! config('services.booking_message.enabled')) {
+            return;
+        }
+
+        static::dispatch($appointmentId)->afterCommit();
+    }
+
+    public static function messageFor(Appointment $appointment): string
+    {
+        $clinicName = (string) ($appointment->clinic?->name ?? '');
+        $date = $appointment->appointment_date ? $appointment->appointment_date->format('Y-m-d') : '';
+        $time = $appointment->start_time ? \Carbon\Carbon::parse((string) $appointment->start_time)->format('h:i A') : '';
+        $link = (string) config('services.booking_message.app_link');
+
+        return trim("مرحباً {$appointment->patient?->name}، تم تسجيل حجزك في {$clinicName} يوم {$date} الساعة {$time} (رقم الحجز {$appointment->booking_code}). "
+            ."حمّل تطبيق Dlinic بنفس رقم هاتفك لتتابع دورك وروشتاتك: {$link}");
+    }
+
+    public function handle(): void
+    {
+        if (! config('services.booking_message.enabled')) {
+            return;
+        }
+
+        $appointment = Appointment::withoutGlobalScopes()->with(['patient', 'clinic'])->find($this->appointmentId);
+        $patient = $appointment?->patient;
+        // Only for a patient with no app account; account holders get the in-app notification.
+        if (! $patient || $patient->global_profile_id || trim((string) $patient->phone) === '') {
+            return;
+        }
+
+        $sent = app(\App\Services\OtpSenderService::class)->sendMessage(
+            (string) $patient->phone,
+            self::messageFor($appointment),
+            (string) config('services.booking_message.channel', 'sms')
+        );
+        if (! $sent) {
+            Log::warning('Booking message to a no-app patient was not sent.', ['appointment_id' => $this->appointmentId]);
+        }
+    }
+}
