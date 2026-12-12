@@ -41,7 +41,7 @@
         {{-- Optional national ID: checked as typed; fills the age. Shown masked nowhere else. --}}
         <div class="space-y-1">
             <label for="{{ $prefix }}-national-id" class="text-[11px] font-bold text-clinic-text block">{{ __('الرقم القومي') }} <span class="text-clinic-muted font-bold">({{ __('اختياري') }})</span></label>
-            <input type="text" inputmode="numeric" maxlength="14" autocomplete="off" id="{{ $prefix }}-national-id" oninput="walkinPickerCheckId('{{ $prefix }}')" placeholder="{{ __('14 رقماً من البطاقة أو شهادة الميلاد') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden dir-ltr text-start" />
+            <input type="text" inputmode="numeric" maxlength="14" autocomplete="off" id="{{ $prefix }}-national-id" oninput="walkinPickerCheckId('{{ $prefix }}')" placeholder="{{ __('14 رقماً من البطاقة أو شهادة الميلاد') }}" class="placeholder:font-sans placeholder:tracking-normal w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden dir-ltr text-start" />
             <p id="{{ $prefix }}-national-id-hint" class="hidden text-[10px] font-bold"></p>
         </div>
         <p class="text-[10px] font-bold text-clinic-muted">{{ __('رقم الهاتف اختياري لطفل أقل من 16 سنة: اكتب سنه أو رقمه القومي.') }}</p>
@@ -137,7 +137,7 @@
                     return;
                 }
                 hint.className = 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400';
-                hint.textContent = `${texts.born} ${parsed.birth} • ${parsed.age}${texts.years} • ${parsed.male ? texts.male : texts.female}`;
+                hint.textContent = `${texts.born} \u2066${parsed.birth}\u2069 • ${parsed.age}${texts.years} • ${parsed.male ? texts.male : texts.female}`;
                 const ageInput = el(prefix, 'manual')?.querySelector('[data-walkin-age]');
                 if (ageInput) ageInput.value = String(parsed.age);
             };

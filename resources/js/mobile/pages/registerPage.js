@@ -648,7 +648,7 @@ class RegisterPage {
             if (genderInput) genderInput.value = parsed.gender;
             if (genderLabel) genderLabel.textContent = parsed.gender === 'male' ? texts.male : texts.female;
             if (derived) {
-                derived.textContent = `${texts.born} ${parsed.birth} • ${parsed.gender === 'male' ? texts.male : texts.female}`;
+                derived.textContent = `${texts.born} \u2066${parsed.birth}\u2069 • ${parsed.gender === 'male' ? texts.male : texts.female}`;
                 derived.classList.remove('hidden');
             }
         };

@@ -16,7 +16,7 @@
         <input type="text" id="register-national-id-input" name="national_id" inputmode="numeric" maxlength="14" autocomplete="off"
                data-placeholder-national="{{ __('14 رقماً كما في البطاقة') }}" data-placeholder-passport="{{ __('رقم جواز السفر') }}"
                placeholder="{{ __('14 رقماً كما في البطاقة') }}"
-               class="w-full bg-transparent border-0 text-xs font-bold font-mono text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start" dir="ltr" />
+               class="placeholder:font-sans placeholder:tracking-normal w-full bg-transparent border-0 text-xs font-bold font-mono text-clinic-text focus:outline-hidden outline-none focus:ring-0 p-0 text-start" dir="ltr" />
     </div>
     <p id="register-national-id-input-error" data-field-error="national_id" class="hidden text-[11px] font-bold text-clinic-danger text-start items-center gap-1 mt-1">
         <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">error</span>
