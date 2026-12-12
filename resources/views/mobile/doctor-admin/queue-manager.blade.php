@@ -60,6 +60,10 @@
             </div>
 
             <!-- 🌟 2.3 قائمة بطاقات المرضى بالطابور -->
+            @php
+                // A secretary or nurse without the prescription permission gets no "write prescription" button (the screen answers 403).
+                $canWritePrescriptions = \App\Support\DoctorAdminAccess::canOpen('prescriptions.create');
+            @endphp
             <div id="live-queue-patient-list" class="space-y-3">
                 @forelse (($data['live_queue']['queue_patients'] ?? []) as $index => $qp)
                     @php
@@ -122,10 +126,12 @@
                                             <span>EMR</span>
                                         </button>
 
+@if ($canWritePrescriptions)
                                         <a href="{{ route('mobile.doctor-admin.prescriptions.create', ['patient_id' => $qp['patient_id']]) }}" class="h-8 px-2 rounded-xl bg-clinic-primary-soft hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="{{ __('كتابة روشتة إلكترونية') }}">
                                             <span class="material-symbols-outlined text-[15px]">prescriptions</span>
                                             <span>{{ __('روشتة') }}</span>
                                         </a>
+                                        @endif
                                     @endif
 
                                     <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="h-8 px-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="{{ __('محادثة المريض') }}">
@@ -304,10 +310,12 @@
 
                 <!-- أزرار الإجراء السريع -->
                 <div id="emr-footer-actions" class="pt-2 flex items-center gap-2">
+@if ($canWritePrescriptions)
                     <a id="emr-write-rx-link" href="#" class="flex-1 bg-clinic-primary hover:bg-clinic-primary-hover text-white text-xs font-black py-2.5 px-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-95">
                         <span class="material-symbols-outlined text-[16px]">prescriptions</span>
                         <span>{{ __('كتابة روشتة جديدة') }}</span>
                     </a>
+                    @endif
                     <a id="emr-full-link" href="#" class="px-3.5 py-2.5 bg-clinic-card border border-clinic-border text-clinic-text hover:bg-clinic-bg-subtle text-xs font-bold rounded-xl transition-all flex items-center gap-1 shadow-2xs active:scale-95">
                         <span class="material-symbols-outlined text-[16px]">open_in_new</span>
                         <span>{{ __('الملف الكامل') }}</span>
@@ -367,7 +375,7 @@
             if (!modal || !card || !content) return;
 
             document.getElementById('emr-patient-title').textContent = patientName || {{ \Illuminate\Support\Js::from(__('الملف السريري للمريض')) }};
-            rxLink.href = `/mobile/doctor-admin/prescriptions/create?patient_id=${patientId}`;
+            if (rxLink) rxLink.href = `/mobile/doctor-admin/prescriptions/create?patient_id=${patientId}`;
             fullLink.href = `/mobile/doctor-admin/patients/${patientId}/emr`;
 
             content.innerHTML = `
@@ -622,8 +630,10 @@
             const targetId = id || ticket;
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
+            // Wait for the server: the card and the counters change only once the visit is really closed.
+            let data = null;
             try {
-                fetch(`/mobile/doctor-admin/queue/${targetId}/finish`, {
+                const response = await fetch(`/mobile/doctor-admin/queue/${targetId}/finish`, {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/json',
@@ -631,7 +641,15 @@
                         'X-CSRF-TOKEN': csrf || ''
                     }
                 });
-            } catch (e) {}
+                data = await response.json().catch(() => null);
+                if (!response.ok || !data || data.success === false) {
+                    if (window.showToast) window.showToast(data?.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
+                    return;
+                }
+            } catch (e) {
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
+                return;
+            }
 
             const currentCard = document.getElementById(`patient-row-${ticket}`);
             if (currentCard) {
@@ -650,6 +668,8 @@
             if (window.showToast) {
                 window.showToast(`${ {{ \Illuminate\Support\Js::from(__('تم إنهاء كشف المريض (')) }} }${name}${ {{ \Illuminate\Support\Js::from(__(') بنجاح ✅')) }} }`, 'success');
             }
+            // Refresh the counters (inside the room / waiting / completed), like the other queue actions.
+            setTimeout(() => window.location.reload(), 800);
         }
 
         async function callNextPatient() {
@@ -680,7 +700,7 @@
                 }
             } catch (e) {
                 if (window.showToast) {
-                    window.showToast({{ \Illuminate\Support\Js::from(__('تم إرسال نداء الدور للمريض التالي على شاشة الانتظار وهاتفه')) }}, 'success');
+                    window.showToast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
                 }
             } finally {
                 if (btn) btn.textContent = originalText;
