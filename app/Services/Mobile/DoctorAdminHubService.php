@@ -991,7 +991,8 @@ class DoctorAdminHubService
                             'status_label' => $statusLabel,
                             'arrival_time' => $appt->start_time ? \Carbon\Carbon::parse($appt->start_time)->format('h:i A') : null,
                             'mother_phone' => $phone,
-                            'payment_line' => ($staffLine = $this->staffPaymentLine($appt))['remaining'] > 0 ? $staffLine['text'] : null,
+                            // A no-show owes nothing at the desk, so it gets no "pays at the clinic" line.
+                            'payment_line' => ($staffLine = $this->staffPaymentLine($appt))['remaining'] > 0 && $status !== 'no_show' ? $staffLine['text'] : null,
                             // Reception can record the cash until it is received; a finished visit still owing turns red.
                             'cash_due' => $status === 'no_show' ? 0.0 : $staffLine['remaining'],
                             'unpaid_after_visit' => in_array($status, ['completed', 'served'], true) && $staffLine['remaining'] > 0,
