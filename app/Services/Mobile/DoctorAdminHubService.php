@@ -948,10 +948,11 @@ class DoctorAdminHubService
                         // QueueService stores in_consultation / checked_in / on_hold / no_show; this screen
                         // groups them as inside / waiting, so a patient called in shows as inside the room.
                         // A closed booking (no-show / completed) wins over a queue_status left at "waiting".
-                        $status = match (in_array($appt->status, ['no_show', 'completed'], true) ? $appt->status : ($appt->queue_status ?: $appt->status ?: 'waiting')) {
+                        $rawStatus = in_array($appt->status, ['no_show', 'completed'], true) ? $appt->status : ($appt->queue_status ?: $appt->status ?: 'waiting');
+                        $status = match ($rawStatus) {
                             'in_consultation', 'inside', 'in_progress', 'serving' => 'inside',
                             'checked_in' => 'waiting',
-                            default => $appt->queue_status ?: $appt->status ?: 'waiting',
+                            default => $rawStatus,
                         };
 
                         $statusLabel = match ($status) {
