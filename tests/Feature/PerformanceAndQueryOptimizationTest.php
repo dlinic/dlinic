@@ -187,6 +187,8 @@ class PerformanceAndQueryOptimizationTest extends TestCase
         $appointments = Appointment::where('clinic_id', $this->clinic->id)->orderBy('queue_number')->get();
         $appointments[0]->update(['queue_status' => 'in_consultation']);
         $appointments[1]->update(['status' => 'cancelled']);
+        // No-show keeps queue_status "waiting"; the screen must still show it as no-show, not waiting.
+        $appointments[2]->update(['status' => 'no_show', 'queue_status' => 'waiting']);
 
         $hubService = app(DoctorAdminHubService::class);
         $hubService->setActiveDoctorContext($this->clinic, $this->doctor);
@@ -196,7 +198,9 @@ class PerformanceAndQueryOptimizationTest extends TestCase
         $this->assertSame('inside', $first['status']);
         $this->assertSame($appointments[0]->queue_number, (int) $queue['current_ticket']);
         $this->assertNull(collect($queue['queue_patients'])->firstWhere('id', $appointments[1]->id));
-        $this->assertSame(23, (int) $queue['waiting_count']);
+        $noShow = collect($queue['queue_patients'])->firstWhere('id', $appointments[2]->id);
+        $this->assertTrue($noShow === null || $noShow['status'] === 'no_show');
+        $this->assertSame(22, (int) $queue['waiting_count']);
     }
 
     /**
