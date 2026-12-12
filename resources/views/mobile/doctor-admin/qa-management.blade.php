@@ -355,8 +355,7 @@
             const modalBody = modal.querySelector('div');
             modal.classList.remove('pointer-events-none', 'opacity-0');
             if (modalBody) modalBody.classList.remove('translate-y-full');
-            if (aEl) setTimeout(() => aEl.focus(), 150);
-        };
+            / No auto-focus: the doctor reads the patient/x27s question first; the keyboard would cover it./n        };
 
         window.closeEditAnswerModal = function () {
             const modal = document.getElementById('edit-answer-modal');

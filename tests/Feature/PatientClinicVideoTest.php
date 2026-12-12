@@ -350,18 +350,18 @@ class PatientClinicVideoTest extends TestCase
     }
 
     /**
-     * مكان لعدد المشاهدات تتحسب لو المريض شاف اكتر من 10 ثواني بمشاهده
+     * المشاهدة تتحسب لو المريض شاف 5 ثواني أو أكتر، أو خلّص فيديو أقصر من كده
      */
-    public function test_view_is_not_counted_if_watched_less_than_10_seconds(): void
+    public function test_view_is_not_counted_if_watched_less_than_5_seconds(): void
     {
         Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
 
         $initialViews = $this->video1->views_count;
 
-        // Watched 8 seconds (< 10s) -> should NOT increment views_count
+        // Watched 3 seconds (< 5s) -> should NOT increment views_count
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/patient/clinic-videos/{$this->video1->id}/view", [
-                'seconds_watched' => 8,
+                'seconds_watched' => 3,
             ]);
 
         $response->assertStatus(200);
@@ -370,7 +370,7 @@ class PatientClinicVideoTest extends TestCase
             'counted' => false,
             'data'    => [
                 'counted'         => false,
-                'seconds_watched' => 8,
+                'seconds_watched' => 3,
                 'views_count'     => $initialViews,
             ],
         ]);
@@ -378,13 +378,30 @@ class PatientClinicVideoTest extends TestCase
         $this->assertEquals($initialViews, $this->video1->fresh()->views_count);
     }
 
-    public function test_view_is_counted_if_watched_10_seconds_or_more(): void
+    public function test_short_video_watched_to_the_end_is_counted(): void
+    {
+        Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
+        $initialViews = $this->video1->views_count;
+
+        // A 3-second video watched to the end counts.
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson("/api/v1/patient/clinic-videos/{$this->video1->id}/view", [
+                'seconds_watched' => 3,
+                'completed' => true,
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true, 'counted' => true]);
+
+        $this->assertEquals($initialViews + 1, $this->video1->fresh()->views_count);
+    }
+
+    public function test_view_is_counted_if_watched_5_seconds_or_more(): void
     {
         Sanctum::actingAs($this->patient, ['clinic:' . $this->clinic->id]);
 
         $initialViews = $this->video1->views_count;
 
-        // Watched 15 seconds (>= 10s) -> should increment views_count
+        // Watched 15 seconds (>= 5s) -> should increment views_count
         $response = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
             ->postJson("/api/v1/patient/clinic-videos/{$this->video1->id}/view", [
                 'seconds_watched' => 15,

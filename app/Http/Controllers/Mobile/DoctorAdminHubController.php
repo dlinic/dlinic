@@ -1746,7 +1746,7 @@ class DoctorAdminHubController extends Controller
         }
         $res = $storyService->storeStory($clinicId, $payload, $request->file('video'));
         if (! empty($res['success'])) {
-            app(\App\Services\Mobile\ClinicContentNotifier::class)->storyPosted($clinicId);
+            app(\App\Services\Mobile\ClinicContentNotifier::class)->storyPosted($clinicId, $res);
         }
 
         if ($request->expectsJson() || $request->ajax()) {

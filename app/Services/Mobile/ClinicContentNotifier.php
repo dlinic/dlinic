@@ -26,10 +26,11 @@ class ClinicContentNotifier
             'clinic_video',
             'play_circle',
             route('mobile.videos', array_filter(['clinic_id' => $clinicId, 'video' => $videoId])),
+            $videoId,
         );
     }
 
-    public function storyPosted(int $clinicId): void
+    public function storyPosted(int $clinicId, mixed $uploadResult = null): void
     {
         $this->notify(
             $clinicId,
@@ -38,19 +39,22 @@ class ClinicContentNotifier
             'story',
             'amp_stories',
             route('mobile.home', ['clinic_id' => $clinicId, 'stories' => 1]),
+            $this->idFrom($uploadResult),
         );
     }
 
-    private function notify(int $clinicId, array $title, array $message, string $referenceType, string $icon, string $actionUrl): void
+    /** reference_id lets the notification go away when the video or story is deleted. */
+    private function notify(int $clinicId, array $title, array $message, string $referenceType, string $icon, string $actionUrl, ?int $referenceId = null): void
     {
         if (! TableCheck::exists('mobile_patient_notifications')) {
             return;
         }
 
-        Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon, $actionUrl) {
+        Patient::query()->where('clinic_id', $clinicId)->pluck('id')->each(function ($patientId) use ($clinicId, $title, $message, $referenceType, $icon, $actionUrl, $referenceId) {
             MobilePatientNotification::create([
                 'clinic_id' => $clinicId, 'patient_id' => $patientId, 'type' => 'clinic_content',
                 'reference_type' => $referenceType,
+                'reference_id' => $referenceId,
                 'title' => $title[0], 'title_en' => $title[1],
                 'message' => $message[0], 'message_en' => $message[1],
                 'action_url' => $actionUrl,

@@ -25,6 +25,7 @@ Artisan::command('clinicflows:seed', function () {
 Schedule::command('subscriptions:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('contracts:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('clinic-stories:delete-expired')->hourly()->onOneServer()->withoutOverlapping(30);
+Schedule::command('notifications:prune-stale')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('clinic-videos:delete-expired')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('chat-attachments:delete-expired')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('appointments:cancel-expired-payments')->everyFiveMinutes()->onOneServer()->withoutOverlapping(15);

@@ -158,7 +158,8 @@ class PatientClinicVideoController extends Controller
             $patient ? (int) $patient->id : null,
             $seconds,
             $request->ip(),
-            $request->userAgent()
+            $request->userAgent(),
+            $request->boolean('completed')
         );
 
         return $this->moduleApiResponse($result, $result['status_code'] ?? 200);

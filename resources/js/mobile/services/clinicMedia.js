@@ -10,7 +10,7 @@ import { api } from './apiService.js';
 
 const viewedStories = new Set();
 const viewedVideos = new Set();
-const MIN_WATCH_SECONDS = 10; // ClinicVideoService::MIN_WATCH_SECONDS_FOR_VIEW
+const MIN_WATCH_SECONDS = 5; // ClinicVideoService::MIN_WATCH_SECONDS_FOR_VIEW
 
 function readJson(id) {
     try {
@@ -165,16 +165,17 @@ export function initVideoLikesAndViews(root = document) {
     // The server counts a view after MIN_WATCH_SECONDS of watching (or a finished video),
     // so report the watched seconds once the patient gets there.
     root.querySelectorAll('video[data-video-id]').forEach((video) => {
-        const report = (seconds) => {
+        const report = (seconds, completed = false) => {
             const id = Number(video.dataset.videoId);
             if (!id || viewedVideos.has(id)) return;
             viewedVideos.add(id);
-            api.post(`/v1/patient/clinic-videos/${id}/view`, { seconds_watched: Math.max(1, Math.round(seconds)) }).catch(() => {});
+            api.post(`/v1/patient/clinic-videos/${id}/view`, { seconds_watched: Math.max(1, Math.round(seconds)), completed }).catch(() => {});
         };
         video.addEventListener('timeupdate', () => {
             if (video.currentTime >= MIN_WATCH_SECONDS) report(video.currentTime);
         });
-        video.addEventListener('ended', () => report(video.duration || video.currentTime));
+        // A video shorter than MIN_WATCH_SECONDS counts once it is watched to the end.
+        video.addEventListener('ended', () => report(video.duration || video.currentTime, true));
     });
 
     root.querySelectorAll('[data-video-like]').forEach((btn) => {

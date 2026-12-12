@@ -28,7 +28,8 @@ class ClinicVideoService
     public const MAX_VIDEOS_PER_WEEK = 3;
     public const MAX_DURATION_SECONDS = 60;
     public const EXPIRATION_DAYS = 7;
-    public const MIN_WATCH_SECONDS_FOR_VIEW = 10;
+    // A view counts after 5 seconds of watching, or when a shorter video is watched to the end.
+    public const MIN_WATCH_SECONDS_FOR_VIEW = 5;
 
     public function __construct(
         protected ?StorageConfigService $storageConfig = null,
@@ -287,7 +288,8 @@ class ClinicVideoService
         ?int $patientId,
         int $secondsWatched,
         ?string $ip = null,
-        ?string $userAgent = null
+        ?string $userAgent = null,
+        bool $watchedToEnd = false
     ): array {
         $video = $this->findActiveVideoForPatient($clinicId, $videoId, $patientId);
 
@@ -299,7 +301,7 @@ class ClinicVideoService
             ];
         }
 
-        $isCounted = $secondsWatched >= self::MIN_WATCH_SECONDS_FOR_VIEW;
+        $isCounted = $secondsWatched >= self::MIN_WATCH_SECONDS_FOR_VIEW || $watchedToEnd;
 
         ClinicVideoView::create([
             'clinic_id'       => $clinicId,

@@ -63,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
 
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(! app()->isProduction());
 
+        // A deleted video/story/prescription/... takes its patient notifications with it.
+        \App\Services\Mobile\StaleNotificationCleaner::listen();
+
         // Production is served over HTTPS; force generated asset/URL schemes so
         // pages never emit http:// CSS/JS links (mixed content is blocked).
         if (app()->isProduction() && ! app()->runningUnitTests()) {

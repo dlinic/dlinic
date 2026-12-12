@@ -99,7 +99,7 @@ class DoctorStoryController extends Controller
             $request->file('video')
         );
         if (! empty($result['success'])) {
-            app(\App\Services\Mobile\ClinicContentNotifier::class)->storyPosted($clinicId);
+            app(\App\Services\Mobile\ClinicContentNotifier::class)->storyPosted($clinicId, $result);
         }
 
         return $this->moduleApiResponse($result, $result['status_code'] ?? 201);
