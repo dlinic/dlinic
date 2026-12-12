@@ -46,7 +46,12 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                                 <span>{{ __('جلسة الكشف نشطة') }}</span>
                             </div>
-                            <h2 class="text-base font-black text-white tracking-tight">{{ __('أهلاً بك،') }} {{ $data['doctor_name'] }}</h2>
+                            @php
+                                // Greet whoever signed in: a secretary or nurse sees their own name, not the doctor's.
+                                $greetStaff = auth('staff')->user();
+                                $greetName = ($greetStaff && $greetStaff->staff_type !== 'doctor' && filled($greetStaff->name)) ? $greetStaff->name : $data['doctor_name'];
+                            @endphp
+                            <h2 class="text-base font-black text-white tracking-tight">{{ __('أهلاً بك،') }} {{ $greetName }}</h2>
                         </div>
                         <button type="button" onclick="window.refreshDashboardQueue()" title="{{ __('تحديث البيانات المباشرة') }}" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 shadow-xs transition-transform active:scale-90 cursor-pointer">
                             <span class="material-symbols-outlined text-[19px]">sync</span>
@@ -218,7 +223,7 @@
                         <span class="material-symbols-outlined text-[17px] text-clinic-primary">medical_services</span>
                         <h2 class="text-xs font-extrabold text-clinic-text tracking-tight">{{ __('خدمات وإجراءات العيادة الفورية') }}</h2>
                     </div>
-                    <span class="text-[10px] text-clinic-muted font-bold">{{ __('مهام الطبيب السريرية') }}</span>
+                    <span class="text-[10px] text-clinic-muted font-bold">{{ (auth('staff')->user()?->staff_type ?? 'doctor') === 'doctor' ? __('مهام الطبيب السريرية') : __('مهام العيادة') }}</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
