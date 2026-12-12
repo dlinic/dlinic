@@ -448,6 +448,7 @@
                 // page far above the keyboard, so take off what the phone already shrank.
                 var nativeKb = 0;
                 var fullHeight = window.innerHeight;
+                var fullWidth = window.innerWidth;
 
                 function keyboardCover() {
                     var vv = window.visualViewport;
@@ -487,8 +488,15 @@
                 window.addEventListener('resize', function () {
                     var vv = window.visualViewport;
                     var open = nativeKb > 0 || (vv && window.innerHeight - vv.height > 140);
-                    // Remember the full page height only while no keyboard is up (rotation, bars).
-                    if (!open) fullHeight = window.innerHeight;
+                    // Remember the full page height (no keyboard). On the OPPO the page shrinks a moment
+                    // before the app reports the keyboard, so a big drop is never taken as the new full
+                    // height; only a rotation or a small change (system bars) resets it.
+                    if (window.innerWidth !== fullWidth) {
+                        fullWidth = window.innerWidth;
+                        fullHeight = window.innerHeight;
+                    } else if (window.innerHeight > fullHeight || (!open && fullHeight - window.innerHeight < 140)) {
+                        fullHeight = window.innerHeight;
+                    }
                     if (root.classList.contains('native-kb')) syncKeyboard();
                 });
 

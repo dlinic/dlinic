@@ -4317,9 +4317,11 @@ HTML;
                 'has_attachment' => (int) $conversation->attachments_count > 0,
                 'attachment_label' => (int) $conversation->attachments_count > 0 ? __('مرفقات طبية') : null,
                 'last_sender' => 'patient',
+                'archived' => $conversation->clinic_archived_at !== null,
             ])->values()->all();
 
-            $selected = $rows->first();
+            $activeRows = $rows->whereNull('clinic_archived_at');
+            $selected = $activeRows->first() ?? $rows->first();
             $selectedData = null;
             if ($selected) {
                 $selectedData = [
@@ -4344,8 +4346,9 @@ HTML;
 
             return [
                 'clinic_id' => $clinic->id,
-                'unread_total' => $rows->sum(fn ($conversation) => (int) ($conversation->unread_count ?? 0)),
-                'active_chats_count' => $rows->count(),
+                'unread_total' => $activeRows->sum(fn ($conversation) => (int) ($conversation->unread_count ?? 0)),
+                'active_chats_count' => $activeRows->count(),
+                'archived_chats_count' => $rows->count() - $activeRows->count(),
                 'is_pediatric' => $isPediatric,
                 'conversations' => $conversations,
                 'selected_chat' => $selectedData,
@@ -4627,6 +4630,7 @@ HTML;
                 : null,
             'attachment_available' => (bool) $message->attachment_available,
             'attachment_purged' => (bool) $message->attachment_purged,
+            'is_read' => (bool) $message->is_read,
             'saved_lab_report_id' => $message->saved_lab_report_id,
             'saved_prescription_id' => $message->saved_prescription_id,
             'time' => $message->created_at?->translatedFormat('h:i A'),

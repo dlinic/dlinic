@@ -148,8 +148,9 @@
         <div class="flex items-center justify-between gap-2 text-[9px] {{ $isPatient ? 'text-white/80' : 'text-clinic-muted' }} font-mono">
             <span>{{ $time }}</span>
             @if ($isPatient)
-                <span class="inline-flex items-center gap-0.5" title="{{ __('mobile.telehealth.chat.delivered_title') }}">
-                    <span class="material-symbols-outlined text-[13px] text-white">done_all</span>
+                @php($isRead = !empty($msg['is_read']))
+                <span class="chat-tick inline-flex items-center gap-0.5" data-read="{{ $isRead ? 'true' : 'false' }}" title="{{ $isRead ? __('mobile.telehealth.chat.read_title') : __('mobile.telehealth.chat.sent_title') }}">
+                    <span class="material-symbols-outlined text-[13px] {{ $isRead ? 'text-white' : 'text-white/70' }}">{{ $isRead ? 'done_all' : 'done' }}</span>
                 </span>
             @endif
         </div>

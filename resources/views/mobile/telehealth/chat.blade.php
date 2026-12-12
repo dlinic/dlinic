@@ -26,6 +26,12 @@
                 <span>{{ __('mobile.telehealth.chat.faq_btn') }}</span>
             </a>
             <button type="button"
+                    onclick="window.clearPatientChat && window.clearPatientChat()"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-rose-500/10 text-clinic-text hover:text-rose-500 border border-clinic-border transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[16px] text-rose-500">delete_sweep</span>
+                <span>{{ __('mobile.telehealth.chat.clear_btn') }}</span>
+            </button>
+            <button type="button"
                     onclick="window.openClinicDetailsSheet && window.openClinicDetailsSheet()"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-clinic-bg-subtle hover:bg-clinic-primary/10 text-clinic-text hover:text-[#0084FF] border border-clinic-border transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[16px] text-clinic-primary">info</span>
@@ -115,6 +121,9 @@
                 tapToDownload: @json(__('mobile.telehealth.chat.tap_to_download')),
                 downloadDocTitle: @json(__('mobile.telehealth.chat.download_doc_title')),
                 deliveredTitle: @json(__('mobile.telehealth.chat.delivered_title')),
+                sendingTitle: @json(__('mobile.telehealth.chat.sending_title')),
+                sentTitle: @json(__('mobile.telehealth.chat.sent_title')),
+                readTitle: @json(__('mobile.telehealth.chat.read_title')),
             };
             let lastMessageId = @json(!empty($data['messages']) ? max(array_column($data['messages'], 'id')) : 0);
 
@@ -1382,6 +1391,64 @@
                 updateSendButtonMode();
 
                 // 🌟 Append Dynamic Message Bubble
+                // "Delete chat" for the patient: clears it from their own view only. The clinic keeps
+                // the whole conversation; new messages keep showing as usual.
+                window.clearPatientChat = async function () {
+                    const ok = window.appConfirm
+                        ? await window.appConfirm(@json(__('mobile.telehealth.chat.clear_confirm')), { title: @json(__('mobile.telehealth.chat.clear_title')), confirmText: @json(__('mobile.telehealth.chat.clear_action')), danger: true })
+                        : true;
+                    if (!ok) return;
+                    try {
+                        const response = await fetch(@json(route('mobile.telehealth.chat.clear')), {
+                            method: 'POST',
+                            headers: { ...getChatHeaders(), 'Content-Type': 'application/json' },
+                            credentials: 'same-origin',
+                            body: '{}',
+                        });
+                        const data = await response.json().catch(() => ({}));
+                        if (!response.ok || !data.success) throw new Error();
+                        scrollContainer?.querySelectorAll('[data-chat-message-id]').forEach(row => row.remove());
+                        const stream = document.getElementById('chat-messages-stream');
+                        if (stream) stream.innerHTML = '';
+                        if (!document.getElementById('chat-empty-note') && stream) {
+                            const note = document.createElement('p');
+                            note.id = 'chat-empty-note';
+                            note.className = 'text-center text-xs text-clinic-muted py-8';
+                            note.textContent = @json(__('mobile.telehealth.chat.no_messages'));
+                            stream.before(note);
+                        }
+                        if (typeof window.showToast === 'function') window.showToast(@json(__('mobile.telehealth.chat.cleared')));
+                    } catch (e) {
+                        if (typeof window.showToast === 'function') window.showToast(@json(__('mobile.telehealth.chat.clear_failed')), 'error');
+                    }
+                };
+
+                // Ticks on the patient's own messages: clock = sending, one = sent, two = the clinic read it.
+                function chatTickHtml(message) {
+                    const state = message.is_optimistic ? 'sending' : (message.is_read ? 'read' : 'sent');
+                    const icon = state === 'sending' ? 'schedule' : (state === 'read' ? 'done_all' : 'done');
+                    const title = state === 'sending' ? CHAT_I18N.sendingTitle : (state === 'read' ? CHAT_I18N.readTitle : CHAT_I18N.sentTitle);
+                    return `<span class="chat-tick inline-flex items-center gap-0.5" data-read="${state === 'read'}" title="${title}"><span class="material-symbols-outlined text-[13px] ${state === 'read' ? 'text-white' : 'text-white/70'}">${icon}</span></span>`;
+                }
+
+                function markOwnMessagesRead(untilId = Infinity) {
+                    document.querySelectorAll('[data-chat-sender="patient"][data-chat-message-id]').forEach(row => {
+                        const id = Number(row.dataset.chatMessageId);
+                        if (!id || id > untilId) return;
+                        const tick = row.querySelector('.chat-tick');
+                        if (!tick || tick.dataset.read === 'true') return;
+                        tick.dataset.read = 'true';
+                        tick.title = CHAT_I18N.readTitle;
+                        const icon = tick.querySelector('.material-symbols-outlined');
+                        if (icon) {
+                            icon.textContent = 'done_all';
+                            icon.classList.remove('text-white/70');
+                            icon.classList.add('text-white');
+                        }
+                    });
+                }
+                window.markOwnChatMessagesRead = markOwnMessagesRead;
+
                 function appendMessage(message, fromClinic = false) {
                     if (message.id && document.getElementById(`patient-msg-${message.id}`)) {
                         return;
@@ -1620,7 +1687,7 @@
                     time.className = `flex items-center justify-between gap-2 text-[9px] ${isPatient ? 'text-white/80' : 'text-clinic-muted'} font-mono`;
                     time.innerHTML = `
                         <span>${message.time || (new Date().toLocaleTimeString(CHAT_I18N.locale, { hour: '2-digit', minute: '2-digit' }))}</span>
-                        ${isPatient ? `<span class="inline-flex items-center gap-0.5" title="${CHAT_I18N.deliveredTitle}"><span class="material-symbols-outlined text-[13px] text-white">done_all</span></span>` : ''}
+                        ${isPatient ? chatTickHtml(message) : ''}
                     `;
                     bubble.appendChild(time);
 
@@ -1660,6 +1727,7 @@
                         });
                         if (!res.ok) return;
                         const data = await res.json();
+                        if (data.success && data.read_until_id) markOwnMessagesRead(Number(data.read_until_id));
                         if (data.success && Array.isArray(data.messages) && data.messages.length > 0) {
                             data.messages.forEach(msg => {
                                 if (msg.id > lastMessageId) {
@@ -1677,6 +1745,16 @@
                 }
 
                 scheduleChatPolling(20000);
+                // Back to the open chat: catch up at once (also marks the clinic's messages read).
+                if (!window.__chatVisibilityHook) {
+                    window.__chatVisibilityHook = true;
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible' && document.getElementById('chat-screen-root')) {
+                            window.__chatPollNow?.();
+                        }
+                    });
+                }
+                window.__chatPollNow = () => scheduleChatPolling(300);
 
                 // 🌟 Real-time WebSocket / Echo Integration
                 function initPatientEcho() {
@@ -1702,8 +1780,13 @@
                                             attachment_purged: Boolean(data.message.attachment_purged),
                                             time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
                                         }, true);
+                                        // Seen while the chat is open: tell the server so the clinic gets two ticks.
+                                        if (document.visibilityState === 'visible') scheduleChatPolling(400);
                                     }
                                 }
+                            })
+                            .listen('.messages.read', (data) => {
+                                if (data && data.read_by === 'staff') markOwnMessagesRead();
                             });
                     } catch (e) {
                         console.warn('Patient Echo subscription notice:', e);

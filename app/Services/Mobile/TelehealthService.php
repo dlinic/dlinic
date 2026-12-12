@@ -132,7 +132,16 @@ class TelehealthService
             }
 
             if ($conversation) {
+                // The patient has the chat open: the clinic's messages are now read (two ticks for the clinic).
+                if (isset($chatService)) {
+                    try {
+                        $chatService->markAsRead($conversation, $user);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                }
                 $dbMessages = \App\Models\ChatMessage::where('chat_conversation_id', $conversation->id)
+                    ->when($conversation->patient_cleared_message_id, fn ($q, $clearedId) => $q->where('id', '>', $clearedId))
                     ->orderBy('created_at', 'asc')
                     ->get();
 
@@ -160,6 +169,7 @@ class TelehealthService
                             'attachment_url' => $attachmentUrl,
                             'attachment_available' => (bool) $msg->attachment_available,
                             'attachment_purged' => (bool) $msg->attachment_purged,
+                            'is_read' => (bool) $msg->is_read,
                             'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
                         ];
                     }

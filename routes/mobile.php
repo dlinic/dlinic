@@ -172,6 +172,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/telehealth/chat', [\App\Http\Controllers\Mobile\TelehealthController::class, 'chat'])->name('telehealth.chat');
         Route::get('/telehealth/chat/messages', [\App\Http\Controllers\Mobile\TelehealthController::class, 'fetchMessages'])->name('telehealth.chat.messages');
         Route::post('/telehealth/chat/send', [\App\Http\Controllers\Mobile\TelehealthController::class, 'sendMessage'])->name('telehealth.chat.send');
+        Route::post('/telehealth/chat/clear', [\App\Http\Controllers\Mobile\TelehealthController::class, 'clearChat'])->name('telehealth.chat.clear');
         Route::get('/telehealth/chat/attachments/{messageId}', [\App\Http\Controllers\Mobile\TelehealthController::class, 'downloadChatAttachment'])->whereNumber('messageId')->name('telehealth.chat.attachment');
         Route::post('/telehealth/chat/attachments/{messageId}/confirm-download', [\App\Http\Controllers\Mobile\TelehealthController::class, 'confirmChatAttachmentDownload'])->whereNumber('messageId')->name('telehealth.chat.confirm-download');
     });
@@ -319,6 +320,8 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}/confirm-download', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'confirmChatAttachmentDownload'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.confirm-download');
         Route::post('/doctor-admin/chat/conversations/{conversationId}/attachments/{messageId}/save-medical', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'saveChatAttachmentToMedical'])->whereNumber('conversationId')->whereNumber('messageId')->name('doctor-admin.chat.save-medical');
         Route::post('/doctor-admin/chat/send', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'sendChatMessage'])->name('doctor-admin.chat.send');
+        Route::post('/doctor-admin/chat/conversations/{conversationId}/read', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'markChatRead'])->whereNumber('conversationId')->name('doctor-admin.chat.read');
+        Route::post('/doctor-admin/chat/conversations/{conversationId}/archive', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'setChatArchived'])->whereNumber('conversationId')->name('doctor-admin.chat.archive');
         Route::get('/doctor-admin/qa-management', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'qaManagement'])->name('doctor-admin.qa-management');
         Route::post('/doctor-admin/qa/{id}/reply', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'replyQA'])->name('doctor-admin.qa.reply');
         Route::post('/doctor-admin/qa/{id}/toggle-publish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'togglePublishQA'])->name('doctor-admin.qa.toggle-publish');

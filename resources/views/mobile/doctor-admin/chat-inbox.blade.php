@@ -14,14 +14,18 @@
             </div>
 
             <!-- Filter Chips -->
-            <div class="grid grid-cols-2 gap-2 w-full pb-1" id="chat-filter-chips">
+            <div class="grid grid-cols-3 gap-2 w-full pb-1" id="chat-filter-chips">
                 <button type="button" data-filter="all" class="chat-filter-btn flex items-center justify-center text-center text-[11px] font-bold py-2 px-3 rounded-xl transition-all cursor-pointer bg-clinic-primary text-white shadow-xs">
                     <span>{{ __('الكل') }}</span>
-                    <span class="font-mono text-[10px] mr-1 opacity-80">({{ $data['active_chats_count'] }})</span>
+                    <span id="all-count-badge" class="font-mono text-[10px] mr-1 opacity-80">({{ $data['active_chats_count'] }})</span>
                 </button>
                 <button type="button" data-filter="unread" class="chat-filter-btn flex items-center justify-center text-center text-[11px] font-bold py-2 px-3 rounded-xl transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
                     <span>{{ __('غير مقروء') }}</span>
                     <span id="unread-count-badge" class="font-mono text-[10px] mr-1 opacity-80 font-bold text-rose-500">({{ $data['unread_total'] }})</span>
+                </button>
+                <button type="button" data-filter="archived" class="chat-filter-btn flex items-center justify-center text-center text-[11px] font-bold py-2 px-3 rounded-xl transition-all cursor-pointer bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text border border-clinic-border/60">
+                    <span>{{ __('المؤرشفة') }}</span>
+                    <span id="archived-count-badge" class="font-mono text-[10px] mr-1 opacity-80">({{ $data['archived_chats_count'] ?? 0 }})</span>
                 </button>
             </div>
         </div>
@@ -30,7 +34,8 @@
         <div class="p-4 space-y-2.5 pb-32 text-start">
             <div class="space-y-2.5" id="chat-list-container">
                 @foreach ($data['conversations'] as $chat)
-                    <div class="chat-item-card bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs hover:border-clinic-primary/50 transition-all cursor-pointer text-start {{ $chat['unread'] > 0 ? 'ring-1 ring-clinic-primary/30' : '' }}"
+                    <div class="chat-item-card bg-clinic-card rounded-3xl p-3.5 border border-clinic-border shadow-2xs hover:border-clinic-primary/50 transition-all cursor-pointer text-start {{ $chat['unread'] > 0 ? 'ring-1 ring-clinic-primary/30' : '' }} {{ !empty($chat['archived']) ? 'hidden' : '' }}"
+                         data-archived="{{ !empty($chat['archived']) ? 'true' : 'false' }}"
                          data-chat-id="{{ $chat['id'] }}"
                          data-patient-id="{{ $chat['patient_id'] ?? '' }}"
                          data-parent-name="{{ $chat['parent_name'] ?? $chat['patient_name'] }}"
@@ -81,7 +86,10 @@
                             <!-- Timestamp & Arrow -->
                             <div class="flex flex-col items-end justify-between shrink-0 space-y-3">
                                 <span class="text-[9px] font-mono font-bold text-clinic-muted">{{ $chat['time'] }}</span>
-                                <span class="material-symbols-outlined text-clinic-muted text-[16px]">chevron_left</span>
+                                <button type="button" class="chat-archive-btn w-8 h-8 -m-1 rounded-xl flex items-center justify-center text-clinic-muted hover:text-clinic-primary hover:bg-clinic-primary-soft transition-colors"
+                                        aria-label="{{ !empty($chat['archived']) ? __('إرجاع من الأرشيف') : __('أرشفة المحادثة') }}" title="{{ !empty($chat['archived']) ? __('إرجاع من الأرشيف') : __('أرشفة المحادثة') }}">
+                                    <span class="material-symbols-outlined text-[18px]">{{ !empty($chat['archived']) ? 'unarchive' : 'archive' }}</span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -162,7 +170,7 @@
                                 </div>
                                 <div class="flex items-center gap-1 text-[9px] font-mono text-clinic-muted px-2">
                                     <span>{{ $msg['time'] ?? __('الآن') }}</span>
-                                    <span class="material-symbols-outlined text-clinic-primary text-[13px]">done_all</span>
+                                    <span class="chat-tick material-symbols-outlined text-[13px] {{ !empty($msg['is_read']) ? 'text-clinic-primary' : 'text-clinic-muted' }}" data-read="{{ !empty($msg['is_read']) ? 'true' : 'false' }}" title="{{ !empty($msg['is_read']) ? __('تمت القراءة') : __('تم الإرسال') }}">{{ !empty($msg['is_read']) ? 'done_all' : 'done' }}</span>
                                 </div>
                             </div>
                         @else
@@ -807,8 +815,11 @@
             footer.appendChild(timeSpan);
             if (fromDoctor) {
                 const checkIcon = document.createElement('span');
-                checkIcon.className = 'material-symbols-outlined text-[13px]';
-                checkIcon.textContent = 'done_all';
+                const isRead = Boolean(message.is_read);
+                checkIcon.className = `chat-tick material-symbols-outlined text-[13px] ${isRead ? '' : 'opacity-70'}`;
+                checkIcon.dataset.read = isRead ? 'true' : 'false';
+                checkIcon.title = isRead ? {{ \Illuminate\Support\Js::from(__('تمت القراءة')) }} : {{ \Illuminate\Support\Js::from(__('تم الإرسال')) }};
+                checkIcon.textContent = isRead ? 'done_all' : 'done';
                 footer.appendChild(checkIcon);
             }
             bubble.appendChild(footer);
@@ -1130,7 +1141,12 @@
                             });
                             const container = document.getElementById('chat-messages-container');
                             if (container) container.scrollTop = container.scrollHeight;
+                            // Seen while open: the patient gets two ticks.
+                            if (data.message.sender_type === 'patient') markDoctorChatRead(chatId);
                         }
+                    })
+                    .listen('.messages.read', (data) => {
+                        if (data && data.read_by === 'patient' && String(currentChatId) === String(chatId)) markDoctorTicksRead();
                     });
             } catch (err) {
                 console.warn('Echo chat subscription notice:', err);
@@ -1157,6 +1173,8 @@
                         // 1. تحديث بطاقة المحادثة في القائمة
                         const card = document.querySelector(`.chat-item-card[data-chat-id="${convId}"]`);
                         if (card) {
+                            // The server brings an archived chat back when the patient writes again.
+                            if (!isFromStaff && card.dataset.archived === 'true') setChatCardArchived(card, false);
                             const lastText = data.message.message || (data.message.type === 'attachment' ? {{ \Illuminate\Support\Js::from(__('مرفق طبي')) }} : {{ \Illuminate\Support\Js::from(__('تسجيل صوتي')) }});
                             updateConversationLastMessage(convId, lastText);
 
@@ -1207,6 +1225,61 @@
             }
         }
 
+        function markDoctorTicksRead() {
+            document.querySelectorAll('#chat-messages-container [data-chat-sender="doctor"] .chat-tick').forEach(tick => {
+                if (tick.dataset.read === 'true') return;
+                tick.dataset.read = 'true';
+                tick.textContent = 'done_all';
+                tick.title = {{ \Illuminate\Support\Js::from(__('تمت القراءة')) }};
+                tick.classList.remove('opacity-70', 'text-clinic-muted');
+                if (!tick.closest('.bg-clinic-primary')) tick.classList.add('text-clinic-primary');
+            });
+        }
+
+        function markDoctorChatRead(chatId) {
+            if (!chatId || document.visibilityState !== 'visible') return;
+            fetch(`/mobile/doctor-admin/chat/conversations/${encodeURIComponent(chatId)}/read`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            }).catch(() => {});
+        }
+
+        var currentChatInboxFilter = 'all';
+        function applyChatInboxFilter(filter) {
+            currentChatInboxFilter = filter || currentChatInboxFilter;
+            document.querySelectorAll('.chat-item-card').forEach(card => {
+                const archived = card.dataset.archived === 'true';
+                const unread = card.dataset.unread === 'true';
+                const show = currentChatInboxFilter === 'archived'
+                    ? archived
+                    : (!archived && (currentChatInboxFilter !== 'unread' || unread));
+                card.classList.toggle('hidden', !show);
+            });
+            refreshChatInboxCounts();
+        }
+
+        function refreshChatInboxCounts() {
+            const cards = [...document.querySelectorAll('.chat-item-card')];
+            const active = cards.filter(card => card.dataset.archived !== 'true');
+            const setCount = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = `(${value})`; };
+            setCount('all-count-badge', active.length);
+            setCount('archived-count-badge', cards.length - active.length);
+        }
+
+        function setChatCardArchived(card, archived) {
+            card.dataset.archived = archived ? 'true' : 'false';
+            const btn = card.querySelector('.chat-archive-btn');
+            if (btn) {
+                const label = archived ? {{ \Illuminate\Support\Js::from(__('إرجاع من الأرشيف')) }} : {{ \Illuminate\Support\Js::from(__('أرشفة المحادثة')) }};
+                btn.setAttribute('aria-label', label);
+                btn.title = label;
+                const icon = btn.querySelector('.material-symbols-outlined');
+                if (icon) icon.textContent = archived ? 'unarchive' : 'archive';
+            }
+            applyChatInboxFilter();
+        }
+
         // تهيئة الفلاتر وأحداث النقر عند تحميل الصفحة
         (function () {
             function initChatInbox() {
@@ -1241,20 +1314,40 @@
                         this.classList.add('bg-clinic-primary', 'text-white', 'shadow-xs');
                         this.classList.remove('bg-clinic-bg-subtle', 'text-clinic-muted', 'border', 'border-clinic-border/60');
 
-                        const filter = this.getAttribute('data-filter');
-                        chatCards.forEach(card => {
-                            const isUnread = card.getAttribute('data-unread') === 'true';
+                        applyChatInboxFilter(this.getAttribute('data-filter'));
+                    };
+                });
 
-                            if (filter === 'all') {
-                                card.classList.remove('hidden');
-                            } else if (filter === 'unread') {
-                                if (isUnread) {
-                                    card.classList.remove('hidden');
-                                } else {
-                                    card.classList.add('hidden');
-                                }
-                            }
-                        });
+                // Archive / restore (the clinic never deletes a chat; it only archives it).
+                chatCards.forEach(card => {
+                    const btn = card.querySelector('.chat-archive-btn');
+                    if (!btn) return;
+                    btn.onclick = async (event) => {
+                        event.stopPropagation();
+                        const archiving = card.dataset.archived !== 'true';
+                        if (archiving) {
+                            const ok = window.appConfirm
+                                ? await window.appConfirm({{ \Illuminate\Support\Js::from(__('المحادثة هتتنقل للمؤرشفة ومش هتتمسح، وهترجع لوحدها لو المريض بعت رسالة جديدة.')) }}, { title: {{ \Illuminate\Support\Js::from(__('أرشفة المحادثة')) }}, confirmText: {{ \Illuminate\Support\Js::from(__('أرشفة')) }} })
+                                : true;
+                            if (!ok) return;
+                        }
+                        btn.disabled = true;
+                        try {
+                            const response = await fetch(`/mobile/doctor-admin/chat/conversations/${encodeURIComponent(card.dataset.chatId)}/archive`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest' },
+                                credentials: 'same-origin',
+                                body: JSON.stringify({ archived: archiving }),
+                            });
+                            const data = await response.json().catch(() => ({}));
+                            if (!response.ok || !data.success) throw new Error();
+                            setChatCardArchived(card, archiving);
+                            if (typeof showToast === 'function') showToast(archiving ? {{ \Illuminate\Support\Js::from(__('اتنقلت للمؤرشفة')) }} : {{ \Illuminate\Support\Js::from(__('رجعت للمحادثات')) }});
+                        } catch (e) {
+                            if (typeof showToast === 'function') showToast({{ \Illuminate\Support\Js::from(__('تعذر تنفيذ العملية، حاول مرة أخرى.')) }});
+                        } finally {
+                            btn.disabled = false;
+                        }
                     };
                 });
 

@@ -4157,5 +4157,14 @@
     "المعجبون": "Likes",
     "لا توجد إعجابات بعد.": "No likes yet.",
     "تعذر تحميل القائمة. حاول مرة أخرى.": "Couldn't load the list. Try again.",
-    "إغلاق": "Close"
+    "إغلاق": "Close",
+    "المؤرشفة": "Archived",
+    "أرشفة المحادثة": "Archive chat",
+    "إرجاع من الأرشيف": "Restore from archive",
+    "أرشفة": "Archive",
+    "المحادثة هتتنقل للمؤرشفة ومش هتتمسح، وهترجع لوحدها لو المريض بعت رسالة جديدة.": "The chat moves to Archived and is not deleted. It comes back by itself if the patient sends a new message.",
+    "اتنقلت للمؤرشفة": "Moved to Archived",
+    "رجعت للمحادثات": "Back in chats",
+    "تعذر تنفيذ العملية، حاول مرة أخرى.": "Couldn't complete the action, please try again.",
+    "تمت القراءة": "Read"
 }

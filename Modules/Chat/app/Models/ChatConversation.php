@@ -26,10 +26,16 @@ class ChatConversation extends Model
         'patient_id',
         'clinic_staff_id',
         'last_message_at',
+        'patient_cleared_message_id',
+        'patient_cleared_at',
+        'clinic_archived_at',
+        'clinic_archived_by',
     ];
 
     protected $casts = [
         'last_message_at' => 'datetime',
+        'patient_cleared_at' => 'datetime',
+        'clinic_archived_at' => 'datetime',
     ];
 
     // -------------------------------------------------------------------------

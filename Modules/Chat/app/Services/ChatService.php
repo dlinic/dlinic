@@ -86,6 +86,56 @@ class ChatService
         return $query->paginate($perPage);
     }
 
+    /**
+     * Patient side "delete": hides everything up to now from the patient only. Nothing is
+     * deleted; the clinic still sees the whole conversation, and new messages show normally.
+     */
+    public function clearForPatient(ChatConversation $conversation, Patient $patient): void
+    {
+        $lastId = (int) ChatMessage::where('chat_conversation_id', $conversation->id)->max('id');
+        $conversation->forceFill([
+            'patient_cleared_message_id' => $lastId ?: null,
+            'patient_cleared_at' => now(),
+        ])->save();
+
+        $this->logConversationAction($conversation, 'chat.patient_cleared', 'Patient cleared the chat from their own view', $patient, ['up_to_message_id' => $lastId]);
+    }
+
+    /**
+     * Clinic side: archive moves the chat out of the main inbox (never deletes it).
+     */
+    public function setClinicArchived(ChatConversation $conversation, ClinicStaff $staff, bool $archived): void
+    {
+        $conversation->forceFill([
+            'clinic_archived_at' => $archived ? now() : null,
+            'clinic_archived_by' => $archived ? $staff->id : null,
+        ])->save();
+
+        $this->logConversationAction(
+            $conversation,
+            $archived ? 'chat.clinic_archived' : 'chat.clinic_unarchived',
+            $archived ? 'Clinic archived the chat' : 'Clinic restored the chat from the archive',
+            $staff
+        );
+    }
+
+    private function logConversationAction(ChatConversation $conversation, string $action, string $description, ClinicStaff|Patient $actor, array $metadata = []): void
+    {
+        try {
+            app(\App\Services\ActivityLogService::class)->log(
+                (int) $conversation->clinic_id ?: null,
+                $action,
+                $description,
+                $conversation,
+                get_class($actor),
+                (int) $actor->id,
+                'success',
+                $metadata + ['conversation_id' => $conversation->id, 'patient_id' => $conversation->patient_id]
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Chat action audit log failed', ['action' => $action, 'conversation_id' => $conversation->id, 'error' => $e->getMessage()]);
+        }
+    }
     public function getMessages(ChatConversation $conversation, int $perPage = 30)
     {
         return ChatMessage::where('chat_conversation_id', $conversation->id)
@@ -244,6 +294,10 @@ class ChatService
 
         if ($sender instanceof ClinicStaff) {
             $conversation->clinic_staff_id = $sender->id;
+        } else {
+            // A patient writing again brings an archived chat back to the clinic's inbox.
+            $conversation->clinic_archived_at = null;
+            $conversation->clinic_archived_by = null;
         }
 
         $conversation->last_message_at = now();
@@ -522,6 +576,9 @@ class ChatService
             $savedMessages = DB::connection($conversation->getConnectionName())->transaction(function () use ($conversation, $sender, $preparedEntries): array {
                 if ($sender instanceof ClinicStaff) {
                     $conversation->clinic_staff_id = $sender->id;
+                } else {
+                    $conversation->clinic_archived_at = null;
+                    $conversation->clinic_archived_by = null;
                 }
 
                 $conversation->last_message_at = now();

@@ -455,6 +455,31 @@ class TelehealthController extends Controller
     /**
      * Fetch latest messages for real-time polling.
      */
+    /**
+     * Patient "delete chat": clears the conversation from the patient's own view only.
+     * Nothing is deleted; the clinic keeps the full conversation.
+     */
+    public function clearChat(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $patient = auth('patient')->user() ?? $request->user();
+        if (! $this->isPatient($patient)) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.login_patient_account_required')], 401);
+        }
+        $clinic = $this->telehealthService->resolveClinic();
+        if (! $clinic) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('mobile.backend.common.no_linked_clinic_account')], 422);
+        }
+
+        $conversation = \App\Models\ChatConversation::where('clinic_id', $clinic->id)
+            ->where('patient_id', $patient->id)
+            ->first();
+        if ($conversation) {
+            app(\Modules\Chat\Services\ChatService::class)->clearForPatient($conversation, $patient);
+        }
+
+        return $this->mobileApiResponse(['success' => true]);
+    }
+
     public function fetchMessages(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
     {
         $patient = auth('patient')->user() ?? $request->user();
@@ -498,6 +523,7 @@ class TelehealthController extends Controller
 
         $messages = \App\Models\ChatMessage::where('chat_conversation_id', $conversation->id)
             ->when($afterId > 0, fn ($q) => $q->where('id', '>', $afterId))
+            ->when($conversation->patient_cleared_message_id, fn ($q, $clearedId) => $q->where('id', '>', $clearedId))
             ->orderBy('id', 'asc')
             ->get();
 
@@ -524,13 +550,25 @@ class TelehealthController extends Controller
                 'attachment_url' => $attachmentUrl,
                 'attachment_available' => (bool) $msg->attachment_available,
                 'attachment_purged' => (bool) $msg->attachment_purged,
+                'is_read' => (bool) $msg->is_read,
                 'time' => $msg->created_at ? $msg->created_at->translatedFormat('h:i A') : now()->translatedFormat('h:i A'),
             ];
         })->values()->all();
 
+        // The chat is open on the patient's phone: the clinic's messages are read now.
+        try {
+            app(\Modules\Chat\Services\ChatService::class)->markAsRead($conversation, $patient);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        // Lets the page update its own ticks even when live updates are down.
+        $readUntilId = (int) \App\Models\ChatMessage::where('chat_conversation_id', $conversation->id)
+            ->where('sender_type', 'patient')->where('is_read', true)->max('id');
+
         return $this->mobileApiResponse([
             'success' => true,
             'conversation_id' => $conversation->id,
+            'read_until_id' => $readUntilId,
             'messages' => $formatted,
         ]);
     }

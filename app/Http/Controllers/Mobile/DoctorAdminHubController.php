@@ -1380,6 +1380,44 @@ class DoctorAdminHubController extends Controller
         return redirect()->back()->with('status', $res['message']);
     }
 
+    /**
+     * Clinic side: archive / restore a chat. Archiving only moves it out of the main inbox;
+     * the patient writing again brings it back.
+     */
+    /** The doctor has the conversation open: the patient's messages are read. */
+    public function markChatRead(int $conversationId): \Illuminate\Http\JsonResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $staff = $this->adminHubService->getActiveChatStaff();
+        abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
+
+        $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->findOrFail($conversationId);
+        abort_unless($this->canStaffAccessChatAttachmentConversation($staff, $conversation), 403);
+
+        app(\Modules\Chat\Services\ChatService::class)->markAsRead($conversation, $staff);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function setChatArchived(\Illuminate\Http\Request $request, int $conversationId): \Illuminate\Http\JsonResponse
+    {
+        $clinic = $this->adminHubService->getActiveClinic();
+        $staff = $this->adminHubService->getActiveChatStaff();
+        abort_unless($clinic && $staff && (int) $staff->clinic_id === (int) $clinic->id, 403);
+
+        $conversation = \App\Models\ChatConversation::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->findOrFail($conversationId);
+        abort_unless($this->canStaffAccessChatAttachmentConversation($staff, $conversation), 403);
+
+        $archived = $request->boolean('archived', true);
+        app(\Modules\Chat\Services\ChatService::class)->setClinicArchived($conversation, $staff, $archived);
+
+        return response()->json(['success' => true, 'archived' => $archived]);
+    }
+
     public function chatMessages(int $conversationId): \Illuminate\Http\JsonResponse
     {
         return $this->mobileApiResponse([
