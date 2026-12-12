@@ -258,17 +258,20 @@
                 let currentDocUrl = '';
                 let currentDocName = '';
 
-                function scrollToBottom(force = false) {
+                function scrollToBottom(force = false, instant = false) {
                     if (scrollContainer) {
                         const distanceFromBottom = scrollContainer.scrollHeight - scrollContainer.clientHeight - scrollContainer.scrollTop;
                         if (!force && distanceFromBottom > 120) return;
                         scrollContainer.scrollTo({
                             top: scrollContainer.scrollHeight,
-                            behavior: 'smooth'
+                            behavior: instant ? 'instant' : 'smooth'
                         });
                     }
                 }
-                setTimeout(() => scrollToBottom(true), 150);
+                // Open on the latest message at once, not by scrolling down from the old ones.
+                scrollToBottom(true, true);
+                requestAnimationFrame(() => scrollToBottom(true, true));
+                setTimeout(() => scrollToBottom(false, true), 300);
 
                 function updateSendButtonMode() {
                     if (!btnSend || !btnSendIcon) return;
@@ -1064,6 +1067,8 @@
                             resolvedUrl = URL.createObjectURL(blob);
                         }
                     }
+                    // A note just sent plays from the local recording (a blob: URL) until the page reloads.
+                    if (audioSrc.startsWith('blob:')) resolvedUrl = audioSrc;
                     if (resolvedUrl) audio.src = resolvedUrl;
 
                     function ensureVoiceAudioLoaded() {
