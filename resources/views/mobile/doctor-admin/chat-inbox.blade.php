@@ -558,6 +558,21 @@
             }
         }
 
+        // Voice notes recorded in the app (webm) carry no length, so the player showed 0:00 while
+        // playing. Asking for a far-off position makes the browser read the real length; then
+        // go back to the start before anyone presses play.
+        document.addEventListener('loadedmetadata', (event) => {
+            const media = event.target;
+            if (!(media instanceof HTMLMediaElement) || Number.isFinite(media.duration) || media.dataset.durationFixed) return;
+            media.dataset.durationFixed = 'true';
+            const backToStart = () => {
+                media.removeEventListener('timeupdate', backToStart);
+                media.currentTime = 0;
+            };
+            media.addEventListener('timeupdate', backToStart);
+            media.currentTime = 1e101;
+        }, true);
+
         function loadDoctorChatMedia(root = document) {
             root.querySelectorAll('[data-chat-attachment-src]').forEach(element => {
                 if (element.dataset.chatAttachmentLoading === 'true' || element.dataset.chatAttachmentReady === 'true' || element.dataset.chatAttachmentQueued === 'true') return;
