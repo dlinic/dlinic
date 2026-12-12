@@ -259,7 +259,7 @@ class UnifiedAuthService
     {
         $testCode = trim((string) config('auth.otp_test_code', ''));
 
-        if ($testCode !== '' && in_array(app()->environment(), ['local', 'testing'], true)) {
+        if ($testCode !== '' && (in_array(app()->environment(), ['local', 'testing'], true) || config('auth.otp_test_code_on_live'))) {
             return $testCode;
         }
 

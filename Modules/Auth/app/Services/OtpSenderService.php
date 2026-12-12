@@ -54,7 +54,7 @@ class OtpSenderService
         }
 
         // Local/testing may use a fixed OTP code; never call a real provider in that case.
-        if (in_array(app()->environment(), ['local', 'testing'], true)
+        if ((in_array(app()->environment(), ['local', 'testing'], true) || config('auth.otp_test_code_on_live'))
             && trim((string) config('auth.otp_test_code', '')) !== '') {
             return true;
         }

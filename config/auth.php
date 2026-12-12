@@ -138,6 +138,11 @@ return [
     */
     'otp_test_code' => env('AUTH_OTP_TEST_CODE'),
 
+    // Trial period only (no SMS company yet): also use the fixed code on the live server.
+    // Anyone can then register any number: turn off before launch
+    // (platform:check-production-config fails while it is on).
+    'otp_test_code_on_live' => (bool) env('AUTH_OTP_TEST_CODE_ON_LIVE', false),
+
     /*
     |--------------------------------------------------------------------------
     | Password Confirmation Timeout
