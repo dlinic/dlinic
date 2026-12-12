@@ -1027,7 +1027,10 @@
             }
 
             try {
-                doctorVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                // Voice notes, not a live call: skip call processing (echo cancellation, noise suppression,
+                // auto volume). On Android it records through the call path, which sounds narrow and dull.
+                doctorVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
+                    .catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
                 doctorVoiceChunks = [];
                 const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported?.(type));
                 doctorVoiceRecorder = mimeType ? new MediaRecorder(doctorVoiceStream, { mimeType }) : new MediaRecorder(doctorVoiceStream);
