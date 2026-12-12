@@ -142,7 +142,7 @@
                                  data-chat-message-id="{{ $msg['id'] ?? '' }}"
                                  data-chat-sender="doctor"
                                  data-chat-purged="{{ !empty($msg['attachment_purged']) ? 'true' : 'false' }}">
-                                <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs space-y-2">
+                                <div class="p-3 rounded-3xl rounded-tl-xs bg-clinic-primary text-white text-xs leading-relaxed shadow-xs space-y-2 min-w-0 max-w-full [overflow-wrap:anywhere]">
                                     @if (($msg['type'] ?? '') === 'sticker' && !empty($msg['text']))
                                         <div class="text-5xl leading-none text-center py-1" role="img" aria-label="{{ __('ملصق') }}">{{ $msg['text'] }}</div>
                                     @elseif (($msg['type'] ?? '') === 'voice' && !empty($msg['attachment_url']))
@@ -153,7 +153,7 @@
                                         @if (!empty($msg['filename']) && preg_match('/\.(jpe?g|png|gif|webp)$/i', $msg['filename']))
                                             <img data-chat-attachment-src="{{ $msg['attachment_url'] }}" alt="{{ $msg['filename'] }}" class="max-h-56 max-w-full rounded-xl object-cover" />
                                         @else
-                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? __('مرفق طبي') }}" class="flex items-center gap-2 text-white underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? __('مرفق طبي') }}</a>
+                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? __('مرفق طبي') }}" class="flex items-center gap-2 min-w-0 max-w-full text-white underline"><span class="material-symbols-outlined shrink-0">description</span><span class="truncate min-w-0">{{ $msg['filename'] ?? __('مرفق طبي') }}</span></a>
                                         @endif
                                     @endif
                                     @if (!empty($msg['text']) && ($msg['type'] ?? '') !== 'sticker')
@@ -171,7 +171,7 @@
                                  data-chat-message-id="{{ $msg['id'] ?? '' }}"
                                  data-chat-sender="patient"
                                  data-chat-purged="{{ !empty($msg['attachment_purged']) ? 'true' : 'false' }}">
-                                <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text text-xs leading-relaxed shadow-2xs">
+                                <div class="p-3 rounded-3xl rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text text-xs leading-relaxed shadow-2xs min-w-0 max-w-full [overflow-wrap:anywhere]">
                                     @if (!empty($msg['image_url']))
                                         <div class="relative rounded-2xl overflow-hidden border border-clinic-border/60 bg-black/10 mb-2">
                                             <img src="{{ $msg['image_url'] }}" alt="{{ __('مرفق طبي') }}" class="w-full h-36 object-cover" />
@@ -187,7 +187,7 @@
                                         @if (!empty($msg['filename']) && preg_match('/\.(jpe?g|png|gif|webp)$/i', $msg['filename']))
                                             <img data-chat-attachment-src="{{ $msg['attachment_url'] }}" alt="{{ $msg['filename'] }}" class="max-h-56 max-w-full rounded-xl object-cover" />
                                         @else
-                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? __('مرفق طبي') }}" class="flex items-center gap-2 text-clinic-primary underline"><span class="material-symbols-outlined">description</span>{{ $msg['filename'] ?? __('مرفق طبي') }}</a>
+                                            <a href="#" data-chat-download-src="{{ $msg['attachment_url'] }}" data-chat-download-filename="{{ $msg['filename'] ?? __('مرفق طبي') }}" class="flex items-center gap-2 min-w-0 max-w-full text-clinic-primary underline"><span class="material-symbols-outlined shrink-0">description</span><span class="truncate min-w-0">{{ $msg['filename'] ?? __('مرفق طبي') }}</span></a>
                                         @endif
                                     @endif
                                     @if (!empty($msg['text']) && ($msg['type'] ?? '') !== 'sticker')<p class="whitespace-pre-wrap">{{ $msg['text'] }}</p>@endif
@@ -704,7 +704,7 @@
             row.className = `flex flex-col ${fromDoctor ? 'items-end mr-auto' : 'items-start'} max-w-[85%] space-y-1`;
 
             const bubble = document.createElement('div');
-            bubble.className = `p-3 rounded-3xl ${fromDoctor ? 'rounded-tl-xs bg-clinic-primary text-white' : 'rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text'} text-xs leading-relaxed shadow-xs space-y-2`;
+            bubble.className = `p-3 rounded-3xl ${fromDoctor ? 'rounded-tl-xs bg-clinic-primary text-white' : 'rounded-tr-xs bg-clinic-card border border-clinic-border text-clinic-text'} text-xs leading-relaxed shadow-xs space-y-2 min-w-0 max-w-full [overflow-wrap:anywhere]`;
 
             // عرض المرفقات (صور، ملفات، صوتيات)
             if (message.type === 'sticker' && message.text) {
@@ -757,12 +757,12 @@
                         event.preventDefault();
                         window.downloadDoctorAttachment(message.attachment_url, message.filename || 'medical-document');
                     });
-                    link.className = 'flex items-center gap-2 p-2 rounded-xl bg-black/10 dark:bg-white/10 hover:underline';
+                    link.className = 'flex items-center gap-2 min-w-0 max-w-full p-2 rounded-xl bg-black/10 dark:bg-white/10 hover:underline';
                     const icon = document.createElement('span');
-                    icon.className = 'material-symbols-outlined text-[18px]';
+                    icon.className = 'material-symbols-outlined text-[18px] shrink-0';
                     icon.textContent = 'description';
                     const name = document.createElement('span');
-                    name.className = 'truncate';
+                    name.className = 'truncate min-w-0';
                     name.textContent = message.filename || {{ \Illuminate\Support\Js::from(__('مستند طبي')) }};
                     link.append(icon, name);
                     bubble.appendChild(link);
