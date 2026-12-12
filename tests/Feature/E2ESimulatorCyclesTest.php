@@ -160,6 +160,7 @@ class E2ESimulatorCyclesTest extends TestCase
 
         // 2. Register Step 1 (Demographics & Password)
         $step1Response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $newPhone,
             'name' => 'أحمد مصطفى كامل',
             'gender' => 'male',

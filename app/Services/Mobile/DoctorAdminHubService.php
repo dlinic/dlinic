@@ -5534,44 +5534,12 @@ HTML;
             $bookingPayload['patient_name'] = (string) $picked->name;
             $bookingPayload['patient_phone'] = (string) $picked->phone;
         } else {
-            // A new patient typed in by hand. One phone can belong to several patients (a mother's
-            // number for her children): when the number already has files here, reception chooses.
-            $phone = $bookingPayload['patient_phone'];
-            if ($phone === '') {
-                return ['success' => false, 'status_code' => 422, 'message' => __('يرجى تحديد المريض أو إدخال رقم هاتفه لإتمام الحجز.')];
+            $newFile = $this->newWalkInPatientFile($clinic, $input, $bookingPayload['patient_name']);
+            if (! ($newFile['success'] ?? false)) {
+                return $newFile;
             }
-            $onThisPhone = \App\Models\Patient::withoutGlobalScopes()
-                ->where('clinic_id', $clinic->id)
-                ->where('phone', $phone)
-                ->orderBy('id')
-                ->get(['id', 'name', 'phone', 'age', 'global_profile_id']);
-            if ($onThisPhone->isNotEmpty() && empty($input['new_patient'])) {
-                return [
-                    'success' => false,
-                    'status_code' => 409,
-                    'code' => 'PHONE_HAS_PATIENTS',
-                    'message' => __('هذا الرقم مسجل عليه مريض بالعيادة. اختر المريض أو أضف مريضاً جديداً بنفس الرقم.'),
-                    'data' => ['patients' => $onThisPhone->map(fn ($p) => [
-                        'id' => (int) $p->id,
-                        'name' => (string) $p->name,
-                        'phone' => (string) $p->phone,
-                        'age' => $p->age ? (int) $p->age : null,
-                        'has_app' => $p->global_profile_id !== null,
-                    ])->values()->all()],
-                ];
-            }
-
-            // The number has an app account with no file in this clinic yet: the file is theirs,
-            // so the clinic shows in their app and the booking reaches them.
-            $accountId = app(\App\Services\Patient\PatientAccountLinker::class)->accountForNewClinicFile((int) $clinic->id, $phone);
-            $newPatient = \App\Models\Patient::create([
-                'clinic_id' => $clinic->id,
-                'name' => $bookingPayload['patient_name'] !== '' ? $bookingPayload['patient_name'] : __('مريض بالعيادة'),
-                'phone' => $phone,
-                'global_profile_id' => $accountId,
-                'phone_verified_at' => now(),
-            ]);
-            $bookingPayload['patient_id'] = (int) $newPatient->id;
+            $bookingPayload['patient_id'] = (int) $newFile['patient']->id;
+            $bookingPayload['patient_phone'] = (string) $newFile['patient']->phone;
         }
 
         $appointmentService = app(\App\Services\Booking\AppointmentService::class);
@@ -5588,6 +5556,124 @@ HTML;
         return $res;
     }
 
+    /**
+     * A new patient typed in at reception (no app, or first visit).
+     *
+     * - National ID is optional; when given it must be valid and fills age, birth date and gender.
+     *   An ID that already has a file here → NATIONAL_ID_EXISTS (pick that patient).
+     * - Phone is required, except for a child under 16 (by ID or age) who may have none.
+     * - One phone can belong to several patients. When the number already has files here,
+     *   reception chooses (PHONE_HAS_PATIENTS): one of them, a family member on the same number
+     *   (new_patient=family), or the number now belongs to someone else (new_patient=number_moved:
+     *   the number is taken off the old files, which then no longer link or get messages).
+     * - The number / ID has an app account with no file here: linked when the ID matches;
+     *   by phone only after reception confirms it is that person (PHONE_HAS_APP_ACCOUNT, link_account).
+     *
+     * @return array{success: bool, patient?: \App\Models\Patient}|array<string, mixed>
+     */
+    private function newWalkInPatientFile(\App\Models\Clinic $clinic, array $input, string $name): array
+    {
+        $phone = trim((string) ($input['patient_phone'] ?? ''));
+        $choice = (string) ($input['new_patient'] ?? '');
+        $choice = in_array($choice, ['1', 'true'], true) ? 'family' : $choice;
+
+        $idNumber = \App\Support\NationalId::normalize($input['national_id'] ?? null);
+        $parsedId = null;
+        if ($idNumber !== '') {
+            $parsedId = \App\Support\NationalId::parse($idNumber);
+            if (! $parsedId) {
+                return ['success' => false, 'status_code' => 422, 'message' => __('الرقم القومي غير صحيح (14 رقماً).')];
+            }
+        }
+        $idHash = $parsedId ? \App\Support\NationalId::hash(\App\Support\NationalId::TYPE_NATIONAL_ID, $idNumber) : null;
+
+        $age = $parsedId ? $parsedId['birth_date']->age
+            : (isset($input['patient_age']) && $input['patient_age'] !== '' && $input['patient_age'] !== null ? (int) $input['patient_age'] : null);
+
+        if ($phone === '' && ($age === null || $age >= 16)) {
+            return ['success' => false, 'status_code' => 422, 'message' => __('رقم الهاتف مطلوب. يمكن تركه فارغاً لطفل أقل من 16 سنة فقط (اكتب السن أو الرقم القومي).')];
+        }
+
+        $row = fn ($p) => [
+            'id' => (int) $p->id,
+            'name' => (string) $p->name,
+            'phone' => (string) $p->phone,
+            'age' => $p->age ? (int) $p->age : null,
+            'has_app' => $p->global_profile_id !== null,
+        ];
+
+        if ($idHash) {
+            $sameId = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $clinic->id)->where('national_id_hash', $idHash)->first();
+            if ($sameId) {
+                return [
+                    'success' => false, 'status_code' => 409, 'code' => 'NATIONAL_ID_EXISTS',
+                    'message' => __('الرقم القومي ده مسجل لمريض بالعيادة بالفعل. اختره من القائمة.'),
+                    'data' => ['patients' => [$row($sameId)]],
+                ];
+            }
+        }
+
+        if ($phone !== '') {
+            $onThisPhone = \App\Models\Patient::withoutGlobalScopes()
+                ->where('clinic_id', $clinic->id)
+                ->where('phone', $phone)
+                ->orderBy('id')
+                ->get(['id', 'name', 'phone', 'age', 'global_profile_id']);
+            if ($onThisPhone->isNotEmpty() && ! in_array($choice, ['family', 'number_moved'], true)) {
+                return [
+                    'success' => false, 'status_code' => 409, 'code' => 'PHONE_HAS_PATIENTS',
+                    'message' => __('هذا الرقم مسجل عليه مريض بالعيادة. اختر المريض أو حدد من هو.'),
+                    'data' => ['patients' => $onThisPhone->map($row)->values()->all()],
+                ];
+            }
+        }
+
+        // Which app account (if any) this file belongs to.
+        $accountId = null;
+        if ($choice !== 'family') {
+            $account = app(\App\Services\Patient\PatientAccountLinker::class)
+                ->accountForNewClinicFile((int) $clinic->id, $choice === 'number_moved' ? null : $phone, $idHash);
+            if ($account['profile'] && $account['needs_confirmation']) {
+                if (! array_key_exists('link_account', $input) || $input['link_account'] === null || $input['link_account'] === '') {
+                    return [
+                        'success' => false, 'status_code' => 409, 'code' => 'PHONE_HAS_APP_ACCOUNT',
+                        'message' => __('هذا الرقم عليه حساب على التطبيق. هل هو نفس المريض؟'),
+                        'data' => ['account' => ['name' => (string) $account['profile']->name]],
+                    ];
+                }
+                $accountId = filter_var($input['link_account'], FILTER_VALIDATE_BOOLEAN) ? (int) $account['profile']->id : null;
+            } elseif ($account['profile']) {
+                $accountId = (int) $account['profile']->id;
+            }
+        }
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($clinic, $phone, $choice, $name, $age, $parsedId, $idNumber, $accountId) {
+            if ($choice === 'number_moved' && $phone !== '') {
+                // The old files keep their history but lose the number (kept in notes for the record).
+                \App\Models\Patient::withoutGlobalScopes()
+                    ->where('clinic_id', $clinic->id)->where('phone', $phone)->whereNull('global_profile_id')
+                    ->get()
+                    ->each(function ($old) use ($phone) {
+                        $notes = is_array($old->notes) ? $old->notes : [];
+                        $notes['old_phone'] = $phone;
+                        $old->forceFill(['phone' => null, 'phone_verified_at' => null, 'notes' => $notes])->save();
+                    });
+            }
+
+            $patient = \App\Models\Patient::create([
+                'clinic_id' => $clinic->id,
+                'name' => $name !== '' ? $name : __('مريض بالعيادة'),
+                'phone' => $phone !== '' ? $phone : null,
+                'age' => $age,
+                'birth_date' => $parsedId ? $parsedId['birth_date']->toDateString() : null,
+                'gender' => $parsedId['gender'] ?? null,
+                'global_profile_id' => $accountId,
+                'phone_verified_at' => $phone !== '' ? now() : null,
+            ] + ($parsedId ? \App\Models\Patient::identityAttributes(\App\Support\NationalId::TYPE_NATIONAL_ID, $idNumber) : []));
+
+            return ['success' => true, 'patient' => $patient];
+        });
+    }
     /**
      * Mark an appointment as No-Show by clinic staff.
      */

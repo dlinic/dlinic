@@ -48,6 +48,7 @@ class UnifiedAuthNewFlowsTest extends TestCase
         $phone = '01099999999';
 
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $phone,
             'name' => 'سليم محمد',
             'email' => 'saleem@example.com',

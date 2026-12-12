@@ -64,7 +64,10 @@ class PatientSubScreensService
             'blood_type' => $notes['blood_type'] ?? '',
             'birth_date' => $patient?->birth_date?->format('Y-m-d') ?? '',
             'gender' => $patient?->gender ?? '',
-            'national_id' => $notes['national_id'] ?? '',
+            // Shown masked; once set it is not edited from the app.
+            'national_id' => $patient?->hasIdentityDocument() ? $patient->maskedIdentityDocument()
+                : ($patient?->globalProfile?->hasIdentityDocument() ? $patient->globalProfile->maskedIdentityDocument() : ''),
+            'national_id_locked' => (bool) ($patient?->hasIdentityDocument() || $patient?->globalProfile?->hasIdentityDocument()),
             'address' => $notes['address'] ?? $notes['city'] ?? '',
             'avatar_url' => $notes['avatar_url'] ?? asset('images/default-avatar.svg'),
             'emergency_contact' => [

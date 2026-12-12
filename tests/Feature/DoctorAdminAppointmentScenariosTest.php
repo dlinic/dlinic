@@ -208,7 +208,11 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
             'phone' => '01055550002', 'name' => 'منى من عيادة أخرى', 'password' => bcrypt('secret123'), 'phone_verified_at' => now(),
         ]);
 
-        $this->walkIn(['patient_name' => 'منى', 'patient_phone' => '01055550002', 'start_time' => '17:00'])->assertStatus(201);
+        // Reception is asked first: the number may have been typed wrong or belong to someone else now.
+        $this->walkIn(['patient_name' => 'منى', 'patient_phone' => '01055550002', 'start_time' => '17:00'])
+            ->assertStatus(409)->assertJsonPath('code', 'PHONE_HAS_APP_ACCOUNT')->assertJsonPath('data.account.name', 'منى من عيادة أخرى');
+        $this->assertSame(0, Patient::where('phone', '01055550002')->count());
+        $this->walkIn(['patient_name' => 'منى', 'patient_phone' => '01055550002', 'start_time' => '17:00', 'link_account' => true])->assertStatus(201);
         $file = Patient::where('clinic_id', $this->clinic->id)->where('phone', '01055550002')->sole();
         $this->assertSame($account->id, (int) $file->global_profile_id, 'the new clinic file belongs to her app account');
 
@@ -220,7 +224,7 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
 
     public function test_sign_up_links_the_reception_file_and_leaves_shared_phone_files(): void
     {
-        $reception = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'الحاج محمود', 'phone' => '01055550003', 'phone_verified_at' => now()]);
+        $reception = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'محمود', 'phone' => '01055550003', 'age' => 66, 'phone_verified_at' => now()]);
         $visit = Appointment::create([
             'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'patient_id' => $reception->id,
             'clinic_staff_id' => $this->doctor->id, 'service_id' => $this->service->id,
@@ -258,9 +262,9 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
     public function test_joining_a_clinic_by_code_reuses_the_reception_file(): void
     {
         $account = \Modules\Auth\Models\PatientGlobalProfile::create([
-            'phone' => '01055550004', 'name' => 'سلمى', 'password' => bcrypt('secret123'), 'phone_verified_at' => now(),
+            'phone' => '01055550004', 'name' => 'سلمى محمد', 'birth_date' => '1990-05-05', 'password' => bcrypt('secret123'), 'phone_verified_at' => now(),
         ]);
-        $reception = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'سلمى', 'phone' => '01055550004']);
+        $reception = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'سلمى', 'phone' => '01055550004', 'age' => 36]);
 
         $claimed = app(\App\Services\Patient\PatientAccountLinker::class)->claimClinicFile($account, (int) $this->clinic->id);
         $this->assertSame($reception->id, $claimed?->id);
@@ -301,6 +305,156 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         Patient::whereKey($appointment->patient_id)->update(['global_profile_id' => \Modules\Auth\Models\PatientGlobalProfile::create(['phone' => '01055550007', 'name' => 'x', 'password' => bcrypt('x12345678')])->id]);
         (new \App\Jobs\SendBookingMessageToPatientJob($appointment->id))->handle();
         $this->assertSame(['01055550007'], $sent);
+    }
+
+    private function registerWithOtp(string $phone, array $data): array
+    {
+        \Illuminate\Support\Facades\Cache::put("register_temp_{$this->clinic->id}_{$phone}", $data + [
+            'phone' => $phone, 'password_hash' => bcrypt('secret123'), 'clinic_id' => $this->clinic->id,
+        ], 600);
+        \App\Models\PatientOtp::create([
+            'clinic_id' => $this->clinic->id, 'phone' => $phone, 'code' => '998877',
+            'purpose' => 'registration', 'is_used' => false, 'expires_at' => now()->addMinutes(5),
+        ]);
+
+        return app(\App\Services\Auth\UnifiedAuthService::class)->patientRegisterStep2($phone, '998877', $this->clinic->id);
+    }
+
+    public function test_a_sold_number_does_not_hand_over_the_old_owners_file(): void
+    {
+        $oldOwner = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'أحمد', 'phone' => '01055550010', 'age' => 30]);
+
+        $result = $this->registerWithOtp('01055550010', ['name' => 'كريم سامي فؤاد عادل', 'birth_date' => '2001-02-02', 'gender' => 'male']);
+        $this->assertTrue($result['success']);
+
+        $this->assertNull($oldOwner->fresh()->global_profile_id, 'a different person on the same number gets nothing');
+        $this->assertNotSame($oldOwner->id, (int) $result['user']->id);
+    }
+
+    public function test_sign_up_with_national_id_links_the_file_even_after_a_phone_change(): void
+    {
+        $fileWithId = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'هدى', 'phone' => '01055550011']
+            + Patient::identityAttributes('national_id', '29005150123461'));
+
+        $result = $this->registerWithOtp('01055550012', [
+            'name' => 'هدى علي حسن محمود', 'birth_date' => '1990-05-15', 'gender' => 'female',
+            'id_document_type' => 'national_id', 'national_id_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString('29005150123461'),
+        ]);
+        $this->assertTrue($result['success']);
+        $fresh = $fileWithId->fresh();
+        $this->assertSame($fileWithId->id, (int) $result['user']->id);
+        $this->assertNotNull($fresh->global_profile_id);
+        $this->assertSame('01055550012', $fresh->phone, 'the verified new number replaces the old one');
+    }
+
+    public function test_walk_in_child_without_phone_and_adult_needs_one(): void
+    {
+        $this->walkIn(['patient_name' => 'مالك', 'patient_age' => 8, 'start_time' => '17:00'])->assertStatus(201);
+        $child = Patient::where('name', 'مالك')->sole();
+        $this->assertNull($child->phone);
+        $this->assertSame(8, (int) $child->age);
+
+        $this->walkIn(['patient_name' => 'بالغ', 'patient_age' => 30, 'start_time' => '18:00'])->assertStatus(422);
+        $this->walkIn(['patient_name' => 'بدون سن', 'start_time' => '18:00'])->assertStatus(422);
+    }
+
+    public function test_walk_in_national_id_is_checked_stored_encrypted_and_not_duplicated(): void
+    {
+        $this->walkIn(['patient_name' => 'خطأ', 'patient_phone' => '01055550013', 'national_id' => '29013450123451', 'start_time' => '17:00'])
+            ->assertStatus(422);
+
+        // A child with a birth-certificate number and no phone: age, birth date and gender come from it.
+        $this->walkIn(['patient_name' => 'ليلى', 'national_id' => '٣١٨٠٣١٠٢١٠٠١٢٣', 'start_time' => '17:00'])->assertStatus(201);
+        $kid = Patient::where('name', 'ليلى')->sole();
+        $this->assertSame('2018-03-10', $kid->birth_date->toDateString());
+        $this->assertSame('female', $kid->gender);
+        $this->assertSame('31803102100123', $kid->national_id);
+        $raw = \Illuminate\Support\Facades\DB::connection($kid->getConnectionName())->table('patients')->where('id', $kid->id)->value('national_id');
+        $this->assertStringNotContainsString('31803102100123', (string) $raw, 'stored encrypted');
+        $this->assertArrayNotHasKey('national_id', $kid->toArray());
+
+        $this->walkIn(['patient_name' => 'ليلى تاني', 'patient_phone' => '01055550014', 'national_id' => '31803102100123', 'start_time' => '18:00'])
+            ->assertStatus(409)->assertJsonPath('code', 'NATIONAL_ID_EXISTS')->assertJsonPath('data.patients.0.id', $kid->id);
+    }
+
+    public function test_walk_in_number_now_belongs_to_someone_else(): void
+    {
+        $old = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'صاحب الرقم القديم', 'phone' => '01055550015']);
+
+        $this->walkIn(['patient_name' => 'صاحب الرقم الجديد', 'patient_phone' => '01055550015', 'start_time' => '17:00', 'new_patient' => 'number_moved'])
+            ->assertStatus(201);
+
+        $old->refresh();
+        $this->assertNull($old->phone, 'the old file no longer carries the number');
+        $this->assertSame('01055550015', $old->notes['old_phone'] ?? null);
+        $this->assertSame(1, Patient::where('phone', '01055550015')->count());
+    }
+
+    public function test_walk_in_with_the_national_id_of_an_app_account_links_without_asking(): void
+    {
+        $account = \Modules\Auth\Models\PatientGlobalProfile::create([
+            'phone' => '01055550016', 'name' => 'سامح', 'password' => bcrypt('secret123'),
+        ] + \Modules\Auth\Models\PatientGlobalProfile::identityAttributes('national_id', '29005150123451'));
+
+        $this->walkIn(['patient_name' => 'سامح', 'patient_phone' => '01055550016', 'national_id' => '29005150123451', 'start_time' => '17:00'])
+            ->assertStatus(201);
+        $this->assertSame($account->id, (int) Patient::where('name', 'سامح')->value('global_profile_id'));
+
+        // Same phone, different ID: someone else, not linked and not asked about.
+        \Modules\Auth\Models\PatientGlobalProfile::create(['phone' => '01055550017', 'name' => 'x', 'password' => bcrypt('secret123')]
+            + \Modules\Auth\Models\PatientGlobalProfile::identityAttributes('national_id', '29005150123461'));
+        $this->walkIn(['patient_name' => 'آخر', 'patient_phone' => '01055550017', 'national_id' => '28001010112342', 'start_time' => '18:00'])
+            ->assertStatus(201);
+        $this->assertNull(Patient::where('name', 'آخر')->value('global_profile_id'));
+    }
+
+    public function test_sign_up_requires_national_id_four_part_name_and_one_account_per_id(): void
+    {
+        $this->withoutMiddleware([\Illuminate\Routing\Middleware\ThrottleRequests::class, \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class]);
+        $base = [
+            'phone' => '01055550020', 'password' => 'secret123', 'password_confirmation' => 'secret123',
+            'terms_accepted' => true, 'id_document_type' => 'national_id',
+        ];
+        $this->postJson('/api/v1/auth/patient-register-step1', $base + ['name' => 'محمد أحمد'])
+            ->assertStatus(422)->assertJsonValidationErrors(['national_id']);
+        $this->postJson('/api/v1/auth/patient-register-step1', $base + ['name' => 'محمد أحمد', 'national_id' => '29005150123451'])
+            ->assertStatus(422)->assertJsonValidationErrors(['name']);
+        $this->postJson('/api/v1/auth/patient-register-step1', $base + ['name' => 'محمد أحمد محمود علي', 'national_id' => '29005150123451', 'birth_date' => '1991-01-01'])
+            ->assertStatus(422)->assertJsonValidationErrors(['birth_date']);
+        $this->postJson('/api/v1/auth/patient-register-step1', $base + ['name' => 'محمد أحمد محمود علي', 'national_id' => '29005150123451', 'gender' => 'female'])
+            ->assertStatus(422)->assertJsonValidationErrors(['gender']);
+
+        $this->postJson('/api/v1/auth/patient-register-step1', $base + ['name' => 'محمد أحمد محمود علي', 'national_id' => '29005150123451'])
+            ->assertOk();
+        $cached = \Illuminate\Support\Facades\Cache::get('register_temp_01055550020');
+        $this->assertSame('1990-05-15', $cached['birth_date']);
+        $this->assertSame('male', $cached['gender']);
+        $this->assertStringNotContainsString('29005150123451', json_encode($cached));
+
+        \Modules\Auth\Models\PatientGlobalProfile::create(['phone' => '01055550021', 'name' => 'y', 'password' => bcrypt('secret123')]
+            + \Modules\Auth\Models\PatientGlobalProfile::identityAttributes('national_id', '29005150123461'));
+        $this->postJson('/api/v1/auth/patient-register-step1', array_merge($base, ['phone' => '01055550022', 'name' => 'منى أحمد محمود علي', 'national_id' => '29005150123461']))
+            ->assertStatus(400)->assertJsonPath('error_code', 'NATIONAL_ID_ALREADY_REGISTERED');
+
+        // Non-Egyptian: passport, two names, birth date typed.
+        $this->postJson('/api/v1/auth/patient-register-step1', array_merge($base, ['phone' => '01055550023', 'name' => 'John Smith', 'id_document_type' => 'passport', 'national_id' => 'A1234567', 'birth_date' => '1985-03-03']))
+            ->assertOk();
+    }
+
+    public function test_national_id_rules(): void
+    {
+        $id = \App\Support\NationalId::parse('29005150123451');
+        $this->assertSame('1990-05-15', $id['birth_date']->toDateString());
+        $this->assertSame('male', $id['gender']);
+        $this->assertSame('female', \App\Support\NationalId::parse('29005150123461')['gender']);
+        $this->assertNull(\App\Support\NationalId::parse('29002300123451'), 'no 30 February');
+        $this->assertNull(\App\Support\NationalId::parse('29005159923451'), 'unknown governorate');
+        $this->assertNull(\App\Support\NationalId::parse('39905150123451'), 'future birth date');
+        $this->assertNull(\App\Support\NationalId::parse('2900515012345'), '13 digits');
+        $this->assertSame('••••••••••3451', \App\Support\NationalId::mask('29005150123451'));
+        $this->assertTrue(\App\Support\NationalId::firstNamesMatch('أحمد علي', 'احمد'));
+        $this->assertTrue(\App\Support\NationalId::firstNamesMatch('عبد الله محمد', 'عبدالله'));
+        $this->assertFalse(\App\Support\NationalId::firstNamesMatch('أحمد', 'كريم'));
     }
 
     public function test_staff_can_create_walk_in_appointment_for_unregistered_patient(): void

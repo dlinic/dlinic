@@ -186,6 +186,7 @@ class Section1WebFlowAuditTest extends TestCase
 
         // Step 1: Register Step 1
         $resStep1 = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $newPhone,
             'name' => 'علي عبد الله',
             'birth_date' => '1998-07-20',
@@ -391,8 +392,9 @@ class Section1WebFlowAuditTest extends TestCase
 
         // 1st request succeeds
         $first = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $phone,
-            'name' => 'جمال',
+            'name' => 'جمال حسن',
             'birth_date' => '1995-01-01',
             'password' => 'pass123456!',
             'password_confirmation' => 'pass123456!',
@@ -402,8 +404,9 @@ class Section1WebFlowAuditTest extends TestCase
 
         // Immediate 2nd request triggers 429 resend lock
         $second = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $phone,
-            'name' => 'جمال',
+            'name' => 'جمال حسن',
             'birth_date' => '1995-01-01',
             'password' => 'pass123456!',
             'password_confirmation' => 'pass123456!',

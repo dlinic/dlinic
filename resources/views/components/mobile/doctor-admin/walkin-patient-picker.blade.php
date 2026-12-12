@@ -38,6 +38,13 @@
             <button type="button" onclick="walkinPickerReset('{{ $prefix }}', true)" class="text-[10px] font-black text-clinic-primary cursor-pointer">{{ __('اختيار مريض مسجل') }}</button>
         </div>
         {{ $slot }}
+        {{-- Optional national ID: checked as typed; fills the age. Shown masked nowhere else. --}}
+        <div class="space-y-1">
+            <label for="{{ $prefix }}-national-id" class="text-[11px] font-bold text-clinic-text block">{{ __('الرقم القومي') }} <span class="text-clinic-muted font-bold">({{ __('اختياري') }})</span></label>
+            <input type="text" inputmode="numeric" maxlength="14" autocomplete="off" id="{{ $prefix }}-national-id" oninput="walkinPickerCheckId('{{ $prefix }}')" placeholder="{{ __('14 رقماً من البطاقة أو شهادة الميلاد') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden dir-ltr text-start" />
+            <p id="{{ $prefix }}-national-id-hint" class="hidden text-[10px] font-bold"></p>
+        </div>
+        <p class="text-[10px] font-bold text-clinic-muted">{{ __('رقم الهاتف اختياري لطفل أقل من 16 سنة: اكتب سنه أو رقمه القومي.') }}</p>
         {{-- Filled when the typed number already has patients in this clinic (one phone, several patients). --}}
         <div id="{{ $prefix }}-phone-matches" class="hidden space-y-1.5 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5"></div>
     </div>
@@ -47,7 +54,7 @@
     <script>
         (function () {
             const state = {};
-            const forceNew = {};
+            const extra = {};
             const timers = {};
             const texts = {
                 searching: {{ \Illuminate\Support\Js::from(__('جارٍ البحث...')) }},
@@ -55,7 +62,17 @@
                 failed: {{ \Illuminate\Support\Js::from(__('تعذر البحث الآن، حاول مرة أخرى.')) }},
                 hasApp: {{ \Illuminate\Support\Js::from(__('لديه التطبيق')) }},
                 phoneTaken: {{ \Illuminate\Support\Js::from(__('هذا الرقم مسجل عليه بالفعل. هل هو نفس المريض؟')) }},
-                addNew: {{ \Illuminate\Support\Js::from(__('لا، أضف مريضاً جديداً بنفس الرقم')) }},
+                family: {{ \Illuminate\Support\Js::from(__('لا، فرد من نفس العائلة (ملف جديد بنفس الرقم)')) }},
+                numberMoved: {{ \Illuminate\Support\Js::from(__('لا، الرقم أصبح لشخص آخر')) }},
+                idTaken: {{ \Illuminate\Support\Js::from(__('الرقم القومي ده مسجل لمريض بالعيادة:')) }},
+                accountAsk: {{ \Illuminate\Support\Js::from(__('الرقم ده عليه حساب على التطبيق باسم:')) }},
+                accountQuestion: {{ \Illuminate\Support\Js::from(__('هل هو نفس المريض؟')) }},
+                accountYes: {{ \Illuminate\Support\Js::from(__('أيوه، هو نفس الشخص')) }},
+                accountNo: {{ \Illuminate\Support\Js::from(__('لا، شخص آخر')) }},
+                idInvalid: {{ \Illuminate\Support\Js::from(__('الرقم القومي غير صحيح')) }},
+                born: {{ \Illuminate\Support\Js::from(__('مواليد')) }},
+                male: {{ \Illuminate\Support\Js::from(__('ذكر')) }},
+                female: {{ \Illuminate\Support\Js::from(__('أنثى')) }},
                 years: {{ \Illuminate\Support\Js::from(__(' سنة')) }},
             };
             const el = (prefix, part) => document.getElementById(`${prefix}-${part}`);
@@ -79,12 +96,58 @@
 
             window.walkinPickerIsNew = (prefix) => !el(prefix, 'manual')?.classList.contains('hidden');
 
-            window.walkinPickerForceNew = (prefix) => !!forceNew[prefix];
+            /** Extra fields for the walk-in request: national ID, age, and reception's answers. */
+            window.walkinPickerPayload = (prefix) => {
+                const manual = el(prefix, 'manual');
+                const ageText = manual?.querySelector('[data-walkin-age]')?.value || '';
+                const ageDigits = ageText.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/);
+                return Object.assign({
+                    national_id: (el(prefix, 'national-id')?.value || '').trim() || null,
+                    patient_age: ageDigits ? Number(ageDigits[0]) : null,
+                }, extra[prefix] || {});
+            };
+
+            /** Egyptian national ID read on the device (the server checks it again). */
+            const parseNationalId = (raw) => {
+                const id = (raw || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s|-/g, '');
+                const m = id.match(/^([23])(\d{2})(\d{2})(\d{2})(\d{2})\d{3}(\d)\d$/);
+                if (!m) return null;
+                const year = (m[1] === '2' ? 1900 : 2000) + Number(m[2]);
+                const month = Number(m[3]), day = Number(m[4]);
+                const d = new Date(year, month - 1, day);
+                if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day || d > new Date()) return null;
+                const now = new Date();
+                let age = now.getFullYear() - year;
+                if (now.getMonth() < month - 1 || (now.getMonth() === month - 1 && now.getDate() < day)) age--;
+                return { birth: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, age, male: Number(m[6]) % 2 === 1 };
+            };
+
+            window.walkinPickerCheckId = (prefix) => {
+                const input = el(prefix, 'national-id');
+                const hint = el(prefix, 'national-id-hint');
+                if (!input || !hint) return;
+                const value = input.value.trim();
+                if (!value) { hint.classList.add('hidden'); return; }
+                if (value.replace(/\D/g, '').length < 14) { hint.classList.add('hidden'); return; }
+                const parsed = parseNationalId(value);
+                hint.classList.remove('hidden');
+                if (!parsed) {
+                    hint.className = 'text-[10px] font-bold text-rose-500';
+                    hint.textContent = texts.idInvalid;
+                    return;
+                }
+                hint.className = 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400';
+                hint.textContent = `${texts.born} ${parsed.birth} • ${parsed.age}${texts.years} • ${parsed.male ? texts.male : texts.female}`;
+                const ageInput = el(prefix, 'manual')?.querySelector('[data-walkin-age]');
+                if (ageInput) ageInput.value = String(parsed.age);
+            };
 
             window.walkinPickerReset = (prefix, focusSearch = false) => {
                 state[prefix] = null;
-                forceNew[prefix] = false;
+                extra[prefix] = {};
                 hidePhoneMatches(prefix);
+                const idInput = el(prefix, 'national-id');
+                if (idInput) { idInput.value = ''; walkinPickerCheckId(prefix); }
                 show(el(prefix, 'picked'), false, 'flex');
                 show(el(prefix, 'manual'), false);
                 show(el(prefix, 'search-box'), true);
@@ -96,7 +159,7 @@
 
             window.walkinPickerNewPatient = (prefix) => {
                 state[prefix] = null;
-                forceNew[prefix] = false;
+                extra[prefix] = {};
                 hidePhoneMatches(prefix);
                 show(el(prefix, 'search-box'), false);
                 show(el(prefix, 'picked'), false, 'flex');
@@ -142,35 +205,61 @@
                 return btn;
             };
 
+            const choiceButton = (label, onClick) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-[11px] font-black text-clinic-primary bg-clinic-card border border-dashed border-clinic-primary/40 rounded-xl py-2 px-2 cursor-pointer';
+                btn.textContent = label;
+                btn.addEventListener('click', onClick);
+                return btn;
+            };
+            const boxTitle = (text) => {
+                const p = document.createElement('p');
+                p.className = 'text-[10.5px] font-black text-amber-700 dark:text-amber-300';
+                p.textContent = text;
+                return p;
+            };
+
             /**
-             * The server answered that this number already has patients here: reception picks one of
-             * them or adds a new patient on the same number; either way the form is sent again.
+             * The server needs reception to say who this is; returns true when it showed the question.
+             * - PHONE_HAS_PATIENTS: one of the patients on the number, a family member on the same
+             *   number, or the number now belongs to someone else.
+             * - NATIONAL_ID_EXISTS: that ID is already a patient here: pick them.
+             * - PHONE_HAS_APP_ACCOUNT: the number has an app account: is it this person?
+             * Each answer sends the form again.
              */
-            window.walkinPickerShowPhoneMatches = (prefix, patients, resubmit) => {
+            window.walkinPickerHandleConflict = (prefix, res, resubmit) => {
+                const code = res?.code;
+                if (!['PHONE_HAS_PATIENTS', 'NATIONAL_ID_EXISTS', 'PHONE_HAS_APP_ACCOUNT'].includes(code)) return false;
                 const box = el(prefix, 'phone-matches');
-                if (!box) return;
+                if (!box) return false;
                 box.innerHTML = '';
-                const title = document.createElement('p');
-                title.className = 'text-[10.5px] font-black text-amber-700 dark:text-amber-300';
-                title.textContent = texts.phoneTaken;
-                box.appendChild(title);
-                (patients || []).forEach((p) => {
-                    const btn = patientRow(p);
-                    btn.addEventListener('click', () => { pick(prefix, p); resubmit(); });
-                    box.appendChild(btn);
-                });
-                const addNew = document.createElement('button');
-                addNew.type = 'button';
-                addNew.className = 'w-full text-[11px] font-black text-clinic-primary bg-clinic-card border border-dashed border-clinic-primary/40 rounded-xl py-2 cursor-pointer';
-                addNew.textContent = texts.addNew;
-                addNew.addEventListener('click', () => { forceNew[prefix] = true; hidePhoneMatches(prefix); resubmit(); });
-                box.appendChild(addNew);
+                const answer = (values) => { extra[prefix] = Object.assign({}, extra[prefix] || {}, values); hidePhoneMatches(prefix); resubmit(); };
+
+                if (code === 'PHONE_HAS_APP_ACCOUNT') {
+                    box.appendChild(boxTitle(`${texts.accountAsk} ${res.data?.account?.name || ''} — ${texts.accountQuestion}`));
+                    box.appendChild(choiceButton(texts.accountYes, () => answer({ link_account: true })));
+                    box.appendChild(choiceButton(texts.accountNo, () => answer({ link_account: false })));
+                } else {
+                    box.appendChild(boxTitle(code === 'NATIONAL_ID_EXISTS' ? texts.idTaken : texts.phoneTaken));
+                    (res.data?.patients || []).forEach((p) => {
+                        const btn = patientRow(p);
+                        btn.addEventListener('click', () => { pick(prefix, p); resubmit(); });
+                        box.appendChild(btn);
+                    });
+                    if (code === 'PHONE_HAS_PATIENTS') {
+                        box.appendChild(choiceButton(texts.family, () => answer({ new_patient: 'family' })));
+                        box.appendChild(choiceButton(texts.numberMoved, () => answer({ new_patient: 'number_moved' })));
+                    }
+                }
                 box.classList.remove('hidden');
+                box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                return true;
             };
 
             const pick = (prefix, patient) => {
                 state[prefix] = patient;
-                forceNew[prefix] = false;
+                extra[prefix] = {};
                 hidePhoneMatches(prefix);
                 el(prefix, 'picked-name').textContent = patient.name;
                 el(prefix, 'picked-meta').textContent = [patient.phone, patient.age ? `${patient.age}${texts.years}` : ''].filter(Boolean).join(' • ');

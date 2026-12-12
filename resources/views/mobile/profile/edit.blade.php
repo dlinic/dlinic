@@ -96,7 +96,14 @@
 
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-muted block">{{ __('mobile.profile.national_id') }}</label>
-                        <input type="text" name="national_id" value="{{ $data['national_id'] }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                        @if (! empty($data['national_id_locked']))
+                            {{-- Set once: it links the clinic files to this account, so it is not edited here. --}}
+                            <div class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-muted font-bold font-mono" dir="ltr">{{ $data['national_id'] }}</div>
+                            <p class="text-[10px] font-bold text-clinic-muted">{{ __('لتعديل الرقم القومي تواصل مع الدعم.') }}</p>
+                        @else
+                            <input type="text" name="national_id" inputmode="numeric" maxlength="14" value="{{ old('national_id') }}" placeholder="{{ __('14 رقماً كما في البطاقة') }}" dir="ltr" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2.5 text-xs text-clinic-text font-bold font-mono focus:outline-none focus:border-clinic-primary transition-colors" />
+                            @error('national_id')<p class="text-[10.5px] font-bold text-rose-500">{{ $message }}</p>@enderror
+                        @endif
                     </div>
                 </div>
             </div>

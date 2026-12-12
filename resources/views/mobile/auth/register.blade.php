@@ -31,8 +31,8 @@
                 <x-mobile.auth.register.name-field
                     name="name"
                     value=""
-                    :label="__('mobile.register.name_label') . ' *'"
-                    :placeholder="__('mobile.register.name_placeholder')"
+                    :label="__('الاسم رباعي كما في البطاقة') . ' *'"
+                    :placeholder="__('مثال: محمد أحمد محمود علي')"
                 />
 
                 <!-- Phone Field -->
@@ -44,11 +44,16 @@
                     :placeholder="__('mobile.register.phone_placeholder')"
                 />
 
-                <!-- Gender & Birth Date 2-Column Row -->
+                <!-- National ID (or passport) -->
+                <x-mobile.auth.register.identity-field />
+
+                <!-- Gender & Birth Date: read from the national ID; typed only with a passport -->
+                <div id="register-gender-birth-row" class="hidden">
                 <x-mobile.auth.register.gender-age-row
                     genderName="gender"
                     birthDateName="birth_date"
                 />
+                </div>
 
                 <!-- Password Field -->
                 <x-mobile.auth.password-field

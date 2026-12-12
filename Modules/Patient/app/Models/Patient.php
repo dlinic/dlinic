@@ -24,7 +24,7 @@ class Patient extends Authenticatable
         return \Modules\Patient\Database\Factories\PatientFactory::new();
     }
 
-    use HasApiTokens, HasFactory, Notifiable, BelongsToTenant, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, BelongsToTenant, SoftDeletes, \App\Models\Concerns\HasIdentityDocument;
 
     protected $table = 'patients';
 

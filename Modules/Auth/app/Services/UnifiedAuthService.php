@@ -801,6 +801,27 @@ class UnifiedAuthService
             }
         }
 
+        // National ID / passport: one app account per document.
+        $idType = ($data['id_document_type'] ?? null) === \App\Support\NationalId::TYPE_PASSPORT
+            ? \App\Support\NationalId::TYPE_PASSPORT : \App\Support\NationalId::TYPE_NATIONAL_ID;
+        $idNumber = \App\Support\NationalId::normalize($data['national_id'] ?? null);
+        if ($idNumber !== '' && $isWorkspace
+            && PatientGlobalProfile::where('national_id_hash', \App\Support\NationalId::hash($idType, $idNumber))->exists()) {
+            return $this->errorResponse(
+                'NATIONAL_ID_ALREADY_REGISTERED',
+                $idType === \App\Support\NationalId::TYPE_PASSPORT
+                    ? 'رقم جواز السفر مسجل بحساب آخر. سجّل الدخول بهذا الحساب أو تواصل مع الدعم.'
+                    : 'الرقم القومي مسجل بحساب آخر. سجّل الدخول بهذا الحساب أو تواصل مع الدعم.',
+                'This ID is already registered with another account. Log in to it or contact support.',
+                400
+            );
+        }
+        // The national ID says the birth date and gender.
+        if ($idNumber !== '' && $idType === \App\Support\NationalId::TYPE_NATIONAL_ID && ($parsedId = \App\Support\NationalId::parse($idNumber))) {
+            $data['birth_date'] = $parsedId['birth_date']->toDateString();
+            $data['gender'] = $parsedId['gender'];
+        }
+
         // Calculate age from birth_date if provided
         $birthDate = ! empty($data['birth_date']) ? (string) $data['birth_date'] : null;
         $calculatedAge = $birthDate ? \Carbon\Carbon::parse($birthDate)->age : ($data['age'] ?? null);
@@ -816,6 +837,8 @@ class UnifiedAuthService
             'gender' => $data['gender'] ?? null,
             'clinic_id' => $clinicId,
             'phone' => $phone,
+            'id_document_type' => $idNumber !== '' ? $idType : null,
+            'national_id_encrypted' => $idNumber !== '' ? \Illuminate\Support\Facades\Crypt::encryptString($idNumber) : null,
         ];
         Cache::put($cacheKey, $cachePayload, 600); // 10 minutes
 
@@ -982,6 +1005,9 @@ class UnifiedAuthService
             }
 
             $abilities = ['guard:patient'];
+            $identity = ! empty($tempData['national_id_encrypted'])
+                ? Patient::identityAttributes($tempData['id_document_type'] ?? null, \Illuminate\Support\Facades\Crypt::decryptString($tempData['national_id_encrypted']))
+                : [];
 
             if ($isWorkspace) {
                 // Create global profile
@@ -995,7 +1021,7 @@ class UnifiedAuthService
                     'gender' => $tempData['gender'] ?? null,
                     'terms_accepted_at' => now(),
                     'phone_verified_at' => now(),
-                ]);
+                ] + $identity);
 
                 // Clinic files reception already made on this (now verified) phone become this account's.
                 $linkedFiles = app(\App\Services\Patient\PatientAccountLinker::class)->linkExistingClinicFiles($globalProfile);
@@ -1014,7 +1040,7 @@ class UnifiedAuthService
                         'gender' => $tempData['gender'] ?? null,
                         'global_profile_id' => $globalProfile->id,
                         'phone_verified_at' => now(),
-                    ]);
+                    ] + $identity);
 
                     $abilities[] = "clinic:{$resolvedClinicId}";
                     $tokenSubject = $patient;
@@ -1036,7 +1062,7 @@ class UnifiedAuthService
                     'gender' => $tempData['gender'] ?? null,
                     'global_profile_id' => null,
                     'phone_verified_at' => now(),
-                ]);
+                ] + $identity);
                 $tokenSubject = $patient;
                 $tokenName = 'patient_token_'.$patient->id;
             }
@@ -1890,7 +1916,7 @@ class UnifiedAuthService
                 'gender' => $globalProfile->gender,
                 'global_profile_id' => $globalProfile->id,
                 'phone_verified_at' => now(),
-            ]);
+            ] + ($globalProfile->national_id_hash ? Patient::identityAttributes($globalProfile->id_document_type, $globalProfile->national_id) : []));
             $isNewlyJoined = true;
         }
 

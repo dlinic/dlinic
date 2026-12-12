@@ -386,6 +386,7 @@ class DoctorAndPatientAuthDeepReviewTest extends TestCase
 
         // Step 1: Submit details
         $step1Res = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $phone,
             'name' => 'يوسف عبد الرحمن',
             'email' => 'youssef@example.com',
@@ -434,6 +435,7 @@ class DoctorAndPatientAuthDeepReviewTest extends TestCase
     {
         // 1. Controller HTTP level
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => '01077778888',
             'name' => 'أحمد سمير',
             'password' => 'Pass123456!',

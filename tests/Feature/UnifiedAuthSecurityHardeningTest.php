@@ -49,6 +49,7 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
         $plainPassword = 'SecurePassword123!';
 
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'name' => 'محمد أحمد',
             'phone' => $phone,
             'password' => $plainPassword,
@@ -181,6 +182,7 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
         for ($i = 1; $i <= 5; $i++) {
             $phone = sprintf('0101111222%d', $i);
             $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+                'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
                 'name' => 'مستخدم '.$i,
                 'phone' => $phone,
                 'password' => 'Pass123456!',
@@ -196,6 +198,7 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
         // 6th request from the same IP with a 6th different phone number MUST be blocked with 429
         $sixthPhone = '01011112226';
         $blockedResponse = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'name' => 'مستخدم سادس',
             'phone' => $sixthPhone,
             'password' => 'Pass123456!',
@@ -470,6 +473,7 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
 
         // Step 1 under Clinic 1
         $step1 = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'name' => 'ماجد محمود',
             'phone' => $phone,
             'password' => 'SecurePass123!',
@@ -1050,6 +1054,7 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
 
             // Patient Register Step 1
             $resReg = $this->postJson('/api/v1/auth/patient-register-step1', [
+                'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
                 'name' => 'اختبار هاتف',
                 'phone' => $invalidPhone,
                 'password' => 'Secret123!',

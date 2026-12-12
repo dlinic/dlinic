@@ -16,7 +16,7 @@ class PatientGlobalProfile extends Authenticatable
         return \Modules\Auth\Database\Factories\PatientGlobalProfileFactory::new();
     }
 
-    use HasApiTokens, HasFactory, Notifiable, BelongsToCentral;
+    use HasApiTokens, HasFactory, Notifiable, BelongsToCentral, \App\Models\Concerns\HasIdentityDocument;
 
     protected $table = 'patient_global_profiles';
 

@@ -122,6 +122,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash([
+            'national_id',
             'api_key',
             'hmac_secret',
             'sandbox_api_key',

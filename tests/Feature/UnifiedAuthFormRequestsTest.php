@@ -44,6 +44,7 @@ class UnifiedAuthFormRequestsTest extends TestCase
     public function patient_register_step1_validates_required_fields_with_arabic_messages(): void
     {
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'clinic_id' => $this->clinic->id,
         ]);
 
@@ -62,6 +63,7 @@ class UnifiedAuthFormRequestsTest extends TestCase
     {
         // Future date test
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'clinic_id' => $this->clinic->id,
             'phone' => '01011112222',
             'name' => 'أحمد علي',
@@ -78,6 +80,7 @@ class UnifiedAuthFormRequestsTest extends TestCase
 
         // Invalid format test
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'clinic_id' => $this->clinic->id,
             'phone' => '01011112222',
             'name' => 'أحمد علي',

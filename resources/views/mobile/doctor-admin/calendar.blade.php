@@ -331,12 +331,12 @@
 
                 <div class="grid grid-cols-2 gap-2">
                     <div class="space-y-1">
-                        <label class="text-[11px] font-bold text-clinic-text block">{{ __('رقم الهاتف') }} <span class="text-rose-500">*</span></label>
+                        <label class="text-[11px] font-bold text-clinic-text block">{{ __('رقم الهاتف') }}</label>
                         <input type="tel" id="walkin-patient-phone" placeholder="01xxxxxxxxx" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-mono font-bold text-clinic-text focus:border-clinic-primary outline-hidden text-start" />
                     </div>
                     <div class="space-y-1">
                         <label class="text-[11px] font-bold text-clinic-text block">{{ __('السن (اختياري)') }}</label>
-                        <input type="text" id="walkin-patient-age" placeholder="{{ __('مثال: 32 سنة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
+                        <input type="text" id="walkin-patient-age" data-walkin-age placeholder="{{ __('مثال: 32 سنة') }}" class="w-full bg-clinic-bg-subtle border border-clinic-border rounded-xl px-3 py-2 text-xs font-bold text-clinic-text focus:border-clinic-primary outline-hidden" />
                     </div>
                 </div>
                 </x-mobile.doctor-admin.walkin-patient-picker>
@@ -586,8 +586,8 @@
             const time = document.getElementById('walkin-time')?.value;
             const notes = document.getElementById('walkin-notes')?.value?.trim();
 
-            if (!name || !phone) {
-                showAppToast({{ \Illuminate\Support\Js::from(__('يرجى إدخال اسم ورقم هاتف المريض')) }}, 'warning');
+            if (!name) {
+                showAppToast({{ \Illuminate\Support\Js::from(__('يرجى إدخال اسم المريض')) }}, 'warning');
                 return;
             }
 
@@ -604,10 +604,10 @@
                         'Accept': 'application/json'
                     },
                     body: JSON.stringify({
+                        ...(picked ? {} : walkinPickerPayload('walkin-cal')),
                         patient_id: picked ? picked.id : null,
-                        new_patient: walkinPickerForceNew('walkin-cal'),
                         patient_name: name,
-                        patient_phone: phone,
+                        patient_phone: phone || null,
                         branch_id: branchId ? parseInt(branchId) : null,
                         service_id: serviceId ? parseInt(serviceId) : null,
                         appointment_date: date,
@@ -618,9 +618,8 @@
 
                 const res = await response.json();
 
-                // The number already has patients here: choose one, or add a new patient on it.
-                if (res.code === 'PHONE_HAS_PATIENTS') {
-                    walkinPickerShowPhoneMatches('walkin-cal', res.data?.patients || [], () => submitWalkInAppointment());
+                // Reception must say who this is (number has patients / ID exists / number has an app account).
+                if (walkinPickerHandleConflict('walkin-cal', res, () => submitWalkInAppointment())) {
                     showAppToast(res.message, 'warning');
                     return;
                 }

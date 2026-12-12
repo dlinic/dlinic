@@ -140,8 +140,9 @@ class UnifiedAuthTest extends TestCase
 
         // First OTP request via register step 1
         $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $phone,
-            'name' => 'خالد',
+            'name' => 'خالد محمود',
             'birth_date' => '1995-05-15',
             'password' => 'password123',
             'password_confirmation' => 'password123',
@@ -150,8 +151,9 @@ class UnifiedAuthTest extends TestCase
 
         // Immediate second OTP request (resend lock trigger)
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $phone,
-            'name' => 'خالد',
+            'name' => 'خالد محمود',
             'birth_date' => '1995-05-15',
             'password' => 'password123',
             'password_confirmation' => 'password123',
@@ -182,8 +184,9 @@ class UnifiedAuthTest extends TestCase
         }
 
         $response = $this->postJson('/api/v1/auth/patient-register-step1', [
+            'id_document_type' => 'passport', 'national_id' => 'P'.strtoupper(substr(md5(uniqid('', true)), 0, 9)), // identity is now required
             'phone' => $phone,
-            'name' => 'خالد',
+            'name' => 'خالد محمود',
             'birth_date' => '1995-05-15',
             'password' => 'password123',
             'password_confirmation' => 'password123',
@@ -710,7 +713,7 @@ class UnifiedAuthTest extends TestCase
         $patient = Patient::create([
             'clinic_id' => $workspaceClinicA->id,
             'phone' => '01050000000',
-            'name' => 'خالد',
+            'name' => 'خالد محمود',
         ]);
 
         // Token scoped to Workspace Clinic A

@@ -45,7 +45,10 @@ class RegisterPage {
         // 6. Pre-fill phone if available in query
         this.prefillSavedPhone();
 
-        // 7. Setup Form Submission & Validation
+        // 7. National ID / passport (fills birth date and gender from the ID)
+        this.setupIdentityField();
+
+        // 8. Setup Form Submission & Validation
         this.setupRegisterForm();
     }
 
@@ -583,6 +586,102 @@ class RegisterPage {
         }
     }
 
+    /** Egyptian national ID → { birth: 'YYYY-MM-DD', gender } or null. The server checks it again. */
+    static parseNationalId(raw) {
+        const id = RegisterPage.digits(raw);
+        const m = id.match(/^([23])(\d{2})(\d{2})(\d{2})(\d{2})\d{3}(\d)\d$/);
+        if (!m) return null;
+        const governorates = ['01', '02', '03', '04', '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '23', '24', '25', '26', '27', '28', '29', '31', '32', '33', '34', '35', '88'];
+        const year = (m[1] === '2' ? 1900 : 2000) + Number(m[2]);
+        const month = Number(m[3]);
+        const day = Number(m[4]);
+        const d = new Date(year, month - 1, day);
+        if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day || d > new Date() || !governorates.includes(m[5])) return null;
+        return { birth: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, gender: Number(m[6]) % 2 === 1 ? 'male' : 'female' };
+    }
+
+    static digits(raw) {
+        return String(raw || '').replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[\s-]/g, '').toUpperCase();
+    }
+
+    static wordCount(name) {
+        return String(name || '').trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    setupIdentityField() {
+        const typeInput = document.getElementById('register-id-type-input');
+        const idInput = document.getElementById('register-national-id-input');
+        const label = document.getElementById('register-national-id-label');
+        const derived = document.getElementById('register-national-id-derived');
+        const row = document.getElementById('register-gender-birth-row');
+        const birthInput = document.getElementById('register-birth-date-input');
+        const birthLabel = document.getElementById('register-birthdate-label');
+        const genderInput = document.getElementById('register-gender-input');
+        const genderLabel = document.getElementById('register-gender-label');
+        const nameLabel = document.querySelector('label[for="register-name-input"]');
+        const nameInput = document.getElementById('register-name-input');
+        if (!typeInput || !idInput) return;
+
+        const isAr = getLocale() !== 'en';
+        const texts = {
+            national: isAr ? 'الرقم القومي *' : 'National ID *',
+            passport: isAr ? 'رقم جواز السفر *' : 'Passport number *',
+            nameNational: isAr ? 'الاسم رباعي كما في البطاقة *' : 'Full four-part name as on your ID *',
+            namePassport: isAr ? 'الاسم كاملاً كما في جواز السفر *' : 'Full name as in your passport *',
+            born: isAr ? 'مواليد' : 'Born',
+            male: isAr ? 'ذكر' : 'Male',
+            female: isAr ? 'أنثى' : 'Female',
+        };
+
+        const fillFromId = () => {
+            if (typeInput.value !== 'national_id') return;
+            const parsed = RegisterPage.parseNationalId(idInput.value);
+            if (!parsed) {
+                derived?.classList.add('hidden');
+                if (birthInput) birthInput.value = '';
+                if (genderInput) genderInput.value = '';
+                return;
+            }
+            clearFieldError(idInput);
+            if (birthInput) birthInput.value = parsed.birth;
+            if (birthLabel) birthLabel.textContent = parsed.birth;
+            if (genderInput) genderInput.value = parsed.gender;
+            if (genderLabel) genderLabel.textContent = parsed.gender === 'male' ? texts.male : texts.female;
+            if (derived) {
+                derived.textContent = `${texts.born} ${parsed.birth} • ${parsed.gender === 'male' ? texts.male : texts.female}`;
+                derived.classList.remove('hidden');
+            }
+        };
+
+        const setType = (type) => {
+            typeInput.value = type;
+            document.querySelectorAll('.register-id-type-btn').forEach((btn) => {
+                const on = btn.dataset.idType === type;
+                btn.classList.toggle('bg-clinic-primary', on);
+                btn.classList.toggle('text-white', on);
+                btn.classList.toggle('text-clinic-muted', !on);
+            });
+            const passport = type === 'passport';
+            if (label) label.textContent = passport ? texts.passport : texts.national;
+            if (nameLabel) nameLabel.textContent = passport ? texts.namePassport : texts.nameNational;
+            idInput.placeholder = passport ? idInput.dataset.placeholderPassport : idInput.dataset.placeholderNational;
+            idInput.inputMode = passport ? 'text' : 'numeric';
+            idInput.maxLength = passport ? 20 : 14;
+            idInput.value = '';
+            clearFieldError(idInput);
+            derived?.classList.add('hidden');
+            row?.classList.toggle('hidden', !passport);
+            if (birthInput) birthInput.value = '';
+            if (genderInput) genderInput.value = '';
+            if (!passport && nameInput) nameInput.placeholder = isAr ? 'مثال: محمد أحمد محمود علي' : 'e.g. Mohamed Ahmed Mahmoud Ali';
+        };
+
+        document.querySelectorAll('.register-id-type-btn').forEach((btn) => {
+            btn.addEventListener('click', () => setType(btn.dataset.idType));
+        });
+        idInput.addEventListener('input', fillFromId);
+    }
+
     setupRegisterForm() {
         const form = document.getElementById('register-form');
         const nameInput = document.getElementById('register-name-input');
@@ -625,6 +724,9 @@ class RegisterPage {
                 const password = passwordInput ? passwordInput.value : '';
                 const passwordConf = passwordConfInput ? passwordConfInput.value : '';
                 const isTermsChecked = termsCheckbox ? termsCheckbox.checked : false;
+                const idType = document.getElementById('register-id-type-input')?.value === 'passport' ? 'passport' : 'national_id';
+                const idInput = document.getElementById('register-national-id-input');
+                const nationalId = RegisterPage.digits(idInput ? idInput.value : '');
 
                 clearAllErrors(form);
 
@@ -633,6 +735,30 @@ class RegisterPage {
                 if (!name || name.length < 3) {
                     setFieldError(nameInput, t('register.validation.name_required', 'يرجى إدخال الاسم كاملاً (3 أحرف على الأقل).'));
                     nameInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!hasClientError && RegisterPage.wordCount(name) < (idType === 'passport' ? 2 : 4)) {
+                    setFieldError(nameInput, idType === 'passport'
+                        ? t('register.validation.name_passport', 'اكتب الاسم كاملاً كما في جواز السفر.')
+                        : t('register.validation.name_four_parts', 'اكتب الاسم رباعياً كما في البطاقة.'));
+                    nameInput.focus();
+                    hasClientError = true;
+                }
+
+                if (!nationalId) {
+                    setFieldError(idInput, idType === 'passport'
+                        ? t('register.validation.passport_required', 'يرجى إدخال رقم جواز السفر.')
+                        : t('register.validation.national_id_required', 'يرجى إدخال الرقم القومي.'));
+                    if (!hasClientError) idInput.focus();
+                    hasClientError = true;
+                } else if (idType === 'national_id' && !RegisterPage.parseNationalId(nationalId)) {
+                    setFieldError(idInput, t('register.validation.national_id_invalid', 'الرقم القومي غير صحيح (14 رقماً).'));
+                    if (!hasClientError) idInput.focus();
+                    hasClientError = true;
+                } else if (idType === 'passport' && !/^[A-Z0-9]{6,20}$/.test(nationalId)) {
+                    setFieldError(idInput, t('register.validation.passport_invalid', 'رقم جواز السفر غير صحيح.'));
+                    if (!hasClientError) idInput.focus();
                     hasClientError = true;
                 }
 
@@ -646,7 +772,7 @@ class RegisterPage {
                     hasClientError = true;
                 }
 
-                if (!birthDate) {
+                if (!birthDate && idType === 'passport') {
                     setFieldError('register-birthdate-trigger', t('register.validation.birth_date_required', 'يرجى اختيار تاريخ الميلاد.'));
                     if (!hasClientError) document.getElementById('register-birthdate-trigger')?.focus();
                     hasClientError = true;
@@ -733,6 +859,8 @@ class RegisterPage {
                         gender,
                         terms_accepted: Boolean(isTermsChecked),
                         clinic_id: clinicId || undefined,
+                        id_document_type: idType,
+                        national_id: nationalId,
                     });
 
                     const activeClinicId = res?.clinic_id || clinicId;
@@ -776,6 +904,7 @@ class RegisterPage {
 
                     if (error.status === 422 && error.errors) {
                         applyBackendErrors(form, error.errors, {
+                            national_id: idInput,
                             name: nameInput,
                             phone: phoneInput,
                             password: passwordInput,

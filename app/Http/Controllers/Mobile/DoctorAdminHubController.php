@@ -1868,7 +1868,7 @@ class DoctorAdminHubController extends Controller
     {
         $validated = $request->validate([
             'patient_name' => 'required_without:patient_id|nullable|string|max:255',
-            'patient_phone' => 'required_without:patient_id|nullable|string|max:30',
+            'patient_phone' => 'nullable|string|max:30', // optional for a child under 16 (checked in the service)
             'branch_id' => 'nullable|integer',
             'service_id' => 'nullable|integer',
             'clinic_staff_id' => 'nullable|integer',
@@ -1876,7 +1876,10 @@ class DoctorAdminHubController extends Controller
             'start_time' => 'nullable|date_format:H:i',
             'notes' => 'nullable|string|max:1000',
             'patient_id' => 'nullable|integer',
-            'new_patient' => 'nullable|boolean',
+            'new_patient' => 'nullable|in:0,1,true,false,family,number_moved',
+            'link_account' => 'nullable|boolean',
+            'national_id' => 'nullable|string|max:30',
+            'patient_age' => 'nullable|integer|min:0|max:120',
         ]);
 
         $res = $this->adminHubService->storeWalkInAppointment($validated);

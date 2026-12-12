@@ -737,7 +737,7 @@ export const authService = {
      * Register Step 1: Submit patient info & trigger OTP dispatch
      * POST /api/v1/auth/patient-register-step1
      */
-    async registerStep1({ phone, name, email = null, password, password_confirmation, birth_date = null, age = null, gender = null, terms_accepted = true, clinic_id = null }) {
+    async registerStep1({ phone, name, email = null, password, password_confirmation, birth_date = null, age = null, gender = null, terms_accepted = true, clinic_id = null, id_document_type = 'national_id', national_id = null }) {
         const normPhone = normalizePhone(phone);
         if (normPhone && !isValidEgyptianPhone(normPhone)) {
             throw createPhoneInvalidError();
@@ -755,6 +755,8 @@ export const authService = {
             age: age ? parseInt(age, 10) : null,
             gender: gender || null,
             terms_accepted: Boolean(terms_accepted),
+            id_document_type: id_document_type === 'passport' ? 'passport' : 'national_id',
+            national_id: national_id ? String(national_id).trim() : null,
         };
 
         if (cId && isPositiveInteger(cId)) {

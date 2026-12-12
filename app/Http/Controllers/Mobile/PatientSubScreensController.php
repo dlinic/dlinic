@@ -116,7 +116,32 @@ class PatientSubScreensController extends Controller
             'emergency_contact_name' => ['nullable', 'string', 'max:120'],
             'emergency_contact_phone' => ['nullable', 'string', 'max:30'],
         ]);
-        $patient->update([
+        // National ID: added once (valid, not someone else's account), then locked.
+        $account = $patient->globalProfile;
+        $idNumber = \App\Support\NationalId::normalize($validated['national_id'] ?? null);
+        $identity = [];
+        if ($idNumber !== '' && ! $patient->hasIdentityDocument() && ! $account?->hasIdentityDocument()) {
+            $parsed = \App\Support\NationalId::parse($idNumber);
+            if (! $parsed) {
+                return back()->withErrors(['national_id' => __('الرقم القومي غير صحيح (14 رقماً).')])->withInput($request->except('national_id'));
+            }
+            $hash = \App\Support\NationalId::hash(\App\Support\NationalId::TYPE_NATIONAL_ID, $idNumber);
+            $takenByAccount = \Modules\Auth\Models\PatientGlobalProfile::where('national_id_hash', $hash)
+                ->when($account, fn ($q) => $q->whereKeyNot($account->id))->exists();
+            $takenInClinic = \App\Models\Patient::withoutGlobalScopes()->where('clinic_id', $patient->clinic_id)
+                ->where('national_id_hash', $hash)->whereKeyNot($patient->id)->exists();
+            if ($takenByAccount || $takenInClinic) {
+                return back()->withErrors(['national_id' => __('الرقم القومي مسجل لشخص آخر. تواصل مع الدعم.')])->withInput($request->except('national_id'));
+            }
+            $identity = \App\Models\Patient::identityAttributes(\App\Support\NationalId::TYPE_NATIONAL_ID, $idNumber);
+            $validated['birth_date'] = $parsed['birth_date']->toDateString();
+            $validated['gender'] = $parsed['gender'];
+            if ($account) {
+                $account->forceFill($identity + ['birth_date' => $validated['birth_date'], 'gender' => $validated['gender']])->save();
+            }
+        }
+
+        $patient->update($identity + [
             'name' => $validated['name'],
             'email' => $validated['email'] ?? null,
             'phone' => $validated['phone'],
@@ -124,7 +149,7 @@ class PatientSubScreensController extends Controller
             'gender' => $validated['gender'] ?? null,
         ]);
         $notes = is_array($patient->notes) ? $patient->notes : [];
-        foreach (['blood_type', 'national_id', 'address', 'emergency_contact_name', 'emergency_contact_phone'] as $key) {
+        foreach (['blood_type', 'address', 'emergency_contact_name', 'emergency_contact_phone'] as $key) {
             if (array_key_exists($key, $validated)) {
                 $notes[$key] = $validated[$key];
             }
