@@ -38,14 +38,17 @@ class ChatPushLinksTest extends TestCase
 
             public function getPatientTokens(int|array $patientIds): array
             {
-                return ['patient-token'];
+                return ['old-phone-token', 'patient-token'];
             }
 
-            public function send(array $tokens, string $title, string $body, array $data = []): bool
+            public function sendWithReport(array $tokens, string $title, string $body, array $data = []): array
             {
                 $this->test->record($title, $data);
+                // The first device is gone, the second got it (like an old phone plus a new one).
+                $failed = count($tokens) > 1 ? [$tokens[0]] : [];
+                $ok = array_values(array_diff($tokens, $failed));
 
-                return true;
+                return ['succeeded_tokens' => $ok, 'failed_tokens' => $failed, 'all_succeeded' => $failed === []];
             }
         };
     }

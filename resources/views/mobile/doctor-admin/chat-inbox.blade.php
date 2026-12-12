@@ -94,7 +94,8 @@
             <div class="w-full max-w-md bg-clinic-card h-full flex flex-col transform translate-y-full transition-transform duration-300 text-start overflow-hidden shadow-2xl">
                 
                 <!-- Chat Header -->
-                <div class="p-3 bg-clinic-card border-b border-clinic-border/80 flex items-center justify-between flex-shrink-0 z-10 shadow-xs">
+                {{-- Full-screen window: keep the header below the phone's status bar (clock, battery), like the other headers. --}}
+                <div class="p-3 bg-clinic-card border-b border-clinic-border/80 flex items-center justify-between flex-shrink-0 z-10 shadow-xs" style="padding-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem), calc(var(--inset-top, 0px) + 0.75rem));">
                     <div class="flex items-center gap-2.5">
                         <button type="button" onclick="closeChatConversation()" class="w-8 h-8 rounded-full bg-clinic-bg-subtle text-clinic-muted hover:text-clinic-text flex items-center justify-center">
                             <span class="material-symbols-outlined text-[20px]">arrow_forward</span>

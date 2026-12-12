@@ -810,7 +810,7 @@ class PushNotificationService
                 $patientName = $conversation->patient?->name ?? __('مريض');
                 // Tapping the notification opens this conversation in the doctor's inbox.
                 $staffData = $data + ['url' => '/mobile/doctor-admin/chat-inbox?conversation='.$conversation->id];
-                $sent = $this->send($tokens, __('رسالة جديدة من :patient_name', ['patient_name' => $patientName]), $bodyFor(), $staffData) || $sent;
+                $sent = $this->sendToAnyDevice($tokens, __('رسالة جديدة من :patient_name', ['patient_name' => $patientName]), $bodyFor(), $staffData) || $sent;
             });
 
             return $sent;
@@ -827,13 +827,23 @@ class PushNotificationService
             return false;
         }
 
-        return $this->send($tokens, $title, $body, [
+        return $this->sendToAnyDevice($tokens, $title, $body, [
             'type' => 'new_chat_message',
             'chat_message_type' => (string) ($message->type ?? 'text'),
             'conversation_id' => (string) $conversation->id,
             'clinic_id' => (string) $conversation->clinic_id,
             'url' => '/mobile/telehealth/chat',
         ]);
+    }
+
+    /**
+     * True once the message reached at least one of the person's devices. A chat push is
+     * retried when this is false, and a retry goes to every device again, so failing because
+     * one old phone is gone (while another got it) sent the same message twice.
+     */
+    private function sendToAnyDevice(array $tokens, string $title, string $body, array $data): bool
+    {
+        return ! empty($this->sendWithReport($tokens, $title, $body, $data)['succeeded_tokens'] ?? []);
     }
 
     private function maskToken(string $token): string
