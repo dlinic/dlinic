@@ -1501,7 +1501,7 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse($result, (int) ($result['status_code'] ?? 200));
     }
 
-    private function canStaffAccessChatAttachmentConversation(\App\Models\ClinicStaff $staff, \App\Models\ChatConversation $conversation): bool
+    private function canStaffAccessChatAttachmentConversation(\Modules\Clinic\Models\ClinicStaff $staff, \Modules\Chat\Models\ChatConversation $conversation): bool
     {
         if ((int) $conversation->clinic_id !== (int) $staff->clinic_id) {
             return false;
