@@ -509,9 +509,18 @@ class WebViewManager(
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 super.onReceivedError(view, request, error)
                 if (!request.isForMainFrame || error.errorCode !in NETWORK_ERRORS) return
-                val failedUrl = request.url.toString()
-                if (!failedUrl.startsWith("http")) return
+                val failed = request.url
+                if (failed.scheme?.startsWith("http") != true) return
                 view.stopLoading()
+                if (failed.path != "/mobile/offline") {
+                    // The saved offline page (bookings, ticket QR, scanner) when the phone has it.
+                    val wanted = (failed.encodedPath ?: "/") + (failed.encodedQuery?.let { "?$it" } ?: "")
+                    view.loadUrl("${failed.scheme}://${failed.encodedAuthority}/mobile/offline?return=" + Uri.encode(wanted))
+                    return
+                }
+                // Not saved yet: the built-in screen, which goes back to the page once online.
+                val back = failed.getQueryParameter("return")?.takeIf { it.startsWith("/") && !it.startsWith("//") } ?: "/mobile/home"
+                val failedUrl = "${failed.scheme}://${failed.encodedAuthority}$back"
                 view.loadDataWithBaseURL(null, offlineScreenHtml(failedUrl), "text/html", "UTF-8", failedUrl)
             }
         }

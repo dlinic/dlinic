@@ -464,8 +464,11 @@ export async function navigateToUrl(url, pushState = true) {
             // With the offline page saved on the phone, open it (saved bookings, ticket scanner).
             if (isOffline()) {
                 if (!stillCurrent()) return;
-                if (navigator.serviceWorker?.controller) window.location.href = targetUrl;
-                else notifyOfflineAction();
+                if (navigator.serviceWorker?.controller) {
+                    window.location.href = `/mobile/offline?return=${encodeURIComponent(new URL(targetUrl, location.href).pathname + new URL(targetUrl, location.href).search)}`;
+                } else {
+                    notifyOfflineAction();
+                }
                 return;
             }
             console.warn('[inFrameNavigator] Navigation failed; loading the destination normally.');

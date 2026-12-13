@@ -129,9 +129,14 @@ export function initOfflinePage() {
     if (!root || root.dataset.ready) return;
     root.dataset.ready = '1';
 
-    document.getElementById('offline-retry')?.addEventListener('click', () => location.reload());
+    // The page the user was trying to open (same site only); home when unknown.
+    const wanted = new URLSearchParams(location.search).get('return') || '';
+    const target = /^\/(?!\/)/.test(wanted) && !/^\/mobile\/(logout|set-locale)/.test(wanted) ? wanted
+        : (location.pathname === '/mobile/offline' ? '/mobile/home' : location.href);
+    const goBack = () => { location.href = target; };
+    document.getElementById('offline-retry')?.addEventListener('click', goBack);
     // Back online: open the page the user asked for.
-    window.addEventListener('online', () => setTimeout(() => location.reload(), 600));
+    window.addEventListener('online', () => setTimeout(goBack, 600));
 
     const snapshot = getSnapshot();
     if (!snapshot) return;
