@@ -255,6 +255,20 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         $this->assertCount(1, $snapshot['bookings']);
         $this->assertSame($appointment->id, \App\Support\BookingQr::verify($snapshot['bookings'][0]['qr'])['i']);
 
+        // Signed in through the app's session only (as on the phone): still their bookings.
+        $this->app['auth']->forgetGuards();
+        $token = \Modules\Patient\Models\Patient::withoutGlobalScopes()->findOrFail($patient->id)->createToken('mobile')->accessToken;
+        $this->flushSession();
+        $viaApp = $this->withSession([
+            \App\Services\Mobile\MobileBrowserSession::GUARD_KEY => 'patient',
+            \App\Services\Mobile\MobileBrowserSession::TOKEN_ID_KEY => $token->id,
+            \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $appointment->clinic_id,
+            'active_clinic_id' => $appointment->clinic_id,
+        ])->getJson('/mobile/offline/snapshot')->assertOk()->json();
+        $this->assertSame('patient:'.$patient->id, $viaApp['identity']);
+        $this->assertCount(1, $viaApp['bookings']);
+        $this->flushSession();
+
         $appointment->update(['status' => 'pending']);
         $pending = $this->actingAs($patient, 'patient')->getJson('/mobile/offline/snapshot')->json('bookings.0');
         $this->assertNull($pending['qr']);
