@@ -3,6 +3,9 @@
 return [
     'common' => [
         'minutes_count' => ':count min',
+        'offline_banner' => 'No internet connection',
+        'online_again' => 'Back online',
+        'offline_action' => 'No internet connection. Please try again.',
         'back' => 'Back',
         'continue' => 'Continue',
         'cancel' => 'Cancel',

@@ -60,6 +60,10 @@ export function showToast(options, legacyType = 'info', legacyDuration = 3500) {
     if (config.message && config.message === lastToastMessage && (now - lastToastTimestamp < 1500)) {
         return;
     }
+    // Right after the "no internet" notice, the page's own generic error for the same failure adds nothing.
+    if (config.type === 'error' && now - (window.__lastOfflineNoticeAt || 0) < 2500 && config.message !== window.__lastOfflineNoticeMessage) {
+        return;
+    }
     lastToastMessage = config.message;
     lastToastTimestamp = now;
 

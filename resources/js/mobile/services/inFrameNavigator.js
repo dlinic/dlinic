@@ -14,6 +14,7 @@
 import {initTheme} from './themeManager.js';
 import {initDrawer} from './drawerManager.js';
 import {initSimulatorClock} from './simulatorClock.js';
+import {isOffline, notifyOfflineAction} from './connectivityManager.js';
 
 // A kept copy is shown at once and then refreshed from the server straight away,
 // so it can be a couple of minutes old without anyone seeing old data for long.
@@ -459,6 +460,11 @@ export async function navigateToUrl(url, pushState = true) {
         await applyPageHtml(html, targetUrl, pushState);
     } catch (error) {
         if (!error || error.name !== 'AbortError') {
+            // Offline: stay on this page and say so, instead of loading the browser's error page.
+            if (isOffline()) {
+                if (stillCurrent()) notifyOfflineAction();
+                return;
+            }
             console.warn('[inFrameNavigator] Navigation failed; loading the destination normally.');
             if (stillCurrent()) window.location.href = targetUrl;
         }

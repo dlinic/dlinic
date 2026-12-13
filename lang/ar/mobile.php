@@ -3,6 +3,9 @@
 return [
     'common' => [
         'minutes_count' => ':count دقيقة',
+        'offline_banner' => 'لا يوجد اتصال بالإنترنت',
+        'online_again' => 'عاد الاتصال',
+        'offline_action' => 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.',
         'back' => 'الرجوع',
         'continue' => 'متابعة',
         'cancel' => 'إلغاء',

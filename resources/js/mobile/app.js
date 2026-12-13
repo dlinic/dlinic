@@ -40,6 +40,7 @@ import { initWorkspaceSelectorPage } from './pages/workspaceSelectorPage.js';
 import { initScanWorkspaceQrPage } from './pages/scanWorkspaceQrPage.js';
 import { initTelemetry, sendTelemetryPing, reportCrash } from './services/telemetryReporter.js';
 import { initVersionChecker, checkAppVersion } from './services/versionChecker.js';
+import { initConnectivity } from './services/connectivityManager.js';
 
 function routeCurrentPage() {
     const path = window.location.pathname;
@@ -171,6 +172,9 @@ function setupGlobalMobileBehaviors() {
 
     // API messages come back in the page's language, not the phone's
     initApiLocale();
+
+    // A banner while offline, and server actions that say "no internet" instead of failing silently
+    initConnectivity();
 
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();
