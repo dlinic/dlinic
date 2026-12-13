@@ -438,11 +438,18 @@ export function initBookingManager() {
     }
 
     // --- Populate Step 3 Review Card ---
+    // An online consultation has no service: the review names the consultation itself.
+    function reviewServiceTitle() {
+        return state.consultationType === 'video_call'
+            ? t('js.booking.online_video_title', 'Online Video Consultation')
+            : state.serviceTitle;
+    }
+
     function populateReviewCard() {
         if (reviewBranchNameEl) reviewBranchNameEl.textContent = state.branchName;
         if (reviewBranchAddressEl) reviewBranchAddressEl.textContent = state.branchAddress;
-        if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
-        if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
+        if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = reviewServiceTitle();
+        if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.consultationType === 'video_call' ? '' : (state.serviceDescription || '');
         if (reviewDateEl) reviewDateEl.textContent = formatBookingDate(state.dateDayName, state.dateDayNumber, state.date);
         if (reviewTimeEl) reviewTimeEl.textContent = state.time || t('js.booking.fifo_by_arrival', 'By arrival order');
         if (reviewPatientNameEl) reviewPatientNameEl.textContent = state.patientName || (patientNameInput ? patientNameInput.value.trim() : '') || patientFallbackLabel;
@@ -526,8 +533,8 @@ export function initBookingManager() {
 
         if (summaryPriceEl) summaryPriceEl.textContent = String(effectivePrice());
         if (reviewPriceValueEl) reviewPriceValueEl.textContent = String(effectivePrice()); // the card prints the currency itself
-        if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = state.serviceTitle;
-        if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.serviceDescription || '';
+        if (reviewServiceTitleEl) reviewServiceTitleEl.textContent = reviewServiceTitle();
+        if (reviewServiceDescEl) reviewServiceDescEl.textContent = state.consultationType === 'video_call' ? '' : (state.serviceDescription || '');
     }
 
     // An online consultation has no service and no branch to pick: hide both while it is chosen.
@@ -536,6 +543,9 @@ export function initBookingManager() {
         const isOnline = typeId === 'video_call';
         ['step-service-container', 'step-branch-container', 'review-branch-row'].forEach((id) => {
             document.getElementById(id)?.classList.toggle('hidden', isOnline);
+        });
+        document.querySelectorAll('[data-guidelines-for]').forEach((block) => {
+            block.classList.toggle('hidden', block.dataset.guidelinesFor !== (isOnline ? 'video_call' : 'in_clinic'));
         });
     }
     toggleServicesForType(state.consultationType);

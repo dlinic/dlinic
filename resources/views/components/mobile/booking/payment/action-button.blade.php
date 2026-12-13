@@ -7,6 +7,7 @@
     'formId' => null,
     'buttonId' => 'submit-payment-btn',
     'selectedMethod' => null,
+    'onlineConsultation' => false,
 ])
 
 @php
@@ -64,7 +65,8 @@
     function updateLabel() {
         if (!btnText) return;
         if (currentMethod === 'cash') {
-            btnText.textContent = formatTotal(paymentLabels.btn_confirm_cash, payNowTotal());
+            // An online consultation has no clinic visit: its "cash" is a transfer outside the app.
+            btnText.textContent = formatTotal(@js((bool) $onlineConsultation) ? paymentLabels.btn_confirm_transfer : paymentLabels.btn_confirm_cash, payNowTotal());
         } else if (currentMethod === 'moyasar_mada') {
             btnText.textContent = formatTotal(paymentLabels.btn_pay_mada, payNowTotal());
         } else if (currentMethod === 'moyasar_applepay') {

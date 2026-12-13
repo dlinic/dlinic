@@ -217,7 +217,27 @@ class BookingController extends Controller
         return [
             'instructions' => $instructions,
             'refund_policy' => \Modules\Appointment\Models\ClinicAppointmentSetting::refundPolicyText($setting),
+            // An online consultation has no clinic visit: its own notes and its own change window.
+            'online' => [
+                'instructions' => [
+                    __('mobile.booking.guidelines_card.online_room_opens'),
+                    __('mobile.booking.guidelines_card.online_device_ready'),
+                ],
+                'refund_policy' => $this->onlineChangePolicyText($clinicId),
+            ],
         ];
+    }
+
+    /** The clinic's online change window (online settings), in words. */
+    private function onlineChangePolicyText(int $clinicId): string
+    {
+        $days = app(\Modules\Appointment\Services\AppointmentService::class)->onlineChangeWindowDays($clinicId);
+
+        return $days > 0
+            ? __('mobile.booking.guidelines_card.online_change_before', [
+                'window' => trans_choice('mobile.booking.guidelines_card.days', $days, ['count' => $days]),
+            ])
+            : __('mobile.booking.guidelines_card.online_change_any_time');
     }
 
     /**

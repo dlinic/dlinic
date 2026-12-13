@@ -72,6 +72,7 @@
                 :url="route('mobile.booking.success')"
                 buttonId="submit-payment-btn"
                 :selectedMethod="$defaultMethod"
+                :onlineConsultation="(bool) ($data['is_online_consultation'] ?? false)"
             />
         </div>
     </x-slot:footer>
