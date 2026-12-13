@@ -5,7 +5,6 @@ namespace App\Services\Mobile;
 use App\Models\Appointment;
 use Modules\Clinic\Models\ClinicStaff; // App\Models\ClinicStaff extends it; app sign-ins come back as this class
 use App\Models\Patient;
-use App\Support\QrCodeSvgGenerator;
 use Carbon\Carbon;
 
 class BookingFlowService
@@ -272,7 +271,7 @@ class BookingFlowService
                 'branch_address' => $branchAddress,
                 'amount_paid' => $feeFormatted,
                 'payment_method' => $resolvedMethodLabel,
-                'qr_code_sample' => $this->localQrCode($code),
+                'qr_code_sample' => \App\Support\BookingQr::svgDataUri($appointment),
                 // Still waiting for the clinic to accept it: never call it confirmed.
                 'awaiting_approval' => $appointment->status === 'pending',
                 'is_confirmed' => $appointment->status === 'confirmed',
@@ -556,7 +555,7 @@ class BookingFlowService
                 'paid_status' => $paymentMethodLabel,
                 'notes' => $appointment->notes,
                 'instructions' => $this->clinicPreparationInstructions((int) $appointment->clinic_id),
-                'qr_code' => $this->localQrCode($code),
+                'qr_code' => \App\Support\BookingQr::svgDataUri($appointment),
                 'is_confirmed_by_patient' => (bool) $appointment->confirmed_by_patient_at,
                 'confirmed_by_patient_at' => $appointment->confirmed_by_patient_at?->format('Y-m-d H:i'),
                 'cancellation_refund' => app(\Modules\Appointment\Services\AppointmentService::class)
@@ -995,20 +994,5 @@ class BookingFlowService
         }
 
         return false;
-    }
-
-    private function localQrCode(?string $bookingCode): ?string
-    {
-        if (! $bookingCode) {
-            return null;
-        }
-
-        try {
-            $svg = QrCodeSvgGenerator::generate($bookingCode, 250);
-
-            return 'data:image/svg+xml;base64,'.base64_encode($svg);
-        } catch (\Throwable) {
-            return null;
-        }
     }
 }

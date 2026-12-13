@@ -61,6 +61,11 @@ return [
     | This config keeps only the provider endpoint; merchant credentials are
     | never read from the application environment.
     */
+    // Signing key for the booking ticket QR (PEM or base64 PEM). Empty: a key is made once in storage/app/private.
+    'booking_qr' => [
+        'private_key' => env('BOOKING_QR_PRIVATE_KEY'),
+    ],
+
     'paymob' => [
         'base_url' => env('PAYMOB_BASE_URL', 'https://accept.paymob.com/api'),
     ],

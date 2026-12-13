@@ -45,6 +45,20 @@
                     <span class="material-symbols-outlined text-[19px]">person_add</span>
                     <span>{!! str_replace('(Walk-in)', '<bdi class="whitespace-nowrap">(Walk-in)</bdi>', e(__('+ تسجيل حجز مباشر بالعيادة (Walk-in)'))) !!}</span>
                 </button>
+
+                @php
+                    $queueStaff = auth('staff')->user();
+                    $canScanCheckIn = $queueStaff && (strtolower((string) $queueStaff->staff_type) === 'doctor'
+                        || $queueStaff->hasPermission('check_in_patient')
+                        || $queueStaff->hasPermission('manage_appointments'));
+                @endphp
+                @if ($canScanCheckIn)
+                    <!-- Scan the patient's ticket: checks them in (works with no internet too) -->
+                    <button type="button" onclick="window.scanPatientForCheckIn && window.scanPatientForCheckIn()" class="w-full mt-2 bg-clinic-card hover:bg-clinic-bg-subtle text-clinic-text border border-clinic-border rounded-2xl py-3 px-4 text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer">
+                        <span class="material-symbols-outlined text-[19px] text-clinic-primary">qr_code_scanner</span>
+                        <span>{{ __('mobile.offline.scan_button') }}</span>
+                    </button>
+                @endif
             </div>
 
             <!-- 🌟 2.2 تعليمات ترتيب الطابور -->

@@ -6,7 +6,6 @@ namespace Modules\Appointment\Services;
 
 use App\Models\Clinic;
 use App\Services\ActivityLogService;
-use App\Support\QrCodeSvgGenerator;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -2194,13 +2193,7 @@ class AppointmentService
         $isToday = $dateObj ? $dateObj->isToday() : false;
 
         $bookingCode = $appointment->booking_code;
-        $qrCodeUrl = null;
-        try {
-            $svg = QrCodeSvgGenerator::generate((string) ($bookingCode ?: $appointment->id), 250);
-            $qrCodeUrl = 'data:image/svg+xml;base64,'.base64_encode((string) $svg);
-        } catch (\Throwable $exception) {
-            report($exception);
-        }
+        $qrCodeUrl = \App\Support\BookingQr::svgDataUri($appointment);
 
         // Service & Consultation details (تفاصيل الكشف والخدمة)
         $service = $appointment->service;

@@ -499,7 +499,84 @@ class WebViewManager(
                     injectJavaScript(view)
                 }
             }
+
+            /**
+             * A page that cannot load for lack of internet shows the app's own "no internet"
+             * screen instead of Android's error page. It goes back to the page by itself once
+             * the connection returns. (When the app has its offline page saved, the server's
+             * service worker shows that instead and this never runs.)
+             */
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                super.onReceivedError(view, request, error)
+                if (!request.isForMainFrame || error.errorCode !in NETWORK_ERRORS) return
+                val failedUrl = request.url.toString()
+                if (!failedUrl.startsWith("http")) return
+                view.stopLoading()
+                view.loadDataWithBaseURL(null, offlineScreenHtml(failedUrl), "text/html", "UTF-8", failedUrl)
+            }
         }
+    }
+
+    private val NETWORK_ERRORS = setOf(
+        WebViewClient.ERROR_HOST_LOOKUP,
+        WebViewClient.ERROR_CONNECT,
+        WebViewClient.ERROR_TIMEOUT,
+        WebViewClient.ERROR_IO,
+        WebViewClient.ERROR_PROXY_AUTHENTICATION,
+        WebViewClient.ERROR_UNKNOWN,
+    )
+
+    private fun offlineScreenHtml(failedUrl: String): String {
+        val arabic = java.util.Locale.getDefault().language == "ar"
+        val dir = if (arabic) "rtl" else "ltr"
+        val title = if (arabic) "لا يوجد اتصال بالإنترنت" else "No internet connection"
+        val body = if (arabic) "تأكد من اتصالك بالإنترنت. سنكمل تلقائياً عند عودة الاتصال." else "Check your connection. We will carry on as soon as you are back online."
+        val retry = if (arabic) "حاول مرة أخرى" else "Try again"
+        val target = JSONObject.quote(failedUrl)
+        return """
+            <!DOCTYPE html>
+            <html lang="${if (arabic) "ar" else "en"}" dir="$dir">
+            <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <style>
+              :root { color-scheme: light dark; --bg:#F8FAFC; --card:#FFFFFF; --text:#0F172A; --muted:#64748B; --primary:#0284c7; }
+              @media (prefers-color-scheme: dark) { :root { --bg:#0B1220; --card:#111827; --text:#F1F5F9; --muted:#94A3B8; } }
+              html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+                font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif; }
+              main { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+                padding:32px 24px; box-sizing:border-box; text-align:center; gap:14px; }
+              .icon { width:84px; height:84px; border-radius:26px; background:rgba(244,63,94,.10);
+                display:flex; align-items:center; justify-content:center; }
+              h1 { font-size:19px; font-weight:900; margin:6px 0 0; }
+              p { font-size:13px; font-weight:600; color:var(--muted); line-height:1.7; max-width:300px; margin:0; }
+              button { margin-top:10px; border:0; border-radius:16px; padding:13px 26px; background:var(--primary); color:#fff;
+                font-size:13px; font-weight:900; font-family:inherit; }
+              button:active { transform:scale(.98); }
+            </style>
+            </head>
+            <body>
+            <main>
+              <div class="icon">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/>
+                  <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/>
+                  <path d="M5 13a10 10 0 0 1 5.24-2.76"/><circle cx="12" cy="20" r="1"/>
+                </svg>
+              </div>
+              <h1>$title</h1>
+              <p>$body</p>
+              <button type="button" id="retry">$retry</button>
+            </main>
+            <script>
+              var target = $target;
+              function go() { location.replace(target); }
+              document.getElementById('retry').addEventListener('click', go);
+              window.addEventListener('online', function () { setTimeout(go, 600); });
+            </script>
+            </body>
+            </html>
+        """.trimIndent()
     }
 
 

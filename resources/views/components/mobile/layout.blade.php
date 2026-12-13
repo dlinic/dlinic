@@ -25,6 +25,13 @@
         <meta name="mobile-session-guard" content="{{ $mobileSessionGuard }}">
     @endif
     @php
+        // Who is signed in, so data kept on the phone for offline use belongs to this account
+        // only and is wiped when they sign out (see offlineStore.js).
+        $offlineIdentity = auth('staff')->check() ? 'staff:'.auth('staff')->id()
+            : (auth('patient')->check() ? 'patient:'.auth('patient')->id() : 'guest');
+    @endphp
+    <meta name="dlinic-identity" content="{{ $offlineIdentity }}">
+    @php
         $userAgent = request()->header('User-Agent') ?? '';
         $isMobileDevice = preg_match('/(Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|wv|Mobile|NativePHP)/i', $userAgent)
             || request()->header('X-Native-App') === '1'

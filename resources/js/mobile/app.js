@@ -41,6 +41,9 @@ import { initScanWorkspaceQrPage } from './pages/scanWorkspaceQrPage.js';
 import { initTelemetry, sendTelemetryPing, reportCrash } from './services/telemetryReporter.js';
 import { initVersionChecker, checkAppVersion } from './services/versionChecker.js';
 import { initConnectivity } from './services/connectivityManager.js';
+import { initOfflineStore } from './services/offlineStore.js';
+import { initOfflinePage } from './pages/offlinePage.js';
+import { scanPatientForCheckIn } from './services/queueScan.js';
 
 function routeCurrentPage() {
     const path = window.location.pathname;
@@ -61,6 +64,7 @@ function routeCurrentPage() {
 
 // Expose core utilities globally on window for seamless Blade scripts
 window.showToast = showToast;
+window.scanPatientForCheckIn = scanPatientForCheckIn;
 window.toggleThemeMode = toggleThemeMode;
 window.api = api;
 window.clinicApi = api;
@@ -175,6 +179,11 @@ function setupGlobalMobileBehaviors() {
 
     // A banner while offline, and server actions that say "no internet" instead of failing silently
     initConnectivity();
+
+    // Bookings and check-in data kept on the phone for when there is no internet
+    initOfflineStore();
+    initOfflinePage();
+    window.addEventListener('mobile:navigated', initOfflinePage);
 
     // 4. Initialize Simulated Mobile Clock
     initSimulatorClock();

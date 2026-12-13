@@ -461,8 +461,11 @@ export async function navigateToUrl(url, pushState = true) {
     } catch (error) {
         if (!error || error.name !== 'AbortError') {
             // Offline: stay on this page and say so, instead of loading the browser's error page.
+            // With the offline page saved on the phone, open it (saved bookings, ticket scanner).
             if (isOffline()) {
-                if (stillCurrent()) notifyOfflineAction();
+                if (!stillCurrent()) return;
+                if (navigator.serviceWorker?.controller) window.location.href = targetUrl;
+                else notifyOfflineAction();
                 return;
             }
             console.warn('[inFrameNavigator] Navigation failed; loading the destination normally.');

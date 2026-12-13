@@ -71,6 +71,19 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
+    public function queueScanCheckIn(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $staff = $this->authenticatedQueueStaff($request);
+        if (! $staff) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
+        }
+
+        $code = $request->validate(['code' => ['required', 'string', 'max:2000']])['code'];
+        $res = app(\Modules\Appointment\Services\QueueService::class)->checkInByScan($staff, $code);
+
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
+    }
+
     public function queueCallPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         $staff = $this->authenticatedQueueStaff($request);

@@ -179,6 +179,108 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
             ], $extra));
     }
 
+    private function scan(ClinicStaff $staff, string $code): \Illuminate\Testing\TestResponse
+    {
+        return $this->actingAs($staff, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->postJson('/mobile/doctor-admin/queue/scan', ['code' => $code]);
+    }
+
+    public function test_ticket_qr_is_signed_and_a_changed_qr_fails_the_check(): void
+    {
+        $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550201'])->assertStatus(201);
+        $appointment = Appointment::firstOrFail();
+
+        $qr = \App\Support\BookingQr::forAppointment($appointment);
+        $payload = \App\Support\BookingQr::verify($qr);
+        $this->assertSame($appointment->id, $payload['i']);
+        $this->assertSame('أحمد', $payload['n']);
+
+        // Same signature, data changed to another queue number: rejected.
+        [$prefix, , $signature] = explode('.', $qr);
+        $forgedData = rtrim(strtr(base64_encode(json_encode(array_merge($payload, ['q' => 99]), JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
+        $this->assertNull(\App\Support\BookingQr::verify("{$prefix}.{$forgedData}.{$signature}"));
+        $this->assertNull(\App\Support\BookingQr::verify('DLQ1.abc.def'));
+    }
+
+    public function test_scanning_the_ticket_checks_the_patient_in_once(): void
+    {
+        $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550202'])->assertStatus(201);
+        $appointment = Appointment::firstOrFail();
+        $qr = \App\Support\BookingQr::forAppointment($appointment);
+
+        $this->scan($this->secretary, $qr)->assertOk()
+            ->assertJsonPath('data.patient_name', 'أحمد');
+        $this->assertSame('checked_in', $appointment->fresh()->queue_status);
+
+        // Scanning again (or the offline check-in arriving later) changes nothing.
+        $this->scan($this->secretary, $qr)->assertOk()->assertJsonPath('code', 'ALREADY_CHECKED_IN');
+
+        // An older ticket with the plain booking code still works.
+        $this->walkIn(['patient_name' => 'منى', 'patient_phone' => '01055550203', 'start_time' => '11:00'])->assertStatus(201);
+        $second = Appointment::latest('id')->firstOrFail();
+        $this->scan($this->secretary, (string) $second->booking_code)->assertOk();
+        $this->assertSame('checked_in', $second->fresh()->queue_status);
+    }
+
+    public function test_scan_refuses_changed_cancelled_other_day_and_other_clinic_tickets(): void
+    {
+        $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550204'])->assertStatus(201);
+        $appointment = Appointment::firstOrFail();
+        $qr = \App\Support\BookingQr::forAppointment($appointment);
+
+        $this->scan($this->secretary, substr($qr, 0, -3).'AAA')->assertStatus(422)->assertJsonPath('code', 'QR_INVALID');
+
+        $appointment->update(['status' => 'cancelled']);
+        $this->scan($this->secretary, $qr)->assertStatus(422)->assertJsonPath('code', 'CANCELLED');
+
+        $appointment->update(['status' => 'confirmed', 'appointment_date' => Carbon::tomorrow()->toDateString()]);
+        $this->scan($this->secretary, \App\Support\BookingQr::forAppointment($appointment->fresh()))
+            ->assertStatus(422)->assertJsonPath('code', 'NOT_TODAY');
+
+        $appointment->update(['appointment_date' => Carbon::today()->toDateString(), 'clinic_id' => $this->clinic->id + 999]);
+        $this->scan($this->secretary, $qr)->assertStatus(404);
+        $this->assertNotSame('checked_in', Appointment::withoutGlobalScopes()->find($appointment->id)->queue_status);
+    }
+
+    public function test_offline_copy_holds_upcoming_bookings_and_the_check_in_code_only_once_approved(): void
+    {
+        $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550205'])->assertStatus(201);
+        $appointment = Appointment::firstOrFail();
+        $patient = Patient::findOrFail($appointment->patient_id);
+
+        $this->app['auth']->forgetGuards();
+        $snapshot = $this->actingAs($patient, 'patient')->getJson('/mobile/offline/snapshot')->assertOk()->json();
+        $this->assertSame('patient', $snapshot['kind']);
+        $this->assertSame('patient:'.$patient->id, $snapshot['identity']);
+        $this->assertCount(1, $snapshot['bookings']);
+        $this->assertSame($appointment->id, \App\Support\BookingQr::verify($snapshot['bookings'][0]['qr'])['i']);
+
+        $appointment->update(['status' => 'pending']);
+        $pending = $this->actingAs($patient, 'patient')->getJson('/mobile/offline/snapshot')->json('bookings.0');
+        $this->assertNull($pending['qr']);
+        $this->assertTrue($pending['awaiting_approval']);
+    }
+
+    public function test_offline_copy_for_the_clinic_team_carries_the_key_only_for_who_can_check_in(): void
+    {
+        $this->actingAs($this->secretary, 'staff')->getJson('/mobile/offline/snapshot')->assertOk()
+            ->assertJsonPath('kind', 'staff')
+            ->assertJsonPath('staff.clinic_id', $this->clinic->id)
+            ->assertJsonPath('staff.can_check_in', true)
+            ->assertJsonPath('staff.qr_public_key', \App\Support\BookingQr::publicKeySpki());
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/mobile/offline/snapshot')->assertOk()->assertJsonPath('kind', 'guest');
+    }
+
+    public function test_offline_page_lists_the_files_it_needs_to_open_with_no_internet(): void
+    {
+        $html = $this->get('/mobile/offline')->assertOk()->getContent();
+        $this->assertStringContainsString('id="offline-page-root"', $html);
+        $this->assertStringContainsString('id="offline-precache"', $html);
+        $this->assertStringContainsString('/mobile-i18n/ar', $html);
+    }
+
     public function test_today_walk_in_is_booked_even_when_the_shift_number_limit_is_reached(): void
     {
         \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(

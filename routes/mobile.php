@@ -44,6 +44,10 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     // 05_AuthWelcomeScreen (Patient Entry & Auth Gateway)
     Route::get('/auth-welcome', [\App\Http\Controllers\Mobile\WelcomeController::class, 'authWelcome'])->name('auth-welcome');
 
+    // Shown when the app has no internet (kept on the phone), and the data it shows there.
+    Route::get('/offline', [\App\Http\Controllers\Mobile\OfflineController::class, 'page'])->name('offline');
+    Route::get('/offline/snapshot', [\App\Http\Controllers\Mobile\OfflineController::class, 'snapshot'])->name('offline.snapshot');
+
     // Mobile Logout Handler
     Route::match(['get', 'post'], '/logout', \App\Http\Controllers\Mobile\MobileLogoutController::class)->name('logout');
 
@@ -242,6 +246,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/queue/next', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCallNext'])->name('doctor-admin.queue.next');
         Route::post('/doctor-admin/queue/{id}/call', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCallPatient'])->name('doctor-admin.queue.call');
         Route::post('/doctor-admin/queue/{id}/alert', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueAlertPatient'])->whereNumber('id')->name('doctor-admin.queue.alert');
+        Route::post('/doctor-admin/queue/scan', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueScanCheckIn'])->name('doctor-admin.queue.scan');
         Route::post('/doctor-admin/queue/{id}/finish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueFinishPatient'])->name('doctor-admin.queue.finish');
         Route::post('/doctor-admin/queue/{id}/cash-received', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCashReceived'])->whereNumber('id')->name('doctor-admin.queue.cash-received');
         Route::get('/doctor-admin/queue/walk-in/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'walkInPatientSearch'])->name('doctor-admin.queue.walk-in-patients');

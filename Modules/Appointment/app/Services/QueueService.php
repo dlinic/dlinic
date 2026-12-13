@@ -432,6 +432,78 @@ class QueueService
         });
     }
 
+    /**
+     * Check a patient in from the QR on their ticket (signed QR, or a plain booking code
+     * from an older ticket). Also used to send check-ins made offline once the internet is back.
+     */
+    public function checkInByScan(ClinicStaff $staff, string $scanned): array
+    {
+        if (! $this->canManageQueue($staff, ['manage_appointments', 'check_in_patient'])) {
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
+        }
+
+        $scanned = trim($scanned);
+        $appointmentId = null;
+        $bookingCode = null;
+        if (\App\Support\BookingQr::looksSigned($scanned)) {
+            $payload = \App\Support\BookingQr::verify($scanned);
+            if (! $payload) {
+                return ['success' => false, 'status_code' => 422, 'code' => 'QR_INVALID', 'message' => __('الباركود غير صالح أو تم التعديل عليه.')];
+            }
+            $appointmentId = (int) $payload['i'];
+        } elseif (preg_match('/^APT-\d{4}-(\d+)$/', $scanned, $match)) {
+            // Older tickets hold only the booking code (APT-<year>-<booking number>).
+            $appointmentId = (int) $match[1];
+            $bookingCode = $scanned;
+        } else {
+            return ['success' => false, 'status_code' => 422, 'code' => 'QR_INVALID', 'message' => __('الباركود غير صالح أو تم التعديل عليه.')];
+        }
+
+        $appointment = Appointment::withoutGlobalScopes()->inClinic()
+            ->with('patient')
+            ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
+            ->when($appointmentId, fn ($q) => $q->whereKey($appointmentId))
+            ->first();
+        if ($appointment && $bookingCode !== null && $appointment->booking_code !== $bookingCode) {
+            $appointment = null;
+        }
+
+        if (! $appointment) {
+            return ['success' => false, 'status_code' => 404, 'code' => 'NOT_THIS_CLINIC', 'message' => __('هذا الحجز ليس في هذه العيادة.')];
+        }
+
+        $patientName = (string) ($appointment->patient?->name ?? '');
+        $details = [
+            'appointment_id' => (int) $appointment->id,
+            'patient_name' => $patientName,
+            'queue_number' => $appointment->queue_number ? (int) $appointment->queue_number : null,
+            'start_time' => $appointment->start_time ? substr((string) $appointment->start_time, 0, 5) : null,
+        ];
+
+        $date = $appointment->appointment_date instanceof \DateTimeInterface
+            ? $appointment->appointment_date->format('Y-m-d')
+            : substr((string) $appointment->appointment_date, 0, 10);
+        if ($date !== Carbon::today()->toDateString()) {
+            return ['success' => false, 'status_code' => 422, 'code' => 'NOT_TODAY', 'data' => $details + ['date' => $date],
+                'message' => __('حجز :name ليس اليوم، موعده يوم :date.', ['name' => $patientName, 'date' => $date])];
+        }
+
+        if (in_array($appointment->status, ['cancelled', 'rejected'], true)) {
+            return ['success' => false, 'status_code' => 422, 'code' => 'CANCELLED', 'data' => $details,
+                'message' => __('حجز :name ملغي.', ['name' => $patientName])];
+        }
+
+        if ($appointment->queue_status === 'checked_in') {
+            return ['success' => true, 'status_code' => 200, 'code' => 'ALREADY_CHECKED_IN', 'data' => $details + ['queue_status' => 'checked_in'],
+                'message' => __('تم تسجيل وصول :name من قبل.', ['name' => $patientName])];
+        }
+
+        $result = $this->checkInPatient($staff, (int) $appointment->id);
+        $result['data'] = array_merge($details, $result['data'] ?? []);
+
+        return $result;
+    }
+
     // =========================================================================
     // 4. Advance to Next Patient (Next Turn)
     // =========================================================================
