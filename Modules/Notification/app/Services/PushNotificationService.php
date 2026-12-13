@@ -289,7 +289,9 @@ class PushNotificationService
                     $android = $payload['message']['android'] ?? [];
                     $android['priority'] = 'high';
                     $android['notification'] = array_merge($android['notification'] ?? [], [
-                        'channel_id' => 'dlinic_default',
+                        // The app's vibrating channel (DlinicMessagingService.CHANNEL_ID); an
+                        // older app without it falls back to its default channel.
+                        'channel_id' => 'dlinic_alerts',
                         'notification_priority' => 'PRIORITY_HIGH',
                         'default_sound' => true,
                         'default_vibrate_timings' => true,

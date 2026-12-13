@@ -62,6 +62,8 @@ class DlinicMessagingService : FirebaseMessagingService() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND)
+            .setVibrate(VIBRATION_PATTERN)
             .setContentIntent(pendingIntent)
             .build()
 
@@ -69,15 +71,28 @@ class DlinicMessagingService : FirebaseMessagingService() {
     }
 
     companion object {
-        const val CHANNEL_ID = "dlinic_default"
+        /**
+         * A channel's sound and vibration cannot change once it exists on a phone, so
+         * vibration needed a new id: the first one ("dlinic_default") was made without it.
+         * The server's queue bell names this id too (PushNotificationService).
+         */
+        const val CHANNEL_ID = "dlinic_alerts"
+        private const val OLD_CHANNEL_ID = "dlinic_default"
+        private val VIBRATION_PATTERN = longArrayOf(0, 400, 200, 400)
 
         /** Also called at startup so background pushes use this channel, not FCM's fallback. */
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            if (manager.getNotificationChannel(OLD_CHANNEL_ID) != null) {
+                manager.deleteNotificationChannel(OLD_CHANNEL_ID)
+            }
             if (manager.getNotificationChannel(CHANNEL_ID) != null) return
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Dlinic", NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(CHANNEL_ID, "Dlinic", NotificationManager.IMPORTANCE_HIGH).apply {
+                    enableVibration(true)
+                    vibrationPattern = VIBRATION_PATTERN
+                }
             )
         }
     }
