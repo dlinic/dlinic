@@ -3,13 +3,27 @@
     $precache = [];
     $manifestPath = public_path('build/manifest.json');
     if (is_file($manifestPath)) {
-        foreach ((array) json_decode((string) file_get_contents($manifestPath), true) as $entry) {
+        // Only what this page loads: the app's styles and script, the files they import, and
+        // what they load on demand (the QR reader). Not every page of the app.
+        $manifest = (array) json_decode((string) file_get_contents($manifestPath), true);
+        $seen = [];
+        $walk = function (string $key) use (&$walk, &$seen, &$precache, $manifest): void {
+            if (isset($seen[$key]) || ! isset($manifest[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+            $entry = $manifest[$key];
             foreach (array_merge([$entry['file'] ?? null], $entry['css'] ?? []) as $file) {
                 if ($file && preg_match('/\.(js|css)$/', $file)) {
                     $precache[] = '/build/'.ltrim($file, '/');
                 }
             }
-        }
+            foreach (array_merge($entry['imports'] ?? [], $entry['dynamicImports'] ?? []) as $next) {
+                $walk($next);
+            }
+        };
+        $walk('resources/css/app.css');
+        $walk('resources/js/mobile/app.js');
     }
     foreach (['ar', 'en'] as $locale) {
         $precache[] = parse_url(\App\Http\Controllers\Mobile\MobileTranslationsController::url($locale), PHP_URL_PATH)

@@ -10,13 +10,16 @@
  */
 
 const VERSION = 'dlinic-offline-v2';
-// Worker revision: 2 (one download at a time).
+// Worker revision: 3 (only the offline page's own files, from the browser cache).
 const OFFLINE_PATH = '/mobile/offline';
 // Marks this worker's own requests as the app's (its requests lack the app's User-Agent).
 const APP_HEADERS = { 'X-Native-App': '1' };
 
 function sameOriginRequest(url) {
-    return new Request(url, { credentials: 'same-origin', headers: APP_HEADERS, cache: 'no-store' });
+    // Built files never change under the same name: the copy the browser already has is fine
+    // (no second download). The offline page and translations are always fetched fresh.
+    const immutable = new URL(url, location.origin).pathname.startsWith('/build/');
+    return new Request(url, { credentials: 'same-origin', headers: APP_HEADERS, cache: immutable ? 'default' : 'no-store' });
 }
 
 async function cacheOfflinePage() {
