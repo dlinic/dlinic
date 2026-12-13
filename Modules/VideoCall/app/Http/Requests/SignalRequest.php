@@ -20,6 +20,9 @@ class SignalRequest extends FormRequest
             'payload' => ['required', 'array', 'max:10'],
             // Older clients send SDP as a string; the current browser client
             // sends {type, sdp}. Both shapes are accepted and size-limited.
+            // The browser sends RTCSessionDescription as {type, sdp}: without its type kept
+            // here the other side cannot read the offer, and the call never connects.
+            'payload.type' => ['sometimes', 'nullable', 'string', 'in:offer,answer,pranswer,rollback'],
             'payload.sdp' => ['nullable'],
             'payload.sdp.sdp' => ['sometimes', 'string', 'max:100000'],
             'payload.sdp.type' => ['sometimes', 'string', 'in:offer,answer,pranswer,rollback'],

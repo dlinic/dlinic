@@ -294,6 +294,12 @@ class MobileVideoCallTest extends TestCase
 
         // د) المريض يستقبل العرض ويرد بـ SDP Answer
         Sanctum::actingAs($this->patient, ['*']);
+        // The offer reaches the patient whole: without its type the browser cannot read it.
+        $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
+            ->getJson('/api/v1/video-calls/'.$videoCall->id.'/signals?last_id=0')
+            ->assertOk()
+            ->assertJsonPath('data.0.type', 'offer')
+            ->assertJsonPath('data.0.payload.type', 'offer');
         $answerRes = $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
             ->postJson('/api/v1/video-calls/'.$videoCall->id.'/signal', [
                 'type' => 'answer',
