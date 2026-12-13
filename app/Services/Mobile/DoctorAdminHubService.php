@@ -5523,6 +5523,8 @@ HTML;
             'payment_method' => 'cash',
             'consultation_type' => 'in_clinic',
             'is_followup' => ! empty($input['is_followup']),
+            // A patient at reception today is seen even when the shift's number limit is reached.
+            'is_walk_in' => $appointmentDate === Carbon::today()->toDateString(),
         ];
 
         if (isset($input['patient_id']) && ! empty($input['patient_id'])) {

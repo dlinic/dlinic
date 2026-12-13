@@ -325,6 +325,10 @@ class AppointmentService
             }
         }
 
+        // A walk-in the clinic team registers for a patient standing at reception: in a clinic that
+        // books by number, the shift's capacity does not turn them away.
+        $isStaffWalkIn = $isStaffUser && ! empty($data['is_walk_in']);
+
         $bookedByType = $isStaffUser ? 'staff' : 'patient';
         $bookedById = $actingUser && isset($actingUser->id) ? (int) $actingUser->id : $patientId;
 
@@ -371,7 +375,7 @@ class AppointmentService
                 $clinicId, $patientId, $notes, $serviceId, $isOnlinePayment,
                 $depositAmount, $remainingAmount, $isFollowup, $isFreeFollowup, $isChoiceHold, $freeMethod, $needsClinicApproval, $data,
                 $consultationType, $bookedByType, $bookedById, $requestedMethod, $requestedGatewayName,
-                $requestIdempotencyKey, $actingUser, $bookingPayloadFingerprint
+                $requestIdempotencyKey, $actingUser, $bookingPayloadFingerprint, $isStaffWalkIn
             ) {
                 if ($requestIdempotencyKey !== '' && $this->hasColumnCached('appointments', 'idempotency_key')) {
                     $replayed = Appointment::withoutGlobalScopes()
@@ -450,7 +454,7 @@ class AppointmentService
                     }
                 } else {
                     $shift = $this->findShiftForAppointment($branchId, $clinicStaffId, $date, $formattedStart, $formattedEnd);
-                    if ($shift && $shift['capacity'] !== null && $shift['capacity'] > 0) {
+                    if (! $isStaffWalkIn && $shift && $shift['capacity'] !== null && $shift['capacity'] > 0) {
                         $bookedCount = $this->applyDateFilter(
                             Appointment::where('branch_id', $branchId),
                             'appointment_date',

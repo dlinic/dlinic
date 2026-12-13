@@ -179,6 +179,27 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
             ], $extra));
     }
 
+    public function test_today_walk_in_is_booked_even_when_the_shift_number_limit_is_reached(): void
+    {
+        \Modules\Appointment\Models\ClinicAppointmentSetting::updateOrCreate(
+            ['clinic_id' => $this->clinic->id],
+            ['is_time_slot_enabled' => false]
+        );
+        \App\Models\Schedule::where('clinic_id', $this->clinic->id)->update(['capacity' => 1]);
+
+        // A booking for another day still respects the limit of 1.
+        $tomorrow = Carbon::tomorrow()->toDateString();
+        $this->walkIn(['patient_name' => 'سامي', 'patient_phone' => '01055550101', 'appointment_date' => $tomorrow])
+            ->assertStatus(201);
+        $this->walkIn(['patient_name' => 'هاني', 'patient_phone' => '01055550102', 'appointment_date' => $tomorrow])
+            ->assertStatus(422);
+
+        // Patients standing at reception today are all booked, past the limit.
+        $this->walkIn(['patient_name' => 'كريم', 'patient_phone' => '01055550103'])->assertStatus(201);
+        $this->walkIn(['patient_name' => 'نادر', 'patient_phone' => '01055550104'])->assertStatus(201);
+        $this->assertSame(2, Appointment::whereDate('appointment_date', Carbon::today())->count());
+    }
+
     public function test_walk_in_on_a_phone_that_has_patients_asks_then_adds_a_second_patient(): void
     {
         $mother = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'يوسف (طفل)', 'phone' => '01055550001']);
