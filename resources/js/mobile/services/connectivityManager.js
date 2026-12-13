@@ -28,6 +28,8 @@ export function offlineActionMessage() {
 
 /** Tell the user an action could not reach the server for lack of internet. */
 export function notifyOfflineAction() {
+    // The offline page already says there is no internet.
+    if (document.querySelector("[data-offline-page]")) return;
     const message = offlineActionMessage();
     window.__lastOfflineNoticeAt = Date.now();
     window.__lastOfflineNoticeMessage = message;
