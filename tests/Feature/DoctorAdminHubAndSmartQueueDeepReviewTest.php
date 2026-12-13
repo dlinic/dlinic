@@ -788,4 +788,51 @@ class DoctorAdminHubAndSmartQueueDeepReviewTest extends TestCase
         $financeRes = $this->get('/mobile/doctor-admin/finance');
         $financeRes->assertStatus(403);
     }
+
+    public function test_queue_bell_sends_a_real_notification_to_the_waiting_patient(): void
+    {
+        $makeAppointment = fn (Patient $patient, int $number, string $queueStatus) => Appointment::create([
+            'clinic_id' => $this->clinicA->id,
+            'branch_id' => $this->branchA->id,
+            'patient_id' => $patient->id,
+            'clinic_staff_id' => $this->doctorA->id,
+            'service_id' => $this->serviceA->id,
+            'appointment_date' => Carbon::today()->toDateString(),
+            'start_time' => '11:00:00',
+            'end_time' => '11:15:00',
+            'status' => 'confirmed',
+            'queue_number' => $number,
+            'queue_status' => $queueStatus,
+            'booking_code' => 'BELL-'.$number,
+        ]);
+
+        $waiting = $makeAppointment($this->patient1, 2, 'checked_in');
+        $noApp = $makeAppointment($this->patient2, 3, 'waiting');
+        $inRoom = $makeAppointment($this->patient1, 1, 'in_consultation');
+
+        app(\Modules\Notification\Services\PushNotificationService::class)
+            ->registerDeviceToken($this->patient1, 'bell-test-device-token', 'android');
+
+        $this->authenticateAsStaff($this->receptionistA);
+
+        $this->postJson("/mobile/doctor-admin/queue/{$waiting->id}/alert")
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('mobile_patient_notifications', [
+            'patient_id' => $this->patient1->id,
+            'type' => 'queue_turn_progress',
+        ]);
+
+        // A second tap right away does not buzz the patient again.
+        $this->postJson("/mobile/doctor-admin/queue/{$waiting->id}/alert")->assertStatus(429);
+
+        // No phone to ring, or not in the waiting list any more.
+        $this->postJson("/mobile/doctor-admin/queue/{$noApp->id}/alert")->assertStatus(422);
+        $this->postJson("/mobile/doctor-admin/queue/{$inRoom->id}/alert")->assertStatus(422);
+
+        // Another clinic's doctor cannot ring this clinic's patient.
+        $this->authenticateAsStaff($this->doctorB);
+        $this->postJson("/mobile/doctor-admin/queue/{$waiting->id}/alert")->assertStatus(404);
+    }
 }

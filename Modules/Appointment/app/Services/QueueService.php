@@ -792,6 +792,59 @@ class QueueService
         });
     }
 
+    /**
+     * The queue's bell: tell a waiting patient their turn is next, as a real push to their
+     * phone (it rings and vibrates there) plus the card in their app's notifications.
+     */
+    public function alertPatient(ClinicStaff $staff, int $appointmentId): array
+    {
+        if (! $this->canManageQueue($staff, ['manage_appointments', 'check_in_patient'])) {
+            return ['success' => false, 'status_code' => 403, 'message' => __('غير مصرح بإدارة طابور العيادة.')];
+        }
+
+        $appointment = Appointment::withoutGlobalScopes()->inClinic()
+            ->with(['patient', 'clinic'])
+            ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
+            ->find($appointmentId);
+
+        if (! $appointment) {
+            return ['success' => false, 'status_code' => 404, 'message' => __('الموعد المحدد غير موجود.')];
+        }
+
+        if (in_array($appointment->status, ['cancelled', 'rejected', 'completed', 'no_show'], true)
+            || in_array($appointment->queue_status, ['in_consultation', 'completed'], true)) {
+            return ['success' => false, 'status_code' => 422, 'message' => __('لا يمكن تنبيه مريض خارج قائمة الانتظار.')];
+        }
+
+        if (! $appointment->patient_id || empty($this->pushNotification->getPatientTokens((int) $appointment->patient_id))) {
+            return ['success' => false, 'status_code' => 422, 'message' => __('المريض لا يستخدم التطبيق على هاتفه، لا يمكن إرسال إشعار له.')];
+        }
+
+        // One ring at a time: a double tap does not buzz the patient twice.
+        if (! \Illuminate\Support\Facades\Cache::add('queue_bell:'.$appointment->id, true, 30)) {
+            return ['success' => false, 'status_code' => 429, 'message' => __('تم تنبيه المريض للتو، انتظر قليلاً قبل التنبيه مرة أخرى.')];
+        }
+
+        $localeGuard = $this->pushNotification->speakToUser($appointment->patient);
+        try {
+            $this->pushNotification->notifyQueueTurnProgress($appointment, (int) $appointment->queue_number, 1);
+        } catch (\Throwable $e) {
+            Log::warning('Push notification queue bell error: '.$e->getMessage());
+
+            return ['success' => false, 'status_code' => 500, 'message' => __('تعذر إرسال الإشعار، حاول مرة أخرى.')];
+        }
+        unset($localeGuard);
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => __('تم إرسال إشعار واهتزاز لهاتف المريض :name (رقم :queue_number).', [
+                'name' => $appointment->patient?->name,
+                'queue_number' => (int) $appointment->queue_number,
+            ]),
+        ];
+    }
+
     // =========================================================================
     // Helper: Smart Notification when Turn is 3 away
     // =========================================================================

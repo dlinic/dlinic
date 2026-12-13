@@ -283,6 +283,19 @@ class PushNotificationService
                         ],
                     ];
                 }
+
+                // The queue's bell must reach a sleeping phone now and ring/vibrate it.
+                if (($formattedData['type'] ?? '') === 'queue_turn_progress') {
+                    $android = $payload['message']['android'] ?? [];
+                    $android['priority'] = 'high';
+                    $android['notification'] = array_merge($android['notification'] ?? [], [
+                        'channel_id' => 'dlinic_default',
+                        'notification_priority' => 'PRIORITY_HIGH',
+                        'default_sound' => true,
+                        'default_vibrate_timings' => true,
+                    ]);
+                    $payload['message']['android'] = $android;
+                }
             }
 
             return $payload;

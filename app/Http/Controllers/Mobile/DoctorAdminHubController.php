@@ -59,6 +59,18 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
+    public function queueAlertPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $staff = $this->authenticatedQueueStaff($request);
+        if (! $staff) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
+        }
+
+        $res = app(\Modules\Appointment\Services\QueueService::class)->alertPatient($staff, $id);
+
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
+    }
+
     public function queueCallPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         $staff = $this->authenticatedQueueStaff($request);

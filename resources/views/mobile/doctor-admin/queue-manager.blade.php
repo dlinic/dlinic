@@ -180,7 +180,7 @@
                                     </button>
 
                                     <!-- زر إرسال إشعار فوري (أيقونة فقط) -->
-                                    <button type="button" onclick="sendPatientNotification('{{ $qp['ticket'] }}', '{{ $qp['name'] }}')" class="w-8 h-8 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إرسال إشعار واهتزاز لهاتف المريض') }}">
+                                    <button type="button" onclick="sendPatientNotification(this, @js($qp['id'] ?? ''))" class="w-8 h-8 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إرسال إشعار واهتزاز لهاتف المريض') }}">
                                         <span class="material-symbols-outlined text-[17px]">notifications_active</span>
                                     </button>
 
@@ -692,9 +692,29 @@
             setTimeout(() => window.location.reload(), 800);
         }
 
-        function sendPatientNotification(ticket, name) {
-            if (window.showToast) {
-                window.showToast(`${ {{ \Illuminate\Support\Js::from(__('تم إرسال إشعار واهتزاز لهاتف (')) }} }${name}${ {{ \Illuminate\Support\Js::from(__(') تذكرة #')) }} }${ticket}: "${ {{ \Illuminate\Support\Js::from(__('يرجى الاستعداد، دورك القادم')) }} }"`, 'info');
+        // The bell: the server sends a real push that rings and vibrates the patient's phone.
+        async function sendPatientNotification(button, id) {
+            if (!id || button.disabled) return;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            button.disabled = true;
+            try {
+                const response = await fetch(`/mobile/doctor-admin/queue/${id}/alert`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf || ''
+                    }
+                });
+                const data = await response.json().catch(() => null);
+                const ok = response.ok && data && data.success !== false;
+                if (window.showToast) {
+                    window.showToast(data?.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, ok ? 'success' : 'error');
+                }
+            } catch (e) {
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
+            } finally {
+                button.disabled = false;
             }
         }
 

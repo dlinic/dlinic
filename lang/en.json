@@ -4303,5 +4303,10 @@
     "حدث خطأ، حاول مرة أخرى.": "Something went wrong, try again.",
     "هيتشال :name من قائمة عائلتك. ملفه الطبي في العيادة بيفضل محفوظ زي ما هو.": ":name will be removed from your family list. Their medical file at the clinic stays as it is.",
     "الحجز ده ملغي، فمفيش رمز حضور.": "This booking is cancelled, so there is no check-in code.",
-    "المواعيد للعرض بس. تعديلها من حساب الدكتور.": "Hours are view-only. The doctor's account can change them."
+    "المواعيد للعرض بس. تعديلها من حساب الدكتور.": "Hours are view-only. The doctor's account can change them.",
+    "لا يمكن تنبيه مريض خارج قائمة الانتظار.": "Only a patient in the waiting list can be alerted.",
+    "المريض لا يستخدم التطبيق على هاتفه، لا يمكن إرسال إشعار له.": "This patient does not use the app on their phone, so no notification can be sent.",
+    "تم تنبيه المريض للتو، انتظر قليلاً قبل التنبيه مرة أخرى.": "The patient was just alerted. Wait a little before alerting again.",
+    "تعذر إرسال الإشعار، حاول مرة أخرى.": "Could not send the notification. Please try again.",
+    "تم إرسال إشعار واهتزاز لهاتف المريض :name (رقم :queue_number).": "Notification and vibration sent to :name's phone (number :queue_number)."
 }
