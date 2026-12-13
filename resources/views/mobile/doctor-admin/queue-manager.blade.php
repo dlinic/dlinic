@@ -63,6 +63,8 @@
             @php
                 // A secretary or nurse without the prescription permission gets no "write prescription" button (the screen answers 403).
                 $canWritePrescriptions = \App\Support\DoctorAdminAccess::canOpen('prescriptions.create');
+                // Chat with the patient: only for staff whose chat inbox opens (the nurse gets 403 there).
+                $canOpenChat = \App\Support\DoctorAdminAccess::canOpen('chat-inbox');
                 // "Cash received": the doctor or anyone with the appointments permission.
                 $queueStaff = auth('staff')->user();
                 $canCollectCash = $queueStaff && ($queueStaff->staff_type === 'doctor' || $queueStaff->hasPermission('manage_appointments'));
@@ -155,10 +157,12 @@
                                         @endif
                                     @endif
 
+                                    @if ($canOpenChat)
                                     <a href="{{ route('mobile.doctor-admin.chat-inbox') }}" class="h-8 px-2 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="{{ __('محادثة المريض') }}">
                                         <span class="material-symbols-outlined text-[15px]">chat</span>
                                         <span>{{ __('محادثة') }}</span>
                                     </a>
+                                    @endif
 
                                     <button type="button" onclick="finishExamination('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إنهاء الكشف والخروج') }}">
                                         <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
@@ -617,8 +621,9 @@
             const targetId = id || ticket;
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
+            // Wait for the server, like finishing a visit: the card and the counters change only once it is saved.
             try {
-                fetch(`/mobile/doctor-admin/queue/${targetId}/call`, {
+                const response = await fetch(`/mobile/doctor-admin/queue/${targetId}/call`, {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/json',
@@ -626,7 +631,15 @@
                         'X-CSRF-TOKEN': csrf || ''
                     }
                 });
-            } catch (e) {}
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !data || data.success === false) {
+                    if (window.showToast) window.showToast(data?.message || {{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
+                    return;
+                }
+            } catch (e) {
+                if (window.showToast) window.showToast({{ \Illuminate\Support\Js::from(__('تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً.')) }}, 'error');
+                return;
+            }
 
             if (!list) return;
 
@@ -661,10 +674,10 @@
                 const actionsContainer = currentCard.querySelector('.action-buttons-container');
                 if (actionsContainer) {
                     actionsContainer.innerHTML = `
-                        <a href="/mobile/doctor-admin/chat-inbox" class="h-8 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="${ {{ \Illuminate\Support\Js::from(__('محادثة المريض')) }} }">
+                        ${ {{ $canOpenChat ? 'true' : 'false' }} ? `<a href="/mobile/doctor-admin/chat-inbox" class="h-8 px-2.5 rounded-xl bg-clinic-primary hover:bg-clinic-primary-hover text-white flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95" title="${ {{ \Illuminate\Support\Js::from(__('محادثة المريض')) }} }">
                             <span class="material-symbols-outlined text-[15px]">chat</span>
                             <span>${ {{ \Illuminate\Support\Js::from(__('المحادثة')) }} }</span>
-                        </a>
+                        </a>` : ''}
                         <button type="button" onclick="finishExamination('${ticket}', '${name}', '${id || ''}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-500/10 dark:bg-slate-800 text-slate-700 hover:text-rose-600 border border-clinic-border/70 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="${ {{ \Illuminate\Support\Js::from(__('إنهاء الكشف والخروج')) }} }">
                             <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                         </button>
@@ -675,6 +688,8 @@
             if (window.showToast) {
                 window.showToast(`${ {{ \Illuminate\Support\Js::from(__('تم إدخال المريض (')) }} }${name}${ {{ \Illuminate\Support\Js::from(__(') تذكرة #')) }} }${ticket} ${ {{ \Illuminate\Support\Js::from(__('لغرفة الكشف وتنبيهه على هاتفه')) }} }`, 'success');
             }
+            // Refresh the counters (inside the room / waiting / next), like the other queue actions.
+            setTimeout(() => window.location.reload(), 800);
         }
 
         function sendPatientNotification(ticket, name) {

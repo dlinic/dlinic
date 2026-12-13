@@ -192,21 +192,23 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->get('/mobile/profile/family-members');
 
-        $response->assertStatus(302);
-        $response->assertRedirect(route('mobile.profile'));
+        // Family members are back (guardian-managed profiles): the page opens (this file has no app account, so nothing to list).
+        $response->assertOk();
+        $response->assertDontSee('لسه مضفتش حد من عيلتك.');
     }
 
-    public function test_family_members_cannot_be_added_or_removed_any_more(): void
+    public function test_the_old_free_text_family_entries_are_refused(): void
     {
         $this->actingAs($this->patient1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->postJson('/mobile/profile/family-members', ['name' => 'يوسف', 'relation' => 'الابن', 'age' => 9])
-            ->assertStatus(405);
+            ->assertClientError();
+        $this->assertSame(0, \App\Models\Family\PatientFamilyLink::count());
 
         $this->actingAs($this->patient1, 'patient')
             ->withSession(['active_clinic_id' => $this->clinic1->id])
             ->deleteJson('/mobile/profile/family-members/1')
-            ->assertNotFound();
+            ->assertForbidden();
     }
 
     public function test_doctor_can_assign_diet_instruction_and_patient_sees_it(): void

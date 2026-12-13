@@ -79,12 +79,15 @@
                 @endif
 
                 {{-- أزرار الإجراء المباشر: كتابة روشتة جديدة أو تعليمات غذائية وطبية --}}
-                <div class="pt-2 border-t border-clinic-border/40 grid grid-cols-2 gap-2">
+                @php $emrCanPrescribe = \App\Support\DoctorAdminAccess::canOpen('prescriptions.create'); @endphp
+                <div class="pt-2 border-t border-clinic-border/40 grid {{ $emrCanPrescribe ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
+                    @if ($emrCanPrescribe)
                     <a href="{{ route('mobile.doctor-admin.prescriptions.create', ['patient_id' => $data['patient']['id']]) }}" 
                        class="bg-clinic-primary hover:bg-clinic-primary-hover text-white text-[11px] font-black py-2.5 px-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-98">
                         <span class="material-symbols-outlined text-[15px]">prescriptions</span>
                         <span>{{ __('إصدار روشتة') }}</span>
                     </a>
+                    @endif
 
                     <a href="{{ route('mobile.doctor-admin.patients.diet-instructions', $data['patient']['id']) }}" 
                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black py-2.5 px-3 rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-98">
