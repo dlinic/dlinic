@@ -222,4 +222,45 @@ class DlinicHomeTest extends TestCase
         $this->assertSame(0, $data['prescriptionCount']);
         $this->assertSame(0, $data['labReportCount']);
     }
+
+    public function test_home_card_of_an_online_booking_has_no_branch_map_or_arrival_notes(): void
+    {
+        $specialty = \App\Models\Specialty::create(['name' => 'جلدية', 'is_active' => true]);
+        $clinic = \App\Models\Clinic::create([
+            'specialty_id' => $specialty->id,
+            'name' => 'عيادة أونلاين',
+            'doctor_name' => 'د. أونلاين',
+            'doctor_phone' => '01010000005',
+            'primary_color' => '#2563eb',
+            'slug' => 'clinic-home-online-card',
+            'status' => 'active',
+            'app_type' => 'workspace',
+        ]);
+        $branch = \App\Models\Branch::create([
+            'clinic_id' => $clinic->id, 'name' => 'BRANCH-NAME', 'phone' => '0220000000',
+            'address' => 'شارع', 'status' => 'active', 'latitude' => 30.1, 'longitude' => 31.2,
+        ]);
+        $patient = \App\Models\Patient::create([
+            'clinic_id' => $clinic->id,
+            'phone' => '01019990005',
+            'name' => 'مريض أونلاين',
+            'password' => Hash::make('Password123!'),
+        ]);
+        \App\Models\Appointment::withoutGlobalScopes()->create([
+            'clinic_id' => $clinic->id, 'branch_id' => $branch->id, 'patient_id' => $patient->id,
+            'appointment_date' => now()->addDay()->toDateString(), 'start_time' => '15:00:00', 'end_time' => '15:20:00',
+            'status' => 'confirmed', 'consultation_type' => 'video_call', 'booking_code' => 'APT-ONLINE-1',
+        ]);
+
+        $this->actingAs($patient, 'patient');
+        $card = app(HomeService::class)->getHomeData(
+            \Illuminate\Http\Request::create('/mobile/home?clinic_id='.$clinic->id, 'GET')
+        )['upcomingAppointment'];
+
+        $this->assertTrue($card['isOnline']);
+        $this->assertSame(__('mobile.home.online_place'), $card['branch']);
+        $this->assertNull($card['mapHref']);
+        $this->assertSame(__('mobile.booking.guidelines_card.online_room_opens'), $card['prep']);
+        $this->assertSame(__('mobile.home.online_consultation'), $card['type']);
+    }
 }

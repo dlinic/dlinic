@@ -107,7 +107,11 @@ class HomeService
         }
 
         $appointmentPreparation = __('mobile.home.appointment_prep_default');
-        if ($upcomingAppointment && $clinic) {
+        // An online consultation has no branch, no way there and no arrival notes.
+        $upcomingIsOnline = $upcomingAppointment && (string) $upcomingAppointment->consultation_type === 'video_call';
+        if ($upcomingIsOnline) {
+            $appointmentPreparation = __('mobile.booking.guidelines_card.online_room_opens');
+        } elseif ($upcomingAppointment && $clinic) {
             try {
                 $instructions = $clinic->appointmentSetting?->localized('preparation_instructions')
                     ?? ClinicAppointmentSetting::defaultPreparationInstructions();
@@ -240,15 +244,20 @@ class HomeService
                 'bookingCode' => $upcomingAppointment->booking_code,
                 'month' => Carbon::parse($upcomingAppointment->appointment_date)->translatedFormat('M'),
                 'date' => Carbon::parse($upcomingAppointment->appointment_date)->format('d'),
-                'type' => $upcomingAppointment->service?->localized('title') ?: __('mobile.home.appointment_type_default'),
+                'isOnline' => $upcomingIsOnline,
+                'type' => $upcomingIsOnline
+                    ? __('mobile.home.online_consultation')
+                    : ($upcomingAppointment->service?->localized('title') ?: __('mobile.home.appointment_type_default')),
                 'doctor' => $upcomingAppointment->doctor?->localized('name')
                     ? __('mobile.home.appointment_with_doctor', ['doctor' => $upcomingAppointment->doctor->localized('name')])
                     : ($clinic?->localized('doctor_name')
                         ? __('mobile.home.appointment_with_doctor', ['doctor' => $clinic->localized('doctor_name')])
                         : __('mobile.home.clinic_visit')),
                 'time' => Carbon::parse($upcomingAppointment->start_time)->translatedFormat('h:i A'),
-                'branch' => $upcomingAppointment->branch?->localized('name') ?: __('mobile.home.branch_default'),
-                'mapHref' => $this->buildMapHref($upcomingAppointment->branch),
+                'branch' => $upcomingIsOnline
+                    ? __('mobile.home.online_place')
+                    : ($upcomingAppointment->branch?->localized('name') ?: __('mobile.home.branch_default')),
+                'mapHref' => $upcomingIsOnline ? null : $this->buildMapHref($upcomingAppointment->branch),
                 'status' => in_array($upcomingAppointment->status, ['confirmed', 'scheduled', 'rescheduled'], true)
                     ? __('mobile.home.appointment_confirmed')
                     : __('mobile.home.appointment_pending'),

@@ -114,6 +114,7 @@
                 :upcomingDoctor="$upcomingAppointment['doctor']"
                 :upcomingTime="$upcomingAppointment['time']"
                 :upcomingBranch="$upcomingAppointment['branch']"
+                :isOnline="(bool) ($upcomingAppointment['isOnline'] ?? false)"
                 :status="$upcomingAppointment['status']"
                 :upcomingPrep="$upcomingAppointment['prep']"
                 :manageHref="route('mobile.booking.appointment-details', ['appointment_id' => $upcomingAppointment['id'], 'booking_code' => $upcomingAppointment['bookingCode'], 'clinic_id' => $clinic?->id])"

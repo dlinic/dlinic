@@ -6,6 +6,7 @@
     'upcomingDoctor' => null,
     'upcomingTime' => null,
     'upcomingBranch' => null,
+    'isOnline' => false,
     'upcomingPrep' => null,
     'status' => null,
     'manageHref' => null,
@@ -73,10 +74,10 @@
             </div>
             <div class="flex items-center gap-2 bg-clinic-primary/[0.04] p-2 rounded-xl border border-clinic-primary/10 min-w-0">
                 <div class="w-7 h-7 rounded-lg bg-clinic-primary-light text-clinic-primary flex items-center justify-center shrink-0 border border-clinic-primary/15">
-                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ $isOnline ? 'video_camera_front' : 'location_on' }}</span>
                 </div>
                 <div class="min-w-0">
-                    <span class="text-[8px] text-clinic-muted block leading-tight">{{ __('mobile.home.branch_label') }}</span>
+                    <span class="text-[8px] text-clinic-muted block leading-tight">{{ $isOnline ? __('mobile.home.online_place_label') : __('mobile.home.branch_label') }}</span>
                     <span id="apt-branch" class="font-bold text-[11px] text-clinic-text truncate block mt-0.5">{{ $upcomingBranch }}</span>
                 </div>
             </div>
