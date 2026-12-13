@@ -61,6 +61,12 @@ let knownFrontCameraId = null;
 let isCurrentlyScanning = false;
 let currentVideoElement = null;
 let currentSessionId = 0;
+
+/** "camera 2, facing back" -> 2; a label without a number sorts last. */
+function cameraIndex(label) {
+    const m = /camera\s*(\d+)/i.exec(label || '');
+    return m ? Number(m[1]) : 99;
+}
 let pendingResolve = null;
 
 export const platformCamera = {
@@ -279,20 +285,27 @@ export const platformCamera = {
                             if (requestedMode === 'user') {
                                 targetDeviceId = frontMatch?.deviceId || (backMatch ? videoDevices.find(d => d.deviceId !== backMatch.deviceId)?.deviceId : null);
                             } else {
-                                targetDeviceId = backMatch?.deviceId || (frontMatch ? videoDevices.find(d => d.deviceId !== frontMatch.deviceId)?.deviceId : null);
+                                // Phones list several back lenses; the first one found is often the
+                                // wide lens with fixed focus, which cannot read a code up close.
+                                // Android numbers the main back camera lowest ("camera 0, facing back").
+                                const backs = videoDevices
+                                    .filter((d) => /back|rear|environment/i.test(d.label || ''))
+                                    .sort((a, b) => cameraIndex(a.label) - cameraIndex(b.label));
+                                targetDeviceId = backs[0]?.deviceId || backMatch?.deviceId || (frontMatch ? videoDevices.find(d => d.deviceId !== frontMatch.deviceId)?.deviceId : null);
                             }
                         }
                     }
                 } catch (_) {}
 
                 // Build flexible constraints that Chromium Android accepts without OverconstrainedError
+                // Full HD gives the reader enough detail for a dense code on another screen.
                 const videoConstraints = {
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
                 };
 
                 if (targetDeviceId) {
-                    videoConstraints.deviceId = { ideal: targetDeviceId };
+                    videoConstraints.deviceId = { exact: targetDeviceId };
                 }
                 videoConstraints.facingMode = { ideal: requestedMode };
 
@@ -341,6 +354,15 @@ export const platformCamera = {
                 }
 
                 activeMediaStream = stream;
+
+                // Keep the picture sharp: continuous autofocus where the lens has it.
+                try {
+                    const track = stream?.getVideoTracks?.()[0];
+                    const caps = track?.getCapabilities?.() || {};
+                    if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+                        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+                    }
+                } catch (_) {}
 
                 const controls = await reader.decodeFromStream(
                     stream,
