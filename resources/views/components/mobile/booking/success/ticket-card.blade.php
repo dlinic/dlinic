@@ -81,7 +81,13 @@
         </div>
     </div>
 
-    <!-- QR Code Section with Dotted Ticket Separator -->
+    <!-- QR Code Section with Dotted Ticket Separator (none until the clinic approves the booking) -->
+    @if ($awaitingApproval)
+    <div class="pt-2.5 border-t border-dashed border-clinic-border/70 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-clinic-muted">
+        <span class="material-symbols-outlined text-[16px] text-amber-500">qr_code_2</span>
+        <span>{{ __('mobile.booking.success_comp.qr_after_approval') }}</span>
+    </div>
+    @else
     <div class="pt-2.5 border-t border-dashed border-clinic-border/70 flex flex-col items-center space-y-1.5 text-center">
         <div class="p-2 bg-white dark:bg-white rounded-2xl shadow-xs border border-slate-200">
             @if($qrCode)
@@ -94,4 +100,5 @@
             {{ __('mobile.booking.success_comp.reception_scan_note') }}
         </span>
     </div>
+    @endif
 </div>

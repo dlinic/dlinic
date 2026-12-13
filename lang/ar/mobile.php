@@ -1348,6 +1348,7 @@ return [
             'payment_status_label' => 'حالة الدفع',
             'ticket_code_alt' => 'كود الحجز متاح في التذكرة',
             'reception_scan_note' => 'أظهر هذا الرمز لموظف الاستقبال عند الوصول لتسجيل حضورك فوراً',
+            'qr_after_approval' => 'سيظهر رمز الحضور بعد موافقة العيادة على الحجز.',
         ],
         'waitlist_comp' => [
             'cancel_registration_btn' => 'إلغاء التسجيل في قائمة الانتظار',

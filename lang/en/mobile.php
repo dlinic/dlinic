@@ -1348,6 +1348,7 @@ return [
             'payment_status_label' => 'Payment Status',
             'ticket_code_alt' => 'Code available on ticket',
             'reception_scan_note' => 'Show this code at reception on arrival for instant check-in',
+            'qr_after_approval' => 'The check-in code appears once the clinic approves the booking.',
         ],
         'waitlist_comp' => [
             'cancel_registration_btn' => 'Cancel Waitlist Request',
