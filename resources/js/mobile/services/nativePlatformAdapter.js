@@ -269,7 +269,20 @@ export const platformCamera = {
                 let targetDeviceId = null;
                 try {
                     if (navigator.mediaDevices?.enumerateDevices) {
-                        const devices = await navigator.mediaDevices.enumerateDevices();
+                        let devices = await navigator.mediaDevices.enumerateDevices();
+                        // Camera names stay hidden until the page has used the camera once; without
+                        // them the main lens cannot be told from the wide fixed-focus one. Open the
+                        // camera briefly to reveal them, then choose.
+                        if (requestedMode === 'environment'
+                            && devices.filter((d) => d.kind === 'videoinput').length > 1
+                            && devices.some((d) => d.kind === 'videoinput' && !d.label)) {
+                            try {
+                                const probe = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                                probe.getTracks().forEach((t) => t.stop());
+                                await new Promise((r) => setTimeout(r, 150));
+                                devices = await navigator.mediaDevices.enumerateDevices();
+                            } catch (_) {}
+                        }
                         const videoDevices = devices.filter((d) => d.kind === 'videoinput');
 
                         if (videoDevices.length > 1) {
