@@ -969,18 +969,25 @@ class DoctorAdminHubService
                             'checked_in' => 'waiting',
                             default => $rawStatus,
                         };
+                        // Booked but not checked in yet (scan or the "arrived" button): not waiting in the
+                        // clinic, so not counted, not "next", and not called until they arrive.
+                        if (in_array($status, ['waiting', 'confirmed', 'pending', 'rescheduled'], true)
+                            && $appt->queue_status !== 'checked_in' && $appt->checked_in_at === null) {
+                            $status = 'not_arrived';
+                        }
 
                         $statusLabel = match ($status) {
                             'inside', 'in_progress', 'serving' => __('داخل الغرفة الآن'),
                             'waiting', 'confirmed' => __('بالانتظار الآن'),
                             'completed', 'served' => __('تم الكشف'),
                             'no_show' => __('لم يحضر'),
+                            'not_arrived' => __('لم يصل بعد'),
                             default => __('حجز مجدول'),
                         };
 
                         if (in_array($status, ['completed', 'served'])) {
                             $completedCount++;
-                        } elseif (! in_array($status, ['no_show', 'inside'], true)) {
+                        } elseif (! in_array($status, ['no_show', 'inside', 'not_arrived'], true)) {
                             $waitingCount++;
                         }
 
@@ -5578,6 +5585,12 @@ HTML;
         if (($res['success'] ?? false) === true) {
             $appointmentId = $res['data']['id'] ?? ($res['data']['appointment']['id'] ?? null);
             $this->logAction('appointment.walkin_created', "Created walk-in appointment #{$appointmentId} for {$bookingPayload['patient_name']}");
+            // Booked at the desk for today: the patient is here, so already arrived in the queue.
+            if ($appointmentId && ! empty($bookingPayload['is_walk_in'])) {
+                \App\Models\Appointment::withoutGlobalScopes()->whereKey((int) $appointmentId)
+                    ->where('queue_status', 'waiting')
+                    ->update(['queue_status' => 'checked_in', 'checked_in_at' => now()]);
+            }
             if ($appointmentId) {
                 \App\Jobs\SendBookingMessageToPatientJob::dispatchForNoAppPatient((int) $appointmentId);
             }

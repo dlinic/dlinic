@@ -247,6 +247,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::post('/doctor-admin/queue/{id}/call', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCallPatient'])->name('doctor-admin.queue.call');
         Route::post('/doctor-admin/queue/{id}/alert', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueAlertPatient'])->whereNumber('id')->name('doctor-admin.queue.alert');
         Route::post('/doctor-admin/queue/scan', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueScanCheckIn'])->name('doctor-admin.queue.scan');
+        Route::post('/doctor-admin/queue/{id}/check-in', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCheckIn'])->whereNumber('id')->name('doctor-admin.queue.check-in');
         Route::post('/doctor-admin/queue/{id}/finish', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueFinishPatient'])->name('doctor-admin.queue.finish');
         Route::post('/doctor-admin/queue/{id}/cash-received', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'queueCashReceived'])->whereNumber('id')->name('doctor-admin.queue.cash-received');
         Route::get('/doctor-admin/queue/walk-in/patients', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'walkInPatientSearch'])->name('doctor-admin.queue.walk-in-patients');

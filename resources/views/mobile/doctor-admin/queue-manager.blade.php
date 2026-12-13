@@ -84,8 +84,24 @@
                 $canCollectCash = $queueStaff && ($queueStaff->staff_type === 'doctor' || $queueStaff->hasPermission('manage_appointments'));
             @endphp
             <div id="live-queue-patient-list" class="space-y-3">
-                @forelse (($data['live_queue']['queue_patients'] ?? []) as $index => $qp)
+                @php
+                    // Patients who arrived first (in queue order), then the bookings not here yet.
+                    $queuePatients = collect($data['live_queue']['queue_patients'] ?? [])
+                        ->sortBy(fn ($p) => ($p['status'] ?? '') === 'not_arrived' ? 1 : 0)->values()->all();
+                    $notArrivedCount = collect($queuePatients)->where('status', 'not_arrived')->count();
+                    $notArrivedHeadingShown = false;
+                @endphp
+                @forelse ($queuePatients as $index => $qp)
+                    @if (($qp['status'] ?? '') === 'not_arrived' && ! $notArrivedHeadingShown)
+                        @php $notArrivedHeadingShown = true; @endphp
+                        <div class="not-arrived-heading flex items-center gap-2 pt-2 text-[11px] font-black text-clinic-muted">
+                            <span class="material-symbols-outlined text-[16px]">schedule</span>
+                            <span>{{ __('لم يصلوا بعد') }} ({{ $notArrivedCount }})</span>
+                            <span class="flex-1 h-px bg-clinic-border/70"></span>
+                        </div>
+                    @endif
                     @php
+                        $notArrived = ($qp['status'] ?? '') === 'not_arrived';
                         $isInside = ($qp['status'] === 'inside');
                         // A finished or no-show visit gets no queue actions (admit, notify, no-show).
                         $isDone = in_array($qp['status'], ['completed', 'served', 'no_show'], true);
@@ -188,10 +204,18 @@
                                         </button>
                                     @endif
 
+                                    @if ($notArrived)
+                                    <!-- وصل: تسجيل حضور المريض يدوياً (بدون مسح الرمز) -->
+                                    <button type="button" onclick="checkInQueuePatient(this, @js($qp['id'] ?? ''), @js($qp['name']))" class="h-8 px-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white border border-emerald-500/25 flex items-center gap-1 text-[11px] font-black transition-all active:scale-95 shadow-2xs cursor-pointer" title="{{ __('تسجيل وصول المريض') }}">
+                                        <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
+                                        <span>{{ __('وصل') }}</span>
+                                    </button>
+                                    @else
                                     <!-- زر إدخال المريض (أيقونة فقط) -->
                                     <button type="button" onclick="admitPatientToRoom('{{ $qp['ticket'] }}', '{{ $qp['name'] }}', '{{ $qp['id'] ?? '' }}')" class="w-8 h-8 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 hover:text-white border border-emerald-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('دخول غرفة الكشف') }}">
                                         <span class="material-symbols-outlined text-[17px]">meeting_room</span>
                                     </button>
+                                    @endif
 
                                     <!-- زر إرسال إشعار فوري (أيقونة فقط) -->
                                     <button type="button" onclick="sendPatientNotification(this, @js($qp['id'] ?? ''))" class="w-8 h-8 rounded-xl bg-clinic-primary/10 hover:bg-clinic-primary text-clinic-primary hover:text-white border border-clinic-primary/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('إرسال إشعار واهتزاز لهاتف المريض') }}">
@@ -602,6 +626,30 @@
             }
         }
 
+        async function checkInQueuePatient(button, id, name) {
+            if (!id || button.disabled) return;
+            button.disabled = true;
+            try {
+                const response = await fetch(`/mobile/doctor-admin/queue/${id}/check-in`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                    }
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !data || data.success === false) {
+                    if (window.showToast) window.showToast(data?.message || {{ \Illuminate\Support\Js::from(__('تعذر تسجيل وصول المريض.')) }}, 'error');
+                    button.disabled = false;
+                    return;
+                }
+                if (window.showToast) window.showToast(`${name} — ${ {{ \Illuminate\Support\Js::from(__('تم تسجيل وصوله')) }} }`, 'success');
+                setTimeout(() => window.location.reload(), 600);
+            } catch (e) {
+                button.disabled = false;
+            }
+        }
         async function markQueueNoShow(appointmentId, patientName) {
             if (!await window.appConfirm(`${ {{ \Illuminate\Support\Js::from(__('هل أنت متأكد من تسجيل المريض')) }} } "${patientName}" ${ {{ \Illuminate\Support\Js::from(__('كغائب لم يحضر (No-Show)؟')) }} }`)) return;
 

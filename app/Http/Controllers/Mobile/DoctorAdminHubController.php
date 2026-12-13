@@ -84,6 +84,18 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
+    /** Reception marks a booked patient as arrived by hand (no QR scan). */
+    public function queueCheckIn(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        $staff = $this->authenticatedQueueStaff($request);
+        if (! $staff) {
+            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
+        }
+
+        $res = app(\Modules\Appointment\Services\QueueService::class)->checkInPatient($staff, $id);
+
+        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
+    }
     public function queueCallPatient(\Illuminate\Http\Request $request, int $id): \Illuminate\Http\JsonResponse
     {
         $staff = $this->authenticatedQueueStaff($request);

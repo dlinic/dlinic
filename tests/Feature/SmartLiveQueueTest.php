@@ -459,7 +459,18 @@ class SmartLiveQueueTest extends TestCase
         $this->assertEquals('in_consultation', $apt1->fresh()->queue_status);
         $this->assertNotNull($apt1->fresh()->called_in_at);
 
-        // 2. Doctor calls next again -> Patient 1 is completed, Patient 2 enters
+        // Patient 2 has not arrived: not called (nobody else here yet).
+        $notHere = $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
+            ->postJson('/api/v1/staff/queue/next');
+        $notHere->assertStatus(200)->assertJson(['success' => true, 'current_patient' => null]);
+        $this->assertStringContainsString('سجّل وصول', (string) $notHere->json('message'));
+        $this->assertEquals('waiting', $apt2->fresh()->queue_status);
+        $this->assertEquals('completed', $apt1->fresh()->queue_status);
+        // (put patient 1 back in the room for the rest of the scenario)
+        $apt1->update(['queue_status' => 'in_consultation', 'status' => 'confirmed', 'served_at' => null]);
+        $apt2->update(['queue_status' => 'checked_in', 'checked_in_at' => now()]);
+
+        // 2. Doctor calls next again -> Patient 1 is completed, Patient 2 (now arrived) enters
         $res2 = $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
             ->postJson('/api/v1/staff/queue/next');
 
@@ -560,6 +571,13 @@ class SmartLiveQueueTest extends TestCase
             'queue_status' => 'waiting',
         ]);
 
+        // Not arrived yet: cannot be called in.
+        $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
+            ->postJson("/api/v1/staff/queue/{$aptEmergency->id}/call")
+            ->assertStatus(422)->assertJson(['code' => 'NOT_ARRIVED']);
+        $this->assertEquals('in_consultation', $apt1->fresh()->queue_status);
+
+        $aptEmergency->update(['queue_status' => 'checked_in', 'checked_in_at' => now()]);
         $res = $this->withHeader('Authorization', 'Bearer '.$this->doctorToken)
             ->postJson("/api/v1/staff/queue/{$aptEmergency->id}/call");
 

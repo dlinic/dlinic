@@ -564,8 +564,7 @@ class QueueService
             }
 
             // 2. Select next patient to enter:
-            // Priority: Checked-in patients first (physically in the clinic), ordered by queue_number
-            // Secondary: Waiting patients ordered by queue_number
+            // Patients who arrived (checked in), in queue order.
             $nextPatient = Appointment::withoutGlobalScopes()->inClinic()
                 ->with(['patient', 'doctor', 'branch'])
                 ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
@@ -573,18 +572,31 @@ class QueueService
                 ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
                 ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
                 ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
-                ->whereIn('queue_status', ['checked_in', 'waiting'])
-                ->orderByRaw("CASE WHEN queue_status = 'checked_in' THEN 0 ELSE 1 END")
+                // Only patients who arrived (checked in); a booking not here yet is not called.
+                ->where('queue_status', 'checked_in')
                 ->orderBy('queue_number', 'asc')
                 ->orderBy('id', 'asc')
                 ->lockForUpdate()
                 ->first();
 
             if (! $nextPatient) {
+                // Bookings still to come today, but nobody has arrived yet.
+                $notArrivedYet = Appointment::withoutGlobalScopes()->inClinic()
+                    ->where(fn ($query) => $this->scopeQueueAppointments($query, $staff))
+                    ->where('appointment_date', $today)
+                    ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+                    ->when($clinicStaffId, fn ($q) => $q->where('clinic_staff_id', $clinicStaffId))
+                    ->whereNotIn('status', ['cancelled', 'rejected', 'completed', 'no_show'])
+                    ->where('queue_status', 'waiting')
+                    ->whereNull('checked_in_at')
+                    ->exists();
+
                 return [
                     'success' => true,
                     'status_code' => 200,
-                    'message' => __('اكتملت جميع كشوفات اليوم ولا توجد حالات بالانتظار.'),
+                    'message' => $notArrivedYet
+                        ? __('لا يوجد مريض وصل العيادة الآن. سجّل وصول المريض أولاً.')
+                        : __('اكتملت جميع كشوفات اليوم ولا توجد حالات بالانتظار.'),
                     'current_patient' => null,
                     'completed_patient' => $currentServing ? [
                         'id' => $currentServing->id,
@@ -814,6 +826,15 @@ class QueueService
                     'success' => false,
                     'status_code' => 422,
                     'message' => __('لا يمكن استدعاء موعد مكتمل أو ملغي.'),
+                ];
+            }
+
+            if (in_array($target->queue_status, [null, '', 'waiting'], true) && $target->checked_in_at === null) {
+                return [
+                    'success' => false,
+                    'status_code' => 422,
+                    'code' => 'NOT_ARRIVED',
+                    'message' => __('المريض لم يصل بعد. سجّل وصوله أولاً.'),
                 ];
             }
 

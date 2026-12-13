@@ -275,6 +275,28 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         $this->assertTrue($pending['awaiting_approval']);
     }
 
+    public function test_queue_keeps_bookings_not_arrived_apart_until_reception_marks_them_arrived(): void
+    {
+        // Booked at the desk for today: the patient is here.
+        $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550208'])->assertStatus(201);
+        $appointment = Appointment::firstOrFail();
+        $this->assertSame('checked_in', $appointment->queue_status);
+        $this->assertNotNull($appointment->checked_in_at);
+
+        // A booking from the app: not here yet.
+        $appointment->update(['queue_status' => 'waiting', 'checked_in_at' => null]);
+        $page = fn () => $this->actingAs($this->doctor, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->get('/mobile/doctor-admin/queue-manager');
+        $page()->assertOk()->assertSee('لم يصلوا بعد')->assertSee('checkInQueuePatient(', false)
+            ->assertSee('id="summary-waiting-count">0<', false);
+
+        $this->actingAs($this->secretary, 'staff')->withSession(['active_clinic_id' => $this->clinic->id])
+            ->postJson("/mobile/doctor-admin/queue/{$appointment->id}/check-in")->assertOk();
+        $this->assertSame('checked_in', $appointment->fresh()->queue_status);
+        $page()->assertOk()->assertDontSee('لم يصلوا بعد')
+            ->assertSee('id="summary-waiting-count">1<', false);
+    }
+
     public function test_opening_the_app_signed_in_goes_straight_home_not_through_login(): void
     {
         $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550207'])->assertStatus(201);
