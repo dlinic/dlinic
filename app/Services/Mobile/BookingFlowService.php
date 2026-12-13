@@ -213,6 +213,7 @@ class BookingFlowService
                     'online_deposit' => (string) $appointment->consultation_type === 'video_call' ? null : app(\Modules\Appointment\Services\AppointmentService::class)
                         ->onlineDepositAmount((int) $appointment->clinic_id, (float) $fee),
                 ],
+                'is_online_consultation' => (string) $appointment->consultation_type === 'video_call',
                 'payment_methods' => $paymentMethods,
                 'coupons' => $clinic ? $clinic->coupons()->where('is_active', true)->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', now()->toDateString()))->where(fn ($q) => $q->whereNull('expires_at')->orWhereDate('expires_at', '>=', now()->toDateString()))->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('used_count', '<', 'max_uses'))->get()->map(fn ($coupon) => ['code' => $coupon->code, 'discount_type' => $coupon->discount_type, 'discount_value' => (float) $coupon->discount_value])->all() : [],
             ];
@@ -274,6 +275,7 @@ class BookingFlowService
                 'qr_code_sample' => \App\Support\BookingQr::svgDataUri($appointment),
                 // Still waiting for the clinic to accept it: never call it confirmed.
                 'awaiting_approval' => $appointment->status === 'pending',
+                'awaiting_transfer' => app(\Modules\Appointment\Services\AppointmentService::class)->isAwaitingOfflineTransfer($appointment),
                 'is_confirmed' => $appointment->status === 'confirmed',
             ];
         }
@@ -568,6 +570,7 @@ class BookingFlowService
                     'room_id' => $appointment->videoCall->room_id,
                     'status' => $appointment->videoCall->status,
                     'call_status' => $appointment->videoCall->call_status,
+                    'room_opens_at' => app(\Modules\Appointment\Services\AppointmentService::class)->videoRoomOpensAt($appointment)?->toIso8601String(),
                     'call_url' => $appointment->videoCall->room_id
                         ? url('/mobile/telehealth/video-call/room/'.rawurlencode((string) $appointment->videoCall->room_id))
                         : null,

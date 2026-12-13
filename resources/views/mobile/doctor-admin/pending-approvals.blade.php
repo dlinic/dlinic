@@ -147,6 +147,33 @@
                             </div>
                         </div>
 
+                        <!-- حالة الطلب: موافقة / محجوز مؤقتاً لحد الدفع / مستني تأكيد التحويل -->
+                        @if (($apt['stage'] ?? '') === 'awaiting_payment')
+                            <div class="bg-sky-500/10 border border-sky-500/25 rounded-xl p-2 text-[10px] space-y-0.5">
+                                <span class="text-[10px] font-black text-sky-700 dark:text-sky-300 flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">hourglass_top</span>
+                                    {{ __('تمت الموافقة — الميعاد محجوز مؤقتاً لحد ما المريض يدفع') }}
+                                </span>
+                                <p class="text-clinic-text/90 leading-relaxed">
+                                    @if (!empty($apt['payment_deadline_formatted']))
+                                        {{ __('مهلة الدفع تنتهي :time. لو مادفعش قبلها الحجز هيتلغي لوحده والميعاد يرجع متاح.', ['time' => $apt['payment_deadline_formatted']]) }}
+                                    @else
+                                        {{ __('لو مادفعش في المهلة الحجز هيتلغي لوحده والميعاد يرجع متاح.') }}
+                                    @endif
+                                </p>
+                            </div>
+                        @elseif (($apt['stage'] ?? '') === 'awaiting_transfer')
+                            <div class="bg-amber-500/10 border border-amber-500/25 rounded-xl p-2 text-[10px] space-y-0.5">
+                                <span class="text-[10px] font-black text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">send_money</span>
+                                    {{ __('المريض هيحوّل المبلغ خارج التطبيق (إنستاباي أو محفظة)') }}
+                                </span>
+                                <p class="text-clinic-text/90 leading-relaxed">
+                                    {{ __('الميعاد محجوز له. اتأكد إن المبلغ وصل حساب العيادة، وبعدها اضغط «تأكيد استلام المبلغ» عشان الحجز يتأكد. لو المبلغ ماوصلش ارفض الطلب.') }}
+                                </p>
+                            </div>
+                        @endif
+
                         <!-- ملاحظات المريض (إن وجدت) -->
                         @if (!empty($apt['notes']))
                             <div class="bg-amber-500/5 border border-amber-500/20 rounded-xl p-2 text-[10px] space-y-0.5">
@@ -185,13 +212,15 @@
                                     <span class="material-symbols-outlined text-[15px]">close</span>
                                     <span>{{ __('رفض') }}</span>
                                 </button>
+                                @if (($apt['stage'] ?? '') !== 'awaiting_payment')
                                 <button type="button"
                                         id="approve-btn-{{ $apt['id'] }}"
                                         onclick="approveAppointment({{ $apt['id'] }})"
                                         class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
                                     <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                                    <span>{{ __('موافقة واعتماد') }}</span>
+                                    <span>{{ ($apt['stage'] ?? '') === 'awaiting_transfer' ? __('تأكيد استلام المبلغ') : __('موافقة واعتماد') }}</span>
                                 </button>
+                                @endif
                             </div>
                         </div>
 

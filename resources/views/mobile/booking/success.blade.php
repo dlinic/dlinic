@@ -6,7 +6,7 @@
             <x-mobile.header
                 :showBack="false"
                 :title="__('mobile.booking.success_header_title')"
-                :subtitle="!empty($data['awaiting_approval']) ? __('mobile.booking.success_comp.awaiting_subtitle') : __('mobile.booking.success_header_subtitle')"
+                :subtitle="!empty($data['awaiting_transfer']) ? __('mobile.booking.success_comp.awaiting_transfer_subtitle') : (!empty($data['awaiting_approval']) ? __('mobile.booking.success_comp.awaiting_subtitle') : __('mobile.booking.success_header_subtitle'))"
                 :showMenu="false"
                 :showThemeToggle="false"
             />

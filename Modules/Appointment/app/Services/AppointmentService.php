@@ -900,6 +900,39 @@ class AppointmentService
             ];
         }
 
+        // Online consultation paid by a transfer outside the app (InstaPay, wallet): the clinic
+        // confirms here that the money arrived, which confirms the booking and marks it paid.
+        if ($this->isAwaitingOfflineTransfer($appointment)) {
+            DB::transaction(function () use ($appointment, $actingUser) {
+                $locked = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
+                if (! $locked || ! $this->isAwaitingOfflineTransfer($locked)) {
+                    return;
+                }
+                $received = max(0, round($this->bookingPrice($locked) - (float) ($locked->coupon_discount ?? 0), 2));
+                $locked->update([
+                    'status' => 'confirmed',
+                    'payment_status' => 'paid',
+                    'paid_amount' => $received,
+                    'payment_deadline_at' => null,
+                ]);
+                $this->recordTransition($locked, 'pending', 'confirmed', $actingUser, 'appointment.offline_transfer_received');
+                $locked->videoCall()?->update(['call_status' => 'confirmed', 'status' => 'scheduled', 'payment_status' => 'paid', 'paid_amount' => $received]);
+            });
+            DB::afterCommit(function () use ($appointment) {
+                try {
+                    $this->pushNotification->notifyAppointmentConfirmed($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']));
+                } catch (\Throwable) {
+                }
+            });
+
+            return [
+                'success' => true,
+                'status_code' => 200,
+                'message' => __('تم تأكيد استلام المبلغ وتأكيد الحجز.'),
+                'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+            ];
+        }
+
         $fromStatus = $appointment->status;
         DB::transaction(function () use ($appointment, $fromStatus, $actingUser) {
             $locked = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
@@ -1199,6 +1232,12 @@ class AppointmentService
                 return $this->error(400, __('mobile.backend.cancel.already_closed'));
             }
 
+            // An online consultation: the patient may cancel only up to the clinic's set days before it.
+            if (($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
+                && ! $this->patientMayChangeOnlineConsultation($appointment)) {
+                return $this->error(422, $this->onlineChangeWindowClosedMessage($appointment));
+            }
+
             $category = null;
             $reasonText = null;
 
@@ -1322,6 +1361,11 @@ class AppointmentService
      */
     public function patientCancellationIsWithinRefundWindow(Appointment $appointment): bool
     {
+        // An online consultation the patient may still cancel is refunded (its own window).
+        if ((string) $appointment->consultation_type === 'video_call') {
+            return $this->patientMayChangeOnlineConsultation($appointment);
+        }
+
         $setting = ClinicAppointmentSetting::where('clinic_id', $appointment->clinic_id)->first();
         $requiredMinutes = ((int) ($setting?->cancellation_refund_days ?? 0) * 24 * 60)
             + ((int) ($setting?->cancellation_refund_hours ?? 0) * 60);
@@ -1373,6 +1417,12 @@ class AppointmentService
 
         if (in_array($appointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
             return $this->error(400, __('لا يمكن إعادة جدولة موعد بهذه الحالة.'));
+        }
+
+        // An online consultation: the patient may move it only up to the clinic's set days before it.
+        if (($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
+            && ! $this->patientMayChangeOnlineConsultation($appointment)) {
+            return $this->error(422, $this->onlineChangeWindowClosedMessage($appointment));
         }
 
         $clinicId = (int) $appointment->clinic_id;
@@ -1757,6 +1807,15 @@ class AppointmentService
                 'payment_status' => $paymentStatus,
                 'notes' => $notes,
             ]);
+
+            // A moved booking gets its reminders again for the new day.
+            if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'attendance_reminder_24h_sent_at')
+                && ($appointment->wasChanged('appointment_date') || $appointment->wasChanged('start_time'))) {
+                Appointment::whereKey($appointment->id)->update([
+                    'attendance_reminder_24h_sent_at' => null,
+                    'attendance_reminder_2h_sent_at' => null,
+                ]);
+            }
 
             // The online call moves with its booking.
             if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->hasTableCached('video_calls')) {
@@ -2275,8 +2334,10 @@ class AppointmentService
 
         // Available UI Actions
         $isStaff = $actingUser instanceof ClinicStaff;
-        $canCancel = in_array($appointment->status, ['pending', 'confirmed', 'rescheduled'], true) && ! $isPast;
-        $canReschedule = in_array($appointment->status, ['pending', 'confirmed'], true) && ! $isPast;
+        $canCancel = in_array($appointment->status, ['pending', 'confirmed', 'rescheduled'], true) && ! $isPast
+            && ($isStaff || $this->patientMayChangeOnlineConsultation($appointment));
+        $canReschedule = in_array($appointment->status, ['pending', 'confirmed'], true) && ! $isPast
+            && ($isStaff || $this->patientMayChangeOnlineConsultation($appointment));
         $canPay = ($appointment->status === 'confirmed') && ($appointment->payment_status !== 'paid') && $this->isOnlinePaymentMethod($appointment->payment_method) && ! $isDeadlineExpired;
         $canReview = ($appointment->status === 'completed') && (! $review);
         $canConfirm = $isStaff && ($appointment->status === 'pending');
@@ -2442,6 +2503,8 @@ class AppointmentService
                 'status' => $videoCall->status,
                 'call_status' => $videoCall->call_status,
                 'starts_at' => $videoCall->starts_at?->toIso8601String(),
+                // The patient's "enter the room" button shows from an hour before the consultation.
+                'room_opens_at' => $this->videoRoomOpensAt($appointment)?->toIso8601String(),
                 'ended_at' => $videoCall->ended_at?->toIso8601String(),
                 'duration_minutes' => ($videoCall->started_at && $videoCall->ended_at)
                     ? (int) round($videoCall->ended_at->diffInMinutes($videoCall->started_at))
@@ -3622,6 +3685,115 @@ class AppointmentService
     /**
      * Whether the clinic still has to approve this request before the patient may pay.
      */
+    /**
+     * An online consultation the patient pays by a transfer outside the app (InstaPay, a
+     * wallet): it waits for the clinic to confirm the money arrived.
+     */
+    /**
+     * When the patient may enter an online consultation's room: one hour before its time.
+     */
+    public function videoRoomOpensAt(Appointment $appointment): ?Carbon
+    {
+        if (! $appointment->appointment_date || ! $appointment->start_time) {
+            return null;
+        }
+        $date = $appointment->appointment_date instanceof \DateTimeInterface
+            ? $appointment->appointment_date->format('Y-m-d')
+            : substr((string) $appointment->appointment_date, 0, 10);
+
+        try {
+            return Carbon::parse($date.' '.substr((string) $appointment->start_time, 0, 8))->subHour();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The days before an online consultation up to which the patient may move or cancel it
+     * (the clinic's online settings; 0 = any time before it).
+     */
+    public function onlineChangeWindowDays(int $clinicId): int
+    {
+        if (! class_exists(\Modules\VideoCall\Models\ClinicVideoSetting::class)) {
+            return 0;
+        }
+        $days = \Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $clinicId)->value('change_window_days');
+
+        return max(0, (int) ($days ?? 1));
+    }
+
+    /**
+     * May the patient still move or cancel this booking themself? Always true for a clinic
+     * visit (its own rules apply) and for an online consultation not yet confirmed or paid.
+     */
+    public function patientMayChangeOnlineConsultation(Appointment $appointment): bool
+    {
+        if ((string) $appointment->consultation_type !== 'video_call') {
+            return true;
+        }
+        $isCommitted = in_array($appointment->status, ['confirmed', 'rescheduled'], true)
+            || in_array($appointment->payment_status, ['paid', 'partial_paid'], true);
+        if (! $isCommitted) {
+            return true;
+        }
+        $startsAt = $this->videoRoomOpensAt($appointment)?->addHour();
+        if (! $startsAt) {
+            return true;
+        }
+
+        return Carbon::now()->lt($startsAt->subDays($this->onlineChangeWindowDays((int) $appointment->clinic_id)));
+    }
+
+    private function onlineChangeWindowClosedMessage(Appointment $appointment): string
+    {
+        $days = $this->onlineChangeWindowDays((int) $appointment->clinic_id);
+
+        return $days > 0
+            ? __('لا يمكن تغيير أو إلغاء الاستشارة الأونلاين قبل موعدها بأقل من :days يوم. تواصل مع العيادة.', ['days' => $days])
+            : __('لا يمكن تغيير أو إلغاء استشارة بدأ موعدها. تواصل مع العيادة.');
+    }
+
+    public function isAwaitingOfflineTransfer(Appointment $appointment): bool
+    {
+        return $appointment->status === 'pending'
+            && (string) $appointment->consultation_type === 'video_call'
+            && $appointment->payment_method === 'cash';
+    }
+
+    /**
+     * Where a pending booking stands: awaiting the clinic's approval, approved and held for the
+     * patient's payment, or (online) waiting for the clinic to confirm a transfer. Null when
+     * the booking is not pending.
+     */
+    public function pendingStage(Appointment $appointment): ?string
+    {
+        if ($appointment->status !== 'pending') {
+            return null;
+        }
+        if ($this->isAwaitingOfflineTransfer($appointment)) {
+            return 'awaiting_transfer';
+        }
+
+        return $this->isAwaitingClinicApproval($appointment) ? 'awaiting_approval' : 'awaiting_payment';
+    }
+
+    /**
+     * The patient will pay an online consultation by a transfer outside the app. The booking
+     * stays held (no payment timer) until the clinic confirms the money arrived or declines it.
+     */
+    public function chooseOfflineTransfer(Appointment $appointment): void
+    {
+        if ($appointment->status !== 'pending' || (string) $appointment->consultation_type !== 'video_call') {
+            return;
+        }
+        $appointment->update([
+            'payment_method' => 'cash',
+            'payment_status' => 'pending',
+            'payment_deadline_at' => null,
+        ]);
+        $this->recordTransition($appointment, 'pending', 'pending', null, 'appointment.offline_transfer_chosen');
+    }
+
     public function isAwaitingClinicApproval(Appointment $appointment): bool
     {
         return $appointment->status === 'pending'
@@ -3999,7 +4171,24 @@ class AppointmentService
                     fn ($q) => $q->where('start_time', '>=', $minTimeStr),
                 )
                 ->whereNull('attendance_reminder_2h_sent_at')
+                // Online consultations get their same-day reminder in the morning (below).
+                ->where(fn ($q) => $q->whereNull('consultation_type')->orWhere('consultation_type', '!=', 'video_call'))
                 ->get();
+
+            // An online consultation's same-day reminder goes out in the morning (from 8 am),
+            // or right away for one booked later that day, as long as its time hasn't passed.
+            if ($now->hour >= 8) {
+                $onlineToday = Appointment::withoutGlobalScopes()
+                    ->with(['branch', 'doctor', 'patient', 'clinic'])
+                    ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+                    ->where('status', 'confirmed')
+                    ->where('consultation_type', 'video_call')
+                    ->whereDate('appointment_date', $todayDate)
+                    ->where('start_time', '>', $now->format('H:i:s'))
+                    ->whereNull('attendance_reminder_2h_sent_at')
+                    ->get();
+                $appointmentsToday = $appointmentsToday->concat($onlineToday);
+            }
 
             foreach ($appointmentsToday as $apt) {
                 $apt->update(['attendance_reminder_2h_sent_at' => $now]);

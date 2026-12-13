@@ -1303,9 +1303,21 @@ class PushNotificationService
             $body = __('نذكرك بموعدك غداً (:date) الساعة :time_arabic مع :doctor_name بفرع :branch_name. يرجى تأكيد حضورك أو إعادة الجدولة إن طرأ ظرف.', ['date' => $date, 'time_arabic' => $timeArabic, 'doctor_name' => $doctorName, 'branch_name' => $branchName]);
         }
 
+        // An online consultation: no branch to go to; the room opens an hour before.
+        $isOnline = (string) $appointment->consultation_type === 'video_call';
+        if ($isOnline) {
+            if ($hoursAhead <= 12) {
+                $title = __('استشارتك الأونلاين النهارده - :clinic_name', ['clinic_name' => $clinicName]);
+                $body = __('نذكرك باستشارتك الأونلاين النهارده الساعة :time_arabic مع :doctor_name. زرار دخول الغرفة هيظهرلك في «مواعيدي» قبل الميعاد بساعة، واتأكد من النت والكاميرا والمايك.', ['time_arabic' => $timeArabic, 'doctor_name' => $doctorName]);
+            } else {
+                $title = __('استشارتك الأونلاين بكرة - :clinic_name', ['clinic_name' => $clinicName]);
+                $body = __('نذكرك باستشارتك الأونلاين بكرة (:date) الساعة :time_arabic مع :doctor_name. زرار دخول الغرفة هيظهرلك في «مواعيدي» قبل الميعاد بساعة.', ['date' => $date, 'time_arabic' => $timeArabic, 'doctor_name' => $doctorName]);
+            }
+        }
+
         // The admin's template when there is one, in the patient's language
         // (an English patient gets the English template, or the text above).
-        ['title' => $title, 'body' => $body] = $this->renderPushTemplate(
+        if (! $isOnline) ['title' => $title, 'body' => $body] = $this->renderPushTemplate(
             $hoursAhead <= 3 ? 'appointment_reminder_2h' : 'appointment_reminder_24h',
             [
                 'clinic_name'  => $clinicName,

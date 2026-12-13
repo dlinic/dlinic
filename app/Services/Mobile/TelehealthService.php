@@ -61,6 +61,21 @@ class TelehealthService
     /**
      * The video consultation length the clinic set ("30 دقيقة"), or null when it has none.
      */
+    /**
+     * When the online consultation's booked time ends (its day and end time).
+     */
+    private function videoCallScheduledEnd(VideoCall $videoCall): ?\Carbon\Carbon
+    {
+        if (! $videoCall->call_date || ! $videoCall->end_time) {
+            return null;
+        }
+        try {
+            return \Carbon\Carbon::parse($videoCall->call_date->format('Y-m-d').' '.substr((string) $videoCall->end_time, 0, 8));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function videoDurationLabel(int $clinicId): ?string
     {
         if ($clinicId <= 0) {
@@ -314,7 +329,9 @@ class TelehealthService
                 }
             }
 
-            $isReady = $upcomingApt->status === 'confirmed' && $isToday && (bool) $upcomingVideo;
+            $isReady = $upcomingApt->status === 'confirmed' && $isToday && (bool) $upcomingVideo
+                // The room opens an hour before the consultation.
+                && now()->gte(app(\Modules\Appointment\Services\AppointmentService::class)->videoRoomOpensAt($upcomingApt) ?? now());
 
             // If appointment is today and confirmed/ready, enter video room lobby directly
             if ($isReady && $upcomingVideo) {
@@ -384,6 +401,9 @@ class TelehealthService
                 'user_role' => $access['role'] ?? 'patient',
                 'offer_creator' => $access['offer_creator'] ?? false,
                 'call_status' => $videoCall->call_status,
+                // When the consultation time is up, and what then (the clinic's online setting).
+                'scheduled_end_at' => $this->videoCallScheduledEnd($videoCall)?->toIso8601String(),
+                'on_time_up' => (string) (\Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $videoCall->clinic_id)->value('on_time_up') ?? 'continue'),
                 'bootstrap_url' => url('/api/v1/video-calls/bootstrap?room_id='.rawurlencode((string) $videoCall->room_id)),
                 'video_feature_enabled' => $videoFeatureEnabled,
             ];

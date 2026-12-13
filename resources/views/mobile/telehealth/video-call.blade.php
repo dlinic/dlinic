@@ -343,7 +343,10 @@
             pollUrl: null,
             startUrl: null,
             endUrl: null,
-            exitUrl: @json($data['exit_url'] ?? route('mobile.telehealth.chat'))
+            exitUrl: @json($data['exit_url'] ?? route('mobile.telehealth.chat')),
+            // The consultation's booked end, and what happens then: 'continue' or 'end'.
+            scheduledEndAt: @json($data['scheduled_end_at'] ?? null),
+            onTimeUp: @json($data['on_time_up'] ?? 'continue')
         };
 
         // عناصر غرفة التجهيز (Lobby)
@@ -452,6 +455,9 @@
             peerDisconnected: @json(__('mobile.telehealth.video.peer_disconnected')),
             signalSaveError: @json(__('mobile.telehealth.video.signal_save_error')),
             p2pEncrypted: @json(__('mobile.telehealth.video.p2p_encrypted')),
+            lastMinute: @json(__('mobile.telehealth.video.last_minute')),
+            timeUpEnding: @json(__('mobile.telehealth.video.time_up_ending')),
+            timeUpContinue: @json(__('mobile.telehealth.video.time_up_continue')),
             noLinkedVideoCall: @json(__('mobile.telehealth.video.no_linked_video_call')),
         };
 
@@ -941,9 +947,51 @@
             poll();
         }
 
+        // The consultation's last minute: a countdown for both sides, then the clinic's choice
+        // (the call goes on, or it closes). A call that starts late still gets its last minute.
+        let timeUpAt = null;
+        let timeUpHandled = false;
+        let timeUpBanner = null;
+
+        function showTimeUpBanner(text, tone) {
+            if (!timeUpBanner) {
+                timeUpBanner = document.createElement('div');
+                timeUpBanner.setAttribute('role', 'status');
+                timeUpBanner.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6.5rem);z-index:60;padding:.55rem 1rem;border-radius:1rem;font-size:13px;font-weight:900;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap;';
+                document.body.appendChild(timeUpBanner);
+            }
+            timeUpBanner.style.background = tone === 'end' ? 'rgba(225,29,72,.92)' : 'rgba(217,119,6,.92)';
+            timeUpBanner.textContent = text;
+            timeUpBanner.hidden = false;
+        }
+
+        function checkTimeUp() {
+            if (!timeUpAt || timeUpHandled) return;
+            const remaining = timeUpAt - Date.now();
+            if (remaining > 60000) return;
+            if (remaining > 0) {
+                const secs = Math.ceil(remaining / 1000);
+                showTimeUpBanner(VIDEO_I18N.lastMinute.replace(':time', '0:' + String(secs).padStart(2, '0')), config.onTimeUp);
+                return;
+            }
+            timeUpHandled = true;
+            if (config.onTimeUp === 'end') {
+                showTimeUpBanner(VIDEO_I18N.timeUpEnding, 'end');
+                setTimeout(() => cleanupAndExit(), 1500);
+            } else {
+                showTimeUpBanner(VIDEO_I18N.timeUpContinue, 'continue');
+                setTimeout(() => { if (timeUpBanner) timeUpBanner.hidden = true; }, 6000);
+            }
+        }
+
         function startCallTimer() {
             if (callTimerInterval) return;
+            const scheduledEnd = config.scheduledEndAt ? Date.parse(config.scheduledEndAt) : NaN;
+            if (!Number.isNaN(scheduledEnd)) {
+                timeUpAt = Math.max(scheduledEnd, Date.now() + 60000);
+            }
             callTimerInterval = setInterval(() => {
+                checkTimeUp();
                 callSeconds++;
                 const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
                 const secs = String(callSeconds % 60).padStart(2, '0');

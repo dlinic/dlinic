@@ -65,9 +65,12 @@
     $isOnline = ($apt['consultation_type'] ?? null) === 'video_call' || (!empty($apt['video_call']['is_video_call']));
     $videoCall = $apt['video_call'] ?? [];
     $videoCallUrl = $videoCall['call_url'] ?? (!empty($videoCall['room_id']) ? route('mobile.telehealth.video-call.room', ['roomId' => $videoCall['room_id']]) : null);
+    // The room opens an hour before the consultation (reminders go out the day before and that morning).
+    $roomOpensAt = !empty($videoCall['room_opens_at']) ? \Illuminate\Support\Carbon::parse($videoCall['room_opens_at']) : null;
     $videoCallReady = $isOnline
         && in_array($statusKey, ['confirmed', 'rescheduled'], true)
-        && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true);
+        && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true)
+        && ($roomOpensAt === null || now()->gte($roomOpensAt));
 @endphp
 
 <div

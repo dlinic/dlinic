@@ -29,6 +29,7 @@
         <x-mobile.booking.payment.methods-selector
             :methods="$data['payment_methods']"
             :selectedMethodId="$defaultMethod"
+            :onlineConsultation="(bool) ($data['is_online_consultation'] ?? false)"
         />
     </div>
 

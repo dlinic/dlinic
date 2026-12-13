@@ -145,7 +145,8 @@ class BookingFlowController extends Controller
                 $couponService = app(\App\Services\Coupons\AppointmentCouponService::class);
                 $couponService->apply($appointment, $couponCode !== '' ? $couponCode : null, $method === 'cash');
                 $appointment->refresh();
-                $finalTotal = max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2));
+                $bookingPrice = $this->priceBeforeCoupon($appointment);
+                $finalTotal = max(0, round($bookingPrice - (float) ($appointment->coupon_discount ?? 0), 2));
                 $fullyCovered = $method !== 'cash' && $finalTotal <= 0;
                 if ($fullyCovered) {
                     $couponService->consume($appointment);
@@ -166,7 +167,13 @@ class BookingFlowController extends Controller
                     $appointment->remaining_amount = null;
                 }
 
-                if ($wasWaitingForChoice && ($method === 'cash' || $fullyCovered)) {
+                $isOnlineConsultation = (string) $appointment->consultation_type === 'video_call';
+                if ($isOnlineConsultation && $method === 'cash' && $finalTotal > 0 && $appointment->status === 'pending') {
+                    // Online consultation paid by a transfer outside the app: held until the
+                    // clinic confirms the money arrived.
+                    $appointment->save();
+                    $bookingService->chooseOfflineTransfer($appointment);
+                } elseif ($wasWaitingForChoice && ($method === 'cash' || $fullyCovered)) {
                     // Cash (or nothing left to pay) makes the booking real now.
                     $bookingService->confirmBookingAfterPaymentChoice($appointment, $method, $fullyCovered);
                 } else {
@@ -184,7 +191,7 @@ class BookingFlowController extends Controller
             }
         }
 
-        $bookingTotal = max(0, round((float) ($appointment->service?->price ?? 0) - (float) ($appointment->coupon_discount ?? 0), 2));
+        $bookingTotal = max(0, round($this->priceBeforeCoupon($appointment) - (float) ($appointment->coupon_discount ?? 0), 2));
         $payNowTotal = ($appointment->deposit_amount !== null && $appointment->payment_method !== 'cash')
             ? max(0, round((float) $appointment->deposit_amount - min((float) $appointment->deposit_amount, (float) ($appointment->coupon_discount ?? 0)), 2))
             : $bookingTotal;
@@ -200,6 +207,19 @@ class BookingFlowController extends Controller
                 'payment_method' => $appointment->payment_method,
             ]),
         ]));
+    }
+
+    /**
+     * What the booking costs before a coupon. An online consultation has no service: its price
+     * is the online fee from the clinic's online settings.
+     */
+    private function priceBeforeCoupon(\Modules\Appointment\Models\Appointment $appointment): float
+    {
+        if ((string) $appointment->consultation_type === 'video_call') {
+            return app(\Modules\Appointment\Services\AppointmentService::class)->bookingPrice($appointment);
+        }
+
+        return (float) ($appointment->service?->price ?? 0);
     }
 
     public function validateCoupon(Request $request): JsonResponse

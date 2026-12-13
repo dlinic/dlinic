@@ -21,6 +21,8 @@ class ClinicVideoSetting extends Model
         'consultation_fee',
         'duration_minutes',
         'payment_window_hours',
+        'change_window_days',
+        'on_time_up',
         'is_enabled',
     ];
 
@@ -28,6 +30,7 @@ class ClinicVideoSetting extends Model
         'consultation_fee'     => 'decimal:2',
         'duration_minutes'     => 'integer',
         'payment_window_hours' => 'integer',
+        'change_window_days'   => 'integer',
         'is_enabled'           => 'boolean',
     ];
 

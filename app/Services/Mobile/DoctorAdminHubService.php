@@ -585,6 +585,8 @@ class DoctorAdminHubService
             'consultation_fee' => 300.00,
             'duration_minutes' => 30,
             'payment_window_hours' => 3,
+            'change_window_days' => 1,
+            'on_time_up' => 'continue',
         ];
 
         if ($clinic && class_exists(\App\Models\ClinicVideoSetting::class)) {
@@ -600,6 +602,8 @@ class DoctorAdminHubService
                         'consultation_fee' => (float) $vidSetting->consultation_fee,
                         'duration_minutes' => (int) $vidSetting->duration_minutes,
                         'payment_window_hours' => (int) $vidSetting->payment_window_hours,
+                        'change_window_days' => (int) ($vidSetting->change_window_days ?? 1),
+                        'on_time_up' => (string) ($vidSetting->on_time_up ?? 'continue'),
                     ];
                 }
             } catch (\Throwable $e) {
@@ -866,6 +870,12 @@ class DoctorAdminHubService
                     $vidUpdates['payment_window_hours'] = (int) $input['video_payment_window_hours'];
                 } elseif (array_key_exists('payment_window_hours', $input)) {
                     $vidUpdates['payment_window_hours'] = (int) $input['payment_window_hours'];
+                }
+                if (array_key_exists('video_change_window_days', $input)) {
+                    $vidUpdates['change_window_days'] = max(0, min(30, (int) $input['video_change_window_days']));
+                }
+                if (array_key_exists('video_on_time_up', $input)) {
+                    $vidUpdates['on_time_up'] = $input['video_on_time_up'] === 'end' ? 'end' : 'continue';
                 }
                 if (! empty($vidUpdates)) {
                     $vidSetting->update($vidUpdates);
@@ -5260,12 +5270,12 @@ HTML;
                     }
 
                     $typeLabel = match ($apt->consultation_type) {
-                        'video' => __('استشارة فيديو أونلاين'),
+                        'video', 'video_call' => __('استشارة فيديو أونلاين'),
                         'home' => __('كشف وزيارة منزلية'),
                         default => __('كشف بالعيادة'),
                     };
                     $typeIcon = match ($apt->consultation_type) {
-                        'video' => 'videocam',
+                        'video', 'video_call' => 'videocam',
                         'home' => 'home_health',
                         default => 'medical_services',
                     };
@@ -5277,7 +5287,12 @@ HTML;
                         default => __('نقداً بالعيادة'),
                     };
 
-                    $feeAmount = (float) ($apt->paid_amount ?? $apt->service?->price ?? 0);
+                    $aptService = app(\Modules\Appointment\Services\AppointmentService::class);
+                    $stage = $aptService->pendingStage($apt) ?? 'awaiting_approval';
+                    if ($stage === 'awaiting_transfer') {
+                        $paymentMethodLabel = __('تحويل خارج التطبيق');
+                    }
+                    $feeAmount = (float) ($apt->paid_amount ?? ($apt->service_id ? $apt->service?->price : null) ?? $aptService->bookingPrice($apt));
                     $depositAmount = (float) ($apt->deposit_amount ?? 0);
 
                     $pendingList[] = [
@@ -5308,6 +5323,8 @@ HTML;
                         'payment_method' => $apt->payment_method ?? 'cash',
                         'payment_method_label' => $paymentMethodLabel,
                         'payment_status' => $apt->payment_status ?? 'unpaid',
+                        'stage' => $stage,
+                        'payment_deadline_formatted' => $apt->payment_deadline_at ? Carbon::parse($apt->payment_deadline_at)->format('g:i').' '.(Carbon::parse($apt->payment_deadline_at)->format('A') === 'AM' ? __('ص') : __('م')).(Carbon::parse($apt->payment_deadline_at)->isToday() ? '' : ' '.Carbon::parse($apt->payment_deadline_at)->format('d/m')) : null,
                         'is_followup' => (bool) $apt->is_followup,
                         'notes' => $apt->notes,
                         'time_ago' => $timeAgo,

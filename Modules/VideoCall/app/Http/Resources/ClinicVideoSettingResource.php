@@ -21,6 +21,8 @@ class ClinicVideoSettingResource extends JsonResource
             'consultation_fee'     => (float) $this->consultation_fee,
             'duration_minutes'     => (int) $this->duration_minutes,
             'payment_window_hours' => (int) $this->payment_window_hours,
+            'change_window_days' => (int) ($this->change_window_days ?? 1),
+            'on_time_up' => (string) ($this->on_time_up ?? 'continue'),
             'is_enabled'           => (bool) $this->is_enabled,
         ];
     }

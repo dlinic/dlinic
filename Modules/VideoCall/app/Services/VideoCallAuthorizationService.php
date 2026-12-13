@@ -129,7 +129,8 @@ class VideoCallAuthorizationService
         }
 
         $closesAt->addMinutes(30);
-        $opensAt = $startAt->copy()->subMinutes(15);
+        // The room opens an hour before the consultation (the patient's join button shows then too).
+        $opensAt = $startAt->copy()->subHour();
 
         return now($applicationTimezone)->lt($opensAt) || now($applicationTimezone)->gt($closesAt);
     }

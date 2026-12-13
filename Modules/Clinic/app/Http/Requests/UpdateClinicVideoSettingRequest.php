@@ -27,6 +27,8 @@ class UpdateClinicVideoSettingRequest extends FormRequest
             'consultation_fee'     => ['nullable', 'numeric', 'min:0'],
             'duration_minutes'     => ['nullable', 'integer', 'min:5', 'max:180'],
             'payment_window_hours' => ['nullable', 'integer', 'min:1', 'max:72'],
+            'change_window_days'   => ['nullable', 'integer', 'min:0', 'max:30'],
+            'on_time_up'           => ['nullable', 'string', 'in:continue,end'],
         ];
     }
 

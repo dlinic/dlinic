@@ -513,6 +513,35 @@
                                    max="72"
                                    class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
                         </div>
+
+                        <!-- 6. مهلة تأجيل أو إلغاء الاستشارة (بالأيام) -->
+                        <div class="flex items-center justify-between text-xs py-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">{{ __('مهلة التأجيل أو الإلغاء (أيام)') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('المريض يقدر يغيّر ميعاده أو يلغيه ويسترد فلوسه لحد قبل الاستشارة بالمدة دي. صفر = في أي وقت قبل الميعاد') }}</span>
+                            </div>
+                            <input type="number"
+                                   id="vid-change-window-days"
+                                   name="video_change_window_days"
+                                   value="{{ $vid['change_window_days'] ?? 1 }}"
+                                   min="0"
+                                   max="30"
+                                   class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                        </div>
+
+                        <!-- 7. لما وقت الاستشارة يخلص: المكالمة تكمل أو تقفل -->
+                        @php $onTimeUp = ($vid['on_time_up'] ?? 'continue') === 'end' ? 'end' : 'continue'; @endphp
+                        <div class="text-xs py-1.5 space-y-1.5">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-clinic-text block">{{ __('لما وقت الاستشارة يخلص') }}</span>
+                                <span class="text-[9px] text-clinic-muted block">{{ __('في الحالتين الطرفين بيشوفوا عدّاد آخر دقيقة قبل ما الوقت يخلص') }}</span>
+                            </div>
+                            <input type="hidden" id="vid-on-time-up" name="video_on_time_up" value="{{ $onTimeUp }}">
+                            <div class="grid grid-cols-2 gap-1.5 bg-clinic-bg-subtle border border-clinic-border rounded-xl p-1" id="vid-on-time-up-group">
+                                <button type="button" data-val="continue" class="vid-on-time-up-opt py-1.5 rounded-lg text-[11px] font-black transition-all {{ $onTimeUp === 'continue' ? 'bg-clinic-primary text-white shadow-xs' : 'text-clinic-muted' }}">{{ __('المكالمة تكمل') }}</button>
+                                <button type="button" data-val="end" class="vid-on-time-up-opt py-1.5 rounded-lg text-[11px] font-black transition-all {{ $onTimeUp === 'end' ? 'bg-clinic-primary text-white shadow-xs' : 'text-clinic-muted' }}">{{ __('المكالمة تقفل') }}</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -966,6 +995,7 @@
                         setVidVal('vid-consultation-fee', vd.consultation_fee);
                         setVidVal('vid-duration-minutes', vd.duration_minutes);
                         setVidVal('vid-payment-window-hours', vd.payment_window_hours);
+                        setVidVal('vid-change-window-days', vd.change_window_days);
                     }
                 }
             } catch (err) {
@@ -1057,6 +1087,8 @@
                     consultation_fee: parseFloat(document.getElementById('vid-consultation-fee')?.value) || 0,
                     duration_minutes: parseInt(document.getElementById('vid-duration-minutes')?.value, 10) || 30,
                     payment_window_hours: parseInt(document.getElementById('vid-payment-window-hours')?.value, 10) || 3,
+                    change_window_days: Math.max(0, parseInt(document.getElementById('vid-change-window-days')?.value, 10) || 0),
+                    on_time_up: document.getElementById('vid-on-time-up')?.value === 'end' ? 'end' : 'continue',
                 };
 
                 try {
@@ -1082,8 +1114,26 @@
                 'vid-booking-mode',
                 'vid-consultation-fee',
                 'vid-duration-minutes',
-                'vid-payment-window-hours'
+                'vid-payment-window-hours',
+                'vid-change-window-days'
             ];
+
+            // When the consultation time is up: continue / end (two-button switch).
+            document.querySelectorAll('.vid-on-time-up-opt').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const input = document.getElementById('vid-on-time-up');
+                    if (!input || input.value === btn.dataset.val) return;
+                    input.value = btn.dataset.val;
+                    document.querySelectorAll('.vid-on-time-up-opt').forEach(b => {
+                        const on = b === btn;
+                        b.classList.toggle('bg-clinic-primary', on);
+                        b.classList.toggle('text-white', on);
+                        b.classList.toggle('shadow-xs', on);
+                        b.classList.toggle('text-clinic-muted', !on);
+                    });
+                    saveVideoSettingsViaApi();
+                });
+            });
 
             vidFieldIds.forEach(id => {
                 const el = document.getElementById(id);

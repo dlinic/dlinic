@@ -2,6 +2,7 @@
     'methods' => [],
     'selectedMethodId' => 'card',
     'name' => 'payment_method',
+    'onlineConsultation' => false,
 ])
 
 {{--
@@ -23,6 +24,19 @@
     ];
 
     $paymobMethods = $allMethods->filter(fn($m) => $m['id'] !== 'cash')->values();
+
+    // An online consultation has no clinic visit to pay at: "cash" means a transfer outside the
+    // app (InstaPay, a wallet) that the clinic confirms before the booking counts.
+    if ($onlineConsultation) {
+        $allMethods = $allMethods->map(fn ($m) => ($m['id'] ?? null) === 'cash'
+            ? array_merge($m, [
+                'title' => __('mobile.booking.payment_components.transfer_title'),
+                'subtitle' => __('mobile.booking.payment_components.transfer_subtitle'),
+                'icon' => 'send_money',
+                'badge' => null,
+            ])
+            : $m);
+    }
 @endphp
 
 <div class="space-y-3" id="payment-methods-group">
@@ -45,6 +59,18 @@
             </div>
             <p class="text-[10px] text-clinic-muted leading-relaxed font-semibold">
                 {{ __('mobile.booking.payment_components.cash_only_desc') }}
+            </p>
+        </div>
+    @endif
+
+    @if ($onlineConsultation && $allMethods->contains(fn ($m) => ($m['id'] ?? null) === 'cash'))
+        <div class="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-start space-y-1">
+            <div class="flex items-center gap-1.5 text-sky-700 dark:text-sky-300 text-xs font-black">
+                <span class="material-symbols-outlined text-[16px]">info</span>
+                <span>{{ __('mobile.booking.payment_components.transfer_title') }}</span>
+            </div>
+            <p class="text-[10px] text-clinic-muted leading-relaxed font-semibold">
+                {{ __('mobile.booking.payment_components.transfer_notice') }}
             </p>
         </div>
     @endif

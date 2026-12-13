@@ -56,7 +56,9 @@
                 $videoCallReady = $videoCallUrl
                     && in_array($data['status_key'] ?? null, ['confirmed', 'rescheduled'], true)
                     && ($videoCall['call_status'] ?? null) === 'confirmed'
-                    && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true);
+                    && !in_array(($videoCall['status'] ?? null), ['ended', 'missed'], true)
+                    // The room opens an hour before the consultation.
+                    && (empty($videoCall['room_opens_at']) || now()->gte(\Illuminate\Support\Carbon::parse($videoCall['room_opens_at'])));
             @endphp
             @if ($videoCallReady)
                 <a href="{{ $videoCallUrl }}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black py-3 rounded-2xl shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2">

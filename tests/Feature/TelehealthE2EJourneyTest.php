@@ -160,7 +160,7 @@ class TelehealthE2EJourneyTest extends TestCase
 
         ClinicVideoSetting::updateOrCreate(
             ['clinic_id' => $this->clinicWithVideo->id],
-            ['is_enabled' => true, 'consultation_fee' => 350.00, 'duration_minutes' => 30, 'booking_mode' => 'auto_confirm']
+            ['is_enabled' => true, 'consultation_fee' => 350.00, 'duration_minutes' => 30, 'booking_mode' => 'auto_confirm', 'change_window_days' => 0]
         );
     }
 
@@ -904,5 +904,145 @@ class TelehealthE2EJourneyTest extends TestCase
         $checkIn = app(\Modules\Appointment\Services\QueueService::class)
             ->checkInPatient(\Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id), $onlineAppointment->id);
         $this->assertFalse($checkIn['success']);
+    }
+
+    private function onlineService(): \Modules\Appointment\Services\AppointmentService
+    {
+        return app(\Modules\Appointment\Services\AppointmentService::class);
+    }
+
+    /** An approved online booking, held for the patient's payment (as the app books it). */
+    private function approvedOnlineBooking(Carbon $day, string $time): Appointment
+    {
+        ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->update(['booking_mode' => 'require_approval']);
+        $result = $this->bookOnline($day, $time, ['payment_method' => 'not_chosen']);
+        $this->assertTrue($result['success'], (string) ($result['message'] ?? ''));
+        $appointment = Appointment::find($result['data']['id'] ?? $result['data']->id);
+        $this->assertSame('awaiting_approval', $this->onlineService()->pendingStage($appointment));
+
+        $approved = $this->onlineService()->confirmAppointment($appointment->id, \Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id));
+        $this->assertTrue($approved['success'], (string) ($approved['message'] ?? ''));
+        $appointment->refresh();
+        $this->assertSame('awaiting_payment', $this->onlineService()->pendingStage($appointment));
+
+        return $appointment;
+    }
+
+    private function choosePayment(Appointment $appointment, string $method): \Illuminate\Testing\TestResponse
+    {
+        $this->mock(\Modules\Payment\Services\PaymentManager::class, fn ($mock) => $mock
+            ->shouldReceive('getAvailablePaymentMethods')->andReturn([['id' => 'cash'], ['id' => 'card'], ['id' => 'wallet']]));
+
+        return $this->actingAs($this->patient, 'patient')->postJson('/mobile/booking/payment/confirm', [
+            'appointment_id' => $appointment->id,
+            'payment_method' => $method,
+        ]);
+    }
+
+    public function test_choosing_card_for_an_online_consultation_charges_the_online_fee_not_zero(): void
+    {
+        $appointment = $this->approvedOnlineBooking($this->onlyEveningOnlineHoursTomorrow(), '21:15');
+
+        $this->choosePayment($appointment, 'paymob_card')->assertOk()->assertJsonPath('total', 350);
+        $appointment->refresh();
+        $this->assertSame('pending', $appointment->status, 'not confirmed before paying');
+        $this->assertNotSame('paid', $appointment->payment_status);
+    }
+
+    public function test_online_consultation_paid_by_transfer_waits_for_the_clinic_to_confirm_the_money(): void
+    {
+        $appointment = $this->approvedOnlineBooking($this->onlyEveningOnlineHoursTomorrow(), '21:15');
+
+        $this->choosePayment($appointment, 'cash')->assertOk();
+        $appointment->refresh();
+        $this->assertSame('pending', $appointment->status);
+        $this->assertNull($appointment->payment_deadline_at, 'held, not auto-cancelled');
+        $this->assertSame('awaiting_transfer', $this->onlineService()->pendingStage($appointment));
+
+        $received = $this->onlineService()->confirmAppointment($appointment->id, \Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id));
+        $this->assertTrue($received['success'], (string) ($received['message'] ?? ''));
+        $appointment->refresh();
+        $this->assertSame('confirmed', $appointment->status);
+        $this->assertSame('paid', $appointment->payment_status);
+        $this->assertSame(350.0, (float) $appointment->paid_amount);
+        $this->assertSame('confirmed', VideoCall::where('appointment_id', $appointment->id)->value('call_status'));
+    }
+
+    public function test_join_button_opens_one_hour_before_the_online_consultation(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $appointment = Appointment::find($this->bookOnline($day, '21:15')['data']['id']);
+        $this->assertSame($day->format('Y-m-d').' 20:15', $this->onlineService()->videoRoomOpensAt($appointment)->format('Y-m-d H:i'));
+
+        $card = fn () => view('components.mobile.appointments.upcoming-card', ['apt' => [
+            'id' => $appointment->id, 'status_key' => 'confirmed', 'consultation_type' => 'video_call',
+            'video_call' => ['is_video_call' => true, 'room_id' => 'r1', 'status' => 'scheduled',
+                'room_opens_at' => $this->onlineService()->videoRoomOpensAt($appointment)->toIso8601String()],
+        ]])->render();
+        Carbon::setTestNow($day->copy()->setTime(9, 0));
+        $this->assertStringNotContainsString(__('mobile.appointments.enter_video_room'), $card());
+        Carbon::setTestNow($day->copy()->setTime(20, 20));
+        $this->assertStringContainsString(__('mobile.appointments.enter_video_room'), $card());
+        Carbon::setTestNow();
+    }
+
+    public function test_online_reminders_go_the_day_before_and_that_morning(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $appointment = Appointment::find($this->bookOnline($day, '21:15')['data']['id']);
+
+        Carbon::setTestNow(Carbon::today()->setTime(10, 0));
+        $this->assertSame(1, $this->onlineService()->sendUpcomingAppointmentReminders()['reminders_24h_sent']);
+
+        Carbon::setTestNow($day->copy()->setTime(7, 0));
+        $this->assertSame(0, $this->onlineService()->sendUpcomingAppointmentReminders()['reminders_2h_sent'], 'not before 8 am');
+        Carbon::setTestNow($day->copy()->setTime(8, 5));
+        $this->assertSame(1, $this->onlineService()->sendUpcomingAppointmentReminders()['reminders_2h_sent'], 'the morning reminder');
+        Carbon::setTestNow($day->copy()->setTime(19, 30));
+        $this->assertSame(0, $this->onlineService()->sendUpcomingAppointmentReminders()['reminders_2h_sent'], 'only once');
+        Carbon::setTestNow();
+        $this->assertNotNull($appointment->fresh()->attendance_reminder_2h_sent_at);
+    }
+
+    public function test_patient_may_move_or_cancel_an_online_consultation_only_within_the_clinic_days(): void
+    {
+        ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->update(['change_window_days' => 2]);
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $id = $this->bookOnline($day, '21:00')['data']['id'];
+
+        $moved = $this->onlineService()->rescheduleAppointment($id, ['appointment_date' => $day->format('Y-m-d'), 'start_time' => '21:45'], $this->patient);
+        $this->assertFalse($moved['success'], 'less than 2 days before');
+        $this->assertFalse($this->onlineService()->cancelAppointment($id, $this->patient, 'test')['success']);
+        $this->assertSame('confirmed', Appointment::find($id)->status);
+
+        // The clinic can still move it.
+        $byClinic = $this->onlineService()->rescheduleAppointment($id, ['appointment_date' => $day->format('Y-m-d'), 'start_time' => '21:45'], \Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id));
+        $this->assertTrue($byClinic['success'], (string) ($byClinic['message'] ?? ''));
+
+        ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->update(['change_window_days' => 1]);
+        Carbon::setTestNow(Carbon::today()->setTime(9, 0));
+        $this->assertTrue($this->onlineService()->patientCancellationIsWithinRefundWindow(Appointment::find($id)), 'cancelling in time is refunded');
+        $cancel = $this->onlineService()->cancelAppointment($id, $this->patient, 'test');
+        Carbon::setTestNow();
+        $this->assertTrue($cancel['success'], (string) ($cancel['message'] ?? ''));
+        $this->assertTrue($this->bookOnline($day, '21:45')['success'], 'the time is free again');
+    }
+
+    public function test_call_room_knows_when_the_consultation_ends_and_what_happens_then(): void
+    {
+        ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->update(['on_time_up' => 'end']);
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $appointment = Appointment::find($this->bookOnline($day, '21:15')['data']['id']);
+        $call = VideoCall::where('appointment_id', $appointment->id)->firstOrFail();
+        Carbon::setTestNow($day->copy()->setTime(20, 30)); // in the room's open hour
+
+        $response = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinicWithVideo->id])
+            ->get('/mobile/telehealth/video-call?room_id='.$call->room_id);
+        $response->assertOk();
+        $data = $response->viewData('data');
+        $this->assertSame('end', $data['on_time_up'] ?? null);
+        $this->assertSame($day->format('Y-m-d').' 21:30', Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i'));
+        Carbon::setTestNow();
     }
 }
