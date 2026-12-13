@@ -2552,7 +2552,7 @@ class DoctorAdminHubController extends Controller
      */
     public function storePatientDietInstruction(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        if (! $this->canManagePatientRecords($request)) {
+        if (! \App\Support\DoctorAdminAccess::canWriteDietInstructions($request->user())) {
             abort(403, __('ليس لديك صلاحية تعديل الملف الطبي للمريض.'));
         }
 
@@ -2587,7 +2587,7 @@ class DoctorAdminHubController extends Controller
      */
     public function destroyPatientDietInstruction(Request $request, int $id, string $instructionId): JsonResponse|RedirectResponse
     {
-        if (! $this->canManagePatientRecords($request)) {
+        if (! \App\Support\DoctorAdminAccess::canWriteDietInstructions($request->user())) {
             abort(403, __('ليس لديك صلاحية تعديل الملف الطبي للمريض.'));
         }
 
@@ -2602,22 +2602,6 @@ class DoctorAdminHubController extends Controller
         }
 
         return redirect()->route('mobile.doctor-admin.patients.diet-instructions', $id)->with('success', $result['message']);
-    }
-
-    private function canManagePatientRecords(Request $request): bool
-    {
-        $user = $request->user();
-        if (! $user instanceof \Modules\Clinic\Models\ClinicStaff || ! $user->is_active) {
-            return false;
-        }
-        if ($user->staff_type === 'doctor') {
-            return true;
-        }
-
-        return $user->role?->permissions()
-            ->whereIn('key', ['manage_patients', 'manage_prescriptions'])
-            ->where('is_active', true)
-            ->exists() ?? false;
     }
 
     // =========================================================================

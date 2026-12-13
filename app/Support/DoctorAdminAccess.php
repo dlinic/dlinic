@@ -127,6 +127,17 @@ class DoctorAdminAccess
     }
 
     /**
+     * Writing or deleting a patient's diet instructions is the doctor's alone, as the
+     * service already enforces; other staff only read them.
+     */
+    public static function canWriteDietInstructions(mixed $staff = null): bool
+    {
+        $staff ??= auth('staff')->user();
+
+        return $staff instanceof ClinicStaff && $staff->is_active && $staff->staff_type === 'doctor';
+    }
+
+    /**
      * For views: can the signed-in staff member open this screen?
      */
     public static function canOpen(string $routeName): bool

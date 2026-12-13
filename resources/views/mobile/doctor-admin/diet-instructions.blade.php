@@ -68,6 +68,10 @@
                 </a>
             </div>
 
+            @php $canWriteDiet = \App\Support\DoctorAdminAccess::canWriteDietInstructions(); @endphp
+
+            {{-- Only the doctor writes or deletes; other staff only read. --}}
+            @if ($canWriteDiet)
             <!-- 🌟 2. Form: Add Customized Care & Diet Instruction -->
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5">
                 <div class="flex items-center gap-2 border-b border-clinic-border/60 pb-2.5">
@@ -209,6 +213,7 @@
                     </div>
                 </form>
             </div>
+            @endif
 
             <!-- 🌟 3. List of Active Care & Diet Instructions for Patient -->
             <div class="bg-clinic-card rounded-3xl p-4 border border-clinic-border shadow-2xs space-y-3.5">
@@ -236,6 +241,7 @@
                                     <h4 class="text-xs font-black text-clinic-text pt-0.5">{{ $plan['title'] }}</h4>
                                 </div>
 
+                                @if ($canWriteDiet)
                                 <form action="{{ route('mobile.doctor-admin.patients.diet-instructions.destroy', ['id' => $data['patient']['id'], 'instructionId' => $plan['id']]) }}" 
                                       method="POST" 
                                       data-app-confirm="{{ __('هل أنت متأكد من حذف هذا التوجيه الطبي من ملف المريض؟') }}" data-app-confirm-danger>
@@ -245,6 +251,7 @@
                                         <span class="material-symbols-outlined text-[18px]">delete</span>
                                     </button>
                                 </form>
+                                @endif
                             </div>
 
                             @if (!empty($plan['summary']))

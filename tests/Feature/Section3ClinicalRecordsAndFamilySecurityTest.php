@@ -275,4 +275,46 @@ class Section3ClinicalRecordsAndFamilySecurityTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_only_the_doctor_writes_diet_instructions_staff_only_read_them(): void
+    {
+        $makeStaff = function (string $roleName, array $keys, string $phone): ClinicStaff {
+            $role = Role::create(['clinic_id' => $this->clinic1->id, 'name' => $roleName, 'guard_name' => 'staff']);
+            $role->permissions()->sync(collect($keys)->map(fn ($key) => \App\Models\Permission::firstOrCreate(
+                ['key' => $key], ['name' => $key, 'is_active' => true]
+            )->id)->all());
+
+            return ClinicStaff::create([
+                'clinic_id' => $this->clinic1->id,
+                'branch_id' => $this->branch1->id,
+                'role_id' => $role->id,
+                'name' => $roleName,
+                'phone' => $phone,
+                'password' => bcrypt('secret123'),
+                'staff_type' => 'nurse',
+                'status' => 'active',
+                'is_active' => true,
+            ]);
+        };
+        $nurse = $makeStaff('تمريض', ['view_patients', 'manage_appointments', 'check_in_patient'], '01011110021');
+        $secretary = $makeStaff('استقبال', ['view_patients', 'manage_patients'], '01011110022');
+        $prescriber = $makeStaff('مساعد طبيب', ['view_patients', 'prescribe_medications'], '01011110023');
+
+        $url = "/mobile/doctor-admin/patients/{$this->patient1->id}/diet-instructions";
+        $payload = ['category' => 'الحمية والتغذية', 'title' => 'تقليل السكريات'];
+        $session = ['active_clinic_id' => $this->clinic1->id];
+
+        // Staff read the instructions without a form, and cannot save, whatever their permissions.
+        foreach ([$nurse, $secretary, $prescriber] as $staff) {
+            $this->actingAs($staff, 'staff')->withSession($session)->get($url)
+                ->assertOk()
+                ->assertDontSee('كتابة نصيحة أو تعليمات غذائية جديدة');
+            $this->actingAs($staff, 'staff')->withSession($session)->postJson($url, $payload)->assertForbidden();
+        }
+
+        // The doctor gets the form.
+        $this->actingAs($this->doctor1, 'staff')->withSession($session)->get($url)
+            ->assertOk()
+            ->assertSee('كتابة نصيحة أو تعليمات غذائية جديدة');
+    }
 }
