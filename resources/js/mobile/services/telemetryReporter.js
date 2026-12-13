@@ -71,8 +71,11 @@ export async function sendTelemetryPing() {
             headers['X-CSRF-TOKEN'] = csrfToken;
         }
 
+        // No internet: drop it quietly (no "no internet" notice for a background report).
+        if (navigator.onLine === false) return false;
         const response = await fetch('/api/v1/clinic-app/telemetry', {
             method: 'POST',
+            offlineHandled: true,
             headers: headers,
             body: JSON.stringify(payload),
         });
@@ -128,8 +131,11 @@ export async function reportCrash(errorMessage, stackTrace = '') {
             headers['X-CSRF-TOKEN'] = csrfToken;
         }
 
+        // No internet: drop it quietly (no "no internet" notice for a background report).
+        if (navigator.onLine === false) return false;
         const response = await fetch('/api/v1/telemetry/crash', {
             method: 'POST',
+            offlineHandled: true,
             headers: headers,
             body: JSON.stringify(payload),
         });
@@ -170,6 +176,12 @@ export function initTelemetry() {
     window.addEventListener('unhandledrejection', (event) => {
         const reason = event.reason;
         const message = reason instanceof Error ? reason.message : String(reason);
+        // The QR library turns the camera light off as it closes the camera; on a camera with a
+        // light, Android refuses that once the camera is already closed. Harmless: not a crash.
+        if (/setPhotoOptions failed/i.test(message)) {
+            event.preventDefault();
+            return;
+        }
         const stack = reason instanceof Error ? reason.stack : '';
         reportCrash(`Unhandled Promise Rejection: ${message}`, stack);
     });
