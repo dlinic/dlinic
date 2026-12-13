@@ -206,6 +206,7 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
     {
         $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550202'])->assertStatus(201);
         $appointment = Appointment::firstOrFail();
+        $appointment->update(['queue_status' => 'waiting', 'checked_in_at' => null]); // booked from the app: not here yet
         $qr = \App\Support\BookingQr::forAppointment($appointment);
 
         $this->scan($this->secretary, $qr)->assertOk()
@@ -226,6 +227,8 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
     {
         $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550204'])->assertStatus(201);
         $appointment = Appointment::firstOrFail();
+        // As if booked from the app (a walk-in arrives at once): not checked in yet.
+        $appointment->update(['queue_status' => 'waiting', 'checked_in_at' => null]);
         $qr = \App\Support\BookingQr::forAppointment($appointment);
 
         $this->scan($this->secretary, substr($qr, 0, -3).'AAA')->assertStatus(422)->assertJsonPath('code', 'QR_INVALID');

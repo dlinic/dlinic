@@ -195,7 +195,8 @@ class DoctorAdminPatientReflectionVerificationTest extends TestCase
             'start_time' => '10:00:00',
             'status' => 'confirmed',
             'queue_number' => 1,
-            'queue_status' => 'waiting',
+            'queue_status' => 'checked_in', // arrived: only arrived patients are called
+            'checked_in_at' => now(),
         ]);
 
         $queueService = app(QueueService::class);
