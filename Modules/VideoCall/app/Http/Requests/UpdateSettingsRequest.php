@@ -22,6 +22,7 @@ class UpdateSettingsRequest extends FormRequest
             'payment_window_hours' => ['nullable', 'integer', 'min:1', 'max:48'],
             'change_window_days'   => ['nullable', 'integer', 'min:0', 'max:30'],
             'on_time_up'           => ['nullable', 'string', 'in:continue,end'],
+            'extension_minutes'    => ['nullable', 'integer', 'min:1', 'max:30'],
             'is_enabled'           => ['nullable', 'boolean'],
         ];
     }

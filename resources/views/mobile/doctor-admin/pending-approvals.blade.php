@@ -162,6 +162,16 @@
                                     @endif
                                 </p>
                             </div>
+                        @elseif (($apt['stage'] ?? '') === 'awaiting_move')
+                            <div class="bg-violet-500/10 border border-violet-500/25 rounded-xl p-2 text-[10px] space-y-0.5">
+                                <span class="text-[10px] font-black text-violet-700 dark:text-violet-300 flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">event_repeat</span>
+                                    {{ __('المريض طالب يغيّر ميعاده للميعاد اللي فوق') }}
+                                </span>
+                                <p class="text-clinic-text/90 leading-relaxed">
+                                    {{ __('ميعاده القديم: :slot. لو وافقت الحجز يتأكد على الميعاد الجديد، ولو رفضت يرجع لميعاده القديم.', ['slot' => $apt['previous_slot_formatted'] ?? '—']) }}
+                                </p>
+                            </div>
                         @elseif (($apt['stage'] ?? '') === 'awaiting_transfer')
                             <div class="bg-amber-500/10 border border-amber-500/25 rounded-xl p-2 text-[10px] space-y-0.5">
                                 <span class="text-[10px] font-black text-amber-700 dark:text-amber-300 flex items-center gap-1">
@@ -218,7 +228,7 @@
                                         onclick="approveAppointment({{ $apt['id'] }})"
                                         class="px-4 py-2 rounded-xl text-xs font-black text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xs hover:shadow-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5">
                                     <span class="material-symbols-outlined text-[16px]">check_circle</span>
-                                    <span>{{ ($apt['stage'] ?? '') === 'awaiting_transfer' ? __('تأكيد استلام المبلغ') : __('موافقة واعتماد') }}</span>
+                                    <span>{{ match ($apt['stage'] ?? '') { 'awaiting_transfer' => __('تأكيد استلام المبلغ'), 'awaiting_move' => __('موافقة على التغيير'), default => __('موافقة واعتماد') } }}</span>
                                 </button>
                                 @endif
                             </div>

@@ -346,7 +346,9 @@
             exitUrl: @json($data['exit_url'] ?? route('mobile.telehealth.chat')),
             // The consultation's booked end, and what happens then: 'continue' or 'end'.
             scheduledEndAt: @json($data['scheduled_end_at'] ?? null),
-            onTimeUp: @json($data['on_time_up'] ?? 'continue')
+            onTimeUp: @json($data['on_time_up'] ?? 'continue'),
+            extensionMinutes: @json((int) ($data['extension_minutes'] ?? 0)),
+            nextBookingFollows: @json((bool) ($data['next_booking_follows'] ?? false))
         };
 
         // عناصر غرفة التجهيز (Lobby)
@@ -456,6 +458,8 @@
             signalSaveError: @json(__('mobile.telehealth.video.signal_save_error')),
             p2pEncrypted: @json(__('mobile.telehealth.video.p2p_encrypted')),
             lastMinute: @json(__('mobile.telehealth.video.last_minute')),
+            lastMinuteClosing: @json(__('mobile.telehealth.video.last_minute_closing')),
+            nextBookingFollows: @json(__('mobile.telehealth.video.next_booking_follows')),
             timeUpEnding: @json(__('mobile.telehealth.video.time_up_ending')),
             timeUpContinue: @json(__('mobile.telehealth.video.time_up_continue')),
             noLinkedVideoCall: @json(__('mobile.telehealth.video.no_linked_video_call')),
@@ -947,17 +951,21 @@
             poll();
         }
 
-        // The consultation's last minute: a countdown for both sides, then the clinic's choice
-        // (the call goes on, or it closes). A call that starts late still gets its last minute.
+        // The consultation's end: a one-minute countdown for both sides, then the clinic's
+        // choice. 'end' closes the call; 'continue' gives it the set extra minutes (none when
+        // the doctor has a booking right after), then it closes on its own. A call that starts
+        // late still gets its last minute.
         let timeUpAt = null;
-        let timeUpHandled = false;
+        let finalEndAt = null;
+        let timeUpNoticeShown = false;
+        let callClosing = false;
         let timeUpBanner = null;
 
         function showTimeUpBanner(text, tone) {
             if (!timeUpBanner) {
                 timeUpBanner = document.createElement('div');
                 timeUpBanner.setAttribute('role', 'status');
-                timeUpBanner.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6.5rem);z-index:60;padding:.55rem 1rem;border-radius:1rem;font-size:13px;font-weight:900;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap;';
+                timeUpBanner.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6.5rem);z-index:60;padding:.55rem 1rem;border-radius:1rem;font-size:13px;font-weight:900;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:92vw;text-align:center;line-height:1.5;';
                 document.body.appendChild(timeUpBanner);
             }
             timeUpBanner.style.background = tone === 'end' ? 'rgba(225,29,72,.92)' : 'rgba(217,119,6,.92)';
@@ -965,23 +973,41 @@
             timeUpBanner.hidden = false;
         }
 
+        function countdownText(ms) {
+            return '0:' + String(Math.ceil(ms / 1000)).padStart(2, '0');
+        }
+
         function checkTimeUp() {
-            if (!timeUpAt || timeUpHandled) return;
-            const remaining = timeUpAt - Date.now();
-            if (remaining > 60000) return;
-            if (remaining > 0) {
-                const secs = Math.ceil(remaining / 1000);
-                showTimeUpBanner(VIDEO_I18N.lastMinute.replace(':time', '0:' + String(secs).padStart(2, '0')), config.onTimeUp);
+            if (!timeUpAt || callClosing) return;
+            const now = Date.now();
+            const extending = finalEndAt > timeUpAt;
+
+            if (now < timeUpAt) {
+                const left = timeUpAt - now;
+                if (left > 60000) return;
+                let text = (extending ? VIDEO_I18N.lastMinute : VIDEO_I18N.lastMinuteClosing).replace(':time', countdownText(left));
+                if (config.nextBookingFollows && config.userRole === 'doctor') {
+                    text += ' — ' + VIDEO_I18N.nextBookingFollows;
+                }
+                showTimeUpBanner(text, extending ? 'continue' : 'end');
                 return;
             }
-            timeUpHandled = true;
-            if (config.onTimeUp === 'end') {
-                showTimeUpBanner(VIDEO_I18N.timeUpEnding, 'end');
-                setTimeout(() => cleanupAndExit(), 1500);
-            } else {
-                showTimeUpBanner(VIDEO_I18N.timeUpContinue, 'continue');
-                setTimeout(() => { if (timeUpBanner) timeUpBanner.hidden = true; }, 6000);
+
+            if (extending && now < finalEndAt) {
+                const left = finalEndAt - now;
+                if (left <= 60000) {
+                    showTimeUpBanner(VIDEO_I18N.lastMinuteClosing.replace(':time', countdownText(left)), 'end');
+                } else if (!timeUpNoticeShown) {
+                    timeUpNoticeShown = true;
+                    showTimeUpBanner(VIDEO_I18N.timeUpContinue.replace(':minutes', String(config.extensionMinutes)), 'continue');
+                    setTimeout(() => { if (timeUpBanner && Date.now() < finalEndAt - 60000) timeUpBanner.hidden = true; }, 6000);
+                }
+                return;
             }
+
+            callClosing = true;
+            showTimeUpBanner(VIDEO_I18N.timeUpEnding, 'end');
+            setTimeout(() => cleanupAndExit(), 1500);
         }
 
         function startCallTimer() {
@@ -989,6 +1015,7 @@
             const scheduledEnd = config.scheduledEndAt ? Date.parse(config.scheduledEndAt) : NaN;
             if (!Number.isNaN(scheduledEnd)) {
                 timeUpAt = Math.max(scheduledEnd, Date.now() + 60000);
+                finalEndAt = timeUpAt + (config.onTimeUp === 'continue' ? Math.max(0, Number(config.extensionMinutes) || 0) * 60000 : 0);
             }
             callTimerInterval = setInterval(() => {
                 checkTimeUp();

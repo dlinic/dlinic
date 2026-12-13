@@ -1659,6 +1659,40 @@ class PushNotificationService
     }
 
     /**
+     * The clinic declined the patient's move: the booking is back at its old time.
+     */
+    public function notifyMoveDeclined(Appointment $appointment, ?string $reason = null): void
+    {
+        $localeGuard = $this->speakTo((int) $appointment->patient_id);
+        if (! $appointment->patient_id) {
+            return;
+        }
+        $clinicName = $appointment->clinic?->localized('name') ?? __('العيادة');
+        $date = is_string($appointment->appointment_date)
+            ? $appointment->appointment_date
+            : $appointment->appointment_date?->format('Y-m-d');
+        $time = $appointment->start_time ? str_replace(['AM', 'PM'], [__('ص'), __('م')], date('h:i A', strtotime((string) $appointment->start_time))) : '';
+
+        $title = __('تحديث بشأن تغيير ميعادك - :clinic_name', ['clinic_name' => $clinicName]);
+        $body = __('العيادة اعتذرت عن تغيير الميعاد:reason، وحجزك رجع لميعاده القديم يوم :date الساعة :time.', [
+            'reason' => $reason ? " ({$reason})" : '',
+            'date' => $date,
+            'time' => $time,
+        ]);
+
+        $this->saveAppointmentCardForPatient($appointment, 'appointment_move_declined', $title, $body, 'event_repeat', 'warning');
+        $tokens = $this->getPatientTokens($appointment->patient_id);
+        if (! empty($tokens)) {
+            $this->send($tokens, $title, $body, [
+                'type' => 'appointment_move_declined',
+                'appointment_id' => (string) $appointment->id,
+                'booking_code' => (string) $appointment->booking_code,
+                'clinic_id' => (string) $appointment->clinic_id,
+            ]);
+        }
+    }
+
+    /**
      * Appointment rejected notification.
      */
     public function notifyAppointmentRejected(Appointment $appointment, ?string $reason = null): void

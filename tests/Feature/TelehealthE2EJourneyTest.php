@@ -1045,4 +1045,82 @@ class TelehealthE2EJourneyTest extends TestCase
         $this->assertSame($day->format('Y-m-d').' 21:30', Carbon::parse($data['scheduled_end_at'])->format('Y-m-d H:i'));
         Carbon::setTestNow();
     }
+
+    private function roomData(VideoCall $call, Carbon $at): array
+    {
+        Carbon::setTestNow($at);
+        $response = $this->actingAs($this->patient, 'patient')
+            ->withSession(['active_clinic_id' => $this->clinicWithVideo->id])
+            ->get('/mobile/telehealth/video-call?room_id='.$call->room_id);
+        Carbon::setTestNow();
+        $response->assertOk();
+
+        return $response->viewData('data');
+    }
+
+    public function test_call_runs_over_by_the_set_minutes_only_when_no_booking_follows(): void
+    {
+        ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->update(['on_time_up' => 'continue', 'extension_minutes' => 7]);
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $first = Appointment::find($this->bookOnline($day, '21:00')['data']['id']);
+        $call = VideoCall::where('appointment_id', $first->id)->firstOrFail();
+
+        $data = $this->roomData($call, $day->copy()->setTime(20, 50));
+        $this->assertSame('continue', $data['on_time_up']);
+        $this->assertSame(7, $data['extension_minutes']);
+        $this->assertFalse($data['next_booking_follows']);
+
+        // Someone books the next slot: the call closes on time.
+        $this->assertTrue($this->bookOnline($day, '21:15')['success']);
+        $data = $this->roomData($call, $day->copy()->setTime(20, 50));
+        $this->assertSame('end', $data['on_time_up']);
+        $this->assertSame(0, $data['extension_minutes']);
+        $this->assertTrue($data['next_booking_follows']);
+    }
+
+    public function test_patient_move_waits_for_the_clinic_when_online_bookings_need_approval(): void
+    {
+        ClinicVideoSetting::where('clinic_id', $this->clinicWithVideo->id)->update(['booking_mode' => 'require_approval']);
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $staff = \Modules\Clinic\Models\ClinicStaff::find($this->doctorStaff->id);
+        $booked = $this->bookOnline($day, '21:00', ['payment_method' => 'not_chosen']);
+        $id = $booked['data']['id'];
+        Appointment::whereKey($id)->update(['status' => 'confirmed', 'payment_status' => 'paid', 'payment_method' => 'card', 'paid_amount' => 350]);
+        VideoCall::where('appointment_id', $id)->update(['call_status' => 'confirmed']);
+
+        // Move, then the clinic approves.
+        $moved = $this->onlineService()->rescheduleAppointment($id, ['appointment_date' => $day->format('Y-m-d'), 'start_time' => '21:30'], $this->patient);
+        $this->assertTrue($moved['success'], (string) ($moved['message'] ?? ''));
+        $appointment = Appointment::find($id);
+        $this->assertSame('pending', $appointment->status);
+        $this->assertSame('awaiting_move', $this->onlineService()->pendingStage($appointment));
+        $this->assertSame('21:30:00', (string) $appointment->start_time);
+        $this->assertSame('pending_approval', VideoCall::where('appointment_id', $id)->value('call_status'));
+        $this->assertTrue($this->onlineService()->confirmAppointment($id, $staff)['success']);
+        $appointment->refresh();
+        $this->assertSame('rescheduled', $appointment->status);
+        $this->assertNull($appointment->reschedule_requested_at);
+        $this->assertSame('paid', $appointment->payment_status, 'still paid, not treated as a transfer or a new booking');
+        $this->assertSame('confirmed', VideoCall::where('appointment_id', $id)->value('call_status'));
+
+        // Move again, the clinic declines: back to the old time.
+        Appointment::whereKey($id)->update(['status' => 'confirmed']);
+        $this->assertTrue($this->onlineService()->rescheduleAppointment($id, ['appointment_date' => $day->format('Y-m-d'), 'start_time' => '21:45'], $this->patient)['success']);
+        $declined = $this->onlineService()->rejectAppointment($id, $staff, 'busy');
+        $this->assertTrue($declined['success'], (string) ($declined['message'] ?? ''));
+        $appointment->refresh();
+        $this->assertSame('confirmed', $appointment->status);
+        $this->assertSame('21:30:00', (string) $appointment->start_time);
+        $this->assertSame('21:30:00', (string) VideoCall::where('appointment_id', $id)->value('start_time'));
+        $this->assertTrue($this->bookOnline($day, '21:45')['success'], 'the asked-for time is free again');
+    }
+
+    public function test_patient_move_is_direct_when_online_bookings_confirm_right_away(): void
+    {
+        $day = $this->onlyEveningOnlineHoursTomorrow();
+        $id = $this->bookOnline($day, '21:00')['data']['id'];
+        $moved = $this->onlineService()->rescheduleAppointment($id, ['appointment_date' => $day->format('Y-m-d'), 'start_time' => '21:30'], $this->patient);
+        $this->assertTrue($moved['success']);
+        $this->assertSame('rescheduled', Appointment::find($id)->status);
+    }
 }

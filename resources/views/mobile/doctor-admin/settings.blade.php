@@ -541,6 +541,19 @@
                                 <button type="button" data-val="continue" class="vid-on-time-up-opt py-1.5 rounded-lg text-[11px] font-black transition-all {{ $onTimeUp === 'continue' ? 'bg-clinic-primary text-white shadow-xs' : 'text-clinic-muted' }}">{{ __('المكالمة تكمل') }}</button>
                                 <button type="button" data-val="end" class="vid-on-time-up-opt py-1.5 rounded-lg text-[11px] font-black transition-all {{ $onTimeUp === 'end' ? 'bg-clinic-primary text-white shadow-xs' : 'text-clinic-muted' }}">{{ __('المكالمة تقفل') }}</button>
                             </div>
+                            <div id="vid-extension-row" class="flex items-center justify-between pt-1 {{ $onTimeUp === 'continue' ? '' : 'hidden' }}">
+                                <div class="space-y-0.5">
+                                    <span class="font-bold text-clinic-text block">{{ __('تطوّل لحد كام دقيقة') }}</span>
+                                    <span class="text-[9px] text-clinic-muted block">{{ __('لو فيه ميعاد محجوز بعدها المكالمة مش هتطوّل وهتقفل في ميعادها. بعد المدة دي المكالمة بتقفل لوحدها') }}</span>
+                                </div>
+                                <input type="number"
+                                       id="vid-extension-minutes"
+                                       name="video_extension_minutes"
+                                       value="{{ $vid['extension_minutes'] ?? 10 }}"
+                                       min="1"
+                                       max="30"
+                                       class="w-20 bg-clinic-bg-subtle border border-clinic-border rounded-xl px-2 py-1 text-xs font-mono font-bold text-center text-clinic-text transition-colors focus:outline-none focus:border-clinic-primary" />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -996,6 +1009,7 @@
                         setVidVal('vid-duration-minutes', vd.duration_minutes);
                         setVidVal('vid-payment-window-hours', vd.payment_window_hours);
                         setVidVal('vid-change-window-days', vd.change_window_days);
+                        setVidVal('vid-extension-minutes', vd.extension_minutes);
                     }
                 }
             } catch (err) {
@@ -1089,6 +1103,7 @@
                     payment_window_hours: parseInt(document.getElementById('vid-payment-window-hours')?.value, 10) || 3,
                     change_window_days: Math.max(0, parseInt(document.getElementById('vid-change-window-days')?.value, 10) || 0),
                     on_time_up: document.getElementById('vid-on-time-up')?.value === 'end' ? 'end' : 'continue',
+                    extension_minutes: Math.min(30, Math.max(1, parseInt(document.getElementById('vid-extension-minutes')?.value, 10) || 10)),
                 };
 
                 try {
@@ -1115,7 +1130,8 @@
                 'vid-consultation-fee',
                 'vid-duration-minutes',
                 'vid-payment-window-hours',
-                'vid-change-window-days'
+                'vid-change-window-days',
+                'vid-extension-minutes'
             ];
 
             // When the consultation time is up: continue / end (two-button switch).
@@ -1131,6 +1147,7 @@
                         b.classList.toggle('shadow-xs', on);
                         b.classList.toggle('text-clinic-muted', !on);
                     });
+                    document.getElementById('vid-extension-row')?.classList.toggle('hidden', btn.dataset.val !== 'continue');
                     saveVideoSettingsViaApi();
                 });
             });

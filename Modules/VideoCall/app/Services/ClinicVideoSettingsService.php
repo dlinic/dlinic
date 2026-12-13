@@ -17,6 +17,7 @@ class ClinicVideoSettingsService
         'payment_window_hours' => 3,
         'change_window_days' => 1,
         'on_time_up' => 'continue',
+        'extension_minutes' => 10,
     ];
 
     public function findClinic(mixed $requestedClinicId, mixed $userClinicId, mixed $sessionClinicId): ?Clinic
@@ -61,7 +62,7 @@ class ClinicVideoSettingsService
         $setting = $this->getSettings($clinicId);
         $fields = [];
 
-        foreach (['is_enabled', 'booking_mode', 'consultation_fee', 'duration_minutes', 'payment_window_hours', 'change_window_days', 'on_time_up'] as $key) {
+        foreach (['is_enabled', 'booking_mode', 'consultation_fee', 'duration_minutes', 'payment_window_hours', 'change_window_days', 'on_time_up', 'extension_minutes'] as $key) {
             if (! array_key_exists($key, $data)) {
                 continue;
             }
@@ -74,6 +75,7 @@ class ClinicVideoSettingsService
                 'on_time_up' => $data[$key] === 'end' ? 'end' : 'continue',
                 'consultation_fee' => (float) $data[$key],
                 'duration_minutes', 'payment_window_hours', 'change_window_days' => (int) $data[$key],
+                'extension_minutes' => max(1, min(30, (int) $data[$key])),
             };
         }
 
@@ -108,6 +110,7 @@ class ClinicVideoSettingsService
             'payment_window_hours' => (int) $setting->payment_window_hours,
             'change_window_days' => (int) ($setting->change_window_days ?? 1),
             'on_time_up' => (string) ($setting->on_time_up ?? 'continue'),
+            'extension_minutes' => (int) ($setting->extension_minutes ?? 10),
             'created_at' => $setting->created_at?->toISOString(),
             'updated_at' => $setting->updated_at?->toISOString(),
         ];

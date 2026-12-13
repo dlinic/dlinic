@@ -76,6 +76,41 @@ class TelehealthService
         }
     }
 
+    /**
+     * What happens when the consultation's time is up (the clinic's online setting):
+     * 'end' closes the call; 'continue' gives it the set extra minutes, unless the doctor
+     * has a booking right after, in which case it closes on time too.
+     *
+     * @return array{on_time_up: string, extension_minutes: int, next_booking_follows: bool}
+     */
+    private function videoCallOvertime(VideoCall $videoCall): array
+    {
+        $setting = \Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $videoCall->clinic_id)->first();
+        $mode = ($setting?->on_time_up ?? 'continue') === 'end' ? 'end' : 'continue';
+        $extension = $mode === 'continue' ? max(1, min(30, (int) ($setting?->extension_minutes ?? 10))) : 0;
+
+        $nextFollows = false;
+        $end = $this->videoCallScheduledEnd($videoCall);
+        if ($extension > 0 && $end) {
+            $windowEnd = $end->copy()->addMinutes($extension);
+            $nextFollows = \Modules\Appointment\Models\Appointment::withoutGlobalScopes()
+                ->where('clinic_id', $videoCall->clinic_id)
+                ->where('clinic_staff_id', $videoCall->clinic_staff_id)
+                ->whereDate('appointment_date', $end->toDateString())
+                ->when($videoCall->appointment_id, fn ($q) => $q->where('id', '!=', $videoCall->appointment_id))
+                ->whereIn('status', ['confirmed', 'pending', 'rescheduled', 'checked_in'])
+                ->where('start_time', '<', $windowEnd->format('H:i:s'))
+                ->where('end_time', '>', $end->format('H:i:s'))
+                ->exists();
+        }
+
+        return [
+            'on_time_up' => $nextFollows ? 'end' : $mode,
+            'extension_minutes' => $nextFollows ? 0 : $extension,
+            'next_booking_follows' => $nextFollows,
+        ];
+    }
+
     private function videoDurationLabel(int $clinicId): ?string
     {
         if ($clinicId <= 0) {
@@ -403,7 +438,7 @@ class TelehealthService
                 'call_status' => $videoCall->call_status,
                 // When the consultation time is up, and what then (the clinic's online setting).
                 'scheduled_end_at' => $this->videoCallScheduledEnd($videoCall)?->toIso8601String(),
-                'on_time_up' => (string) (\Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $videoCall->clinic_id)->value('on_time_up') ?? 'continue'),
+                ...$this->videoCallOvertime($videoCall),
                 'bootstrap_url' => url('/api/v1/video-calls/bootstrap?room_id='.rawurlencode((string) $videoCall->room_id)),
                 'video_feature_enabled' => $videoFeatureEnabled,
             ];

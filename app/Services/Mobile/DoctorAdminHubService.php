@@ -587,6 +587,7 @@ class DoctorAdminHubService
             'payment_window_hours' => 3,
             'change_window_days' => 1,
             'on_time_up' => 'continue',
+            'extension_minutes' => 10,
         ];
 
         if ($clinic && class_exists(\App\Models\ClinicVideoSetting::class)) {
@@ -604,6 +605,7 @@ class DoctorAdminHubService
                         'payment_window_hours' => (int) $vidSetting->payment_window_hours,
                         'change_window_days' => (int) ($vidSetting->change_window_days ?? 1),
                         'on_time_up' => (string) ($vidSetting->on_time_up ?? 'continue'),
+                        'extension_minutes' => (int) ($vidSetting->extension_minutes ?? 10),
                     ];
                 }
             } catch (\Throwable $e) {
@@ -876,6 +878,9 @@ class DoctorAdminHubService
                 }
                 if (array_key_exists('video_on_time_up', $input)) {
                     $vidUpdates['on_time_up'] = $input['video_on_time_up'] === 'end' ? 'end' : 'continue';
+                }
+                if (array_key_exists('video_extension_minutes', $input)) {
+                    $vidUpdates['extension_minutes'] = max(1, min(30, (int) $input['video_extension_minutes']));
                 }
                 if (! empty($vidUpdates)) {
                     $vidSetting->update($vidUpdates);
@@ -5324,6 +5329,9 @@ HTML;
                         'payment_method_label' => $paymentMethodLabel,
                         'payment_status' => $apt->payment_status ?? 'unpaid',
                         'stage' => $stage,
+                        'previous_slot_formatted' => $stage === 'awaiting_move' && $apt->previous_appointment_date
+                            ? Carbon::parse($apt->previous_appointment_date)->format('d/m').' '.Carbon::parse((string) $apt->previous_start_time)->format('g:i').' '.(Carbon::parse((string) $apt->previous_start_time)->format('A') === 'AM' ? __('ص') : __('م'))
+                            : null,
                         'payment_deadline_formatted' => $apt->payment_deadline_at ? Carbon::parse($apt->payment_deadline_at)->format('g:i').' '.(Carbon::parse($apt->payment_deadline_at)->format('A') === 'AM' ? __('ص') : __('م')).(Carbon::parse($apt->payment_deadline_at)->isToday() ? '' : ' '.Carbon::parse($apt->payment_deadline_at)->format('d/m')) : null,
                         'is_followup' => (bool) $apt->is_followup,
                         'notes' => $apt->notes,

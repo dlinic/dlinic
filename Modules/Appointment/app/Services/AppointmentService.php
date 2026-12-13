@@ -795,6 +795,10 @@ class AppointmentService
             return $this->error(400, __('يمكن تأكيد الحجوزات التي هي قيد المراجعة فقط. الحالة الحالية: ').$appointment->status);
         }
 
+        if ($appointment->reschedule_requested_at) {
+            return $this->approveMoveRequest($appointment, $actingUser);
+        }
+
         $isOnlinePayment = $this->isOnlinePaymentMethod($appointment->payment_method);
         $isPaid = ($appointment->payment_status === 'paid');
 
@@ -971,6 +975,10 @@ class AppointmentService
 
         if (! in_array($appointment->status, ['pending', 'confirmed'], true)) {
             return $this->error(400, __('لا يمكن رفض موعد بهذه الحالة. الحالة الحالية: ').$appointment->status);
+        }
+
+        if ($appointment->status === 'pending' && $appointment->reschedule_requested_at) {
+            return $this->declineMoveRequest($appointment, $actingUser, $reason);
         }
 
         $refundNotice = null;
@@ -1695,12 +1703,17 @@ class AppointmentService
         $oldSlot = ['branch_id' => $appointment->branch_id, 'clinic_staff_id' => $appointment->clinic_staff_id, 'appointment_date' => (string) $appointment->appointment_date, 'start_time' => $appointment->start_time, 'end_time' => $appointment->end_time];
         $targetGateway = $targetGateway ?? null;
         $payment = $payment ?? null;
+        // A patient moving an online consultation at a clinic that approves online bookings:
+        // the move waits for the clinic (it takes the new time; declined, it goes back).
+        $moveNeedsApproval = ($actingUser instanceof Patient || $actingUser instanceof PatientGlobalProfile)
+            && $this->onlineMoveNeedsApproval($appointment);
 
         $updated = DB::transaction(function () use (
             $appointment, $targetBranchId, $clinicStaffId, $targetServiceId,
             $newDate, $formattedStart, $formattedEnd, $data,
             $newPaymentMethod, $paidAmount, $depositAmount, $remainingAmount,
-            $paymentStatus, $refundDue, $refundType, $payment, $targetGateway, $paidAmountBeforeReschedule
+            $paymentStatus, $refundDue, $refundType, $payment, $targetGateway, $paidAmountBeforeReschedule,
+            $moveNeedsApproval, $oldSlot
         ) {
             $lockedAppointment = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
             if (! $lockedAppointment || in_array($lockedAppointment->status, ['completed', 'cancelled', 'rejected', 'no_show'], true)) {
@@ -1808,6 +1821,16 @@ class AppointmentService
                 'notes' => $notes,
             ]);
 
+            if ($moveNeedsApproval && ($appointment->wasChanged('appointment_date') || $appointment->wasChanged('start_time'))) {
+                $appointment->update([
+                    'status' => 'pending',
+                    'reschedule_requested_at' => now(),
+                    'previous_appointment_date' => substr((string) $oldSlot['appointment_date'], 0, 10),
+                    'previous_start_time' => $oldSlot['start_time'],
+                    'previous_end_time' => $oldSlot['end_time'],
+                ]);
+            }
+
             // A moved booking gets its reminders again for the new day.
             if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'attendance_reminder_24h_sent_at')
                 && ($appointment->wasChanged('appointment_date') || $appointment->wasChanged('start_time'))) {
@@ -1825,6 +1848,12 @@ class AppointmentService
                     'start_time' => $formattedStart,
                     'end_time' => $formattedEnd,
                 ]);
+                // Waiting for the clinic to approve the move: no one can join until then.
+                if ($appointment->reschedule_requested_at && $appointment->status === 'pending') {
+                    \Modules\VideoCall\Models\VideoCall::where('appointment_id', $appointment->id)
+                        ->activeSlotLocks()
+                        ->update(['call_status' => 'pending_approval']);
+                }
             }
 
             if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations') && $clinicStaffId !== null) {
@@ -1938,6 +1967,9 @@ class AppointmentService
         });
 
         $successMessage = __('تم تعديل موعد الكشف بنجاح دون أي تعارض.');
+        if ($moveNeedsApproval && $appointment->fresh()->reschedule_requested_at) {
+            $successMessage = __('تم إرسال طلب تغيير الميعاد للعيادة. الميعاد الجديد محجوز لك، وهيتأكد بعد موافقة العيادة. لو العيادة رفضت هيرجع لميعادك القديم.');
+        }
         if ($refundDue > 0 && ! empty($refundMessage)) {
             $successMessage = __('تم تعديل موعد الكشف بنجاح. ').$refundMessage;
         } elseif ($remainingAmount > 0 && $isPaidOrPartial) {
@@ -3753,11 +3785,145 @@ class AppointmentService
             : __('لا يمكن تغيير أو إلغاء استشارة بدأ موعدها. تواصل مع العيادة.');
     }
 
+    /**
+     * A patient's move of this online consultation waits for the clinic when the clinic's
+     * online bookings need its approval, and the booking was already confirmed or paid.
+     */
+    public function onlineMoveNeedsApproval(Appointment $appointment): bool
+    {
+        if ((string) $appointment->consultation_type !== 'video_call' || ! class_exists(\Modules\VideoCall\Models\ClinicVideoSetting::class)) {
+            return false;
+        }
+        if (! in_array($appointment->status, ['confirmed', 'rescheduled'], true)) {
+            return false;
+        }
+
+        return \Modules\VideoCall\Models\ClinicVideoSetting::where('clinic_id', $appointment->clinic_id)
+            ->value('booking_mode') === 'require_approval';
+    }
+
+    /** The clinic approves the patient's move: the booking is confirmed at its new time. */
+    private function approveMoveRequest(Appointment $appointment, $actingUser): array
+    {
+        DB::transaction(function () use ($appointment, $actingUser) {
+            $locked = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
+            if (! $locked || $locked->status !== 'pending' || ! $locked->reschedule_requested_at) {
+                return;
+            }
+            $locked->update([
+                'status' => 'rescheduled',
+                'reschedule_requested_at' => null,
+                'previous_appointment_date' => null,
+                'previous_start_time' => null,
+                'previous_end_time' => null,
+            ]);
+            $this->recordTransition($locked, 'pending', 'rescheduled', $actingUser, 'appointment.move_approved');
+            if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->hasTableCached('video_calls')) {
+                \Modules\VideoCall\Models\VideoCall::where('appointment_id', $locked->id)
+                    ->where('call_status', 'pending_approval')
+                    ->update(['call_status' => 'confirmed']);
+            }
+        });
+        DB::afterCommit(function () use ($appointment) {
+            try {
+                $this->pushNotification->notifyAppointmentConfirmed($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']));
+            } catch (\Throwable) {
+            }
+        });
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => __('تمت الموافقة على تغيير الميعاد.'),
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+        ];
+    }
+
+    /**
+     * The clinic declines the patient's move: the booking goes back to its old time. If that
+     * time was taken meanwhile, the booking is cancelled the way the clinic cancels (refunded).
+     */
+    private function declineMoveRequest(Appointment $appointment, $actingUser, ?string $reason): array
+    {
+        $restored = DB::transaction(function () use ($appointment, $actingUser) {
+            $locked = Appointment::whereKey($appointment->id)->lockForUpdate()->first();
+            if (! $locked || $locked->status !== 'pending' || ! $locked->reschedule_requested_at || ! $locked->previous_appointment_date) {
+                return false;
+            }
+            $date = $locked->previous_appointment_date instanceof \DateTimeInterface
+                ? $locked->previous_appointment_date->format('Y-m-d')
+                : substr((string) $locked->previous_appointment_date, 0, 10);
+            $start = (string) $locked->previous_start_time;
+            $end = (string) $locked->previous_end_time;
+
+            $taken = $this->applyDateFilter(Appointment::where('id', '!=', $locked->id), 'appointment_date', $date)
+                ->where('clinic_id', $locked->clinic_id)
+                ->where('clinic_staff_id', $locked->clinic_staff_id)
+                ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+                ->where('start_time', '<', $end)
+                ->where('end_time', '>', $start)
+                ->lockForUpdate()
+                ->exists();
+            if ($taken) {
+                return false;
+            }
+
+            $locked->update([
+                'appointment_date' => $date,
+                'start_time' => $start,
+                'end_time' => $end,
+                'status' => 'confirmed',
+                'reschedule_requested_at' => null,
+                'previous_appointment_date' => null,
+                'previous_start_time' => null,
+                'previous_end_time' => null,
+                'attendance_reminder_24h_sent_at' => null,
+                'attendance_reminder_2h_sent_at' => null,
+            ]);
+            $this->recordTransition($locked, 'pending', 'confirmed', $actingUser, 'appointment.move_declined');
+            if (class_exists(\Modules\VideoCall\Models\VideoCall::class) && $this->hasTableCached('video_calls')) {
+                \Modules\VideoCall\Models\VideoCall::where('appointment_id', $locked->id)->update([
+                    'call_date' => $date,
+                    'start_time' => $start,
+                    'end_time' => $end,
+                    'call_status' => 'confirmed',
+                ]);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) {
+                DB::table('slot_reservations')->where('appointment_id', $locked->id)->update([
+                    'appointment_date' => $date, 'start_time' => $start, 'updated_at' => now(),
+                ]);
+            }
+
+            return true;
+        });
+
+        if (! $restored) {
+            return $this->cancelAppointment((int) $appointment->id, $actingUser, $reason ?: __('تعذر تغيير الميعاد ولم يعد الميعاد القديم متاحاً.'));
+        }
+
+        DB::afterCommit(function () use ($appointment, $reason) {
+            try {
+                $this->pushNotification->notifyMoveDeclined($appointment->fresh(['branch', 'doctor', 'patient', 'clinic']), $reason);
+            } catch (\Throwable) {
+            }
+        });
+
+        return [
+            'success' => true,
+            'status_code' => 200,
+            'message' => __('تم رفض تغيير الميعاد ورجع الحجز لميعاده القديم.'),
+            'data' => $this->formatAppointmentItem($appointment->fresh(['branch', 'doctor', 'patient'])),
+        ];
+    }
+
     public function isAwaitingOfflineTransfer(Appointment $appointment): bool
     {
         return $appointment->status === 'pending'
             && (string) $appointment->consultation_type === 'video_call'
-            && $appointment->payment_method === 'cash';
+            && $appointment->payment_method === 'cash'
+            && ! $appointment->reschedule_requested_at
+            && $appointment->payment_status !== 'paid';
     }
 
     /**
@@ -3769,6 +3935,9 @@ class AppointmentService
     {
         if ($appointment->status !== 'pending') {
             return null;
+        }
+        if ($appointment->reschedule_requested_at) {
+            return 'awaiting_move';
         }
         if ($this->isAwaitingOfflineTransfer($appointment)) {
             return 'awaiting_transfer';

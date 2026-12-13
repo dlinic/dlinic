@@ -23,6 +23,7 @@ class ClinicVideoSetting extends Model
         'payment_window_hours',
         'change_window_days',
         'on_time_up',
+        'extension_minutes',
         'is_enabled',
     ];
 
@@ -31,6 +32,7 @@ class ClinicVideoSetting extends Model
         'duration_minutes'     => 'integer',
         'payment_window_hours' => 'integer',
         'change_window_days'   => 'integer',
+        'extension_minutes'    => 'integer',
         'is_enabled'           => 'boolean',
     ];
 
