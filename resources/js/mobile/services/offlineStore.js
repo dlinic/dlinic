@@ -189,7 +189,7 @@ export function initOfflineStore() {
             wipeOfflineData();
         }
         // Booking pages may show a new or changed booking: refresh the copy right away.
-        const bookingPage = /\/(booking|appointments)(\/|$)/.test(location.pathname);
+        const bookingPage = /\/(booking|appointments|queue)(\/|$)/.test(location.pathname);
         refreshSnapshot(bookingPage).catch(() => undefined);
         if (identity.startsWith('staff:')) syncPendingCheckIns().catch(() => undefined);
     };

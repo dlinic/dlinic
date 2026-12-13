@@ -37,7 +37,11 @@ export async function verifyTicketOffline(text, staff) {
     if (parts[0] !== PREFIX) {
         return { status: 'plain' };
     }
-    if (parts.length !== 3 || !staff?.qr_public_key || !crypto?.subtle) {
+    if (!staff?.qr_public_key || !crypto?.subtle) {
+        // This phone has not saved the clinic's check key yet (or cannot check signatures).
+        return { status: 'no_key' };
+    }
+    if (parts.length !== 3) {
         return { status: 'forged' };
     }
     let payload;
@@ -74,6 +78,7 @@ export function renderScanResult(container, result) {
         forged: t('offline.forged', 'Fake or changed code'),
         not_today: t('offline.not_today', 'This booking is not today (:date)', { date: result.payload?.d || '' }),
         other_clinic: t('offline.other_clinic', 'This booking is not at this clinic'),
+        no_key: t('offline.no_key', 'Open the queue page once with internet so this phone can check tickets offline.'),
         already: t('offline.already_scanned', 'This ticket was already scanned'),
         plain: t('offline.old_ticket', 'An older code that cannot be checked offline.'),
     }[result.status];

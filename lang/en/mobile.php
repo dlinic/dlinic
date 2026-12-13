@@ -22,6 +22,7 @@ return [
         'forged' => 'Fake or changed code',
         'not_today' => 'This booking is not today (:date)',
         'other_clinic' => 'This booking is not at this clinic',
+        'no_key' => 'Open the queue page once with internet so this phone can check tickets offline.',
         'already_scanned' => 'This ticket was already scanned',
         'old_ticket' => 'An older code that cannot be checked offline. Find the patient in the list once you are back online.',
         'saved_for_sync' => 'Their check-in will be sent once you are back online.',

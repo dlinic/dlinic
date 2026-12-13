@@ -37,6 +37,9 @@ async function checkInOffline(code) {
         case 'not_today':
             showToast({ type: 'warning', duration: 7000, message: `${name}: ${t('offline.not_today', 'This booking is not today (:date)', { date: outcome.payload.d })}` });
             break;
+        case 'no_key':
+            showToast({ type: 'warning', duration: 9000, message: t('offline.no_key', 'Open the queue page once with internet so this phone can check tickets offline.') });
+            break;
         case 'other_clinic':
             showToast({ type: 'warning', duration: 7000, message: t('offline.other_clinic', 'This booking is not at this clinic') });
             break;
@@ -61,6 +64,7 @@ export async function scanPatientForCheckIn() {
     try {
         response = await fetch('/mobile/doctor-admin/queue/scan', {
             method: 'POST',
+            offlineHandled: true,
             credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',

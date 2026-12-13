@@ -94,7 +94,9 @@ function requestMethod(input, init) {
 function wrapFetch() {
     const originalFetch = window.fetch.bind(window);
     window.fetch = async function connectivityAwareFetch(input, init) {
-        const isWrite = WRITE_METHODS.has(requestMethod(input, init));
+        // A caller that handles no connection itself (the queue scan checks the ticket on the
+        // phone instead) passes { offlineHandled: true }: no notice from here.
+        const isWrite = WRITE_METHODS.has(requestMethod(input, init)) && !init?.offlineHandled;
         if (isWrite && isOffline()) {
             notifyOfflineAction();
             showOffline();

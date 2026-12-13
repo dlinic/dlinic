@@ -24,12 +24,19 @@ class OfflineSnapshotService
         $patientIds = \App\Support\Family\FamilyAccess::bookingPatientIds($patient);
         $ownIds = \App\Support\Family\FamilyAccess::ownPatientIds($patient);
         $today = Carbon::today()->toDateString();
+        $nowTime = Carbon::now()->format('H:i:s');
 
         $appointments = Appointment::withoutGlobalScopes()
             ->with(['patient', 'branch', 'clinic', 'service'])
             ->where(fn ($q) => $q->whereIn('patient_id', $patientIds)->orWhereIn('booked_by_patient_id', $ownIds))
+            // This clinic only (the one the app is open on).
+            ->where('clinic_id', $patient->clinic_id)
             ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
             ->whereDate('appointment_date', '>=', $today)
+            // What is still ahead: today's bookings drop off once their time is over.
+            ->where(fn ($q) => $q->whereDate('appointment_date', '>', $today)
+                ->orWhere(fn ($t) => $t->whereNotNull('end_time')->where('end_time', '>', $nowTime))
+                ->orWhere(fn ($t) => $t->whereNull('end_time')->where('start_time', '>=', $nowTime)))
             ->orderBy('appointment_date')
             ->orderBy('start_time')
             ->limit(self::MAX_BOOKINGS)
@@ -75,6 +82,7 @@ class OfflineSnapshotService
             'code' => $appointment->booking_code,
             'date' => $date,
             'time' => $appointment->start_time ? substr((string) $appointment->start_time, 0, 5) : null,
+            'ends' => $appointment->end_time ? substr((string) $appointment->end_time, 0, 5) : null,
             'queue_number' => $appointment->queue_number ? (int) $appointment->queue_number : null,
             'clinic' => $appointment->clinic?->localized('name'),
             'doctor' => $appointment->clinic?->localized('doctor_name'),

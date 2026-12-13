@@ -275,6 +275,28 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         $this->assertTrue($pending['awaiting_approval']);
     }
 
+    public function test_offline_copy_holds_only_this_clinics_bookings_still_ahead(): void
+    {
+        $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550206'])->assertStatus(201);
+        $appointment = Appointment::firstOrFail();
+        $patient = Patient::findOrFail($appointment->patient_id);
+        $snapshot = fn () => $this->actingAs($patient, 'patient')->getJson('/mobile/offline/snapshot')->json('bookings');
+        $this->app['auth']->forgetGuards();
+
+        Carbon::setTestNow(Carbon::today()->setTime(12, 0));
+        $appointment->update(['start_time' => '10:00:00', 'end_time' => '10:30:00']);
+        $this->assertCount(0, $snapshot(), 'its time is over');
+
+        $appointment->update(['start_time' => '13:00:00', 'end_time' => '13:30:00']);
+        $this->assertCount(1, $snapshot());
+        $this->assertSame('13:30', $snapshot()[0]['ends']);
+
+        $other = \App\Models\Clinic::factory()->create();
+        $appointment->update(['clinic_id' => $other->id]);
+        $this->assertCount(0, $snapshot(), 'another clinic');
+        Carbon::setTestNow();
+    }
+
     public function test_offline_copy_for_the_clinic_team_carries_the_key_only_for_who_can_check_in(): void
     {
         $this->actingAs($this->secretary, 'staff')->getJson('/mobile/offline/snapshot')->assertOk()

@@ -11,7 +11,7 @@
 import { t } from '../services/i18n.js';
 import { escapeHtml } from '../services/toastManager.js';
 import {
-    getSnapshot, getPendingCheckIns, queueOfflineCheckIn, markScannedToday, currentIdentity,
+    getSnapshot, getPendingCheckIns, queueOfflineCheckIn, markScannedToday, currentIdentity, todayYmd,
 } from '../services/offlineStore.js';
 import { scanTicketQr, verifyTicketOffline, renderScanResult } from '../services/ticketScanner.js';
 
@@ -39,7 +39,12 @@ async function renderBookings(snapshot) {
         ? t('offline.last_updated', 'Last updated: :time', { time: formatSavedAt(snapshot.saved_at) })
         : '';
 
-    const bookings = snapshot.bookings || [];
+    // Only what is still ahead: a booking drops off once its time is over (the copy may be hours old).
+    const now = new Date();
+    const today = todayYmd();
+    const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const bookings = (snapshot.bookings || []).filter(b => !b.date || b.date > today
+        || (b.date === today && (b.ends || b.time || '99:99') > hhmm));
     if (!bookings.length) {
         list.innerHTML = `<p class="rounded-2xl border border-dashed border-clinic-border p-4 text-center text-xs font-bold text-clinic-muted">${escapeHtml(t('offline.no_bookings', 'No bookings are saved on this phone.'))}</p>`;
         return;
