@@ -2,37 +2,55 @@
  * Dlinic app service worker (scope /mobile/).
  *
  * Keeps one page on the phone: /mobile/offline, with the scripts and styles it needs.
- * When a page cannot load (no internet), that page is shown in its place. Other pages are
- * never stored: they may hold private data.
+ *
+ * It never loads the app's other pages itself: requests a service worker sends do not carry
+ * the app's User-Agent, so the server would take them for a browser and refuse them. Pages
+ * load as usual; when one cannot load, the Android app opens /mobile/offline, which this
+ * worker serves from the phone.
  */
 
-const VERSION = 'dlinic-offline-v1';
-const OFFLINE_URL = '/mobile/offline';
-const NAVIGATION_TIMEOUT_MS = 15000;
-const NEVER_INTERCEPT = [/^\/mobile\/logout/, /^\/mobile\/set-locale\//];
+const VERSION = 'dlinic-offline-v2';
+const OFFLINE_PATH = '/mobile/offline';
+// Marks this worker's own requests as the app's (its requests lack the app's User-Agent).
+const APP_HEADERS = { 'X-Native-App': '1' };
+
+function sameOriginRequest(url) {
+    return new Request(url, { credentials: 'same-origin', headers: APP_HEADERS, cache: 'no-store' });
+}
 
 async function cacheOfflinePage() {
     const cache = await caches.open(VERSION);
-    const response = await fetch(OFFLINE_URL, { credentials: 'same-origin', cache: 'no-store' });
+    const response = await fetch(sameOriginRequest(OFFLINE_PATH));
     if (!response.ok) return;
     const html = await response.clone().text();
-    await cache.put(OFFLINE_URL, response);
+    if (!html.includes('id="offline-page-root"')) return;
+    await cache.put(OFFLINE_PATH, response);
 
     // The page lists the files it needs to open with no internet.
     const match = html.match(/<script type="application\/json" id="offline-precache">([\s\S]*?)<\/script>/);
     let files = [];
     try { files = match ? JSON.parse(match[1]) : []; } catch (_) { files = []; }
     const fonts = (html.match(/https:\/\/fonts\.googleapis\.com\/css2\?[^"']+/g) || []).map(u => u.replace(/&amp;/g, '&'));
+
     // Drop scripts/styles from older builds.
     const keep = new Set(files.map(f => new URL(f, location.origin).href));
     for (const req of await cache.keys()) {
         const u = new URL(req.url);
-        if (u.pathname.startsWith("/build/") && !keep.has(u.href)) await cache.delete(req);
+        if (u.pathname.startsWith('/build/') && !keep.has(u.href)) await cache.delete(req);
     }
-    await Promise.all([...files, ...fonts].map(async url => {
+
+    await Promise.all(files.map(async file => {
+        const url = new URL(file, location.origin).href;
         try {
-            if (await cache.match(new URL(url, location.origin).href)) return;
-            const res = await fetch(url, { credentials: 'same-origin' });
+            if (await cache.match(url)) return;
+            const res = await fetch(sameOriginRequest(url));
+            if (res.ok) await cache.put(url, res);
+        } catch (_) { /* best effort */ }
+    }));
+    await Promise.all(fonts.map(async url => {
+        try {
+            if (await cache.match(url)) return;
+            const res = await fetch(url);
             if (res.ok) await cache.put(url, res);
         } catch (_) { /* best effort */ }
     }));
@@ -59,52 +77,40 @@ self.addEventListener('message', event => {
     }
 });
 
-function withTimeout(promise, ms) {
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('timeout')), ms);
-        promise.then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
-    });
-}
-
 self.addEventListener('fetch', event => {
     const request = event.request;
     if (request.method !== 'GET') return;
     const url = new URL(request.url);
 
-    // Pages: always from the internet; with no internet, the offline page.
+    // Only the offline page is served by this worker: the stored copy (it shows data kept on
+    // the phone, so an old copy is fine). Every other page goes straight to the network.
     if (request.mode === 'navigate') {
-        if (url.origin !== location.origin || !url.pathname.startsWith('/mobile') ) return;
-        if (NEVER_INTERCEPT.some(rx => rx.test(url.pathname))) return;
+        if (url.origin !== location.origin || url.pathname !== OFFLINE_PATH) return;
         event.respondWith((async () => {
-            try {
-                return await withTimeout(fetch(request), NAVIGATION_TIMEOUT_MS);
-            } catch (_) {
-                const cached = await caches.match(OFFLINE_URL);
-                return cached || Response.error();
-            }
+            const cached = await caches.match(OFFLINE_PATH, { ignoreSearch: true });
+            if (cached) return cached;
+            return fetch(sameOriginRequest(request.url));
         })());
         return;
     }
 
-    // Built scripts/styles (names change with each build) and fonts: stored copy first.
-    const isBuild = url.origin === location.origin && url.pathname.startsWith('/build/');
-    const isI18n = url.origin === location.origin && url.pathname.startsWith('/mobile-i18n/');
+    // Scripts/styles/fonts: the stored copy when there is one (only files the offline page
+    // needs are stored), otherwise the network as usual.
     const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-    if (!isBuild && !isI18n && !isFont) return;
+    const isOwnAsset = url.origin === location.origin
+        && (url.pathname.startsWith('/build/') || url.pathname.startsWith('/mobile-i18n/'));
+    if (!isFont && !isOwnAsset) return;
 
     event.respondWith((async () => {
-        const cache = await caches.open(VERSION);
-        const cached = await cache.match(request);
+        const cached = await caches.match(request.url);
         if (cached) return cached;
         try {
-            const response = await fetch(request);
-            if (response.ok || response.type === 'opaque') cache.put(request, response.clone());
-            return response;
+            return await fetch(isOwnAsset ? sameOriginRequest(request.url) : request);
         } catch (e) {
-            if (isI18n) {
-                // Any saved copy of the translations beats none.
-                const keys = await cache.keys();
-                const any = keys.find(k => new URL(k.url).pathname === url.pathname);
+            if (url.pathname.startsWith('/mobile-i18n/')) {
+                // Any stored copy of the translations beats none.
+                const cache = await caches.open(VERSION);
+                const any = (await cache.keys()).find(k => new URL(k.url).pathname === url.pathname);
                 if (any) return cache.match(any);
             }
             throw e;
