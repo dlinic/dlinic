@@ -5,7 +5,7 @@
     if (is_file($manifestPath)) {
         foreach ((array) json_decode((string) file_get_contents($manifestPath), true) as $entry) {
             foreach (array_merge([$entry['file'] ?? null], $entry['css'] ?? []) as $file) {
-                if ($file && preg_match('/\.(js|css|woff2)$/', $file)) {
+                if ($file && preg_match('/\.(js|css)$/', $file)) {
                     $precache[] = '/build/'.ltrim($file, '/');
                 }
             }

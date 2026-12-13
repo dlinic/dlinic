@@ -10,6 +10,7 @@
  */
 
 const VERSION = 'dlinic-offline-v2';
+// Worker revision: 2 (one download at a time).
 const OFFLINE_PATH = '/mobile/offline';
 // Marks this worker's own requests as the app's (its requests lack the app's User-Agent).
 const APP_HEADERS = { 'X-Native-App': '1' };
@@ -39,14 +40,16 @@ async function cacheOfflinePage() {
         if (u.pathname.startsWith('/build/') && !keep.has(u.href)) await cache.delete(req);
     }
 
-    await Promise.all(files.map(async file => {
+    // One file at a time: this runs while the app is open, and on a weak connection a burst
+    // of downloads would hold up the page the user is waiting for.
+    for (const file of files) {
         const url = new URL(file, location.origin).href;
         try {
-            if (await cache.match(url)) return;
+            if (await cache.match(url)) continue;
             const res = await fetch(sameOriginRequest(url));
             if (res.ok) await cache.put(url, res);
         } catch (_) { /* best effort */ }
-    }));
+    }
     await Promise.all(fonts.map(async url => {
         try {
             if (await cache.match(url)) return;

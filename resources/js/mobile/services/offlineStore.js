@@ -159,6 +159,12 @@ export async function syncPendingCheckIns() {
     }
 }
 
+function afterPageSettles(fn) {
+    const later = () => setTimeout(fn, 5000);
+    if (document.readyState === 'complete') later();
+    else window.addEventListener('load', later, { once: true });
+}
+
 function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     const secure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -166,7 +172,8 @@ function registerServiceWorker() {
     navigator.serviceWorker.register('/mobile-sw.js', { scope: '/mobile/' })
         .then(() => navigator.serviceWorker.ready)
         // Keep the stored offline page in step with new builds and the chosen language.
-        .then(registration => registration.active?.postMessage({ type: 'refresh-offline-page' }))
+        // Only once this page has fully loaded and settled, so its own files come first.
+        .then(registration => afterPageSettles(() => registration.active?.postMessage({ type: 'refresh-offline-page' })))
         .catch(() => undefined);
 }
 
