@@ -11,7 +11,6 @@ use App\Http\Controllers\Concerns\ResolvesActingClinicContext;
 use Modules\Clinic\Models\ClinicStaff;
 use Modules\Patient\Models\Patient;
 use Modules\Appointment\Services\QueueService;
-use Modules\Appointment\Http\Requests\RegisterWalkInRequest;
 use Modules\Appointment\Http\Resources\AppointmentPayloadResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -180,23 +179,6 @@ class QueueController extends Controller
         $result = $this->queueService->callSpecificPatient($staff, $id);
 
         return $this->respond($request, $result, $result['status_code'] ?? 200);
-    }
-
-    /**
-     * Register a walk-in patient directly into today's queue.
-     *
-     * POST /api/v1/staff/queue/walk-in
-     */
-    public function registerWalkIn(RegisterWalkInRequest $request): JsonResponse
-    {
-        $staff = $this->resolveStaffUser($request);
-        if (!$staff) {
-            return $this->moduleApiResponse(['success' => false, 'message' => __('هذا الإجراء متاح لطاقم العيادة فقط.')], 403);
-        }
-
-        $result = $this->queueService->registerWalkIn($staff, $request->validated());
-
-        return $this->moduleApiResponse($result, $result['status_code'] ?? 200);
     }
 
     // =========================================================================

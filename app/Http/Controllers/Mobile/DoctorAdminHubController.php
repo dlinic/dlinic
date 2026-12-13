@@ -115,28 +115,6 @@ class DoctorAdminHubController extends Controller
         return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
     }
 
-    public function queueRegisterWalkIn(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
-    {
-        $staff = $this->authenticatedQueueStaff($request);
-        if (! $staff) {
-            return $this->mobileApiResponse(['success' => false, 'message' => __('يجب تسجيل الدخول كطبيب أو موظف عيادة.')], 403);
-        }
-
-        $validated = $request->validate([
-            'patient_name' => 'required|string|max:100',
-            'patient_phone' => 'required|string|max:20',
-            'branch_id' => 'nullable|integer',
-            'clinic_staff_id' => 'nullable|integer',
-            'service_id' => 'nullable|integer',
-            'notes' => 'nullable|string|max:500',
-        ]);
-
-        $queueService = app(\Modules\Appointment\Services\QueueService::class);
-        $res = $queueService->registerWalkIn($staff, $validated);
-
-        return $this->mobileApiResponse($res, $res['status_code'] ?? 200);
-    }
-
     private function authenticatedQueueStaff(Request $request): ?ClinicStaff
     {
         $staff = $request->user('staff') ?? auth('staff')->user();

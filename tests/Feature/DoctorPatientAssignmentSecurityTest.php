@@ -349,55 +349,6 @@ class DoctorPatientAssignmentSecurityTest extends TestCase
         $this->assertSame('confirmed', $peerAppointment->fresh()->status);
     }
 
-    public function test_walk_in_requires_real_branch_doctor_and_service_records(): void
-    {
-        $queue = app(QueueService::class);
-        $before = Appointment::withoutGlobalScopes()->where('clinic_id', $this->clinic->id)->count();
-
-        $missingConfiguration = $queue->registerWalkIn($this->doctorA, [
-            'patient_name' => 'مريض تجربة',
-            'patient_phone' => '01070001001',
-        ]);
-        $this->assertFalse($missingConfiguration['success']);
-        $this->assertSame(422, $missingConfiguration['status_code']);
-        $this->assertSame($before, Appointment::withoutGlobalScopes()->where('clinic_id', $this->clinic->id)->count());
-
-        $service = Service::create([
-            'clinic_id' => $this->clinic->id,
-            'branch_id' => $this->branchA->id,
-            'title' => 'كشف تابع للفرع أ',
-            'price' => 200,
-            'estimated_duration' => '30 دقيقة',
-            'is_active' => true,
-        ]);
-
-        $wrongBranch = $queue->registerWalkIn($this->doctorA, [
-            'patient_name' => 'مريض تجربة',
-            'patient_phone' => '01070001001',
-            'branch_id' => $this->branchB->id,
-            'clinic_staff_id' => $this->doctorA->id,
-            'service_id' => $service->id,
-        ]);
-        $this->assertFalse($wrongBranch['success']);
-        $this->assertSame(422, $wrongBranch['status_code']);
-
-        $created = $queue->registerWalkIn($this->doctorA, [
-            'patient_name' => 'مريض تجربة',
-            'patient_phone' => '01070001001',
-            'branch_id' => $this->branchA->id,
-            'clinic_staff_id' => $this->doctorA->id,
-            'service_id' => $service->id,
-        ]);
-        $this->assertTrue($created['success']);
-        $this->assertDatabaseHas('appointments', [
-            'id' => $created['data']['appointment_id'],
-            'clinic_id' => $this->clinic->id,
-            'branch_id' => $this->branchA->id,
-            'clinic_staff_id' => $this->doctorA->id,
-            'service_id' => $service->id,
-        ]);
-    }
-
     private function assignedAppointment(ClinicStaff $doctor, Patient $patient, Branch $branch): Appointment
     {
         return Appointment::factory()->create([
