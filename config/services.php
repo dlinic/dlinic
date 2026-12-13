@@ -77,6 +77,10 @@ return [
         'turn_ttl' => (int) env('WEBRTC_TURN_TTL', 3600),
         'turn_username' => env('WEBRTC_TURN_USERNAME'),
         'turn_credential' => env('WEBRTC_TURN_CREDENTIAL'),
+        // Cloudflare Realtime TURN: a key id and its API token; each call gets short-lived credentials.
+        'cloudflare_turn_key_id' => env('CLOUDFLARE_TURN_KEY_ID'),
+        'cloudflare_turn_api_token' => env('CLOUDFLARE_TURN_API_TOKEN'),
+        'cloudflare_turn_ttl' => (int) env('CLOUDFLARE_TURN_TTL', 14400),
     ],
 
     'twilio' => [

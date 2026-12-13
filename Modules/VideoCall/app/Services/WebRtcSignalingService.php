@@ -27,6 +27,10 @@ class WebRtcSignalingService
             $turnUrls = [config('services.webrtc.turn_url')];
         }
 
+        if ($includeTurn && ($cloudflare = $this->cloudflareTurnServers()) !== []) {
+            return array_merge($servers, $cloudflare);
+        }
+
         if ($includeTurn && $turnUrls) {
             $turn = ['urls' => count($turnUrls) === 1 ? $turnUrls[0] : array_values($turnUrls)];
             $secret = config('services.webrtc.turn_secret');
@@ -43,6 +47,60 @@ class WebRtcSignalingService
         }
 
         return $servers;
+    }
+
+    /**
+     * Short-lived TURN credentials from Cloudflare Realtime, asked for each time a participant
+     * joins. Without a key, or if Cloudflare does not answer, the call goes on with STUN only.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function cloudflareTurnServers(): array
+    {
+        $keyId = (string) config('services.webrtc.cloudflare_turn_key_id', '');
+        $token = (string) config('services.webrtc.cloudflare_turn_api_token', '');
+        if ($keyId === '' || $token === '') {
+            return [];
+        }
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::withToken($token)
+                ->acceptJson()
+                ->timeout(4)
+                ->post('https://rtc.live.cloudflare.com/v1/turn/keys/'.rawurlencode($keyId).'/credentials/generate-ice-servers', [
+                    'ttl' => max(600, (int) config('services.webrtc.cloudflare_turn_ttl', 14400)),
+                ]);
+            if (! $response->successful()) {
+                \Illuminate\Support\Facades\Log::warning('[WebRTC] Cloudflare TURN refused', ['status' => $response->status()]);
+
+                return [];
+            }
+
+            $iceServers = $response->json('iceServers');
+            // The older endpoint answers with one object instead of a list.
+            if (is_array($iceServers) && isset($iceServers['urls'])) {
+                $iceServers = [$iceServers];
+            }
+
+            return collect(is_array($iceServers) ? $iceServers : [])
+                ->filter(fn ($server) => is_array($server) && ! empty($server['username']) && ! empty($server['credential']))
+                ->map(function (array $server): array {
+                    // Browsers do not use port 53; trying it only slows the connection down.
+                    $urls = array_values(array_filter(
+                        (array) ($server['urls'] ?? []),
+                        fn ($url) => is_string($url) && ! preg_match('/:53(\?|$)/', $url)
+                    ));
+
+                    return ['urls' => $urls, 'username' => $server['username'], 'credential' => $server['credential']];
+                })
+                ->filter(fn (array $server) => $server['urls'] !== [])
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[WebRTC] Cloudflare TURN unreachable', ['error' => $e->getMessage()]);
+
+            return [];
+        }
     }
 
     /**
