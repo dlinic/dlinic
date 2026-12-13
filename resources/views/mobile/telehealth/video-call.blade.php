@@ -487,6 +487,7 @@
                 Object.assign(config, result.data, {
                     authorized: true,
                     userRole: result.data.role,
+                    iceServers: Array.isArray(result.data.ice_servers) ? result.data.ice_servers : [],
                     offerCreator: result.data.offer_creator,
                     signalUrl: result.data.signal_url,
                     pollUrl: result.data.poll_url,
@@ -795,7 +796,8 @@
 
                 // بدء اتصال WebRTC
                 const pc = createPeerConnection();
-                pollSignals();
+                // Catch up on earlier signals first, so the doctor's new offer and the answer to it are not skipped.
+                await pollSignals();
                 if (config.offerCreator) {
                     makeOffer();
                 } else if (connectionStatusText) {
@@ -884,6 +886,13 @@
             const pc = createPeerConnection();
             try {
                 if (signal.type === 'offer') {
+                    if (pc.signalingState !== 'stable' || pc.remoteDescription) {
+                        // The doctor joined again: answer the new offer on a fresh connection.
+                        pc.close();
+                        peerConnection = null;
+                        pendingIceCandidates = [];
+                        return handleSignal(signal);
+                    }
                     const normalized = normalizeSessionDescription(signal.payload);
                     await pc.setRemoteDescription(new RTCSessionDescription(normalized));
                     await flushPendingIceCandidates(pc);
@@ -891,6 +900,7 @@
                     await pc.setLocalDescription(answer);
                     sendSignal('answer', answer);
                 } else if (signal.type === 'answer') {
+                    if (pc.signalingState !== 'have-local-offer') return;
                     const normalized = normalizeSessionDescription(signal.payload);
                     await pc.setRemoteDescription(new RTCSessionDescription(normalized));
                     await flushPendingIceCandidates(pc);
@@ -925,16 +935,32 @@
             if (pollingSignals || !config.pollUrl) return;
             pollingSignals = true;
 
+            // Start from what matters now: the doctor ignores earlier tries; the patient starts
+            // at the doctor's latest offer (sent before or after the patient joined).
+            try {
+                const first = await fetch(`${config.pollUrl}?after_id=0`, { headers: authHeaders(), credentials: 'same-origin' });
+                const firstResult = await first.json();
+                const earlier = firstResult.success && Array.isArray(firstResult.data) ? firstResult.data : [];
+                const maxId = earlier.reduce((max, signal) => Math.max(max, signal.id), 0);
+                const lastOffer = config.offerCreator ? null
+                    : earlier.filter(signal => signal.type === 'offer' && signal.sender_type !== config.userRole).pop();
+                lastSignalId = lastOffer ? lastOffer.id - 1 : maxId;
+            } catch (err) {
+                console.warn('Signal sync note:', err);
+            }
+
             const poll = async () => {
                 if (isCleaningUp) return;
                 try {
-                    const url = `${config.pollUrl}?last_id=${lastSignalId}`;
+                    const url = `${config.pollUrl}?after_id=${lastSignalId}`;
                     const response = await fetch(url, { headers: authHeaders(), credentials: 'same-origin' });
                     const result = await response.json();
                     if (result.success && Array.isArray(result.data)) {
                         for (const signal of result.data) {
                             if (signal.id > lastSignalId) {
                                 lastSignalId = signal.id;
+                                // Each side reads only the other side's signals.
+                                if (signal.sender_type === config.userRole) continue;
                                 await handleSignal(signal);
                             }
                         }

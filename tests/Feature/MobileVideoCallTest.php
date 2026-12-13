@@ -296,7 +296,7 @@ class MobileVideoCallTest extends TestCase
         Sanctum::actingAs($this->patient, ['*']);
         // The offer reaches the patient whole: without its type the browser cannot read it.
         $this->withHeaders(['X-Clinic-ID' => $this->clinic->id])
-            ->getJson('/api/v1/video-calls/'.$videoCall->id.'/signals?last_id=0')
+            ->getJson('/api/v1/video-calls/'.$videoCall->id.'/signals?after_id=0')
             ->assertOk()
             ->assertJsonPath('data.0.type', 'offer')
             ->assertJsonPath('data.0.payload.type', 'offer');
@@ -371,6 +371,11 @@ class MobileVideoCallTest extends TestCase
         $response->assertSee('flipCamBtn');
         $response->assertSee('endCallBtn');
         $response->assertSee($videoCall->room_id);
+        // The room polls with the server's after_id, reads only the other side's signals and uses the server's ICE servers.
+        $response->assertSee('?after_id=', false);
+        $response->assertDontSee('?last_id=', false);
+        $response->assertSee('signal.sender_type === config.userRole', false);
+        $response->assertSee('iceServers: Array.isArray(result.data.ice_servers)', false);
     }
 
     /**
