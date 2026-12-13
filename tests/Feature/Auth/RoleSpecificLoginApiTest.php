@@ -40,4 +40,10 @@ class RoleSpecificLoginApiTest extends TestCase
         $this->get('/mobile/login?role=patient')->assertOk()->assertSee('data-role="patient"', false);
         $this->get('/mobile/login?role=doctor')->assertOk()->assertSee('data-role="doctor"', false);
     }
+
+    public function test_sign_up_link_shows_on_the_patient_tab_only(): void
+    {
+        $this->get('/mobile/login?role=patient')->assertOk()->assertSee(__('mobile.login.register_link'));
+        $this->get('/mobile/login?role=doctor')->assertOk()->assertDontSee(__('mobile.login.register_link'));
+    }
 }

@@ -118,6 +118,7 @@
             $registerUrl = '/mobile/register' . (!empty($registerParams) ? '?' . http_build_query($registerParams) : '');
         @endphp
 
+        {{-- Signing up is for patients; doctors and staff get their accounts from the clinic. --}}
         <!-- 🔹 3. Unified Sticky Action Bottom Bar (Identical to Gateway Pattern) -->
             <x-mobile.auth.sticky-bottom-action
             type="submit"
@@ -127,9 +128,9 @@
             buttonIconId="login-submit-icon"
             :btnText="__('mobile.login.submit_btn')"
             :btnIcon="null"
-            :switchText="__('mobile.login.no_account')"
-            :switchActionText="__('mobile.login.register_link')"
-            :switchActionUrl="$registerUrl"
+            :switchText="$role === 'doctor' ? null : __('mobile.login.no_account')"
+            :switchActionText="$role === 'doctor' ? null : __('mobile.login.register_link')"
+            :switchActionUrl="$role === 'doctor' ? null : $registerUrl"
             :securityText="__('mobile.login.security_badge')"
             />
 
