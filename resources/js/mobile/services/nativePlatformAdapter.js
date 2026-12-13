@@ -67,6 +67,47 @@ function cameraIndex(label) {
     const m = /camera\s*(\d+)/i.exec(label || '');
     return m ? Number(m[1]) : 99;
 }
+function canAutofocus(track) {
+    try {
+        const modes = track?.getCapabilities?.().focusMode;
+        return Array.isArray(modes) && modes.includes('continuous');
+    } catch (_) {
+        return true; // Cannot tell: keep the camera we have.
+    }
+}
+
+async function switchToAutofocusBackCamera(stream) {
+    const current = stream?.getVideoTracks?.()[0];
+    if (!current || canAutofocus(current) || typeof current.getCapabilities !== 'function') return stream;
+    try {
+        const currentId = current.getSettings?.().deviceId;
+        const backs = (await navigator.mediaDevices.enumerateDevices())
+            .filter((d) => d.kind === 'videoinput' && d.deviceId !== currentId && /back|rear|environment/i.test(d.label || ''))
+            .sort((a, b) => cameraIndex(a.label) - cameraIndex(b.label));
+        if (!backs.length) return stream;
+        for (const device of backs) {
+            stream.getTracks().forEach((t) => t.stop());
+            await new Promise((r) => setTimeout(r, 150));
+            let next = null;
+            try {
+                next = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: { deviceId: { exact: device.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                });
+            } catch (_) {}
+            if (next && canAutofocus(next.getVideoTracks()[0])) return next;
+            if (next) next.getTracks().forEach((t) => t.stop());
+        }
+        // None better: reopen the first one.
+        return await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { deviceId: { exact: currentId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        });
+    } catch (_) {
+        return stream;
+    }
+}
+
 let pendingResolve = null;
 
 export const platformCamera = {
@@ -339,6 +380,13 @@ export const platformCamera = {
                             audio: false
                         });
                     }
+                }
+
+                // Camera names stay hidden until the page has used the camera once, so the first
+                // scan may get the wide lens with fixed focus. Now that names are visible: if this
+                // lens cannot autofocus, move to a back camera that can (tried in camera order).
+                if (requestedMode === 'environment') {
+                    stream = await switchToAutofocusBackCamera(stream);
                 }
 
                 // Record active track's deviceId to lock in knownBackCameraId / knownFrontCameraId
