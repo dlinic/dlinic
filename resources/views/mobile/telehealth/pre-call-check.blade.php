@@ -6,7 +6,7 @@
         <div class="shrink-0 z-30">
             <x-mobile.header 
                 :showBack="true" 
-                :backUrl="route('mobile.telehealth.chat')" 
+                :backUrl="auth('staff')->check() ? route('mobile.doctor-admin.video-calls') : route('mobile.telehealth.chat')" 
                 :title="__('mobile.telehealth.pre_call.header')" 
                 :subtitle="__('mobile.telehealth.pre_call.subtitle')" 
                 :showMenu="false" 

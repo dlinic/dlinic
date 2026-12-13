@@ -40,7 +40,7 @@
                             <span class="material-symbols-outlined text-[16px] text-emerald-300">videocam</span>
                             <span>{{ __('الكاميرا والمايك: جاهزون للاتصال') }}</span>
                         </span>
-                        <a href="{{ route('mobile.telehealth.pre-call-check') }}" class="bg-white/20 hover:bg-white/30 text-white text-[10.5px] font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95 border border-white/25 flex items-center gap-1 shrink-0 shadow-2xs">
+                        <a href="{{ route('mobile.doctor-admin.telehealth.pre-call-check') }}" class="bg-white/20 hover:bg-white/30 text-white text-[10.5px] font-bold px-3 py-1.5 rounded-xl transition-all active:scale-95 border border-white/25 flex items-center gap-1 shrink-0 shadow-2xs">
                             <span>{{ __('فحص المعدات') }}</span>
                             <span class="material-symbols-outlined text-[13px]">arrow_back</span>
                         </a>

@@ -89,4 +89,64 @@ class VideoConsultationScreenTest extends TestCase
         $response->assertDontSee('دخول الكشف وبدء الاتصال المرئي');
         $response->assertSee('/api/v1/video-calls');
     }
+
+    public function test_doctor_opens_the_equipment_check_from_her_video_calls_screen(): void
+    {
+        [$clinic, $doctor] = $this->approvedDoctorWithVideo();
+        $session = ['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id];
+
+        $this->actingAs($doctor, 'staff')->withSession($session)
+            ->get('/mobile/doctor-admin/video-calls')
+            ->assertOk()
+            ->assertSee(route('mobile.doctor-admin.telehealth.pre-call-check'), false);
+
+        // The patient-only page sent the doctor back to the dashboard.
+        $this->actingAs($doctor, 'staff')->withSession($session)
+            ->get('/mobile/doctor-admin/telehealth/pre-call-check')
+            ->assertOk()
+            ->assertSee(route('mobile.doctor-admin.video-calls'), false);
+    }
+
+    public function test_a_call_just_after_midnight_shows_once_its_room_opens(): void
+    {
+        [$clinic, $doctor] = $this->approvedDoctorWithVideo();
+        $patient = Patient::factory()->create(['clinic_id' => $clinic->id]);
+        $this->travelTo(now()->setTime(23, 30));
+        $call = fn (string $time, string $name) => \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()->create([
+            'clinic_id' => $clinic->id, 'clinic_staff_id' => $doctor->id, 'patient_id' => $patient->id,
+            'patient_name' => $name, 'call_date' => today()->addDay()->toDateString(), 'start_time' => $time,
+            'end_time' => $time, 'room_id' => 'room_'.$name, 'call_token' => 'token_'.$name, 'call_status' => 'confirmed',
+        ]);
+        $call('00:00:00', 'MIDNIGHTCALL');
+        $call('01:00:00', 'LATERCALL');
+
+        $this->actingAs($doctor, 'staff')
+            ->withSession(['active_clinic_id' => $clinic->id, 'active_doctor_id' => $doctor->id])
+            ->get('/mobile/doctor-admin/video-calls')
+            ->assertOk()
+            ->assertSee('MIDNIGHTCALL')
+            ->assertDontSee('LATERCALL');
+    }
+
+    /** @return array{0: Clinic, 1: ClinicStaff} */
+    private function approvedDoctorWithVideo(): array
+    {
+        $clinic = Clinic::factory()->create();
+        $feature = Feature::firstOrCreate(
+            ['key' => 'video-consultations'],
+            ['name' => 'الاستشارات المرئية', 'price' => 0, 'price_type' => 'monthly', 'is_active' => true]
+        );
+        ClinicFeature::updateOrCreate(
+            ['clinic_id' => $clinic->id, 'feature_id' => $feature->id],
+            ['is_enabled' => true, 'price' => 0]
+        );
+        $doctor = ClinicStaff::factory()->create([
+            'clinic_id' => $clinic->id,
+            'staff_type' => 'doctor',
+            'kyc_status' => 'approved',
+            'is_active' => true,
+        ]);
+
+        return [$clinic, $doctor];
+    }
 }

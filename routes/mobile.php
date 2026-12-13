@@ -205,7 +205,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
     Route::redirect('/telehealth/call', '/mobile/telehealth/video-call');
     Route::redirect('/telehealth/pre-call', '/mobile/telehealth/pre-call-check');
     Route::redirect('/doctor-admin/telehealth/call', '/mobile/telehealth/video-call');
-    Route::redirect('/doctor-admin/telehealth/pre-call', '/mobile/telehealth/pre-call-check');
+    Route::redirect('/doctor-admin/telehealth/pre-call', '/mobile/doctor-admin/telehealth/pre-call-check');
 
     // Section 4.5: Mobile Notifications Center
     Route::middleware(\App\Http\Middleware\EnsureMobilePatientAccess::class)->group(function () {
@@ -256,6 +256,8 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/doctor-admin/video-calls', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'videoCalls'])->name('doctor-admin.video-calls');
         Route::post('/doctor-admin/video-calls/{id}/prescription', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'storeConsultationPrescription'])->name('doctor-admin.video-calls.prescription');
         Route::get('/doctor-admin/telehealth/audio-call', [\App\Http\Controllers\Mobile\TelehealthController::class, 'audioCall'])->name('doctor-admin.telehealth.audio-call');
+        // The doctor checks camera and microphone too; the patient-only page sent her back home.
+        Route::get('/doctor-admin/telehealth/pre-call-check', [\App\Http\Controllers\Mobile\TelehealthController::class, 'preCallCheck'])->name('doctor-admin.telehealth.pre-call-check');
         Route::get('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'clinicProfile'])->name('doctor-admin.clinic-profile');
         Route::post('/doctor-admin/clinic-profile', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'updateClinicProfile'])->name('doctor-admin.clinic-profile.update');
         Route::get('/doctor-admin/staff', [\App\Http\Controllers\Mobile\DoctorAdminHubController::class, 'staff'])->name('doctor-admin.staff');

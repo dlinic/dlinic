@@ -1366,7 +1366,16 @@ class DoctorAdminHubService
             $query = \Modules\VideoCall\Models\VideoCall::withoutGlobalScopes()
                 ->where('clinic_id', $clinic->id)
                 ->whereIn('call_status', ['confirmed', 'ongoing', 'completed', 'ended'])
-                ->where('call_date', today()->toDateString());
+                ->where(function ($days): void {
+                    // Today's calls, plus a call just after midnight whose room is already open
+                    // (rooms open an hour before): it would show only once the day turned.
+                    $days->where('call_date', today()->toDateString());
+                    $roomsOpenUntil = now()->addHour();
+                    if (! $roomsOpenUntil->isSameDay(now())) {
+                        $days->orWhere(fn ($next) => $next->where('call_date', $roomsOpenUntil->toDateString())
+                            ->where('start_time', '<=', $roomsOpenUntil->format('H:i:s')));
+                    }
+                });
 
             if ($doctor && $doctor->staff_type === 'doctor') {
                 $query->where('clinic_staff_id', $doctor->id);
