@@ -351,6 +351,34 @@ describe('NativePHP mobile navigation performance', () => {
     expect(resolved).toBe(true);
   });
 
+  it('runs an inline page script\'s on-load setup when the page is opened inside the app', async () => {
+    const calls = [];
+    const fakeDocument = {
+      readyState: 'complete',
+      querySelector: () => null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      createElement: () => ({ setAttribute() {}, remove() {}, textContent: '' }),
+      body: {
+        // The browser runs an inline script as it is appended: here, a page that waits for load.
+        appendChild: () => {
+          document.addEventListener('DOMContentLoaded', () => calls.push('ready'));
+          document.addEventListener('click', () => calls.push('click'));
+        },
+      },
+    };
+    vi.stubGlobal('document', fakeDocument);
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.stubGlobal('Event', class { constructor(type) { this.type = type; } });
+    const inline = { getAttribute: () => null, attributes: [], textContent: 'setup()' };
+
+    await executePageScripts({ querySelectorAll: () => [inline] });
+    await new Promise(resolve => setTimeout(resolve, 5));
+
+    expect(calls).toEqual(['ready']);
+    expect(fakeDocument.addEventListener).toHaveBeenCalledWith('click', expect.any(Function), undefined);
+  });
+
   it('bubbles the navigation event to global page initializers', () => {
     const events = [];
     vi.stubGlobal('CustomEvent', class {

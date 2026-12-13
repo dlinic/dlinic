@@ -579,6 +579,19 @@ function trackPageNavigationListeners(run) {
     targets.forEach((target, index) => {
         target.addEventListener = function (type, listener, options) {
             if (type === 'mobile:navigated') pageNavigationListeners.push([target, listener, options]);
+            // A page opened inside the app arrives after the document has loaded, so its
+            // "on load" setup (the video room's buttons, for one) would never run: run it now.
+            const alreadyFired = (type === 'DOMContentLoaded' && target === document && document.readyState !== 'loading')
+                || (type === 'load' && target === window && document.readyState === 'complete');
+            if (alreadyFired && listener) {
+                const handler = typeof listener === 'function' ? listener : listener.handleEvent?.bind(listener);
+                if (handler) {
+                    setTimeout(() => {
+                        try { handler.call(target, new Event(type)); } catch (error) { console.error('[inFrameNavigator] Page setup failed.', error); }
+                    }, 0);
+                }
+                return undefined;
+            }
             return originals[index].call(this, type, listener, options);
         };
     });
