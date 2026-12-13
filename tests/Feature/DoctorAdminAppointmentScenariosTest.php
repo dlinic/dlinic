@@ -275,6 +275,36 @@ class DoctorAdminAppointmentScenariosTest extends TestCase
         $this->assertTrue($pending['awaiting_approval']);
     }
 
+    public function test_opening_the_app_signed_in_goes_straight_home_not_through_login(): void
+    {
+        $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550207'])->assertStatus(201);
+        $appointment = Appointment::firstOrFail();
+        $patient = \Modules\Patient\Models\Patient::withoutGlobalScopes()->findOrFail($appointment->patient_id);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        $asPatient = fn () => $this->withSession([
+            \App\Services\Mobile\MobileBrowserSession::GUARD_KEY => 'patient',
+            \App\Services\Mobile\MobileBrowserSession::TOKEN_ID_KEY => $patient->createToken('mobile')->accessToken->id,
+            \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $appointment->clinic_id,
+        ]);
+        $asPatient()->get('/mobile/login')->assertRedirect(route('mobile.active-doctor'));
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        $staff = \Modules\Clinic\Models\ClinicStaff::withoutGlobalScopes()->findOrFail($this->secretary->id);
+        $this->withSession([
+            \App\Services\Mobile\MobileBrowserSession::GUARD_KEY => 'staff',
+            \App\Services\Mobile\MobileBrowserSession::TOKEN_ID_KEY => $staff->createToken('mobile')->accessToken->id,
+            \App\Services\Mobile\MobileBrowserSession::CLINIC_ID_KEY => $this->clinic->id,
+        ])->get('/mobile/login')->assertRedirect(route('mobile.doctor-admin.dashboard'));
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        // Not signed in: the login screen.
+        $this->get('/mobile/login')->assertOk();
+    }
+
     public function test_offline_copy_holds_only_this_clinics_bookings_still_ahead(): void
     {
         $this->walkIn(['patient_name' => 'أحمد', 'patient_phone' => '01055550206'])->assertStatus(201);

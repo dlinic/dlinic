@@ -24,6 +24,19 @@
     @endphp
     <x-slot:title>{{ $role === 'doctor' ? __('mobile.login.doctor_page_title') : __('mobile.login.patient_page_title') }}</x-slot:title>
 
+    {{-- Signed in on this phone but the server session ended: the page signs back in by
+         itself and moves on, so cover the form meanwhile instead of flashing it. --}}
+    <div id="login-restoring" class="hidden fixed inset-0 z-[300] bg-clinic-bg flex items-center justify-center">
+        <div class="w-10 h-10 rounded-full border-4 border-clinic-primary/20 border-t-clinic-primary animate-spin"></div>
+    </div>
+    <script>
+        try {
+            if (localStorage.getItem('myclinic_auth_token') && localStorage.getItem('myclinic_clinic_id')) {
+                document.getElementById('login-restoring').classList.remove('hidden');
+                setTimeout(() => document.getElementById('login-restoring')?.classList.add('hidden'), 8000);
+            }
+        } catch (_) {}
+    </script>
     <div class="h-full flex flex-col justify-between select-none relative overflow-hidden bg-clinic-bg" data-role="{{ $role }}" data-testid="{{ $role }}-login-page">
 
         <!-- 🔹 1. Unified Master Pre-Auth Header -->

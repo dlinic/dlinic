@@ -1,6 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200');
 
 @tailwind base;
 @tailwind components;
@@ -200,6 +199,13 @@ html.dark .dlinic-gradient-surface {
     font-weight: 100 700;
     font-display: block;
     src: url('../fonts/material-symbols-outlined.woff2') format('woff2');
+}
+
+/* Until the icon font is ready an icon would show as its name ("person", "lock"):
+   keep it an empty square of the same size instead. The layout adds .icons-ready. */
+html:not(.icons-ready) .material-symbols-outlined {
+    color: transparent !important;
+    width: 1em;
 }
 
 /* Material Symbols Outlined Font Setup (Anti-FOUT & Instant Rendering) */

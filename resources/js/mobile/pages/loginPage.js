@@ -27,6 +27,7 @@ class LoginPage {
             if (error?.status === 401) {
                 clearAuthData({ keepClinic: true });
             }
+            document.getElementById('login-restoring')?.classList.add('hidden');
             return;
         }
         if (!this.isSubmitting) {
@@ -70,6 +71,7 @@ class LoginPage {
         if (storedToken && storedClinicId) {
             this.restoreSessionOrReset(storedToken, storedClinicId);
         } else {
+            document.getElementById('login-restoring')?.classList.add('hidden');
             clearAuthData({ keepClinic: true });
         }
 

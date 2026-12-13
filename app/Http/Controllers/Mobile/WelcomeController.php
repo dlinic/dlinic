@@ -23,13 +23,17 @@ class WelcomeController extends Controller
      */
     public function index(Request $request): RedirectResponse
     {
+        // The app keeps its sign-in in the session (MobileBrowserSession), which the auth
+        // guards here do not load: check it too, so opening the app goes straight home.
+        $session = app(\App\Services\Mobile\MobileBrowserSession::class);
+
         // 0. If doctor/staff is authenticated, redirect directly to doctor-admin dashboard
-        if (auth('staff')->check()) {
+        if (auth('staff')->check() || $session->resolveStaff($request)) {
             return redirect()->route('mobile.doctor-admin.dashboard');
         }
 
         // 1. If patient is authenticated via web/patient guard, proceed to active doctor screen
-        if (auth('patient')->check() || auth()->check()) {
+        if (auth('patient')->check() || auth()->check() || $session->resolvePatient($request)) {
             return redirect()->route('mobile.active-doctor');
         }
 

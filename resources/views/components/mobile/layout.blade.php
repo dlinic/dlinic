@@ -659,7 +659,30 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"/>
+    {{-- The icon font ships with the app's own files (resources/fonts): start it early, and
+         show icons only once it is ready (never their names). --}}
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ \Illuminate\Support\Facades\Vite::asset('resources/fonts/material-symbols-outlined.woff2') }}">
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var ready = function () { root.classList.add('icons-ready'); };
+            if (!document.fonts || !document.fonts.forEach) { ready(); return; }
+            // The font is declared in the app's CSS, which may not be parsed yet: look for it
+            // until it shows up, ask for it, and mark the page once it has loaded.
+            var tries = 0;
+            (function check() {
+                var face = null;
+                try {
+                    document.fonts.forEach(function (f) {
+                        if (!face && String(f.family).indexOf('Material Symbols Outlined') !== -1) { face = f; }
+                    });
+                } catch (e) { ready(); return; }
+                if (face && face.status === 'loaded') { ready(); return; }
+                if (face && face.status === 'unloaded') { try { face.load(); } catch (e) {} }
+                if (++tries < 300) { setTimeout(check, 100); }
+            })();
+        })();
+    </script>
 
     <!-- Vite Assets (Tailwind CSS + Dedicated Mobile Vanilla JS Bundle) -->
     @vite(['resources/css/app.css', 'resources/js/mobile/app.js'])
