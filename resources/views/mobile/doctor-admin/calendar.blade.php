@@ -314,7 +314,7 @@
                         <span class="material-symbols-outlined text-[18px]">person_add</span>
                     </div>
                     <div>
-                        <h4 class="text-xs font-black text-clinic-text">{{ __('حجز كشف مباشر (Walk-in)') }}</h4>
+                        <h4 class="text-xs font-black text-clinic-text">{!! str_replace('(Walk-in)', '<bdi class="whitespace-nowrap">(Walk-in)</bdi>', e(__('حجز كشف مباشر (Walk-in)'))) !!}</h4>
                         <span class="text-[10px] text-clinic-muted block">{{ __('تسجيل مريض بدون تطبيق مباشرة بالاستقبال') }}</span>
                     </div>
                 </div>

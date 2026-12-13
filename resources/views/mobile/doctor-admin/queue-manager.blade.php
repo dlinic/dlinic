@@ -43,7 +43,7 @@
                 <!-- زر فتح مودال الحجز المباشر (Walk-in) -->
                 <button type="button" onclick="openWalkInModal()" class="w-full bg-gradient-to-r from-clinic-primary/15 via-clinic-primary/10 to-clinic-accent/15 hover:from-clinic-primary/20 hover:to-clinic-accent/20 text-clinic-primary border border-clinic-primary/30 rounded-2xl py-3 px-4 text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-xs cursor-pointer">
                     <span class="material-symbols-outlined text-[19px]">person_add</span>
-                    <span>{{ __('+ تسجيل حجز مباشر بالعيادة (Walk-in)') }}</span>
+                    <span>{!! str_replace('(Walk-in)', '<bdi class="whitespace-nowrap">(Walk-in)</bdi>', e(__('+ تسجيل حجز مباشر بالعيادة (Walk-in)'))) !!}</span>
                 </button>
             </div>
 
@@ -244,7 +244,7 @@
                             <span class="material-symbols-outlined text-[20px]">person_add</span>
                         </span>
                         <div>
-                            <h3 class="text-xs font-black text-clinic-text">{{ __('تسجيل حجز مباشر بالعيادة (Walk-in)') }}</h3>
+                            <h3 class="text-xs font-black text-clinic-text">{!! str_replace('(Walk-in)', '<bdi class="whitespace-nowrap">(Walk-in)</bdi>', e(__('تسجيل حجز مباشر بالعيادة (Walk-in)'))) !!}</h3>
                             <span class="text-[9.5px] text-clinic-muted font-bold block">{{ __('تسجيل مريض حاضر بالاستقبال فورياً ومنحه دوراً بالطابور') }}</span>
                         </div>
                     </div>
