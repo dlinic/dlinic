@@ -59,7 +59,8 @@ class ReconcilePendingPaymentsCommand extends Command
             $clinicsQuery->where('id', $clinicFilter);
         }
 
-        $clinics = $clinicsQuery->get();
+        // Read clinics in batches instead of all at once.
+        $clinics = $clinicsQuery->lazyById(100);
         $totalChecked = 0;
         $totalReconciled = 0;
         $failures = 0;

@@ -331,6 +331,31 @@ class SlotGenerationService
         $isToday = ($date === Carbon::today()->format('Y-m-d'));
         $currentTime = Carbon::now()->format('H:i:s');
 
+        // The day's bookings and video calls, read once (same filters as before) and
+        // matched to each slot in memory instead of two queries per slot.
+        $apptQuery = Appointment::whereDate('appointment_date', $date)
+            ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
+            // A patient moving their own booking may keep its time.
+            ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId));
+        if ($clinicStaffId && $clinicId) {
+            $apptQuery->where('clinic_id', $clinicId)->where('clinic_staff_id', $clinicStaffId);
+        } elseif ($branchId) {
+            $apptQuery->where('branch_id', $branchId)
+                ->where(function ($q) use ($clinicStaffId) {
+                    $q->where('clinic_staff_id', $clinicStaffId)
+                        ->orWhereNull('clinic_staff_id');
+                });
+        }
+        $busy = $this->timeRanges($apptQuery->get(['start_time', 'end_time']));
+        $videoBusy = [];
+        if ($clinicStaffId && $clinicId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \App\Support\TableCheck::exists('video_calls')) {
+            $videoBusy = $this->timeRanges(\Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
+                ->where('clinic_staff_id', $clinicStaffId)
+                ->whereDate('call_date', $date)
+                ->activeSlotLocks()
+                ->get(['start_time', 'end_time']));
+        }
+
         foreach ($shifts as $shift) {
             $shift = (object) $shift;
             $currentStart = Carbon::parse("{$date} {$shift->start_time}");
@@ -344,44 +369,9 @@ class SlotGenerationService
                 $slotStart = $currentStart->format('H:i:s');
                 $slotEnd = $currentStart->copy()->addMinutes($duration)->format('H:i:s');
 
-                $isBooked = false;
-
-                // 1. فحص حجوزات المواعيد في العيادة عبر كافة الفروع للطبيب
-                $apptQuery = Appointment::whereDate('appointment_date', $date)
-                    ->whereIn('status', ['confirmed', 'pending', 'rescheduled'])
-                    ->where('start_time', '<', $slotEnd)
-                    ->where('end_time', '>', $slotStart)
-                    // A patient moving their own booking may keep its time.
-                    ->when($excludeAppointmentId, fn ($q) => $q->whereKeyNot($excludeAppointmentId));
-
-                if ($clinicStaffId && $clinicId) {
-                    $apptQuery->where('clinic_id', $clinicId)->where('clinic_staff_id', $clinicStaffId);
-                } elseif ($branchId) {
-                    $apptQuery->where('branch_id', $branchId)
-                        ->where(function ($q) use ($clinicStaffId) {
-                            $q->where('clinic_staff_id', $clinicStaffId)
-                                ->orWhereNull('clinic_staff_id');
-                        });
-                }
-
-                if ($apptQuery->exists()) {
-                    $isBooked = true;
-                }
-
-                // 2. فحص حجوزات الفيديو النشطة للطبيب (Cross-Clash Prevention)
-                if (! $isBooked && $clinicStaffId && $clinicId && class_exists(\Modules\VideoCall\Models\VideoCall::class) && \App\Support\TableCheck::exists('video_calls')) {
-                    $videoClash = \Modules\VideoCall\Models\VideoCall::where('clinic_id', $clinicId)
-                        ->where('clinic_staff_id', $clinicStaffId)
-                        ->whereDate('call_date', $date)
-                        ->activeSlotLocks()
-                        ->where('start_time', '<', $slotEnd)
-                        ->where('end_time', '>', $slotStart)
-                        ->exists();
-
-                    if ($videoClash) {
-                        $isBooked = true;
-                    }
-                }
+                // 1. Bookings in the clinic for the doctor; 2. the doctor's active video calls.
+                $isBooked = $this->overlapsAny($busy, $slotStart, $slotEnd)
+                    || $this->overlapsAny($videoBusy, $slotStart, $slotEnd);
 
                 $isPast = $isToday && ($slotStart < $currentTime);
                 $isAvailable = ! $isBooked && ! $isPast;
@@ -406,6 +396,44 @@ class SlotGenerationService
         }
 
         return [$morningSlots, $eveningSlots];
+    }
+
+    /**
+     * Start/end pairs as "HH:MM:SS" strings; rows missing either time are left out
+     * (a database comparison with an empty time is never true either).
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function timeRanges(iterable $rows): array
+    {
+        $ranges = [];
+        foreach ($rows as $row) {
+            if ($row->start_time === null || $row->end_time === null || $row->start_time === '' || $row->end_time === '') {
+                continue;
+            }
+            $ranges[] = [$this->normalizeTime((string) $row->start_time), $this->normalizeTime((string) $row->end_time)];
+        }
+
+        return $ranges;
+    }
+
+    private function normalizeTime(string $time): string
+    {
+        $parts = array_map('intval', explode(':', substr($time, -8)));
+
+        return sprintf('%02d:%02d:%02d', $parts[0] ?? 0, $parts[1] ?? 0, $parts[2] ?? 0);
+    }
+
+    /** True when any range overlaps [start, end), as start_time < end AND end_time > start. */
+    private function overlapsAny(array $ranges, string $start, string $end): bool
+    {
+        foreach ($ranges as [$rangeStart, $rangeEnd]) {
+            if ($rangeStart < $end && $rangeEnd > $start) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

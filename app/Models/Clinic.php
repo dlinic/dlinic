@@ -49,6 +49,7 @@ class Clinic extends Model
         'starts_at' => 'date',
         'ends_at' => 'date',
         'archived_at' => 'datetime',
+        'subscription_suspended_at' => 'datetime',
         'write_frozen_at' => 'datetime',
         'deletion_manifest' => 'array',
     ];

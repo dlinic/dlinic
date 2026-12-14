@@ -316,97 +316,11 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
     }
 
     /** @test */
-    public function it_handles_legacy_otp_request_and_verify_with_real_schema_and_hashed_code()
+    public function the_old_patient_otp_routes_are_gone()
     {
-        $phone = '01055556666';
-
-        // 1. Request legacy OTP
-        $requestResponse = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-            'channel' => 'whatsapp',
-            'clinic_id' => $this->clinic->id,
-        ]);
-
-        $requestResponse->assertStatus(200)
-            ->assertJson([
-                'message' => 'تم إرسال كود التحقق بنجاح.',
-            ]);
-
-        $debugCode = $requestResponse->json('otp_debug_code');
-        $this->assertNotNull($debugCode);
-        $this->assertEquals(6, strlen($debugCode));
-
-        // 2. Assert in DB that code is hashed (Bcrypt) and NOT plaintext
-        $otp = PatientOtp::where('phone', $phone)->latest()->first();
-        $this->assertNotNull($otp);
-        $this->assertEquals($this->clinic->id, $otp->clinic_id);
-        $this->assertEquals('registration', $otp->purpose);
-        $this->assertFalse((bool) $otp->is_used);
-        $this->assertNotEquals($debugCode, $otp->code);
-        $this->assertTrue(Hash::check($debugCode, $otp->code));
-
-        // 3. Verify legacy OTP
-        $verifyResponse = $this->postJson('/api/patient/otp/verify', [
-            'phone' => $phone,
-            'otp_code' => $debugCode,
-            'clinic_id' => $this->clinic->id,
-        ]);
-
-        $verifyResponse->assertStatus(200)
-            ->assertJson([
-                'message' => 'تم تسجيل الدخول بنجاح.',
-                'is_new_register' => true,
-            ])
-            ->assertJsonStructure([
-                'token',
-                'patient' => [
-                    'id',
-                    'clinic_id',
-                    'name',
-                    'phone',
-                ],
-            ]);
-
-        // 4. Assert OTP is marked used
-        $this->assertTrue((bool) $otp->fresh()->is_used);
-    }
-
-    /** @test */
-    public function it_enforces_cross_clinic_tenancy_isolation_for_otp_verification()
-    {
-        $clinic2 = Clinic::create([
-            'specialty_id' => $this->clinic->specialty_id,
-            'name' => 'عيادة أخرى',
-            'doctor_name' => 'د. خالد علي',
-            'doctor_phone' => '01099998888',
-            'doctor_email' => 'other@example.com',
-            'primary_color' => '#10b981',
-            'slug' => 'other-clinic',
-            'status' => 'active',
-        ]);
-
-        $phone = '01066667777';
-
-        // Request OTP for Clinic 1
-        $requestResponse = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-            'channel' => 'sms',
-            'clinic_id' => $this->clinic->id,
-        ]);
-        $requestResponse->assertStatus(200);
-        $debugCode = $requestResponse->json('otp_debug_code');
-
-        // Attempt verification under Clinic 2 -> MUST be rejected with 403
-        $verifyResponse = $this->postJson('/api/patient/otp/verify', [
-            'phone' => $phone,
-            'otp_code' => $debugCode,
-            'clinic_id' => $clinic2->id,
-        ]);
-
-        $verifyResponse->assertStatus(403)
-            ->assertJson([
-                'message' => 'كود التحقق غير مخصص لهذه العيادة.',
-            ]);
+        // The pre-workspace OTP sign-in was removed; the app signs in through /api/v1/auth.
+        $this->postJson('/api/patient/otp/request', ['phone' => '01012345678', 'clinic_id' => $this->clinic->id])->assertNotFound();
+        $this->postJson('/api/patient/otp/verify', ['phone' => '01012345678', 'otp_code' => '123456', 'clinic_id' => $this->clinic->id])->assertNotFound();
     }
 
     /** @test */
@@ -527,72 +441,6 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
     }
 
     /** @test */
-    public function it_invalidates_otp_and_returns_500_when_otp_sender_service_fails()
-    {
-        $phone = '01033332222';
-
-        // Mock OtpSenderService to fail
-        $mockSender = $this->createMock(\App\Services\OtpSenderService::class);
-        $mockSender->method('send')->willReturn(false);
-        $this->app->instance(\App\Services\OtpSenderService::class, $mockSender);
-
-        $response = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-            'channel' => 'sms',
-            'clinic_id' => $this->clinic->id,
-        ]);
-
-        $response->assertStatus(500);
-
-        // Assert that the created OTP was immediately marked is_used = true (invalidated)
-        $otp = PatientOtp::where('phone', $phone)->latest()->first();
-        $this->assertNotNull($otp);
-        $this->assertTrue((bool) $otp->is_used);
-    }
-
-    /** @test */
-    public function it_allows_independent_otp_generation_for_same_phone_in_different_clinics()
-    {
-        $clinic2 = Clinic::create([
-            'specialty_id' => $this->clinic->specialty_id,
-            'name' => 'عيادة أخرى للتوليد',
-            'doctor_name' => 'د. هاني',
-            'doctor_phone' => '01011113333',
-            'doctor_email' => 'clinic2@example.com',
-            'primary_color' => '#3b82f6',
-            'slug' => 'clinic-two',
-            'status' => 'active',
-        ]);
-
-        $phone = '01099991111';
-
-        // 1. Request OTP for Clinic 1
-        $res1 = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-            'channel' => 'sms',
-            'clinic_id' => $this->clinic->id,
-        ]);
-        $res1->assertStatus(200);
-
-        // Immediate subsequent request in Clinic 1 gets 429 (60s lock)
-        $res1Repeat = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-            'channel' => 'sms',
-            'clinic_id' => $this->clinic->id,
-        ]);
-        $res1Repeat->assertStatus(429);
-
-        // 2. Request OTP for Clinic 2 with the same phone -> MUST SUCCEED (200) without being blocked by Clinic 1
-        $res2 = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-            'channel' => 'sms',
-            'clinic_id' => $clinic2->id,
-        ]);
-        $res2->assertStatus(200);
-        $res2->assertJson(['message' => 'تم إرسال كود التحقق بنجاح.']);
-    }
-
-    /** @test */
     public function it_enforces_account_binding_on_password_reset()
     {
         $phone = '01088882222';
@@ -682,35 +530,6 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
         // Assert the lock held by the foreign process was NOT removed
         $this->assertFalse($lockA->get(), 'Foreign lock must remain actively held');
         $foreignLock->release();
-    }
-
-    /** @test */
-    public function it_strictly_rejects_unbound_null_clinic_otp_verification()
-    {
-        $phone = '01033338888';
-        $plainCode = '888999';
-
-        // Create an unbound OTP with clinic_id = null
-        PatientOtp::create([
-            'clinic_id' => null,
-            'phone' => $phone,
-            'code' => Hash::make($plainCode),
-            'purpose' => 'registration',
-            'is_used' => false,
-            'expires_at' => now()->addMinutes(10),
-        ]);
-
-        // Attempt legacy verification against a specific clinic -> MUST be rejected with 403
-        $response = $this->postJson('/api/patient/otp/verify', [
-            'phone' => $phone,
-            'otp_code' => $plainCode,
-            'clinic_id' => $this->clinic->id,
-        ]);
-
-        $response->assertStatus(403);
-        $response->assertJson([
-            'message' => 'كود التحقق غير مخصص لهذه العيادة.',
-        ]);
     }
 
     /** @test */
@@ -819,27 +638,6 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
     }
 
     /** @test */
-    public function it_enforces_required_clinic_id_on_legacy_otp_request()
-    {
-        $phone = '01099991111';
-
-        // 1. Controller validation level
-        $response = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-        ]);
-        $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['clinic_id']);
-
-        // 2. Service level enforcement
-        $authService = app(\App\Services\Auth\UnifiedAuthService::class);
-        $serviceResult = $authService->legacyRequestOtp($phone, 'sms', null);
-
-        $this->assertFalse($serviceResult['success']);
-        $this->assertEquals(422, $serviceResult['status_code']);
-        $this->assertEquals('معرف العيادة مطلوب لإرسال كود التحقق.', $serviceResult['message']);
-    }
-
-    /** @test */
     public function it_normalizes_phone_formatting_preventing_rate_limit_bypass()
     {
         $authService = app(\App\Services\Auth\UnifiedAuthService::class);
@@ -859,58 +657,6 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
         $this->assertFalse($result2['success']);
         $this->assertEquals(429, $result2['status_code']);
         $this->assertEquals('يرجى الانتظار 60 ثانية قبل طلب كود جديد.', $result2['message']);
-    }
-
-    /** @test */
-    public function it_enforces_active_clinic_on_both_legacy_otp_request_and_verify()
-    {
-        $specialty = Specialty::first();
-        $inactiveClinic = Clinic::create([
-            'specialty_id' => $specialty->id,
-            'name' => 'عيادة متوقفة',
-            'doctor_name' => 'د. معتز سالم',
-            'doctor_phone' => '01011223344',
-            'doctor_email' => 'moataz@example.com',
-            'primary_color' => '#64748b',
-            'status' => 'suspended',
-        ]);
-
-        $phone = '01088889999';
-
-        // 1. Controller validation level: Request OTP against inactive clinic
-        $resReq = $this->postJson('/api/patient/otp/request', [
-            'phone' => $phone,
-            'clinic_id' => $inactiveClinic->id,
-        ]);
-        $resReq->assertStatus(422);
-        $resReq->assertJsonValidationErrors(['clinic_id']);
-
-        // 2. Controller validation level: Verify OTP against inactive clinic
-        $resVer = $this->postJson('/api/patient/otp/verify', [
-            'phone' => $phone,
-            'otp_code' => '123456',
-            'clinic_id' => $inactiveClinic->id,
-        ]);
-        $resVer->assertStatus(422);
-        $resVer->assertJsonValidationErrors(['clinic_id']);
-
-        // 3. Service guard level: Request OTP against inactive clinic
-        $authService = app(\App\Services\Auth\UnifiedAuthService::class);
-        $serviceReqResult = $authService->legacyRequestOtp($phone, 'sms', $inactiveClinic->id);
-        $this->assertFalse($serviceReqResult['success']);
-        $this->assertEquals(422, $serviceReqResult['status_code']);
-        $this->assertEquals('العيادة المحددة غير موجودة أو معطلة حالياً.', $serviceReqResult['message']);
-
-        // 4. Service guard level: Verify OTP against inactive clinic
-        $serviceVerResult = $authService->legacyVerifyOtp($phone, '123456', $inactiveClinic->id);
-        $this->assertFalse($serviceVerResult['success']);
-        $this->assertEquals(422, $serviceVerResult['status_code']);
-        $this->assertEquals('العيادة المحددة غير موجودة أو معطلة حالياً.', $serviceVerResult['message']);
-
-        // 5. Service guard level: Non-existent clinic
-        $nonExistentResult = $authService->legacyRequestOtp($phone, 'sms', 999999);
-        $this->assertFalse($nonExistentResult['success']);
-        $this->assertEquals(422, $nonExistentResult['status_code']);
     }
 
     /** @test */
@@ -1067,14 +813,6 @@ class UnifiedAuthSecurityHardeningTest extends TestCase
             $resReg->assertStatus(422);
             $resReg->assertJsonValidationErrors(['phone']);
 
-            // Legacy request OTP
-            $resLegacy = $this->postJson('/api/patient/otp/request', [
-                'phone' => $invalidPhone,
-                'channel' => 'sms',
-                'clinic_id' => $this->clinic->id,
-            ]);
-            $resLegacy->assertStatus(422);
-            $resLegacy->assertJsonValidationErrors(['phone']);
         }
     }
 

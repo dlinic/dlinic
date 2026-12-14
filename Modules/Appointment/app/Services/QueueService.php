@@ -289,6 +289,7 @@ class QueueService
             ->orderBy('queue_number', 'asc')
             ->orderBy('id', 'asc')
             ->get()
+            ->tap(fn ($rows) => \App\Support\Family\FamilyAccess::preloadFor($rows))
             ->map(function (Appointment $item) {
                 $statusLabels = [
                     'waiting' => __('في الانتظار (لم يحضر)'),

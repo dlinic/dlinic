@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Payment\Services;
+
+use App\Models\Clinic;
+use App\Services\ActivityLogService;
+use App\Services\Tenancy\TenantManager;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+use Modules\Clinic\Services\ClinicFeatureService;
+use Modules\Payment\Models\ClinicBilling;
+
+/**
+ * A clinic whose paid subscription has ended is stopped on its end date; paying a
+ * subscription that covers today brings it back. Only clinics the platform stopped
+ * for this reason come back by themselves: a clinic stopped or archived by an admin
+ * stays as the admin left it. A clinic with no paid subscription at all is not touched.
+ */
+class SubscriptionLifecycleService
+{
+    public function __construct(
+        private TenantManager $tenantManager,
+        private ActivityLogService $activityLogService,
+    ) {}
+
+    /** The end date of the clinic's latest paid subscription, or null when it has none. */
+    public function latestPaidEnd(Clinic $clinic): ?Carbon
+    {
+        $max = $this->tenantManager->runInDatabase($clinic->getDatabaseName(), fn () => ClinicBilling::withoutGlobalScopes()
+            ->subscriptions()
+            ->where('clinic_id', $clinic->id)
+            ->where('payment_status', 'paid')
+            ->max('ends_at'));
+
+        return $max ? Carbon::parse($max)->startOfDay() : null;
+    }
+
+    /** Stop every active clinic whose latest paid subscription ends today or earlier. Returns how many. */
+    public function suspendExpired(): int
+    {
+        $today = now()->startOfDay();
+        $count = 0;
+
+        Clinic::query()->where('status', 'active')->whereNull('archived_at')->orderBy('id')
+            ->chunkById(100, function ($clinics) use ($today, &$count): void {
+                foreach ($clinics as $clinic) {
+                    try {
+                        $end = $this->latestPaidEnd($clinic);
+                        if ($end === null || $end->gt($today)) {
+                            continue;
+                        }
+
+                        $clinic->update(['status' => 'suspended', 'subscription_suspended_at' => now()]);
+                        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+                        $this->log($clinic, 'subscription_expired_suspension',
+                            "تم إيقاف العيادة '{$clinic->name}' تلقائياً لانتهاء اشتراكها في {$end->toDateString()}.");
+                        $count++;
+                    } catch (\Throwable $e) {
+                        Log::warning('[Subscription] Could not check clinic #'.$clinic->id.' for expiry: '.$e->getMessage());
+                    }
+                }
+            });
+
+        return $count;
+    }
+
+    /** Bring back a clinic the platform stopped for an ended subscription, once a paid one covers today. */
+    public function reactivateIfRenewed(?int $clinicId): bool
+    {
+        if (! $clinicId) {
+            return false;
+        }
+
+        try {
+            $clinic = Clinic::find($clinicId);
+            if (! $clinic || $clinic->status !== 'suspended' || ! $clinic->subscription_suspended_at || $clinic->archived_at) {
+                return false;
+            }
+
+            $end = $this->latestPaidEnd($clinic);
+            if ($end === null || $end->lte(now()->startOfDay())) {
+                return false;
+            }
+
+            $clinic->update(['status' => 'active', 'subscription_suspended_at' => null]);
+            ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+            $this->log($clinic, 'subscription_renewed_reactivation',
+                "تمت إعادة تشغيل العيادة '{$clinic->name}' تلقائياً بعد تجديد اشتراكها حتى {$end->toDateString()}.");
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('[Subscription] Could not reactivate clinic #'.$clinicId.': '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /** Clinics stopped for an ended subscription that have been paid since (a safety net for the daily run). */
+    public function reactivateRenewed(): int
+    {
+        $count = 0;
+        Clinic::query()->where('status', 'suspended')->whereNotNull('subscription_suspended_at')->whereNull('archived_at')
+            ->pluck('id')->each(function ($id) use (&$count): void {
+                $count += $this->reactivateIfRenewed((int) $id) ? 1 : 0;
+            });
+
+        return $count;
+    }
+
+    private function log(Clinic $clinic, string $action, string $description): void
+    {
+        $this->tenantManager->runForRequiredClinic((int) $clinic->id, function () use ($clinic, $action, $description): void {
+            $this->activityLogService->log($clinic->id, $action, $description, $clinic, 'System', 0);
+        });
+    }
+}

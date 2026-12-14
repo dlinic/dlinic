@@ -41,7 +41,31 @@ class AppContentService
         'clinic_default_contact' => ['clinic', 'text', 'تواصل معنا', 'Contact us'],
         'clinic_default_vacation' => ['clinic', 'text', 'رسالة الإجازة', 'Vacation message'],
         'clinic_default_preparation' => ['clinic', 'lines', 'تعليمات التحضير للكشف (تعليمة في كل سطر)', 'Visit preparation (one instruction per line)'],
+
+        // The platform's own pages, /privacy-policy and /terms (store listings link here).
+        'platform_privacy' => ['platform', 'text', 'سياسة خصوصية المنصة', 'Platform privacy policy'],
+        'platform_terms' => ['platform', 'text', 'شروط وأحكام المنصة', 'Platform terms and conditions'],
     ];
+
+    /** The tabs of the admin screen. */
+    public const GROUPS = ['welcome', 'clinic', 'platform'];
+
+    /** Longest text a field takes: the platform's legal pages are longer than the rest. */
+    public static function maxLength(string $key): int
+    {
+        return (self::FIELDS[$key][0] ?? null) === 'platform' ? 20000 : 5000;
+    }
+
+    /**
+     * The platform page text for a language: the admin's text, else the built-in one,
+     * with {email} filled in.
+     */
+    public static function platformText(string $key, string $locale, string $email): string
+    {
+        $text = self::text($key, $locale) ?? (string) __('legal.'.($key === 'platform_terms' ? 'terms_body' : 'privacy_body'), [], $locale);
+
+        return strtr($text, ['{email}' => $email]);
+    }
 
     public static function storageKey(string $key, string $locale): string
     {
@@ -138,6 +162,8 @@ class AppContentService
             foreach (['terms', 'privacy', 'refund', 'about', 'contact'] as $type) {
                 $texts["clinic_default_{$type}"][$locale] = ClinicPolicy::builtInContent($type, null, $locale);
             }
+            $texts['platform_privacy'][$locale] = (string) __('legal.privacy_body', [], $locale);
+            $texts['platform_terms'][$locale] = (string) __('legal.terms_body', [], $locale);
             $texts['clinic_default_vacation'][$locale] = (string) __('العيادة في إجازة مؤقتة حالياً. للحالات الطارئة يرجى التوجه لأقرب مركز طبي معتمد.', [], $locale);
             $texts['clinic_default_preparation'][$locale] = $locale === 'ar'
                 ? implode("\n", ClinicAppointmentSetting::defaultPreparationInstructions(false)['items'])
@@ -158,7 +184,7 @@ class AppContentService
             foreach (self::LOCALES as $locale) {
                 $value = $input[$key][$locale] ?? '';
                 $value = is_string($value) ? trim(str_replace("\r\n", "\n", $value)) : '';
-                PlatformSetting::set(self::storageKey($key, $locale), mb_substr(strip_tags($value), 0, 5000));
+                PlatformSetting::set(self::storageKey($key, $locale), mb_substr(strip_tags($value), 0, self::maxLength($key)));
             }
         }
 

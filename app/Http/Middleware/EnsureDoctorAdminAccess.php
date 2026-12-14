@@ -121,6 +121,8 @@ class EnsureDoctorAdminAccess
                 $isPatientsRoute = $request->routeIs('mobile.doctor-admin.patients*')
                     || $request->is('mobile/doctor-admin/patients*');
 
+                $isMedicalRecordRoute = $request->routeIs('mobile.doctor-admin.patients.emr*', 'mobile.doctor-admin.patients.diet-instructions*');
+
                 $isVideoCallsRoute = $request->routeIs('mobile.doctor-admin.video-calls*', 'mobile.doctor-admin.telehealth.audio-call*')
                     || $request->is('mobile/doctor-admin/video-calls*', 'mobile/doctor-admin/telehealth/audio-call*');
 
@@ -138,9 +140,6 @@ class EnsureDoctorAdminAccess
 
                 $isNotificationsRoute = $request->routeIs('mobile.doctor-admin.notifications*')
                     || $request->is('mobile/doctor-admin/notifications*');
-
-                $isStoreRoute = $request->routeIs('mobile.doctor-admin.store*')
-                    || $request->is('mobile/doctor-admin/store*');
 
                 $hasPermission = false;
                 if ($staff->role) {
@@ -181,6 +180,9 @@ class EnsureDoctorAdminAccess
                             ->where('is_active', true)
                             ->exists();
                         $hasPermission = $isDoctor || $hasClinicalPermission;
+                    } elseif ($isPatientsRoute && $isMedicalRecordRoute) {
+                        // The medical record is not part of the patient directory.
+                        $hasPermission = $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY);
                     } elseif ($isPatientsRoute || $isVideoCallsRoute) {
                         $hasPermission = $staff->role->permissions()
                             ->whereIn('key', ['view_patients', 'manage_patients', 'join_video_calls', 'manage_appointments', 'manage_clinic_settings'])
@@ -194,11 +196,6 @@ class EnsureDoctorAdminAccess
                     } elseif ($isPaymentMethodsRoute || $isFinanceRoute) {
                         $hasPermission = $staff->role->permissions()
                             ->whereIn('key', ['view_payments', 'manage_billing', 'manage_clinic_settings'])
-                            ->where('is_active', true)
-                            ->exists();
-                    } elseif ($isStoreRoute) {
-                        $hasPermission = $staff->role->permissions()
-                            ->whereIn('key', ['manage_store', 'manage_clinic_settings'])
                             ->where('is_active', true)
                             ->exists();
                     } elseif ($isQaRoute) {
@@ -226,7 +223,7 @@ class EnsureDoctorAdminAccess
                     }
                 }
 
-                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isAnalyticsRoute || $isSubscriptionRoute || $isPolicyInfoRoute || $isNotificationsRoute || $isStoreRoute || $isQaRoute) && $hasPermission) {
+                if (($isStaffManagementRoute || $isBroadcastRoute || $isChatRoute || $isServicesRoute || $isCouponRoute || $isAppointmentsRoute || $isPatientsRoute || $isVideoCallsRoute || $isPrescriptionsRoute || $isRefillsRoute || $isReferralsRoute || $isPaymentMethodsRoute || $isFinanceRoute || $isAnalyticsRoute || $isSubscriptionRoute || $isPolicyInfoRoute || $isNotificationsRoute || $isQaRoute) && $hasPermission) {
                     session([
                         'active_clinic_id' => $targetClinicId,
                         'active_staff_id' => $staff->id,
@@ -333,16 +330,6 @@ class EnsureDoctorAdminAccess
                         ], 403);
                     }
                     abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية للوصول إلى محادثات العيادة.'));
-                }
-
-                if ($isStoreRoute) {
-                    if ($request->expectsJson()) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => __('غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.'),
-                        ], 403);
-                    }
-                    abort(403, __('غير مصرح: ليس لديك الصلاحية الكافية لإدارة متجر العيادة والطلبات.'));
                 }
 
                 if ($isBroadcastRoute) {
@@ -509,6 +496,8 @@ class EnsureDoctorAdminAccess
                         $isPatientsRoute = $request->routeIs('mobile.doctor-admin.patients*')
                             || $request->is('mobile/doctor-admin/patients*');
 
+                        $isMedicalRecordRoute = $request->routeIs('mobile.doctor-admin.patients.emr*', 'mobile.doctor-admin.patients.diet-instructions*');
+
                         $isVideoCallsRoute = $request->routeIs('mobile.doctor-admin.video-calls*', 'mobile.doctor-admin.telehealth.audio-call*')
                             || $request->is('mobile/doctor-admin/video-calls*', 'mobile/doctor-admin/telehealth/audio-call*');
 
@@ -543,7 +532,15 @@ class EnsureDoctorAdminAccess
                                     ->whereIn('key', ['manage_appointments', 'confirm_appointments', 'check_in_patient', 'manage_clinic_settings'])
                                     ->where('is_active', true)
                                     ->exists();
-                            } elseif ($isPatientsRoute || $isPrescriptionsRoute || $isVideoCallsRoute) {
+                            } elseif ($isPatientsRoute && $isMedicalRecordRoute) {
+                                $hasPermission = $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY);
+                            } elseif ($isPrescriptionsRoute) {
+                                // Same rule as the staff sign-in: prescriptions are clinical work.
+                                $hasPermission = $staff->staff_type === 'doctor' || $staff->role->permissions()
+                                    ->whereIn('key', ['manage_prescriptions', 'prescribe_medications', 'manage_clinic_settings'])
+                                    ->where('is_active', true)
+                                    ->exists();
+                            } elseif ($isPatientsRoute || $isVideoCallsRoute) {
                                 $hasPermission = $staff->role->permissions()
                                     ->whereIn('key', ['view_patients', 'manage_patients', 'join_video_calls', 'manage_appointments', 'manage_clinic_settings'])
                                     ->where('is_active', true)

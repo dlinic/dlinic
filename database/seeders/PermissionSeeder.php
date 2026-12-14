@@ -12,8 +12,14 @@ class PermissionSeeder extends Seeder
         $permissions = [
             [
                 'key' => 'view_patients',
-                'name' => 'عرض بيانات المرضى والملفات الطبية',
-                'description' => 'الاطلاع على سجلات المرضى والبيانات الشخصية وتاريخ الزيارات الطبية.',
+                'name' => 'عرض بيانات المرضى',
+                'description' => 'الاطلاع على بيانات التواصل وتاريخ حجوزات المرضى، من غير الملف الطبي.',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'view_medical_records',
+                'name' => 'عرض الملف الطبي للمرضى',
+                'description' => 'فتح الملف الطبي والتعليمات الغذائية والتحاليل والروشتات الخاصة بالمرضى.',
                 'is_active' => true,
             ],
             [
@@ -120,12 +126,6 @@ class PermissionSeeder extends Seeder
                 'key' => 'manage_coupons',
                 'name' => 'إدارة كوبونات الخصم',
                 'description' => 'إنشاء وتعديل وإيقاف وحذف كوبونات الخصم الخاصة بالعيادة.',
-                'is_active' => true,
-            ],
-            [
-                'key' => 'manage_store',
-                'name' => 'إدارة منتجات وطلبات المتجر',
-                'description' => 'إدارة كتالوج المتجر وطلبات الشراء والمخزون وحالات التسليم.',
                 'is_active' => true,
             ],
             [

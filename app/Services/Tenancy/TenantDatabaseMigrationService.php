@@ -40,7 +40,6 @@ class TenantDatabaseMigrationService
         'categories',
         'video_categories',
         'qa_categories',
-        'clinic_store_products',
         'clinic_video_settings',
         'patients',
 
@@ -50,9 +49,6 @@ class TenantDatabaseMigrationService
         'clinic_videos',
         'stories',
         'qa_questions',
-        'clinic_store_orders',
-        'clinic_store_favorites',
-        'clinic_store_reviews',
         'patient_dependents',
         'mobile_patient_notifications',
         'support_tickets',
@@ -66,7 +62,6 @@ class TenantDatabaseMigrationService
         'doctor_payout_requests',
         'appointments',
         'slot_reservations',
-        'appointment_waitlists',
         'chat_conversations',
         'lab_reports',
         'clinic_video_likes',
@@ -118,7 +113,6 @@ class TenantDatabaseMigrationService
         ['chat_messages', 'chat_conversation_id', 'chat_conversations', 'id', false],
         ['video_calls', 'appointment_id', 'appointments', 'id', true],
         ['video_call_signals', 'video_call_id', 'video_calls', 'id', false],
-        ['clinic_store_order_items', 'order_id', 'clinic_store_orders', 'id', false],
         ['role_permission', 'role_id', 'roles', 'id', false],
         ['role_permission', 'permission_id', 'permissions', 'id', false],
         ['staff_branches', 'clinic_staff_id', 'clinic_staff', 'id', false],
@@ -886,7 +880,6 @@ class TenantDatabaseMigrationService
      *     patients: array<int, int>,
      *     conversations: array<int, int>,
      *     video_calls: array<int, int>,
-     *     store_orders: array<int, int>
      * }
      */
     protected function collectParentIdSets(int $clinicId, string $sourceConnection): array
@@ -960,13 +953,6 @@ class TenantDatabaseMigrationService
                 }
                 $query->whereIn('video_call_id', $parentSets['video_calls']);
             },
-            'clinic_store_order_items' => function ($query) use ($parentSets): void {
-                if ($parentSets['store_orders'] === []) {
-                    $query->whereRaw('1 = 0');
-                    return;
-                }
-                $query->whereIn('order_id', $parentSets['store_orders']);
-            },
             'personal_access_tokens' => function ($query) use ($parentSets, $patientTypes, $staffTypes): void {
                 $this->applyPolymorphicOwnerFilter($query, $parentSets, $patientTypes, $staffTypes);
             },
@@ -988,7 +974,6 @@ class TenantDatabaseMigrationService
             'doctor_awards' => ['clinic_staff_id', 'clinic_staff'],
             'chat_messages' => ['chat_conversation_id', 'chat_conversations'],
             'video_call_signals' => ['video_call_id', 'video_calls'],
-            'clinic_store_order_items' => ['order_id', 'clinic_store_orders'],
         ] as $table => [$foreignKey, $parent]) {
             $filters[$table] = static fn ($query) => $query->whereIn($foreignKey, $parentIds($query, $parent));
         }

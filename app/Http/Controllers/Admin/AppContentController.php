@@ -19,7 +19,7 @@ class AppContentController extends Controller
 
     public function index(Request $request): View
     {
-        $group = $request->query('group') === 'clinic' ? 'clinic' : 'welcome';
+        $group = in_array($request->query('group'), AppContentService::GROUPS, true) ? $request->query('group') : 'welcome';
 
         return view('admin.app_content.index', [
             'group' => $group,
@@ -34,7 +34,7 @@ class AppContentController extends Controller
         $rules = [];
         foreach (array_keys(AppContentService::FIELDS) as $key) {
             foreach (AppContentService::LOCALES as $locale) {
-                $rules["content.{$key}.{$locale}"] = ['nullable', 'string', 'max:5000'];
+                $rules["content.{$key}.{$locale}"] = ['nullable', 'string', 'max:'.AppContentService::maxLength($key)];
             }
         }
         $validated = $request->validate($rules);
@@ -44,7 +44,7 @@ class AppContentController extends Controller
         $this->appContent->update(array_replace_recursive($current, $validated['content'] ?? []));
 
         return redirect()
-            ->route('admin.app-content.index', ['group' => $request->input('group') === 'clinic' ? 'clinic' : 'welcome'])
+            ->route('admin.app-content.index', ['group' => in_array($request->input('group'), AppContentService::GROUPS, true) ? $request->input('group') : 'welcome'])
             ->with('success', __('admin.app_content.saved'));
     }
 }

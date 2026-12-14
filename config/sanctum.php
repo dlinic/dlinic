@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // No token lives longer than the longest sign-in ("remember me", one year); tokens
+    // made without their own end date no longer stay valid forever.
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24 * 365),
 
     /*
     |--------------------------------------------------------------------------

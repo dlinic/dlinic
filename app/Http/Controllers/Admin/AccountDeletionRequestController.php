@@ -15,7 +15,21 @@ class AccountDeletionRequestController extends Controller
 
     public function store(Request $request)
     {
-        $patient = $request->user();
+        $user = $request->user();
+        // A workspace account (global profile) asks for all of its clinic files.
+        if ($user instanceof \Modules\Auth\Models\PatientGlobalProfile) {
+            $files = Patient::withoutGlobalScope(\App\Scopes\TenantScope::class)->where('global_profile_id', $user->id)->get();
+            abort_if($files->isEmpty(), 404);
+            $deletionRequest = null;
+            foreach ($files as $file) {
+                $deletionRequest = app(\App\Services\Tenancy\TenantManager::class)
+                    ->runForRequiredClinic((int) $file->clinic_id, fn () => $this->requests->submit($file));
+            }
+
+            return response()->json((new AccountDeletionRequestPayloadResource(['success' => true, 'request_id' => $deletionRequest->id]))->resolve($request), 202);
+        }
+
+        $patient = $user;
         // Sanctum resolves the canonical module model through the morph map, so accept the
         // base module class (App\Models\Patient extends it and is still accepted).
         abort_unless($patient instanceof Patient, 403);

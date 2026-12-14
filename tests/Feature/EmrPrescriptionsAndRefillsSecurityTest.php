@@ -32,6 +32,8 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
 
     protected ClinicStaff $staffWithPatientsA;
 
+    protected ClinicStaff $receptionA;
+
     protected ClinicStaff $staffWithoutPatientsA;
 
     protected Patient $patientA1;
@@ -138,7 +140,30 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
             'name' => 'مساعد طبي',
             'is_system' => false,
         ]);
-        $roleStaffWithPatients->permissions()->attach([$permViewPatients->id, $permManagePatients->id]);
+        // The nurse also opens medical records (a permission of its own).
+        $permMedicalRecords = Permission::firstOrCreate(
+            ['key' => 'view_medical_records'],
+            ['name' => 'عرض الملف الطبي للمرضى', 'is_active' => true]
+        );
+        $roleStaffWithPatients->permissions()->attach([$permViewPatients->id, $permManagePatients->id, $permMedicalRecords->id]);
+
+        // Reception: the patient directory and bookings, but not the medical record.
+        $permManageAppointments = Permission::firstOrCreate(
+            ['key' => 'manage_appointments'],
+            ['name' => 'إدارة المواعيد والحجوزات', 'is_active' => true]
+        );
+        $roleReception = Role::create(['clinic_id' => $this->clinicA->id, 'name' => 'استقبال', 'is_system' => false]);
+        $roleReception->permissions()->attach([$permViewPatients->id, $permManageAppointments->id]);
+        $this->receptionA = ClinicStaff::create([
+            'clinic_id' => $this->clinicA->id,
+            'role_id' => $roleReception->id,
+            'staff_type' => 'secretary',
+            'name' => 'موظف الاستقبال',
+            'email' => 'reception@clinic-a.test',
+            'phone' => '01055553333',
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+        ]);
 
         $this->staffWithPatientsA = ClinicStaff::create([
             'clinic_id' => $this->clinicA->id,
@@ -528,6 +553,33 @@ class EmrPrescriptionsAndRefillsSecurityTest extends TestCase
             ->getJson("/mobile/doctor-admin/patients/{$this->patientA1->id}/emr/quick");
 
         $emrResponse->assertStatus(403);
+    }
+
+    /**
+     * Reception sees the patient directory and bookings but not the medical record;
+     * the nurse, whose role has the medical-records permission, opens it.
+     */
+    public function test_reception_cannot_open_the_medical_record_but_the_nurse_can(): void
+    {
+        $session = fn (ClinicStaff $staff) => ['active_clinic_id' => $this->clinicA->id, 'active_staff_id' => $staff->id];
+
+        $this->actingAs($this->receptionA, 'staff')->withSession($session($this->receptionA))
+            ->getJson("/mobile/doctor-admin/patients/{$this->patientA1->id}/emr/quick")
+            ->assertStatus(403);
+        $this->actingAs($this->receptionA, 'staff')->withSession($session($this->receptionA))
+            ->get("/mobile/doctor-admin/patients/{$this->patientA1->id}/emr")
+            ->assertStatus(403);
+        $this->actingAs($this->receptionA, 'staff')->withSession($session($this->receptionA))
+            ->get('/mobile/doctor-admin/lab-reports')
+            ->assertStatus(403);
+        // The directory itself stays open to reception.
+        $this->actingAs($this->receptionA, 'staff')->withSession($session($this->receptionA))
+            ->getJson("/mobile/doctor-admin/patients/{$this->patientA1->id}")
+            ->assertOk();
+
+        $this->actingAs($this->staffWithPatientsA, 'staff')->withSession($session($this->staffWithPatientsA))
+            ->getJson("/mobile/doctor-admin/patients/{$this->patientA1->id}/emr/quick")
+            ->assertOk();
     }
 
     /**

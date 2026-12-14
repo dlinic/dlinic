@@ -31,6 +31,10 @@ Route::post('/landing/contact', [\App\Http\Controllers\LandingController::class,
     ->middleware('throttle:3,5')
     ->name('landing.contact');
 
+// The platform's public legal pages (the store listings link here).
+Route::get('/privacy-policy', [\App\Http\Controllers\LegalPageController::class, 'privacy'])->name('legal.privacy');
+Route::get('/terms', [\App\Http\Controllers\LegalPageController::class, 'terms'])->name('legal.terms');
+
 Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)
     ->middleware(['auth', 'auth.session', 'verified'])
     ->name('dashboard');

@@ -157,6 +157,7 @@ Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\Ensur
         Route::get('/profile/payment-methods', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'paymentMethods'])->name('profile.payment-methods');
         Route::get('/profile/referral', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'referral'])->name('profile.referral');
         Route::get('/profile/terms', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'terms'])->name('profile.terms');
+        Route::post('/profile/delete-account', [\App\Http\Controllers\Mobile\PatientProfileController::class, 'requestAccountDeletion'])->middleware('throttle:5,1')->name('profile.delete-account');
         Route::post('/profile/medical-history', [\App\Http\Controllers\Mobile\PatientSubScreensController::class, 'addMedicalRecord'])->name('profile.medical-history.store');
     });
 

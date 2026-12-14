@@ -1148,7 +1148,8 @@ class ClinicService
 
     private function toggleStatusWithOperationLock(Clinic $clinic, string $status): Clinic
     {
-        $updates = ['status' => $status];
+        // A status set by hand is the admin's: renewal no longer changes it.
+        $updates = ['status' => $status, 'subscription_suspended_at' => null];
         if ($status === 'active') {
             $updates['archived_at'] = null;
         }

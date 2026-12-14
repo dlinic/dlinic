@@ -131,6 +131,37 @@ class FamilyAccess
         return self::$memo[$key] ??= PatientFamilyLink::active()->where('member_profile_id', $memberProfileId)->with('guardian')->get();
     }
 
+    /**
+     * Load the guardian links of every patient in a staff list with one query, so the
+     * per-row guardianLabel()/contactPhone() calls read the memo instead of the database.
+     *
+     * @param  iterable<mixed>  $rows  patients, or rows with a ->patient
+     */
+    public static function preloadFor(iterable $rows): void
+    {
+        $profileIds = [];
+        foreach ($rows as $row) {
+            $patient = $row instanceof Patient ? $row : (is_object($row) && isset($row->patient) ? $row->patient : null);
+            $profileId = (int) ($patient?->global_profile_id ?? 0);
+            if ($profileId > 0) {
+                $profileIds[$profileId] = true;
+            }
+        }
+        $prefix = spl_object_id(request()).':guardians:';
+        $profileIds = array_values(array_filter(array_keys($profileIds), fn ($id) => ! isset(self::$memo[$prefix.$id])));
+        if ($profileIds === []) {
+            return;
+        }
+        if (count(self::$memo) + count($profileIds) > 500) {
+            self::$memo = [];
+        }
+
+        $links = PatientFamilyLink::active()->whereIn('member_profile_id', $profileIds)->with('guardian')->get()->groupBy('member_profile_id');
+        foreach ($profileIds as $id) {
+            self::$memo[$prefix.$id] = $links->get($id, collect())->values();
+        }
+    }
+
     /** "تبع سامح" label for staff screens: the first guardian's first name, or null. */
     public static function guardianLabel(?Patient $file): ?string
     {

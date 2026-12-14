@@ -22,6 +22,7 @@ Artisan::command('clinicflows:seed', function () {
     return 0;
 })->purpose('Seed the deterministic patient/doctor clinic flow fixture');
 
+Schedule::command('sanctum:prune-expired --hours=24')->daily()->onOneServer()->withoutOverlapping(30);
 Schedule::command('subscriptions:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('contracts:check-expiring')->daily()->onOneServer()->withoutOverlapping(60);
 Schedule::command('clinic-stories:delete-expired')->hourly()->onOneServer()->withoutOverlapping(30);

@@ -396,9 +396,7 @@ class PatientSubScreensController extends Controller
         abort_unless($staff instanceof ClinicStaff && $staff->is_active && $staff->clinic_id, 401, __('mobile.backend.profile.login_to_download_file'));
 
         $canReadClinicFiles = $staff->staff_type === 'doctor'
-            || $staff->hasPermission('view_patients')
-            || $staff->hasPermission('manage_patients')
-            || $staff->hasPermission('manage_prescriptions');
+            || $staff->hasPermission(\App\Support\MedicalRecordsPermission::KEY);
         abort_unless($canReadClinicFiles, 403, __('mobile.backend.profile.no_medical_download_permission'));
         $this->scopeDownloadToClinic((int) $staff->clinic_id);
 

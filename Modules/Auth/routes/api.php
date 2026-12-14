@@ -58,11 +58,6 @@ Route::middleware('auth:staff')->group(function () {
     Route::get('/staff/me', StaffMeController::class);
 });
 
-Route::post('/patient/otp/request', [PatientAuthController::class, 'requestOtp'])
-    ->middleware('throttle:auth-otp');
-Route::post('/patient/otp/verify', [PatientAuthController::class, 'verifyOtp'])
-    ->middleware('throttle:auth-otp');
-
 Route::middleware('auth:patient')->group(function () {
     Route::post('/patient/logout', [PatientAuthController::class, 'logout']);
 

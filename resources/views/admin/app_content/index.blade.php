@@ -36,6 +36,7 @@
         <nav class="ac-tabs">
             <a href="{{ route('admin.app-content.index', ['group' => 'welcome']) }}" class="{{ $group === 'welcome' ? 'active' : '' }}">{{ __('admin.app_content.tab_welcome') }}</a>
             <a href="{{ route('admin.app-content.index', ['group' => 'clinic']) }}" class="{{ $group === 'clinic' ? 'active' : '' }}">{{ __('admin.app_content.tab_clinic') }}</a>
+            <a href="{{ route('admin.app-content.index', ['group' => 'platform']) }}" class="{{ $group === 'platform' ? 'active' : '' }}">{{ __('admin.app_content.tab_platform') }}</a>
         </nav>
 
         <div class="ac-note">
@@ -45,6 +46,8 @@
                 @if ($group === 'clinic')
                     <br>{{ __('admin.app_content.hint_new_clinics') }}
                     <br>{{ __('admin.app_content.hint_placeholders') }}
+                @elseif ($group === 'platform')
+                    <br>{{ __('admin.app_content.hint_platform') }}
                 @endif
             </div>
         </div>
@@ -60,7 +63,7 @@
             @foreach ($fields as $key => [$fieldGroup, $type, $labelAr, $labelEn])
                 @php
                     $isCustom = trim($values[$key]['ar'] ?? '') !== '' || trim($values[$key]['en'] ?? '') !== '';
-                    $rows = match ($type) { 'line' => 1, 'lines' => 6, default => ($fieldGroup === 'clinic' ? 5 : 2) };
+                    $rows = match ($type) { 'line' => 1, 'lines' => 6, default => match ($fieldGroup) { 'platform' => 16, 'clinic' => 5, default => 2 } };
                 @endphp
                 <div class="ac-field">
                     <div class="ac-field__head">

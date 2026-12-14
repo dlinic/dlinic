@@ -178,7 +178,18 @@
                 safeUrl.searchParams.set('format', 'json');
                 const response = await fetch(safeUrl.toString(), { headers, credentials });
                 const data = await response.json().catch(() => ({}));
-                if (!response.ok || !data.success || !data.data_url) {
+                // Large files are not sent as JSON: download the raw file from the same address.
+                if (response.status === 413 && data.raw) {
+                    const raw = await fetch(new URL(url, window.location.href).toString(), { headers, credentials });
+                    if (!raw.ok) {
+                        throw new Error(@json(__('mobile.telehealth.chat.attachment_load_failed')));
+                    }
+                    const blob = await raw.blob();
+                    data.success = true;
+                    data.data_url = await fileToDataUrl(blob);
+                    data.mime_type = blob.type || null;
+                }
+                if (!data.success || !data.data_url) {
                     throw new Error(data.message || @json(__('mobile.telehealth.chat.attachment_load_failed')));
                 }
 

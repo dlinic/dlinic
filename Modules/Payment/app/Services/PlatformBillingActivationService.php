@@ -148,18 +148,24 @@ class PlatformBillingActivationService
             // 2. Package switch / upgrade: activate included package features
             if (! $billing->isAddon() && $operation === 'package_switch' && $billing->package_id) {
                 $package = Package::with('features:id,name,price')->find($billing->package_id);
-                if ($package) {
-                    foreach ($package->features as $feature) {
-                        $cf = ClinicFeature::withoutGlobalScopes()->firstOrNew([
-                            'clinic_id' => $clinic->id,
-                            'feature_id' => $feature->id,
-                        ]);
-                        $cf->is_enabled = true;
-                        $cf->price = $cf->price ?? $feature->price;
-                        $cf->enabled_at = $cf->enabled_at ?? now();
-                        $cf->disabled_at = null;
-                        $cf->save();
-                    }
+                $startsLater = $activationMode !== 'immediate'
+                    && $billing->starts_at
+                    && $billing->starts_at->copy()->startOfDay()->gt(now()->startOfDay());
+                if ($package && $startsLater) {
+                    // Starts after the current period: the clinic keeps what it paid for until then,
+                    // and the daily run switches the features on the start date.
+                    $billing->update(['activation_metadata' => array_merge(
+                        is_array($billing->activation_metadata) ? $billing->activation_metadata : [],
+                        ['package_switch_pending' => true]
+                    )]);
+                    app(ActivityLogService::class)->log(
+                        $clinic->id,
+                        'self_service_package_scheduled',
+                        "تم سداد باقة '{$package->name}' وستُطبّق مميزاتها في {$billing->starts_at->toDateString()} (الفاتورة #{$billing->id}).",
+                        $billing
+                    );
+                } elseif ($package) {
+                    $this->switchToPackageFeatures($clinic, $package);
                     $activated = true;
                 }
 
@@ -207,6 +213,94 @@ class PlatformBillingActivationService
     }
 
     /** Retry pending events independently; one clinic/event cannot suppress the rest. */
+    /**
+     * The clinic's features follow its package: the package's features are on, and any other
+     * feature stops, unless the clinic still pays for it separately as an add-on.
+     */
+    private function switchToPackageFeatures(Clinic $clinic, Package $package): void
+    {
+        $now = now();
+        $packageFeatureIds = [];
+        foreach ($package->features as $feature) {
+            $packageFeatureIds[] = (int) $feature->id;
+            $cf = ClinicFeature::withoutGlobalScopes()->firstOrNew([
+                'clinic_id' => $clinic->id,
+                'feature_id' => $feature->id,
+            ]);
+            $cf->is_enabled = true;
+            $cf->price = $cf->price ?? $feature->price;
+            $cf->enabled_at = $cf->enabled_at ?? $now;
+            $cf->disabled_at = null;
+            $cf->save();
+        }
+
+        $paidAddonFeatureIds = ClinicBilling::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->whereNotNull('feature_id')
+            ->where('payment_status', 'paid')
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhereDate('ends_at', '>', $now->toDateString()))
+            ->pluck('feature_id')->map(fn ($id) => (int) $id)->all();
+
+        ClinicFeature::withoutGlobalScopes()
+            ->where('clinic_id', $clinic->id)
+            ->where('is_enabled', true)
+            ->whereNotIn('feature_id', array_merge($packageFeatureIds, $paidAddonFeatureIds))
+            ->get()
+            ->each(function (ClinicFeature $cf) use ($now): void {
+                $cf->is_enabled = false;
+                $cf->disabled_at = $now;
+                $cf->save();
+            });
+    }
+
+    /**
+     * Package switches paid to start after the current period whose start date has come:
+     * apply them now. Run daily. Returns how many were applied.
+     */
+    public function applyDueScheduledSwitches(): int
+    {
+        $applied = 0;
+        foreach ($this->tenantManager->getDistinctDatabases() as $database) {
+            $due = $this->tenantManager->runInDatabase((string) $database, fn () => ClinicBilling::withoutGlobalScopes()
+                ->where('payment_status', 'paid')
+                ->whereNotNull('package_id')
+                ->whereDate('starts_at', '<=', now()->toDateString())
+                ->where('activation_metadata->package_switch_pending', true)
+                ->get(['id', 'clinic_id']));
+
+            foreach ($due as $row) {
+                try {
+                    $this->tenantManager->runForRequiredClinic((int) $row->clinic_id, function () use ($row, &$applied): void {
+                        $clinic = Clinic::find($row->clinic_id);
+                        $billing = ClinicBilling::withoutGlobalScopes()->find($row->id);
+                        $package = $billing ? Package::with('features:id,name,price')->find($billing->package_id) : null;
+                        if (! $clinic || ! $billing || ! $package) {
+                            return;
+                        }
+                        DB::connection((new ClinicFeature)->getConnectionName())->transaction(function () use ($clinic, $billing, $package): void {
+                            $this->switchToPackageFeatures($clinic, $package);
+                            $metadata = is_array($billing->activation_metadata) ? $billing->activation_metadata : [];
+                            unset($metadata['package_switch_pending']);
+                            $billing->update(['activation_metadata' => $metadata + ['package_switch_applied_at' => now()->toIso8601String()]]);
+                            app(ActivityLogService::class)->log(
+                                $clinic->id,
+                                'self_service_package_activated',
+                                "تم تطبيق مميزات باقة '{$package->name}' للعيادة في موعد بدايتها (الفاتورة #{$billing->id}).",
+                                $billing
+                            );
+                        });
+                        ClinicFeatureService::forgetClinicCaches((int) $clinic->id, $clinic->slug);
+                        $applied++;
+                    });
+                } catch (\Throwable $e) {
+                    Log::warning('[PackageSwitch] Could not apply scheduled switch #'.$row->id.': '.$e->getMessage());
+                }
+            }
+        }
+
+        return $applied;
+    }
+
     public function reconcileClinic(int $clinicId): int
     {
         return $this->tenantManager->runForRequiredClinicReadOnly($clinicId, fn () => $this->reconcileInClinicContext($clinicId));

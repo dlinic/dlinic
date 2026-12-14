@@ -39,7 +39,14 @@
             <!-- 6. Logout Action Button -->
             <x-mobile.profile.logout-button/>
 
+            <!-- 7. Delete my account -->
+            <x-mobile.profile.delete-account/>
+
         </div>
 
     </div>
+
+    <x-slot:modals>
+        <x-mobile.profile.delete-account-sheet/>
+    </x-slot:modals>
 </x-mobile.layout>

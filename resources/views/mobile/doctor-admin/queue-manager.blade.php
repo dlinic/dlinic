@@ -1,3 +1,8 @@
+@php
+    // The quick medical record needs the medical-records permission (the doctor always has it).
+    $emrViewer = auth('staff')->user() ?? \Modules\Clinic\Models\ClinicStaff::find(session('active_staff_id') ?? session('active_doctor_id'));
+    $canOpenEmr = \App\Support\DoctorAdminAccess::allows($emrViewer, 'mobile.doctor-admin.patients.emr.quick');
+@endphp
 <x-mobile.layout :activeTab="'dashboard'">
     <x-slot:title>{{ __('إدارة وتنظيم طابور العيادة -') }} {{ $data['clinic_name'] ?? __('العيادة') }}</x-slot:title>
 
@@ -173,7 +178,7 @@
 
                             <div class="action-buttons-container flex items-center gap-1.5 flex-wrap">
                                 @if ($isInside)
-                                    @if (!empty($qp['patient_id']))
+                                    @if (!empty($qp['patient_id']) && $canOpenEmr)
                                         <button type="button" onclick="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="h-8 px-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center gap-1 text-[11px] font-bold shadow-2xs transition-all active:scale-95 cursor-pointer" title="{{ __('الملف السريري EMR') }}">
                                             <span class="material-symbols-outlined text-[15px]">clinical_notes</span>
                                             <span>EMR</span>
@@ -198,7 +203,7 @@
                                         <span class="material-symbols-outlined text-[16px] text-emerald-600 hover:text-rose-600">check_circle</span>
                                     </button>
                                 @elseif (! $isDone)
-                                    @if (!empty($qp['patient_id']))
+                                    @if (!empty($qp['patient_id']) && $canOpenEmr)
                                         <button type="button" onclick="openEmrModal(@js($qp['patient_id']), @js($qp['name']))" class="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500 text-indigo-600 hover:text-white border border-indigo-500/25 flex items-center justify-center transition-all active:scale-90 shadow-2xs cursor-pointer" title="{{ __('الملف السريري EMR') }}">
                                             <span class="material-symbols-outlined text-[16px]">clinical_notes</span>
                                         </button>

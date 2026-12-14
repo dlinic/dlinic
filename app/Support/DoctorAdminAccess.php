@@ -46,6 +46,9 @@ class DoctorAdminAccess
         'queue*' => ['manage_appointments', 'confirm_appointments', 'check_in_patient', self::CLINIC_SETTINGS],
         'prescriptions*' => ['manage_prescriptions', 'prescribe_medications', self::CLINIC_SETTINGS],
         'refills*' => ['manage_prescriptions', 'prescribe_medications', self::CLINIC_SETTINGS],
+        // Medical records: only with the medical-records permission (listed before 'patients*').
+        'patients.emr*' => [\App\Support\MedicalRecordsPermission::KEY],
+        'patients.diet-instructions*' => [\App\Support\MedicalRecordsPermission::KEY],
         'patients*' => ['view_patients', 'manage_patients', 'join_video_calls', 'manage_appointments', self::CLINIC_SETTINGS],
         'video-calls*' => ['view_patients', 'manage_patients', 'join_video_calls', 'manage_appointments', self::CLINIC_SETTINGS],
         'telehealth*' => ['view_patients', 'manage_patients', 'join_video_calls', 'manage_appointments', self::CLINIC_SETTINGS],
@@ -54,7 +57,6 @@ class DoctorAdminAccess
         'revenue-report*' => ['view_payments', 'manage_billing', self::CLINIC_SETTINGS],
         'finance*' => ['view_payments', 'manage_billing', self::CLINIC_SETTINGS],
         'payments*' => ['view_payments', 'manage_billing', self::CLINIC_SETTINGS],
-        'store*' => ['manage_store', self::CLINIC_SETTINGS],
         'qa*' => ['manage_chat', self::CLINIC_SETTINGS],
         'analytics*' => ['view_analytics', 'manage_reports', self::CLINIC_SETTINGS],
         'subscription*' => ['manage_subscriptions'],
@@ -75,7 +77,7 @@ class DoctorAdminAccess
         'stories*' => ['manage_media', self::CLINIC_SETTINGS],
         'videos-upload*' => ['manage_media', self::CLINIC_SETTINGS],
         'video-categories*' => ['manage_media', self::CLINIC_SETTINGS],
-        'lab-reports*' => ['view_patients', 'manage_patients', self::CLINIC_SETTINGS],
+        'lab-reports*' => [\App\Support\MedicalRecordsPermission::KEY],
     ];
 
     /**

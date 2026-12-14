@@ -367,6 +367,10 @@
                                 credentials: 'same-origin',
                             });
                             const data = await response.json().catch(() => ({}));
+                            if (response.status === 413 && data.raw) {
+                                const raw = await fetch(new URL(url, window.location.href).toString(), { headers: getChatHeaders(), credentials: 'same-origin' });
+                                if (raw.ok) return URL.createObjectURL(await raw.blob());
+                            }
                             if (!response.ok || !data.success || !data.data_url) {
                                 throw new Error(data.message || CHAT_I18N.attachmentLoadFailed);
                             }

@@ -82,14 +82,6 @@ class FeatureSeeder extends Seeder
                 'price_type' => 'monthly',
                 'is_active' => true,
             ],
-            [
-                'name' => 'متجر العيادة والمستلزمات الطبية',
-                'key' => 'clinic-store',
-                'description' => 'إتاحة كتالوج المنتجات والمستلزمات الطبية والطلب المباشر من خلال تطبيق المريض.',
-                'price' => 350.00,
-                'price_type' => 'monthly',
-                'is_active' => true,
-            ],
         ];
 
         foreach ($features as $feature) {

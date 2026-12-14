@@ -1484,9 +1484,9 @@ class DoctorAdminHubController extends Controller
         $servedMime = $safeInline ? $mimeType : 'application/octet-stream';
 
         if ($request->query('format') === 'json') {
-            // Base64 in JSON holds the whole file in memory: refuse anything larger than an upload can be.
-            if ((int) \Illuminate\Support\Facades\Storage::disk($disk)->size($message->attachment_path) > 25 * 1024 * 1024) {
-                abort(413, __('الملف أكبر من أن يُحمَّل بهذه الطريقة.'));
+            // Base64 in JSON holds the whole file in memory: larger files are downloaded raw by the app.
+            if (\App\Support\ChatAttachmentJson::tooLarge((int) \Illuminate\Support\Facades\Storage::disk($disk)->size($message->attachment_path))) {
+                return \App\Support\ChatAttachmentJson::useRawDownload();
             }
             $content = \Illuminate\Support\Facades\Storage::disk($disk)->get($message->attachment_path);
 

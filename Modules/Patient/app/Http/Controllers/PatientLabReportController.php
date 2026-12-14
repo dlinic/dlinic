@@ -110,9 +110,8 @@ class PatientLabReportController extends Controller
             return true;
         }
 
-        return $user->hasPermission('view_patients')
-            || $user->hasPermission('manage_patients')
-            || $user->hasPermission('manage_prescriptions');
+        // Reading medical files needs the medical-records permission, not the patient directory.
+        return $user->hasPermission(\App\Support\MedicalRecordsPermission::KEY);
     }
 
     /**

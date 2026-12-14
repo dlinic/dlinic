@@ -30,6 +30,23 @@ class ClinicBilling extends Model
 
     protected $table = 'clinic_billing';
 
+    /**
+     * A paid subscription that covers today brings back a clinic the platform stopped
+     * when its previous subscription ended (once the save is committed).
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (self $billing): void {
+            if ($billing->payment_status !== 'paid' || $billing->feature_id || ($billing->invoice_type && $billing->invoice_type !== self::TYPE_SUBSCRIPTION)) {
+                return;
+            }
+            $clinicId = (int) $billing->clinic_id;
+            \Illuminate\Support\Facades\DB::connection($billing->getConnectionName())->afterCommit(
+                static fn () => app(\Modules\Payment\Services\SubscriptionLifecycleService::class)->reactivateIfRenewed($clinicId)
+            );
+        });
+    }
+
     protected $attributes = [
         'invoice_type' => self::TYPE_SUBSCRIPTION,
     ];

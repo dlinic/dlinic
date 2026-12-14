@@ -150,8 +150,8 @@ class LandingPageService
             'landing_footer_about_en' => 'Dlinic is an integrated healthcare platform connecting patients with clinics and doctors through a fast mobile experience.',
             'landing_footer_copyright_ar' => 'جميع الحقوق محفوظة © دلينيك (Dlinic)',
             'landing_footer_copyright_en' => 'All rights reserved © Dlinic',
-            'landing_privacy_url' => '/mobile/privacy-policy',
-            'landing_terms_url' => '/mobile/terms',
+            'landing_privacy_url' => '/privacy-policy',
+            'landing_terms_url' => '/terms',
 
             // Interactive Chatbot (100% Free Rule-Based for Doctors/Clinics)
             'landing_chatbot_enabled' => '1',

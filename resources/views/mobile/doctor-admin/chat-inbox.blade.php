@@ -340,6 +340,10 @@
                         credentials: 'same-origin',
                     });
                     const result = await response.json().catch(() => ({}));
+                    if (response.status === 413 && result.raw) {
+                        const raw = await fetch(new URL(url, window.location.href).toString(), { headers: getDoctorChatHeaders(), credentials: 'same-origin' });
+                        if (raw.ok) return URL.createObjectURL(await raw.blob());
+                    }
                     if (!response.ok || !result.success || !result.data_url) {
                         throw new Error(result.message || {{ \Illuminate\Support\Js::from(__('تعذر تحميل المرفق.')) }});
                     }

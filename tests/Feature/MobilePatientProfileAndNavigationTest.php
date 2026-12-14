@@ -232,4 +232,30 @@ class MobilePatientProfileAndNavigationTest extends TestCase
         $response->assertSee('branch_id='.$this->branch1->id);
         $response->assertSee('branch_id='.$this->branch2->id);
     }
+    /** The patient can ask to delete their account; the profile then shows the request is under review. */
+    public function test_patient_can_request_account_deletion_from_the_profile(): void
+    {
+        $this->actingAs($this->patient, 'patient')
+            ->get('/mobile/profile?clinic_id='.$this->clinic->id)
+            ->assertOk()
+            ->assertSee('حذف حسابي');
+
+        $this->actingAs($this->patient, 'patient')
+            ->postJson('/mobile/profile/delete-account?clinic_id='.$this->clinic->id)
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('account_deletion_requests', ['patient_id' => $this->patient->id, 'status' => 'pending']);
+
+        // Asking twice does not open a second request.
+        $this->actingAs($this->patient, 'patient')
+            ->postJson('/mobile/profile/delete-account?clinic_id='.$this->clinic->id)
+            ->assertOk();
+        $this->assertSame(1, \Modules\Patient\Models\AccountDeletionRequest::where('patient_id', $this->patient->id)->count());
+
+        $this->actingAs($this->patient, 'patient')
+            ->get('/mobile/profile?clinic_id='.$this->clinic->id)
+            ->assertOk()
+            ->assertSee('طلب حذف حسابك قيد المراجعة.');
+    }
 }

@@ -953,6 +953,7 @@ class DoctorAdminHubService
                     $nextService = null;
                     $nextTime = null;
 
+                    \App\Support\Family\FamilyAccess::preloadFor($appointments);
                     foreach ($appointments as $index => $appt) {
                         $ticketNum = (string) ($appt->queue_number ?: ($index + 1));
                         $pName = $appt->patient?->name ?? __('مريض بالعيادة');
@@ -1415,6 +1416,7 @@ class DoctorAdminHubService
                 }
             }
 
+            \App\Support\Family\FamilyAccess::preloadFor($calls);
             $calls = $calls->map(function ($call) use ($prescriptionByCall) {
                 $hasPrescription = false;
                 $prescriptionId = null;
@@ -5042,6 +5044,7 @@ HTML;
                     9 => __('سبتمبر'), 10 => __('أكتوبر'), 11 => __('نوفمبر'), 12 => __('ديسمبر'),
                 ];
 
+                \App\Support\Family\FamilyAccess::preloadFor($appointments);
                 foreach ($appointments as $apt) {
                     $aptDate = Carbon::parse($apt->appointment_date);
                     $isToday = $aptDate->isToday();
@@ -5868,6 +5871,7 @@ HTML;
                 ->get();
 
             $list = [];
+            \App\Support\Family\FamilyAccess::preloadFor($appointments);
             foreach ($appointments as $apt) {
                 $startTime = $apt->start_time ? Carbon::parse($apt->start_time) : null;
                 $timeFormatted = $startTime ? $startTime->format('g:i').' '.($startTime->format('A') === 'AM' ? __('ص') : __('م')) : '';
@@ -6413,7 +6417,7 @@ HTML;
         // Bounded window: the whole prescription history was hydrated on every
         // screen load; the newest 100 rows cover the visible list and search
         // filters, and the summary counters below stay exact.
-        $prescriptions = $query->latest('prescription_date')->latest('id')->limit(100)->get()->map(function ($rx) {
+        $prescriptions = $query->latest('prescription_date')->latest('id')->limit(100)->get()->tap(fn ($rows) => \App\Support\Family\FamilyAccess::preloadFor($rows))->map(function ($rx) {
             return [
                 'id' => $rx->id,
                 'code' => 'RX-'.$rx->id, // same number the patient sees
@@ -6984,7 +6988,7 @@ HTML;
             });
         }
 
-        $requests = $query->latest()->get()->map(function ($req) {
+        $requests = $query->latest()->get()->tap(fn ($rows) => \App\Support\Family\FamilyAccess::preloadFor($rows))->map(function ($req) {
             $rx = $req->prescription;
 
             return [

@@ -198,6 +198,28 @@ class ChatMessageApiTest extends TestCase
         ]);
     }
 
+    /** A file over 2 MB is not sent as JSON: the app is told to download it raw from the same address. */
+    public function test_large_attachment_is_downloaded_raw_instead_of_json(): void
+    {
+        Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);
+
+        $bigPdf = UploadedFile::fake()->createWithContent('Big_Scan.pdf', "%PDF-1.4\n".str_repeat('A', 3 * 1024 * 1024));
+        $messageId = $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->postJson("/api/v1/chat/conversations/{$this->conversation->id}/messages", [
+                'type' => 'attachment',
+                'attachment' => $bigPdf,
+            ])->assertStatus(201)->json('data.id');
+
+        $url = "/api/v1/chat/conversations/{$this->conversation->id}/messages/{$messageId}/attachment";
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->getJson($url.'?format=json')
+            ->assertStatus(413)
+            ->assertJsonPath('raw', true);
+        $this->withHeader('X-Clinic-ID', (string) $this->clinic->id)
+            ->get($url)
+            ->assertOk();
+    }
+
     public function test_patient_can_send_multiple_json_attachments_and_preview_safely(): void
     {
         Sanctum::actingAs($this->patient, ['clinic:'.$this->clinic->id]);

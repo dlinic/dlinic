@@ -393,9 +393,6 @@ class MobileAndPaymentResourceContractTest extends TestCase
         $workspacePayload = (new \Modules\Clinic\Http\Resources\PatientWorkspaceResource($patient))->resolve();
         $this->assertArrayNotHasKey('joined_at', $workspacePayload);
 
-        $legacyPatientPayload = (new \Modules\Auth\Http\Resources\LegacyPatientAuthResource($patient))->resolve();
-        $this->assertArrayNotHasKey('phone_verified_at', $legacyPatientPayload);
-
         $patientPayload = (new \Modules\Patient\Http\Resources\ClinicPatientResource($patient))->resolve();
         $this->assertArrayNotHasKey('created_at', $patientPayload);
 

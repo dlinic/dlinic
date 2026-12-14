@@ -423,6 +423,8 @@ return [
         'title' => 'App content',
         'subtitle' => 'Welcome screen texts, and the default texts every new clinic starts with.',
         'tab_welcome' => 'Welcome screens',
+        'tab_platform' => 'Platform terms and privacy',
+        'hint_platform' => 'Shown on the public pages /privacy-policy and /terms, which the Google Play and App Store listings link to. A line starting with ## is a heading, and {email} becomes the contact email.',
         'tab_clinic' => 'New clinic texts',
         'hint_empty' => 'Leave a field empty to keep the built-in text.',
         'hint_placeholders' => 'Write {clinic} for the clinic name and {doctor} for the doctor name.',
