@@ -224,10 +224,14 @@ class ScheduleManagementService
             ? app(\Modules\Notification\Services\PushNotificationService::class)
             : (class_exists(\Modules\Notification\Services\PushNotificationService::class) ? app(\Modules\Notification\Services\PushNotificationService::class) : null);
 
+        $appointmentService = app(\Modules\Appointment\Services\AppointmentService::class);
         foreach ($appointments as $appointment) {
             $fromStatus = $appointment->status;
+            // Paid online: refunded automatically, as when a whole day is cancelled.
+            [$paymentStatus, $refundNote] = $appointmentService->refundForClinicCancellation($appointment, 'عطلة طارئة بالعيادة');
             $appointment->status = 'cancelled';
-            $appointment->rejection_reason = "عطلة طارئة / تعديل مواعيد العمل: {$reason}";
+            $appointment->payment_status = $paymentStatus;
+            $appointment->rejection_reason = "عطلة طارئة / تعديل مواعيد العمل: {$reason}".$refundNote;
             $appointment->save();
 
             if (\Illuminate\Support\Facades\Schema::hasTable('slot_reservations')) {

@@ -68,8 +68,8 @@ class AppointmentService
             return $error;
         }
 
-        // Clean any expired pending appointments for this clinic to release slots & capacity
-        $this->cancelExpiredPaymentAppointments($clinicId);
+        // Expired payment holds are released by the scheduled appointments:cancel-expired-payments
+        // (every 5 minutes), not here: booking no longer waits on Paymob for other patients' holds.
 
         // 2. Validate branch belongs to clinic
         $branchId = (int) $data['branch_id'];
@@ -1165,27 +1165,8 @@ class AppointmentService
             ->get();
 
         foreach ($affectedAppointments as $apt) {
-            $paymentStatus = $apt->payment_status;
-            $cancellationReason = 'تم إلغاء جميع مواعيد هذا اليوم من قِبل العيادة.';
-
-            if (in_array($apt->payment_status, ['paid', 'partial_paid'], true) && (float) $apt->paid_amount > 0) {
-                if ($this->isOnlinePaymentMethod($apt->payment_method)) {
-                    $refundResult = $this->attemptOnlineRefund(
-                        $apt,
-                        (float) $apt->paid_amount,
-                        'إلغاء جميع مواعيد اليوم'
-                    );
-
-                    if ($refundResult['success']) {
-                        $paymentStatus = 'refunded';
-                        $cancellationReason .= ' تم رد المبلغ المسدد إلكترونياً.';
-                    } else {
-                        $cancellationReason .= ' تعذر رد المبلغ إلكترونياً وسيتم مراجعته من إدارة العيادة.';
-                    }
-                } else {
-                    $cancellationReason .= ' يجب رد المبلغ نقداً من استقبال العيادة.';
-                }
-            }
+            [$paymentStatus, $refundNote] = $this->refundForClinicCancellation($apt, 'إلغاء جميع مواعيد اليوم');
+            $cancellationReason = 'تم إلغاء جميع مواعيد هذا اليوم من قِبل العيادة.'.$refundNote;
 
             DB::transaction(function () use ($apt, $paymentStatus, $cancellationReason, $actingUser) {
                 $lockedAppointment = Appointment::withoutGlobalScopes()
@@ -3119,8 +3100,8 @@ class AppointmentService
             return $this->error(400, __('هذا الموعد تم سداده مسبقاً.'));
         }
 
-        // Check for any expired pending appointments for this clinic
-        $this->cancelExpiredPaymentAppointments((int) $appointment->clinic_id);
+        // This booking only: a patient whose payment deadline passed cannot start paying for it.
+        $this->cancelExpiredPaymentAppointments((int) $appointment->clinic_id, (int) $appointment->id);
         $appointment->refresh();
 
         if (in_array($appointment->status, ['rejected', 'cancelled'], true)) {
@@ -4086,7 +4067,7 @@ class AppointmentService
         }
     }
 
-    public function cancelExpiredPaymentAppointments(?int $clinicId = null): int
+    public function cancelExpiredPaymentAppointments(?int $clinicId = null, ?int $appointmentId = null): int
     {
         if (! \Illuminate\Support\Facades\Schema::hasColumn('appointments', 'payment_method')) {
             return 0;
@@ -4095,6 +4076,7 @@ class AppointmentService
         $now = Carbon::now();
         $expiredAppointments = Appointment::withoutGlobalScopes()
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->when($appointmentId, fn ($q) => $q->whereKey($appointmentId))
             ->whereIn('status', ['pending', 'confirmed'])
             ->where(function ($query) {
                 $query->whereIn('payment_method', ['online_paymob', 'card', 'wallet', 'paymob_card', 'paymob_wallet', 'paymob_cash', self::PAYMENT_METHOD_NOT_CHOSEN])
@@ -4757,6 +4739,29 @@ class AppointmentService
      *
      * @return array{success: bool, outcome_unknown?: bool, message?: string}
      */
+    /**
+     * Money back when the clinic cancels a paid booking (a whole day cancelled, or an
+     * emergency closure): online payments are refunded through the gateway, cash is
+     * left to the front desk. Returns the new payment status and a note for the reason.
+     *
+     * @return array{0: string|null, 1: string}
+     */
+    public function refundForClinicCancellation(Appointment $appointment, string $reason): array
+    {
+        if (! in_array($appointment->payment_status, ['paid', 'partial_paid'], true) || (float) $appointment->paid_amount <= 0) {
+            return [$appointment->payment_status, ''];
+        }
+        if (! $this->isOnlinePaymentMethod($appointment->payment_method)) {
+            return [$appointment->payment_status, ' يجب رد المبلغ نقداً من استقبال العيادة.'];
+        }
+
+        $refundResult = $this->attemptOnlineRefund($appointment, (float) $appointment->paid_amount, $reason);
+
+        return $refundResult['success']
+            ? ['refunded', ' تم رد المبلغ المسدد إلكترونياً.']
+            : [$appointment->payment_status, ' تعذر رد المبلغ إلكترونياً وسيتم مراجعته من إدارة العيادة.'];
+    }
+
     private function attemptOnlineRefund(Appointment $appointment, float $amount, string $reason): array
     {
         if ($amount <= 0) {

@@ -301,6 +301,47 @@ class ScheduleAndSlotsTest extends TestCase
     }
 
     /** @test */
+    public function closing_a_day_refunds_bookings_paid_online_and_leaves_cash_to_reception()
+    {
+        $token = $this->doctor->createToken('test_token', ['guard:staff', 'clinic:' . $this->clinic->id])->plainTextToken;
+        $futureDate = Carbon::now()->addDays(16)->format('Y-m-d');
+        $base = [
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'patient_id' => $this->patient->id,
+            'clinic_staff_id' => $this->doctor->id, 'appointment_date' => $futureDate, 'status' => 'confirmed',
+            'payment_status' => 'paid', 'paid_amount' => 200,
+        ];
+        $online = Appointment::create($base + ['start_time' => '10:00:00', 'end_time' => '10:30:00', 'payment_method' => 'paymob_card']);
+        $cash = Appointment::create($base + ['start_time' => '11:00:00', 'end_time' => '11:30:00', 'payment_method' => 'cash']);
+
+        // The gateway call itself is covered by the refund tests; here: the closure asks for it.
+        $service = \Mockery::mock(\Modules\Appointment\Services\AppointmentService::class)->makePartial();
+        $service->shouldReceive('refundForClinicCancellation')
+            ->withArgs(fn ($apt) => (int) $apt->id === (int) $online->id)
+            ->once()
+            ->andReturn(['refunded', ' تم رد المبلغ المسدد إلكترونياً.']);
+        $service->shouldReceive('refundForClinicCancellation')
+            ->withArgs(fn ($apt) => (int) $apt->id === (int) $cash->id)
+            ->once()
+            ->andReturn(['paid', ' يجب رد المبلغ نقداً من استقبال العيادة.']);
+        $this->app->instance(\Modules\Appointment\Services\AppointmentService::class, $service);
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/schedules/exceptions', [
+                'branch_id' => $this->branch->id, 'clinic_staff_id' => $this->doctor->id,
+                'date' => $futureDate, 'is_closed' => true, 'reason' => 'عطلة طارئة',
+            ])->assertStatus(200);
+
+        $online->refresh();
+        $cash->refresh();
+        $this->assertSame('cancelled', $online->status);
+        $this->assertSame('refunded', $online->payment_status);
+        $this->assertStringContainsString('تم رد المبلغ', (string) $online->rejection_reason);
+        $this->assertSame('cancelled', $cash->status);
+        $this->assertSame('paid', $cash->payment_status);
+        $this->assertStringContainsString('نقداً', (string) $cash->rejection_reason);
+    }
+
+    /** @test */
     public function generate_slots_for_regular_schedule()
     {
         // 1. Save schedule for doctor on Monday

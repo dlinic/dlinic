@@ -1776,7 +1776,10 @@ class MultiTenantPaymentStrategyTest extends TestCase
             'payment_deadline_at' => now()->subMinutes(70),
         ]);
 
-        // 4. Patient 2 checks slots / tries to book the exact same slot at 15:00
+        // 4. The scheduled job (every 5 minutes) releases it; booking itself no longer does.
+        $this->artisan('appointments:cancel-expired-payments')->assertSuccessful();
+
+        // 5. Patient 2 books the exact same slot at 15:00
         $patient2 = Patient::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'أحمد محمود',

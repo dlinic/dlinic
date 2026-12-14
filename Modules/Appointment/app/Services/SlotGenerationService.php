@@ -39,10 +39,6 @@ class SlotGenerationService
             $clinicId = (int) \Modules\Clinic\Models\ClinicStaff::where('id', $clinicStaffId)->value('clinic_id');
         }
 
-        if ($clinicId) {
-            app(\Modules\Appointment\Services\AppointmentService::class)->cancelExpiredPaymentAppointments($clinicId);
-        }
-
         $isVideo = in_array($consultationType, ['video_call', 'video', 'online'], true);
 
         $setting = null;
