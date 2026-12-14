@@ -63,7 +63,9 @@ class VideoCallAuthorizationService
             return null;
         }
 
-        if ($user instanceof Patient && (int) $appointment->patient_id === (int) $user->id) {
+        // The patient, or the family account that manages this booking (a parent joining a child's call).
+        if ($user instanceof Patient && ((int) $appointment->patient_id === (int) $user->id
+            || \App\Support\Family\FamilyAccess::canActOnAppointment($user, $appointment))) {
             return [
                 'call' => $videoCall,
                 'role' => 'patient',

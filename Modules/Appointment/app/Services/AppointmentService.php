@@ -2765,9 +2765,6 @@ class AppointmentService
                 if (! $link) {
                     return [null, null, $this->error(403, __('لا يمكنك الحجز لهذا الشخص.'))];
                 }
-                if (($data['consultation_type'] ?? 'in_clinic') !== 'in_clinic') {
-                    return [null, null, $this->error(422, __('الحجز لأفراد العائلة متاح للكشف في العيادة فقط حالياً.'))];
-                }
                 $memberFile = app(\App\Services\Patient\FamilyMemberService::class)->clinicFileFor($link->member, $clinicId);
                 $patientId = (int) $memberFile->id;
             }

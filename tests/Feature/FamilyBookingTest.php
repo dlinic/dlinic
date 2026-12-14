@@ -106,16 +106,36 @@ class FamilyBookingTest extends TestCase
         $this->assertNull($own->booked_by_patient_id);
     }
 
-    public function test_family_booking_is_in_clinic_only_and_only_for_your_own_family(): void
+    public function test_family_booking_is_only_for_your_own_family(): void
     {
-        $this->book(['family_link_id' => $this->fatherLink->id, 'consultation_type' => 'video_call'])
-            ->assertStatus(422);
-
         $stranger = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'غريب', 'phone' => '01055550999',
             'global_profile_id' => PatientGlobalProfile::create(['phone' => '01055550999', 'name' => 'غريب', 'password' => bcrypt('x12345678')])->id]);
         $strangerToken = $stranger->createToken('patient-token', ["clinic:{$this->clinic->id}"])->plainTextToken;
         $this->book(['family_link_id' => $this->fatherLink->id], '10:30', $strangerToken)->assertForbidden();
         $this->assertSame(0, Appointment::count());
+    }
+
+    public function test_the_guardian_enters_a_members_online_consultation_room_and_strangers_cannot(): void
+    {
+        $childFile = app(FamilyMemberService::class)->clinicFileFor($this->childLink->member, $this->clinic->id);
+        $start = now()->addMinutes(30);
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id, 'branch_id' => $this->branch->id, 'patient_id' => $childFile->id,
+            'booked_by_patient_id' => $this->file->id, 'clinic_staff_id' => $this->doctor->id,
+            'consultation_type' => 'video_call', 'appointment_date' => $start->toDateString(),
+            'start_time' => $start->format('H:i:00'), 'end_time' => $start->copy()->addMinutes(20)->format('H:i:00'),
+            'status' => 'confirmed', 'payment_status' => 'paid', 'payment_method' => 'cash',
+        ]);
+        $call = app(\Modules\VideoCall\Services\VideoCallBookingService::class)->createForAppointment($appointment);
+        $rooms = app(\Modules\VideoCall\Services\VideoCallAuthorizationService::class);
+
+        $access = $rooms->resolve($call, $this->file);
+        $this->assertSame('patient', $access['role'] ?? null);
+
+        $stranger = Patient::create(['clinic_id' => $this->clinic->id, 'name' => 'غريب', 'phone' => '01055550998',
+            'global_profile_id' => PatientGlobalProfile::create(['phone' => '01055550998', 'name' => 'غريب', 'password' => bcrypt('x12345678')])->id]);
+        $this->assertNull($rooms->resolve($call, $stranger));
+        $this->assertSame('doctor', $rooms->resolve($call, $this->doctor)['role'] ?? null);
     }
 
     public function test_guardian_sees_and_cancels_the_members_booking_and_strangers_cannot(): void

@@ -301,23 +301,10 @@ export function initBookingManager() {
         }
         document.getElementById('booking-for-note')?.classList.toggle('hidden', !linkId);
     };
-    const syncBookingForWithVisitType = () => {
-        if (!bookingForWrapper) return;
-        const inClinic = (state.consultationType || 'in_clinic') === 'in_clinic';
-        if (!inClinic && state.familyLinkId) {
-            selectBookingFor(bookingForWrapper.querySelector('.booking-for-chip[data-booking-for=""]'));
-        }
-        bookingForWrapper.querySelectorAll('.booking-for-chip[data-booking-for]:not([data-booking-for=""])').forEach((c) => {
-            c.disabled = !inClinic;
-            c.classList.toggle('opacity-50', !inClinic);
-        });
-        document.getElementById('booking-for-online-note')?.classList.toggle('hidden', inClinic);
-    };
     if (bookingForWrapper) {
         bookingForWrapper.querySelectorAll('.booking-for-chip').forEach((chip) => {
             chip.addEventListener('click', () => { if (!chip.disabled) selectBookingFor(chip); });
         });
-        syncBookingForWithVisitType();
     }
 
     if (patientNotesInput) {
@@ -589,7 +576,6 @@ export function initBookingManager() {
         const typeId = card.dataset.typeId || 'in_clinic';
         state.consultationType = typeId;
         wizardWrapper.dataset.visitType = typeId;
-        if (typeof syncBookingForWithVisitType === 'function') syncBookingForWithVisitType();
 
         const typePrice = parseInt(card.dataset.price, 10);
         if (typeId === 'video_call' && !isNaN(typePrice) && typePrice > 0) {

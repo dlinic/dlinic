@@ -45,9 +45,6 @@
                 <p class="hidden text-[10.5px] font-bold text-clinic-muted" id="booking-for-note">
                     {{ __('الحجز هيتسجل في ملف الفرد نفسه، والإشعارات والدفع هيوصلوك إنت.') }}
                 </p>
-                <p class="hidden text-[10.5px] font-bold text-amber-700 dark:text-amber-300" id="booking-for-online-note">
-                    {{ __('الحجز لأفراد العائلة متاح للكشف في العيادة فقط حالياً.') }}
-                </p>
             </div>
         @endif
 

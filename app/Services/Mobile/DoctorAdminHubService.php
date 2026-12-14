@@ -1471,7 +1471,7 @@ class DoctorAdminHubService
                     'prescription_title' => $prescriptionTitle,
                     'call_url' => route('mobile.telehealth.video-call.room', $call->room_id),
                     'duration' => __('استشارة فيديو'),
-                    'phone' => $call->patient_phone ?: $call->patient?->phone,
+                    'phone' => $call->patient_phone ?: (\App\Support\Family\FamilyAccess::contactPhone($call->patient) ?? $call->patient?->phone),
                 ];
             })->values()->all();
 
