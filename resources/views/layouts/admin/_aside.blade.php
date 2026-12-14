@@ -41,6 +41,7 @@
         ['admin.push-templates.index', __('admin.menu.push_templates'), 'dynamic_feed'],
         ['admin.platform-monitor.devices', __('admin.menu.devices_monitor'), 'devices_other'],
         ['admin.platform-monitor.telehealth', __('admin.menu.telehealth_monitor'), 'video_chat'],
+        ['admin.turn-usage.index', __('admin.menu.turn_usage'), 'data_usage'],
         ['admin.sms-monitor.index', __('admin.menu.sms_monitor'), 'sms'],
         ['admin.account-deletion-requests.index', __('admin.menu.account_deletion'), 'person_remove'],
         ['admin.moderation.index', __('admin.menu.moderation'), 'policy'],

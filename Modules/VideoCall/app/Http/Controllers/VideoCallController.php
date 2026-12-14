@@ -425,7 +425,7 @@ class VideoCallController extends Controller
                 'role' => $access['role'],
                 'offer_creator' => $access['offer_creator'],
                 'call_status' => $call->call_status,
-                'ice_servers' => $this->signalingService->getIceServers(),
+                'ice_servers' => $this->signalingService->getIceServers(true, \App\Services\Admin\TurnUsageService::tagFor((int) $call->clinic_id, (int) $call->clinic_staff_id)),
                 'signal_url' => url('/api/v1/video-calls/'.$call->id.'/signal'),
                 'poll_url' => url('/api/v1/video-calls/'.$call->id.'/signals'),
                 'start_url' => url('/api/v1/video-calls/'.$call->id.'/start'),

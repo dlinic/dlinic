@@ -81,6 +81,11 @@ return [
         'cloudflare_turn_key_id' => env('CLOUDFLARE_TURN_KEY_ID'),
         'cloudflare_turn_api_token' => env('CLOUDFLARE_TURN_API_TOKEN'),
         'cloudflare_turn_ttl' => (int) env('CLOUDFLARE_TURN_TTL', 14400),
+        // Usage screen in the admin panel: the account id and a token with "Account Analytics: Read".
+        'cloudflare_account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+        'cloudflare_analytics_token' => env('CLOUDFLARE_ANALYTICS_API_TOKEN'),
+        'turn_free_gb' => (float) env('CLOUDFLARE_TURN_FREE_GB', 1000),
+        'turn_price_per_gb' => (float) env('CLOUDFLARE_TURN_PRICE_PER_GB', 0.05),
     ],
 
     'twilio' => [

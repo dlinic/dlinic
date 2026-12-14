@@ -15,7 +15,11 @@ class WebRtcSignalingService
      * Return only the ICE configuration for an already authorized room.
      * STUN is free; TURN can be self-hosted with coturn and short-lived credentials.
      */
-    public function getIceServers(bool $includeTurn = true): array
+    /**
+     * @param  string|null  $usageTag  Tags the relay credentials so the provider reports usage per
+     *                                  doctor (for example c4-d10); no personal data.
+     */
+    public function getIceServers(bool $includeTurn = true, ?string $usageTag = null): array
     {
         $configuredStun = config('services.webrtc.stun_urls', ['stun:stun.l.google.com:19302']);
         $stunUrls = is_array($configuredStun) ? $configuredStun : [$configuredStun];
@@ -27,7 +31,7 @@ class WebRtcSignalingService
             $turnUrls = [config('services.webrtc.turn_url')];
         }
 
-        if ($includeTurn && ($cloudflare = $this->cloudflareTurnServers()) !== []) {
+        if ($includeTurn && ($cloudflare = $this->cloudflareTurnServers($usageTag)) !== []) {
             return array_merge($servers, $cloudflare);
         }
 
@@ -55,7 +59,7 @@ class WebRtcSignalingService
      *
      * @return list<array<string, mixed>>
      */
-    private function cloudflareTurnServers(): array
+    private function cloudflareTurnServers(?string $usageTag = null): array
     {
         $keyId = (string) config('services.webrtc.cloudflare_turn_key_id', '');
         $token = (string) config('services.webrtc.cloudflare_turn_api_token', '');
@@ -67,9 +71,11 @@ class WebRtcSignalingService
             $response = \Illuminate\Support\Facades\Http::withToken($token)
                 ->acceptJson()
                 ->timeout(4)
-                ->post('https://rtc.live.cloudflare.com/v1/turn/keys/'.rawurlencode($keyId).'/credentials/generate-ice-servers', [
+                ->post('https://rtc.live.cloudflare.com/v1/turn/keys/'.rawurlencode($keyId).'/credentials/generate-ice-servers', array_filter([
                     'ttl' => max(600, (int) config('services.webrtc.cloudflare_turn_ttl', 14400)),
-                ]);
+                    // Up to 32 ASCII characters; groups usage in Cloudflare's TURN analytics.
+                    'customIdentifier' => $usageTag !== null ? substr(preg_replace('/[^A-Za-z0-9_-]/', '', $usageTag), 0, 32) : null,
+                ]));
             if (! $response->successful()) {
                 \Illuminate\Support\Facades\Log::warning('[WebRTC] Cloudflare TURN refused', ['status' => $response->status()]);
 

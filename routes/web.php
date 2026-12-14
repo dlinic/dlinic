@@ -273,6 +273,7 @@ Route::group([
             Route::group([], function () {
                 Route::get('platform-monitor/telehealth', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'telehealth'])->name('platform-monitor.telehealth');
                 Route::get('platform-monitor/devices', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'devices'])->name('platform-monitor.devices');
+                Route::get('turn-usage', [\App\Http\Controllers\Admin\TurnUsageController::class, 'index'])->name('turn-usage.index');
             });
             Route::group([], function () {
                 Route::get('platform-monitor/app-modes', [\App\Http\Controllers\Admin\PlatformMonitorController::class, 'modes'])->name('platform-monitor.modes');
