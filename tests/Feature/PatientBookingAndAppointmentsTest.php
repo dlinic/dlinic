@@ -432,6 +432,34 @@ class PatientBookingAndAppointmentsTest extends TestCase
     }
 
     /** @test */
+    public function online_booking_success_page_has_no_branch_cash_on_arrival_or_check_in_code()
+    {
+        $appointment = Appointment::create([
+            'clinic_id' => $this->clinic->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient1->id,
+            'clinic_staff_id' => $this->doctor->id,
+            'appointment_date' => Carbon::tomorrow()->format('Y-m-d'),
+            'start_time' => '15:00:00',
+            'end_time' => '15:20:00',
+            'status' => 'pending',
+            'payment_status' => 'pending',
+            'payment_method' => 'cash',
+            'consultation_type' => 'video_call',
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->patient1Token)
+            ->get('/mobile/booking/success?appointment_id='.$appointment->id)
+            ->assertOk();
+
+        $response->assertSee(__('mobile.home.online_place'));
+        $response->assertSee(__('mobile.backend.booking.awaiting_transfer'));
+        $response->assertSee(__('mobile.booking.guidelines_card.online_room_opens'));
+        $response->assertDontSee(__('mobile.backend.booking.pay_cash'));
+        $response->assertDontSee(__('mobile.booking.success_comp.qr_after_approval'));
+    }
+
+    /** @test */
     public function online_booking_details_have_no_branch_and_no_change_buttons_inside_the_change_window()
     {
         \Modules\VideoCall\Models\ClinicVideoSetting::updateOrCreate(

@@ -2608,6 +2608,7 @@ return [
             'partially_paid' => 'Partly paid - :amount still due',
             'deposit_paid' => 'Deposit paid - :amount still due',
             'awaiting_online_payment' => 'Awaiting online payment confirmation',
+            'awaiting_transfer' => 'Transfer outside the app — awaiting the clinic',
             'payment_refunded' => 'Amount refunded',
             'nothing_paid' => 'Nothing was paid',
             'status_confirmed' => 'Confirmed',

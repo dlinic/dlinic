@@ -7,6 +7,7 @@
     'paymentMethod' => null,
     'qrCode' => '',
     'awaitingApproval' => false,
+    'isOnline' => false,
 ])
 @php
     $doctorName = $doctorName ?? __('mobile.booking.not_specified');
@@ -58,9 +59,9 @@
         <div class="flex items-start justify-between bg-clinic-bg-subtle/70 p-2.5 rounded-2xl border border-clinic-border/50 gap-2">
             <div class="flex items-center gap-2 text-clinic-muted shrink-0">
                 <div class="w-7 h-7 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                    <span class="material-symbols-outlined text-[16px]">location_on</span>
+                    <span class="material-symbols-outlined text-[16px]">{{ $isOnline ? 'videocam' : 'location_on' }}</span>
                 </div>
-                <span class="font-bold">{{ __('mobile.booking.success_comp.branch_label') }}</span>
+                <span class="font-bold">{{ $isOnline ? __('mobile.home.online_place_label') : __('mobile.booking.success_comp.branch_label') }}</span>
             </div>
             <div class="text-end font-bold text-clinic-text text-[11px] leading-snug">
                 {{ $branch }}
@@ -81,8 +82,14 @@
         </div>
     </div>
 
-    <!-- QR Code Section with Dotted Ticket Separator (none until the clinic approves the booking) -->
-    @if ($awaitingApproval)
+    <!-- QR Code Section with Dotted Ticket Separator (none until the clinic approves the booking).
+         An online consultation has no check-in: it says when the room opens instead. -->
+    @if ($isOnline)
+    <div class="pt-2.5 border-t border-dashed border-clinic-border/70 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-clinic-muted">
+        <span class="material-symbols-outlined text-[16px] text-clinic-primary">videocam</span>
+        <span>{{ __('mobile.booking.guidelines_card.online_room_opens') }}</span>
+    </div>
+    @elseif ($awaitingApproval)
     <div class="pt-2.5 border-t border-dashed border-clinic-border/70 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold text-clinic-muted">
         <span class="material-symbols-outlined text-[16px] text-amber-500">qr_code_2</span>
         <span>{{ __('mobile.booking.success_comp.qr_after_approval') }}</span>

@@ -2608,6 +2608,7 @@ return [
             'partially_paid' => 'مدفوع جزئياً - متبقٍ :amount',
             'deposit_paid' => 'دُفع عربون - متبقٍ :amount',
             'awaiting_online_payment' => 'في انتظار تأكيد الدفع الإلكتروني',
+            'awaiting_transfer' => 'تحويل خارج التطبيق — في انتظار تأكيد العيادة',
             'payment_refunded' => 'تم استرداد المبلغ',
             'nothing_paid' => 'لم يتم دفع أي مبلغ',
             'status_confirmed' => 'مؤكد ومعتمد',

@@ -251,14 +251,18 @@ class BookingFlowService
 
             $docName = $appointment->doctor?->localized('name') ?? __('mobile.backend.common.clinic_doctor_fallback');
             $docSpecialty = $appointment->doctor?->localized('title') ?: ($appointment->doctor?->localized('specialty') ?: __('mobile.backend.common.medical_specialty_fallback'));
-            $serviceTitle = $appointment->service?->localized('title') ?? __('mobile.backend.common.medical_service_fallback');
+            $isOnline = (string) $appointment->consultation_type === 'video_call';
+            $serviceTitle = $isOnline
+                ? __('mobile.home.online_consultation')
+                : ($appointment->service?->localized('title') ?? __('mobile.backend.common.medical_service_fallback'));
             $branchName = $appointment->branch?->localized('name') ?? __('mobile.backend.common.not_specified');
             $branchAddress = $appointment->branch?->localized('address');
-            $branchDisplay = $branchName.' - '.$branchAddress;
+            $branchDisplay = $isOnline ? __('mobile.home.online_place') : $branchName.' - '.$branchAddress;
             $feeFormatted = $this->formattedBookingFee($appointment);
 
             return [
                 'appointment_id' => $appointment->id,
+                'is_online' => $isOnline,
                 'booking_id' => $code,
                 'doctor_name' => $docName,
                 'doctor_specialty' => $docSpecialty,
@@ -343,8 +347,12 @@ class BookingFlowService
             return __('mobile.backend.booking.nothing_paid');
         }
 
-        return in_array($method, $online, true)
-            ? __('mobile.backend.booking.awaiting_online_payment')
+        if (in_array($method, $online, true)) {
+            return __('mobile.backend.booking.awaiting_online_payment');
+        }
+
+        return (string) ($appointment->consultation_type ?? '') === 'video_call'
+            ? __('mobile.backend.booking.awaiting_transfer')
             : __('mobile.backend.booking.pay_cash');
     }
 

@@ -1210,7 +1210,7 @@ export function initBookingManager() {
             patient_name: state.patientName || (authUser?.name ?? t('js.booking.patient_clinic_fallback', 'Clinic Patient')),
             patient_phone: state.patientPhone || authUser?.phone || null,
             notes: state.notes || null,
-            family_link_id: (state.familyLinkId && (state.consultationType || 'in_clinic') === 'in_clinic') ? Number(state.familyLinkId) : undefined,
+            family_link_id: state.familyLinkId ? Number(state.familyLinkId) : undefined,
             // The booking only becomes real once the patient chooses how to pay (next screen).
             payment_method: rescheduleIdForPayload ? undefined : 'not_chosen',
         };

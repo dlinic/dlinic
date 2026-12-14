@@ -29,6 +29,7 @@
                     :paymentMethod="$data['payment_method']"
                     :qrCode="$data['qr_code_sample']"
                     :awaitingApproval="!empty($data['awaiting_approval'])"
+                    :isOnline="!empty($data['is_online'])"
                 />
 
                 <x-mobile.booking.success.action-buttons
